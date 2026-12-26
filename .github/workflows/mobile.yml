@@ -3,7 +3,7 @@ name: Mobile app
 # Builds the app for Android and for the simulator of iOS. Nothing is signed for a store, and nothing is published
 on:
   pull_request:
-    paths: ["apps/mobile/**", "apps/desktop/content.ts", "packages/studio/src/host/**", ".github/workflows/mobile.yml"]
+    paths: ["apps/mobile/**", "apps/desktop/content.ts", "packages/studio/src/catalog.ts", "packages/studio/src/model/find.ts", "packages/studio/src/model/share.ts", ".github/workflows/mobile.yml"]
   workflow_dispatch:
 
 permissions: {}
@@ -66,7 +66,7 @@ jobs:
       - run: pnpm icons
       - run: pnpm tauri ios build --debug --target aarch64-sim --no-sign
       # An app is a folder, and an artifact would lose which files can run
-      - run: ditto -c -k --keepParent "src-tauri/gen/apple/build/arm64-sim/StemBlocks Studio.app" "$RUNNER_TEMP/ios-simulator.zip"
+      - run: ditto -c -k --keepParent "src-tauri/gen/apple/build/arm64-sim/StemBlocks.app" "$RUNNER_TEMP/ios-simulator.zip"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-simulator-app

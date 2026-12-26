@@ -1,7 +1,47 @@
-/* The app has no header of a site above the Studio, and draws behind the bars of the phone */
+/* The app on a phone. The model carries the colour, and all around it is grey. See DESIGN.md */
 @layer site {
-  :root { --bar: 0rem; }
-  body { overflow: hidden; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  body main.st { height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
-  body .st-teach { inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  :root { --bar: 0rem; --edge: 1rem; --top: env(safe-area-inset-top); }
+  body { -webkit-tap-highlight-color: transparent; }
+  .m-home, .m-player { padding: 0 max(var(--edge), env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 2rem) max(var(--edge), env(safe-area-inset-left)); }
+  .m-home { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1.5rem; padding-top: calc(var(--top) + 1.5rem); }
+  .m-home h1 { font-size: 1.75rem; line-height: 1.15; }
+  .m-home h2 { font-size: 1.25rem; }
+  .m-home small { color: var(--muted-foreground); font-size: 0.8125rem; line-height: 1.4; }
+  .m-line { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .m-line > :last-child { flex: none; }
+  .m-home header { display: grid; gap: 0.75rem; }
+  .m-home input { width: 100%; min-width: 0; min-height: 3rem; padding: 0 0.875rem; border: 0; border-radius: var(--radius); background: var(--muted); color: inherit; font: inherit; }
+  .m-home input::placeholder { color: var(--muted-foreground); opacity: 1; }
+  .m-home ::-webkit-search-cancel-button { filter: grayscale(1); }
+  .m-ways, .m-link { display: flex; gap: 0.5rem; }
+  .m-button { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 0.875rem; border: 0; border-radius: var(--radius); background: var(--muted); color: inherit; font: inherit; font-size: 0.9375rem; }
+  .m-main { background: var(--primary); color: var(--primary-foreground); }
+  .m-main:disabled { opacity: 0.5; }
+  .m-home svg, .m-player nav svg { width: 1.25rem; height: 1.25rem; flex: none; }
+  .m-home .theme-switch { min-height: 2.75rem; }
+  .m-home .theme-switch svg { width: revert-layer; height: revert-layer; }
+  .m-said:empty { display: none; }
+  .m-topics { display: flex; gap: 0.25rem; margin: 0 calc(var(--edge) * -1) 1rem; padding: 0 var(--edge); overflow-x: auto; scrollbar-width: none; }
+  .m-topics button { flex: none; min-height: 2.75rem; padding: 0 0.75rem; border: 0; border-radius: var(--radius); background: none; color: var(--muted-foreground); font: inherit; font-size: 0.9375rem; }
+  .m-topics [aria-pressed="true"] { background: var(--muted); color: var(--foreground); }
+  .m-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: 1.5rem 1rem; padding: 0; margin-top: 0.75rem; list-style: none; }
+  .m-shelf button { display: grid; align-content: start; gap: 0.25rem; width: 100%; height: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
+  .m-shelf img { width: 100%; height: auto; aspect-ratio: 5 / 4; object-fit: contain; }
+  .m-shelf strong { font-size: 0.9375rem; font-weight: 400; line-height: 1.35; }
+  .m-row { margin: 0 calc(var(--edge) * -1); overflow-x: auto; scrollbar-width: none; }
+  .m-row .m-shelf { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 9rem; width: max-content; padding: 0 var(--edge); }
+  .m-none { display: grid; justify-items: start; gap: 1rem; padding: 2rem 0; color: var(--muted-foreground); }
+
+  .m-player { --stem-top: calc(var(--top) + 3rem); }
+  .m-player [data-slot="stem"] { --stem-top: inherit; }
+  .m-player nav { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; margin: 0 calc(var(--edge) * -1); padding: var(--top) 0.25rem 0; height: calc(var(--top) + 3rem); background: var(--background); }
+  .m-tool { display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; min-width: 3rem; height: 3rem; padding: 0 0.75rem; border: 0; background: none; color: inherit; font: inherit; font-size: 0.9375rem; }
+  :is(.m-home, .m-player nav) :is(button, input):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+  /* While the camera looks for a code it is behind the page, so all but the way out is gone */
+  .m-scan { display: none; }
+  :root[data-scan], [data-scan] body { background: transparent; }
+  [data-scan] .m-home > :not(.m-scan) { visibility: hidden; }
+  [data-scan] body { overflow: hidden; }
+  [data-scan] .m-scan { position: fixed; inset: auto 0 0; z-index: 10; display: grid; justify-items: center; gap: 0.75rem; padding: 1rem 1rem calc(env(safe-area-inset-bottom) + 1rem); background: var(--background); }
 }

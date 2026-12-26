@@ -75,7 +75,9 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 
 `packages/react/src` has the components, one file for each kind of part. `blocks/json` has the documents.
 
-`packages/studio/src` is the Studio. The site (`apps/site/src/studio.tsx`), the desktop app (`apps/desktop`) and the mobile app (`apps/mobile`) show it, and give it what they have through `host/host.ts`. So a change to the Studio is made once. Never import from `apps` there.
+`packages/studio/src` is the Studio. The site (`apps/site/src/studio.tsx`) and the desktop app (`apps/desktop`) show it, and give it what they have through `host/host.ts`. So a change to the Studio is made once. Never import from `apps` there.
+
+`apps/mobile` is the app for phones. It is for using blocks, not for making them, so it has its own screens and shows `StemBlock` from `packages/react`. Its [README](apps/mobile/README.md) says what is in it.
 
 `apps/desktop/src-tauri` is the Rust side of the app: files, windows, and the MCP server (`rmcp`) through which Claude Code, Codex, Antigravity and OpenCode use the tools in `packages/studio/src/ai/tools.ts`. `packages/studio/src/host/agents.ts` is the contract between the two.
 

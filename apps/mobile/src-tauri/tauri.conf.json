@@ -1,6 +1,6 @@
 {
-  "productName": "StemBlocks Studio",
-  "identifier": "com.stemblocks.studio",
+  "productName": "StemBlocks",
+  "identifier": "com.stemblocks.app",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://127.0.0.1:1440",
@@ -10,13 +10,13 @@
   "app": {
     "windows": [
       {
-        "title": "StemBlocks Studio"
+        "title": "StemBlocks"
       }
     ],
     "security": {
       "capabilities": [
         {
-          "identifier": "studio",
+          "identifier": "phone",
           "windows": [
             "main"
           ],
@@ -28,11 +28,22 @@
                   "url": "https://*"
                 }
               ]
-            }
+            },
+            "core:event:allow-listen",
+            "core:event:allow-unlisten",
+            "deep-link:default",
+            "barcode-scanner:allow-scan",
+            "barcode-scanner:allow-cancel",
+            "barcode-scanner:allow-check-permissions",
+            "barcode-scanner:allow-request-permissions"
+          ],
+          "platforms": [
+            "android",
+            "iOS"
           ]
         }
       ],
-      "csp": "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' ipc: http://ipc.localhost https:; object-src 'none'; base-uri 'none'; frame-src 'none'"
+      "csp": "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-src 'none'"
     }
   },
   "bundle": {
@@ -46,6 +57,22 @@
     ],
     "iOS": {
       "minimumSystemVersion": "17.5"
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "mobile": [
+        {
+          "scheme": [
+            "https"
+          ],
+          "host": "stemblocks.pages.dev",
+          "pathPrefix": [
+            "/blocks/",
+            "/studio"
+          ]
+        }
+      ]
     }
   }
 }

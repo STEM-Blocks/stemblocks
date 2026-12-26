@@ -11,13 +11,13 @@ import { setTitle, titleWords } from "./model/simple.ts";
 import { useBlocks } from "./projects.tsx";
 import { ThemeSwitch } from "./ui/theme.tsx";
 
-/** What stands in the corner of the first page. An app has no header of a site, so the theme is here too. */
+/** What stands in the corner of the first page. The app on a computer has no header of a site, so the theme is here too. */
 export function Corner({ onHelp }: { onHelp: () => void }) {
   const { host, settings } = useStudio();
   return (
     <>
       <button type="button" className="st-tool" aria-label="Settings" title="Settings" onClick={settings}><Icon name="gear" /></button>
-      {host.kind !== "web" && <ThemeSwitch />}
+      {host.kind === "desktop" && <ThemeSwitch />}
       <button type="button" className="st-tool st-help" aria-label="Keyboard keys" title="Keyboard keys" onClick={onHelp}>?</button>
     </>
   );
@@ -94,7 +94,7 @@ export function Bar({ panes, sides, said, file, full, onProjects, onHelp, onShar
   const v = useDesk();
   const { desk, host, home, teachThis, simple, setSimple } = useStudio();
   const { origin } = v;
-  const app = host.kind !== "web";
+  const app = host.kind === "desktop";
   const state = v.saving === "failed" ? (app ? "There is no room to keep this. Save it as a file" : "The browser could not save this. Use Share to save a file")
     : full ? "There is no room for all projects and conversations. Delete some that you do not need"
     : file ? (file.text === v.text ? `Saved in ${file.name}` : "Changed since the last save")
