@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -36,4 +36,23 @@ test("a file that cannot be read ends the run after the ones before it", async (
   assert.match(r.out, /^ok {3}d\.json/);
   assert.doesNotMatch(r.out, /e\.json/);
   assert.match(r.err, /^broken\.json: /);
+});
+test("a deeply nested document gets the same answer beside others as alone", async () => {
+  const deep = file("deep.json", "[".repeat(5000) + "0" + "]".repeat(5000));
+  const [both, alone] = await Promise.all([run(deep, good("f")), run(deep)]);
+  assert.match(alone.out, /^FAIL deep\.json/);
+  assert.ok(both.out.startsWith(alone.out));
+});
+test("the answers before the standard input come without waiting for it", { timeout: 30_000 }, async () => {
+  const p = spawn(process.execPath, [cli, "check", good("g"), "-"], { cwd: dir });
+  let out = "";
+  const over = new Promise<number | null>((done) => p.on("close", done));
+  await new Promise<void>((done) => p.stdout.on("data", (d) => {
+    out += d;
+    done();
+  }));
+  assert.match(out, /^ok {3}g\.json/);
+  p.stdin.end(JSON.stringify({ ...base, id: "piped" }));
+  assert.equal(await over, 0);
+  assert.match(out, /^ok {3}-/m);
 });

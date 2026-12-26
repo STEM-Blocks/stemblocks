@@ -80,8 +80,7 @@ const numbers = (s: readonly string[] | undefined) => Object.fromEntries((s ?? [
 })) as Record<string, number>;
 
 type Verdict = { ok: boolean; text: string };
-type Task = { path: string; doc: StemDoc };
-function verdict({ path, doc }: Task): Verdict {
+function verdict(path: string, doc: StemDoc): Verdict {
   const r = check(doc);
   const head = `${r.ok ? "ok  " : "FAIL"} ${path}${r.laws.length ? `, ${r.laws.length} ${r.laws.length === 1 ? "law holds" : "laws tested"} over ${Math.max(...r.laws.map((l) => l.settings))} settings` : ""}`;
   return { ok: r.ok, text: [head, ...r.issues.map(show), ...(r.ok ? [] : hidden(doc, r.issues))].join("\n") };
@@ -91,52 +90,58 @@ const THREADS = 8;
 const CHECKER = "stemblocks check";
 /** Checks files on all cores, and says the results in the order of the files. False if one has an error. */
 async function checkAll(paths: readonly string[]): Promise<boolean> {
-  const threads = Math.min(paths.length, availableParallelism(), THREADS);
+  // Whoever writes to the standard input may wait for the answers before it
+  const threads = paths.includes("-") ? 1 : Math.min(paths.length, availableParallelism(), THREADS);
   let good = true;
   const tell = (v: Verdict) => {
     good &&= v.ok;
     say(v.text);
   };
   if (threads < 2) {
-    for (const path of paths) tell(verdict({ path, doc: read(path) }));
+    for (const path of paths) tell(verdict(path, read(path)));
     return good;
   }
-  const done: (Verdict | Error)[] = [];
+  const done: Answer[] = [];
   let [next, told] = [0, 0];
-  const settle = (i: number, v: Verdict | Error) => {
-    done[i] = v;
+  const settle = (i: number, a: Answer) => {
+    done[i] = a;
+    // Nothing after a file that cannot be read counts
+    if ("unread" in a) next = paths.length;
     for (; done[told]; told++) {
       const d = done[told];
-      if (d instanceof Error) fail(d.message);
+      if ("unread" in d) fail(d.unread);
       else tell(d);
     }
   };
-  // The same file again, as a thread that answers one document after the other
+  // The same file again, as a thread that answers one path after the other
   await Promise.all(Array.from({ length: threads }, () => new Promise<void>((resolve, reject) => {
     const w = new Worker(new URL(import.meta.url), { workerData: CHECKER });
     let at = -1;
     const give = () => {
       at = next++;
-      if (at >= paths.length) return void w.terminate().then(() => resolve(), reject);
-      try {
-        w.postMessage({ path: paths[at], doc: parse(paths[at]) } satisfies Task);
-      } catch (e) {
-        // Said when its turn comes. Nothing after it counts
-        next = paths.length;
-        settle(at, e as Error);
-        give();
-      }
+      if (at < paths.length) w.postMessage(paths[at]);
+      else w.terminate().then(() => resolve(), reject);
     };
     w.on("error", reject);
-    w.on("message", (v: Verdict) => {
-      settle(at, v);
+    w.on("message", (a: Answer) => {
+      settle(at, a);
       give();
     });
     give();
   })));
   return good;
 }
-if (workerData === CHECKER) parentPort!.on("message", (task: Task) => parentPort!.postMessage(verdict(task)));
+/** What a thread sends back */
+type Answer = Verdict | { unread: string };
+if (workerData === CHECKER) parentPort!.on("message", (path: string) => {
+  let doc: StemDoc;
+  try {
+    doc = parse(path);
+  } catch (e) {
+    return parentPort!.postMessage({ unread: (e as Error).message } satisfies Answer);
+  }
+  parentPort!.postMessage(verdict(path, doc) satisfies Answer);
+});
 
 const { positionals, values: o } = parseArgs({
   allowPositionals: true,
