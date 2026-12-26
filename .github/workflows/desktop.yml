@@ -133,6 +133,8 @@ jobs:
           find . -mindepth 2 -type f -exec mv -n {} . \;
           # Stops here when a folder is not empty, because two installers have one name
           find . -mindepth 1 -type d -delete
+          # GitHub writes a dot for a space in the name of a file, and the checksums have to name what people download
+          for f in *' '*; do [ ! -e "$f" ] || mv -n "$f" "${f// /.}"; done
           sha256sum ./*.* > SHA256SUMS.txt
           beta=()
           case "$TAG" in *-beta.*) beta=(--prerelease) ;; esac
