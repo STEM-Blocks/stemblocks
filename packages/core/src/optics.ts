@@ -1577,7 +1577,8 @@ function opticsModel(
       pitch: num(r.pitch, `${path}.pitch`),
       orders: num(r.orders, `${path}.orders`),
       reflect: num(r.reflect, `${path}.reflect`),
-      axis: num(r.axis, `${path}.axis`),
+      // On a lens or a mirror it only says whether the axis is drawn
+      axis: typeof r.axis === "boolean" ? null : num(r.axis, `${path}.axis`),
       retard: num(r.retard, `${path}.retard`),
       length: num(r.length, `${path}.length`),
       tail: num(r.tail, `${path}.tail`),

@@ -18,7 +18,7 @@
   },
   "files": ["dist"],
   "scripts": {
-    "build": "tsdown src/index.ts src/cli.ts src/worker.ts --format esm --dts && mkdir -p dist/blocks && cp ../../blocks/json/*.json dist/blocks/ && cp ../../skills/stemblocks/SKILL.md dist/SKILL.md",
+    "build": "tsdown src/index.ts src/cli.ts src/worker.ts --format esm --dts && mkdir -p dist/blocks && cp ../../blocks/json/*.json dist/blocks/ && cp ../../skills/stemblocks/SKILL.md dist/SKILL.md && mkdir -p dist/guides && cp ../../skills/stemblocks/guides/*.md dist/guides/",
     "test": "node --test \"test/*.test.ts\""
   },
   "dependencies": {

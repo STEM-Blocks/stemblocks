@@ -1,6 +1,6 @@
 /** The document format in short, made from the spec. The command line and the MCP server show it. */
 import { BINDERS, BUILTINS, CONSTANTS } from "./expr.ts";
-import { DASH, LABEL_SIZE, PAINT, TIP, TIP_SIZE } from "./form.ts";
+import { DASH, LABEL_SIZE, MAPS, MATERIALS, PAINT, TIP, TIP_SIZE, TONES } from "./form.ts";
 import { COMMON, DOC, isCommon, NODES, ownType, STYLE, type Field } from "./spec.ts";
 import { styleFields } from "./style.ts";
 
@@ -9,13 +9,34 @@ export const NODE_TYPES: readonly string[] = Object.keys(NODES);
 
 const fluids = Object.entries(BUILTINS).filter(([, b]) => b.units);
 
+/** Long lists of words that stand in many fields. The topic "paint" has them */
+const WORDS: readonly [readonly string[], string][] = [[TONES, "tone"], [MATERIALS, "material"], [MAPS, "colour map"]];
 const words = (f: Field): string => {
-  const t = f.t === "expr" ? "number or formula" : f.t === "vec" ? (f.place ? '[x, y, z] or "node.port"' : "[x, y, z]") : f.t === "point" ? "[x, y]" : f.t === "span" ? "[from, to]" : f.t === "enum" ? f.values!.join(" | ") : f.t === "list" ? `list of ${f.of ? words(f.of) : "values"}` : f.t === "map" ? "object by name" : f.t;
+  const t = f.t === "expr" ? "number or formula" : f.t === "vec" ? (f.place ? '[x, y, z] or "node.port"' : "[x, y, z]") : f.t === "point" ? "[x, y]" : f.t === "span" ? "[from, to]" : f.t === "enum" ? (WORDS.find(([l]) => l === f.values)?.[1] ?? f.values!.join(" | ")) : f.t === "list" ? `list of ${f.of ? words(f.of) : "values"}` : f.t === "map" ? "object by name" : f.t;
   return f.or ? `${t}, or ${words(f.or)}` : t;
 };
-const table = (fs: Record<string, Field>, pad = "  "): string[] => Object.entries(fs).flatMap(([k, f]) => {
+/** `seen` keeps what has been written out, so that fields which many entries share stand there once. */
+const table = (fs: Record<string, Field>, pad = "  ", seen = new Map<unknown, string>()): string[] => Object.entries(fs).flatMap(([k, f]) => {
   const inner = f.fields ?? (f.t === "map" || f.t === "list" ? f.of?.fields : undefined);
-  return [`${pad}${k}${f.req ? " (needed)" : ""}: ${words(f)}${f.doc ? `. ${f.doc}` : ""}`, ...(inner && pad.length < 6 ? table(inner, pad + "  ") : [])];
+  const row = `${pad}${k}${f.req ? " (needed)" : ""}: ${words(f)}${f.doc ? `. ${f.doc}` : ""}`;
+  if (!inner || pad.length >= 6) return [row];
+  const like = seen.get(inner);
+  if (like !== undefined) return [`${row}${/[.!?]$/.test(row) ? "" : "."} Its fields are those of ${like}`];
+  seen.set(inner, k);
+  return [row, ...table(inner, pad + "  ", seen)];
+});
+/** Fields for colour and words that most nodes have. A type names them, and the topic "paint" explains them. */
+const SHARED: Record<string, Field> = { ...PAINT, dash: DASH, tip: TIP, tipSize: TIP_SIZE, labelSize: LABEL_SIZE };
+const LABEL = "Words next to it. $...$ is maths";
+const isShared = (k: string, f: Field) => (Object.hasOwn(SHARED, k) && !f.req && f.t === SHARED[k].t && f.doc === SHARED[k].doc) || (k === "label" && !!f.doc?.startsWith(LABEL));
+const typeRows = (fs: Record<string, Field>): string[] => {
+  const some = Object.entries(fs).filter(([k, f]) => isShared(k, f)).map(([k]) => k);
+  return [...table(Object.fromEntries(Object.entries(fs).filter(([k]) => !some.includes(k)))), ...(some.length ? [`  ${some.join(", ")}: as for many nodes. See: format paint`] : [])];
+};
+/** What every node takes. The fields with fields of their own have a topic each */
+const common = (): string[] => Object.entries(COMMON).flatMap(([k, f]) => {
+  const [row] = table({ [k]: { ...f, fields: undefined } });
+  return [f.fields ? `${row}${/[.!?]$/.test(row) ? "" : "."} It has ${Object.keys(f.fields).join(", ")}. See: format ${k}` : row];
 });
 
 type Own = { parts?: Record<string, unknown>; styles?: Record<string, unknown>; tones?: Record<string, unknown>; maps?: Record<string, unknown> };
@@ -54,10 +75,11 @@ export function formatOf(topic: string, doc?: Own): string | undefined {
   const type = ownType(doc, topic);
   if (type) {
     const def = doc!.parts![topic] as { ports?: Record<string, unknown>; nodes: Record<string, { type: string }> };
-    return [`${topic}, a part of this document: ${type.doc}`, ...table(type.fields), ...(names(def.ports).length ? [`Ports: ${names(def.ports).map((p) => `<id>.${p}`).join(", ")}`] : []), `Made of ${Object.entries(def.nodes).map(([k, n]) => `${k} (${n.type})`).join(", ")}`, `Like every node it also takes ${Object.keys(COMMON).join(", ")}. See: format nodes`].join("\n");
+    return [`${topic}, a part of this document: ${type.doc}`, ...typeRows(type.fields), ...(names(def.ports).length ? [`Ports: ${names(def.ports).map((p) => `<id>.${p}`).join(", ")}`] : []), `Made of ${Object.entries(def.nodes).map(([k, n]) => `${k} (${n.type})`).join(", ")}`, `Like every node it also takes ${Object.keys(COMMON).join(", ")}. See: format nodes`].join("\n");
   }
-  if (Object.hasOwn(NODES, topic)) return [`${topic}: ${NODES[topic].doc}`, ...table(NODES[topic].fields), `Like every node it also takes ${Object.keys(COMMON).filter((k) => isCommon(topic, k)).join(", ")}. See: format nodes`].join("\n");
-  if (topic === "nodes") return ["What every node takes:", ...table(COMMON)].join("\n");
+  if (Object.hasOwn(NODES, topic)) return [`${topic}: ${NODES[topic].doc}`, ...typeRows(NODES[topic].fields), `Like every node it also takes ${Object.keys(COMMON).filter((k) => isCommon(topic, k)).join(", ")}. See: format nodes`].join("\n");
+  if (topic === "nodes") return ["What every node takes:", ...common()].join("\n");
+  if (topic === "paint") return ["Fields for colour, lines and words. A node takes those that its type names:", ...table({ ...SHARED, label: { t: "text", doc: `${LABEL}, \\$ a dollar sign, {name} is a value` } }), ...WORDS.map(([l, n]) => `Each ${n}: ${l.join(", ")}`)].join("\n");
   if (topic === "formulas") return [
     `A formula is a number or text such as "A*cos(w*t) + (x > 0 ? 1 : 0)". It knows t, params, vars, states, lists, fns and ${Object.keys(CONSTANTS).join(", ")}, where none leaves a value out.\nOperators: + - * / % ^ < > <= >= == != && || ! and c ? a : b. A product needs its *. Angles are in radians.\nFunctions:`,
     ...Object.entries(BUILTINS).filter(([, b]) => !b.units).map(([k, b]) => `  ${b.doc.startsWith(`${k}(`) ? b.doc : `${k}: ${b.doc}`}`), ...Object.values(BINDERS).map((b) => `  ${b}`),
@@ -66,12 +88,12 @@ export function formatOf(topic: string, doc?: Own): string | undefined {
   if (topic === "fluids") return ["Properties of water, steam and the refrigerant R134a, for formulas. P in kPa, T in K, h in kJ/kg, s in kJ/kg/K, v in m^3/kg. Outside of their range they give no value:", ...fluids.map(([, b]) => `  ${b.doc}`)].join("\n");
   if (topic === "parts") return [...table({ parts: DOC.parts }), PARTS].join("\n");
   if (topic === "styles") return [`styles: ${DOC.styles.doc}. For every style:`, ...table(STYLE), "The style of a type takes the other fields of that type as well. From weak to strong: all, the type, the groups around, `style`, the node itself.", STYLES].join("\n");
-  const common = ANY[topic];
-  if (Object.hasOwn(DOC, topic)) return [...table({ [topic]: DOC[topic] }), ...(common ? ["\nA node has a field of this name too:", ...table({ [topic]: common })] : [])].join("\n");
-  if (common) return [`A field of ${Object.hasOwn(COMMON, topic) ? "every node" : "many nodes"}:`, ...table({ [topic]: common })].join("\n");
+  const any = ANY[topic];
+  if (Object.hasOwn(DOC, topic)) return [...table({ [topic]: DOC[topic] }), ...(any ? ["\nA node has a field of this name too:", ...table({ [topic]: any })] : [])].join("\n");
+  if (any) return [`A field of ${Object.hasOwn(COMMON, topic) ? "every node" : "many nodes"}:`, ...table({ [topic]: any })].join("\n");
   for (const k of ["styles", "tones", "maps"] as const) {
     const own = doc?.[k];
     if (own && Object.hasOwn(own, topic)) return [`${topic}, one of the ${k} of this document: ${JSON.stringify(own[topic])}`, ...(k === "styles" ? ["It can say:", ...table(styleFields(doc, topic))] : [])].join("\n");
   }
 }
-export const noFormat = (topic: string, doc?: Own): string => `There is no "${topic}". Sections: ${SECTIONS.join(", ")}. ${names(doc?.parts).length ? `Parts: ${names(doc!.parts).join(", ")}. ` : ""}Nodes: ${NODE_TYPES.join(", ")}. Also: nodes, formulas, fluids, and the name of a field that nodes share, such as repeat, show or tone`;
+export const noFormat = (topic: string, doc?: Own): string => `There is no "${topic}". Sections: ${SECTIONS.join(", ")}. ${names(doc?.parts).length ? `Parts: ${names(doc!.parts).join(", ")}. ` : ""}Nodes: ${NODE_TYPES.join(", ")}. Also: nodes, paint, formulas, fluids, and the name of a field that nodes share, such as repeat, show or tone`;

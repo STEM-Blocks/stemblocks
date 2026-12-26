@@ -4,7 +4,8 @@ import { pick, Stem, type StemDoc } from "@stemblocks/core";
 
 const packed = new URL("./blocks/", import.meta.url);
 const folder = existsSync(packed) ? packed : new URL("../../../blocks/json/", import.meta.url);
-const skillFile = existsSync(packed) ? new URL("./SKILL.md", import.meta.url) : new URL("../../../skills/stemblocks/SKILL.md", import.meta.url);
+const skillFolder = existsSync(packed) ? new URL("./", import.meta.url) : new URL("../../../skills/stemblocks/", import.meta.url);
+const guideFolder = new URL("guides/", skillFolder);
 
 export type Sample = { id: string; title: string; about: string; topics: string[]; text: string; doc: StemDoc };
 let all: Sample[] | undefined;
@@ -33,7 +34,9 @@ const HERE = `> You are using StemBlocks through its MCP server. Where this text
 >
 > | In the text | Here |
 > | --- | --- |
-> | \`format\`, \`format box\` | \`stem_guide\`, \`stem_guide\` with \`topics: ["box"]\` |
+> | \`format\`, \`format nodes box\` | \`stem_guide\`, \`stem_guide\` with \`topics: ["nodes", "box"]\` |
+> | \`guides/optics.md\` | \`stem_guide\` with \`topics: ["optics"]\` |
+> | \`read file.json params nodes\` | \`stem_blocks\` with \`id\` and \`only: ["params", "nodes"]\` |
 > | \`check file.json\` | \`stem_check\` |
 > | \`render file.json --t 1.2 --beats --marks\` | \`stem_render\` with \`t\`, \`beats\`, \`marks\` and so on |
 > | \`compute file.json "x" --over k:1:5:8\` | \`stem_compute\` with \`exprs\` and \`over\` |
@@ -46,4 +49,9 @@ const HERE = `> You are using StemBlocks through its MCP server. Where this text
 
 `;
 let text: string | undefined;
-export const skill = (): string => (text ??= readFileSync(skillFile, "utf8").replace(/^---\n[\s\S]*?\n---\n+/, (head) => `${head}${HERE}`));
+export const skill = (): string => (text ??= readFileSync(new URL("SKILL.md", skillFolder), "utf8").replace(/^---\n[\s\S]*?\n---\n+/, (head) => `${head}${HERE}`));
+
+let names: string[] | undefined;
+export const guides = (): readonly string[] => (names ??= readdirSync(guideFolder).filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3)).sort());
+/** One guide of the skill, such as "optics" or "the-story". */
+export const guide = (topic: string): string | undefined => (guides().includes(topic) ? readFileSync(new URL(`${topic}.md`, guideFolder), "utf8").trim() : undefined);

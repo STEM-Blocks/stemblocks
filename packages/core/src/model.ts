@@ -479,7 +479,7 @@ function* solveSteps(p: Program, e: Env, duration: number, tol = 1e-8): Generato
     put(t, y);
     for (let i = 0; i < n; i++) o[i] = S[i].rate(e);
   };
-  let y = Float64Array.from(S, (s) => s.init(e));
+  const y = Float64Array.from(S, (s) => s.init(e));
   const k = Array.from({ length: 7 }, () => new Float64Array(n));
   const next = new Float64Array(n);
   const mid = new Float64Array(n);
@@ -491,6 +491,10 @@ function* solveSteps(p: Program, e: Env, duration: number, tol = 1e-8): Generato
   let t = 0;
   let h = hmax / 8;
   const hits = p.events.map(() => -Infinity);
+  // The first row is the current event values. Only the four probes change
+  // during a step, and none of these rows escape the solver.
+  const seen = [g];
+  if (g.length) for (let i = 0; i < LOOKS; i++) seen.push(g.slice());
   let quick = 0;
   for (let steps = 0; t < duration * (1 - 1e-12); steps++) {
     if (!(steps % 16)) yield;
@@ -524,11 +528,10 @@ function* solveSteps(p: Program, e: Env, duration: number, tol = 1e-8): Generato
     let short = false;
     if (p.events.length) {
       // Looked at more than once a step, so that a brief touch is not stepped over
-      const seen = [g.slice()];
       for (let q = 1; q <= LOOKS; q++) {
         if (q < LOOKS) hermite(q / LOOKS, h, y, k[0], next, k[6], mid);
         put(t + (q / LOOKS) * h, q < LOOKS ? mid : next);
-        seen.push(p.events.map((ev) => ev.when(e)));
+        for (let i = 0; i < p.events.length; i++) seen[q][i] = p.events[i].when(e);
       }
       p.events.forEach((ev, i) => {
         const fresh = t === hits[i];
@@ -565,7 +568,7 @@ function* solveSteps(p: Program, e: Env, duration: number, tol = 1e-8): Generato
     if (hit >= 0) {
       hermite(when / h, h, y, k[0], next, k[6], mid);
       t += when;
-      y = mid.slice();
+      y.set(mid);
       rate(t, y, k[0]);
       if (when > 0) run.push(t, y, k[0]);
       const ev = p.events[hit];
@@ -606,7 +609,7 @@ function* solveSteps(p: Program, e: Env, duration: number, tol = 1e-8): Generato
       continue;
     }
     t += h;
-    y = next.slice();
+    y.set(next);
     k[0].set(k[6]);
     put(t, y);
     p.events.forEach((ev, i) => (g[i] = ev.when(e)));

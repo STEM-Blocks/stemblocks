@@ -8,7 +8,8 @@ import { parseArgs } from "node:util";
 import { compute, describe } from "./agent.ts";
 import { check } from "./check.ts";
 import { formatList, formatOf, noFormat } from "./format.ts";
-import { applyPatch, print, type Patch } from "./patch.ts";
+import { applyPatch, partOf, print, type Patch } from "./patch.ts";
+import { moreErrors } from "./repair.ts";
 import { aim, draw, fadeOf, png, widthOf, type Shot } from "./render.ts";
 import { docSchema } from "./spec.ts";
 import { Stem } from "./stem.ts";
@@ -36,9 +37,11 @@ const HELP = `stemblocks <command>
       --at "stem:id?t=2.4&k=300"   A cited moment
   describe <file>                  The model, the parts and the story in words
   compute <file> <expr...>         Values of formulas. --t, --set, --over k:0:10:5
-  patch <file> <patch.json | ->    Applies a JSON Merge Patch if the result passes. --write keeps it
-  format [section | node type | nodes | formulas] [file]
-                                   The document format in short. With a file also its own parts, styles, tones and maps
+  read <file> [section or entry...] Parts of a document, as in: read block.json params nodes.spring story.start
+  patch <file> <patch.json | ->    Applies a JSON Merge Patch if the result passes. --write keeps it.
+                                   With -o out.png it also draws the result, with the options of render
+  format [topic...] [file]         The document format in short: sections, node types, nodes, paint, formulas, fluids. Ask for
+                                   all you need at once. With a file also its own parts, styles, tones and maps
   schema                           The JSON Schema of a document`;
 
 // `| head` closes the pipe early. That is no error
@@ -54,6 +57,12 @@ const read = (path: string): StemDoc => {
   } catch (e) {
     return fail(`${path}: ${(e as Error).message}`);
   }
+};
+/** What the first errors hide is said as well, so that all can be repaired in one step */
+const hidden = async (doc: StemDoc, first: readonly Issue[]) => {
+  const more = await moreErrors(doc, first, check);
+  if (more.length) say("Behind these there is more to repair:");
+  more.forEach((i) => say(show(i)));
 };
 const show = (i: Issue) => `  ${i.level} ${i.path || "document"}: ${i.message}${i.hint ? `\n      ${i.hint}` : ""}`;
 /** `--set a=1,b=2 --set c=3`: all of them count, and the last one wins for a name */
@@ -80,6 +89,35 @@ const open = (): Stem => {
     return fail(`${file}: ${(e as Error).message}`);
   }
 };
+
+/** Draws a block with the options of the command line, and says what is hard to read. */
+function picture(s: Stem): void {
+  const { doc } = s.block;
+  const sheet = !!(o.beats || o.times);
+  const shot: Shot = {
+    at: o.at, beat: o.beat, set: numbers(o.set), pin: o.pin && numbers(o.pin), t: o.t ? +o.t : undefined, view: o.view as Mode | undefined, from: o.from as Face | undefined, explode: o.explode ? +o.explode : undefined, dark: o.dark,
+    width: +(o.width ?? 0), plain: o.plain, marks: o.marks, beats: o.beats, phone: o.phone,
+  };
+  try {
+    aim(s, shot);
+    const out = o.out ?? `${s.id}.png`;
+    if (out.endsWith(".svg")) {
+      if (sheet || o.marks) fail("A sheet and numbers on the parts need a PNG");
+      s.sim.at(s.t);
+      writeFileSync(out, toSvg(s.items(true), s.camera(), { env: s.env, width: widthOf(shot), theme: s.theme, fade: fadeOf(s), title: pick(doc.title, "en"), labels: !o.plain }));
+      say(`${out}, ${s.cite()}`);
+      return;
+    }
+    if (o.times) shot.times = o.times.split(",").filter(Boolean).map((t) => (Number.isFinite(+t) ? +t : fail(`--times wants numbers, not "${t}"`)));
+    const r = draw(s, shot);
+    writeFileSync(out, png(r.picture));
+    for (const m of r.marks) say(`${String(m.n).padStart(3)}  ${m.node} (${m.type}) ${m.about}`.trimEnd());
+    r.trouble.forEach((q) => say(`  ${q}`));
+    say(sheet ? `${out}, ${r.count} ${o.beats ? "beats" : "moments"} of ${s.id}` : `${out}, ${s.cite()}`);
+  } catch (e) {
+    fail((e as Error).message);
+  }
+}
 
 switch (o.help ? "help" : cmd) {
   case "data": {
@@ -120,43 +158,27 @@ switch (o.help ? "help" : cmd) {
     if (!file) fail("check needs at least one file");
     let bad = false;
     for (const f of [file, ...rest]) {
-      const r = check(read(f));
+      const doc = read(f);
+      const r = check(doc);
       bad ||= !r.ok;
       say(`${r.ok ? "ok  " : "FAIL"} ${f}${r.laws.length ? `, ${r.laws.length} ${r.laws.length === 1 ? "law holds" : "laws tested"} over ${Math.max(...r.laws.map((l) => l.settings))} settings` : ""}`);
       r.issues.forEach((i) => say(show(i)));
+      if (!r.ok) await hidden(doc, r.issues);
     }
     if (bad) process.exitCode = 1;
     break;
   }
-  case "render": {
-    const s = open();
-    const { doc } = s.block;
-    const sheet = !!(o.beats || o.times);
-    const shot: Shot = {
-      at: o.at, beat: o.beat, set: numbers(o.set), pin: o.pin && numbers(o.pin), t: o.t ? +o.t : undefined, view: o.view as Mode | undefined, from: o.from as Face | undefined, explode: o.explode ? +o.explode : undefined, dark: o.dark,
-      width: +(o.width ?? 0), plain: o.plain, marks: o.marks, beats: o.beats, phone: o.phone,
-    };
+  case "render":
+    picture(open());
+    break;
+  case "read":
+    if (!file) fail("read needs a file");
     try {
-      aim(s, shot);
-      const out = o.out ?? `${s.id}.png`;
-      if (out.endsWith(".svg")) {
-        if (sheet || o.marks) fail("A sheet and numbers on the parts need a PNG");
-        s.sim.at(s.t);
-        writeFileSync(out, toSvg(s.items(true), s.camera(), { env: s.env, width: widthOf(shot), theme: s.theme, fade: fadeOf(s), title: pick(doc.title, "en"), labels: !o.plain }));
-        say(`${out}, ${s.cite()}`);
-        break;
-      }
-      if (o.times) shot.times = o.times.split(",").filter(Boolean).map((t) => (Number.isFinite(+t) ? +t : fail(`--times wants numbers, not "${t}"`)));
-      const r = draw(s, shot);
-      writeFileSync(out, png(r.picture));
-      for (const m of r.marks) say(`${String(m.n).padStart(3)}  ${m.node} (${m.type}) ${m.about}`.trimEnd());
-      r.trouble.forEach((q) => say(`  ${q}`));
-      say(sheet ? `${out}, ${r.count} ${o.beats ? "beats" : "moments"} of ${s.id}` : `${out}, ${s.cite()}`);
+      process.stdout.write(print(rest.length ? partOf(read(file), rest) : read(file)));
     } catch (e) {
       fail((e as Error).message);
     }
     break;
-  }
   case "describe":
     say(describe(open().block));
     break;
@@ -178,20 +200,28 @@ switch (o.help ? "help" : cmd) {
     const next = applyPatch(read(file), read(rest[0]) as unknown as Patch);
     const r = check(next);
     r.issues.forEach((i) => say(show(i)));
-    if (!r.ok) fail("Nothing written");
+    if (!r.ok) {
+      await hidden(next, r.issues);
+      fail("Nothing written");
+    }
     if (o.write) writeFileSync(file, print(next));
     say(o.write ? `Wrote ${file}` : "It passes. Add --write to keep it");
+    if (o.out) picture(new Stem(next, { calm: true }));
     break;
   }
-  case "format":
+  case "format": {
     // A name of the document itself needs the document: format cell block.json
-    if (!file) say(`${formatList()}\n\nMore: stemblocks format <section or node type>, format nodes for what every node takes, format formulas for the functions`);
-    else if (!rest[0] && file.endsWith(".json")) say(formatList(read(file)));
-    else {
-      const doc = rest[0] ? read(rest[0]) : undefined;
-      say(formatOf(file, doc) ?? fail(noFormat(file, doc)));
-    }
+    const last = positionals.at(-1)!;
+    const doc = positionals.length > 1 && last.endsWith(".json") ? read(last) : undefined;
+    const topics = [...new Set(positionals.slice(1, doc ? -1 : undefined))];
+    if (!topics.length) say(`${formatList(doc)}${doc ? "" : "\n\nMore: stemblocks format <topic...> with sections and node types, all you need at once. Also: nodes for what every node takes, paint for colour and labels, formulas for the functions"}`);
+    const missing = topics.filter((t) => formatOf(t, doc) === undefined);
+    const found = topics.flatMap((t) => formatOf(t, doc) ?? []);
+    if (found.length) say(found.join("\n\n"));
+    // One wrong name does not cost the others
+    if (missing.length) fail(missing.map((t, i) => (i ? `There is no "${t}"` : noFormat(t, doc))).join("\n"));
     break;
+  }
   case "schema":
     say(JSON.stringify(docSchema()));
     break;

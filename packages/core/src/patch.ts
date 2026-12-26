@@ -1,7 +1,9 @@
 /**
  * How a document changes: JSON Merge Patch (RFC 7386), where null deletes, with one addition.
  * A list can be patched by key as well: story beats by id, other lists by position.
+ * And a node never keeps what its new form cannot have: see `settle`.
  */
+import { COMMON, typeIn } from "./spec.ts";
 import type { StemDoc } from "./types.ts";
 
 export type Patch = { [key: string]: unknown };
@@ -41,8 +43,44 @@ export const applyPatch = (doc: StemDoc, patch: Patch): StemDoc => {
   if (error) throw new Error(error);
   const base: Record<string, unknown> = { ...doc };
   for (const k of LISTS) if (isObj(patch[k]) && base[k] === undefined) base[k] = [];
-  return merge(base, patch) as StemDoc;
+  return settle(doc, patch, merge(base, patch) as StemDoc);
 };
+/**
+ * A patch says what a node shall be, and not what it was. So the old fields that a new `type` does not know go, and
+ * so does the old way to give a shape when the patch gives another one, such as `count` when it brings `step`.
+ */
+function settle(old: StemDoc, patch: Patch, next: StemDoc): StemDoc {
+  if (!isObj(patch.nodes) || !isObj(old.nodes) || !isObj(next.nodes)) return next;
+  let nodes: Record<string, unknown> | undefined;
+  for (const [id, p] of Object.entries(patch.nodes)) {
+    const was = Object.hasOwn(old.nodes, id) ? (old.nodes[id] as unknown) : undefined;
+    const now = next.nodes[id] as unknown;
+    if (!isObj(p) || !isObj(was) || !isObj(now)) continue;
+    const kind = typeIn(next, now.type);
+    if (!kind) continue;
+    const gone = new Set<string>();
+    if (was.type !== now.type) for (const k in was) if (k !== "type" && !(k in p) && !Object.hasOwn(kind.fields, k) && !Object.hasOwn(COMMON, k)) gone.add(k);
+    for (const ways of kind.oneOf ?? []) if (ways.some((w) => p[w] !== undefined && p[w] !== null)) for (const w of ways) if (!(w in p) && w in now) gone.add(w);
+    if (gone.size) (nodes ??= { ...next.nodes })[id] = Object.fromEntries(Object.entries(now).filter(([k]) => !gone.has(k)));
+  }
+  return nodes ? { ...next, nodes: nodes as StemDoc["nodes"] } : next;
+}
+
+/** Some sections or entries of a document, as in ["params", "nodes.spring", "story.start"]. */
+export function partOf(doc: StemDoc, only: readonly string[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const path of only) {
+    const [section, ...rest] = path.split(".");
+    const all = Object.hasOwn(doc, section) ? (doc as unknown as Record<string, unknown>)[section] : undefined;
+    const name = rest.join(".");
+    const within = () => rest.reduce<unknown>((v, k) => (typeof v === "object" && v !== null && Object.hasOwn(v, k) ? (v as Record<string, unknown>)[k] : undefined), all);
+    const entry = !name ? all : Array.isArray(all) ? (all.find((x) => idOf(x) === name) ?? within()) : isObj(all) && Object.hasOwn(all, name) ? all[name] : within();
+    if (entry === undefined) throw new Error(`There is no "${path}". The document has ${Object.keys(doc).join(", ")}${isObj(all) ? `, and ${section} has ${Object.keys(all).join(", ")}` : ""}`);
+    if (!name) out[section] = all;
+    else if (out[section] !== all) out[section] = { ...(out[section] as object), [name]: entry };
+  }
+  return out;
+}
 
 /** The patch that turns one document into another. */
 export function diff(a: unknown, b: unknown): Patch {

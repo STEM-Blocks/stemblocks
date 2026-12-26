@@ -271,7 +271,7 @@ const PIN = (doc: string) => obj({
 }, doc);
 
 /** Its formulas know k, the number of the run: see walk.ts */
-export const VARY = map(expr(), 'The parameters that differ, each with a formula in k, the number of the run from 0: { "seed": "seed + 1 + k" }, { "m": "m*(1 + 0.1*randn(k))" }. It may read the parameters of now');
+export const VARY = map(expr(), 'The parameters that differ, each with a formula in k, the number of the run from 0: { "seed": "seed + 1 + k" }, { "m": "m*(1 + 0.1*rnorm(k))" }. It may read the parameters of now');
 const ENSEMBLE = (doc: string) => obj({
   runs: req(f("number", "How many, 2 to 24. About ten show a spread")),
   vary: req(VARY),

@@ -37,7 +37,12 @@ export function check(input: unknown): Report {
   return report;
 }
 
-function* review(input: unknown, full: boolean, block?: Block): Generator<void, Report> {
+/** Check a compiled snapshot, keeping its measured frames for the next picture. */
+export function checkBlock(block: ReturnType<typeof compileBlock>): Report {
+  return finish(review(block.doc, true, block));
+}
+
+function* review(input: unknown, full: boolean, block?: ReturnType<typeof compileBlock>): Generator<void, Report> {
   try {
     return yield* inspect(input, full, block);
   } catch (e) {
@@ -65,7 +70,7 @@ async function sliced(steps: Generator<void, Report>): Promise<Report> {
   }
 }
 
-function* inspect(input: unknown, full: boolean, block?: Block): Generator<void, Report> {
+function* inspect(input: unknown, full: boolean, block?: ReturnType<typeof compileBlock>): Generator<void, Report> {
   const b = block ?? compileBlock(input as StemDoc);
   yield;
   if (!compiled(b)) return { ok: false, issues: b.issues, laws: [] };
@@ -285,7 +290,7 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
   const { doc, program: p } = b;
   const issues: Issue[] = [];
   const checks = (doc.checks ?? []).map((raw, i) => ({
-    raw, path: `checks.${i}`, f: tryCompile(raw.expr, p.scope, `checks.${i}.expr`, issues)?.f,
+    raw, condition: JSON.stringify(raw.with ?? {}), path: `checks.${i}`, f: tryCompile(raw.expr, p.scope, `checks.${i}.expr`, issues)?.f,
     g: raw.equals === undefined ? undefined : tryCompile(raw.equals, p.scope, `checks.${i}.equals`, issues)?.f,
     s: raw.scale === undefined ? undefined : tryCompile(raw.scale, p.scope, `checks.${i}.scale`, issues)?.f,
     worst: 0, runs: 0, failed: false,
@@ -296,11 +301,13 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
   const run = new SceneRunner(b.scene, sim);
   const bad = new Set<string>();
   // A law under a condition gets runs of its own, with that condition on
-  const held = [...new Set(checks.map((c) => JSON.stringify(c.raw.with ?? {})))].filter((w) => w !== "{}");
+  const held = [...new Set(checks.map((c) => c.condition))].filter((w) => w !== "{}");
   // Runs that take a second each are tried at fewer places in between
   const every = settings(doc, [...p.runs.values()].some((r) => r.slow) ? 4 : 14).map((s) => ({ s, w: "{}" }));
   if (every.length * (held.length + 1) > 1024) throw new ExprError("Too many combinations of settings to check", 0);
   for (const w of held) for (const { s } of every.filter((x) => x.w === "{}")) every.push({ s: { ...s, ...JSON.parse(w) }, w });
+  const width = framesOf(b)["3d"].width;
+  const variables = [...p.vars, ...p.states].map((v) => ({ v, row: p.scope.rows.get(v.name) }));
   for (const [k, { s, w }] of every.entries()) {
     yield;
     for (const n in s) sim.set(n, s[n]);
@@ -360,8 +367,7 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
           out.push({ level: "error", path: "nodes."+id+(run.at === undefined ? ".run" : run.at && "."+run.at), message, hint: "With "+show(doc,s) });
         }
       }
-      for (const v of [...p.vars, ...p.states]) {
-        const row = p.scope.rows.get(v.name);
+      for (const { v, row } of variables) {
         if ((row && sim.e.subarray(row.slot, row.slot + row.n).every(Number.isFinite)) || (!row && Number.isFinite(sim.e[v.slot])) || bad.has(v.name)) continue;
         bad.add(v.name);
         const src = doc.vars?.[v.name] ?? doc.lists?.[v.name]?.expr;
@@ -371,7 +377,7 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
       }
       checks.forEach((c, i) => {
         if (c.failed || !c.f) return;
-        if (JSON.stringify(c.raw.with ?? {}) !== w) return;
+        if (c.condition !== w) return;
         if (c.raw.at !== undefined && t !== times[0]) return;
         if (c.raw.at !== undefined) sim.at(c.raw.at);
         const v = c.f(sim.e);
@@ -398,7 +404,7 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
         out.push({ level: "error", path: c.path, message: `Does not hold: ${c.raw.about}. At t = ${+(c.raw.at ?? t).toPrecision(3)}: ${text}`, hint: `With ${show(doc, s)}` });
       });
     }
-    for (const c of checks) if (JSON.stringify(c.raw.with ?? {}) === w) c.runs++;
+    for (const c of checks) if (c.condition === w) c.runs++;
     checkEquationSums(b.equations, sim, times, show(doc, s), bad, out);
     // The scene only at a few moments, it is the slowest part
     if (k > 18) continue;
@@ -407,11 +413,17 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
       if (t > 0 && t !== T * 0.37 && b.scene.nodes.every((q) => !appears(q) || bad.has(`drawn:${q.id}`))) break;
       yield;
       sim.at(t);
-      const items = (b.scene.twofold ? [0, 1] : [0]).flatMap((flat) => run.items({ theme: light, coarse: true, width: framesOf(b)["3d"].width, flat }));
-      const drawn = new Set(items.map((i) => i.node));
-      for (const i of [...items]) if (i.t === "loupe") items.push(...i.items);
-      for (const i of items) drawn.add(i.node);
-      const n = items.reduce((q, i) => q + (i.t === "mesh" ? i.n : 0), 0);
+      const items = (b.scene.twofold ? [0, 1] : [0]).flatMap((flat) => run.items({ theme: light, coarse: true, width, flat }));
+      const count = items.length;
+      for (let i = 0; i < count; i++) {
+        const item = items[i];
+        if (item.t === "loupe") items.push(...item.items);
+      }
+      let n = 0;
+      for (const item of items) {
+        bad.add(`drawn:${item.node}`);
+        if (item.t === "mesh") n += item.n;
+      }
       if (n > 6000 && !bad.has("many")) {
         bad.add("many");
         out.push({ level: "warning", path: "nodes", message: `Draws ${n} parts`, hint: "Phones slow down above 6000" });
@@ -422,7 +434,6 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
           out.push({ level: "error", path: `nodes.${it.node}`, message: "Its place or size is not a number", hint: `With ${show(doc, s)}` });
         }
       }
-      drawn.forEach((d) => bad.add(`drawn:${d}`));
     }
   }
   for (const c of b.plots) if (c.log.x || c.log.y) {

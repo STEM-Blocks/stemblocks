@@ -105,8 +105,8 @@ The server then speaks Streamable HTTP at `http://127.0.0.1:3900/mcp`.
 
 | Tool | What it does |
 | --- | --- |
-| `stem_guide` | Explains the format: how to write a block, each section, each node type, formulas |
-| `stem_blocks` | Finds a bundled block by topic, and reads one |
+| `stem_guide` | Explains the format: how to write a block, each section, each node type, formulas, and a guide for each field of study |
+| `stem_blocks` | Finds a bundled block by topic, and reads one or parts of it |
 | `stem_data` | Finds constants and properties of materials, and converts units |
 | `stem_check` | Checks names, units, numbers, physics and layout |
 | `stem_render` | Draws a moment, a story beat, the whole story or several moments, as an image |

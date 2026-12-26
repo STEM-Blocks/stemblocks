@@ -84,14 +84,31 @@ function boils(P: number): number {
   const d = (2 * g) / (-f - Math.sqrt(f * f - 4 * e * g));
   return (N4[9] + d - Math.sqrt((N4[9] + d) ** 2 - 4 * (N4[8] + N4[9] * d))) / 2;
 }
+// The inverse functions try many temperatures at one pressure. Keep the
+// pressure factors in the same multiplication order as the original series.
+function factors(q: Terms) {
+  const values = new Float64Array(q.n.length);
+  let last = NaN;
+  return (x: number) => {
+    if (x !== last || x === 0) {
+      for (let k = 0; k < values.length; k++) values[k] = q.n[k] * x ** q.i[k];
+      last = x;
+    }
+    return values;
+  };
+}
+const liquidFactors = factors(LIQUID);
+const steamFactors = factors(STEAM);
+
 /** Liquid water, region 1 */
 function liquid(P: number, T: number): Props {
   const [p, t] = [P / 16530, 1386 / T];
   const [a, b] = [7.1 - p, t - 1.222];
+  const coefficients = liquidFactors(a);
   let [g, gp, gt] = [0, 0, 0];
   for (let k = 0; k < LIQUID.n.length; k++) {
     const [i, j] = [LIQUID.i[k], LIQUID.j[k]];
-    const v = LIQUID.n[k] * a ** i * b ** j;
+    const v = coefficients[k] * b ** j;
     g += v;
     gp -= (v * i) / a;
     gt += (v * j) / b;
@@ -108,9 +125,10 @@ function steam(P: number, T: number): Props {
     gt += (v * IDEAL.j[k]) / t;
   }
   const b = t - 0.5;
+  const coefficients = steamFactors(p);
   for (let k = 0; k < STEAM.n.length; k++) {
     const [i, j] = [STEAM.i[k], STEAM.j[k]];
-    const v = STEAM.n[k] * p ** i * b ** j;
+    const v = coefficients[k] * b ** j;
     g += v;
     gp += v * i;
     gt += (v * j) / b;

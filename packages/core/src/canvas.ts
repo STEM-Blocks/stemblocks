@@ -28,7 +28,10 @@ export class Canvas implements Pixels {
     this.height = Math.max(1, Math.round(height));
     this.data = new Uint8Array(this.width * this.height * 4);
     const c = ink(background);
-    for (let i = 0; i < this.data.length; i += 4) this.data.set([c[0], c[1], c[2], 255], i);
+    // Repeat the first pixel in native byte order.
+    this.data.set([...c, 255]);
+    const pixels = new Uint32Array(this.data.buffer);
+    pixels.fill(pixels[0]);
   }
   /** Puts another picture on this one, with its corner at x and y. */
   blit(p: Pixels, x: number, y: number): void {
@@ -44,15 +47,21 @@ export class Canvas implements Pixels {
     const [left, right] = [Math.max(0, Math.floor(x0)), Math.min(W, Math.ceil(x1) + 1)];
     if (left >= right) return;
     const cover = new Float32Array(right - left);
+    // Test an edge against the pixel row once, then add its crossings to
+    // the same five scan lines in outline order.
+    const lines = Array.from({ length: ROWS }, () => [] as [number, number][]);
     for (let j = Math.max(0, Math.floor(y0)); j < Math.min(H, Math.ceil(y1)); j++) {
       cover.fill(0);
-      for (let r = 0; r < ROWS; r++) {
-        const y = j + (r + 0.5) / ROWS;
-        const cuts: [number, number][] = [];
-        for (const l of loops) for (let k = 0; k < l.length; k++) {
-          const [a, b] = [l[k], l[k + 1 === l.length ? 0 : k + 1]];
-          if (a[1] <= y !== b[1] <= y) cuts.push([a[0] + ((y - a[1]) / (b[1] - a[1])) * (b[0] - a[0]), a[1] < b[1] ? 1 : -1]);
+      for (const cuts of lines) cuts.length = 0;
+      for (const l of loops) for (let k = 0; k < l.length; k++) {
+        const a = l[k], b = l[k + 1 === l.length ? 0 : k + 1];
+        if (Math.max(a[1], b[1]) <= j || Math.min(a[1], b[1]) >= j + 1) continue;
+        for (let r = 0; r < ROWS; r++) {
+          const y = j + (r + 0.5) / ROWS;
+          if (a[1] <= y !== b[1] <= y) lines[r].push([a[0] + ((y - a[1]) / (b[1] - a[1])) * (b[0] - a[0]), a[1] < b[1] ? 1 : -1]);
         }
+      }
+      for (const cuts of lines) {
         cuts.sort((a, b) => a[0] - b[0]);
         for (let k = 0, wind = 0; k + 1 < cuts.length; k++) {
           wind += cuts[k][1];
