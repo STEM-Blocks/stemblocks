@@ -74,7 +74,7 @@ const inWords = (r: ReturnType<typeof plainReport>) => [
 
 export function createServer({ roots, pool, write = false }: Setup): McpServer {
   const server = new McpServer(
-    { name: "stemblocks", title: "StemBlocks", version: VERSION, websiteUrl: "https://github.com/soezyxstt/stemblocks" },
+    { name: "stemblocks", title: "StemBlocks", version: VERSION, websiteUrl: "https://github.com/STEM-Blocks/stemblocks" },
     { instructions: INSTRUCTIONS, maxToolInputElements: 40_000 },
   );
   const sample = (id: string) => {

@@ -12,19 +12,19 @@ const SkillDemo = lazy(() => import("../ui/skill-demo.tsx").then((m) => ({ defau
 
 export const meta = () => head("/skills", "Agent skill", "Teach Claude Code, Codex, Cursor and other coding agents to write physics models that are right, and to look at them before they say so.");
 
-const TOOL = snippet("sh", `npx skills add soezyxstt/stemblocks`);
+const TOOL = snippet("sh", `npx skills add STEM-Blocks/stemblocks`);
 const AGENTS = [
-  { name: "Claude Code", folder: ".claude/skills", call: <>Call it with <code>/stemblocks</code>, or describe the task and let Claude find it.</>, code: snippet("sh", `git clone https://github.com/soezyxstt/stemblocks
+  { name: "Claude Code", folder: ".claude/skills", call: <>Call it with <code>/stemblocks</code>, or describe the task and let Claude find it.</>, code: snippet("sh", `git clone https://github.com/STEM-Blocks/stemblocks
 mkdir -p .claude/skills
 cp -r stemblocks/skills/stemblocks .claude/skills/`) },
-  { name: "Codex", folder: ".agents/skills", call: <>Call it with <code>$stemblocks</code>, or describe the task.</>, code: snippet("sh", `git clone https://github.com/soezyxstt/stemblocks
+  { name: "Codex", folder: ".agents/skills", call: <>Call it with <code>$stemblocks</code>, or describe the task.</>, code: snippet("sh", `git clone https://github.com/STEM-Blocks/stemblocks
 mkdir -p .agents/skills
 cp -r stemblocks/skills/stemblocks .agents/skills/`) },
-  { name: "Cursor", folder: ".cursor/skills", call: <>Call it with <code>/stemblocks</code> in the chat, or describe the task.</>, code: snippet("sh", `git clone https://github.com/soezyxstt/stemblocks
+  { name: "Cursor", folder: ".cursor/skills", call: <>Call it with <code>/stemblocks</code> in the chat, or describe the task.</>, code: snippet("sh", `git clone https://github.com/STEM-Blocks/stemblocks
 mkdir -p .cursor/skills
 cp -r stemblocks/skills/stemblocks .cursor/skills/`) },
   { name: "Others", folder: "", call: <>Any agent that reads files can use it. It is one Markdown file, so a link in your instructions is enough.</>, code: snippet("md", `Before you write or edit a StemBlocks document, read
-https://raw.githubusercontent.com/soezyxstt/stemblocks/main/skills/stemblocks/SKILL.md`) },
+https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/skills/stemblocks/SKILL.md`) },
 ];
 /** What the skill makes an agent do. Each has its reason, since an agent without it does the opposite. */
 const TEACHES = [

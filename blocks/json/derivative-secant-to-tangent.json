@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "derivative-secant-to-tangent",
   "title": "Can you brake and fool a speed camera?",

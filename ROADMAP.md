@@ -1,6 +1,6 @@
 # Roadmap
 
-What exists, what is being made, and what may come. There are no dates, because one person makes this in free time. The [issues](https://github.com/soezyxstt/stemblocks/issues) have the details.
+What exists, what is being made, and what may come. There are no dates, because one person makes this in free time. The [issues](https://github.com/STEM-Blocks/stemblocks/issues) have the details.
 
 ## What exists
 
@@ -40,4 +40,4 @@ It works, but it is young. The format can still change, and nothing is on npm ye
 - Exact engineering simulation. A block explains an idea. It does not replace software for finite elements or fluid dynamics.
 - Accounts, scores or tracking of students in the library
 
-Is something wrong or missing here? [Tell us](https://github.com/soezyxstt/stemblocks/discussions).
+Is something wrong or missing here? [Tell us](https://github.com/STEM-Blocks/stemblocks/discussions).

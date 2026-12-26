@@ -1,7 +1,7 @@
 import site from "virtual:site";
 import type { MetaDescriptor } from "react-router";
 
-export const REPO = "https://github.com/soezyxstt/stemblocks";
+export const REPO = "https://github.com/STEM-Blocks/stemblocks";
 export const SPONSOR = "https://github.com/sponsors/soezyxstt";
 export { ON_NPM } from "./release.ts";
 
