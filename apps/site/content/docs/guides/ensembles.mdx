@@ -13,7 +13,7 @@ Give the document an `ensemble`, or one beat of the story. In a beat it belongs 
 {
   "ensemble": {
     "runs": 12,
-    "vary": { "angle": "angle + 0.02*randn(k)" },
+    "vary": { "angle": "angle + 0.02*rnorm(k)" },
     "nodes": ["path", "ball"],
     "label": "12 throws"
   }
@@ -27,7 +27,7 @@ Give the document an `ensemble`, or one beat of the story. In a beat it belongs 
 | `nodes` | What of the scene is drawn for every run: a trail and the thing that leaves it, as a rule |
 | `label` | What the runs are, for the line of words below the scene |
 
-A formula in `vary` may read the parameters as they are now. So when a reader moves a slider, all runs follow. `rand(k)` and `randn(k)` give the same numbers each time, and a `seed` that depends on `k` gives another day of a [queue](/docs/subjects/algorithms-and-queues).
+A formula in `vary` may read the parameters as they are now. So when a reader moves a slider, all runs follow. `rand(k)` and `rnorm(k)` give the same numbers each time, and a `seed` that depends on `k` gives another day of a [queue](/docs/subjects/algorithms-and-queues).
 
 ## What the reader sees
 

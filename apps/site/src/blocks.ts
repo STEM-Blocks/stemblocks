@@ -1,6 +1,6 @@
 import type { StemDoc } from "@stemblocks/core";
 import list from "virtual:blocks";
-import { fieldOf as nameOfField, fieldsOf, inOrder } from "@stemblocks/studio/catalog";
+import { categoriesIn, categoriesOf, inOrder } from "@stemblocks/studio/catalog";
 import { heroDoc } from "./home/engine.ts";
 import { keep } from "./ui/keep.ts";
 import { needs } from "./needs.ts";
@@ -10,8 +10,10 @@ const files = new Map(Object.entries(import.meta.glob<StemDoc>("../../../blocks/
 export const entries = inOrder(list);
 export const entryOf = (id: string) => entries.find((e) => e.id === id);
 export const titleOf = (id: string) => entryOf(id)?.title ?? id;
-export const fieldOf = (id: string) => nameOfField(entryOf(id));
-export const fields = fieldsOf(entries);
+const placed = new Map(entries.map((e) => [e.id, categoriesOf(e)]));
+/** A block can stand in several */
+export const fieldsOf = (id: string): string[] => placed.get(id) ?? [];
+export const fields = categoriesIn(entries);
 
 const got = new Map<string, Promise<StemDoc>>();
 /** The same promise each time, so that React can wait for it. */
@@ -51,6 +53,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   eigenvectors: { say: "Let everybody start in the village and see that the split ends where it did before.", patch: { params: { start: { value: 1 } } } },
   "heat-exchanger": { say: "Let the two streams run against each other, and compare the two temperatures at the end.", patch: { params: { flow: { value: 1 } } } },
   "beam-deflection": { say: "Put the pile 1 m from the support and count the bags until the plank breaks.", patch: { params: { a: { value: 1 } } } },
+  "car-suspension": { say: "Take out the shock absorber, nearly. One bump, and count the swings.", patch: { params: { c: { value: 200 } } } },
   "coupled-carts": { say: "Make the middle spring four times as stiff and see how much sooner the motion comes back to cart 1.", patch: { params: { kc: { value: 120 } } } },
   collision: { say: "Make the white ball twice as heavy as the red one. What happens to the angle between their paths?", patch: { params: { m1: { value: 0.34 } } } },
   "double-integral": { say: "Make the block only 3 cm high. The pan gets lower too, and it is still one sixth full.", patch: { params: { c: { value: 3 } } } },

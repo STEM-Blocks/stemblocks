@@ -111,7 +111,7 @@ function Appearance() {
       <Choose label="Projects" value={p.projects} options={SIDES} onChange={(v) => setPrefs({ projects: v as Prefs["projects"] })} />
       <Choose label="Editing and assistant" say="In All tools, the lists take the other side." value={p.panel} options={SIDES} onChange={(v) => setPrefs({ panel: v as Prefs["panel"] })} />
       <Choose label="What students get" say="Settings, charts, values and the explanation." value={p.below} options={[{ value: "below", label: "Below the scene" }, { value: "above", label: "Above the scene" }, { value: "left", label: "Left of the scene" }, { value: "right", label: "Right of the scene" }]} onChange={(v) => setPrefs({ below: v as Prefs["below"] })} />
-      <p className="st-note">Drag the line between two panels to change their size. The buttons in the bar hide and show them. On a small screen the panels keep their own order.</p>
+      <p className="st-note">Drag the line between two panels to change their size. More, in the bar, hides and shows them. On a small screen the panels keep their own order.</p>
     </section>
   );
 }

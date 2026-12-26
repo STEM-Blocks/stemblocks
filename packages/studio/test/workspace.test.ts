@@ -14,7 +14,7 @@ import { Desk } from "../src/model/desk.ts";
 import { Drafts, type Store } from "../src/model/drafts.ts";
 import type { Engine } from "../src/model/engine.ts";
 import { newer, PLAIN, readPrefs } from "../src/model/prefs.ts";
-import { Projects } from "../src/model/projects.ts";
+import { partsOf, Projects } from "../src/model/projects.ts";
 import { setTitle } from "../src/model/simple.ts";
 import { TEMPLATES } from "../src/model/templates.ts";
 import { Workspace } from "../src/model/workspace.ts";
@@ -39,19 +39,20 @@ function app(store = memory(), shelf = memoryShelf(), titles?: Titles) {
     drafts, projects, chats, desk: () => new Desk(engine, drafts),
     talk: (desk, id) => new Talk(desk, engine, async () => ({ core: "", guides: [] }), { blocks: [], block: async () => spring }, undefined, id),
     titles: titles && (async (w) => (words.push(w), titles)),
+    change: async (x, words) => ({ ...x, title: `${x.title}, ${words}` }),
   });
   let send!: (c: AgentCall) => Promise<AgentReply>;
   const asked: AgentAsk[] = [];
   /** Ends the answer to the question with this number */
-  const ends: ((e: AgentEnd) => void)[] = [];
+  const ends: ((e: AgentEnd, text?: string) => void)[] = [];
   const bridge: AgentBridge = {
     offer: async () => {}, list: async () => [], address: async () => ({ url: "", token: "" }), stop: async () => {},
     setup: async () => ({ why: "done" }), enter: async () => {}, cancel: async () => {}, services: async () => [],
     ask: (q, on) => new Promise((done) => {
       asked.push(q);
       on({ t: "session", id: q.session ?? `s${asked.length}` });
-      ends.push((e) => {
-        if (e.why === "done") on({ t: "text", s: `Answer ${q.run === "" ? "" : asked.indexOf(q) + 1}` });
+      ends.push((e, text) => {
+        if (e.why === "done") on({ t: "text", s: text ?? `Answer ${q.run === "" ? "" : asked.indexOf(q) + 1}` });
         done(e);
       });
     }),
@@ -596,4 +597,100 @@ test("AI models have names and marks, and stand in the order of the person", () 
   assert.equal(moved(all, s, "d", 1), s);
   assert.deepEqual(readShown({ x: { stars: ["a", 1, "a"], hidden: null }, y: null }), { x: { stars: ["a"], hidden: [], order: [] }, y: ALL_SHOWN });
   assert.deepEqual(readPrefs("{}").models, {});
+});
+
+const LIST = JSON.stringify({ project: "Vibration", blocks: ["Free swing", "Car on a road", "Washing machine"].map((title, i) => ({ title, learn: "Why it moves", file: "book.pdf", pages: String(i + 2), sketch: ["box 0 0 2 1"] })) });
+const book = { id: "b", name: "book.pdf", kind: "pdf" as const, pictures: [], text: [1, 2, 3, 4].map((n) => `[Page ${n}]\n${`Words of page ${n}. `.repeat(10)}`).join("\n\n") };
+const until = async (f: () => unknown) => {
+  for (let i = 0; i < 200 && !f(); i++) await settle();
+  assert.ok(f());
+};
+/** A project with a list of three blocks, of which two are approved */
+async function listed() {
+  const a = app();
+  a.ws.talk.setSeveral(true);
+  const asked = a.ws.propose("Make blocks from this", setup, [book]);
+  await until(() => a.ends.length === 1);
+  a.ends[0]({ why: "done" }, LIST);
+  assert.equal(await asked, true);
+  const now = () => a.ws.project!;
+  const plan = () => now().plan!;
+  a.ws.judge(now().id, plan()[0].id, "yes");
+  a.ws.judge(now().id, plan()[1].id, "yes");
+  return { ...a, now, plan };
+}
+test("several blocks start as a list, and nothing is made before the person approves", async () => {
+  const { ws, now, plan, asked, projects, ends } = await listed();
+  assert.equal(ws.talk.view.several, false);
+  assert.equal(now().title, "Vibration");
+  assert.equal(partsOf(now()).length, 1);
+  assert.deepEqual(plan().map((x) => x.state), ["yes", "yes", "new"]);
+  assert.match(asked[0].prompt, /Words of page 4/);
+  await ws.change(now().id, plan()[2].id, "with a drum", setup);
+  assert.equal(plan()[2].title, "Washing machine, with a drum");
+  // It is all there after a reload
+  assert.equal(projects.get(now().id)!.plan!.length, 3);
+  assert.equal(ends.length, 1);
+});
+test("approved blocks are made one after another, each from its own pages, and the screen stays", async () => {
+  const { ws, now, plan, asked, ends, drafts } = await listed();
+  const { desk, talk } = ws;
+  const all = ws.make(now().id, setup, "For grade 10");
+  await until(() => ends.length === 2);
+  assert.match(asked[1].prompt, /Free swing[\s\S]*For grade 10[\s\S]*page 2/);
+  assert.doesNotMatch(asked[1].prompt, /Words of page 3/);
+  assert.equal(asked[1].session, undefined);
+  // The empty block of the project takes the first one
+  assert.equal(partsOf(now()).length, 1);
+  desk.edit({ ...spring, title: "The swing" }, "Made");
+  ends[1]({ why: "done" });
+  await until(() => ends.length === 3);
+  assert.equal(plan()[0].state, "made");
+  assert.equal(plan()[1].state, "making");
+  assert.equal(partsOf(now()).length, 2);
+  assert.match(asked[2].prompt, /Words of page 3/);
+  assert.doesNotMatch(asked[2].prompt, /Words of page 2/);
+  assert.equal(ws.desk, desk);
+  assert.equal(ws.talk, talk);
+  // An answer without a block is no success, and the list stops there
+  ends[2]({ why: "done" });
+  await all;
+  assert.equal(plan()[1].state, "failed");
+  assert.equal(ws.view.making.size, 0);
+  // Its versions are its own
+  const second = partsOf(now())[1];
+  assert.deepEqual(second.versions.map((v) => v.name), ["Version 1"]);
+  await ws.go(now().id, { block: second.versions[0].id });
+  ws.newVersion();
+  assert.deepEqual(partsOf(now()).map((x) => x.versions.length), [1, 2]);
+  ws.removePart(now().id, second.id);
+  assert.equal(partsOf(now()).length, 1);
+  assert.equal(drafts.get(second.versions[0].id), null);
+  assert.equal(ws.desk.view.doc.title, "The swing");
+  assert.ok(now().chats.some((c) => c.plan));
+});
+test("stop ends the work on the list, and it can go on with the same block", async () => {
+  const { ws, now, plan, ends } = await listed();
+  const all = ws.make(now().id, setup, "");
+  await until(() => ends.length === 2);
+  ws.halt(now().id);
+  await all;
+  assert.deepEqual(plan().map((x) => x.state), ["yes", "yes", "new"]);
+  const { part } = plan()[0];
+  void ws.make(now().id, setup, "");
+  await until(() => ends.length === 3);
+  assert.equal(plan()[0].part, part);
+  assert.equal(partsOf(now()).length, 1);
+  ws.halt(now().id);
+});
+test("a block can be added by hand, and a project from before keeps its one block", async () => {
+  const { ws, ask } = app();
+  ws.open(spring, { kind: "block" });
+  await ask("Make it slower");
+  const { id } = ws.project!;
+  const block = await ws.addBlock();
+  await ws.go(id, { block: block! });
+  assert.equal(partsOf(ws.project!).length, 2);
+  assert.equal(ws.talk.view.items.length, 0);
+  assert.equal(partsOf({ versions: [{ id: "a", name: "Version 1" }, { id: "b", name: "Version 2" }] }).length, 1);
 });

@@ -10,6 +10,8 @@ const NAMES: Record<Side, (place: Place) => string> = { projects: () => "project
 export const usePlaces = () => useSyncExternalStore(watchPrefs, prefs);
 /** How large each panel was when it was last open */
 const sizes = new Map<string, number>();
+/** The panels that were open since the page came, so that they have a size of their own */
+const seen = new Set<Side>();
 const GLIDE = 320;
 /** Folds or opens a panel in one movement. What is in it keeps its size on the way, so no line of text breaks anew. */
 function glide(id: string, act: () => void): void {
@@ -19,7 +21,7 @@ function glide(id: string, act: () => void): void {
   const tall = group.classList.contains("st-rows");
   const key = `${id} ${tall}`;
   const now = tall ? pane.offsetHeight : pane.offsetWidth;
-  if (now > 1 && !group.dataset.glide) sizes.set(key, now);
+  if (now > 1 && !group.dataset.glide && !pane.hasAttribute("data-collapsed")) sizes.set(key, now);
   const size = sizes.get(key);
   if (size) {
     pane.style.setProperty("--kept", `${size}px`);
@@ -57,7 +59,14 @@ export function usePanes(kind: string) {
   /** The sides that must be open in the layout that comes next */
   const wanted = useRef(new Set<Side>());
   const later = useCallback((side: Side) => void wanted.current.add(side), []);
-  const open = useCallback((side: Side) => void (of(side).isCollapsed(side) && glide(side, () => of(side).expand(side))), [of]);
+  const unfold = useCallback((side: Side) => glide(side, () => {
+    of(side).expand(side);
+    // A panel that was never open has no size to go back to
+    const pane = document.querySelector<HTMLElement>(`[data-pane="${side}"]`);
+    if (pane?.dataset.size && !seen.has(side)) of(side).resize(side, +pane.dataset.size);
+    seen.add(side);
+  }), [of]);
+  const open = useCallback((side: Side) => void (of(side).isCollapsed(side) && unfold(side)), [of, unfold]);
   // A layout from the last visit comes back without an event
   useEffect(() => {
     read();
@@ -68,12 +77,16 @@ export function usePanes(kind: string) {
     });
     return () => cancelAnimationFrame(t);
   }, [read, open, kind]);
-  const toggle = useCallback((side: Side) => glide(side, () => void (of(side).isCollapsed(side) ? of(side).expand(side) : of(side).collapse(side))), [of]);
+  const toggle = useCallback((side: Side) => {
+    if (of(side).isCollapsed(side)) return unfold(side);
+    seen.add(side);
+    glide(side, () => void of(side).collapse(side));
+  }, [of, unfold]);
   return useMemo(() => ({ cols, rows, outer, folded, read, open, later, toggle }), [cols, rows, outer, folded, read, open, later, toggle]);
 }
 export const Grip = ({ label }: { label: string }) => <ResizableHandle className="st-handle" aria-label={label} title="Drag to resize. Double-click to hide or show" />;
 /** One panel of a group. The scene has no `grip`: the panels beside it are pulled at their edge */
-export type Pane = { id: string; size?: number; min?: number | `${number}rem`; max?: number; grip?: string; children: ReactNode };
+export type Pane = { id: string; size?: number; min?: number | `${number}rem`; max?: number; grip?: string; /** It starts folded, until the person opens it */ folded?: boolean; /** What stays of it when it is folded, such as its row of tabs */ strip?: `${number}rem`; children: ReactNode };
 /** Panels in a row or a column. Another order is another layout, with sizes of its own. */
 export function Group({ name, by, panes, column = false, className = "", all }: { name: string; by: "cols" | "rows" | "outer"; panes: Panes; column?: boolean; className?: string; all: readonly Pane[] }) {
   const order = `${name}-${column ? "column" : "row"}:${all.map((p) => p.id).join("-")}`;
@@ -82,26 +95,26 @@ export function Group({ name, by, panes, column = false, className = "", all }: 
       {all.map((p, i) => (
         <Fragment key={p.id}>
           {i > 0 && <Grip label={p.grip ?? all[i - 1].grip ?? "Size of the panel"} />}
-          <ResizablePanel id={p.id} data-pane={p.id} defaultSize={p.size} minSize={p.min} maxSize={p.max} collapsible={!!p.grip}>{p.children}</ResizablePanel>
+          <ResizablePanel id={p.id} data-pane={p.id} data-size={p.folded ? p.size : undefined} defaultSize={p.folded ? (p.strip ?? 0) : p.size} collapsedSize={p.strip} minSize={p.min} maxSize={p.max} collapsible={!!p.grip}>{p.children}</ResizablePanel>
         </Fragment>
       ))}
     </Resizable>
   );
 }
 /** The scene, and what students get beside it, at the side that the person has chosen */
-export function Scene({ panes, stage, size, grip, children }: { panes: Panes; stage: ReactNode; /** Of the panel, in percent */ size: number; grip: string; children: ReactNode }) {
+export function Scene({ name = "scene", panes, stage, size, grip, tabs = false, children }: { name?: string; panes: Panes; stage: ReactNode; /** Of the panel, in percent */ size: number; grip: string; /** The panel has a row of tabs, and starts with nothing but them */ tabs?: boolean; children: ReactNode }) {
   const { below } = usePlaces();
+  const column = below === "below" || below === "above";
   const scene: Pane = { id: "scene", min: 25, children: stage };
-  const more: Pane = { id: "below", size, min: 15, grip, children };
-  return <Group name="scene" by="rows" panes={panes} column={below === "below" || below === "above"} all={below === "above" || below === "left" ? [more, scene] : [scene, more]} />;
+  const more: Pane = { id: "below", size, min: 15, grip, ...(tabs && column && { folded: true, strip: "2.25rem" }), children };
+  return <Group name={name} by="rows" panes={panes} column={column} all={below === "above" || below === "left" ? [more, scene] : [scene, more]} />;
 }
-export function PaneButtons({ panes, sides }: { panes: Panes; sides: readonly Side[] }) {
-  const at = usePlaces();
-  return <>{sides.map((side) => {
-    const say = `${panes.folded[side] ? "Show" : "Hide"} the ${NAMES[side](at.below)}`;
-    // The lists stand opposite the side panel
-    const icon = side === "projects" ? "list" : side === "below" ? at.below : (side === "right") === (at.panel === "right") ? "right" : "left";
-    const keys = { right: " (Ctrl B)", below: " (Ctrl J)", projects: "", left: "" }[side];
-    return <button key={side} type="button" className="st-tool st-pane" aria-label={say} aria-expanded={!panes.folded[side]} title={say + keys} onClick={() => panes.toggle(side)}><Icon name={icon} /></button>;
-  })}</>;
+/** What a click does with a panel, in words */
+export const sayPane = (panes: Panes, side: Side, below: Place) => `${panes.folded[side] ? "Show" : "Hide"} the ${NAMES[side](below)}`;
+export const PANE_KEYS: Partial<Record<Side, string>> = { right: "Ctrl B", below: "Ctrl J" };
+/** Folds the panel at the scene down to its tabs, and opens it again */
+export function Folder({ panes }: { panes: Panes }) {
+  const { below } = usePlaces();
+  const say = sayPane(panes, "below", below);
+  return <button type="button" className="st-tool st-folder" aria-label={say} aria-expanded={!panes.folded.below} title={`${say} (Ctrl J)`} onClick={() => panes.toggle("below")}><Icon name={panes.folded.below === (below === "above") ? "down" : "up"} /></button>;
 }

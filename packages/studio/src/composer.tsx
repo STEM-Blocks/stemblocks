@@ -1,5 +1,6 @@
 /** Where a person writes to the assistant: words, files or speech, and the choice of who answers. */
 import "./styles/composer.css";
+import "./styles/proposals.css";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@ui-sdk/react/command";
 import { TriggerMenu, TriggerMenuContent, TriggerMenuGroup, TriggerMenuGroupLabel, TriggerMenuInput, TriggerMenuItem, TriggerMenuList } from "@ui-sdk/react/trigger-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
@@ -16,13 +17,14 @@ import { canHear, LANGUAGES, listen, savedLanguage, saveLanguage, speak, type He
 import { useDesk, useStudio } from "./context.tsx";
 import type { StemDoc } from "./model/core.ts";
 import { isObj } from "./model/paths.ts";
-import { prefs, watchPrefs } from "./model/prefs.ts";
+import { allGoals, GOALS, LANGUAGES as SPOKEN, LEVELS, type Level as Study } from "./model/brief.ts";
+import { prefs, setPrefs, watchPrefs } from "./model/prefs.ts";
 import type { Host } from "./host/host.ts";
 import { Icon } from "./icons.tsx";
 import { Logo } from "./ui/logo.tsx";
 import { AUTO, levelOptions, nameOfChoice, useSetup } from "./settings.tsx";
 import { Picture, srcOf } from "./ui/picture.tsx";
-import { SelectField } from "./ui/select.tsx";
+import { CheckField, SelectField } from "./ui/select.tsx";
 
 type ComposerProps = { text: string; setText: (s: string) => void; field: RefObject<HTMLTextAreaElement | null>; /** What is missing before a question can be sent */ lack: string | null; /** Resolves when the answer has ended */ onSend: (s: string, files: Attached[], about: readonly Mark[], how?: "steer" | "queue") => Promise<Sent> };
 /** The last words of the answer, and whether it failed before anything happened */
@@ -32,6 +34,7 @@ export function Composer({ text, setText, field, lack, onSend }: ComposerProps) 
   const { desk, talk, host, settings } = useStudio();
   const chat = useSyncExternalStore(talk.subscribe, () => talk.view);
   const doc = useDesk((v) => v.doc);
+  const empty = !Object.keys(doc.nodes ?? {}).length;
   const marks = useMemo(() => still(chat.marks, doc), [chat.marks, doc]);
   const selected = useDesk((v) => (v.selected && v.selected !== "block" ? v.selected : null));
   // What is marked and selected stands there once
@@ -112,7 +115,7 @@ export function Composer({ text, setText, field, lack, onSend }: ComposerProps) 
   const send = (other = false) => {
     if (!ready) return;
     if (lack) return settings();
-    const s = text.trim() || "Use what I attached for this block.";
+    const s = text.trim() || (chat.several ? "Which blocks can I make from what I attached?" : "Use what I attached for this block.");
     setText("");
     setFiles([]);
     setBad("");
@@ -134,6 +137,14 @@ export function Composer({ text, setText, field, lack, onSend }: ComposerProps) 
       }}>
       {chat.terminal && <p className="st-note" role="status">Your terminal is using the block. Wait for it to finish, or press Stop.</p>}
       {(bad || voice.bad) && <p className="st-bad" role="alert">{bad || voice.bad}</p>}
+      {!speaks && (
+        <div className="st-many">
+          <div role="radiogroup" aria-label="What the next message makes" onKeyDown={(e) => e.key.startsWith("Arrow") && !chat.busy && (e.preventDefault(), talk.setSeveral(!chat.several), (e.currentTarget.querySelector<HTMLElement>('[tabindex="-1"]'))?.focus())}>
+            {[false, true].map((on) => <button key={String(on)} type="button" role="radio" aria-checked={chat.several === on} tabIndex={chat.several === on ? 0 : -1} disabled={chat.busy} title={on ? "You get a list with sketches first, and choose what is made" : "The assistant works on the block in the scene, and makes no other"} onClick={() => (talk.setSeveral(on), field.current?.focus())}>{on ? "Several blocks" : "One block"}</button>)}
+          </div>
+          {(empty || chat.several) && <ForClass />}
+        </div>
+      )}
       <div className="st-composer-box">
         {(picked || marks.length > 0 || files.length > 0 || reading > 0) && (
           <ul className="st-chips" aria-label="Goes with your message">
@@ -152,7 +163,7 @@ export function Composer({ text, setText, field, lack, onSend }: ComposerProps) 
         )}
         {speaks ? <Speaking voice={voice} host={host} /> : (
           <TriggerMenu triggers={AT} loop onOpenChange={(open) => void (choosesPart.current = open)} onSelect={(path) => talk.point(partMark(doc, path, nameOf(doc, path)))}>
-          <TriggerMenuInput ref={field} rows={1} value={text} aria-label="Message to the assistant" placeholder={over ? "Drop the file here" : chat.busy ? "Add something while it works" : chat.items.length ? "Ask for the next change" : "What should this block show?"} title="Type @ to point at a part of the block" onChange={(e) => setText(e.target.value)}
+          <TriggerMenuInput ref={field} rows={1} value={text} aria-label="Message to the assistant" placeholder={over ? "Drop the file here" : chat.busy ? "Add something while it works" : chat.several ? "Attach your material, or name the topics" : chat.items.length ? "Ask for the next change" : "What should this block show?"} title="Type @ to point at a part of the block" onChange={(e) => setText(e.target.value)}
             onPaste={(e) => e.clipboardData.files.length && (e.preventDefault(), void add(e.clipboardData.files))}
             onKeyDown={(e) => e.key === "Enter" && !choosesPart.current && !e.shiftKey && !e.nativeEvent.isComposing && (e.preventDefault(), send(e.ctrlKey || e.metaKey))} />
             <TriggerMenuContent className="menu st-mentions" side="top" align="start" sideOffset={14} aria-label="Parts of the block">
@@ -173,6 +184,25 @@ export function Composer({ text, setText, field, lack, onSend }: ComposerProps) 
         </div>
       </div>
     </form>
+  );
+}
+/** For whom new blocks are made. It is asked once and holds until it is changed */
+function ForClass() {
+  const { class: c } = useSyncExternalStore(watchPrefs, prefs);
+  const set = (x: Partial<typeof c>) => setPrefs({ class: { ...c, ...x } });
+  return (
+    <Popover>
+      <PopoverTrigger className="st-swap" title="What every new block has for your students">For my class</PopoverTrigger>
+      <PopoverContent className="menu st-class" side="top" align="end" sideOffset={8} aria-label="For my class">
+        <div><span id="st-class-l">Students</span><SelectField aria-labelledby="st-class-l" value={c.level} options={(Object.keys(LEVELS) as Study[]).map((l) => ({ value: l, label: LEVELS[l].label }))} onValueChange={(v) => set({ level: v as Study })} /></div>
+        <div><span id="st-class-g">Language</span><SelectField aria-labelledby="st-class-g" value={c.language || "same"} options={SPOKEN.map((l) => ({ value: l || "same", label: l || "Same as my message" }))} onValueChange={(v) => set({ language: v === "same" ? "" : v })} /></div>
+        <fieldset>
+          <legend>Each block also shows</legend>
+          {allGoals.map((g) => <CheckField key={g} checked={c.goals.includes(g)} label={<><b>{GOALS[g].label}</b><small>{GOALS[g].say}</small></>} onCheckedChange={(on) => set({ goals: on ? [...c.goals, g] : c.goals.filter((x) => x !== g) })} />)}
+        </fieldset>
+        <p>This holds for every new block until you change it.</p>
+      </PopoverContent>
+    </Popover>
   );
 }
 const FileMark = ({ file }: { file: Attached }) => file.kind !== "text" && file.pictures[0] ? <img src={srcOf(file.pictures[0])} alt="" /> : <Icon name="page" />;

@@ -9,29 +9,43 @@ The [studio](/studio) is for teachers, lecturers and authors. You choose a finis
 
 ## Find a block
 
-The first page asks what you teach today. Search by a word, or choose a field. Each [finished block](/blocks) has two ways on: **Teach** shows it at once, and **Edit a copy** opens it for changes. Your own work stands above them.
+The first page asks what you teach today. Search for a topic, in English or Indonesian, or choose a **category**. A block stands in every category where it is taught: a beam that bends is in Mechanics, in Civil and Earth, and in Materials. Each [finished block](/blocks) has two ways on: **Teach** shows it at once, and **Edit a copy** opens it for changes. Your own work stands above them.
+
+## Make your own
+
+Press **Make your own**. An empty block opens with the assistant beside it. This needs an assistant, which you choose once: see [the assistant in the app](#the-assistant-in-the-app). Above the message box you choose what your next message makes:
+
+- **One block.** The assistant works on the block in the scene, and makes no other. It is always the first choice.
+- **Several blocks.** Attach your material, such as the PDFs of a course, and send. You get a list first. Each proposal has a title, what students learn, the pages it comes from and a sketch. Press **Approve**, **Change** or **Skip** for each one. Nothing is made before you press **Make**, and only what you have approved. The choice goes back to One block after each list.
+
+The approved blocks are made one after another, each in a conversation of its own that gets only its pages. This takes fewer tokens than one long conversation. Press **Stop** at any time: what is finished stays, and the rest can go on later. When one fails, the work stops there.
+
+**For my class** holds what every new block should have: the level of your students, the language, and what they learn beside the law itself, such as how to calculate it or a common mistake. You set it once.
+
+The studio checks units and the laws that a block names. Whether it says what you want to teach is yours to judge, so go through the steps before class.
 
 ## Change it
 
-The panel beside the scene has what most lessons need:
+Press the title in the bar to change it. The panel beside the scene has the rest of what most lessons need:
 
-- **What students can change**: names, values and limits of the controls.
+- **What students can change**: one line for each control, with the value it starts with. Press its name to change the name and the limits, or to take it away from students.
 - **Steps of the explanation**: the text of each step, their order, and new ones. A value of the block is chosen from a list, so the number in the text is always the one in the scene.
-- **What is on the screen**: charts, values, what the colours mean and the equations.
 - **The selected part**: its name, colour and size, where they are plain values.
+- **What is on the screen**: charts, values, what the colours mean and the equations.
 
-**All tools** opens the whole editor: every part, [parts and styles of your own](/docs/guides/own-parts), the JSON, and the list of problems. The studio runs the same tests as [`pnpm stem check`](/docs/reference/cli#check) while you work.
+**All tools** opens the whole editor: every part, [parts and styles of your own](/docs/guides/own-parts), the JSON, and the list of problems. JSON, Problems and Reader wait as a row of tabs below the scene: press one to open it. The studio runs the same tests as [`pnpm stem check`](/docs/reference/cli#check) while you work.
 
-Drag the line between two panels to change their size. The buttons in the top bar hide a panel and bring it back, **Ctrl B** does this for the side panel, and **Ctrl J** for the panel at the scene. The studio remembers both. Settings, under Appearance, has the side at which each panel stands.
+Drag the line between two panels to change their size. **More**, the three dots in the bar, hides a panel and brings it back. **Ctrl B** does this for the side panel, and **Ctrl J** for the panel at the scene. More also has the settings, the keyboard keys and, in the app, the files. The studio remembers both. Settings, under Appearance, has the side at which each panel stands.
 
 ## Projects
 
 Your first change to a block makes a **project**. It holds what belongs together:
 
-- **Versions** of the block. The plus beside Versions copies the version on the screen, so you can try something and still have the old one.
+- **Blocks**, one or several. The scene shows one at a time, and the arrows in the bar lead to the next. The plus beside Blocks adds an empty one, and **Teach all** shows them to a class in their order.
+- **Versions** of each block. The plus beside Versions copies the version on the screen, so you can try something and still have the old one.
 - **Conversations** with the assistant. The plus beside Conversations starts a new one. An old one is still there after you close the app, and you can go on with it on another day.
 
-The projects stand in the list on the left. Press one, and its block and its conversation come to the screen. An assistant that is at work goes on when you open another project, and a mark in the list shows that it has finished. **More**, at the end of a line, has Rename, Duplicate and Delete. A duplicate has all versions and conversations of the first one, and neither changes the other after that.
+The folder in the bar shows the list of your projects, and hides it again. A dot on it says that an assistant has finished in another project. Press a project, and its block and its conversation come to the screen. An assistant that is at work goes on when you open another project, and a mark in the list shows that it has finished. **More**, at the end of a line, has Rename, Duplicate and Delete. A duplicate has all versions and conversations of the first one, and neither changes the other after that.
 
 An assistant may forget a conversation after some time. Then it gets the last eight questions in short, and the block as it is now.
 
@@ -54,7 +68,7 @@ You can teach with every block at once, also with one that you have just made. S
 | N | Your notes. If the projector shows your screen, the class sees them too |
 | Escape | Close what is open, then leave |
 
-A **lesson** is a list of blocks in an order, with a note for each. Next goes from the last step of one block to the next block. Save a lesson as a file to keep it or to give it to a colleague.
+A **lesson** is a list of blocks in an order, with a note for each. Next goes from the last step of one block to the next block. **Share** puts the open block into a lesson. Save a lesson as a file to keep it or to give it to a colleague.
 
 ## Where your work is
 
@@ -80,7 +94,7 @@ The message box works the same way in the app and in the browser.
 - **AI model.** The name beside the send button is the AI model that answers. Press it to pick another one from any assistant you have set up. An assistant that you pick starts with its own default. In Settings, under **AI models**, you choose which ones stand in this list: the star puts one first, the arrows move it, and the box hides it.
 - **Thinking level.** The word beside it says how long the AI model thinks before it answers. A low level is quick, a high one helps with a hard block. An AI model without levels shows none.
 - **Point at something.** Type `@` and choose a part, a value, a chart, an equation or a story step. Or right-click it in the scene, in the list of parts or beside the scene, and choose **Ask about**. You can also mark words, in the block or in an answer, and right-click them. What you point at stands above your message, and the assistant keeps its change to it. The cross takes it out again. The part that is selected goes along too.
-- **Files.** Press the paper clip, paste a picture, or drop a file on the message box. A picture, a PDF or a text file works, up to five files of 25 MB each. The assistant gets the text of a PDF, up to 30 pages or 60,000 characters, and pictures of the first four pages. An AI model that cannot see gets only the text. Save a Word or PowerPoint file as a PDF first.
+- **Files.** Press the paper clip, paste a picture, or drop a file on the message box. A picture, a PDF or a text file works, up to eight files of 25 MB each. For one block the assistant gets the text of a PDF up to 60,000 characters, and pictures of the first four pages. For a list of several blocks it gets the beginning of every page, up to 300 pages, and each block then gets its own pages whole. Figures on later pages are not seen, so attach an important one as a picture. An AI model that cannot see gets only the text. Save a Word or PowerPoint file as a PDF first.
 - **Dictation.** Press the microphone and speak. The text goes into the box, so you can correct it before you send it.
 - **Voice conversation.** Press the sound wave and speak. The message goes off when you pause, and the answer is read aloud. Then it listens again, until you press **End**.
 

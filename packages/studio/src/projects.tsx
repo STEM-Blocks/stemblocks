@@ -4,7 +4,10 @@ import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useStudio } from "./context.tsx";
 import { Icon } from "./icons.tsx";
-import type { Project } from "./model/projects.ts";
+import { readJson } from "./model/json.ts";
+import type { StemDoc } from "./model/core.ts";
+import { partOf, partsOf, type Part, type Project } from "./model/projects.ts";
+import type { TeachItem } from "./teach/teach.tsx";
 
 export function useProjects(): Project[] {
   const { ws } = useStudio();
@@ -80,6 +83,31 @@ export function useProjectWays() {
   });
 }
 
+const UNNAMED = "Untitled block";
+/** The blocks of the open project, and where the person is among them */
+export function useBlocks() {
+  const { ws, desk, enter, teach, tell } = useStudio();
+  const all = useProjects();
+  const project = useSyncExternalStore(ws.subscribe, () => ws.view.project);
+  const draft = useSyncExternalStore(desk.subscribe, () => desk.view.draft);
+  const p = all.find((x) => x.id === project) ?? null;
+  const parts = p ? partsOf(p) : [];
+  const now = p ? partOf(p, draft) : undefined;
+  const titleOf = (x: Part) => x.title ?? ws.titleOf(x.versions.at(-1)!.id) ?? UNNAMED;
+  const open = (x: Part) => void enter(p!.id, { block: x.versions.at(-1)!.id });
+  const teachAll = () => {
+    desk.flush();
+    const items = parts.flatMap((x): TeachItem[] => {
+      const { value, slip } = readJson(ws.textOf(x.versions.at(-1)!.id) ?? "");
+      const doc = value as unknown as StemDoc | undefined;
+      return !slip && doc && Object.keys(doc.nodes ?? {}).length ? [{ id: x.id || "first", title: titleOf(x), doc }] : [];
+    });
+    if (items.length) teach(items);
+    else tell("There is no finished block in this project yet");
+  };
+  return { p, parts, at: now ? parts.findIndex((x) => x.id === now.id) : -1, titleOf, open, teachAll };
+}
+
 /** The column. `onOpen` runs when something was chosen, so that a window can close. */
 export function ProjectList({ onNew, onOpen }: { onNew: () => void; onOpen?: () => void }) {
   const { ws, enter, show } = useStudio();
@@ -88,6 +116,8 @@ export function ProjectList({ onNew, onOpen }: { onNew: () => void; onOpen?: () 
   const draft = useSyncExternalStore(desk.subscribe, () => desk.view.draft);
   const asked = useSyncExternalStore(talk.subscribe, () => talk.view.items.length > 0);
   const ways = useProjectWays();
+  const { parts, at, titleOf, open, teachAll } = useBlocks();
+  const now = parts[at];
   const mark = (id: string) => (busy.has(id) ? "busy" : news.has(id) ? "news" : null);
   const markOf = (p: Project) => (p.chats.some((c) => busy.has(c.id)) ? "busy" : p.chats.some((c) => news.has(c.id)) ? "news" : null);
   const list = useRef<HTMLDivElement>(null);
@@ -101,7 +131,7 @@ export function ProjectList({ onNew, onOpen }: { onNew: () => void; onOpen?: () 
   return (
     <div className="st-projects" ref={list}>
       <div className="st-head"><h2>Projects</h2><button type="button" className="st-tool" aria-label="New project" title="New project" onClick={onNew}><Icon name="plus" /></button></div>
-      {!all.length && <p className="st-quiet">A project starts with your first change to a block. It keeps the block, its versions and your conversations.</p>}
+      {!all.length && <p className="st-quiet">A project starts with your first change to a block. It keeps your blocks, their versions and your conversations.</p>}
       <ul>
         {all.map((p) => {
           const on = p.id === project;
@@ -110,13 +140,24 @@ export function ProjectList({ onNew, onOpen }: { onNew: () => void; onOpen?: () 
               <Line title={p.title} on={on} expanded={on} mark={on ? null : markOf(p)} open={() => !on && go(p.id)} {...ways(p)} />
               {on && (
                 <div className="st-project">
+                  <div className="st-project-head"><h3>Blocks</h3><span>
+                    {parts.length > 1 && <button type="button" className="st-swap" title="Show all blocks to a class, in this order" onClick={() => (onOpen?.(), teachAll())}>Teach all</button>}
+                    <button type="button" className="st-tool" aria-label="Add a block" title="Add an empty block to this project" onClick={() => void ws.addBlock().then((block) => block && go(p.id, { block }))}><Icon name="plus" /></button>
+                  </span></div>
+                  <ul>
+                    {parts.map((x) => {
+                      const own = p.chats.filter((c) => !c.plan && x.versions.some((v) => v.id === c.block));
+                      return <li key={x.id}><Line title={titleOf(x)} on={x === now} mark={own.some((c) => busy.has(c.id)) ? "busy" : x !== now && own.some((c) => news.has(c.id)) ? "news" : null} open={() => x !== now && (open(x), onOpen?.())} remove={parts.length > 1 ? () => ws.removePart(p.id, x.id) : undefined} /></li>;
+                    })}
+                    {p.plan?.filter((x) => x.state === "yes" || x.state === "failed").map((x) => <li key={x.id}><Line title={x.title} note={x.state === "yes" ? "Waits" : "Failed"} open={() => go(p.id, { chat: x.chat })} /></li>)}
+                  </ul>
                   <div className="st-project-head"><h3>Conversations</h3><button type="button" className="st-tool" aria-label="New conversation" title="New conversation" disabled={!asked} onClick={() => (ws.newChat(), show("assistant"), onOpen?.())}><Icon name="plus" /></button></div>
-                  {p.chats.length ? <ul>{p.chats.toSorted((a, b) => b.at - a.at).map((c) => (
+                  {p.chats.some((c) => c.plan || now?.versions.some((v) => v.id === c.block)) ? <ul>{p.chats.filter((c) => c.plan || now?.versions.some((v) => v.id === c.block)).toSorted((a, b) => b.at - a.at).map((c) => (
                     <li key={c.id}><Line title={c.title} on={c.id === talk.id} mark={mark(c.id)} open={() => go(p.id, { chat: c.id })} rename={(s) => ws.renameChat(p.id, c.id, s)} remove={() => ws.removeChat(p.id, c.id)} /></li>
                   ))}</ul> : <p className="st-note">Nothing was asked yet.</p>}
                   <div className="st-project-head"><h3>Versions</h3><button type="button" className="st-tool" aria-label="New version" title="Copy this version, to try something" onClick={() => ws.newVersion()}><Icon name="plus" /></button></div>
-                  <ul>{p.versions.map((v) => (
-                    <li key={v.id}><Line title={v.name} on={v.id === draft} open={() => (ws.version(v.id), onOpen?.())} rename={(s) => ws.renameVersion(p.id, v.id, s)} remove={p.versions.length > 1 ? () => ws.removeVersion(p.id, v.id) : undefined} /></li>
+                  <ul>{(now?.versions ?? []).map((v) => (
+                    <li key={v.id}><Line title={v.name} on={v.id === draft} open={() => (ws.version(v.id), onOpen?.())} rename={(s) => ws.renameVersion(p.id, v.id, s)} remove={(now?.versions.length ?? 0) > 1 ? () => ws.removeVersion(p.id, v.id) : undefined} /></li>
                   ))}</ul>
                 </div>
               )}

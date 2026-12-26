@@ -6,10 +6,11 @@ import type { AgentBridge, AgentCall, AgentReply } from "../host/agents.ts";
 import { agentId, levelOf, modelOf, missing, providerFor, voice, type Setup } from "./keys.ts";
 import { run, toolSpecs, type Event, type End } from "./loop.ts";
 import { pointed, sameMark, still, together, type Mark } from "./marks.ts";
-import { enclosed, type Attached } from "./attach.ts";
+import { enclosed, forOne, type Attached } from "./attach.ts";
 import type { SavedChat } from "../model/chats.ts";
 import { prefs } from "../model/prefs.ts";
 import type { Skill } from "./guides.ts";
+import { askPlan, type Plan } from "./plan.ts";
 import { comesAlong, question, systemPrompt, type Past } from "./prompt.ts";
 import type { Tool } from "./loop.ts";
 import { leftOver, nothingOpen, tools, type Bench, type Open } from "./tools.ts";
@@ -17,8 +18,8 @@ import type { Call, Message, Provider, Result, Usage } from "./types.ts";
 
 export type Step = { call: Call; result?: Result; /** The document around a change */ before?: string; after?: string };
 export type Piece = { t: "text"; s: string } | /** What the person said while it worked */ { t: "person"; s: string; about?: readonly Mark[] } | { t: "step"; step: Step };
-export type Item = { who: "person"; text: string; files?: readonly Attached[]; about?: readonly Mark[] } | { who: "assistant"; terminal?: boolean; desktop?: boolean; id: string; pieces: Piece[]; end?: End; /** What it cost, when the provider says so */ cost?: Usage & { requests: number }; /** In milliseconds */ took?: number; before: string; after: string };
-export type Chat = { items: Item[]; terminal?: boolean; bridgeError?: string; busy: boolean; /** The model changed, so it does not know what was said before */ fresh: boolean; /** What stands in the message box */ text: string; /** What the next message is about */ marks: readonly Mark[]; /** What it does at this moment. Null when it does nothing */ doing: Doing | null; waiting: readonly Waiting[] };
+export type Item = { who: "person"; text: string; files?: readonly Attached[]; about?: readonly Mark[] } | { who: "assistant"; terminal?: boolean; desktop?: boolean; /** A list of blocks to choose from. The project holds them */ plan?: true; id: string; pieces: Piece[]; end?: End; /** What it cost, when the provider says so */ cost?: Usage & { requests: number }; /** In milliseconds */ took?: number; before: string; after: string };
+export type Chat = { items: Item[]; terminal?: boolean; bridgeError?: string; busy: boolean; /** The model changed, so it does not know what was said before */ fresh: boolean; /** What stands in the message box */ text: string; /** What the next message is about */ marks: readonly Mark[]; /** What it does at this moment. Null when it does nothing */ doing: Doing | null; waiting: readonly Waiting[]; /** The next message asks for a list of several blocks */ several: boolean };
 /** What can be told about the time between two steps, which can be minutes */
 export type Doing = { since: number; /** The end of what it thinks */ thought: string; /** The tool call that is being written */ name: string | null; json: string };
 /** A message that was sent while the assistant worked. `steer`: it goes into the work at the next step */
@@ -26,7 +27,7 @@ export type Waiting = { id: string; text: string; files: readonly Attached[]; ab
 
 type Blocks = Pick<Bench, "blocks" | "block">;
 export class Talk {
-  view: Chat = { items: [], busy: false, fresh: false, text: "", marks: [], doing: null, waiting: [] };
+  view: Chat = { items: [], busy: false, fresh: false, text: "", marks: [], doing: null, waiting: [], several: false };
   /** The name it is kept under */
   id: string;
   /** Files that wait in the message box */
@@ -49,6 +50,7 @@ export class Talk {
   /** Who answered the last question */
   by?: Setup;
   private agent?: Agent;
+  private bridge?: AgentBridge;
   /** It comes from another day. The program of the assistant may have forgotten it by now */
   private cold = false;
   private offered?: Promise<void>;
@@ -80,6 +82,10 @@ export class Talk {
   }
   write(text: string): void {
     if (text !== this.view.text) this.set({ text });
+  }
+  /** One block, or a list of several. Only the person chooses it, and it holds for one message */
+  setSeveral(several: boolean): void {
+    if (several !== this.view.several) this.set({ several });
   }
   /** Puts something into the message that is being written, and takes it out again */
   point(m: Mark): void {
@@ -114,6 +120,7 @@ export class Talk {
   connect(bridge?: AgentBridge) {
     if (!bridge) return;
     const agent = new Agent(bridge);
+    this.bridge = bridge;
     agent.session = this.agent?.session;
     this.agent = agent;
     this.set({ bridgeError: undefined });
@@ -294,8 +301,38 @@ export class Talk {
     this.set({ items: this.view.items.map((i) => (i.who === "assistant" && i.id === id ? { ...i, ...f(i) } : i)) });
   }
 
-  async ask(text: string, setup: Setup, files: readonly Attached[] = [], marks: readonly Mark[] = []): Promise<void> {
+  /** Asks for a list of blocks, and makes none. Null when there is no list */
+  async plan(text: string, setup: Setup, files: readonly Attached[], have: readonly string[]): Promise<Plan | null> {
+    if (this.view.busy || !text.trim() || missing(setup)) return null;
+    const id = `ai:${crypto.randomUUID().slice(0, 8)}`;
+    const began = Date.now();
+    const now = this.desk.view.text;
+    this.by = setup;
+    this.stopper = new AbortController();
+    const { signal } = this.stopper;
+    this.set({ busy: true, several: false, doing: idle(), items: [...this.view.items, { who: "person", text: text.trim(), ...(files.length ? { files } : {}) }, { who: "assistant", desktop: !!agentId(setup.provider), plan: true, id, pieces: [], before: now, after: now }] });
+    let plan: Plan | null = null;
+    let end: End = { why: "done" };
+    try {
+      await this.offered;
+      plan = await askPlan({ text: text.trim(), files, have }, setup, { bridge: this.bridge, make: this.make, signal, usage: (u) => this.events(id)({ t: "usage", usage: u }) });
+      this.past = [...this.past, { asked: text.trim(), did: [], said: `A list of blocks to make: ${plan.blocks.map((b) => b.title).join("; ")}` }].slice(-8);
+      // The program of an assistant was not there when the list was made
+      if (!this.agent?.session) this.cold = true;
+    } catch (e) {
+      end = signal.aborted ? { why: "stopped" } : { why: "error", message: reason(e) };
+    }
+    this.answer(id, () => ({ end, took: Date.now() - began }));
+    this.stopper = null;
+    this.set({ busy: false, doing: null });
+    if (end.why === "done") this.next();
+    return plan;
+  }
+  /** `brief` goes along with the words, and the page does not show it */
+  async ask(text: string, setup: Setup, given: readonly Attached[] = [], marks: readonly Mark[] = [], brief = ""): Promise<void> {
     if (this.view.busy || !text.trim() || missing(setup)) return;
+    const files = given.map(forOne);
+    const words = brief ? `${text.trim()}\n\n${brief}` : text.trim();
     const { desk } = this;
     const id = `ai:${crypto.randomUUID().slice(0, 8)}`;
     const now = voice(setup);
@@ -322,7 +359,7 @@ export class Talk {
     const began = Date.now();
     // A mistake in the JSON does not mean that a part is gone
     const about = view.slip ? marks : still(marks, view.doc);
-    const said = question(text.trim(), { mark, about, selected: view.selected === "block" ? null : view.selected, changed, draft: dropped ? "gone" : kept && changed ? "kept" : undefined, past: goesOn || (agent && !this.cold) ? [] : past, document, slip: view.slip ? `line ${view.slip.line}: ${view.slip.message}` : undefined }) + enclosed(files);
+    const said = question(words, { mark, about, selected: view.selected === "block" ? null : view.selected, changed, draft: dropped ? "gone" : kept && changed ? "kept" : undefined, past: goesOn || (agent && !this.cold) ? [] : past, document, slip: view.slip ? `line ${view.slip.line}: ${view.slip.message}` : undefined }) + enclosed(files);
     const images = files.flatMap((f) => f.pictures);
     this.voice = now;
     this.by = setup;
@@ -343,7 +380,7 @@ export class Talk {
         if (!reminder || !agent || this.agent?.session) return reminder;
         // A program without sessions needs the task and the latest document again.
         this.shows(open, desk.view.text);
-        return reminder + "\n" + question(text.trim(), { about, document: desk.view.text });
+        return reminder + "\n" + question(words, { about, document: desk.view.text });
       };
       if (agent) {
         await this.offered;
@@ -358,7 +395,7 @@ export class Talk {
           program.session = undefined;
           this.known = desk.view.text;
           this.shows(open, desk.view.text);
-          end = await program.answer({ ...q, prompt: question(text.trim(), { mark, about, past, document: desk.view.text }) + enclosed(files) }, work, review);
+          end = await program.answer({ ...q, prompt: question(words, { mark, about, past, document: desk.view.text }) + enclosed(files) }, work, review);
         }
       } else {
         const provider = await this.make(setup);

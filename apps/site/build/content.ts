@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { COMMON, DOC, MAPS, MATERIALS, NODES, TONES, type Field, type Fields } from "../../../packages/core/src/spec.ts";
 import { Stem } from "../../../packages/core/src/stem.ts";
+import { wholeSkill } from "../../../packages/studio/src/ai/guides.ts";
 import { GROUPS } from "../src/elements/groups.ts";
 import { BASE, ORIGIN, REPO, ROOT } from "./site.ts";
 
@@ -81,7 +82,11 @@ export function changelog(): { from: string; text: string }[] {
   const from = existsSync(new URL("CHANGELOG.md", REPO)) ? ["CHANGELOG.md"] : own;
   return from.map((f) => ({ from: f, text: read(new URL(f, REPO)) }));
 }
-export const skill = () => read(new URL("skills/stemblocks/SKILL.md", REPO));
+/** The skill with its guides behind it, as one text to copy. A folder in a project keeps them apart. */
+export const skill = () => {
+  const guides = new URL("skills/stemblocks/guides/", REPO);
+  return wholeSkill(read(new URL("skills/stemblocks/SKILL.md", REPO)), Object.fromEntries(readdirSync(guides).map((f) => [f, read(new URL(f, guides))])));
+};
 
 const PAGES: [string, string, string][] = [
   ["/", "Home", "What StemBlocks is"], ["/docs", "Docs", "Install, write and publish a block"], ["/blocks", "Blocks", "Models that are ready to use"], ["/elements", "Elements", "Every part a scene can hold"],
