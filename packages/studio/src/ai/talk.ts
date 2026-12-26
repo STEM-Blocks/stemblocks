@@ -23,7 +23,7 @@ export type Chat = { items: Item[]; terminal?: boolean; bridgeError?: string; bu
 /** What can be told about the time between two steps, which can be minutes */
 export type Doing = { since: number; /** The end of what it thinks */ thought: string; /** The tool call that is being written */ name: string | null; json: string };
 /** A message that was sent while the assistant worked. `steer`: it goes into the work at the next step */
-export type Waiting = { id: string; text: string; files: readonly Attached[]; about: readonly Mark[]; steer: boolean; setup: Setup };
+export type Waiting = { id: string; text: string; files: readonly Attached[]; about: readonly Mark[]; steer: boolean; setup: Setup; /** It asks for a list of blocks, or adds to one that is being made */ several?: true };
 
 type Blocks = Pick<Bench, "blocks" | "block">;
 export class Talk {
@@ -261,22 +261,34 @@ export class Talk {
   /** Sends a message, or keeps it when the assistant is at work. */
   async say(text: string, setup: Setup, files: readonly Attached[] = [], how: "steer" | "queue" = "steer", about: readonly Mark[] = []): Promise<void> {
     if (!this.view.busy) return this.ask(text, setup, files, about);
+    // What is said about a list that is being made is about that list. It must never change the block in the scene
+    const last = this.view.items.at(-1);
+    const several = last?.who === "assistant" && !!last.plan;
     // Files can only go with a question
-    const steer = how === "steer" && !files.length && !this.terminal;
-    this.set({ waiting: [...this.view.waiting, { id: crypto.randomUUID(), text: text.trim(), files, about, steer, setup }] });
+    const steer = how === "steer" && !files.length && !this.terminal && !several;
+    this.set({ waiting: [...this.view.waiting, { id: crypto.randomUUID(), text: text.trim(), files, about, steer, setup, ...(several && { several }) }] });
   }
   unsay(id: string): Waiting | undefined {
     const w = this.view.waiting.find((x) => x.id === id);
     this.set({ waiting: this.view.waiting.filter((x) => x.id !== id) });
     return w;
   }
+  /** Asks for a list of blocks. The project does it, because it keeps the list */
+  onList?: (text: string, setup: Setup, files: readonly Attached[]) => void;
   /** The next message that waits becomes a question. What came too late for the last step goes first. */
   next(): void {
     const all = this.view.waiting;
     const w = all.find((x) => x.steer) ?? all[0];
     if (!w || this.view.busy) return;
-    const mine = w.steer ? all.filter((x) => x.steer) : [w];
+    const mine = w.steer ? all.filter((x) => x.steer) : w.several ? all.filter((x) => x.several) : [w];
     this.set({ waiting: all.filter((x) => !mine.includes(x)) });
+    if (w.several) {
+      // It goes on with the same material, unless something else came with it
+      const more = mine.flatMap((x) => x.files);
+      const before = this.view.items.at(-2);
+      const files = more.length ? more : before?.who === "person" ? (before.files ?? []) : [];
+      return void this.onList?.(mine.map((x) => x.text).join("\n\n"), w.setup, files);
+    }
     void this.ask(mine.map((x) => x.text).join("\n\n"), w.setup, w.files, together(mine));
   }
   /** Puts what the person has said meanwhile behind the result of a step. Every assistant reads that, and at once. */
@@ -331,8 +343,10 @@ export class Talk {
     }
     this.answer(id, () => ({ end, took: Date.now() - began }));
     this.stopper = null;
-    this.set({ busy: false, doing: null });
-    if (end.why === "done") this.next();
+    // Without a list, the same words sent again ask for a list again, and not for one block
+    this.set({ busy: false, doing: null, ...(!plan && { several: true }) });
+    // Whoever asked takes this list first
+    if (plan) setTimeout(() => this.next());
     return plan && { ...plan, id };
   }
   /** `brief` goes along with the words, and the page does not show it */

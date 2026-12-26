@@ -716,19 +716,71 @@ test("an item that failed never goes into the finished block of another one", as
   ws.halt(now().id);
   await all;
 });
-test("a message during the list does not take the cards, and the assistant remembers the list", async () => {
+test("a message during the list asks for more of the list, and the assistant remembers it", async () => {
   const { ws, ends, asked } = app();
   const list = ws.propose("Make blocks", setup, [book]);
   await until(() => ends.length === 1);
-  await ws.talk.say("Tell me about the second one", setup, [], "queue");
+  await ws.talk.say("Also chapter 4", setup);
+  assert.equal(ws.talk.view.waiting[0].steer, false);
   ends[0]({ why: "done" }, LIST);
   await list;
   await until(() => ends.length === 2);
   const answer = ws.talk.view.items[1];
   assert.ok(answer.who === "assistant" && answer.plan);
   assert.ok(ws.project!.plan!.every((x) => x.from === answer.id));
+  assert.match(asked[1].prompt, /Also chapter 4/);
+  assert.match(asked[1].prompt, /Words of page 4/);
   assert.match(asked[1].prompt, /Car on a road/);
-  ends[1]({ why: "done" });
+  ends[1]({ why: "done" }, LIST);
+  await until(() => ws.project!.plan!.length === 6);
+  assert.equal(ws.talk.view.items.length, 4);
+  void ws.talk.ask("Tell me about the second one", setup);
+  await until(() => ends.length === 3);
+  assert.match(asked[2].prompt, /Car on a road/);
+  ends[2]({ why: "done" });
+});
+test("after a list that failed, the same words ask for a list again", async () => {
+  const { ws, ends } = app();
+  const list = ws.propose("Make blocks", setup, [book]);
+  await until(() => ends.length === 1);
+  await ws.talk.say("Also chapter 4", setup);
+  ends[0]({ why: "error", message: "No network" });
+  assert.equal(await list, false);
+  assert.equal(ws.talk.view.several, true);
+  // What waited stays, and it is still about the list when the person sends it
+  ws.talk.next();
+  await until(() => ends.length === 2);
+  assert.equal(ws.talk.view.items.at(-1)!.who === "assistant" && (ws.talk.view.items.at(-1) as { plan?: boolean }).plan, true);
+  ends[1]({ why: "done" }, LIST);
+  await until(() => ws.project!.plan?.length === 3);
+});
+test("a failed proposal can be changed, one that waits for a change is not made, and a cut-off one can be skipped", async () => {
+  const { ws, now, plan, ends } = await listed();
+  const { id } = now();
+  ws.projects.update(id, (p) => ({ plan: p.plan!.map((x, i) => ({ ...x, state: i === 0 ? "failed" : "making", why: "No" })) }));
+  await ws.change(id, plan()[0].id, "with a drum", setup);
+  assert.equal(plan()[0].state, "new");
+  assert.match(plan()[0].title, /drum/);
+  ws.judge(id, plan()[2].id, "no");
+  ws.judge(id, plan()[1].id, "yes");
+  assert.deepEqual(plan().map((x) => x.state), ["new", "yes", "no"]);
+  const change = ws.change(id, plan()[1].id, "with a drum", setup);
+  await ws.make(id, setup, "");
+  await change;
+  assert.equal(plan()[1].state, "new");
+  assert.equal(ends.length, 1);
+});
+test("a class sees the last version that worked, and never one with a mistake", () => {
+  const { ws, drafts } = app();
+  ws.desk.edit(spring, "Made");
+  ws.desk.hold();
+  const open = ws.desk.view.draft!;
+  assert.ok(ws.worksOf(open)?.nodes);
+  const bad = drafts.save(null, 0, "Bad", JSON.stringify({ ...spring, values: { broken: { formula: "nothing +" } } })).id;
+  assert.equal(ws.worksOf(bad), null);
+  const good = drafts.save(null, 0, "Good", JSON.stringify(spring)).id;
+  assert.ok(ws.worksOf(good));
+  assert.equal(ws.worksOf(drafts.save(null, 0, "Cut", "{").id), null);
 });
 test("what is skipped at the last moment is not made, and without its file nothing is guessed", async () => {
   const { ws, now, plan, ends } = await listed();

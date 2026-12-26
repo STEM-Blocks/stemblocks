@@ -10,8 +10,9 @@ import type { Setup } from "../ai/keys.ts";
 import type { Titles, Words } from "../ai/titles.ts";
 import { somePages, type Attached } from "../ai/attach.ts";
 import { requestFor, type Proposal } from "../ai/plan.ts";
-import { print } from "./core.ts";
-import { titleOf, type Desk, type Origin } from "./desk.ts";
+import { print, type StemDoc } from "./core.ts";
+import { readJson } from "./json.ts";
+import { compile, hasNodes, titleOf, type Desk, type Origin } from "./desk.ts";
 import type { Drafts } from "./drafts.ts";
 import { newId, partOf, partsOf, type Planned, type Project, type Projects } from "./projects.ts";
 import { EMPTY } from "./templates.ts";
@@ -133,6 +134,7 @@ export class Workspace {
   }
   private addTalk(desk: Desk, id?: string): Talk {
     const talk = this.parts.talk(desk, id);
+    talk.onList = (text, setup, files) => void this.propose(text, setup, files, talk);
     let was = talk.view;
     const off = talk.subscribe(() => {
       const now = talk.view;
@@ -382,6 +384,17 @@ export class Workspace {
   textOf(version: string): string | null {
     return this.parts.drafts.get(version)?.text ?? null;
   }
+  /** What a class can see of a version: the last one that worked. Null when there is none */
+  worksOf(version: string): StemDoc | null {
+    const desk = [...this.desks.keys()].find((d) => d.view.draft === version);
+    if (desk) {
+      const doc = desk.view.state === "held" ? desk.view.shown : desk.view.doc;
+      return hasNodes(doc) ? doc : null;
+    }
+    const { value, slip } = readJson(this.textOf(version) ?? "");
+    const doc = value as unknown as StemDoc | undefined;
+    return !slip && doc && hasNodes(doc) && !compile(doc).length ? doc : null;
+  }
   titleOf(version: string): string | null {
     return this.parts.drafts.get(version)?.title ?? null;
   }
@@ -395,8 +408,7 @@ export class Workspace {
     this.projects.update(project, (p) => ({ plan: p.plan?.map((x) => ({ ...x, ...f(x) })) }));
   }
   /** Asks for a list of blocks in the conversation on the screen. It makes nothing. */
-  async propose(text: string, setup: Setup, files: readonly Attached[]): Promise<boolean> {
-    const { talk } = this;
+  async propose(text: string, setup: Setup, files: readonly Attached[], talk = this.talk): Promise<boolean> {
     const project = () => this.desks.get(talk.on)?.project ?? null;
     const old = project();
     const p = old === null ? null : this.projects.get(old);
@@ -415,9 +427,13 @@ export class Workspace {
     }));
     return true;
   }
+  /** Nothing makes it now, and it is not made. One that was being made when the page closed waits again */
+  private free(project: string, x: Planned): boolean {
+    return x.state !== "made" && (x.state !== "making" || !this.runs.has(project));
+  }
   /** The person takes a proposal, or leaves it out. */
   judge(project: string, id: string, state: "new" | "yes" | "no"): void {
-    this.plan(project, (x) => (x.id === id && x.state !== "making" && x.state !== "made" ? { state, why: undefined } : null));
+    this.plan(project, (x) => (x.id === id && this.free(project, x) ? { state, why: undefined } : null));
   }
   /** One proposal anew, in the way the person says. The others stay. Rejects with plain words */
   async change(project: string, id: string, words: string, setup: Setup): Promise<void> {
@@ -427,7 +443,9 @@ export class Workspace {
     try {
       const { title, learn, file, pages, sketch } = x;
       const next = await this.parts.change({ title, learn, file, pages, sketch }, words, setup);
-      this.plan(project, (y) => (y.id === id && (y.state === "new" || y.state === "yes" || y.state === "no") ? { ...next, state: "new" } : null));
+      const now = this.projects.get(project)?.plan?.find((y) => y.id === id);
+      if (!now || !this.free(project, now)) throw new Error("The block was made in the meantime");
+      this.plan(project, (y) => (y.id === id ? { ...next, state: "new", why: undefined } : null));
     } finally {
       this.set({ changing: new Set([...this.view.changing].filter((y) => y !== id)) });
     }
@@ -450,7 +468,7 @@ export class Workspace {
     this.plan(project, (x) => (x.state === "making" ? { state: "yes" } : null));
     try {
       for (;;) {
-        const x = this.projects.get(project)?.plan?.find((y) => y.state === "yes");
+        const x = this.projects.get(project)?.plan?.find((y) => y.state === "yes" && !this.view.changing.has(y.id));
         if (!x || run.stop) return true;
         if (!(await this.makeOne(project, x, setup, brief, run))) return true;
       }
@@ -477,7 +495,7 @@ export class Workspace {
     if (!before || run.stop) return false;
     // The person may have skipped or changed it while the file was read. The next round takes what holds now
     const x = before.plan?.find((y) => y.id === first.id);
-    if (x?.state !== "yes" || x.pages !== first.pages || x.file !== first.file) return true;
+    if (x?.state !== "yes" || this.view.changing.has(x.id) || x.pages !== first.pages || x.file !== first.file) return true;
     if (!files) {
       at({ state: "failed", why: `${x.pages ? `Pages ${x.pages} of ${x.file}` : x.file} cannot be found any more. Ask for a new list with the file attached` });
       return false;

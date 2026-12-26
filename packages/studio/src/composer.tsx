@@ -110,7 +110,7 @@ export function Composer({ text, setText, field, lack, onSend }: ComposerProps) 
     }
   };
   const ready = !!(text.trim() || files.length) && !reading;
-  const { meanwhile } = useSyncExternalStore(watchPrefs, prefs);
+  const { meanwhile, steps } = useSyncExternalStore(watchPrefs, prefs);
   /** `other`: the way that is not the usual one */
   const send = (other = false) => {
     if (!ready) return;
@@ -142,7 +142,7 @@ export function Composer({ text, setText, field, lack, onSend }: ComposerProps) 
           <div role="radiogroup" aria-label="What the next message makes" onKeyDown={(e) => e.key.startsWith("Arrow") && !chat.busy && (e.preventDefault(), talk.setSeveral(!chat.several), (e.currentTarget.querySelector<HTMLElement>('[tabindex="-1"]'))?.focus())}>
             {[false, true].map((on) => <button key={String(on)} type="button" role="radio" aria-checked={chat.several === on} tabIndex={chat.several === on ? 0 : -1} disabled={chat.busy} title={on ? "You get a list with sketches first, and choose what is made" : "The assistant works on the block in the scene, and makes no other"} onClick={() => (talk.setSeveral(on), field.current?.focus())}>{on ? "Several blocks" : "One block"}</button>)}
           </div>
-          {(empty || chat.several) && <ForClass />}
+          {((empty && steps) || chat.several) && <ForClass />}
         </div>
       )}
       <div className="st-composer-box">

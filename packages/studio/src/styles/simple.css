@@ -94,7 +94,7 @@
     .st-bar-home { order: 0; }
     .st-bar > .st-main { order: 2; }
     .st-bar::after { content: ""; order: 3; flex-basis: 100%; }
-    .st-bar > .st-pair { order: 4; }
+    .st-bar > :is(.st-pair, .st-to-projects, .st-of-blocks) { order: 4; }
     .st-bar-more { order: 5; margin-left: auto; }
   }
 }

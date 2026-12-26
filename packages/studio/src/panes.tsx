@@ -10,12 +10,16 @@ const NAMES: Record<Side, (place: Place) => string> = { projects: () => "project
 export const usePlaces = () => useSyncExternalStore(watchPrefs, prefs);
 /** How large each panel was when it was last open */
 const sizes = new Map<string, number>();
-/** The panels that were open since the page came, so that they have a size of their own */
-const seen = new Set<Side>();
+/** The panels that were open in the layout on the screen. A new layout has new ones, and the group does not know their size */
+const seen = new WeakSet<Element>();
+const paneOf = (side: string) => document.querySelector<HTMLElement>(`[data-pane="${side}"]`);
+/** The part of its group that a panel had when the person folded it, in percent */
+const parts = new Map<string, number>();
+const partKey = (pane: HTMLElement) => `${pane.dataset.pane} ${pane.parentElement?.classList.contains("st-rows")}`;
 const GLIDE = 320;
 /** Folds or opens a panel in one movement. What is in it keeps its size on the way, so no line of text breaks anew. */
 function glide(id: string, act: () => void): void {
-  const pane = document.querySelector<HTMLElement>(`[data-pane="${id}"]`);
+  const pane = paneOf(id);
   const group = pane?.parentElement;
   if (!pane || !group || matchMedia("(prefers-reduced-motion: reduce)").matches) return act();
   const tall = group.classList.contains("st-rows");
@@ -62,9 +66,11 @@ export function usePanes(kind: string) {
   const unfold = useCallback((side: Side) => glide(side, () => {
     of(side).expand(side);
     // A panel that was never open has no size to go back to
-    const pane = document.querySelector<HTMLElement>(`[data-pane="${side}"]`);
-    if (pane?.dataset.size && !seen.has(side)) of(side).resize(side, +pane.dataset.size);
-    seen.add(side);
+    const pane = paneOf(side);
+    if (!pane) return;
+    const size = parts.get(partKey(pane)) ?? Number(pane.dataset.size);
+    if (size && !seen.has(pane)) of(side).resize(side, size);
+    seen.add(pane);
   }), [of]);
   const open = useCallback((side: Side) => void (of(side).isCollapsed(side) && unfold(side)), [of, unfold]);
   // A layout from the last visit comes back without an event
@@ -79,7 +85,12 @@ export function usePanes(kind: string) {
   }, [read, open, kind]);
   const toggle = useCallback((side: Side) => {
     if (of(side).isCollapsed(side)) return unfold(side);
-    seen.add(side);
+    const pane = paneOf(side);
+    const group = pane?.parentElement;
+    if (pane && group) {
+      seen.add(pane);
+      parts.set(partKey(pane), group.classList.contains("st-rows") ? (100 * pane.offsetHeight) / group.offsetHeight : (100 * pane.offsetWidth) / group.offsetWidth);
+    }
     glide(side, () => void of(side).collapse(side));
   }, [of, unfold]);
   return useMemo(() => ({ cols, rows, outer, folded, read, open, later, toggle }), [cols, rows, outer, folded, read, open, later, toggle]);
@@ -95,7 +106,7 @@ export function Group({ name, by, panes, column = false, className = "", all }: 
       {all.map((p, i) => (
         <Fragment key={p.id}>
           {i > 0 && <Grip label={p.grip ?? all[i - 1].grip ?? "Size of the panel"} />}
-          <ResizablePanel id={p.id} data-pane={p.id} data-size={p.folded ? p.size : undefined} defaultSize={p.folded ? (p.strip ?? 0) : p.size} collapsedSize={p.strip} minSize={p.min} maxSize={p.max} collapsible={!!p.grip}>{p.children}</ResizablePanel>
+          <ResizablePanel id={p.id} data-pane={p.id} data-size={p.size} defaultSize={p.folded ? (p.strip ?? 0) : p.size} collapsedSize={p.strip} minSize={p.min} maxSize={p.max} collapsible={!!p.grip}>{p.children}</ResizablePanel>
         </Fragment>
       ))}
     </Resizable>

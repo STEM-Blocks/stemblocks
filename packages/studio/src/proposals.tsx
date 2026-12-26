@@ -68,10 +68,13 @@ function Card({ x, project, runs, busy, change, again }: { x: Planned; project: 
   const see = () => part && void enter(project.id, { block: part.versions.at(-1)!.id });
   const works = x.state === "making" && runs;
   const free = !works && x.state !== "made";
+  /** One that was being made when the page closed waits again */
+  const taken = x.state === "yes" || (x.state === "making" && !runs);
+  const card = useRef<HTMLLIElement>(null);
   const close = () => (setWords(null), setTimeout(() => change_.current?.focus(), 30));
-  const judge = (s: "yes" | "no") => ws.judge(project.id, x.id, x.state === s ? "new" : s);
+  const judge = (s: "yes" | "no") => ws.judge(project.id, x.id, (s === "yes" ? taken : x.state === s) ? "new" : s);
   return (
-    <li className="st-offer" data-state={x.state} aria-busy={busy || undefined}>
+    <li ref={card} tabIndex={-1} className="st-offer" data-state={x.state} aria-busy={busy || undefined}>
       <figure><SketchView lines={x.sketch} /><figcaption>Sketch</figcaption></figure>
       <div>
         <h3>{x.title}</h3>
@@ -80,14 +83,14 @@ function Card({ x, project, runs, busy, change, again }: { x: Planned; project: 
         {x.state === "failed" && <p className="st-bad">{x.why?.replace(/\.$/, "")}. <button type="button" className="st-swap" disabled={runs} onClick={again}>Try again</button></p>}
         {works && <p className="st-wait" role="status">Making it now</p>}
         {busy ? <p className="st-wait" role="status">Changing the sketch</p> : words !== null && free ? (
-          <form onSubmit={(e) => (e.preventDefault(), words.trim() && (change(words.trim()), close()))}>
+          <form onSubmit={(e) => (e.preventDefault(), words.trim() && (change(words.trim()), setWords(null), card.current?.focus()))}>
             <input autoFocus aria-label={`What to change in ${x.title}`} placeholder="For example: use a bicycle, not a car" value={words} onChange={(e) => setWords(e.target.value)} onKeyDown={(e) => e.key === "Escape" && (e.preventDefault(), e.stopPropagation(), close())} />
             <button type="submit" className="st-button" disabled={!words.trim()}>Change</button>
           </form>
         ) : (
           <div className="st-offer-ways">
             {free && <>
-              <button type="button" className="st-button" aria-pressed={x.state === "yes" || x.state === "making"} aria-label={`Approve ${x.title}`} onClick={() => judge("yes")}>{(x.state === "yes" || x.state === "making") && <Icon name="tick" />}{x.state === "yes" || x.state === "making" ? "Approved" : "Approve"}</button>
+              <button type="button" className="st-button" aria-pressed={taken} aria-label={`Approve ${x.title}`} onClick={() => judge("yes")}>{taken && <Icon name="tick" />}{taken ? "Approved" : "Approve"}</button>
               <button ref={change_} type="button" className="st-swap" aria-label={`Change ${x.title}`} onClick={() => setWords("")}>Change</button>
               <button type="button" className="st-swap" aria-pressed={x.state === "no"} aria-label={`${x.state === "no" ? "Take back" : "Skip"} ${x.title}`} onClick={() => judge("no")}>{x.state === "no" ? "Take back" : "Skip"}</button>
             </>}

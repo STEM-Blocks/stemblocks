@@ -67,6 +67,8 @@ test("a sketch draws what it can read, and leaves out the rest", () => {
   assert.ok(s.box.every(Number.isFinite) && s.box[2] > 10);
   assert.ok(!JSON.stringify(s).includes("null"));
   assert.equal(readSketch(["hello"]), null);
+  // A label may start with a number
+  assert.deepEqual(readSketch(["text 1 2 10 N", "text 3 3 5"])!.shapes.map((x) => x.t === "text" && x.s), ["10 N", "5"]);
 });
 test("what a class needs is kept, and nonsense falls back", () => {
   assert.deepEqual(readClass(undefined), CLASS);

@@ -44,8 +44,9 @@ export function readSketch(lines: readonly string[]): Sketch | null {
       const [left, right] = [Math.min(n[0], n[2]), Math.max(n[0], n[2])];
       shapes.push({ t: "ground", x1: left, x2: right, y: a[1] });
       see([left, a[1]], [right, a[1] + 0.3]);
-    } else if (name === "text" && n.length >= 2 && words >= 2) {
-      const s = rest.slice(words).join(" ").slice(0, 40);
+    } else if (name === "text" && n.length >= 2 && rest.length > 2) {
+      // A label may start with a number, or be one
+      const s = rest.slice(2).join(" ").slice(0, 40);
       shapes.push({ t: "text", x: a[0], y: a[1], s });
       see([a[0], a[1] - 0.7], [a[0] + s.length * 0.4, a[1] + 0.2]);
     } else if (name === "curve" && n.length >= 4) {

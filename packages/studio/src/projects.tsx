@@ -4,8 +4,6 @@ import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useStudio } from "./context.tsx";
 import { Icon } from "./icons.tsx";
-import { readJson } from "./model/json.ts";
-import type { StemDoc } from "./model/core.ts";
 import { partOf, partsOf, type Part, type Project } from "./model/projects.ts";
 import type { TeachItem } from "./teach/teach.tsx";
 
@@ -83,6 +81,8 @@ export function useProjectWays() {
   });
 }
 
+/** The version that was last open of each block, known by its first one */
+const last = new Map<string, string>();
 const UNNAMED = "Untitled block";
 /** The blocks of the open project, and where the person is among them */
 export function useBlocks() {
@@ -94,14 +94,18 @@ export function useBlocks() {
   const parts = p ? partsOf(p) : [];
   const now = p ? partOf(p, draft) : undefined;
   const titleOf = (x: Part) => x.title ?? ws.titleOf(x.versions.at(-1)!.id) ?? UNNAMED;
-  const open = (x: Part) => void enter(p!.id, { block: x.versions.at(-1)!.id });
+  const open = (x: Part) => void enter(p!.id, { block: (x.versions.find((v) => v.id === last.get(x.versions[0].id)) ?? x.versions.at(-1)!).id });
+  useEffect(() => void (now && draft && last.set(now.versions[0].id, draft)));
   const teachAll = () => {
     desk.flush();
+    const missed: string[] = [];
     const items = parts.flatMap((x): TeachItem[] => {
-      const { value, slip } = readJson(ws.textOf(x.versions.at(-1)!.id) ?? "");
-      const doc = value as unknown as StemDoc | undefined;
-      return !slip && doc && Object.keys(doc.nodes ?? {}).length ? [{ id: x.id || "first", title: titleOf(x), doc }] : [];
+      const doc = ws.worksOf(x.versions.at(-1)!.id);
+      if (doc) return [{ id: x.id || "first", title: titleOf(x), doc }];
+      missed.push(titleOf(x));
+      return [];
     });
+    if (items.length && missed.length) tell(`Left out, because nothing in it works yet: ${missed.join(", ")}`);
     if (items.length) teach(items);
     else tell("There is no finished block in this project yet");
   };
