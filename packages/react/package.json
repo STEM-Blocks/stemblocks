@@ -5,10 +5,10 @@
   "license": "MIT",
   "type": "module",
   "sideEffects": ["*.css"],
-  "repository": { "type": "git", "url": "git+https://github.com/soezyxstt/stemblocks.git", "directory": "packages/react" },
-  "homepage": "https://github.com/soezyxstt/stemblocks/tree/main/packages/react#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/STEM-Blocks/stemblocks.git", "directory": "packages/react" },
+  "homepage": "https://github.com/STEM-Blocks/stemblocks/tree/main/packages/react#readme",
   "keywords": ["stem", "physics", "simulation", "react", "react-component", "webgl", "education", "engineering", "interactive"],
-  "bugs": "https://github.com/soezyxstt/stemblocks/issues",
+  "bugs": "https://github.com/STEM-Blocks/stemblocks/issues",
   "exports": { ".": "./src/index.tsx", "./styles.css": "./src/styles.css" },
   "publishConfig": {
     "access": "public",

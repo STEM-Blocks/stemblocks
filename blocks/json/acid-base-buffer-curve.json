@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "acid-base-buffer-curve",
   "title": "The same drops fall into two green liquids. Which one turns blue?",

@@ -6,7 +6,7 @@
 #   scripts/setup-github.sh             does it
 set -euo pipefail
 
-repo=${REPO:-soezyxstt/stemblocks}
+repo=${REPO:-STEM-Blocks/stemblocks}
 dry=
 [ "${1:-}" = --dry-run ] && dry=1
 

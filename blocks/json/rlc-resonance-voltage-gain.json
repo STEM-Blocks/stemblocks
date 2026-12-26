@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "rlc-resonance-voltage-gain",
   "title": "Can a source of 10 V light a lamp that needs 90 V?",

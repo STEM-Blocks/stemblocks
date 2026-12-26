@@ -8,7 +8,7 @@ Static pages, made with React Router in framework mode, Vite and MDX. Every addr
 | `pnpm build` | Pictures, then the pages, then `dist` with the sitemap, `404.html` and `llms.txt` |
 | `pnpm preview` | Serves `dist` |
 
-`SITE_BASE` is the path below the domain (`/` by default, `/stemblocks/` for GitHub Pages). `SITE_ORIGIN` is the domain, for full links (`https://soezyxstt.github.io` by default). Both are read during the build.
+`SITE_BASE` is the path below the domain (`/` by default, `/stemblocks/` for GitHub Pages). `SITE_ORIGIN` is the domain, for full links (`https://stem-blocks.github.io` by default). Both are read during the build.
 
 ## Routes
 
