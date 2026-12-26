@@ -13,7 +13,8 @@ import { Window } from "./dialogs.tsx";
 import type { AgentBridge, AgentId, AgentInfo, AgentService } from "./host/agents.ts";
 import { REPO } from "./host/host.ts";
 import { Icon } from "./icons.tsx";
-import { newer, prefs, setPrefs, SPEEDS, watchPrefs, type Prefs } from "./model/prefs.ts";
+import { prefs, setPrefs, SPEEDS, watchPrefs, type Prefs } from "./model/prefs.ts";
+import { newer, newestApp, type Release, type Update } from "./model/updates.ts";
 import { INKS } from "./teach/ink.ts";
 import { Models } from "./models.tsx";
 import { Logo } from "./ui/logo.tsx";
@@ -156,7 +157,7 @@ function FilesSection() {
     </section>
   );
 }
-type Newest = "asking" | "same" | "none" | "failed" | { version: string; url: string };
+type Newest = "asking" | "same" | "none" | "failed" | Update;
 function About() {
   const { host } = useStudio();
   const [newest, setNewest] = useState<Newest | null>(null);
@@ -164,13 +165,16 @@ function About() {
   const look = async () => {
     setNewest("asking");
     try {
-      const r = await fetch(`https://api.github.com/repos/${new URL(REPO).pathname.slice(1)}/releases/latest`, { headers: { accept: "application/vnd.github+json" } });
-      if (r.status === 404) return setNewest("none");
-      if (!r.ok) throw new Error(String(r.status));
-      const { tag_name: tag } = (await r.json()) as { tag_name?: unknown };
-      const version = typeof tag === "string" ? /\d+\.\d+\.\d+/.exec(tag)?.[0] : undefined;
-      if (!version) return setNewest("none");
-      setNewest(newer(version, host.version!) ? { version, url: `${REPO}/releases/latest` } : "same");
+      let found: Update | undefined;
+      // The newest come first. The packages on npm are in the same list, so the app can be on a later page
+      for (let page = 1; !found && page <= 5; page++) {
+        const r = await fetch(`https://api.github.com/repos/${new URL(REPO).pathname.slice(1)}/releases?per_page=100&page=${page}`, { headers: { accept: "application/vnd.github+json" } });
+        if (!r.ok) throw new Error(String(r.status));
+        const list = (await r.json()) as Release[];
+        found = newestApp(list, host.version!);
+        if (list.length < 100) break;
+      }
+      setNewest(!found ? "none" : newer(found.version, host.version!) ? found : "same");
     } catch {
       setNewest("failed");
     }

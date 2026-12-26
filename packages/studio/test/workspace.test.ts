@@ -13,7 +13,7 @@ import type { StemDoc } from "../src/model/core.ts";
 import { Desk } from "../src/model/desk.ts";
 import { Drafts, type Store } from "../src/model/drafts.ts";
 import type { Engine } from "../src/model/engine.ts";
-import { newer, PLAIN, readPrefs } from "../src/model/prefs.ts";
+import { PLAIN, readPrefs } from "../src/model/prefs.ts";
 import { partsOf, Projects } from "../src/model/projects.ts";
 import { setTitle } from "../src/model/simple.ts";
 import { TEMPLATES } from "../src/model/templates.ts";
@@ -462,11 +462,10 @@ test("a full store is told, and what waited is written when there is room again"
   assert.equal(new Projects(store, drafts).get(p.id)!.title, "A");
 });
 
-test("choices that make no sense fall back, and a version is compared by its numbers", () => {
+test("choices that make no sense fall back", () => {
   assert.deepEqual(readPrefs("nothing"), PLAIN);
   assert.deepEqual(readPrefs('{"size":"huge","ink":7,"speed":"1","folder":"","full":1}'), PLAIN);
   assert.deepEqual(readPrefs('{"size":"large","ink":2,"speed":1.25,"folder":"/a","steps":false}'), { ...PLAIN, size: "large", ink: 2, speed: 1.25, folder: "/a", steps: false });
-  assert.deepEqual([newer("0.10.0", "0.9.2"), newer("0.1.0", "0.1.0"), newer("1.0.0", "1.0.1"), newer("0.2.0", "0.1.9")], [true, false, false, true]);
 });
 
 test("a message in the middle of the work goes to the assistant with its next step", async () => {

@@ -16,7 +16,27 @@ The job that may publish does not build anything. It only takes the packed files
 
 ## The desktop app
 
-The app has a version of its own, in `apps/desktop/src-tauri/Cargo.toml` and `apps/desktop/package.json`. Raise both, merge, and push the tag `desktop-v` with that version. The workflow [desktop.yml](.github/workflows/desktop.yml) builds the installers for Windows, macOS and Linux and puts them in a draft release with their checksums. Try them, then publish the draft.
+The app has a version of its own. People try it as a beta first, and then it becomes a stable version:
+
+1. In a pull request, write the version, and merge it:
+
+   ```sh
+   node scripts/desktop-version.mjs 0.2.0-beta.1
+   ```
+
+2. Tag that commit on `main`:
+
+   ```sh
+   git tag desktop-v0.2.0-beta.1 && git push origin desktop-v0.2.0-beta.1
+   ```
+
+3. The workflow [desktop.yml](.github/workflows/desktop.yml) builds the installers for Windows, macOS and Linux, and puts them in a draft release with their checksums. It stops if the tag and the version differ. A beta is marked as a prerelease.
+4. Try the installers, then publish the draft.
+5. Repairs go to `main` and out as `beta.2`. When a beta holds up, do the same steps with `0.2.0`.
+
+"Check for updates" in the app offers a stable version to everyone, and a beta only to those who already have one. There is no nightly version.
+
+A beta and the stable version are one app with the same files, so one replaces the other. On Debian and Ubuntu, remove a beta before you install the stable `.deb`: `0.2.0-beta.1` counts as newer than `0.2.0` there.
 
 The installers are not signed yet, so Windows and macOS warn before the first start. Signing needs a certificate for Windows and an Apple developer account.
 
