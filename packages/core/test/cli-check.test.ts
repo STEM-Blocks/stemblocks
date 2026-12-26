@@ -36,6 +36,13 @@ test("a file that cannot be read ends the run after the ones before it", async (
   assert.match(r.out, /^ok {3}d\.json/);
   assert.doesNotMatch(r.out, /e\.json/);
   assert.match(r.err, /^broken\.json: /);
+  const alone = await run(good("d"));
+  for (const name of ["missing.json", "x".repeat(300), "."]) {
+    const q = await run(good("d"), name, good("e"));
+    // One line of words, not the trace of a crash
+    assert.deepEqual([q.code, q.out, q.err.split("\n").length], [1, alone.out, 2], q.err);
+    assert.ok(q.err.startsWith(`${name}: `));
+  }
 });
 test("a deeply nested document gets the same answer beside others as alone", async () => {
   const deep = file("deep.json", "[".repeat(5000) + "0" + "]".repeat(5000));

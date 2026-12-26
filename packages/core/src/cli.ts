@@ -88,11 +88,18 @@ function verdict(path: string, doc: StemDoc): Verdict {
 /** More threads than this do not help: one long block is then what the others wait for */
 const THREADS = 8;
 const CHECKER = "stemblocks check";
+/** An ordinary file. Why another one cannot be read is said when its turn comes */
+const plain = (path: string): boolean => {
+  try {
+    return path !== "-" && statSync(path).isFile();
+  } catch {
+    return false;
+  }
+};
 /** Checks files on all cores, and says the results in the order of the files. False if one has an error. */
 async function checkAll(paths: readonly string[]): Promise<boolean> {
   // Whoever writes to the standard input or a pipe may wait for the answers before it
-  const waits = paths.some((p) => p === "-" || statSync(p, { throwIfNoEntry: false })?.isFile() === false);
-  const threads = waits ? 1 : Math.min(paths.length, availableParallelism(), THREADS);
+  const threads = !paths.every(plain) ? 1 : Math.min(paths.length, availableParallelism(), THREADS);
   let good = true;
   const tell = (v: Verdict) => {
     good &&= v.ok;
