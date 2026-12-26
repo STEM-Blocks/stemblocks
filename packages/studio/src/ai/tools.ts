@@ -96,9 +96,7 @@ export function tools(b: Bench, open: Open = nothingOpen()): Tool[] {
     if (!ok) {
       [open.refused, open.over] = [doc, over];
       const errors = issues.filter((i) => i.level === "error");
-      // A checker that gives up here takes nothing from the errors that are known
-      const more = await moreErrors(doc, errors, (d) => b.check(d, signal)).catch(() => []);
-      signal.throwIfAborted();
+      const more = moreErrors(doc, errors);
       return `The block on the screen has not changed. Fix all of these in one patch:\n${lines([...errors, ...more])}\nYour change is kept aside. Send only the fixes with patch_block: they go on top of it, and null takes out what is wrong. Do not send the change again`;
     }
     open.refused = open.over = null;

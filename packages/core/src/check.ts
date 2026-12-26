@@ -51,6 +51,21 @@ function* review(input: unknown, full: boolean, block?: ReturnType<typeof compil
   }
 }
 
+/** The errors of names, formulas and units. It runs no model, so it is quick. */
+export function checkForm(input: StemDoc): Issue[] {
+  try {
+    const b = compileBlock(input);
+    if (!compiled(b)) return b.issues;
+    const issues = [...b.issues];
+    units(b, issues);
+    for (const [i, c] of (b.doc.checks ?? []).entries()) for (const k of ["expr", "equals", "scale"] as const) if (c[k] !== undefined) tryCompile(c[k], b.program.scope, `checks.${i}.${k}`, issues);
+    return b.flat === b.doc ? issues : issues.map((i) => (i.path.startsWith("nodes.") ? b.trace(i) : i));
+  } catch (e) {
+    if (!(e instanceof ExprError)) throw e;
+    return [{ level: "error", path: "", message: e.message }];
+  }
+}
+
 /** Yield between small batches of solver steps, samples and drawings. */
 export async function checkAsync(input: unknown): Promise<Report> {
   const report = await sliced(review(input, true));

@@ -764,13 +764,13 @@
     },
     {
       "about": "In the long run the body shakes as the formula says.",
-      "expr": "t > 20 ? (y - a)^2 + (u/(2*pi*fr))^2 : 0*a^2",
-      "equals": "t > 20 ? (gain(2*pi*fr, c)*a)^2 : 0*a^2",
+      "expr": "t > 10 ? (y - a)^2 + (u/(2*pi*fr))^2 : 0*a^2",
+      "equals": "t > 10 ? (gain(2*pi*fr, c)*a)^2 : 0*a^2",
       "tol": 0.02,
       "with": {
         "road": 1,
         "c": 1500,
-        "long": 30
+        "long": 14
       }
     },
     {

@@ -4,7 +4,7 @@ import skill from "virtual:skill";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { lazy, Suspense } from "react";
 import { Link } from "react-router";
-import { head, ON_NPM, REPO } from "../site.ts";
+import { full, head, ON_NPM, REPO } from "../site.ts";
 import { Copy } from "@stemblocks/studio/ui/copy";
 import { CodeBlock, snippet } from "../ui/code.tsx";
 
@@ -23,8 +23,8 @@ cp -r stemblocks/skills/stemblocks .agents/skills/`) },
   { name: "Cursor", folder: ".cursor/skills", call: <>Call it with <code>/stemblocks</code> in the chat, or describe the task.</>, code: snippet("sh", `git clone https://github.com/STEM-Blocks/stemblocks
 mkdir -p .cursor/skills
 cp -r stemblocks/skills/stemblocks .cursor/skills/`) },
-  { name: "Others", folder: "", call: <>Any agent that reads files can use it. It is one Markdown file, so a link in your instructions is enough.</>, code: snippet("md", `Before you write or edit a StemBlocks document, read
-https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/skills/stemblocks/SKILL.md`) },
+  { name: "Others", folder: "", call: <>Any agent that reads files can use it. The whole skill is also one Markdown file, so a link in your instructions is enough.</>, code: snippet("md", `Before you write or edit a StemBlocks document, read
+${full("/skill.md")}`) },
 ];
 /** What the skill makes an agent do. Each has its reason, since an agent without it does the opposite. */
 const TEACHES = [

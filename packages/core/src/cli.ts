@@ -59,8 +59,8 @@ const read = (path: string): StemDoc => {
   }
 };
 /** What the first errors hide is said as well, so that all can be repaired in one step */
-const hidden = async (doc: StemDoc, first: readonly Issue[]) => {
-  const more = await moreErrors(doc, first, check);
+const hidden = (doc: StemDoc, first: readonly Issue[]) => {
+  const more = moreErrors(doc, first);
   if (more.length) say("Behind these there is more to repair:");
   more.forEach((i) => say(show(i)));
 };

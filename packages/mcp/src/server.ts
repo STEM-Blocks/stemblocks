@@ -1,6 +1,6 @@
 /** The tools, resources and prompts. The core does the work, and `Pool` keeps it in bounds. */
 import { conversion, print, type Issue, type Patch, type StemDoc } from "@stemblocks/core";
-import { docSchema, formatList, formatOf, moreErrors, noFormat, partOf, tooLarge, type Report } from "@stemblocks/core/node";
+import { docSchema, formatList, formatOf, noFormat, partOf, tooLarge, type Report } from "@stemblocks/core/node";
 import { completable, McpServer, ResourceNotFoundError, ResourceTemplate, type CallToolResult } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import { guide as guideOf, guides, samples, search, skill } from "./assets.ts";
@@ -92,10 +92,6 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
     return { doc: parse(typeof a.document === "string" ? a.document : JSON.stringify(a.document), "The document") };
   };
 
-  /** With what the first errors hide, so that all can be repaired in one step */
-  const whole = async (doc: StemDoc, r: Report, signal: AbortSignal): Promise<Report> =>
-    r.ok ? r : { ...r, issues: [...r.issues, ...(await moreErrors(doc, r.issues, (d) => pool.run("check", { doc: d }, signal)).catch(() => []))] };
-
   server.registerTool("stem_data", {
     title: "Look up properties and constants, convert units",
     description: "Physical properties with units, conditions and sources: metals, alloys, woods, rocks, soils, gases, liquids, elements and more. Constants come by symbol: \"g, R, k_B, c, epsilon_0\" gives hidden parameters to merge into a document. \"100 psi in kPa\" converts a unit. Search by words, such as \"copper conductivity\". Then give an exact id, and kelvin for a fluid, to read the values. With property and as you get a hidden parameter to merge into a document, and with curve (the name of the argument, such as \"T\") a function of temperature in K for fns. Look a value up here, and do not type it from memory.",
@@ -164,6 +160,7 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
         }
         return { content: [text(s.text)], structuredContent: { blocks: [short(s)], document: s.doc as unknown as Record<string, unknown> } };
       }
+      if (only) throw new Error('"only" needs the "id" of a block');
       const hits = query ? search(query) : samples();
       const note = hits.length ? undefined : `No bundled block is about "${query}". These are all of them. One with a similar motion or drawing still helps`;
       const blocks = (hits.length ? hits : samples()).map(short);
@@ -182,7 +179,7 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
   }, async (a, ctx) => {
     try {
       const { doc } = await load(a);
-      const r = plainReport(await whole(doc, await pool.run("check", { doc }, ctx.mcpReq.signal), ctx.mcpReq.signal));
+      const r = plainReport(await pool.run("check", { doc }, ctx.mcpReq.signal));
       const bare = !Object.keys(doc.nodes ?? {}).length;
       const next = !r.ok ? "Fix the errors, then check again. stem_guide gives the fields of a section or node type"
         : !r.laws.length ? "No law was tested. Add checks that would fail if the physics were wrong"
@@ -297,7 +294,7 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
       if (big) throw new Error(`The patch: ${big}`);
       const old = await load({ path, document, block });
       const { doc, report: full } = await pool.run("patch", { doc: old.doc, patch: patch as Patch }, ctx.mcpReq.signal);
-      const r = plainReport(await whole(doc, full, ctx.mcpReq.signal));
+      const r = plainReport(full);
       if (!r.ok) return { content: [text(["Nothing changed. Fix these, and send the whole patch again:", ...inWords(r)].join("\n"))], structuredContent: r, isError: true };
       if (save_to !== undefined) {
         await writeText(roots, save_to, print(doc), path === undefined ? undefined : { path, text: old.text! });

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { check } from "../src/check.ts";
+import { check, checkForm } from "../src/check.ts";
 import { formatOf } from "../src/format.ts";
 import { applyPatch, partOf } from "../src/patch.ts";
 import { moreErrors } from "../src/repair.ts";
@@ -15,6 +15,8 @@ test("another type takes out what it does not know, and another way takes out th
   assert.deepEqual(ball, { type: "sphere", r: 0.1, material: "steel", about: "A pipe" });
   const curve = { over: { s: [0, 1, 20] }, at: ["s", 0, 0] };
   assert.deepEqual(Object.keys(applyPatch(tube, { nodes: { a: { curve } } }).nodes.a).sort(), ["about", "curve", "material", "r", "type"]);
+  const rod = { ...doc, nodes: { a: { type: "cylinder", r: 0.1, from: [0, 0, 0], to: [1, 0, 0] } } } as unknown as StemDoc;
+  assert.deepEqual(applyPatch(rod, { nodes: { a: { h: 2 } } }).nodes.a, { type: "cylinder", r: 0.1, h: 2 });
   // What the patch itself says stays, so that the checker can speak about it
   assert.equal(applyPatch(tube, { nodes: { a: { type: "sphere", closed: true } } }).nodes.a.closed, true);
   assert.deepEqual(applyPatch(doc, {}), doc);
@@ -26,15 +28,32 @@ test("parts of a document are read by name", () => {
   assert.match(JSON.stringify(part.story), new RegExp(id));
   assert.throws(() => partOf(doc, ["nodes.nothing"]), /nothing/);
 });
-test("errors behind the first ones come along, and not what follows from them", async () => {
+test("errors behind the first ones come along, and not what follows from them", () => {
   const wrong = { ...doc, vars: { ...doc.vars, bad: "2*zz", next: "2*bad" }, nodes: { ...doc.nodes, odd: { type: "box", sise: 1 } }, checks: [...(doc.checks ?? []), { about: "x", expr: "qq", constant: true }] } as unknown as StemDoc;
   const first = check(wrong).issues;
-  const all = [...first, ...(await moreErrors(wrong, first, check))].filter((i) => i.level === "error");
+  const all = [...first, ...moreErrors(wrong, first)].filter((i) => i.level === "error");
   const text = all.map((i) => `${i.path}: ${i.message}`).join("\n");
   for (const w of ["sise", "zz", "qq"]) assert.match(text, new RegExp(w));
   assert.ok(text.includes(`checks.${doc.checks?.length ?? 0}.`), "the place is that of the document");
   assert.doesNotMatch(text, /"bad"/);
-  assert.deepEqual(await moreErrors(doc, check(doc).issues, check), []);
+  assert.deepEqual(moreErrors(doc, check(doc).issues), []);
+});
+test("one mistake is one mistake, also where much depends on it", () => {
+  for (const id of ["car-suspension", "collision", "center-of-mass-throw", "regression-leverage", "galvanic-cell"]) {
+    const good = JSON.parse(readFileSync(new URL(`../../../blocks/json/${id}.json`, import.meta.url), "utf8")) as Record<string, Record<string, unknown>>;
+    for (const section of ["params", "vars", "fns", "states", "nodes", "events", "readouts", "plots", "time"]) {
+      if (!good[section]) continue;
+      const wrong = structuredClone(good);
+      const [key] = Object.keys(wrong[section]);
+      const entry = wrong[section][key];
+      if (section === "time") wrong.time.foo = 1;
+      else if (typeof entry === "object") (entry as Record<string, unknown>).foo = 1;
+      else wrong[section][key] = "1 +";
+      const first = checkForm(wrong as unknown as StemDoc);
+      assert.ok(first.some((i) => i.level === "error"), `${id} ${section}`);
+      assert.deepEqual(moreErrors(wrong as unknown as StemDoc, first), [], `${id} ${section}`);
+    }
+  }
 });
 test("the format says what is shared once, and where it stands", () => {
   assert.match(formatOf("paint")!, /material/);
