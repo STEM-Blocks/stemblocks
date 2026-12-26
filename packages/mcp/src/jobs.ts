@@ -1,11 +1,16 @@
 /** The work of the tools, all of it by the core. It runs in a worker, so a hard document stops nothing else. */
 import { applyPatch, Stem, type Patch, type StemDoc } from "@stemblocks/core";
 import { compute, describe, type Question } from "@stemblocks/core/agent";
-import { aim, check, draw, png, type Drawn, type Report, type Shot } from "@stemblocks/core/node";
+import { aim, check, draw, moreErrors, png, type Drawn, type Report, type Shot } from "@stemblocks/core/node";
 
 const open = (doc: StemDoc) => new Stem(doc, { calm: true });
+/** With all its errors, also those that a first one hides */
+const whole = (doc: StemDoc): Report => {
+  const r = check(doc);
+  return r.ok ? r : { ...r, issues: [...r.issues, ...moreErrors(doc, r.issues)] };
+};
 const JOBS = {
-  check: ({ doc }: { doc: StemDoc }): Report => check(doc),
+  check: ({ doc }: { doc: StemDoc }): Report => whole(doc),
   describe: ({ doc }: { doc: StemDoc }): string => describe(open(doc).block),
   compute: ({ doc, ask }: { doc: StemDoc; ask: Question }): ReturnType<typeof compute> => {
     const names = Object.keys(doc.params ?? {});
@@ -22,7 +27,7 @@ const JOBS = {
   },
   patch: ({ doc, patch }: { doc: StemDoc; patch: Patch }): { doc: StemDoc; report: Report } => {
     const next = applyPatch(doc, patch);
-    return { doc: next, report: check(next) };
+    return { doc: next, report: whole(next) };
   },
 };
 export type Jobs = { [K in keyof typeof JOBS]: { ask: Parameters<(typeof JOBS)[K]>[0]; answer: ReturnType<(typeof JOBS)[K]> } };

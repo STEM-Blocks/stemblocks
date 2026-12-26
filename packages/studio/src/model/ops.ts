@@ -48,6 +48,12 @@ const hasExpr = (v: unknown, names: Set<string>): boolean => {
   if (Array.isArray(v)) return v.some((x) => hasExpr(x, names));
   return isObj(v) && Object.entries(v).some(([k, x]) => k !== "about" && k !== "label" && k !== "type" && k !== "in" && k !== "material" && hasExpr(x, names));
 };
+/** Whether a part, or a group it is in, changes with time. */
+export function moves(doc: StemDoc, id: string): boolean {
+  if (!doc.time) return false;
+  const names = new Set([...Object.keys(doc.states ?? {}), ...Object.keys(doc.vars ?? {}), ...Object.keys(doc.fields ?? {}), "t"]);
+  return [...chain(doc.nodes, id)].some((n) => hasExpr(doc.nodes[n], names));
+}
 /** A sensible first part to select when a document opens: never a group, near the centre of what the block explains. */
 export function firstSelection(doc: StemDoc): string | null {
   const nodes = isObj(doc.nodes) ? doc.nodes : {};
@@ -96,10 +102,20 @@ export function addNode(doc: StemDoc, type: string, near?: string): Made {
   const node: Obj = { type: t, ...(up !== undefined && { in: up }), ...rest };
   const extra: Record<string, SceneNode> = {};
   complete(type, node, near, up);
+  apart(node);
   // What moves needs a clock
-  const time = !doc.time && (usesT(rest) || usesT(extra)) ? { time: { duration: 6 } } : {};
+  const time = !doc.time && (type === "ghosts" || usesT(rest) || usesT(extra)) ? { time: { duration: 6 } } : {};
   return { doc: { ...doc, ...time, nodes: { ...nodes, ...extra, [id]: node as unknown as SceneNode } }, at: `nodes.${id}` };
 
+  /** Its running variables get other names where the model has these already. */
+  function apart(node: Obj) {
+    for (const k of isObj(node.over) ? Object.keys(node.over) : []) {
+      const free = freeName((n) => SHARED.some((s) => has(doc[s], n)) || (n !== k && has(node.over, n)), k);
+      if (free === k) continue;
+      const swap = (v: unknown): unknown => typeof v === "string" ? v.replace(new RegExp(`\\b${k}\\b`, "g"), free) : Array.isArray(v) ? v.map(swap) : isObj(v) ? Object.fromEntries(Object.entries(v).map(([n, x]) => [n === k ? free : n, swap(x)])) : v;
+      for (const f of ["over", "point", "at", "color", "value"]) if (node[f] !== undefined) node[f] = swap(node[f]);
+    }
+  }
   /** Gives every field that must name another part one that is there, or one that comes along. */
   function complete(type: string, node: Obj, near?: string, up?: string) {
     const { fields, with: more = {} } = typeIn(doc, type)!;
@@ -149,6 +165,29 @@ export function removeNode(doc: StemDoc, id: string): StemDoc {
   const gone = new Set(family(doc.nodes, id));
   // What lies on a map goes with it
   for (const [n, x] of Object.entries(doc.nodes)) if (typeof x.on === "string" && gone.has(x.on)) gone.add(n);
+  // So does a mark that is about it, such as its ghosts. Where the name was only one of several settings, that setting goes
+  const left: Nodes = {};
+  for (let more = true; more; ) {
+    more = false;
+    for (const [n, x] of Object.entries(doc.nodes)) {
+      if (gone.has(n)) continue;
+      const fields = typeIn(doc, x.type)?.fields ?? {};
+      if (Object.entries(fields).some(([k, f]) => f.node && f.req && gone.has(String(x[k])))) more = !!gone.add(n);
+    }
+  }
+  for (const [n, x] of Object.entries(doc.nodes)) if (!gone.has(n)) left[n] = freed(x);
+  function freed(x: SceneNode): SceneNode {
+    const fields = typeIn(doc, x.type)?.fields ?? {};
+    return Object.fromEntries(Object.entries(x).flatMap(([k, v]) => {
+      const f = Object.hasOwn(fields, k) ? fields[k] : undefined;
+      if (f?.node && gone.has(String(v))) return [];
+      if (f?.of?.node && Array.isArray(v)) {
+        const rest = v.filter((n) => !gone.has(String(n)));
+        return rest.length >= Math.max(1, f.min ?? 0) || rest.length === v.length ? [[k, rest]] : [];
+      }
+      return [[k, v]];
+    })) as SceneNode;
+  }
   const unlink = (s: unknown): unknown => {
     if (typeof s === "string") return s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, words, to) => (gone.has(to) ? words : m));
     if (Array.isArray(s)) return s.map(unlink);
@@ -156,12 +195,12 @@ export function removeNode(doc: StemDoc, id: string): StemDoc {
   };
   const story = doc.story?.map((b) => {
     const { focus, view, ...rest } = b;
-    const left = focus?.filter((f) => !gone.has(f));
+    const still = focus?.filter((f) => !gone.has(f));
     const { at, zoom, ...look } = view ?? {};
     const lost = at !== undefined && gone.has(at);
-    return { ...rest, ...(left?.length && { focus: left }), ...(view && { view: lost ? look : view }) };
+    return { ...rest, ...(still?.length && { focus: still }), ...(view && { view: lost ? look : view }) };
   });
-  const out = { ...doc, nodes: Object.fromEntries(Object.entries(doc.nodes).filter(([n]) => !gone.has(n))), ...(story && { story: story as StemDoc["story"] }) };
+  const out = { ...doc, nodes: left, ...(story && { story: story as StemDoc["story"] }) };
   return { ...out, about: unlink(out.about) as StemDoc["about"], ...(out.story && { story: unlink(out.story) as StemDoc["story"] }) };
 }
 export type Spot = { in?: string; /** Stands before this one, or last */ before?: string };

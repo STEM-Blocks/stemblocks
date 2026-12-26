@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { after, before, test } from "node:test";
 import { check } from "../../core/src/check.ts";
@@ -12,7 +12,7 @@ import { badAddress, briefError, endpoint, mistralId, openai } from "../src/ai/o
 import { filterModels, pickDefaultModel, PROVIDERS } from "../src/ai/providers.ts";
 import { question, systemPrompt } from "../src/ai/prompt.ts";
 import { responses } from "../src/ai/responses.ts";
-import { contents, guideFor, readSkill } from "../src/ai/guides.ts";
+import { contents, guideFor, readSkill, wholeSkill } from "../src/ai/guides.ts";
 import { Talk } from "../src/ai/talk.ts";
 import { leftOver, nothingOpen, tools, type Bench } from "../src/ai/tools.ts";
 import type { Message, Provider, Turn } from "../src/ai/types.ts";
@@ -22,7 +22,10 @@ import { Drafts } from "../src/model/drafts.ts";
 import type { Engine } from "../src/model/engine.ts";
 import { TEMPLATES } from "../src/model/templates.ts";
 
-const skill = readSkill(readFileSync(new URL("../../../skills/stemblocks/SKILL.md", import.meta.url), "utf8"));
+const home = new URL("../../../skills/stemblocks/", import.meta.url);
+const files = Object.fromEntries(readdirSync(new URL("guides/", home)).map((f) => [f, readFileSync(new URL(`guides/${f}`, home), "utf8")]));
+const main = readFileSync(new URL("SKILL.md", home), "utf8");
+const skill = readSkill(wholeSkill(main, files));
 
 // ------------------------------------------------------------------ a small provider on this computer
 
@@ -134,6 +137,23 @@ test("a refused document is kept aside, and a patch repairs it", async () => {
   assert.equal((await r.end).why, "done");
   assert.equal(r.b.doc.id, "pendulum");
 });
+test("a refused patch is kept aside with all its errors, and can be dropped", async () => {
+  const b = bench(spring);
+  const open = nothingOpen(spring);
+  const use = async (a: object) => String(await tools(b, open).find((t) => t.name === "patch_block")!.run({ why: "x", ...a }, new AbortController().signal));
+  // A wrong field hides a wrong formula from the checker
+  const said = await use({ patch: { nodes: { block: { colour: "red" } }, vars: { E2: { expr: "k*zz" } } } });
+  assert.match(said, /colour/);
+  assert.match(said, /zz/);
+  assert.equal(b.doc, spring);
+  await use({ patch: { nodes: { block: { colour: null } }, vars: { E2: { expr: "k*x" } } } });
+  assert.ok(b.doc.vars!.E2);
+  const good = b.doc;
+  await use({ patch: { params: { k: { value: "stiff" } } } });
+  assert.ok(open.refused);
+  await use({ drop: true, patch: { about: "New." } });
+  assert.deepEqual([open.refused, b.doc.about, b.doc.params], [null, "New.", good.params]);
+});
 test("a cut stream is tried once more, and a second cut is said in plain words", async () => {
   const one = start({ answers: [{ text: "Half of an", cut: true }, { text: "A whole answer" }] });
   assert.deepEqual(await one.end, { why: "done" });
@@ -214,6 +234,11 @@ test("the instructions stay small, and every part of the skill can still be reac
   assert.equal(new Set(skill.guides.map((g) => g.topic)).size, skill.guides.length);
   for (const [topic, title] of [["transistor", "Electronics, logic and control"], ["resistor", "Electronics, logic and control"], ["turbine", "Plants and cycles"], ["lens", "Optics"], ["water", "Earth, sea and reservoirs"], ["plots", "Charts"], ["parts", "Parts and styles of your own"], ["ensemble", "Many runs at once"], ["story", "The story"], ["Ask before you show", "Ask before you show"], ["sketch", "Let the reader draw or point"]]) assert.equal(guideFor(skill.guides, topic)?.title, title, topic);
   assert.equal(guideFor(skill.guides, "box"), undefined);
+});
+test("the skill names every guide, and every guide that it names is there", () => {
+  assert.deepEqual([...new Set([...main.matchAll(/guides\/([\w-]+\.md)/g)].map((m) => m[1]))].sort(), Object.keys(files).sort());
+  // It is read before every block, so it stays short
+  assert.ok(main.length < 24_000, String(main.length));
 });
 test("a guide comes with the first type of its field, and nothing is explained twice", async () => {
   const b = bench(spring);
@@ -391,7 +416,7 @@ test("a refused document is dropped when the person has changed the block", asyn
   await desk.rest();
   answers = [{ calls: [["patch_block", { patch: { about: "New words." }, why: "x" }]] }, { text: "Ready." }];
   await talk.ask("Go on", setup);
-  assert.match(String(last().find((m) => String(m.content).endsWith("Go on"))!.content), /refused document is gone[\s\S]*Mine/);
+  assert.match(String(last().find((m) => String(m.content).endsWith("Go on"))!.content), /refused change is gone[\s\S]*Mine/);
   assert.deepEqual([desk.view.doc.id, desk.view.doc.title, desk.view.doc.about], [spring.id, "Mine", "New words."]);
 });
 test("a repair does not wipe out what the person changed in the meantime", async () => {
@@ -409,7 +434,7 @@ test("a repair does not wipe out what the person changed in the meantime", async
     });
     await talk.ask("A pendulum", setup);
     assert.deepEqual([edited, desk.view.doc.id, desk.view.doc.title], [true, spring.id, "Mine"]);
-    assert.match(JSON.stringify(last().at(-1)), /has changed the block since your document was refused/);
+    assert.match(JSON.stringify(last().at(-1)), /has changed the block since your change was refused/);
   }
 });
 test("the document is sent again when an old version comes back after a change on top of an edit", async () => {

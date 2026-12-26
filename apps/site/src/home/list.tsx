@@ -1,7 +1,7 @@
 import { StemRoot, StemStage } from "@stemblocks/react";
 import { startTransition, use, useEffect, useRef, useState } from "react";
 import { Link, useViewTransitionState } from "react-router";
-import { docOf, entries, entryOf, fieldOf, fields } from "../blocks.ts";
+import { docOf, entries, entryOf, fields, fieldsOf } from "../blocks.ts";
 import { STILL } from "../stills.ts";
 import { ready } from "../ui/wake.tsx";
 import { behind } from "../ui/still.tsx";
@@ -48,7 +48,7 @@ export function List() {
         <ol ref={list}>
           {PICKED.map((e) => (
             <li key={e.id} data-id={e.id} data-now={e.id === id || undefined}>
-              <Link to={`/blocks/${e.id}`} viewTransition prefetch="intent" onPointerEnter={(p) => { if (p.pointerType === "mouse") show(e.id); ready(e.id); }} onFocus={() => { show(e.id); ready(e.id); }}><span>{e.title}</span><small>{fieldOf(e.id)}</small></Link>
+              <Link to={`/blocks/${e.id}`} viewTransition prefetch="intent" onPointerEnter={(p) => { if (p.pointerType === "mouse") show(e.id); ready(e.id); }} onFocus={() => { show(e.id); ready(e.id); }}><span>{e.title}</span><small>{fieldsOf(e.id)[0]}</small></Link>
             </li>
           ))}
         </ol>

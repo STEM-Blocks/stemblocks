@@ -6,7 +6,7 @@
 import { fmt, plainMaths, rawPick, uiOf, unitText, type Text, type UiPart } from "@stemblocks/core";
 import { MATERIALS, TONES, typeIn, type Issue, type StemDoc } from "./core.ts";
 import { rename } from "./names.ts";
-import { addEntry, ordered, removeEntry } from "./ops.ts";
+import { addEntry, freeName, moves, ordered, removeEntry, removeNode } from "./ops.ts";
 import { get, isObj, put, split, type Obj } from "./paths.ts";
 
 const own = (doc: unknown, section: string): Obj => {
@@ -241,6 +241,10 @@ export type PartRow = {
   id: string; name: string; about: string;
   look: Look | null;
   sizes: PartSize[];
+  /** The words beside it in the scene. Null when its kind has none */
+  label: string | null;
+  /** Whether pale copies show where it was. Null when it stands still or cannot have them */
+  copies: boolean | null;
   /** Its colour or its size follows a formula, so it has no field here */
   formula: boolean;
 };
@@ -282,7 +286,27 @@ export function partRow(doc: StemDoc, id: string): PartRow | null {
   }
   if (has("r")) size("r", "Radius", n.r);
   if (has("h")) size("h", "Length", n.h);
-  return { id, name: spoken(id), about: line(n.about, 200), look, sizes, formula };
+  return { id, name: spoken(id), about: line(n.about, 200), look, sizes, formula, label: has("label") ? wordsOf(n.label) : null, copies: !ALONE.has(String(n.type)) && moves(doc, id) ? !!ghostOf(doc, id) : null };
+}
+/** Kinds that the scene makes no copies of */
+const ALONE = new Set(["ghosts", "trail", "fbd", "projection", "label"]);
+const ghostOf = (doc: StemDoc, id: string) => Object.entries(own(doc, "nodes")).find(([, n]) => isObj(n) && n.type === "ghosts" && n.of === id)?.[0];
+/** Words beside a part in the scene. No words take the label away. */
+export function setLabel(doc: StemDoc, id: string, words: string): StemDoc {
+  const at = `nodes.${id}.label`;
+  if (!isObj(get(doc, `nodes.${id}`))) return doc;
+  const now = get(doc, at);
+  return put(doc, at, words.trim() || isObj(now) ? reword(now, words) : undefined);
+}
+/** Pale copies of a part along the way it went. */
+export function setCopies(doc: StemDoc, id: string, on: boolean): StemDoc {
+  const has = ghostOf(doc, id);
+  if (!on) return has === undefined ? doc : removeNode(doc, has);
+  if (has !== undefined || !Object.hasOwn(own(doc, "nodes"), id)) return doc;
+  const name = freeName((n) => Object.hasOwn(own(doc, "nodes"), n), `${id}_copies`);
+  // The last few places, close together. Copies over the whole run fall on each other when a thing swings
+  const long = `(${doc.time?.duration ?? 6})`;
+  return put(doc, `nodes.${name}`, { type: "ghosts", of: id, step: `${long}/40`, from: `max(0, floor(40*t/${long}) - 5)*${long}/40` });
 }
 /** A material takes the colour away, and the other way round. */
 export function setLook(doc: StemDoc, id: string, value: string): StemDoc {

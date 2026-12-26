@@ -5,10 +5,9 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type
 import { remove, step } from "./actions.ts";
 import { Assistant } from "./assistant.tsx";
 import { useDesk, useStudio } from "./context.tsx";
-import { AddToLesson, copyOf } from "./dialogs.tsx";
 import { Icon } from "./icons.tsx";
 import type { StemDoc } from "./model/core.ts";
-import { addBeat, badParam, beatRows, draftSteps, insertValue, namePart, paramRows, partRow, plainIssue, screenRows, setBeat, setLook, setParam, setScreen, setSize, setTitle, showParam, titleWords, valueRows, type BeatRow, type ParamRow } from "./model/simple.ts";
+import { addBeat, badParam, beatRows, draftSteps, insertValue, namePart, paramRows, setCopies, setLabel, partRow, plainIssue, screenRows, setBeat, setLook, setParam, setScreen, setSize, showParam, valueRows, type BeatRow, type ParamRow } from "./model/simple.ts";
 import { split } from "./model/paths.ts";
 import { Group, Scene, usePlaces, type Pane, type Panes } from "./panes.tsx";
 import { Fold } from "./ui/fold.tsx";
@@ -52,6 +51,8 @@ function Edit() {
   const [shown, hidden] = [params.filter((p) => p.shown), params.filter((p) => !p.shown)];
   const screen = screenRows(doc, !!stem && stem.block.legend.length + (stem.block.keys?.length ?? 0) > 0);
   const off = !!v.slip;
+  /** One setting shows all it has. The others are a line with a name and a value */
+  const [open, setOpen] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   /** A row that moves to the other list takes the keyboard with it. */
   const give = (p: ParamRow, on: boolean) => {
@@ -62,35 +63,25 @@ function Edit() {
     <div className="st-plain" ref={box}>
       <Mistake />
       <fieldset disabled={off}>
-        <section>
-          <h2><label htmlFor="st-title">Title</label></h2>
-          <Words id="st-title" one value={titleWords(doc)} onChange={(s) => desk.edit(setTitle(doc, s), "Change the title", { key: "title" })} />
-        </section>
         <section aria-labelledby="st-can">
           <h2 id="st-can">What students can change</h2>
-          {shown.map((p) => <Param key={p.id} p={p} onShown={(on) => give(p, on)} />)}
+          {shown.length > 0 && <div>{shown.map((p) => <Param key={p.id} p={p} open={open === p.id} onOpen={() => setOpen(open === p.id ? null : p.id)} onShown={(on) => give(p, on)} />)}</div>}
           {!shown.length && <p className="st-note">{params.length ? "Nothing yet. Choose a value below and let students change it." : "This block has no values to change yet. Ask the assistant for one, for example: let students change the mass."}</p>}
           {hidden.length > 0 && (
             <div data-hidden>
               <Fold summary={`Values that students do not see (${hidden.length})`}>
-                {hidden.map((p) => <Param key={p.id} p={p} onShown={(on) => give(p, on)} />)}
+                {hidden.map((p) => <Param key={p.id} p={p} open={open === p.id} onOpen={() => setOpen(open === p.id ? null : p.id)} onShown={(on) => give(p, on)} />)}
               </Fold>
             </div>
           )}
         </section>
         <Steps />
+        <Part />
         {screen.length > 0 && (
-          <section aria-labelledby="st-screen">
-            <h2 id="st-screen">What is on the screen</h2>
-            <div className="st-plain-checks">{screen.map((s) => <CheckField key={s.id} checked={s.on} disabled={off} label={s.label} onCheckedChange={(on) => desk.edit(setScreen(doc, s.id, on), `${on ? "Show" : "Leave out"} ${s.label.toLowerCase()}`)} />)}</div>
+          <section aria-label="What is on the screen">
+            <Fold summary={<><b>What is on the screen</b> <span className="st-of">{`${screen.filter((s) => s.on).length} of ${screen.length}`}</span></>}><div className="st-plain-checks">{screen.map((s) => <CheckField key={s.id} checked={s.on} disabled={off} label={s.label} onCheckedChange={(on) => desk.edit(setScreen(doc, s.id, on), `${on ? "Show" : "Leave out"} ${s.label.toLowerCase()}`)} />)}</div></Fold>
           </section>
         )}
-        <Part />
-        <section aria-labelledby="st-into">
-          <h2 id="st-into">Use it in a lesson</h2>
-          <p className="st-note">A lesson shows several blocks in an order, with your notes. It gets a copy of the block as it is now.</p>
-          <AddToLesson item={() => copyOf(desk)} />
-        </section>
       </fieldset>
     </div>
   );
@@ -155,7 +146,7 @@ function useOutside(value: unknown, f: () => void) {
 const NUMBER = /^-?(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][+-]?\d+)?$/;
 const read = (s: string) => (NUMBER.test(s.trim()) ? Number(s.trim().replace(",", ".")) : Number.NaN);
 /** A plain number. One that does not fit is said, and never reaches the document. */
-function Number_({ label, value, unit, step: by, check, onChange }: { label: string; value: number; unit?: string; step?: number | null; check: (n: number) => string | null; onChange: (n: number) => void }) {
+function Number_({ label, quiet, value, unit, step: by, check, onChange }: { label: string; /** The name stands beside it already */ quiet?: boolean; value: number; unit?: string; step?: number | null; check: (n: number) => string | null; onChange: (n: number) => void }) {
   const [text, setText] = useState<string | null>(null);
   const [bad, setBad] = useState<string | null>(null);
   /** What was not taken, said after the field was left */
@@ -184,37 +175,44 @@ function Number_({ label, value, unit, step: by, check, onChange }: { label: str
   };
   return (
     <span className="st-num">
-      <label htmlFor={id}>{label}</label>
-      <span><input id={id} inputMode="decimal" autoComplete="off" value={now} aria-invalid={!!bad || undefined} aria-describedby={bad ? `${id}-e` : undefined} onChange={(e) => set(e.target.value)} onKeyDown={nudge} onBlur={() => (setText(null), setBad(null), bad && setLeft(`Not changed. ${bad}`))} />{unit && <i>{unit}</i>}</span>
+      {!quiet && <label htmlFor={id}>{label}</label>}
+      <span><input id={id} aria-label={quiet ? label : undefined} inputMode="decimal" autoComplete="off" value={now} aria-invalid={!!bad || undefined} aria-describedby={bad ? `${id}-e` : undefined} onChange={(e) => set(e.target.value)} onKeyDown={nudge} onBlur={() => (setText(null), setBad(null), bad && setLeft(`Not changed. ${bad}`))} />{unit && <i>{unit}</i>}</span>
       {bad && <span className="st-bad" id={`${id}-e`} role="alert">{bad}</span>}
       {!bad && left && <span className="st-bad" role="status">{left}</span>}
     </span>
   );
 }
 
-function Param({ p, onShown }: { p: ParamRow; onShown: (on: boolean) => void }) {
+/** A setting is one line: its name and the value it starts with. A click on the name shows its limits, and who can change it. */
+function Param({ p, open, onOpen, onShown }: { p: ParamRow; open: boolean; onOpen: () => void; onShown: (on: boolean) => void }) {
   const { desk, show } = useStudio();
   const off = useDesk((v) => !!v.slip);
+  const id = useId();
   const number = (k: "value" | "min" | "max", label: string, value: number) => (
-    <Number_ label={label} value={value} unit={k === "value" ? p.unit : undefined} step={p.step} check={(n) => badParam(desk.view.doc, p.id, { [k]: n })}
+    <Number_ label={label} quiet={k === "value"} value={value} unit={k === "value" ? p.unit : undefined} step={p.step} check={(n) => badParam(desk.view.doc, p.id, { [k]: n })}
       onChange={(n) => desk.edit(setParam(desk.view.doc, p.id, { [k]: n }), `Change ${p.label}`, { key: `params.${p.id}.${k}` })} />
   );
   return (
-    <div className="st-param" data-param={p.id} role="group" aria-label={p.label}>
-      {p.shown ? <Words one label="Name of the setting" value={p.words || p.label} onChange={(s) => desk.edit(setParam(desk.view.doc, p.id, { label: s }), `Rename ${p.label}`, { key: `params.${p.id}.label` })} /> : <p>{p.label}</p>}
-      {p.value === null ? <p className="st-note">This value follows a formula. <button type="button" className="st-link st-plain-link" onClick={() => show("inspector")}>Open all tools to change it</button></p>
-        : p.options ? (
-          <div className="st-param-row"><span className="st-num st-num-wide"><span>Starts with</span>
-            <SelectField aria-label={`${p.label}: starts with`} disabled={off} value={String(p.value)} options={p.options.map((o) => ({ value: String(o.value), label: o.label }))} onValueChange={(s) => desk.edit(setParam(desk.view.doc, p.id, { value: Number(s) }), `Change ${p.label}`)} />
-          </span></div>
-        ) : (
-          <div className="st-param-row">
-            {number("value", p.shown ? "Starts at" : "Value", p.value)}
-            {p.shown && p.min !== null && number("min", "Smallest", p.min)}
-            {p.shown && p.max !== null && number("max", "Largest", p.max)}
-          </div>
-        )}
-      {p.value !== null && <CheckField checked={p.shown} disabled={off} label="Students can change this" onCheckedChange={onShown} />}
+    <div className="st-param" data-param={p.id} data-open={open || undefined} role="group" aria-label={p.label}>
+      <div className="st-param-line">
+        <button type="button" className="st-param-name" aria-expanded={open} aria-controls={open ? id : undefined} title={open ? undefined : "Name, limits, and who can change it"} onClick={onOpen}><Icon name="next" /><span>{p.label}</span></button>
+        {p.value === null ? <span className="st-note">follows a formula</span>
+          : p.options ? <SelectField aria-label={`${p.label}: starts with`} disabled={off} value={String(p.value)} options={p.options.map((o) => ({ value: String(o.value), label: o.label }))} onValueChange={(s) => desk.edit(setParam(desk.view.doc, p.id, { value: Number(s) }), `Change ${p.label}`)} />
+          : number("value", `${p.label}: ${p.shown ? "starts at" : "value"}`, p.value)}
+      </div>
+      {open && (
+        <div className="st-param-more" id={id}>
+          {p.shown && <span className="st-num"><span>Name</span><Words one label="Name of the setting" value={p.words || p.label} onChange={(s) => desk.edit(setParam(desk.view.doc, p.id, { label: s }), `Rename ${p.label}`, { key: `params.${p.id}.label` })} /></span>}
+          {p.value !== null && !p.options && p.shown && (p.min !== null || p.max !== null) && (
+            <div className="st-param-row">
+              {p.min !== null && number("min", "Smallest", p.min)}
+              {p.max !== null && number("max", "Largest", p.max)}
+            </div>
+          )}
+          {p.value === null ? <p className="st-note"><button type="button" className="st-link st-plain-link" onClick={() => show("inspector")}>Open all tools to change the formula</button></p>
+            : <CheckField checked={p.shown} disabled={off} label="Students can change this" onCheckedChange={onShown} />}
+        </div>
+      )}
     </div>
   );
 }
@@ -335,8 +333,10 @@ function Part() {
         <div className="st-part" key={p.id}>
           {p.about && <p className="st-note">{p.about}</p>}
           <PartName id={p.id} name={p.name} />
+          {p.label !== null && <span className="st-num st-num-wide"><span>Label in the scene</span><Words one label="Label in the scene" value={p.label} onChange={(s) => desk.edit(setLabel(desk.view.doc, p.id, s), `Change the label of ${p.name}`, { key: `nodes.${p.id}.label` })} /></span>}
           {p.look && <span className="st-num st-num-wide"><span>Material or colour</span><SelectField aria-label="Material or colour" disabled={!!v.slip} value={p.look.value} placeholder="As the scene gives it" options={p.look.options} onValueChange={(to) => desk.edit(setLook(v.doc, p.id, to), `Change the colour of ${p.name}`)} /></span>}
           {p.sizes.length > 0 && <div className="st-param-row">{p.sizes.map((s) => <Number_ key={s.path} label={s.label} value={s.value} check={(n) => (n > 0 ? null : "Choose more than 0")} onChange={(n) => desk.edit(setSize(desk.view.doc, p.id, s.path, n), `Change the size of ${p.name}`, { key: `nodes.${p.id}.${s.path}` })} />)}</div>}
+          {p.copies !== null && <CheckField checked={p.copies} disabled={!!v.slip} label="Show pale copies of where it was" onCheckedChange={(on) => desk.edit(setCopies(desk.view.doc, p.id, on), `${on ? "Show" : "Leave out"} copies of ${p.name}`)} />}
           {(p.formula || (!p.look && !p.sizes.length)) && <p className="st-note">{p.formula ? "This part follows a formula." : "This part has more settings."} <button type="button" className="st-plain-link" onClick={() => show("inspector")}>Open all tools to change it</button></p>}
         </div>
       )}

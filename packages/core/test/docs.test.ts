@@ -16,7 +16,7 @@ import { liveDocs, pictureOf } from "../../../apps/site/build/live.ts";
 const root = new URL("../../../", import.meta.url);
 const docs = new URL("apps/site/content/docs/", root);
 const read = (path: string) => readFileSync(new URL(path, root), "utf8");
-const pages = readdirSync(docs, { recursive: true }).map(String).filter((f) => f.endsWith(".mdx")).map((file) => ({ file, src: readFileSync(new URL(file, docs), "utf8") }));
+const pages = readdirSync(docs, { recursive: true }).map((f) => String(f).replaceAll("\\", "/")).filter((f) => f.endsWith(".mdx")).map((file) => ({ file, src: readFileSync(new URL(file, docs), "utf8") }));
 const page = (file: string) => pages.find((p) => p.file === file)!.src;
 const missing = (names: Iterable<string>, src: string, as = (n: string) => `\`${n}\``) => [...new Set(names)].filter((n) => !src.includes(as(n)));
 

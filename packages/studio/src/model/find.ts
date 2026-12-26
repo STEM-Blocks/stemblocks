@@ -1,5 +1,6 @@
 /** Search over the finished blocks, for people who do not know what they are called. */
-import { fieldOf, type Entry } from "../catalog.ts";
+import { categoriesOf, type Entry } from "../catalog.ts";
+import { wordsFor } from "./words.ts";
 
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const words = (s: string) => plain(s).split(/[^a-z0-9]+/).filter(Boolean);
@@ -38,7 +39,7 @@ export function find<T extends Entry>(list: readonly T[], query: string): T[] {
   const asked = all.some((w) => !SMALL.has(w)) ? all.filter((w) => !SMALL.has(w)) : all;
   if (!asked.length) return [...list];
   return list.flatMap((e, i) => {
-    const [title, other] = [words(`${e.title} ${e.id}`), words(`${e.topics.join(" ")} ${fieldOf(e)}`)];
+    const [title, other] = [words(`${e.title} ${e.id}`), words(`${e.topics.join(" ")} ${categoriesOf(e).join(" ")} ${wordsFor(e.id)}`)];
     let score = 0;
     for (const w of asked) {
       const s = Math.max(fit(w, title) * 2, fit(w, other));

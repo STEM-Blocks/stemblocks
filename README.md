@@ -198,6 +198,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [How do you weigh an astronaut who floats?](blocks/json/simple-harmonic-phase.json) | oscillations, simple harmonic motion, mass and weight |
 | [Stop the plate of a microwave oven. Where does the chocolate melt?](blocks/json/standing-wave-harmonics.json) | waves, standing waves |
 | [Touch a sounding string. What do you hear?](blocks/json/guitar-string-touch.json) | Fourier series, waves |
+| [One bump, and the car bounces on and on. What is broken?](blocks/json/car-suspension.json) | mechanical vibration, car suspension, resonance |
 | [Why does a skyscraper carry a 660-tonne ball in its top?](blocks/json/forced-resonance-phase.json) | vibrations, resonance |
 | [A magnet runs round a copper drum. Does the drum follow?](blocks/json/induction-motor.json) | electric machines, induction motor |
 | [One cut takes a corner off the cheese. How much is it?](blocks/json/double-integral.json) | multivariable calculus, double integrals |

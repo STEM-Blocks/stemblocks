@@ -20,6 +20,7 @@ In a project that has [`@stemblocks/core`](/docs/installation#add-it-to-your-pro
 | [`render`](#render) | Draws a picture |
 | [`describe`](#describe) | Says in words what is in a document |
 | [`compute`](#compute) | Works out formulas |
+| [`read`](#read) | Prints parts of a document |
 | [`patch`](#patch) | Changes a document if the result passes |
 | [`format`](#format) | Explains the format |
 | [`schema`](#schema) | Prints the JSON Schema |
@@ -66,6 +67,8 @@ FAIL new.json
 ```
 
 [Checks](/docs/concepts/checks) explains what is tested.
+
+It lists all errors at once, also those that a first error hides.
 
 ## render
 
@@ -144,6 +147,14 @@ l [m]	top/9.81	low/9.81
 0.22	3.49017	2.30483
 ```
 
+## read
+
+```sh
+pnpm stem read blocks/json/rc-circuit.json params nodes.resistor
+```
+
+Prints only the sections and entries you name, as JSON. Beats of a story go by their id: `story.start`. An agent that changes one part does not have to read the whole document.
+
 ## patch
 
 Applies a [JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7396). `null` deletes. Beats of a story go by their id.
@@ -168,6 +179,14 @@ If the result has an error, it prints the error, writes nothing, and ends with e
 echo '{ "params": { "m": { "value": 2 } } }' | pnpm stem patch spring-mass.json - --write
 ```
 
+With `-o` it also draws the result, and takes the options of [`render`](#render):
+
+```sh wrap
+pnpm stem patch spring-mass.json change.json --write -o after.png --times 0,1,2
+```
+
+When a patch gives a node another `type`, the fields that the new type does not know go away. When it gives another way to say the same thing, such as `curve` in place of `points`, the old way goes away.
+
 ## format
 
 ```sh
@@ -181,7 +200,7 @@ pnpm stem format time
     ...
 ```
 
-Give it a section, a node type, `nodes` for the fields that all nodes share, or `formulas`. Without a word, it lists all sections and node types.
+Give it a section, a node type, `nodes` for the fields that all nodes share, `paint` for colour, lines and labels, or `formulas`. It takes several at once: `pnpm stem format nodes paint spring ghosts`. Without a word, it lists all sections and node types.
 
 ## schema
 

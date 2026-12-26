@@ -1,15 +1,17 @@
 /** The line above the editor: where you are, what is kept, and the way to the class. */
 import "./styles/simple.css";
-import { useEffect, useRef, useState } from "react";
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk/react/menu";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useDesk, useStudio } from "./context.tsx";
 import { Icon } from "./icons.tsx";
-import { PaneButtons, type Panes, type Side } from "./panes.tsx";
+import { PANE_KEYS, sayPane, usePlaces, type Panes, type Side } from "./panes.tsx";
 import { titleOf } from "./model/desk.ts";
 import type { OnDisk } from "./model/workspace.ts";
 import { setTitle, titleWords } from "./model/simple.ts";
+import { useBlocks } from "./projects.tsx";
 import { ThemeSwitch } from "./ui/theme.tsx";
 
-/** The app on a computer has no header of a site, so these stand in the bar. */
+/** What stands in the corner of the first page. The app on a computer has no header of a site, so the theme is here too. */
 export function Corner({ onHelp }: { onHelp: () => void }) {
   const { host, settings } = useStudio();
   return (
@@ -46,6 +48,47 @@ function Title() {
   return <h1><button ref={button} type="button" className="st-bar-title" title={`${title}. Click to change the title`} disabled={!!v.slip} onClick={() => setText(words)}>{title}</button></h1>;
 }
 
+/** The projects, folded away until they are wanted. A dot says that an answer waits in one of them. */
+function ProjectsButton({ panes, onWindow }: { panes: Panes; onWindow?: () => void }) {
+  const { ws } = useStudio();
+  const news = useSyncExternalStore(ws.subscribe, () => ws.view).news.size > 0;
+  const say = `${onWindow ? "Projects" : sayPane(panes, "projects", "below")}${news ? ". An assistant has finished" : ""}`;
+  return <button type="button" className="st-tool st-to-projects" data-news={news || undefined} aria-label={say} title={say} aria-expanded={onWindow ? undefined : !panes.folded.projects} onClick={onWindow ?? (() => panes.toggle("projects"))}><Icon name="list" /></button>;
+}
+/** One block at a time: which one of the project it is, and the way to the next */
+function OfBlocks() {
+  const { parts, at, titleOf, open } = useBlocks();
+  if (parts.length < 2 || at < 0) return null;
+  const to = (i: number, say: string) => {
+    const x = parts[i];
+    const words = x ? `${say}: ${titleOf(x)}` : say;
+    return <button type="button" className="st-tool" disabled={!x} aria-label={words} title={words} onClick={() => open(x)}><Icon name="next" /></button>;
+  };
+  return <nav className="st-of-blocks" aria-label="Blocks of this project">{to(at - 1, "Block before")}<span>{at + 1} of {parts.length}</span>{to(at + 1, "Next block")}</nav>;
+}
+/** All that is needed now and then: panels, files, settings and keys. */
+function More({ panes, sides, onHelp, onSave, onOpen }: Pick<BarProps, "panes" | "sides" | "onHelp" | "onSave" | "onOpen">) {
+  const { host, settings } = useStudio();
+  const { below } = usePlaces();
+  const mac = /Mac|iP(hone|ad)/.test(navigator.platform);
+  // A window takes the keyboard after the menu has given it back
+  const item = (value: string, label: string, act: () => void, keys?: string, wait = false) => (
+    <MenuItem key={value} value={value} onSelect={() => (wait ? void setTimeout(act, 60) : act())}>{label}{keys && <kbd>{mac ? keys.replace("Ctrl", "⌘") : keys}</kbd>}</MenuItem>
+  );
+  return (
+    <Menu>
+      <MenuTrigger className="st-tool" aria-label="More" title="Panels, files, settings and keys"><Icon name="more" /></MenuTrigger>
+      <MenuContent className="menu st-menu st-more-menu" align="end" sideOffset={4} aria-label="More">
+        {sides.map((side) => item(side, sayPane(panes, side, below), () => panes.toggle(side), PANE_KEYS[side]))}
+        {sides.length > 0 && <MenuSeparator className="st-rule" />}
+        {host.files && <>{item("open", "Open a file", onOpen, "Ctrl O", true)}{item("save", "Save", () => onSave(false), "Ctrl S", true)}{item("save-as", "Save as another file", () => onSave(true), "Ctrl Shift S", true)}<MenuSeparator className="st-rule" /></>}
+        {item("settings", "Settings", settings, undefined, true)}
+        {item("keys", "Keyboard keys", onHelp, "?", true)}
+      </MenuContent>
+    </Menu>
+  );
+}
+
 type BarProps = { panes: Panes; sides: readonly Side[]; said: string | null; file: OnDisk | null; /** A project or a conversation found no room */ full: boolean; /** Without room for the column, the projects open in a window */ onProjects?: () => void; onHelp: () => void; onShare: () => void; onSave: (as: boolean) => void; onOpen: () => void };
 export function Bar({ panes, sides, said, file, full, onProjects, onHelp, onShare, onSave, onOpen }: BarProps) {
   const v = useDesk();
@@ -61,7 +104,8 @@ export function Bar({ panes, sides, said, file, full, onProjects, onHelp, onShar
   return (
     <div className="st-bar">
       <button type="button" className="st-swap st-bar-home" onClick={home}><svg className="st-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M9.75 3.5 5.25 8l4.5 4.5" /></svg>Home</button>
-      {onProjects ? <button type="button" className="st-tool" aria-label="Projects" title="Projects" onClick={onProjects}><Icon name="list" /></button> : <PaneButtons panes={panes} sides={["projects"]} />}
+      <ProjectsButton panes={panes} onWindow={onProjects} />
+      <OfBlocks />
       <Title />
       <span className="st-pair" data-pulse={v.motion ? `${v.motion.kind}-${v.motion.n % 2}` : undefined}>
         <button type="button" className="st-tool" disabled={v.undo === null} aria-label={v.undo === null ? "Undo" : `Undo: ${v.undo}`} title={v.undo === null ? "Nothing to undo" : `Undo: ${v.undo}`} onClick={() => desk.undo()}><Icon name="undo" /></button>
@@ -69,16 +113,8 @@ export function Bar({ panes, sides, said, file, full, onProjects, onHelp, onShar
       </span>
       <p className="st-state" role="status" data-bad={v.saving === "failed" || full || undefined} title={file?.path ?? said ?? state}><span key={said ?? state}>{said ?? state}</span></p>
       <span className="st-bar-more">
-        <Corner onHelp={onHelp} />
-        <PaneButtons panes={panes} sides={sides} />
         <button type="button" className="st-swap" onClick={() => setSimple(!simple)}>{simple ? "All tools" : "Simple view"}</button>
-        {host.files && (
-          <>
-            <button type="button" className="st-swap" onClick={onOpen}>Open</button>
-            <button type="button" className="st-swap" title="Save (Ctrl S)" onClick={() => onSave(false)}>Save</button>
-            <button type="button" className="st-swap" title="Save as another file (Ctrl Shift S)" onClick={() => onSave(true)}>Save as</button>
-          </>
-        )}
+        <More panes={panes} sides={sides} onHelp={onHelp} onSave={onSave} onOpen={onOpen} />
         <button type="button" className="st-button" onClick={onShare}>Share</button>
       </span>
       <button type="button" className="st-button st-main" onClick={teachThis}>Teach</button>

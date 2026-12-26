@@ -282,7 +282,7 @@ export class Desk {
     this.flush();
   }
 }
-const hasNodes = (doc: StemDoc): boolean => isObj(doc.nodes) && Object.keys(doc.nodes).length > 0;
+export const hasNodes = (doc: StemDoc): boolean => isObj(doc.nodes) && Object.keys(doc.nodes).length > 0;
 function partialDoc(doc: StemDoc, issues: Issue[]): StemDoc | null {
   if (!hasNodes(doc)) return null;
   const bad = new Set(issues.map((i) => entryOf(i.path)).filter((p): p is string => !!p && p !== "block"));
@@ -291,7 +291,7 @@ function partialDoc(doc: StemDoc, issues: Issue[]): StemDoc | null {
   for (const p of bad) cur = removeEntry(cur, p);
   return hasNodes(cur) && compile(cur).length === 0 ? cur : null;
 }
-function compile(doc: StemDoc): Issue[] {
+export function compile(doc: StemDoc): Issue[] {
   try {
     return errors(compileBlock(doc).issues);
   } catch (e) {

@@ -112,7 +112,7 @@ export const NODES: Record<string, NodeType> = {
   cylinder: {
     doc: "A rod, disc or pipe, from `from` to `to`, or centred at `at` with height `h`.",
     fields: { r: req(expr("Radius")), h: expr("Length, when there is no from and to"), axis: AXIS, from: place("One end"), to: place("Other end"), inner: expr("Radius of the bore"), arc: f("span", "[start, sweep] in radians, to leave it open"), ...PAINT },
-    oneOf: [["h", "from"], ["axis", "from"]],
+    oneOf: [["h", "from"], ["h", "to"], ["axis", "from"], ["axis", "to"]],
   },
   lathe: {
     doc: "A profile turned about an axis: flanges, domes, pistons, nozzles.",
@@ -145,6 +145,7 @@ export const NODES: Record<string, NodeType> = {
       ...PAINT,
       color: expr("A value shown as colour. May use the running variable of the path, and px (across) and py (up) in the outline"),
     },
+    oneOf: [["points", "curve", "rect", "disc"]],
   },
   tube: { doc: "A round wire or pipe along a path.", fields: { points: list(place(), "Points of the path", { min: 2 }), curve: curve("[x, y, z]"), r: req(expr("Radius")), closed: f("bool"), ...PAINT }, oneOf: [["points", "curve"]] },
   surface: {
@@ -271,7 +272,7 @@ const PIN = (doc: string) => obj({
 }, doc);
 
 /** Its formulas know k, the number of the run: see walk.ts */
-export const VARY = map(expr(), 'The parameters that differ, each with a formula in k, the number of the run from 0: { "seed": "seed + 1 + k" }, { "m": "m*(1 + 0.1*randn(k))" }. It may read the parameters of now');
+export const VARY = map(expr(), 'The parameters that differ, each with a formula in k, the number of the run from 0: { "seed": "seed + 1 + k" }, { "m": "m*(1 + 0.1*rnorm(k))" }. It may read the parameters of now');
 const ENSEMBLE = (doc: string) => obj({
   runs: req(f("number", "How many, 2 to 24. About ten show a spread")),
   vary: req(VARY),

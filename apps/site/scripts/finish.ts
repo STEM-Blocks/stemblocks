@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { outline } from "./outline.ts";
 import { readdirSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { docs, elements, blocks, paths } from "../build/content.ts";
+import { docs, elements, blocks, paths, skill } from "../build/content.ts";
 import { BASE, ORIGIN, REPO, ROOT } from "../build/site.ts";
 import { vocabulariesIn } from "../build/vocabularies.ts";
 import { literal } from "../src/literal.ts";
@@ -131,7 +131,7 @@ const md = docs().map((d) => {
 });
 for (const b of blocks()) file(`blocks/${b.id}.json`, readFileSync(new URL(`blocks/json/${b.id}.json`, REPO)));
 file("schema.json", readFileSync(new URL("packages/core/schema.json", REPO)));
-file("skill.md", readFileSync(new URL("skills/stemblocks/SKILL.md", REPO)));
+file("skill.md", skill());
 file("llms.txt", `# StemBlocks
 
 > Working physics models for engineering students. One JSON document holds the equations, the 3D scene, the plots and the story. React 19, MIT licence.

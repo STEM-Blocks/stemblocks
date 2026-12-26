@@ -10,7 +10,7 @@ export type Skill = { core: string; guides: Guide[] };
 export const topicOf = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 /** Chapters of the skill that are guides as a whole, and the ones for tools that the Studio does not have */
 const APART = new Set(["The story"]);
-const ELSEWHERE = new Set(["Properties, constants and units"]);
+const ELSEWHERE = new Set(["Properties, constants and units", "Guides"]);
 /** Every scene has places, so this section stays with the first half */
 const ALWAYS = new Set(["Places you do not type"]);
 /** Types that two guides speak about: these belong to the field where they are used most */
@@ -22,6 +22,11 @@ const HOME: Record<string, readonly string[]> = {
 /** Sections of a document whose guide has another name */
 const SECTIONS: Record<string, string> = { plots: "charts", parts: "parts-and-styles-of-your-own", styles: "parts-and-styles-of-your-own", ensemble: "many-runs-at-once", story: "the-story", ask: "ask-before-you-show", sketch: "let-the-reader-draw-or-point", place: "let-the-reader-draw-or-point" };
 
+/** The skill and its guides as one text, in the order in which the skill names them. `files` is each guide by its path. */
+export function wholeSkill(main: string, files: Readonly<Record<string, string>>): string {
+  const place = (path: string) => main.indexOf(`guides/${path.split("/").at(-1)}`) >>> 0;
+  return [main, ...Object.entries(files).sort(([a], [b]) => place(a) - place(b)).map(([, text]) => text)].map((s) => s.trim()).join("\n\n");
+}
 export function readSkill(skill: string): Skill {
   const core: string[] = [];
   const guides: Guide[] = [];

@@ -9,6 +9,7 @@
   "exports": {
     ".": "./src/index.tsx",
     "./host": "./src/host/host.ts",
+    "./skill": "./src/host/skill.ts",
     "./catalog": "./src/catalog.ts",
     "./ui/*": "./src/ui/*.tsx",
     "./base.css": "./src/styles/base.css",

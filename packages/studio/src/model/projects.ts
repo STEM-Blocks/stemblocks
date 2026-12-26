@@ -1,13 +1,18 @@
 /**
- * What belongs together: the versions of a block, and the conversations about it. The browser keeps one small entry for
+ * What belongs together: blocks with their versions, the conversations about them, and the list of blocks still to be made. The browser keeps one small entry for
  * each project. The blocks themselves stay in `Drafts`, and what was said in `Chats`.
  */
+import type { Proposal } from "../ai/plan.ts";
 import type { Draft, Drafts, Store } from "./drafts.ts";
 
 /** A version of the block. `id` is the name of its draft */
-export type Version = { id: string; name: string };
+export type Version = { id: string; name: string; /** The block it belongs to. A project from before there were several has none */ part?: string; /** The title of the block, for the list */ title?: string };
+/** A block that an assistant has proposed. `from` is the answer that has it, in the conversation `chat` */
+export type Planned = Proposal & { id: string; from: string; chat: string; state: "new" | "yes" | "no" | "making" | "made" | "failed"; /** The block that came of it */ part?: string; /** Why it failed */ why?: string; tokens?: number };
+/** A block of a project, with its versions */
+export type Part = { id: string; title?: string; versions: Version[] };
 /** `block` is the version that the conversation works on */
-export type ChatRow = { id: string; title: string; at: number; block: string; /** The person chose the title, or an AI model did. Otherwise it is what was asked first */ named?: "person" | "ai" };
+export type ChatRow = { id: string; title: string; at: number; block: string; /** The person chose the title, or an AI model did. Otherwise it is what was asked first */ named?: "person" | "ai"; /** It holds a list of blocks, so it belongs to the whole project */ plan?: true };
 export type Project = {
   id: string;
   title: string;
@@ -21,6 +26,25 @@ export type Project = {
   /** What was open last */
   block: string;
   chat: string | null;
+  plan?: Planned[];
+};
+/** The blocks of a project, in the order in which they came */
+export function partsOf(p: Pick<Project, "versions">): Part[] {
+  const all = new Map<string, Part>();
+  for (const v of p.versions) {
+    const id = v.part ?? "";
+    const part = all.get(id) ?? { id, versions: [] };
+    part.versions.push(v);
+    part.title = v.title ?? part.title;
+    all.set(id, part);
+  }
+  return [...all.values()];
+}
+export const partOf = (p: Pick<Project, "versions">, version: string | null): Part | undefined => partsOf(p).find((x) => x.versions.some((v) => v.id === version));
+const STATES = ["new", "yes", "no", "making", "made", "failed"];
+const planned = (v: unknown): v is Planned => {
+  const x = v as Planned | null;
+  return !!x && str(x.id) && str(x.from) && str(x.chat) && str(x.title) && str(x.learn) && STATES.includes(x.state) && Array.isArray(x.sketch) && x.sketch.every(str) && [x.file, x.pages, x.part, x.why].every((s) => s === undefined || str(s));
 };
 const KEY = "stemblocks-studio:project:";
 type Way = (p: Project) => Partial<Project>;
@@ -30,11 +54,12 @@ export const newId = (): string => crypto.randomUUID().slice(0, 8);
 function clean(id: string, v: unknown): Project | null {
   const p = v as Partial<Project> | null;
   if (!p || typeof p !== "object" || !Array.isArray(p.versions)) return null;
-  const versions = p.versions.filter((x) => x && str(x.id)).map((x, i) => ({ id: x.id, name: str(x.name) ? x.name : `Version ${i + 1}` }));
+  const versions = p.versions.filter((x) => x && str(x.id)).map((x, i) => ({ id: x.id, name: str(x.name) ? x.name : `Version ${i + 1}`, ...(str(x.part) && { part: x.part }), ...(str(x.title) && { title: x.title }) }));
+  const plan = (Array.isArray(p.plan) ? p.plan : []).filter(planned);
   if (!versions.length) return null;
   const has = (b: unknown): b is string => versions.some((x) => x.id === b);
-  const chats = (Array.isArray(p.chats) ? p.chats : []).filter((c) => c && str(c.id)).map((c) => ({ id: c.id, title: str(c.title) ? c.title : "Conversation", at: Number(c.at) || 0, block: has(c.block) ? c.block : versions[0].id, ...((c.named === "person" || c.named === "ai") && { named: c.named }) }));
-  return { id, title: str(p.title) ? p.title : "Untitled", named: p.named === true, ...(p.called === true && { called: true }), at: Number(p.at) || 0, versions, chats, block: has(p.block) ? p.block : versions[0].id, chat: chats.some((c) => c.id === p.chat) ? p.chat! : null };
+  const chats = (Array.isArray(p.chats) ? p.chats : []).filter((c) => c && str(c.id)).map((c) => ({ id: c.id, title: str(c.title) ? c.title : "Conversation", at: Number(c.at) || 0, block: has(c.block) ? c.block : versions[0].id, ...((c.named === "person" || c.named === "ai") && { named: c.named }), ...(c.plan === true && { plan: true as const }) }));
+  return { id, title: str(p.title) ? p.title : "Untitled", named: p.named === true, ...(p.called === true && { called: true }), at: Number(p.at) || 0, versions, chats, block: has(p.block) ? p.block : versions[0].id, chat: chats.some((c) => c.id === p.chat) ? p.chat! : null, ...(plan.length && { plan }) };
 }
 
 const parse = (id: string, raw: string | null): Project | null => {
@@ -150,7 +175,7 @@ export class Projects {
     this.tell();
   }
   /** "Version 3", or the next number that is free. */
-  nextName(p: Project): string {
+  nextName(p: Pick<Project, "versions">): string {
     let n = p.versions.length + 1;
     while (p.versions.some((v) => v.name === `Version ${n}`)) n++;
     return `Version ${n}`;

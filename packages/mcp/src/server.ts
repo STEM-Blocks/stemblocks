@@ -1,9 +1,9 @@
 /** The tools, resources and prompts. The core does the work, and `Pool` keeps it in bounds. */
 import { conversion, print, type Issue, type Patch, type StemDoc } from "@stemblocks/core";
-import { docSchema, formatList, formatOf, noFormat, tooLarge } from "@stemblocks/core/node";
+import { docSchema, formatList, formatOf, noFormat, partOf, tooLarge, type Report } from "@stemblocks/core/node";
 import { completable, McpServer, ResourceNotFoundError, ResourceTemplate, type CallToolResult } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
-import { samples, search, skill } from "./assets.ts";
+import { guide as guideOf, guides, samples, search, skill } from "./assets.ts";
 import { mayWrite, readText, writeText, type Roots } from "./files.ts";
 import type { Pool } from "./pool.ts";
 
@@ -14,9 +14,9 @@ const INSTRUCTIONS = `StemBlocks turns a JSON document into an interactive physi
 
 To write a block:
 1. stem_guide with topics ["skill"] says how to plan and write one. Read it before your first block. stem_blocks finds a bundled block to learn from.
-2. stem_guide lists sections and node types, and gives the fields of those you name. Do not guess a field.
+2. stem_guide lists sections and node types, and gives the fields of those you name. Ask for all you need at once, with "nodes" and "paint", and do not guess a field. The skill names the guides, such as "optics" or "the-story": read those you need.
 3. Write params, states, vars and checks first, and run stem_check. Then add nodes and look at them with stem_render. Then add the story, and render it with beats: true.
-4. Fix every error, and every warning that a reader would see.
+4. Change a document with stem_patch and send only what changes. Fix every error, and every warning that a reader would see.
 
 If you can write files, keep the document in a .json file and pass its path: that is much shorter than sending the document each time. Take numbers in an answer from stem_compute, not from memory.`;
 
@@ -110,7 +110,7 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
 
   server.registerTool("stem_guide", {
     title: "Guide to the document format",
-    description: "Explains the StemBlocks document format. Without topics it lists all sections and node types. Topics: \"skill\" (how to plan, write and check a good block: read it first), \"formulas\", \"fluids\" (properties of water, steam and R134a), \"nodes\" (what every node takes), any section such as \"params\", \"view\" or \"story\", and any node type such as \"box\", \"arrow\" or \"spring\". Ask for several at once.",
+    description: "Explains the StemBlocks document format. Without topics it lists all sections and node types. Topics: \"skill\" (how to plan, write and check a good block: read it first), \"formulas\", \"fluids\" (properties of water, steam and R134a), \"nodes\" (what every node takes), \"paint\" (colour, lines and labels), a guide that the skill names, such as \"optics\" or \"the-story\", any section such as \"params\", \"view\" or \"story\", and any node type such as \"box\", \"arrow\" or \"spring\". Ask for several at once.",
     inputSchema: z.strictObject({ topics: z.array(z.string().max(60)).max(40).optional().describe('As in ["states", "checks", "spring"]'), ...source }),
     outputSchema: z.object({ guide: z.string() }),
     annotations: READS,
@@ -123,16 +123,16 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
     } catch (e) {
       return failed(e);
     }
-    if (!topics?.length) parts.push(`${formatList(doc)}\n\nAsk again with topics for the fields: a section, a node type, "nodes" for what every node takes, "formulas" for the functions, "skill" for how to write a good block.`);
+    if (!topics?.length) parts.push(`${formatList(doc)}\n\nAsk again with topics for the fields: a section, a node type, "nodes" for what every node takes, "paint" for colour and labels, "formulas" for the functions, "skill" for how to write a good block.`);
     const missing: string[] = [];
     for (const t of new Set(topics)) {
-      const s = t === "skill" ? skill() : formatOf(t, doc);
+      const s = t === "skill" ? skill() : formatOf(t, doc) ?? guideOf(t);
       if (s === undefined) missing.push(t);
-      else parts.push(s.replaceAll("See: format nodes", 'See the topic "nodes"'));
+      else parts.push(s.replace(/See: format (\w+)/g, 'See the topic "$1"'));
     }
     // One wrong name does not cost the others
     if (missing.length) {
-      const note = `${noFormat(missing[0], doc).replace(/^There is no "[^"]*"/, `There is no ${missing.map((t) => JSON.stringify(t)).join(", ")}`)}. Also: skill`;
+      const note = `${noFormat(missing[0], doc).replace(/^There is no "[^"]*"/, `There is no ${missing.map((t) => JSON.stringify(t)).join(", ")}`)}. Also: skill, and the guides ${guides().join(", ")}`;
       if (!parts.length) return failed(new Error(note));
       parts.unshift(note);
     }
@@ -142,20 +142,25 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
 
   server.registerTool("stem_blocks", {
     title: "Bundled blocks",
-    description: "Finds and reads the finished blocks that come with StemBlocks. With query it searches by topic, as in \"vibration\" or \"electric circuits\". With id it returns the whole document (about 6000 tokens, a few up to 25,000), which is the best way to see how a good block is written. With neither it lists all.",
-    inputSchema: z.strictObject({ query: z.string().max(200).optional().describe("Words of a topic, in English"), id: z.string().max(100).optional().describe("Read this block") }),
+    description: "Finds and reads the finished blocks that come with StemBlocks. With query it searches by topic, as in \"vibration\" or \"electric circuits\". With id it returns the document (about 6000 tokens, a few up to 25,000), which is the best way to see how a good block is written. With only it returns those sections or entries, which is much shorter. With neither it lists all.",
+    inputSchema: z.strictObject({ query: z.string().max(200).optional().describe("Words of a topic, in English"), id: z.string().max(100).optional().describe("Read this block"), only: z.array(z.string().max(200)).min(1).max(24).optional().describe('With id: only these sections or entries, as in ["params", "vars", "nodes.rod"]') }),
     outputSchema: z.object({
       blocks: z.array(z.object({ id: z.string(), title: z.string(), about: z.string(), topics: z.array(z.string()) })),
       note: z.string().optional(), document: z.record(z.string(), z.unknown()).optional(),
     }),
     annotations: READS,
-  }, async ({ query, id }) => {
+  }, async ({ query, id, only }) => {
     try {
       const short = ({ id, title, about, topics }: ReturnType<typeof sample>) => ({ id, title, about, topics: [...topics] });
       if (id !== undefined) {
         const s = sample(id);
+        if (only) {
+          const part = partOf(s.doc, only);
+          return { content: [text(print(part))], structuredContent: { blocks: [short(s)], document: part } };
+        }
         return { content: [text(s.text)], structuredContent: { blocks: [short(s)], document: s.doc as unknown as Record<string, unknown> } };
       }
+      if (only) throw new Error('"only" needs the "id" of a block');
       const hits = query ? search(query) : samples();
       const note = hits.length ? undefined : `No bundled block is about "${query}". These are all of them. One with a similar motion or drawing still helps`;
       const blocks = (hits.length ? hits : samples()).map(short);

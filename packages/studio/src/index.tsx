@@ -5,6 +5,7 @@ import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react
 import type { Stem } from "@stemblocks/core";
 import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { duplicate, remove, step } from "./actions.ts";
+import { askPlan } from "./ai/plan.ts";
 import { loadKeys, providerFor, savedSetup } from "./ai/keys.ts";
 import { makeTitles, titler } from "./ai/titles.ts";
 import { Talk } from "./ai/talk.ts";
@@ -33,7 +34,7 @@ import { Problems } from "./problems.tsx";
 import { ProjectList } from "./projects.tsx";
 import { SettingsWindow } from "./settings.tsx";
 import { Pointing } from "./pointing.tsx";
-import { Group, Scene, usePanes, usePlaces } from "./panes.tsx";
+import { Folder, Group, Scene, usePanes, usePlaces } from "./panes.tsx";
 import { Simple } from "./simple.tsx";
 import { Stage } from "./stage.tsx";
 import type { TeachItem } from "./teach/teach.tsx";
@@ -83,7 +84,8 @@ function make(host: Host) {
     titles: async (w, setup) => {
       const by = titler(prefs().titles, setup);
       return by ? makeTitles(w, by, { bridge: host.agents, make: providerFor }) : {};
-    } });
+    },
+    change: async (change, text, setup) => (await askPlan({ text, files: [], have: [], change }, setup, { bridge: host.agents, make: providerFor, signal: AbortSignal.timeout(180_000) })).blocks[0] });
   return { lessons, engine, helper, ws };
 }
 /** The address and the note that this app left in the history. */
@@ -120,7 +122,7 @@ export default function Studio({ host }: { host: Host }) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [note, setNote] = useState<{ s: string; n: number } | null>(null);
   const [reader, setReader] = useState<HTMLElement | null>(null);
-  const memory = useRef<Memory>({ query: "", field: "", scroll: 0, focus: null });
+  const memory = useRef<Memory>({ query: "", category: "", scroll: 0, focus: null });
   const big = useWide();
   const places = usePlaces();
   const panes = usePanes(`${view} ${simple} ${big} ${places.projects} ${places.panel} ${places.below}`);
@@ -137,7 +139,7 @@ export default function Studio({ host }: { host: Host }) {
   }, [note]);
   const setView = useCallback((v: ViewName) => {
     // Own work stands at the top of the first screen, so an old search must not hide it
-    if (v === "home" && (now.current.view === "lesson" || (now.current.view === "edit" && ws.desk.view.draft !== null))) memory.current = { query: "", field: "", scroll: 0, focus: null };
+    if (v === "home" && (now.current.view === "lesson" || (now.current.view === "edit" && ws.desk.view.draft !== null))) memory.current = { query: "", category: "", scroll: 0, focus: null };
     if (v !== "edit") {
       // A project that is still being read must not take the person back
       now.current.turn++;
@@ -241,6 +243,12 @@ export default function Studio({ host }: { host: Host }) {
     const t = TEMPLATES.find((x) => x.id === id);
     put(t?.doc ?? EMPTY, t ? { kind: "template", name: t.id } : { kind: "empty" }, { trust: true, query });
   }, [put]);
+  /** An empty block with the assistant beside it, for something that is not in the list */
+  const ask = useCallback((words = "") => {
+    openNew("empty");
+    show("assistant");
+    if (words) ws.talk.write(words);
+  }, [openNew, show, ws]);
   const openBlock = useCallback(async (id: string, query: string | null = `?block=${id}`): Promise<boolean> => {
     const { turn, view } = now.current;
     try {
@@ -533,7 +541,8 @@ export default function Studio({ host }: { host: Host }) {
   };
   const tabs = (all: Panel[], now: Panel, set: (p: Panel) => void, label: string) => (
     <Tabs className="st-tabs" value={now} onValueChange={(p) => p && set(p as Panel)}>
-      <TabsList aria-label={label}>{all.map((p) => <TabsTab key={p} value={p}>{PANELS.find(([x]) => x === p)![1]}{p === "problems" && <Count />}</TabsTab>)}<TabsIndicator /></TabsList>
+      <TabsList aria-label={label}>{all.map((p) => <TabsTab key={p} value={p} onClick={() => big && reveal(placeOf(p))}>{PANELS.find(([x]) => x === p)![1]}{p === "problems" && <Count />}</TabsTab>)}<TabsIndicator /></TabsList>
+      {big && all === PLACES.below && <Folder panes={panes} />}
       {/* The chat goes on while another panel is in front */}
       {all.map((p) => <TabsPanel key={p} value={p} keepMounted={p === "assistant" || p === "reader"}>{body[p]}</TabsPanel>)}
     </Tabs>
@@ -544,7 +553,7 @@ export default function Studio({ host }: { host: Host }) {
   const work = simple ? <Simple panes={panes} big={big} stage={stage} slot={setReader} chat={chat} onChat={setChat} /> : big ? (
         <Group name="tools" by="cols" panes={panes} all={flip(places.panel === "left", [
           { id: "left", size: 18, min: 12, grip: "Width of the lists", children: tabs(PLACES.left, open.left, show, "Contents of the block") },
-          { id: "middle", size: 54, min: 30, children: <Scene panes={panes} stage={stage} size={38} grip="Size of the panel at the scene">{tabs(PLACES.below, open.below, show, "Text, problems and what readers get")}</Scene> },
+          { id: "middle", size: 54, min: 30, children: <Scene name="tools-scene" tabs panes={panes} stage={stage} size={38} grip="Size of the panel at the scene">{tabs(PLACES.below, open.below, show, "Text, problems and what readers get")}</Scene> },
           { id: "right", size: 28, min: 20, grip: "Width of the inspector", children: tabs(PLACES.right, open.right, show, "Inspector and assistant") },
         ])} />
       ) : (
@@ -560,14 +569,14 @@ export default function Studio({ host }: { host: Host }) {
       }}>
         {view === "home" && (
           <Home memory={memory.current} said={note?.s ?? null} onBlock={(id) => void openBlock(id)} onLesson={openLesson} onStarter={openNew} onNew={() => setDialog("new")} onHelp={() => setDialog("help")}
-            onFile={() => (host.files ? void choose() : setDialog("file"))} onPaste={() => setDialog("file")} onDescribe={() => (openNew("empty"), show("assistant"))} />
+            onFile={() => (host.files ? void choose() : setDialog("file"))} onPaste={() => setDialog("file")} onAsk={ask} />
         )}
         {view === "lesson" && lesson !== null && <Suspense fallback={wait}><LessonEditor key={lesson} id={lesson} lessons={lessons} host={host} onTeach={teach} onClose={home} /></Suspense>}
         {view === "teach" && teaching && <Suspense fallback={wait}><Teach items={teaching.items} start={teaching.start} host={host} onClose={endTeach} /></Suspense>}
         {view === "edit" && <Bar panes={panes} sides={simple ? (big ? ["below", "right"] : ["right"]) : big ? ["left", "below", "right"] : []} said={note?.s ?? null} file={file} full={full} onProjects={big ? undefined : () => setDialog("projects")} onHelp={() => setDialog("help")} onShare={() => setDialog("share")} onSave={(as) => void save(as)} onOpen={() => void choose()} />}
         {view === "edit" && (big ? (
           <Group name="projects" by="outer" panes={panes} all={flip(places.projects === "right", [
-            { id: "projects", size: 15, min: "12rem", max: 30, grip: "Width of the projects", children: <nav className="st-aside" aria-label="Projects"><ProjectList onNew={() => setDialog("new")} /></nav> },
+            { id: "projects", size: 15, min: "12rem", max: 30, folded: true, grip: "Width of the projects", children: <nav className="st-aside" aria-label="Projects"><ProjectList onNew={() => setDialog("new")} /></nav> },
             { id: "work", min: 40, children: work },
           ])} />
         ) : work)}

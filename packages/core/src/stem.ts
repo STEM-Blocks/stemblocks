@@ -172,12 +172,12 @@ export class Stem {
   private met = false;
 
   /** With `lazy` the document is compiled now, and the rest waits until somebody looks. See `start`. */
-  constructor(doc: StemDoc, o: { locale?: string; calm?: boolean; lazy?: boolean } = {}) {
+  constructor(doc: StemDoc, o: { locale?: string; calm?: boolean; lazy?: boolean; block?: Block } = {}) {
     this.locale = o.locale ?? "en";
     this.calm = !!o.calm;
     const mode = doc.view?.mode ?? "3d";
     this.snap = { doc, version: 0, playing: false, speed: 1, params: {}, mode, face: null, turned: false, mini: doc.view?.mini ?? "top", miniOpen: null, explode: 0, beat: null, answers: {}, draft: null, touring: false, focus: [], selected: null, canUndo: false, folds: {}, pin: null, trials: [], units: {}, measure: null };
-    this.load(doc, {});
+    this.load(doc, {}, o.block?.doc === doc ? o.block : undefined);
     this.plan = +(mode === "2d");
     if (!o.lazy) this.start();
   }

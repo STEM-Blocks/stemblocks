@@ -8,6 +8,7 @@ import { Icon } from "./icons.tsx";
 import { choices, COMMON, compile, inputKind, KINDS, MATERIALS, NODES, Scope, TONES, typeIn, type Field, type Fields, type Issue, type SceneNode } from "./model/core.ts";
 import { renameInner, type Inner } from "./model/names.ts";
 import { turned as retyped } from "./model/ops.ts";
+import { added, neighbour } from "./model/added.ts";
 import { blank, starter } from "./model/parts.ts";
 import { get, isObj, put as putIn, rekey, within, type Obj } from "./model/paths.ts";
 
@@ -27,10 +28,14 @@ const NUMBER = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 export const typed = (s: string): number | string => (NUMBER.test(s.trim()) ? Number(s) : s);
 const shown = (v: unknown) => (v === undefined || v === null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
 
+const NAME = /^[A-Za-z_]\w*$/;
 /** The shape that a value has, where the format allows two. */
 export function shapeOf(f: Field, v: unknown): Field {
   if (!f.or) return f;
   const main: Field = { ...f, or: undefined };
+  // Yes or no beside a number, and a word of a list beside a formula, are told apart by the value
+  if (main.t === "bool" || f.or.t === "bool") return v === undefined || (typeof v === "boolean") === (main.t === "bool") ? main : { doc: f.doc, ...f.or, or: undefined };
+  if (main.t === "enum" && !["object", "list"].includes(f.or.t)) return v === undefined || (typeof v === "string" && (main.values!.includes(v) || NAME.test(v))) ? main : { doc: f.doc, ...f.or, or: undefined };
   const fits = (x: Field) => {
     if (x.t === "object" || x.t === "map") return isObj(v);
     if (["vec", "point", "span", "list"].includes(x.t)) return Array.isArray(v) || (!!x.place && typeof v === "string");
@@ -42,11 +47,20 @@ export function shapeOf(f: Field, v: unknown): Field {
 function otherOf(f: Field, v: unknown): Field | null {
   if (!f.or) return null;
   const main: Field = { ...f, or: undefined };
-  return shapeOf(f, v).t === main.t ? { doc: f.doc, ...f.or } : main;
+  const now = shapeOf(f, v);
+  return now.t === main.t && now.values === main.values ? { doc: f.doc, ...f.or } : main;
 }
-const KIND: Partial<Record<Field["t"], string>> = { expr: "one number", string: "a formula", vec: "three numbers", object: "more settings", list: "a list", map: "names" };
+const KIND: Partial<Record<Field["t"], string>> = { expr: "one number", string: "a formula", vec: "three numbers", object: "more settings", list: "a list", map: "names", bool: "yes or no", enum: "one of the list", number: "one number", text: "words" };
+/** A formula where a word of a list or yes and no would do as well is more than one number */
+const kindOf = (to: Field, from: Field) => (to.t === "expr" && (from.t === "enum" || from.t === "bool") ? (from.t === "enum" ? "a formula" : "a number") : KIND[to.t]);
 /** Goes from one shape to the other without losing what fits both. */
 function turned(to: Field, v: unknown): unknown {
+  if (to.t === "bool") return v !== 0;
+  if (to.t === "enum") return to.values!.find((x) => x !== "none") ?? to.values![0];
+  // The same word again, as a formula that can grow
+  if (to.t === "expr" && typeof v === "string") return `1 > 0 ? ${v} : ${v}`;
+  if (to.t === "list" && typeof v === "string") return [v];
+  if (to.t === "string" && Array.isArray(v)) return v[0] ?? "";
   if (to.t === "object" && to.fields?.expr && !isObj(v)) return { ...(blank(to) as Obj), expr: v };
   if (isObj(v) && to.t !== "object" && "expr" in v) return v.expr;
   if (to.t === "vec" && to.place) return [0, 0, 0];
@@ -186,6 +200,8 @@ export function Row({ path, name, field, value, onRemove, onName }: { path: stri
   const f = shapeOf(field, value);
   const other = otherOf(field, value);
   const beside = !!field.place && other?.t === "object";
+  const doc = useDesk((v) => v.doc);
+  const mate = f.place && Array.isArray(value) && !off ? neighbour(doc, path) : undefined;
   const flat = inline(f, value);
   // A place inside a list or an object has its own row, which says it
   const mine = issues.filter((i) => (flat ? within(i.path, path) : i.path === path));
@@ -198,7 +214,9 @@ export function Row({ path, name, field, value, onRemove, onName }: { path: stri
       <div className="st-label">
         {onName ? <KeyName id={id} value={name} onName={onName} /> : <span id={id}>{name}</span>}
         <span className="st-tools">
-          {other && !off && <button type="button" className="st-swap" onClick={() => put(path, turned(other, value), `Edit ${name}`)}>{`Use ${beside ? "a neighbour" : (KIND[other.t] ?? "the other form")}`}</button>}
+          {other && !off && <button type="button" className="st-swap" onClick={() => put(path, turned(other, value), `Edit ${name}`)}>{`Use ${beside ? "a neighbour" : (kindOf(other, f) ?? "the other form")}`}</button>}
+          {mate && <button type="button" className="st-swap" title="It then follows that part" onClick={() => put(path, mate, `Edit ${name}`)}>Use a part</button>}
+          {f.place && typeof value === "string" && !off && <button type="button" className="st-swap" onClick={() => put(path, [0, 0, 0], `Edit ${name}`)}>Use three numbers</button>}
           {onRemove && !off && <button type="button" className="st-tool" aria-label={`Remove ${name}`} title="Remove" onClick={onRemove}><Icon name="cross" /></button>}
         </span>
       </div>
@@ -338,6 +356,7 @@ function Value({ path, name, field: f, value }: { path: string; name: string; fi
 /** The fields that are set, and a list of those that can be added. */
 export function Inside({ path, fields, value, skip = [], first }: { path: string; fields: Fields; value: Obj; skip?: readonly string[]; /** A heading for each part of the table */ first?: { fields: Fields; title: string }[] }) {
   const { put } = useForm();
+  const { desk } = useStudio();
   const at = (k: string) => (path ? `${path}.${k}` : k);
   const row = (k: string, f: Field) => <Row key={k} path={at(k)} name={k} field={f} value={value[k]} onRemove={f.req ? undefined : () => put(at(k), undefined, `Remove ${k}`)} />;
   const parts = first ?? [{ fields, title: "" }];
@@ -351,7 +370,7 @@ export function Inside({ path, fields, value, skip = [], first }: { path: string
           <div key={title} className="st-group">
             {title && <h3>{title}</h3>}
             {set.map(([k, f]) => row(k, f))}
-            {rest.length > 0 && <More rest={rest} add={(k, f) => put(at(k), blank(f, k), `Add ${k}`)} path={path} />}
+            {rest.length > 0 && <More rest={rest} add={(k, f) => desk.edit(added(desk.view.doc, path, k, f), `Add ${k}`)} path={path} />}
           </div>
         );
       })}

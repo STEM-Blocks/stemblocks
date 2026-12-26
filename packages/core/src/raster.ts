@@ -20,7 +20,8 @@ export function toPixels(items: readonly Item[], cam: Camera, o: { width: number
   const near = new Float64Array(w * h);
   const c = new Float32Array(w * h * 3);
   const bg = rgb(o.background);
-  for (let i = 0; i < c.length; i++) c[i] = bg[i % 3];
+  if (bg[0] === bg[1] && bg[1] === bg[2]) c.fill(bg[0]);
+  else for (let i = 0; i < c.length; i++) c[i] = bg[i % 3];
   const put = (i: number, k: readonly number[], a: number) => {
     for (let q = 0; q < 3; q++) c[i * 3 + q] += (k[q] - c[i * 3 + q]) * a;
   };
@@ -52,12 +53,21 @@ export function toPixels(items: readonly Item[], cam: Camera, o: { width: number
   }
   const data = new Uint8Array(W * H * 4);
   const out = (v: number) => Math.round(Math.min(1, Math.max(0, v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)) * 255);
+  // Adjacent pixels often share a flat colour. Compare the exact linear sum
+  // before applying the expensive sRGB transfer, with no quantisation.
+  const previous = [NaN, NaN, NaN];
+  const bytes = [0, 0, 0];
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       for (let q = 0; q < 3; q++) {
-        let s = 0;
-        for (let j = 0; j < SS; j++) for (let i = 0; i < SS; i++) s += c[((y * SS + j) * w + x * SS + i) * 3 + q];
-        data[(y * W + x) * 4 + q] = out(s / (SS * SS));
+        const i = (y * w + x) * 6 + q;
+        const j = i + w * 3;
+        const s = c[i] + c[i + 3] + c[j] + c[j + 3];
+        if (s !== previous[q]) {
+          previous[q] = s;
+          bytes[q] = out(s / 4);
+        }
+        data[(y * W + x) * 4 + q] = bytes[q];
       }
       data[(y * W + x) * 4 + 3] = 255;
     }

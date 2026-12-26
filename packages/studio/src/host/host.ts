@@ -38,7 +38,7 @@ export type Host = {
   block(id: string): Promise<StemDoc>;
   /** Address of the picture of a block */
   still(id: string, theme: "light" | "dark"): string;
-  /** The text of skills/stemblocks/SKILL.md. The instructions of the assistant are made of it */
+  /** The text of skills/stemblocks: the skill, and its guides behind it. The instructions of the assistant are made of it */
   skill(): Promise<string>;
   /** The page that opens links with a block in them */
   page(): string;

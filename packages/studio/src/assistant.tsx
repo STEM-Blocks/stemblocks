@@ -12,6 +12,10 @@ import type { Attached } from "./ai/attach.ts";
 import { Composer, Files, Marks, type Sent } from "./composer.tsx";
 import { useSetup } from "./settings.tsx";
 import { changes } from "./model/lines.ts";
+import { briefOf } from "./model/brief.ts";
+import { prefs } from "./model/prefs.ts";
+import { useProjects } from "./projects.tsx";
+import { Proposals } from "./proposals.tsx";
 
 const IDEAS = ["Make a question before the answer is shown", "Use numbers from our textbook: mass 2 kg, spring 50 N/m", "Explain this in three short steps for grade 10"];
 const ADVANCED = ["Add a second spring below the first", "Make a pendulum with a damper", "Explain what happens when the mass doubles"];
@@ -21,7 +25,11 @@ const LAST = 12;
 
 /** One conversation. Each has its own, so its place and its message box never mix with those of another */
 export function Assistant() {
-  const { ws, talk, host, simple, settings } = useStudio();
+  const { ws, talk, desk, host, simple, settings, enter } = useStudio();
+  const project = useSyncExternalStore(ws.subscribe, () => ws.view.project);
+  const plan = useProjects().find((p) => p.id === project)?.plan;
+  /** The conversation with the list, as long as something in it waits for the person */
+  const listed = plan?.find((x) => x.chat !== talk.id && x.state !== "made" && x.state !== "no")?.chat;
   const chat = useSyncExternalStore(talk.subscribe, () => talk.view);
   const saved = useSetup();
   const setup = saved ?? FIRST;
@@ -72,7 +80,9 @@ export function Assistant() {
       await talk.say(s, setup, files, how, about);
       return { said: "", failed: false };
     }
-    await talk.ask(s, setup, files, about);
+    if (talk.view.several) await ws.propose(s, setup, files);
+    // What a class needs goes with a new block, and never with a change
+    else await talk.ask(s, setup, files, about, prefs().steps && !desk.view.slip && !Object.keys(desk.view.doc.nodes ?? {}).length ? briefOf(prefs().class) : "");
     const end = talk.view.items.at(-1);
     const words = end?.who === "assistant" && end.end?.why === "done" ? end.pieces.at(-1) : undefined;
     return { said: words?.t === "text" ? words.s : "", failed: end?.who === "assistant" && end.end?.why === "error" && !end.pieces.length };
@@ -81,15 +91,19 @@ export function Assistant() {
   const from = all ? 0 : Math.max(0, chat.items.length - LAST);
   return (
     <div className="st-talk">
-      {chat.items.length > 0 && <div className="st-talk-top"><button type="button" className="st-swap" onClick={() => ws.newChat()}><Icon name="plus" />New conversation</button></div>}
+      {(chat.items.length > 0 || listed) && <div className="st-talk-top">
+        {listed && project && <button type="button" className="st-swap st-back" onClick={() => void enter(project, { chat: listed })}><Icon name="list" />List of blocks</button>}
+        {chat.items.length > 0 && <button type="button" className="st-swap" onClick={() => ws.newChat()}><Icon name="plus" />New conversation</button>}
+      </div>}
       <div className="st-lines-box" data-rail={turns.length > 1 || undefined}>
       {turns.length > 1 && <Rail turns={turns} now={turn} onGo={jump} />}
       <div className="st-lines" ref={list} role="log" aria-label="Conversation" aria-busy={chat.busy} tabIndex={0} onScroll={look} onWheel={() => void (goal.current = -1)}>
         {!chat.items.length && (
           <div className="st-ideas">
             {lack && <p className="st-first"><b>{host.agents ? "Choose who helps you first." : `${lack}.`}</b> <button type="button" className="st-button st-main" onClick={settings}>Open Settings</button></p>}
-            <p>Write what you want to build or change. The assistant works on the block in the scene. You see each step, and you can undo its answer in one go.</p>
-            <ul>{(simple ? IDEAS : ADVANCED).map((s) => <li key={s}><button type="button" onClick={() => (setText(s), field.current?.focus())}>{s}</button></li>)}</ul>
+            {chat.several ? <p>Attach your material, such as the PDFs of a course, or name the topics. You get a list with a sketch of each block. Nothing is made before you approve it.</p>
+              : <p>Write what you want to build or change. The assistant works on the block in the scene. You see each step, and you can undo its answer in one go.</p>}
+            {!chat.several && <ul>{(simple ? IDEAS : ADVANCED).map((s) => <li key={s}><button type="button" onClick={() => (setText(s), field.current?.focus())}>{s}</button></li>)}</ul>}
           </div>
         )}
         {from > 0 && <p><button type="button" className="st-swap" onClick={() => ((stick.current = false), setAll(true))}>Show {from} earlier</button></p>}
@@ -116,7 +130,9 @@ const Entry = memo(function Entry({ item, at, live, choose }: { item: Item; /** 
     <div className="st-it">
       {item.terminal && <b>From your terminal</b>}
       {item.pieces.map((p, i) => (p.t === "text" ? <Said key={i} text={p.s} /> : p.t === "person" ? <Mine key={i} text={p.s} who="You, while it worked">{p.about && <Marks marks={p.about} />}</Mine> : <StepLine key={i} step={p.step} />))}
-      {waiting && item.pieces.every((p) => p.t !== "step" || p.step.result) && <Now item={item} />}
+      {item.plan && waiting && <p className="st-wait">Reading your material and drawing the sketches</p>}
+      {item.plan && item.end?.why === "done" && <Proposals from={item.id} />}
+      {waiting && !item.plan && item.pieces.every((p) => p.t !== "step" || p.step.result) && <Now item={item} />}
       {item.end && item.end.why !== "done" && <p className={item.end.why === "error" ? "st-bad" : "st-note"} role={item.end.why === "error" ? "alert" : undefined}>{item.end.message ?? (item.end.why === "stopped" ? `Stopped.${changed ? " What was changed before stays." : ""}` : "The assistant could not finish. Try again.")}{item.end.message && !item.desktop ? "." : ""}</p>}
       {item.desktop && item.end?.why === "error" && <button type="button" className="st-swap" onClick={choose}>Open Settings</button>}
       {!live && (item.cost || item.took !== undefined) && <p className="st-cost">{[item.took !== undefined && sayTime(item.took), item.cost && sayCost(item.cost)].filter(Boolean).join(", ")}</p>}

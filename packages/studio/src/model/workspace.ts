@@ -8,9 +8,14 @@ import type { AgentBridge } from "../host/agents.ts";
 import type { Chats } from "./chats.ts";
 import type { Setup } from "../ai/keys.ts";
 import type { Titles, Words } from "../ai/titles.ts";
-import { titleOf, type Desk, type Origin } from "./desk.ts";
+import { somePages, type Attached } from "../ai/attach.ts";
+import { requestFor, type Proposal } from "../ai/plan.ts";
+import { print, type StemDoc } from "./core.ts";
+import { readJson } from "./json.ts";
+import { compile, hasNodes, titleOf, type Desk, type Origin } from "./desk.ts";
 import type { Drafts } from "./drafts.ts";
-import { newId, type Project, type Projects } from "./projects.ts";
+import { newId, partOf, partsOf, type Planned, type Project, type Projects } from "./projects.ts";
+import { EMPTY } from "./templates.ts";
 
 /** The file on the disk that belongs to a block, with the text it has there. */
 export type OnDisk = { path: string; name: string; text: string };
@@ -24,6 +29,10 @@ export type Front = {
   busy: ReadonlySet<string>;
   /** Those that have finished while another one was on the screen */
   news: ReadonlySet<string>;
+  /** Projects whose approved blocks are being made, one after another */
+  making: ReadonlySet<string>;
+  /** Proposals that are being changed */
+  changing: ReadonlySet<string>;
   /** There was no room for a project or a conversation, so it is gone when the page closes */
   full: boolean;
 };
@@ -34,7 +43,7 @@ const short = (s: string) => {
   const line = s.trim().replace(/\s+/g, " ");
   return line.length > 60 ? `${line.slice(0, 58).trimEnd()}…` : line;
 };
-type Parts = { drafts: Drafts; projects: Projects; chats: Chats; desk: () => Desk; talk: (desk: Desk, id?: string) => Talk; /** Asks an AI model for short titles */ titles?: (w: Words, setup: Setup) => Promise<Titles> };
+type Parts = { drafts: Drafts; projects: Projects; chats: Chats; desk: () => Desk; talk: (desk: Desk, id?: string) => Talk; /** Asks an AI model for short titles */ titles?: (w: Words, setup: Setup) => Promise<Titles>; /** Makes one proposal anew */ change?: (p: Proposal, words: string, setup: Setup) => Promise<Proposal> };
 
 export class Workspace {
   view: Front;
@@ -52,7 +61,7 @@ export class Workspace {
     this.parts = parts;
     this.projects = parts.projects;
     const desk = this.addDesk(null);
-    this.view = { desk, talk: this.addTalk(desk), project: null, file: null, busy: new Set(), news: new Set(), full: false };
+    this.view = { desk, talk: this.addTalk(desk), project: null, file: null, busy: new Set(), news: new Set(), making: new Set(), changing: new Set(), full: false };
   }
   subscribe = (f: () => void) => {
     // Heard only while somebody looks, so that nothing of a closed Studio stays behind
@@ -112,17 +121,20 @@ export class Workspace {
     }
     // Another tab has changed the same version, so this one is a version of its own from now on
     const forked = !p.versions.some((v) => v.id === draft);
+    const { part, versions: own } = { part: p.versions.find((v) => v.id === before)?.part, versions: partOf(p, before)?.versions ?? p.versions };
     const at = Date.now();
     const front = desk === this.desk;
     const mine = new Set([...this.talks.keys()].filter((t) => t.on === desk).map((t) => t.id));
     this.projects.update(p.id, (now) => ({
       at, block: front ? draft : now.block,
-      ...(!now.named && !now.called && (front || now.versions.length === 1) && { title }),
-      ...(forked && !now.versions.some((v) => v.id === draft) && { versions: [...now.versions, { id: draft, name: this.projects.nextName(now) }], chats: now.chats.map((c) => (c.block === before && mine.has(c.id) ? { ...c, block: draft } : c)) }),
+      ...(!now.named && !now.called && partsOf(now).length === 1 && (front || now.versions.length === 1) && { title }),
+      versions: now.versions.map((v) => (v.id === draft && v.title !== title ? { ...v, title } : v)),
+      ...(forked && !now.versions.some((v) => v.id === draft) && { versions: [...now.versions, { id: draft, name: this.projects.nextName({ versions: own }), title, ...(part !== undefined && { part }) }], chats: now.chats.map((c) => (c.block === before && mine.has(c.id) ? { ...c, block: draft } : c)) }),
     }));
   }
   private addTalk(desk: Desk, id?: string): Talk {
     const talk = this.parts.talk(desk, id);
+    talk.onList = (text, setup, files) => void this.propose(text, setup, files, talk);
     let was = talk.view;
     const off = talk.subscribe(() => {
       const now = talk.view;
@@ -135,7 +147,8 @@ export class Workspace {
       if (now.busy) busy.add(talk.id);
       else {
         busy.delete(talk.id);
-        if (talk !== this.talk) news.add(talk.id);
+        // A block that is made in the sight of the person is no news
+        if (talk !== this.talk && !([...this.runs.values()].some((r) => r.talk === talk) && talk.on === this.desk)) news.add(talk.id);
         this.keep(talk);
         void this.title(talk);
       }
@@ -338,8 +351,13 @@ export class Workspace {
     this.desk.flush();
     const { project, desk } = this.view;
     if (project === null) return;
-    const d = this.parts.drafts.save(null, 0, titleOf(desk.view.doc), desk.view.text);
-    this.projects.update(project, (p) => ({ versions: [...p.versions, { id: d.id, name: this.projects.nextName(p) }] }));
+    const from = desk.view.draft;
+    const title = titleOf(desk.view.doc);
+    const d = this.parts.drafts.save(null, 0, title, desk.view.text);
+    this.projects.update(project, (p) => {
+      const own = partOf(p, from);
+      return { versions: [...p.versions, { id: d.id, name: this.projects.nextName(own ?? p), title, ...(own?.id && { part: own.id }) }] };
+    });
     this.version(d.id);
   }
   /** An empty conversation about the block on the screen. */
@@ -351,6 +369,212 @@ export class Workspace {
   /** The person has gone elsewhere. What is still being read does not come to the screen any more. */
   away(): void {
     this.turn++;
+  }
+
+  // ---------------------------------------------------------------- several blocks
+
+  /** An empty block in a project. Gives its version, or null when the project is gone */
+  private addPart(project: string, title: string): { part: string; version: string } | null {
+    if (!this.projects.get(project)) return null;
+    const part = newId();
+    const { id } = this.parts.drafts.save(null, 0, title, print({ ...EMPTY, title }));
+    this.projects.update(project, (p) => ({ versions: [...p.versions, { id, name: "Version 1", part, title }] }));
+    return { part, version: id };
+  }
+  textOf(version: string): string | null {
+    return this.parts.drafts.get(version)?.text ?? null;
+  }
+  /** What a class can see of a version: the last one that worked. Null when there is none */
+  worksOf(version: string): StemDoc | null {
+    const desk = [...this.desks.keys()].find((d) => d.view.draft === version);
+    if (desk) {
+      const doc = desk.view.state === "held" ? desk.view.shown : desk.view.doc;
+      return hasNodes(doc) ? doc : null;
+    }
+    const { value, slip } = readJson(this.textOf(version) ?? "");
+    const doc = value as unknown as StemDoc | undefined;
+    return !slip && doc && hasNodes(doc) && !compile(doc).length ? doc : null;
+  }
+  titleOf(version: string): string | null {
+    return this.parts.drafts.get(version)?.title ?? null;
+  }
+  /** One more block in the project on the screen, empty, with its own conversation. */
+  async addBlock(): Promise<string | null> {
+    if (this.desk.view.draft === null) this.desk.hold();
+    const { project } = this.view;
+    return project === null ? null : (this.addPart(project, titleOf(EMPTY))?.version ?? null);
+  }
+  private plan(project: string, f: (x: Planned) => Partial<Planned> | null): void {
+    this.projects.update(project, (p) => ({ plan: p.plan?.map((x) => ({ ...x, ...f(x) })) }));
+  }
+  /** Asks for a list of blocks in the conversation on the screen. It makes nothing. */
+  async propose(text: string, setup: Setup, files: readonly Attached[], talk = this.talk): Promise<boolean> {
+    const project = () => this.desks.get(talk.on)?.project ?? null;
+    const old = project();
+    const p = old === null ? null : this.projects.get(old);
+    const have = [...(p ? partsOf(p).flatMap((x) => x.title ?? []) : []), ...(p?.plan?.flatMap((x) => (x.state === "no" ? [] : x.title)) ?? [])].filter((t) => t !== titleOf(EMPTY));
+    const asked = talk.plan(text, setup, files, [...new Set(have)]);
+    const mine = project();
+    const first = talk.id;
+    if (mine !== null) this.projects.update(mine, (now) => ({ chats: now.chats.map((c) => (c.id === first && !c.plan ? { ...c, plan: true, ...(!c.named && { title: "List of blocks", named: "ai" as const }) } : c)) }));
+    const plan = await asked;
+    if (!plan || mine === null) return false;
+    // Another tab may have gone on with the conversation, and then this one has a new name
+    const { id: chat } = talk;
+    this.projects.update(mine, (now) => ({
+      plan: [...(now.plan ?? []), ...plan.blocks.map((b): Planned => ({ ...b, id: newId(), from: plan.id, chat, state: "new" }))],
+      ...(plan.project && !now.named && !now.called && { title: plan.project, called: true }),
+    }));
+    return true;
+  }
+  /** Nothing makes it now, and it is not made. One that was being made when the page closed waits again */
+  private free(project: string, x: Planned): boolean {
+    return x.state !== "made" && (x.state !== "making" || !this.runs.has(project));
+  }
+  /** The person takes a proposal, or leaves it out. */
+  judge(project: string, id: string, state: "new" | "yes" | "no"): void {
+    this.plan(project, (x) => (x.id === id && this.free(project, x) ? { state, why: undefined } : null));
+  }
+  /** One proposal anew, in the way the person says. The others stay. Rejects with plain words */
+  async change(project: string, id: string, words: string, setup: Setup): Promise<void> {
+    const x = this.projects.get(project)?.plan?.find((y) => y.id === id);
+    if (!x || !this.parts.change || this.view.changing.has(id)) return;
+    this.set({ changing: new Set([...this.view.changing, id]) });
+    try {
+      const { title, learn, file, pages, sketch } = x;
+      const next = await this.parts.change({ title, learn, file, pages, sketch }, words, setup);
+      const now = this.projects.get(project)?.plan?.find((y) => y.id === id);
+      if (!now || !this.free(project, now)) throw new Error("The block was made in the meantime");
+      this.plan(project, (y) => (y.id === id ? { ...next, state: "new", why: undefined } : null));
+    } finally {
+      this.set({ changing: new Set([...this.view.changing].filter((y) => y !== id)) });
+    }
+  }
+  /** The conversation that makes a block now, and whether the person has pressed stop, by project */
+  private readonly runs = new Map<string, { talk: Talk | null; stop: boolean }>();
+  /** Makes the approved blocks, each in a conversation of its own. So none of them pays for what was said about another. False when another tab makes them already. */
+  async make(project: string, setup: Setup, brief: string): Promise<boolean> {
+    if (this.runs.has(project)) return true;
+    const { locks } = globalThis.navigator ?? {};
+    if (!locks) return this.makeAll(project, setup, brief);
+    return locks.request(`stemblocks-studio:make:${project}`, { ifAvailable: true }, (lock) => (lock ? this.makeAll(project, setup, brief) : false));
+  }
+  private async makeAll(project: string, setup: Setup, brief: string): Promise<boolean> {
+    if (this.runs.has(project)) return true;
+    const run: { talk: Talk | null; stop: boolean } = { talk: null, stop: false };
+    this.runs.set(project, run);
+    this.set({ making: new Set(this.runs.keys()) });
+    // One that was being made when the page closed goes on
+    this.plan(project, (x) => (x.state === "making" ? { state: "yes" } : null));
+    try {
+      for (;;) {
+        const x = this.projects.get(project)?.plan?.find((y) => y.state === "yes" && !this.view.changing.has(y.id));
+        if (!x || run.stop) return true;
+        if (!(await this.makeOne(project, x, setup, brief, run))) return true;
+      }
+    } finally {
+      this.runs.delete(project);
+      this.set({ making: new Set(this.runs.keys()) });
+    }
+  }
+  /** The empty block that a new project starts with. The first block takes its place */
+  private bare(project: string): { part: string; version: string } | null {
+    const p = this.projects.get(project);
+    const all = p ? partsOf(p) : [];
+    const [first] = all;
+    if (all.length !== 1 || first.versions.length !== 1) return null;
+    const { id } = first.versions[0];
+    const desk = this.deskOf(project, id);
+    if (!desk || desk.view.slip || print({ ...desk.view.doc, title: EMPTY.title }) !== print(EMPTY) || [...this.talks.keys()].some((t) => t.on === desk && t.view.busy)) return null;
+    return { part: first.id, version: id };
+  }
+  private async makeOne(project: string, first: Planned, setup: Setup, brief: string, run: { talk: Talk | null; stop: boolean }): Promise<boolean> {
+    const at = (next: Partial<Planned>) => this.plan(project, (y) => (y.id === first.id ? next : null));
+    const files = await this.filesFor(first);
+    const before = this.projects.get(project);
+    if (!before || run.stop) return false;
+    // The person may have skipped or changed it while the file was read. The next round takes what holds now
+    const x = before.plan?.find((y) => y.id === first.id);
+    if (x?.state !== "yes" || this.view.changing.has(x.id) || x.pages !== first.pages || x.file !== first.file) return true;
+    if (!files) {
+      at({ state: "failed", why: `${x.pages ? `Pages ${x.pages} of ${x.file}` : x.file} cannot be found any more. Ask for a new list with the file attached` });
+      return false;
+    }
+    const old = x.part === undefined ? undefined : partsOf(before).find((y) => y.id === x.part);
+    const place = old ? { part: old.id, version: old.versions.at(-1)!.id } : (this.bare(project) ?? this.addPart(project, x.title));
+    const desk = place && this.deskOf(project, place.version);
+    if (!desk || [...this.talks.keys()].some((t) => t.on === desk && t.view.busy)) {
+      at({ state: "failed", why: desk ? "The assistant is still at work on this block. Wait for it, then try again" : "There is no place for this block. Try again" });
+      return false;
+    }
+    // A block belongs to one proposal. One that failed here before gets a new place
+    this.plan(project, (y) => (y.id !== x.id && y.part === place.part ? { part: undefined } : null));
+    this.projects.update(project, (p) => ({ versions: p.versions.map((v) => (v.id === place.version ? { ...v, title: x.title } : v)) }));
+    at({ state: "making", part: place.part, why: undefined });
+    const talk = (run.talk = this.addTalk(desk));
+    const asked = talk.ask(`Make the block: ${x.title}`, setup, files, [], requestFor(x, brief));
+    // The list calls the conversation by the block, so no AI model has to find a title
+    this.projects.update(project, (p) => ({ chats: p.chats.map((c) => (c.id === talk.id ? { ...c, title: x.title, named: "ai" as const } : c)) }));
+    await asked;
+    run.talk = null;
+    const last = talk.view.items.at(-1);
+    const answer = last?.who === "assistant" ? last : null;
+    const tokens = (x.tokens ?? 0) + (answer?.cost ? answer.cost.in + answer.cost.out : 0);
+    const cost = tokens ? { tokens } : {};
+    const why = answer?.end?.why;
+    if (why === "stopped") at({ state: "yes", ...cost });
+    else if (why === "done" && Object.keys(desk.view.doc.nodes ?? {}).length) {
+      at({ state: "made", ...cost });
+      return !run.stop;
+    }
+    else at({ state: "failed", why: answer?.end?.message ?? "The assistant ended without a block", ...cost });
+    // The next one would fail in the same way, and cost as much
+    return false;
+  }
+  /** The pages that a block is made from, out of the message that asked for the list */
+  private async filesFor(x: Planned): Promise<Attached[] | null> {
+    if (x.file === undefined) return [];
+    const items = [...this.talks.keys()].find((t) => t.id === x.chat)?.view.items ?? (await this.parts.chats.get(x.chat))?.items ?? [];
+    const asked = items[items.findIndex((i) => i.who === "assistant" && i.id === x.from) - 1];
+    const files = asked?.who === "person" ? (asked.files ?? []) : [];
+    const file = files.find((f) => f.name === x.file);
+    const some = file ? somePages(file, x.pages) : null;
+    return some && [some];
+  }
+  /** Ends the work on the list. What is finished stays, and the rest can go on later. */
+  halt(project: string): void {
+    const run = this.runs.get(project);
+    if (!run) return;
+    run.stop = true;
+    run.talk?.stop();
+  }
+  /** A block with all its versions. The list of blocks stays, also when it was made beside this one. */
+  removePart(project: string, part: string): void {
+    const p = this.projects.get(project);
+    const all = p ? partsOf(p) : [];
+    const gone = all.find((x) => x.id === part);
+    if (!p || !gone || all.length < 2) return;
+    const ids = new Set(gone.versions.map((v) => v.id));
+    const next = all.find((x) => x !== gone)!.versions.at(-1)!.id;
+    const chats = p.chats.filter((c) => ids.has(c.block) && !c.plan);
+    if (this.runs.get(project)?.talk && ids.has(this.runs.get(project)!.talk!.on.view.draft ?? "")) this.halt(project);
+    for (const t of this.talks.keys()) if (ids.has(t.on.view.draft ?? "")) t.stop();
+    if (ids.has(this.desk.view.draft ?? "")) {
+      const desk = this.deskOf(project, next);
+      if (!desk) return;
+      this.show(desk, this.addTalk(desk));
+    }
+    ids.forEach((id) => {
+      this.dropDesk(id);
+      this.parts.drafts.remove(id);
+    });
+    this.projects.update(project, (now) => ({
+      versions: now.versions.filter((v) => !ids.has(v.id)), block: ids.has(now.block) ? next : now.block,
+      chats: now.chats.filter((c) => !chats.some((x) => x.id === c.id)).map((c) => (ids.has(c.block) ? { ...c, block: next } : c)),
+      chat: chats.some((c) => c.id === now.chat) ? null : now.chat,
+      plan: now.plan?.filter((x) => x.part !== part || x.state === "new"),
+    }));
+    chats.forEach((c) => void this.forget(c.id));
   }
 
   // ---------------------------------------------------------------- change
@@ -371,10 +595,12 @@ export class Workspace {
       const draft = drafts.get(v.id);
       return draft ? [{ v, draft, to: newId() }] : [];
     });
+    const from = new Map<string, string>();
     const chatsOf = (p?.chats ?? []).flatMap((c) => {
       const to = copies.get(c.id);
       const block = versions.find((x) => x.v.id === c.block)?.to;
       if (!to || !block) return [];
+      from.set(c.id, to);
       copies.delete(c.id);
       return [{ from: c.id, row: { ...c, id: to, block } }];
     });
@@ -387,6 +613,8 @@ export class Workspace {
       block: (versions.find((x) => x.v.id === p.block) ?? versions[0]).to,
       // It opens where the first one stands, so that one can go on at once
       chat: chatsOf.find((c) => c.from === p.chat)?.row.id ?? null,
+      ...(p.called && { called: true }),
+      plan: p.plan?.flatMap((x) => (from.has(x.chat) ? { ...x, chat: from.get(x.chat)!, ...(x.state === "making" && { state: "yes" as const }) } : [])),
     });
     versions.forEach(({ draft, to }) => drafts.save(to, 0, draft.title, draft.text));
     return { id: made, missed: p.chats.length - chatsOf.length };
@@ -420,15 +648,18 @@ export class Workspace {
   /** The answers of a conversation end with it. What they have changed stays. */
   removeChat(project: string, id: string): void {
     const mine = this.talk.id === id;
-    this.projects.update(project, (p) => ({ chats: p.chats.filter((c) => c.id !== id), chat: p.chat === id ? null : p.chat }));
+    // Its proposals go with it, and so does the work on them. Finished blocks stay
+    if (this.projects.get(project)?.plan?.some((x) => x.chat === id && x.state === "making")) this.halt(project);
+    this.projects.update(project, (p) => ({ plan: p.plan?.filter((x) => x.chat !== id), chats: p.chats.filter((c) => c.id !== id), chat: p.chat === id ? null : p.chat }));
     if (mine) this.show(this.desk, this.addTalk(this.desk));
     void this.forget(id);
   }
   /** The last version stays: a project without a block is nothing. */
   removeVersion(project: string, id: string): void {
     const p = this.projects.get(project);
-    if (!p || p.versions.length < 2 || !p.versions.some((v) => v.id === id)) return;
-    const next = p.versions.find((v) => v.id !== id)!.id;
+    const own = p ? (partOf(p, id)?.versions ?? []) : [];
+    if (!p || own.length < 2) return;
+    const next = own.find((v) => v.id !== id)!.id;
     for (const t of this.talks.keys()) if (t.on.view.draft === id) t.stop();
     if (this.desk.view.draft === id) {
       const desk = this.deskOf(project, next);
@@ -452,6 +683,7 @@ export class Workspace {
     const p = this.projects.get(id);
     if (!p) return;
     const mine = this.view.project === id;
+    this.halt(id);
     const { desk } = this;
     if (mine) {
       const empty = this.addDesk(null);

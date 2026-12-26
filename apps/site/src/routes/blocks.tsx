@@ -4,7 +4,7 @@ import "../styles/pages.css";
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useHydrated } from "@stemblocks/studio/ui/hooks";
 import { Link, useSearchParams } from "react-router";
-import { entries, fieldOf, fields } from "../blocks.ts";
+import { entries, fields, fieldsOf } from "../blocks.ts";
 import { head } from "../site.ts";
 import { Search } from "../ui/icons.tsx";
 import { Wake } from "../ui/wake.tsx";
@@ -31,7 +31,7 @@ export default function Blocks() {
   const sortId = useRef(0);
   const shown = useMemo(() => {
     const parts = words.toLowerCase().split(/\s+/).filter(Boolean);
-    return entries.filter((e) => (!field || fieldOf(e.id) === field) && parts.every((w) => `${e.title} ${e.about} ${e.topics.join(" ")} ${e.id}`.toLowerCase().includes(w)));
+    return entries.filter((e) => (!field || fieldsOf(e.id).includes(field)) && parts.every((w) => `${e.title} ${e.about} ${e.topics.join(" ")} ${e.id}`.toLowerCase().includes(w)));
   }, [field, words]);
   useIso(() => {
     const el = topics.current;
@@ -73,7 +73,7 @@ export default function Blocks() {
       </div>
       <div className="sift">
         <div ref={topics} role="group" aria-label="Topic">
-          {["", ...fields].map((f) => <button key={f} type="button" aria-pressed={field === f} onClick={() => pick(f)}>{f || "All"}<small>{f ? entries.filter((e) => fieldOf(e.id) === f).length : entries.length}</small></button>)}
+          {["", ...fields].map((f) => <button key={f} type="button" aria-pressed={field === f} onClick={() => pick(f)}>{f || "All"}<small>{f ? entries.filter((e) => fieldsOf(e.id).includes(f)).length : entries.length}</small></button>)}
         </div>
         <label><Search /><span className="said">Search the blocks</span><input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search the blocks" /></label>
       </div>
@@ -82,7 +82,7 @@ export default function Blocks() {
         {shown.map((e, i) => (
           <li key={e.id} style={{ viewTransitionName: `at-${e.id}` }}>
             <Wake to={`/blocks/${e.id}`} name={e.id} block={e.id} aspect={1.6} now={i < 6}
-              head={<span className="wake-head"><strong>{e.title}</strong><small>{fieldOf(e.id)}</small></span>}>
+              head={<span className="wake-head"><strong>{e.title}</strong><small>{fieldsOf(e.id).join(", ")}</small></span>}>
               <span>{e.about}</span>
             </Wake>
           </li>
