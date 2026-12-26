@@ -4,7 +4,9 @@
  * blocks without a browser, and as useful to a person.
  */
 import { readFileSync, writeFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { parseArgs } from "node:util";
+import { parentPort, Worker, workerData } from "node:worker_threads";
 import { compute, describe } from "./agent.ts";
 import { check } from "./check.ts";
 import { formatList, formatOf, noFormat } from "./format.ts";
@@ -51,18 +53,24 @@ const fail = (s: string): never => {
   process.stderr.write(s + "\n");
   process.exit(1);
 };
-const read = (path: string): StemDoc => {
+const parse = (path: string): StemDoc => {
   try {
     return JSON.parse(readFileSync(path === "-" ? 0 : path, "utf8")) as StemDoc;
   } catch (e) {
-    return fail(`${path}: ${(e as Error).message}`);
+    throw new Error(`${path}: ${(e as Error).message}`);
+  }
+};
+const read = (path: string): StemDoc => {
+  try {
+    return parse(path);
+  } catch (e) {
+    return fail((e as Error).message);
   }
 };
 /** What the first errors hide is said as well, so that all can be repaired in one step */
-const hidden = (doc: StemDoc, first: readonly Issue[]) => {
+const hidden = (doc: StemDoc, first: readonly Issue[]): string[] => {
   const more = moreErrors(doc, first);
-  if (more.length) say("Behind these there is more to repair:");
-  more.forEach((i) => say(show(i)));
+  return more.length ? ["Behind these there is more to repair:", ...more.map(show)] : [];
 };
 const show = (i: Issue) => `  ${i.level} ${i.path || "document"}: ${i.message}${i.hint ? `\n      ${i.hint}` : ""}`;
 /** `--set a=1,b=2 --set c=3`: all of them count, and the last one wins for a name */
@@ -70,6 +78,65 @@ const numbers = (s: readonly string[] | undefined) => Object.fromEntries((s ?? [
   const [k, v] = p.split("=");
   return Number.isFinite(+v) && v !== "" ? [k.trim(), +v] : fail(`--set wants name=number, not "${p}"`);
 })) as Record<string, number>;
+
+type Verdict = { ok: boolean; text: string };
+type Task = { path: string; doc: StemDoc };
+function verdict({ path, doc }: Task): Verdict {
+  const r = check(doc);
+  const head = `${r.ok ? "ok  " : "FAIL"} ${path}${r.laws.length ? `, ${r.laws.length} ${r.laws.length === 1 ? "law holds" : "laws tested"} over ${Math.max(...r.laws.map((l) => l.settings))} settings` : ""}`;
+  return { ok: r.ok, text: [head, ...r.issues.map(show), ...(r.ok ? [] : hidden(doc, r.issues))].join("\n") };
+}
+/** More threads than this do not help: one long block is then what the others wait for */
+const THREADS = 8;
+const CHECKER = "stemblocks check";
+/** Checks files on all cores, and says the results in the order of the files. False if one has an error. */
+async function checkAll(paths: readonly string[]): Promise<boolean> {
+  const threads = Math.min(paths.length, availableParallelism(), THREADS);
+  let good = true;
+  const tell = (v: Verdict) => {
+    good &&= v.ok;
+    say(v.text);
+  };
+  if (threads < 2) {
+    for (const path of paths) tell(verdict({ path, doc: read(path) }));
+    return good;
+  }
+  const done: (Verdict | Error)[] = [];
+  let [next, told] = [0, 0];
+  const settle = (i: number, v: Verdict | Error) => {
+    done[i] = v;
+    for (; done[told]; told++) {
+      const d = done[told];
+      if (d instanceof Error) fail(d.message);
+      else tell(d);
+    }
+  };
+  // The same file again, as a thread that answers one document after the other
+  await Promise.all(Array.from({ length: threads }, () => new Promise<void>((resolve, reject) => {
+    const w = new Worker(new URL(import.meta.url), { workerData: CHECKER });
+    let at = -1;
+    const give = () => {
+      at = next++;
+      if (at >= paths.length) return void w.terminate().then(() => resolve(), reject);
+      try {
+        w.postMessage({ path: paths[at], doc: parse(paths[at]) } satisfies Task);
+      } catch (e) {
+        // Said when its turn comes. Nothing after it counts
+        next = paths.length;
+        settle(at, e as Error);
+        give();
+      }
+    };
+    w.on("error", reject);
+    w.on("message", (v: Verdict) => {
+      settle(at, v);
+      give();
+    });
+    give();
+  })));
+  return good;
+}
+if (workerData === CHECKER) parentPort!.on("message", (task: Task) => parentPort!.postMessage(verdict(task)));
 
 const { positionals, values: o } = parseArgs({
   allowPositionals: true,
@@ -119,7 +186,10 @@ function picture(s: Stem): void {
   }
 }
 
-switch (o.help ? "help" : cmd) {
+switch (workerData === CHECKER ? CHECKER : o.help ? "help" : cmd) {
+  // A thread of `check`: it waits for documents
+  case CHECKER:
+    break;
   case "data": {
     try {
       // Loaded for this command only. The build puts the tables beside it, so nothing more has to be installed
@@ -156,16 +226,7 @@ switch (o.help ? "help" : cmd) {
   }
   case "check": {
     if (!file) fail("check needs at least one file");
-    let bad = false;
-    for (const f of [file, ...rest]) {
-      const doc = read(f);
-      const r = check(doc);
-      bad ||= !r.ok;
-      say(`${r.ok ? "ok  " : "FAIL"} ${f}${r.laws.length ? `, ${r.laws.length} ${r.laws.length === 1 ? "law holds" : "laws tested"} over ${Math.max(...r.laws.map((l) => l.settings))} settings` : ""}`);
-      r.issues.forEach((i) => say(show(i)));
-      if (!r.ok) await hidden(doc, r.issues);
-    }
-    if (bad) process.exitCode = 1;
+    if (!(await checkAll([file, ...rest]))) process.exitCode = 1;
     break;
   }
   case "render":
@@ -201,7 +262,7 @@ switch (o.help ? "help" : cmd) {
     const r = check(next);
     r.issues.forEach((i) => say(show(i)));
     if (!r.ok) {
-      await hidden(next, r.issues);
+      hidden(next, r.issues).forEach(say);
       fail("Nothing written");
     }
     if (o.write) writeFileSync(file, print(next));

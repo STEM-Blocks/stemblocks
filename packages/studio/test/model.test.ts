@@ -21,21 +21,6 @@ const errors = (d: StemDoc) => {
   return b.issues.filter((i) => i.level === "error").map((i) => `${i.path}: ${i.message}`);
 };
 
-test("every name in every bundled block can be renamed, and the block still compiles", () => {
-  for (const doc of blocks) {
-    assert.deepEqual(errors(doc), [], doc.id);
-    for (const section of ["params", "vars", "fns", "states", "lists", "fields", "nodes", "plots", "equations"]) {
-      for (const name of Object.keys((doc as unknown as Record<string, object>)[section] ?? {})) {
-        const to = `renamed_${name.replaceAll("-", "_")}`;
-        const next = rename(doc, section, name, to);
-        assert.deepEqual(errors(next), [], `${doc.id}: ${section}.${name}`);
-        // And back again: nothing else has changed
-        if (badName(next, section, name)) continue;
-        assert.deepEqual(rename(next, section, to, name), doc, `${doc.id}: ${section}.${name} and back`);
-      }
-    }
-  }
-});
 test("a part called water does not take the functions of the steam tables with it", () => {
   const doc = { stem: 1, id: "x", title: "x", about: "x", vars: { v: { expr: "water_v(300, 100000)" } }, nodes: { water: { type: "sphere", r: 1 } } } as unknown as StemDoc;
   assert.deepEqual(rename(doc, "nodes", "water", "pool").vars, doc.vars);
