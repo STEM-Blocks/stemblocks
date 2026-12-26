@@ -15,7 +15,7 @@ concurrency:
 jobs:
   sync:
     name: Sync
-    if: github.repository == 'soezyxstt/stemblocks'
+    if: github.repository == 'STEM-Blocks/stemblocks'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "groundwater-sinking-house",
   "title": "What happens to a house when the water below it is pumped away?",

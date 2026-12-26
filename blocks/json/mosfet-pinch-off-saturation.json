@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/soezyxstt/stemblocks/main/packages/core/schema.json",
+  "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "mosfet-pinch-off-saturation",
   "title": "A battery twice as strong. Does the light get twice as bright?",

@@ -7,7 +7,7 @@
 
 StemBlocks is a React library for interactive physics models. Each model is a single JSON document.
 
-[![CI](https://github.com/soezyxstt/stemblocks/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/soezyxstt/stemblocks/actions/workflows/ci.yml)
+[![CI](https://github.com/STEM-Blocks/stemblocks/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/STEM-Blocks/stemblocks/actions/workflows/ci.yml)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-c4491b)](LICENSE)
 
 ![A shell and tube heat exchanger, cut open, with hot water in the tubes and cold water around them](docs/heat-exchanger.png)
@@ -37,7 +37,7 @@ The checker reports unknown names, inconsistent units and overlapping labels. It
 You need Git, Node 22.18 or later and [pnpm](https://pnpm.io/installation). The browser needs WebGL2.
 
 ```sh
-git clone https://github.com/soezyxstt/stemblocks
+git clone https://github.com/STEM-Blocks/stemblocks
 cd stemblocks
 pnpm install
 pnpm dev
@@ -295,7 +295,7 @@ There are one hundred and ten. They use ready-made parts for structures, circuit
 | [Did shouting really fix the worst landings?](blocks/json/regression-to-the-mean.json) | statistics, regression to the mean |
 | [When is a machine really broken?](blocks/json/tampering-control-limits.json) | statistics, statistical process control |
 
-Something missing? [Suggest a block](https://github.com/soezyxstt/stemblocks/issues/new?template=3-block.yml). You do not have to write it yourself.
+Something missing? [Suggest a block](https://github.com/STEM-Blocks/stemblocks/issues/new?template=3-block.yml). You do not have to write it yourself.
 
 ## Documentation
 
@@ -325,7 +325,7 @@ The renderer is written for this library and draws with WebGL2. Formulas become 
 
 ## Contributing
 
-New blocks, corrections to the physics and clearer words are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). If you see wrong physics in a block, please [tell us](https://github.com/soezyxstt/stemblocks/issues/new?template=2-physics.yml).
+New blocks, corrections to the physics and clearer words are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). If you see wrong physics in a block, please [tell us](https://github.com/STEM-Blocks/stemblocks/issues/new?template=2-physics.yml).
 
 ## Sponsor
 

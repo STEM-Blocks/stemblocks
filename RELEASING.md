@@ -50,7 +50,7 @@ A package must exist on npm before it can have a trusted publisher. So the first
 
    | Field | Value |
    | --- | --- |
-   | Organization or user | `soezyxstt` |
+   | Organization or user | `STEM-Blocks` |
    | Repository | `stemblocks` |
    | Workflow filename | `release.yml` |
    | Environment name | `npm` |

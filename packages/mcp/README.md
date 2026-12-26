@@ -1,6 +1,6 @@
 # @stemblocks/mcp
 
-An MCP server for [StemBlocks](https://github.com/soezyxstt/stemblocks). With it, an assistant can write a physics model as a JSON document, check its physics, look at it, and change it. The assistant does not need the StemBlocks repository.
+An MCP server for [StemBlocks](https://github.com/STEM-Blocks/stemblocks). With it, an assistant can write a physics model as a JSON document, check its physics, look at it, and change it. The assistant does not need the StemBlocks repository.
 
 You need Node 22.18 or later. Version 0.1.0 is the first one on npm. If `npx` cannot find the package, [run it from a clone](#run-it-from-a-clone).
 
@@ -133,7 +133,7 @@ Resources: `stemblocks://skill`, `stemblocks://schema`, and `stemblocks://blocks
 You need pnpm as well.
 
 ```sh
-git clone https://github.com/soezyxstt/stemblocks.git
+git clone https://github.com/STEM-Blocks/stemblocks.git
 cd stemblocks
 pnpm install
 node packages/mcp/src/cli.ts --help

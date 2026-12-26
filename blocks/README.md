@@ -1,6 +1,6 @@
 # @stemblocks/blocks
 
-The finished models of [StemBlocks](https://github.com/soezyxstt/stemblocks), one JSON document each: machines, circuits, fluids, heat, structures, waves, chemistry, statistics and more. [All blocks with their titles](https://github.com/soezyxstt/stemblocks#the-blocks).
+The finished models of [StemBlocks](https://github.com/STEM-Blocks/stemblocks), one JSON document each: machines, circuits, fluids, heat, structures, waves, chemistry, statistics and more. [All blocks with their titles](https://github.com/STEM-Blocks/stemblocks#the-blocks).
 
 ```sh
 npm install @stemblocks/blocks

@@ -1,6 +1,6 @@
 # @stemblocks/core
 
-The engine of [StemBlocks](https://github.com/soezyxstt/stemblocks): it solves, checks and draws interactive physics models that are written as one JSON document. It has no React in it. For a page with a player, a story and controls, use [`@stemblocks/react`](https://www.npmjs.com/package/@stemblocks/react).
+The engine of [StemBlocks](https://github.com/STEM-Blocks/stemblocks): it solves, checks and draws interactive physics models that are written as one JSON document. It has no React in it. For a page with a player, a story and controls, use [`@stemblocks/react`](https://www.npmjs.com/package/@stemblocks/react).
 
 ```sh
 npm install @stemblocks/core @stemblocks/blocks
@@ -46,4 +46,4 @@ The element needs a height.
 
 `./still` and `./webgl` are for the library itself and can change without notice. The package is ESM only and has its types with it. While the version is 0.x, the document format can change.
 
-[Documentation](https://github.com/soezyxstt/stemblocks#documentation). Licence: MIT. Outlines of characters in the command line come from two fonts with [licences of their own](THIRD-PARTY.md).
+[Documentation](https://github.com/STEM-Blocks/stemblocks#documentation). Licence: MIT. Outlines of characters in the command line come from two fonts with [licences of their own](THIRD-PARTY.md).

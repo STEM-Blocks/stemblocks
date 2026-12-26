@@ -58,5 +58,5 @@ export type Host = {
   /** The whole screen. Without it the Studio uses the way of the browser */
   fullscreen?(on: boolean): Promise<void>;
 };
-export const REPO = "https://github.com/soezyxstt/stemblocks";
+export const REPO = "https://github.com/STEM-Blocks/stemblocks";
 export type { AgentAsk, AgentBridge, AgentCall, AgentEnd, AgentEvent, AgentId, AgentInfo, AgentReply, AgentService, AgentSetup, SetupPage } from "./agents.ts";
