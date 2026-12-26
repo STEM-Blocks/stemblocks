@@ -25,7 +25,7 @@ The installers are not signed yet, so Windows and macOS warn before the first st
 A package must exist on npm before it can have a trusted publisher. So the first version goes out by hand.
 
 1. Make the organisation `stemblocks` on [npmjs.com](https://www.npmjs.com/org/create), and switch on two-factor authentication.
-2. Leave the version at 0.1.0, and add no changesets before this release. A changeset would raise the version. Nothing is published by the workflow, because the variable `NPM_PUBLISH` is not set.
+2. Leave the version at 0.1.0, and make sure that `.changeset` holds no changesets. One would raise the version. Write what changed under 0.1.0 in [CHANGELOG.md](CHANGELOG.md) instead. Nothing is published by the workflow, because the variable `NPM_PUBLISH` is not set.
 3. On your own computer, from a clean `main`:
 
    ```sh
@@ -41,8 +41,11 @@ A package must exist on npm before it can have a trusted publisher. So the first
 4. On the same day, change the words that say "not on npm yet":
 
    - `ON_NPM` in `apps/site/src/release.ts` to `true`. The site, its docs and the Studio then show the npm commands.
+   - `onNpm` in `apps/desktop/src/host.ts` to `true`, for the desktop app. Its next version shows them.
    - The note and "In your own React project" in the README, and its section about the MCP server.
-   - The first line under 0.1.0 in the changelog, and "nothing is on npm yet" in the roadmap.
+   - The first line under 0.1.0 in the changelog, and in the roadmap "nothing is on npm yet" and "The first release on npm".
+   - The note under "Changesets" in [CONTRIBUTING.md](CONTRIBUTING.md): take it out.
+   - `date-released` in [CITATION.cff](CITATION.cff), to the day of the release.
 
    The READMEs inside the packages already speak as if they were on npm, because a published version cannot be changed. The command `npx stemblocks` belongs to `@stemblocks/core`. The bare name `stemblocks` on npm is not ours unless you reserve it, so the docs always say to install the package first.
 

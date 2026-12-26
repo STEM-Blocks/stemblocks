@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Sets up the repository on GitHub: description, topics, labels, Discussions, Pages, security and the rules for main.
+# Sets up the repository on GitHub: description, topics, labels, Discussions, Actions, security and the rules for main.
 # The owner runs it once, after the workflows are on main and the first CI run has passed. Running it again does no harm.
 # It needs gh, signed in as someone who administers the repository.
 #   scripts/setup-github.sh --dry-run   prints what it would do
 #   scripts/setup-github.sh             does it
+# REVIEWER is the person who approves a release to npm. Without it, that is whoever runs this.
 set -euo pipefail
 
 repo=${REPO:-STEM-Blocks/stemblocks}
@@ -17,20 +18,23 @@ run() {
   [ -n "$dry" ] || "$@"
 }
 api() { run gh api --silent -H "X-GitHub-Api-Version: 2022-11-28" "$@"; }
-put_json() { # path, body
-  printf '+ gh api --method PUT %s\n%s\n' "$1" "$2"
-  [ -n "$dry" ] || gh api --silent --method PUT "$1" --input - <<< "$2"
+send_json() { # method, path, body
+  printf '+ gh api --method %s %s\n%s\n' "$1" "$2" "$3"
+  [ -n "$dry" ] || gh api --silent -H "X-GitHub-Api-Version: 2022-11-28" --method "$1" "$2" --input - <<< "$3"
 }
 
 command -v gh > /dev/null || { echo "Install the GitHub command line first: https://cli.github.com" >&2; exit 1; }
 gh auth status > /dev/null
 owner=${repo%%/*}
-name=${repo#*/}
+# An organisation has an id too, but only a person or a team can approve
+reviewer=${REVIEWER:-$(gh api user --jq .login)}
+reviewer_id=$(gh api "users/$reviewer" --jq 'select(.type == "User") | .id')
+[ -n "$reviewer_id" ] || { echo "REVIEWER must be a person, and $reviewer is not" >&2; exit 1; }
 
 echo "== Description and features"
 run gh repo edit "$repo" \
   --description "Physics models that students can play, take apart and change. One JSON document each, for React and for AI agents." \
-  --homepage "https://$owner.github.io/$name/" \
+  --homepage https://stemblocks.pages.dev \
   --add-topic physics --add-topic simulation --add-topic education --add-topic stem --add-topic engineering \
   --add-topic webgl --add-topic react --add-topic typescript --add-topic json --add-topic visualization \
   --add-topic interactive --add-topic mcp --add-topic ai-agents \
@@ -54,21 +58,34 @@ rename duplicate "status: duplicate"
 rename wontfix "status: not planned"
 run gh workflow run labels.yml --repo "$repo" --ref main
 
-echo "== Pages, from the workflow"
-if gh api --silent "repos/$repo/pages" 2> /dev/null; then
-  api --method PUT "repos/$repo/pages" -f build_type=workflow
-else
-  api --method POST "repos/$repo/pages" -f build_type=workflow
-fi
-run gh workflow run pages.yml --repo "$repo" --ref main
-
 echo "== Actions: read-only by default, and allowed to open the version pull request"
-put_json "repos/$repo/actions/permissions/workflow" '{ "default_workflow_permissions": "read", "can_approve_pull_request_reviews": true }'
-run gh workflow run release.yml --repo "$repo" --ref main
+send_json PUT "repos/$repo/actions/permissions/workflow" '{ "default_workflow_permissions": "read" }'
+# The organisation can forbid the second part. Reading its setting needs the scope admin:org, so without it the answer is empty.
+may_open=$(gh api "orgs/$owner/actions/permissions/workflow" --jq .can_approve_pull_request_reviews 2> /dev/null) || may_open=
+if [ "$may_open" != false ] && send_json PUT "repos/$repo/actions/permissions/workflow" '{ "can_approve_pull_request_reviews": true }'; then
+  run gh workflow run release.yml --repo "$repo" --ref main
+else
+  blocked=1
+  echo "  Not switched on. Most likely the organisation forbids it. Allow \"GitHub Actions to create and approve pull requests\" here, then run this again:"
+  echo "  https://github.com/organizations/$owner/settings/actions"
+fi
 
-echo "== The environment for npm: the owner approves, and only main can use it"
-id=$(gh api "users/$owner" --jq .id)
-put_json "repos/$repo/environments/npm" "{ \"reviewers\": [{ \"type\": \"User\", \"id\": $id }], \"deployment_branch_policy\": { \"protected_branches\": false, \"custom_branch_policies\": true } }"
+# GitHub blocks pull_request_target in public repositories. Only the workflow that adds labels may use it, because it runs nothing from the pull request.
+echo "== Actions: the labels of pull requests may use pull_request_target"
+policy="Labels for pull requests"
+if gh api "repos/$repo/actions/policies?per_page=100" --jq '.policies[].name' | grep -xF "$policy" > /dev/null; then
+  echo "  The policy is there"
+else
+  send_json POST "repos/$repo/actions/policies" "{
+  \"name\": \"$policy\",
+  \"enforcement\": \"active\",
+  \"conditions\": { \"workflow_path\": { \"include\": [\".github/workflows/pull-request-labels.yml\"], \"exclude\": [] } },
+  \"rules\": [{ \"type\": \"restrict_action_events\", \"parameters\": { \"allowed_events\": [\"pull_request_target\"] } }]
+}" || echo "  Not made. Do it by hand: https://github.com/$repo/settings/actions, \"Policies\""
+fi
+
+echo "== The environment for npm: $reviewer approves, and only main can use it"
+send_json PUT "repos/$repo/environments/npm" "{ \"reviewers\": [{ \"type\": \"User\", \"id\": $reviewer_id }], \"deployment_branch_policy\": { \"protected_branches\": false, \"custom_branch_policies\": true } }"
 if [ -n "$dry" ] || ! gh api "repos/$repo/environments/npm/deployment-branch-policies" --jq '.branch_policies[].name' | grep -qx main; then
   api --method POST "repos/$repo/environments/npm/deployment-branch-policies" -f name=main
 fi
@@ -77,13 +94,12 @@ echo "== Security"
 api --method PUT "repos/$repo/private-vulnerability-reporting"
 api --method PUT "repos/$repo/vulnerability-alerts"
 api --method PUT "repos/$repo/automated-security-fixes"
-printf '%s\n' '+ secret scanning with push protection'
-[ -n "$dry" ] || gh api --silent --method PATCH "repos/$repo" --input - <<< '{ "security_and_analysis": { "secret_scanning": { "status": "enabled" }, "secret_scanning_push_protection": { "status": "enabled" } } }'
+send_json PATCH "repos/$repo" '{ "security_and_analysis": { "secret_scanning": { "status": "enabled" }, "secret_scanning_push_protection": { "status": "enabled" } } }'
 
 # No review is required, because one person cannot approve their own pull request.
 # Administrators are not held to the rules, so that the owner can repair something in a hurry.
 echo "== Rules for main: CI must pass, no force push, no deletion"
-put_json "repos/$repo/branches/main/protection" '{
+send_json PUT "repos/$repo/branches/main/protection" '{
   "required_status_checks": { "strict": false, "checks": [{ "context": "CI", "app_id": 15368 }] },
   "enforce_admins": false,
   "required_pull_request_reviews": null,
@@ -97,8 +113,10 @@ put_json "repos/$repo/branches/main/protection" '{
 cat <<EOF
 
 Done. These steps have no command:
+  - Two-factor authentication for everyone in the organisation: https://github.com/organizations/$owner/settings/security
   - Sponsors: https://github.com/sponsors/accounts
   - npm organisation, first publish and trusted publishers: RELEASING.md
   - Approval for the workflows of new contributors: https://github.com/$repo/settings/actions
   - A picture for links: https://github.com/$repo/settings, "Social preview"
 EOF
+if [ -n "${blocked:-}" ]; then echo "  - Version pull requests are still blocked: https://github.com/organizations/$owner/settings/actions"; fi

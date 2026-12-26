@@ -147,4 +147,4 @@ There is nothing to build. In the examples above, write `node` for `npx`, and `/
 node --test "packages/mcp/test/*.test.ts"
 ```
 
-To test a packed and installed package, set `STEMBLOCKS_MCP` to its `dist/cli.mjs`. Licence: MIT.
+To test a packed and installed package, set `STEMBLOCKS_MCP` to its `dist/cli.mjs`. Licence: MIT. Some of the data comes from OpenStax, CoolProp and the Modelica Buildings Library, with [licences of their own](THIRD-PARTY.md).

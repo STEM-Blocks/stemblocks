@@ -7,6 +7,8 @@
 
 StemBlocks is a React library for interactive physics models. Each model is a single JSON document.
 
+**[Try the blocks](https://stemblocks.pages.dev)** in your browser. There is nothing to install.
+
 [![CI](https://github.com/STEM-Blocks/stemblocks/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/STEM-Blocks/stemblocks/actions/workflows/ci.yml)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-c4491b)](LICENSE)
 
@@ -180,7 +182,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are one hundred and ten. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, statistics, and maps of fields.
+There are more than a hundred. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, statistics, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
@@ -334,4 +336,4 @@ StemBlocks is free and made by one person. If it helps you or your students, you
 
 ## Licence
 
-[MIT](LICENSE). Outlines of characters in the command line come from two fonts with [licences of their own](packages/core/THIRD-PARTY.md).
+[MIT](LICENSE). Outlines of characters in the command line come from two fonts, and some of the data from OpenStax, CoolProp and the Modelica Buildings Library. These have [licences of their own](packages/core/THIRD-PARTY.md).
