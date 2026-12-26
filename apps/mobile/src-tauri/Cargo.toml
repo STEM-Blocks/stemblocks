@@ -1,0 +1,16 @@
+[package]
+name = "stemblocks-mobile"
+version = "0.1.0"
+edition = "2024"
+
+# Android and iOS load the app as a library
+[lib]
+name = "stemblocks_mobile"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+tauri = "2"
+tauri-plugin-opener = "2"

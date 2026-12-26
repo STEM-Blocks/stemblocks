@@ -1,0 +1,7 @@
+/* The app has no header of a site above the Studio, and draws behind the bars of the phone */
+@layer site {
+  :root { --bar: 0rem; }
+  body { overflow: hidden; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  body main.st { height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  body .st-teach { inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+}

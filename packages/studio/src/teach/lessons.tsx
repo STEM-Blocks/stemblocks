@@ -51,7 +51,7 @@ export function LessonEditor({ id, lessons, host, onTeach, onClose }: { id: stri
     // Without room they wait on, and are made again with the next try
     if (kept) waiting.current = [];
     setBad(!kept);
-    const app = host.kind === "desktop";
+    const app = host.kind !== "web";
     say(kept ? (app ? "Saved in the app" : "Saved in this browser") : `${app ? "There is no room to keep this lesson" : "The browser could not save this lesson"}. Save it to a file to keep it`);
   }, [id, lessons, host]);
   const change = (f: (l: Lesson) => Lesson) => {

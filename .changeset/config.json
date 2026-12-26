@@ -3,7 +3,7 @@
   "changelog": ["@changesets/changelog-github", { "repo": "STEM-Blocks/stemblocks" }],
   "access": "public",
   "baseBranch": "main",
-  "fixed": [["@stemblocks/!(site|studio|desktop)"]],
+  "fixed": [["@stemblocks/!(site|studio|desktop|mobile)"]],
   "updateInternalDependencies": "patch",
   "privatePackages": false,
   "format": false

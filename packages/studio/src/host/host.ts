@@ -1,5 +1,5 @@
 /**
- * What the Studio needs from the place it runs in. The site gives it a browser, the desktop app gives it a computer.
+ * What the Studio needs from the place it runs in. The site gives it a browser, the desktop app a computer, the mobile app a phone.
  * Everything else is the same code. A part that only one of them has is optional, and the Studio hides what is not there.
  */
 import type { StemDoc } from "@stemblocks/core";
@@ -30,7 +30,7 @@ export type Speech = {
   text(sound: Float32Array, language: string): Promise<string>;
 };
 export type Host = {
-  kind: "web" | "desktop";
+  kind: "web" | "desktop" | "mobile";
   /** The version of the app. The site has none, since it is always the newest */
   version?: string;
   /** The finished blocks, in the order in which they are shown */

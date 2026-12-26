@@ -4,7 +4,7 @@ import type { Host } from "@stemblocks/studio/host";
 import { skill } from "@stemblocks/studio/skill";
 import type { StemDoc } from "@stemblocks/core";
 import { isTauri } from "@tauri-apps/api/core";
-import list from "virtual:desktop-blocks";
+import list from "virtual:app-blocks";
 import { version } from "../package.json";
 import { native } from "./native.ts";
 

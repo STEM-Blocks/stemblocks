@@ -1,0 +1,51 @@
+{
+  "productName": "StemBlocks Studio",
+  "identifier": "com.stemblocks.studio",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://127.0.0.1:1440",
+    "beforeDevCommand": "pnpm dev:web",
+    "beforeBuildCommand": "pnpm build:web"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "StemBlocks Studio"
+      }
+    ],
+    "security": {
+      "capabilities": [
+        {
+          "identifier": "studio",
+          "windows": [
+            "main"
+          ],
+          "permissions": [
+            {
+              "identifier": "opener:allow-open-url",
+              "allow": [
+                {
+                  "url": "https://*"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "csp": "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' ipc: http://ipc.localhost https:; object-src 'none'; base-uri 'none'; frame-src 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "icon": [
+      "../../desktop/src-tauri/icons/32x32.png",
+      "../../desktop/src-tauri/icons/128x128.png",
+      "../../desktop/src-tauri/icons/128x128@2x.png",
+      "../../desktop/src-tauri/icons/icon.ico",
+      "../../desktop/src-tauri/icons/icon.icns"
+    ],
+    "iOS": {
+      "minimumSystemVersion": "17.5"
+    }
+  }
+}

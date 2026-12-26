@@ -183,7 +183,7 @@ function About() {
     <section aria-label="About">
       <div className="st-choice">
         <span><b>StemBlocks Studio</b><small>{host.version ? `Version ${host.version}` : "On the site you always have the newest version"}</small></span>
-        {host.version && <button type="button" className="st-button" disabled={newest === "asking"} onClick={() => void look()}>Check for updates</button>}
+        {host.kind === "desktop" && <button type="button" className="st-button" disabled={newest === "asking"} onClick={() => void look()}>Check for updates</button>}
       </div>
       <p role="status" className="st-note">{newest === "asking" ? "Looking for a newer version." : newest === "same" ? "You have the newest version." : newest === "none" ? "There is no version to download yet." : newest === "failed" ? "The check did not work. Look at your connection and try again." : newest ? `Version ${newest.version} is there.` : ""}</p>
       {typeof newest === "object" && newest && <p>{page(newest.url, "Go to the download")}</p>}
