@@ -1,4 +1,4 @@
-/** Checks that what the Markdown files link to exists, and that the README lists every block by its title. It does not go online. */
+/** Checks that what the Markdown files link to exists, that the README lists every block by its title, and that blocks name the schema of this repository. It does not go online. */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
@@ -25,9 +25,11 @@ for (const file of files) {
     else if (hash && statSync(target).isFile() && target.endsWith(".md") && !anchors(target).has(hash)) bad.push(`${file}: ${link} has no such heading`);
   }
 }
+const SCHEMA = "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json";
 const readme = readFileSync(join(root, "README.md"), "utf8");
 for (const f of readdirSync(join(root, "blocks/json")).filter((f) => f.endsWith(".json"))) {
-  const { title } = JSON.parse(readFileSync(join(root, "blocks/json", f), "utf8"));
+  const { title, $schema } = JSON.parse(readFileSync(join(root, "blocks/json", f), "utf8"));
+  if ($schema?.startsWith("http") && $schema !== SCHEMA) bad.push(`blocks/json/${f}: $schema should be ${SCHEMA}`);
   if (!readme.includes(`[${title}](blocks/json/${f})`)) bad.push(`README.md: the table of blocks needs [${title}](blocks/json/${f})`);
 }
 for (const b of bad) console.error(b);

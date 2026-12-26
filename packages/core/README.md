@@ -46,4 +46,4 @@ The element needs a height.
 
 `./still` and `./webgl` are for the library itself and can change without notice. The package is ESM only and has its types with it. While the version is 0.x, the document format can change.
 
-[Documentation](https://github.com/STEM-Blocks/stemblocks#documentation). Licence: MIT. Outlines of characters in the command line come from two fonts with [licences of their own](THIRD-PARTY.md).
+[Documentation](https://github.com/STEM-Blocks/stemblocks#documentation). Licence: MIT. Outlines of characters in the command line come from two fonts, and some of the data from OpenStax, CoolProp and the Modelica Buildings Library. These have [licences of their own](THIRD-PARTY.md).

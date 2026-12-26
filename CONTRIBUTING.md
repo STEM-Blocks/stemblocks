@@ -62,7 +62,7 @@ A block explains one thing that students often get wrong. [The skill](skills/ste
 4. **Test your checks.** Break an equation on purpose, for example with a wrong sign. If `check` still passes, the check proves nothing. Find a better one.
 5. **Build the scene,** and look at it: `pnpm stem render blocks/json/my-block.json --t 1.2 -o out.png`. Try every view.
 6. **Tell the story** in four to six beats. Let the reader predict something first. Look at all of them: `pnpm stem render blocks/json/my-block.json --beats -o story.png`.
-7. **Put it on the site.** In `apps/site/src/blocks.ts`, give it a place in `FIRST` and a change worth trying in `TRY`.
+7. **Put it on the site.** Give it a place in `FIRST` in `packages/studio/src/catalog.ts`, and a change worth trying in `TRY` in `apps/site/src/blocks.ts`.
 8. **Add a row** to the table in [README.md](README.md#the-blocks).
 9. Run `pnpm check` and `pnpm check:docs`, and add a changeset for `@stemblocks/blocks`.
 
@@ -102,6 +102,9 @@ If a reader can see your change, add a picture before and after to the pull requ
 Pictures for the documentation go to `docs`, as PNG and at most 1300 pixels wide. `pnpm stem render` makes them.
 
 ## Changesets
+
+> [!NOTE]
+> Until 0.1.0 is on npm, add no changeset. Write a line under 0.1.0 in [CHANGELOG.md](CHANGELOG.md) instead.
 
 A change that users of a package can notice needs a changeset:
 
