@@ -166,6 +166,11 @@ test("a sum over grains waits on a page until their number is known", () => {
   sim.at(1);
   assert.ok(Math.abs(sim.get("x")) < 0.3);
 });
+test("a run without a grain costs nothing, however small its grains would be", () => {
+  const q = run({ fill: null, count: 0, size: 1e-9 });
+  assert.equal(q.frames.length, q.s.frames + 1);
+  assert.equal(q.dt, q.every);
+});
 test("what does not fit is refused with a reason", () => {
   assert.match(errors(doc({ count: 5000 })).join(), /5000 grains, and it takes 1200/);
   assert.match(errors(doc({ count: undefined, size: 0.005 })).join(), /grains, and it takes 1200/);

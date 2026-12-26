@@ -165,10 +165,11 @@ export class Grains {
     this.kt = kn * 0.5;
     this.cn = 2 * damping(s.bounce);
     this.every = s.until / Math.max(1, s.frames);
-    this.per = Math.max(1, Math.ceil(this.every / dt));
-    this.dt = this.every / this.per;
     this.filled = s.fill ? s.count : 0;
     const n = (this.n = Math.min(MOST, this.filled + (s.pour?.count ?? 0)));
+    // Without a grain nothing moves, and a size that comes from no room would ask for millions of steps
+    this.per = n ? Math.max(1, Math.ceil(this.every / dt)) : 1;
+    this.dt = this.every / this.per;
     const f = () => new Float64Array(n);
     [this.x, this.y, this.a, this.vx, this.vy, this.w, this.fx, this.fy, this.tq] = [f(), f(), f(), f(), f(), f(), f(), f(), f()];
     this.out = new Uint8Array(n);
