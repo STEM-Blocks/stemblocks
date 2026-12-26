@@ -43,8 +43,9 @@ test("a deeply nested document gets the same answer beside others as alone", asy
   assert.match(alone.out, /^FAIL deep\.json/);
   assert.ok(both.out.startsWith(alone.out));
 });
-test("the answers before the standard input come without waiting for it", { timeout: 30_000 }, async () => {
+test("the answers before the standard input come without waiting for it", { timeout: 30_000 }, async (t) => {
   const p = spawn(process.execPath, [cli, "check", good("g"), "-"], { cwd: dir });
+  t.after(() => p.kill());
   let out = "";
   const over = new Promise<number | null>((done) => p.on("close", done));
   await new Promise<void>((done) => p.stdout.on("data", (d) => {

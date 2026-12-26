@@ -3,7 +3,7 @@
  * The command line: check a block, look at it, ask it, edit it. Made for an agent that writes
  * blocks without a browser, and as useful to a person.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, statSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { parseArgs } from "node:util";
 import { parentPort, Worker, workerData } from "node:worker_threads";
@@ -90,8 +90,9 @@ const THREADS = 8;
 const CHECKER = "stemblocks check";
 /** Checks files on all cores, and says the results in the order of the files. False if one has an error. */
 async function checkAll(paths: readonly string[]): Promise<boolean> {
-  // Whoever writes to the standard input may wait for the answers before it
-  const threads = paths.includes("-") ? 1 : Math.min(paths.length, availableParallelism(), THREADS);
+  // Whoever writes to the standard input or a pipe may wait for the answers before it
+  const waits = paths.some((p) => p === "-" || statSync(p, { throwIfNoEntry: false })?.isFile() === false);
+  const threads = waits ? 1 : Math.min(paths.length, availableParallelism(), THREADS);
   let good = true;
   const tell = (v: Verdict) => {
     good &&= v.ok;
