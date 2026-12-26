@@ -78,7 +78,10 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           node-version: ${{ matrix.node }}
-      - run: pnpm test
+      # As `pnpm test`, but on all four cores, where Node leaves one free, and each source is read only once
+      - run: node --test --test-concurrency=4 "packages/*/test/*.test.ts"
+        env:
+          NODE_COMPILE_CACHE: ${{ runner.temp }}/compiled
 
   blocks:
     name: All blocks
