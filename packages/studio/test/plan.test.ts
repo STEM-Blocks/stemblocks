@@ -42,9 +42,11 @@ test("a list sees the start of every page, and a block gets its own pages whole"
   assert.equal(short.text!.match(/\[Page/g)!.length, 200);
   assert.deepEqual(short.pictures, []);
   assert.equal(overview([pdf(pages(3, 50))])[0].text, pages(3, 50));
-  const some = somePages(long, "3, 7-8").text!;
+  const some = somePages(long, "3, 7-8")!.text!;
   assert.deepEqual(some.match(/end\d+/g), ["end3", "end7", "end8"]);
-  assert.ok(somePages(long, "900").text!.endsWith("[The rest is left out]"));
+  assert.deepEqual(somePages(long, "Chapter 1, 2 to 4")!.text!.match(/end\d+/g), ["end2", "end3", "end4"]);
+  assert.equal(somePages(long, "900"), null);
+  assert.ok(somePages(long, undefined)!.text!.endsWith("[The rest is left out]"));
   assert.ok(forOne(long).text!.length < 61_000);
 });
 test("scanned pages are seen as pictures", () => {

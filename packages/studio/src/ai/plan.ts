@@ -60,6 +60,8 @@ export async function askPlan(q: PlanAsk, s: Setup, { bridge, make, signal, usag
   const images = q.change ? [] : overview(q.files).flatMap((f) => f.pictures);
   let out = "";
   if (agent) {
+    // It may have been stopped while the bridge was getting ready
+    signal.throwIfAborted();
     if (!bridge) throw new Error("Open the desktop app to use this assistant");
     const run = crypto.randomUUID();
     const stop = () => void bridge.stop(run).catch(() => {});

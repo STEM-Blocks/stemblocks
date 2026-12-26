@@ -45,7 +45,7 @@ export function Proposals({ from }: { from: string }) {
   const made = p.plan!.filter((x) => x.tokens && x.state === "made");
   const mean = made.length ? made.reduce((s, x) => s + x.tokens!, 0) / made.length : 0;
   const now = p.plan!.find((x) => x.state === "making");
-  const make = () => (lack ? settings() : void ws.make(p.id, setup, briefOf(prefs().class)));
+  const make = () => (lack ? settings() : void ws.make(p.id, setup, briefOf(prefs().class)).then((ok) => ok || tell("Another window is making these blocks")));
   return (
     <section className="st-offers" aria-label="Blocks to make">
       <ol>{list.map((x) => <Card key={x.id} x={x} project={p} runs={runs} busy={changing.has(x.id)} again={() => (ws.judge(p.id, x.id, "yes"), make())}

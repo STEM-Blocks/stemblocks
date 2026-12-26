@@ -29,15 +29,17 @@ export const isScan = (text: string): boolean => {
 const split = (text: string): string[] => text.split(/\n\n(?=\[Page \d+\]\n)/);
 /** What goes with a question about one block: not more than a chapter */
 export const forOne = (f: Attached): Attached => (f.text !== undefined && f.text.length > LETTERS ? { ...f, text: `${cut(f.text).text}\n[The rest is left out]` } : f);
-/** Some pages of a file, for the block that is made from them. `pages` is "12", "12-15" or "3, 7-9". The whole file when nothing fits */
-export function somePages(f: Attached, pages: string | undefined): Attached {
+/** Some pages of a file, for the block that is made from them. `pages` is "12", "12-15" or "3, 7-9". Without any it is the whole file. Null when the file has none of them */
+export function somePages(f: Attached, pages: string | undefined): Attached | null {
   const text = f.text ?? "";
   const pictures = f.kind === "pdf" && !isScan(text) ? [] : f.pictures;
-  const spans = [...(pages ?? "").matchAll(/(\d+)(?:\s*[-\u2013]\s*(\d+))?/g)].map((m) => [+m[1], +(m[2] ?? m[1])]);
+  const spans = [...(pages ?? "").replace(/\b(?:chapter|section|bab)\s*[\d.]+/gi, "").matchAll(/(\d+)(?:\s*(?:[-\u2013\u2014]|to|sampai)\s*(\d+))?/g)].map((m) => [+m[1], +(m[2] ?? m[1])]);
   const mine = f.kind === "pdf" ? split(text).filter((s) => {
     const n = Number(/^\[Page (\d+)\]/.exec(s)?.[1]);
     return spans.some(([a, b]) => n >= a && n <= b);
   }) : [];
+  // Scanned pages have no words to choose from, only their pictures
+  if (f.kind === "pdf" && spans.length && !mine.length && !isScan(text)) return null;
   return forOne(mine.length ? { ...f, pictures, text: mine.join("\n\n") } : { ...f, pictures });
 }
 /** All files in short: each page keeps its beginning, so that a whole book fits and no page is missing */

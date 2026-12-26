@@ -301,16 +301,23 @@ export class Talk {
     this.set({ items: this.view.items.map((i) => (i.who === "assistant" && i.id === id ? { ...i, ...f(i) } : i)) });
   }
 
-  /** Asks for a list of blocks, and makes none. Null when there is no list */
-  async plan(text: string, setup: Setup, files: readonly Attached[], have: readonly string[]): Promise<Plan | null> {
+  /** Asks for a list of blocks, and makes none. `id` is the answer that has it. Null when there is no list */
+  async plan(text: string, setup: Setup, files: readonly Attached[], have: readonly string[]): Promise<(Plan & { id: string }) | null> {
     if (this.view.busy || !text.trim() || missing(setup)) return null;
     const id = `ai:${crypto.randomUUID().slice(0, 8)}`;
     const began = Date.now();
     const now = this.desk.view.text;
+    const by = voice(setup);
+    const fresh = (!!this.history.length || !!this.past.length || (!!agentId(setup.provider) && !!this.agent?.session)) && this.voice !== by;
+    if (fresh) {
+      this.forget();
+      this.past = [];
+    }
+    this.voice = by;
     this.by = setup;
     this.stopper = new AbortController();
     const { signal } = this.stopper;
-    this.set({ busy: true, several: false, doing: idle(), items: [...this.view.items, { who: "person", text: text.trim(), ...(files.length ? { files } : {}) }, { who: "assistant", desktop: !!agentId(setup.provider), plan: true, id, pieces: [], before: now, after: now }] });
+    this.set({ busy: true, fresh, several: false, doing: idle(), items: [...this.view.items, { who: "person", text: text.trim(), ...(files.length ? { files } : {}) }, { who: "assistant", desktop: !!agentId(setup.provider), plan: true, id, pieces: [], before: now, after: now }] });
     let plan: Plan | null = null;
     let end: End = { why: "done" };
     try {
@@ -326,7 +333,7 @@ export class Talk {
     this.stopper = null;
     this.set({ busy: false, doing: null });
     if (end.why === "done") this.next();
-    return plan;
+    return plan && { ...plan, id };
   }
   /** `brief` goes along with the words, and the page does not show it */
   async ask(text: string, setup: Setup, given: readonly Attached[] = [], marks: readonly Mark[] = [], brief = ""): Promise<void> {

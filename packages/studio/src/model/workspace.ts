@@ -402,14 +402,15 @@ export class Workspace {
     const p = old === null ? null : this.projects.get(old);
     const have = [...(p ? partsOf(p).flatMap((x) => x.title ?? []) : []), ...(p?.plan?.flatMap((x) => (x.state === "no" ? [] : x.title)) ?? [])].filter((t) => t !== titleOf(EMPTY));
     const asked = talk.plan(text, setup, files, [...new Set(have)]);
-    const { id: chat } = talk;
     const mine = project();
-    if (mine !== null) this.projects.update(mine, (now) => ({ chats: now.chats.map((c) => (c.id === chat && !c.plan ? { ...c, plan: true, ...(!c.named && { title: "List of blocks", named: "ai" as const }) } : c)) }));
+    const first = talk.id;
+    if (mine !== null) this.projects.update(mine, (now) => ({ chats: now.chats.map((c) => (c.id === first && !c.plan ? { ...c, plan: true, ...(!c.named && { title: "List of blocks", named: "ai" as const }) } : c)) }));
     const plan = await asked;
-    const from = talk.view.items.at(-1);
-    if (!plan || mine === null || from?.who !== "assistant") return false;
+    if (!plan || mine === null) return false;
+    // Another tab may have gone on with the conversation, and then this one has a new name
+    const { id: chat } = talk;
     this.projects.update(mine, (now) => ({
-      plan: [...(now.plan ?? []), ...plan.blocks.map((b): Planned => ({ ...b, id: newId(), from: from.id, chat, state: "new" }))],
+      plan: [...(now.plan ?? []), ...plan.blocks.map((b): Planned => ({ ...b, id: newId(), from: plan.id, chat, state: "new" }))],
       ...(plan.project && !now.named && !now.called && { title: plan.project, called: true }),
     }));
     return true;
@@ -433,9 +434,15 @@ export class Workspace {
   }
   /** The conversation that makes a block now, and whether the person has pressed stop, by project */
   private readonly runs = new Map<string, { talk: Talk | null; stop: boolean }>();
-  /** Makes the approved blocks, each in a conversation of its own. So none of them pays for what was said about another. */
-  async make(project: string, setup: Setup, brief: string): Promise<void> {
-    if (this.runs.has(project)) return;
+  /** Makes the approved blocks, each in a conversation of its own. So none of them pays for what was said about another. False when another tab makes them already. */
+  async make(project: string, setup: Setup, brief: string): Promise<boolean> {
+    if (this.runs.has(project)) return true;
+    const { locks } = globalThis.navigator ?? {};
+    if (!locks) return this.makeAll(project, setup, brief);
+    return locks.request(`stemblocks-studio:make:${project}`, { ifAvailable: true }, (lock) => (lock ? this.makeAll(project, setup, brief) : false));
+  }
+  private async makeAll(project: string, setup: Setup, brief: string): Promise<boolean> {
+    if (this.runs.has(project)) return true;
     const run: { talk: Talk | null; stop: boolean } = { talk: null, stop: false };
     this.runs.set(project, run);
     this.set({ making: new Set(this.runs.keys()) });
@@ -444,8 +451,8 @@ export class Workspace {
     try {
       for (;;) {
         const x = this.projects.get(project)?.plan?.find((y) => y.state === "yes");
-        if (!x || run.stop) return;
-        if (!(await this.makeOne(project, x, setup, brief, run))) return;
+        if (!x || run.stop) return true;
+        if (!(await this.makeOne(project, x, setup, brief, run))) return true;
       }
     } finally {
       this.runs.delete(project);
@@ -460,21 +467,30 @@ export class Workspace {
     if (all.length !== 1 || first.versions.length !== 1) return null;
     const { id } = first.versions[0];
     const desk = this.deskOf(project, id);
-    if (!desk || desk.view.slip || Object.keys(desk.view.doc.nodes ?? {}).length || [...this.talks.keys()].some((t) => t.on === desk && t.view.busy)) return null;
+    if (!desk || desk.view.slip || print({ ...desk.view.doc, title: EMPTY.title }) !== print(EMPTY) || [...this.talks.keys()].some((t) => t.on === desk && t.view.busy)) return null;
     return { part: first.id, version: id };
   }
-  private async makeOne(project: string, x: Planned, setup: Setup, brief: string, run: { talk: Talk | null; stop: boolean }): Promise<boolean> {
-    const at = (next: Partial<Planned>) => this.plan(project, (y) => (y.id === x.id ? next : null));
-    const files = await this.filesFor(x);
+  private async makeOne(project: string, first: Planned, setup: Setup, brief: string, run: { talk: Talk | null; stop: boolean }): Promise<boolean> {
+    const at = (next: Partial<Planned>) => this.plan(project, (y) => (y.id === first.id ? next : null));
+    const files = await this.filesFor(first);
     const before = this.projects.get(project);
     if (!before || run.stop) return false;
+    // The person may have skipped or changed it while the file was read. The next round takes what holds now
+    const x = before.plan?.find((y) => y.id === first.id);
+    if (x?.state !== "yes" || x.pages !== first.pages || x.file !== first.file) return true;
+    if (!files) {
+      at({ state: "failed", why: `${x.pages ? `Pages ${x.pages} of ${x.file}` : x.file} cannot be found any more. Ask for a new list with the file attached` });
+      return false;
+    }
     const old = x.part === undefined ? undefined : partsOf(before).find((y) => y.id === x.part);
     const place = old ? { part: old.id, version: old.versions.at(-1)!.id } : (this.bare(project) ?? this.addPart(project, x.title));
     const desk = place && this.deskOf(project, place.version);
-    if (!desk) {
-      at({ state: "failed", why: "There is no place for this block. Try again" });
+    if (!desk || [...this.talks.keys()].some((t) => t.on === desk && t.view.busy)) {
+      at({ state: "failed", why: desk ? "The assistant is still at work on this block. Wait for it, then try again" : "There is no place for this block. Try again" });
       return false;
     }
+    // A block belongs to one proposal. One that failed here before gets a new place
+    this.plan(project, (y) => (y.id !== x.id && y.part === place.part ? { part: undefined } : null));
     this.projects.update(project, (p) => ({ versions: p.versions.map((v) => (v.id === place.version ? { ...v, title: x.title } : v)) }));
     at({ state: "making", part: place.part, why: undefined });
     const talk = (run.talk = this.addTalk(desk));
@@ -498,11 +514,14 @@ export class Workspace {
     return false;
   }
   /** The pages that a block is made from, out of the message that asked for the list */
-  private async filesFor(x: Planned): Promise<Attached[]> {
+  private async filesFor(x: Planned): Promise<Attached[] | null> {
+    if (x.file === undefined) return [];
     const items = [...this.talks.keys()].find((t) => t.id === x.chat)?.view.items ?? (await this.parts.chats.get(x.chat))?.items ?? [];
     const asked = items[items.findIndex((i) => i.who === "assistant" && i.id === x.from) - 1];
     const files = asked?.who === "person" ? (asked.files ?? []) : [];
-    return files.filter((f) => f.name === x.file).slice(0, 1).map((f) => somePages(f, x.pages));
+    const file = files.find((f) => f.name === x.file);
+    const some = file ? somePages(file, x.pages) : null;
+    return some && [some];
   }
   /** Ends the work on the list. What is finished stays, and the rest can go on later. */
   halt(project: string): void {
@@ -611,7 +630,9 @@ export class Workspace {
   /** The answers of a conversation end with it. What they have changed stays. */
   removeChat(project: string, id: string): void {
     const mine = this.talk.id === id;
-    this.projects.update(project, (p) => ({ chats: p.chats.filter((c) => c.id !== id), chat: p.chat === id ? null : p.chat }));
+    // Its proposals go with it, and so does the work on them. Finished blocks stay
+    if (this.projects.get(project)?.plan?.some((x) => x.chat === id && x.state === "making")) this.halt(project);
+    this.projects.update(project, (p) => ({ plan: p.plan?.filter((x) => x.chat !== id), chats: p.chats.filter((c) => c.id !== id), chat: p.chat === id ? null : p.chat }));
     if (mine) this.show(this.desk, this.addTalk(this.desk));
     void this.forget(id);
   }
