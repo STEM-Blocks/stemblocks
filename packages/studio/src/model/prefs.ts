@@ -65,12 +65,6 @@ export function readPrefs(s: string | null): Prefs {
     full: flag("full"), steps: flag("steps"), aloud: flag("aloud"), follow: flag("follow"),
   };
 }
-/** "0.10.0" is newer than "0.9.2" */
-export function newer(a: string, b: string): boolean {
-  const [x, y] = [a, b].map((s) => s.split(".").map(Number));
-  const at = x.findIndex((n, i) => n !== (y[i] ?? 0));
-  return at >= 0 && x[at] > (y[at] ?? 0);
-}
 let now: Prefs | undefined;
 const heard = new Set<() => void>();
 export function prefs(): Prefs {
