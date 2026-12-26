@@ -5,6 +5,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
+import { fileURLToPath } from "node:url";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import sharp from "sharp";
 import { dark, light, Stem, type StemDoc } from "../../../packages/core/src/index.ts";
@@ -49,11 +50,11 @@ const picture = (s: Shot, theme: "light" | "dark", width: number) => {
   return sharp(Buffer.from(p.data.buffer, p.data.byteOffset, p.data.byteLength), { raw: { width: p.width, height: p.height, channels: 4 } });
 };
 const make = async (s: Shot) => {
-  for (const theme of ["light", "dark"] as const) await picture(s, theme, s.width).webp({ quality: 82 }).toFile(new URL(`${s.name}-${theme}.webp`, out).pathname);
+  for (const theme of ["light", "dark"] as const) await picture(s, theme, s.width).webp({ quality: 82 }).toFile(fileURLToPath(new URL(`${s.name}-${theme}.webp`, out)));
   // Previews on other sites: the model with room around it
   if (s.name.startsWith("start-") || s.name.startsWith("el-") || s.name.startsWith("doc-")) return;
   const img = await picture({ ...s, explode: 0 }, "light", 1000).resize({ width: 1080, height: 570, fit: "inside" }).toBuffer({ resolveWithObject: true });
-  await sharp({ create: { width: 1200, height: 630, channels: 3, background: GROUND.light } }).composite([{ input: img.data, raw: { width: img.info.width, height: img.info.height, channels: img.info.channels }, gravity: "centre" }]).png({ palette: true, quality: 90 }).toFile(new URL(`${s.name === "hero" ? "home" : s.name}.png`, og).pathname);
+  await sharp({ create: { width: 1200, height: 630, channels: 3, background: GROUND.light } }).composite([{ input: img.data, raw: { width: img.info.width, height: img.info.height, channels: img.info.channels }, gravity: "centre" }]).png({ palette: true, quality: 90 }).toFile(fileURLToPath(new URL(`${s.name === "hero" ? "home" : s.name}.png`, og)));
 };
 if (isMainThread) {
   // While the site is developed a picture only changes with its document, not with each edit of the library

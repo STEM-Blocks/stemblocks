@@ -2,6 +2,7 @@
 import sharp from "sharp";
 import { outline } from "./outline.ts";
 import { readdirSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { docs, elements, blocks, paths } from "../build/content.ts";
 import { BASE, ORIGIN, REPO, ROOT } from "../build/site.ts";
 import { vocabulariesIn } from "../build/vocabularies.ts";
@@ -84,7 +85,7 @@ const underlay = async (html: string, id: string) => {
   const small = async (theme: string) => {
     const source = new URL(`stills/${name}-${theme}.webp`, dist);
     for (const width of [480, 320, 200]) {
-      const bytes = await sharp(source.pathname).resize(width).webp({ quality: 65 }).toBuffer();
+      const bytes = await sharp(fileURLToPath(source)).resize(width).webp({ quality: 65 }).toBuffer();
       if (bytes.length < 6400) return `url(data:image/webp;base64,${bytes.toString("base64")})`;
     }
     return "none";

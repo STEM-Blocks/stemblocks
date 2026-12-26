@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 type Point = [number, number];
@@ -21,7 +22,7 @@ function simplify(points: Point[]): Point[] {
  * Each contour runs clockwise around the darker pixels. Sort by height for the pen. */
 export async function outline(file: URL) {
   const w = 1080, h = 800;
-  const pixels = await sharp(file.pathname).resize(w, h).greyscale().blur(0.9).raw().toBuffer();
+  const pixels = await sharp(fileURLToPath(file)).resize(w, h).greyscale().blur(0.9).raw().toBuffer();
   const lines: { y: number; d: string; tone: number }[] = [];
   for (const tone of [225, 154, 72]) {
     const edges = new Map<number, number>();

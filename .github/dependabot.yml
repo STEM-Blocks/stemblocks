@@ -12,6 +12,9 @@ updates:
       # The types follow the oldest Node that the packages run on, so that nothing newer slips in
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # The app loads its .wasm file, which has to be the very build that @huggingface/transformers names.
+      # Change it by hand, together with that package
+      - dependency-name: "onnxruntime-web"
     groups:
       minor-and-patch:
         update-types: [minor, patch]
