@@ -1,7 +1,7 @@
 {
   "name": "@stemblocks/desktop",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.0-beta.1",
   "description": "StemBlocks Studio for the computer of a teacher.",
   "license": "MIT",
   "type": "module",
