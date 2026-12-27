@@ -5,6 +5,7 @@ import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
 import { askOf, orWait, said, useBlock, useLive, useMaybeSnap, useSnap, useStem } from "./root.tsx";
 import { Guessing } from "./guess.tsx";
 import { Icon } from "./icons.tsx";
+import { StemControls } from "./panels.tsx";
 import { goalsOf, lowOf, roomOf, type Goal } from "./reach.ts";
 import { tied } from "./tied.ts";
 import { lacks, sentences } from "./waiting.ts";
@@ -370,6 +371,7 @@ export function StemStory(props: ComponentProps<"div">) {
       </div>
       </div>
       {!part && !now && bar}
+      {!part && !now && <StemControls hiddenOnly />}
       <Heard text={part ? about ?? "" : !now ? "" : waits ? `${words.predict} ${text(now.ask!.question)}` : `${reply ? `${reply.right ? `${words.right} ` : now.ask!.guess ? "" : `${words.wrong} `}${text(reply.words)} ` : ""}${said(stem, now.beat.title)}. ${text(now.words)}`} on={`${part ? picked : beat}|${waits}|${String(chosen)}`} />
     </div>
   );
@@ -414,7 +416,13 @@ function Question({ ask, chosen, skip }: { ask: CAsk; chosen: Answer | undefined
         ))}
       </div>
       {chosen === undefined && <Button data-kind="skip" onClick={skip}>{words.skip}</Button>}
-      {reply && <p key={String(chosen)} data-slot="stem-reply"><small data-slot="stem-chosen" aria-hidden="true">{words.chosen}: <Rich parts={inLocale(reply.text, stem.locale)} flat /></small><b>{reply.right ? words.right : words.wrong}</b> <Rich parts={inLocale(reply.reply, stem.locale)} /></p>}
+      {reply && (
+        <p key={String(chosen)} data-slot="stem-reply" data-outcome={reply.right ? "right" : "wrong"}>
+          <small data-slot="stem-chosen" aria-hidden="true">{words.chosen}: <Rich parts={inLocale(reply.text, stem.locale)} flat /></small>
+          <b>{reply.right ? words.right : words.wrong}</b>
+          {reply.right ? <> <Rich parts={inLocale(reply.reply, stem.locale)} /></> : <span data-slot="stem-misconception"><Rich parts={inLocale(reply.reply, stem.locale)} /></span>}
+        </p>
+      )}
     </div>
   );
 }
