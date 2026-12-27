@@ -249,6 +249,10 @@
     },
     "mass": { "type": "label", "at": [ 0, 7.55, 0.3 ], "side": "center", "text": "{m:2}" }
   },
+  "legend": [
+    { "value": "Vb", "label": "Bare volume", "tex": "V_b", "tone": "cold", "sign": "area" },
+    { "value": "Vf", "label": "Jacketed volume", "tex": "V_f", "tone": "hot", "sign": "area" }
+  ],
   "plots": {
     "pv": {
       "title": "Pressure and volume",
@@ -261,7 +265,16 @@
     }
   },
   "readouts": [ "P", "Cb", "Cf", "Vb", "Vf", "Qb", "Qf" ],
-  "equations": { "gas": { "tex": "\\sym{P}\\,V = n R\\,T", "about": "Same pressure and same amount of gas: the hotter gas takes more room." } },
+  "equations": {
+    "gas": {
+      "tex": "\\term{pv}{\\sym{P}\\,V} = \\term{nrt}{n R\\,T}",
+      "terms": {
+        "pv": { "expr": "P*Vf", "label": "Jacketed PV", "unit": "mJ" },
+        "nrt": { "expr": "nR*Tf", "label": "Jacketed nRT", "unit": "mJ" }
+      },
+      "about": "Same pressure and same amount of gas: the hotter gas takes more room."
+    }
+  },
   "story": [
     {
       "id": "pour",

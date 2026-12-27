@@ -13,7 +13,7 @@ import { tidy } from "./tidy.ts";
 import type { Issue, Param, Readout, StemDoc, Text } from "./types.ts";
 
 /** Maximum number of trials kept for one block. */
-export const MAX_TRIALS = 12;
+export const MAX_TRIALS = 50;
 
 /** Compiled column from the optional `log` list of a document. */
 export type CLogCol = CReadout & {

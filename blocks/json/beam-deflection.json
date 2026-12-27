@@ -105,7 +105,8 @@
     "aspect": 1.5,
     "phone": 1.5,
     "yaw": -20,
-    "pitch": 12
+    "pitch": 12,
+    "scale": { "unit": "m" }
   },
   "nodes": {
     "up": { "type": "group", "at": [0, 0, 0] },
@@ -320,7 +321,10 @@
     "lowcount": { "type": "label", "in": "low", "at": [2.2, -0.17, 0], "side": "right", "text": "{countS:1} bags" },
     "lowsnap": { "type": "label", "in": "low", "at": [2.2, -0.51, 0], "side": "right", "text": "broken", "tone": "warn", "show": "t > brokeS" }
   },
-  "legend": [],
+  "legend": [
+    { "value": "100*useP", "label": "Pile load share", "unit": "%", "tone": "accent", "sign": "line" },
+    { "value": "100*useS", "label": "Spread load share", "unit": "%", "tone": "cold", "sign": "line" }
+  ],
   "readouts": ["useP", "useS", "most"],
   "plots": {
     "bend": {
@@ -341,11 +345,19 @@
   },
   "equations": {
     "arm": {
-      "tex": "M_{pile} = \\frac{n W \\sym{L}}{4}, \\quad M_{spread} = \\frac{n W \\sym{L}}{8}",
+      "tex": "\\term{pile}{M_{\\text{pile}} = \\frac{n W \\sym{L}}{4}}, \\quad \\term{spread}{M_{\\text{spread}} = \\frac{n W \\sym{L}}{8}}",
+      "terms": {
+        "pile": { "expr": "bendP(xP)", "label": "Pile bending moment", "unit": "N*m" },
+        "spread": { "expr": "bendS(L/2)", "label": "Spread bending moment", "unit": "N*m" }
+      },
       "about": "Largest bending moment of n bags of weight W, if the pile were a single point. Half the arm gives half the moment."
     },
     "stress": {
-      "tex": "\\sigma = \\frac{6 M}{b\\,\\sym{h}^2}",
+      "tex": "\\term{sig}{\\sigma} = \\frac{6\\,\\term{mom}{M}}{b\\,\\sym{h}^2}",
+      "terms": {
+        "sig": { "expr": "6*bendP(look)/(wide*h^2)", "label": "Outer fibre stress", "unit": "Pa" },
+        "mom": { "expr": "bendP(look)", "label": "Moment under lens", "unit": "N*m" }
+      },
       "about": "Stress at the top and the bottom of a plank of width b. The thickness counts twice."
     }
   },

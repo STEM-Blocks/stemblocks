@@ -414,11 +414,21 @@
   ],
   "equations": {
     "horiz": {
-      "tex": "\\sym{x} = \\sym{v0}\\cos(\\sym{theta})\\,t, \\quad \\sym{vx} = \\sym{v0}\\cos(\\sym{theta})",
+      "tex": "\\sym{x} = \\term{dx}{\\sym{v0}\\cos(\\sym{theta})\\,t}, \\quad \\sym{vx} = \\term{vx0}{\\sym{v0}\\cos(\\sym{theta})}",
+      "terms": {
+        "dx": { "expr": "vx0 * tLand", "label": "Horizontal travel", "unit": "m" },
+        "vx0": { "expr": "vx0", "label": "Horizontal speed", "unit": "m/s" }
+      },
       "about": "No force acts sideways, so horizontal speed stays constant."
     },
     "vert": {
-      "tex": "\\sym{y} = \\sym{h0} + \\sym{v0}\\sin(\\sym{theta})\\,t - \\tfrac{1}{2}\\sym{g}t^2, \\quad \\sym{vy} = \\sym{v0}\\sin(\\sym{theta}) - \\sym{g}t",
+      "tex": "\\sym{y} = \\term{start}{\\sym{h0}} \\term{launch}{+\\sym{v0}\\sin(\\sym{theta})\\,t} \\term{fall}{-\\tfrac{1}{2}\\sym{g}t^2}",
+      "sum": "y",
+      "terms": {
+        "start": { "expr": "h0", "label": "Platform height", "unit": "m" },
+        "launch": { "expr": "vy0 * tLand", "label": "Upward throw", "unit": "m" },
+        "fall": { "expr": "-0.5 * g * tLand^2", "label": "Gravity drop", "unit": "m" }
+      },
       "about": "Vertical motion feels only gravity, matching a ball that moves straight up and down."
     }
   },

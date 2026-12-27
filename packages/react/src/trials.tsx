@@ -1,9 +1,95 @@
 "use client";
-import { formatTrialCell, MAX_TRIALS, spot, stretches, trialCurveAlike, trialLayout, trialUsesTime, type Chart, type Stem, type Trial, type TrialCurve, type TrialDot } from "@stemblocks/core";
+import { changeOf, formatTrialCell, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, spot, stretches, trialCellValue, trialColumns, trialCurveAlike, trialLayout, trialUsesTime, unitNow, unitText, type Block, type Chart, type Stem, type Trial, type TrialColumn, type TrialCurve, type TrialDot } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
-import { useMemo, type ComponentProps } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { said, useBlock, useLive, useSnap } from "./root.tsx";
 import { StemTex, toned } from "./words.tsx";
+
+const csvCell = (v: string): string => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+
+const latexEscape = (s: string): string =>
+  s.replace(/\\/g, "\\textbackslash{}").replace(/([&%$#_{}])/g, "\\$1").replace(/~/g, "\\textasciitilde{}").replace(/\^/g, "\\textasciicircum{}");
+
+function colHeader(block: Block, col: TrialColumn, locale: string, env?: Float64Array): { name: string; unit: string } {
+  const raw = rawPick(col.label, locale);
+  const name = (raw ? plainMaths(raw) : "") || col.key;
+  const u = col.unit && col.unit !== "1" ? unitText(unitNow(col, env)) : "";
+  return { name, unit: u };
+}
+
+function rawCellNumber(block: Block, trial: Trial, col: TrialColumn, locale: string, env?: Float64Array): string {
+  const v = trialCellValue(trial, col);
+  if (col.kind === "param" && col.param) {
+    const p = block.doc.params?.[col.param];
+    if (p?.options) return formatTrialParam(p, v, locale, env);
+  }
+  if (!Number.isFinite(v)) return "";
+  const c = changeOf(col, env);
+  const shown = c ? v * c.k + c.b : v;
+  return String(+shown.toPrecision(Math.max(col.digits + 2, 6)));
+}
+
+/** Formats saved trials as RFC-4180 CSV with headers and active units. */
+export function trialsToCsv(block: Block, trials: readonly Trial[], locale = "en", env?: Float64Array): string {
+  const cols = trialColumns(block, trials);
+  const header = ["#", ...cols.map((col) => {
+    const { name, unit } = colHeader(block, col, locale, env);
+    return csvCell(unit ? `${name} (${unit})` : name);
+  })].join(",");
+  const rows = trials.map((tr, i) => [
+    String(i + 1),
+    ...cols.map((col) => csvCell(rawCellNumber(block, tr, col, locale, env))),
+  ].join(","));
+  return [header, ...rows].join("\r\n");
+}
+
+/** Formats saved trials as a standalone LaTeX tabular environment ready for Overleaf/lab reports. */
+export function trialsToLatex(block: Block, trials: readonly Trial[], locale = "en", env?: Float64Array): string {
+  const cols = trialColumns(block, trials);
+  const spec = `r${"r".repeat(cols.length)}`;
+  const header = ["\\#", ...cols.map((col) => {
+    const { name, unit } = colHeader(block, col, locale, env);
+    return latexEscape(unit ? `${name} (${unit})` : name);
+  })].join(" & ");
+  const rows = trials.map((tr, i) => [
+    String(i + 1),
+    ...cols.map((col) => latexEscape(formatTrialCell(block, tr, col, locale, env))),
+  ].join(" & ") + " \\\\");
+  return [
+    `\\begin{tabular}{${spec}}`,
+    "\\hline",
+    `${header} \\\\`,
+    "\\hline",
+    ...rows,
+    "\\hline",
+    "\\end{tabular}",
+  ].join("\n");
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall back below
+  }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
 
 const matchesParams = (trial: Trial, params: Readonly<Record<string, number>>): boolean =>
   Object.keys(trial.params).every((n) => trial.params[n] === params[n]);
@@ -23,6 +109,20 @@ export function StemTrials(props: ComponentProps<"div">) {
   const { columns: cols, same } = useMemo(() => trialLayout(stem.block, trials), [stem, version, trials]);
   const full = trials.length >= MAX_TRIALS;
   const usesTime = useMemo(() => trialUsesTime(stem.block), [stem, version]);
+  const [copied, setCopied] = useState<"csv" | "latex" | null>(null);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
+  const copyAs = (kind: "csv" | "latex") => {
+    const text = kind === "csv"
+      ? trialsToCsv(stem.block, trials, stem.locale, stem.env)
+      : trialsToLatex(stem.block, trials, stem.locale, stem.env);
+    void copyText(text).then((ok) => {
+      if (!ok) return;
+      clearTimeout(copyTimer.current);
+      setCopied(kind);
+      copyTimer.current = setTimeout(() => setCopied(null), 1500);
+    });
+  };
   const startRef = useLive<HTMLParagraphElement>(usesTime ? stem : undefined, (el, s) => {
     const hide = s.t > 1e-9;
     if (el.hidden !== hide) el.hidden = hide;
@@ -49,6 +149,7 @@ export function StemTrials(props: ComponentProps<"div">) {
     }
   }, 50);
   const cell = (tr: Trial, col: (typeof cols)[number]) => formatTrialCell(stem.block, tr, col, stem.locale, stem.env);
+  const fullMessage = words.trialsFull.replace(/\b12\b/, String(MAX_TRIALS));
   return (
     <div data-slot="stem-trials" {...props}>
       <div data-slot="stem-trials-bar">
@@ -56,6 +157,8 @@ export function StemTrials(props: ComponentProps<"div">) {
         {trials.length > 0 && (
           <>
             <span data-slot="stem-trials-count" aria-live="polite">{trials.length} / {MAX_TRIALS}</span>
+            <Button data-kind="tool" onClick={() => copyAs("csv")}>{copied === "csv" ? "Copied" : "Copy CSV"}</Button>
+            <Button data-kind="tool" onClick={() => copyAs("latex")}>{copied === "latex" ? "Copied" : "Copy LaTeX"}</Button>
             <Button data-kind="clear" onClick={() => stem.clearTrials()}>{words.clearTrials}</Button>
           </>
         )}
@@ -131,7 +234,7 @@ export function StemTrials(props: ComponentProps<"div">) {
               </tbody>
             </table>
           </div>
-          {full && <p data-slot="stem-trials-note" role="status">{words.trialsFull}</p>}
+          {full && <p data-slot="stem-trials-note" role="status">{fullMessage}</p>}
         </>
       )}
     </div>
