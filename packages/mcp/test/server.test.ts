@@ -9,8 +9,11 @@ import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { compileBlock, compiled } from "@stemblocks/core";
+import { check } from "@stemblocks/core/node";
 import { samples } from "../src/assets.ts";
 import { rootsOf } from "../src/files.ts";
+import { ARCHETYPES, scaffold } from "../src/scaffold.ts";
 
 /** The packed package can be tested as well: STEMBLOCKS_MCP=/some/app/node_modules/@stemblocks/mcp/dist/cli.mjs */
 const cli = process.env.STEMBLOCKS_MCP ?? fileURLToPath(new URL("../src/cli.ts", import.meta.url));
@@ -71,10 +74,10 @@ after(async () => {
 
 test("tools, resources and prompts are described", async () => {
   const { tools } = await reads.listTools();
-  assert.deepEqual(tools.map((t) => t.name), ["stem_data", "stem_guide", "stem_blocks", "stem_check", "stem_render", "stem_describe", "stem_compute", "stem_patch"]);
+  assert.deepEqual(tools.map((t) => t.name), ["stem_data", "stem_guide", "stem_blocks", "stem_check", "stem_render", "stem_describe", "stem_compute", "stem_patch", "stem_scaffold"]);
   for (const t of tools) {
     assert.ok(t.description && t.title && t.annotations?.readOnlyHint, t.name);
-    assert.ok(t.outputSchema || t.name === "stem_render", t.name);
+    assert.ok(t.outputSchema || t.name === "stem_render" || t.name === "stem_patch", t.name);
   }
   const edit = (await writes.listTools()).tools.find((t) => t.name === "stem_patch");
   assert.equal(edit?.annotations?.readOnlyHint, false);
@@ -226,6 +229,52 @@ test("a patch goes round: returned, refused, saved", async () => {
   const moon = JSON.parse(readFileSync(join(root, "sub/moon.json"), "utf8"));
   assert.deepEqual([moon.title, moon.params.g.value], ["On the moon", 1.62]);
   refused(await call(writes, "stem_patch", { document: base, patch: {}, save_to: "fall.json" }), /exists already/);
+});
+
+test("stem_patch with render checks, saves and returns a PNG in one step", async () => {
+  const r = await call(reads, "stem_patch", { path: "fall.json", patch: { params: { g: { value: 3.7 } } }, render: { t: 0.5, width: 320 } });
+  assert.equal(r.isError, undefined, words(r));
+  assert.equal(r.content[0].type, "image");
+  assert.equal(r.content[0].mimeType, "image/png");
+  assert.equal(r.structuredContent, undefined);
+  const img = look(r.content[0].data!);
+  assert.equal(img.width, 320);
+  assert.ok(img.height > 150 && img.kinds > 20);
+  assert.match(words(r), /tested: energy is kept/);
+  assert.equal(JSON.parse(r.content.at(-1)!.text!).params.g.value, 3.7);
+
+  const saved = await call(writes, "stem_patch", { path: "fall.json", patch: { params: { g: { value: 3.7 } } }, save_to: "sub/mars.json", render: { t: 0.5, width: 300 } });
+  assert.equal(saved.isError, undefined, words(saved));
+  assert.equal(saved.content[0].type, "image");
+  assert.match(words(saved), /Saved to sub\/mars\.json/);
+  assert.equal(JSON.parse(readFileSync(join(root, "sub/mars.json"), "utf8")).params.g.value, 3.7);
+
+  const bad = await call(reads, "stem_patch", { path: "fall.json", patch: { states: { v: { rate: "-gg" } } }, render: { t: 0.5, width: 300 } });
+  refused(bad, /Nothing changed[\s\S]*states\.v/);
+  assert.ok(!bad.content.some((c) => c.type === "image"));
+});
+
+test("stem_scaffold produces valid skeletons for every archetype", async () => {
+  for (const archetype of ARCHETYPES) {
+    const doc = scaffold(archetype);
+    const b = compileBlock(doc);
+    assert.ok(compiled(b), `${archetype}: ${JSON.stringify(b.issues)}`);
+    const report = check(doc);
+    assert.equal(report.ok, true, `${archetype}: ${JSON.stringify(report.issues)}`);
+    assert.ok(report.laws.length >= 1, `${archetype} should test at least one law`);
+  }
+  const r = await call(reads, "stem_scaffold", { archetype: "ode-2d", id: "my-spring", title: "Custom spring" });
+  assert.equal(r.isError, undefined, words(r));
+  assert.equal(r.structuredContent!.archetype, "ode-2d");
+  assert.equal(r.structuredContent!.document.id, "my-spring");
+  assert.equal(r.structuredContent!.document.title, "Custom spring");
+  assert.deepEqual(JSON.parse(r.content.at(-1)!.text!), r.structuredContent!.document);
+  refused(await call(reads, "stem_scaffold", { archetype: "circuit", save_to: "sub/rc.json" }), /--write/);
+
+  const w = await call(writes, "stem_scaffold", { archetype: "circuit", id: "rc-start", save_to: "sub/rc.json" });
+  assert.equal(w.isError, undefined, words(w));
+  assert.equal(w.structuredContent!.saved, "sub/rc.json");
+  assert.equal(JSON.parse(readFileSync(join(root, "sub/rc.json"), "utf8")).id, "rc-start");
 });
 
 test("nothing is written outside", async () => {
