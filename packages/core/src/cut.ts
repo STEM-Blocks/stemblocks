@@ -66,6 +66,8 @@ export function exit(c: Cut, a: V3, b: V3): number | null {
   return hi < 0 || hi >= 1 || lo >= hi ? null : hi;
 }
 
+/** Standard cross-section hatch angles so adjacent cut parts read distinctly. */
+const SLANTS = [Math.PI / 4, (3 * Math.PI) / 4, Math.PI / 6, (5 * Math.PI) / 6];
 /** What the face of a cut looks like. `own` is the colour of the part, `turn` keeps neighbours apart. */
 export function faceOf(o: { face?: string; tone?: Tone; gap?: number; angle?: number }, theme: Theme, own: RGB, turn: number): Pick<Cut, "face" | "ink" | "lines" | "gap" | "slant"> {
   const part = o.face === "part" && !o.tone;
@@ -73,7 +75,8 @@ export function faceOf(o: { face?: string; tone?: Tone; gap?: number; angle?: nu
   // Lines are darker than the face, and lighter on something black
   const bright = 0.3 * base[0] + 0.6 * base[1] + 0.1 * base[2];
   const ink = base === COPPER ? SCORED : (base.map((v) => (bright > 0.06 ? v * 0.42 : v + 0.16)) as RGB);
-  return { face: base, ink, lines: o.face !== "plain", gap: o.gap, slant: o.angle ?? (part && turn % 2 ? (3 * Math.PI) / 4 : Math.PI / 4) };
+  const slant = o.angle ?? SLANTS[((turn % SLANTS.length) + SLANTS.length) % SLANTS.length];
+  return { face: base, ink, lines: o.face !== "plain", gap: o.gap, slant };
 }
 /** Two directions in a plane. The same in every painter, so that the lines are the same. */
 export function basis(p: Plane): [V3, V3] {

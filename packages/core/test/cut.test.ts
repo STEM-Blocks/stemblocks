@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { compileBlock } from "../src/block.ts";
 import { cameraOf, project } from "../src/camera.ts";
-import { capsOf, facesOf, gone, leaves, type Cap, type Cut } from "../src/cut.ts";
+import { capsOf, faceOf, facesOf, gone, leaves, type Cap, type Cut } from "../src/cut.ts";
 import { light } from "../src/look.ts";
 import { apply, cross, dot, type M4, type V3 } from "../src/math.ts";
 import { toPixels } from "../src/raster.ts";
@@ -163,4 +163,9 @@ test("faults have a place and say what to do", () => {
   assert.deepEqual(errs({ a: { ...box, repeat: { i: 3 }, at: ["2*i", 0, 0], cut: { at: [0, 0, 0] } } }), []);
   assert.deepEqual(errs({ a: { ...box, cut: { axis: "x" } } }), ["nodes.a.cut.axis"]);
   assert.equal(errs({ a: { ...box, cut: { face: "wood" } } }).length, 1);
+});
+test("faceOf rotates default hatch angles across adjacent cut parts", () => {
+  const angles = [0, 1, 2, 3].map((turn) => faceOf({}, light, [0.5, 0.5, 0.5], turn).slant);
+  assert.equal(new Set(angles).size, 4, `expected 4 distinct hatch angles, got ${angles}`);
+  assert.equal(faceOf({ angle: 1.2 }, light, [0.5, 0.5, 0.5], 1).slant, 1.2);
 });
