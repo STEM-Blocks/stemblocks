@@ -12,7 +12,7 @@ import { ident, invert, mul, type M4 } from "./math.ts";
 import { Sim, type Program } from "./model.ts";
 import { matrixOf, own, placeOf } from "./place.ts";
 import { SceneRunner, type SceneProgram } from "./scene.ts";
-import { flowPlaces } from "./signal.ts";
+import { flowPlaces } from "./routing.ts";
 import { plain } from "./text.ts";
 import type { CNode } from "./vocab.ts";
 

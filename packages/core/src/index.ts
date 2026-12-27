@@ -20,6 +20,7 @@ export { activePlaneOf, defaultPoints, defaultProtractor, hitPlane, measureIssue
 export { alike, wide, type Pin, type Pinned } from "./pin.ts";
 export { describeTrials, formatTrialCell, formatTrialParam, MAX_TRIALS, plotParam, trialCellValue, trialColumns, trialCurveAlike, trialDots, trialLayout, trialTimeCurves, trialUsesTime, withTrialRange, type CLogCol, type Trial, type TrialColumn, type TrialCurve, type TrialDot, type TrialLayout, type TrialPoint } from "./trials.ts";
 export { parseCite, Stem, type Answer, type Cite, type Edit, type Snap } from "./stem.ts";
+export { moment } from "./moment.ts";
 export { eventLabel, hasAutoSlow, momentsOf, slowAt, stepMoment, visibleMoments, type EventHit, type Moment, type SlowState } from "./moments.ts";
 export { describeLinks, linkFocus, sameTarget, seriesKey, termReadings, type CEquation, type CTerm, type LinkGraph, type LinkSet, type LinkSummary, type LinkTarget, type TermReading } from "./links.ts";
 export { toneCss } from "./style.ts";
