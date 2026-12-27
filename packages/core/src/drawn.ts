@@ -142,8 +142,10 @@ export function besideOf(d: V3, dir: V3): V3 | null {
 }
 /** A spring: a straight end, a zigzag with one tooth for each turn, a straight end. */
 export function zigzag(from: V3, d: V3, side: V3, r: number, turns: number): V3[] {
+  const L = len(d);
+  if (L < 1e-9) return [from, from];
   const n = Math.max(2, Math.round(turns)) * 2;
-  const lead = Math.min(0.1, r / len(d));
+  const lead = Math.min(0.1, r / L);
   const at = (s: number, h: number) => from.map((x, i) => x + d[i] * s + side[i] * h) as V3;
   return [at(0, 0), at(lead, 0), ...Array.from({ length: n }, (_, k) => at(lead + ((1 - 2 * lead) * (k + 0.5)) / n, k % 2 ? -r : r)), at(1 - lead, 0), at(1, 0)];
 }

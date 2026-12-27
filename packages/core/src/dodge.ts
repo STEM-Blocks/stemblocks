@@ -17,14 +17,34 @@ export type Memory = Map<string, { side: string; first: string }>;
 export type Room = { env: Env; /** Size of the picture in pixels */ w: number; h: number; /** Of a letter, in pixels */ letter?: number; locale?: string; memory?: Memory };
 
 const LETTER = 8.4;
-const NEXT: Record<string, readonly string[]> = { right: ["top", "bottom", "left"], left: ["top", "bottom", "right"], top: ["right", "left", "bottom"], bottom: ["right", "left", "top"], center: [] };
+const NEXT: Record<string, readonly string[]> = {
+  right: ["top", "bottom", "top-right", "bottom-right", "left", "top-left", "bottom-left"],
+  left: ["top", "bottom", "top-left", "bottom-left", "right", "top-right", "bottom-right"],
+  top: ["right", "left", "top-right", "top-left", "bottom", "bottom-right", "bottom-left"],
+  bottom: ["right", "left", "bottom-right", "bottom-left", "top", "top-right", "top-left"],
+  "top-right": ["top", "right", "top-left", "bottom-right", "left", "bottom", "bottom-left"],
+  "top-left": ["top", "left", "top-right", "bottom-left", "right", "bottom", "bottom-right"],
+  "bottom-right": ["bottom", "right", "bottom-left", "top-right", "left", "top", "top-left"],
+  "bottom-left": ["bottom", "left", "bottom-right", "top-left", "right", "top", "top-right"],
+  center: [],
+};
 /** Pieces of lines that are looked at. A longer line is taken in larger steps */
 const MOST = 480;
 const segs = new Float64Array(MOST * 4);
 
 function boxOf(l: LabelItem, side: string, x: number, y: number, wide: number, high: number, out: Box): Box {
-  const left = side === "left" ? x - wide - 9 : side === "right" ? x + 9 : x - wide / 2;
-  const top = side === "top" ? y - high - 6 : side === "bottom" ? y + 7 : y - high / 2;
+  const left =
+    side === "left" ? x - wide - 9
+    : side === "right" ? x + 9
+    : side === "top-left" || side === "bottom-left" ? x - wide - 7
+    : side === "top-right" || side === "bottom-right" ? x + 7
+    : x - wide / 2;
+  const top =
+    side === "top" ? y - high - 6
+    : side === "bottom" ? y + 7
+    : side === "top-left" || side === "top-right" ? y - high - 5
+    : side === "bottom-left" || side === "bottom-right" ? y + 6
+    : y - high / 2;
   out[0] = left;
   out[1] = top;
   out[2] = left + wide;

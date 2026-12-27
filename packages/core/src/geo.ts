@@ -222,15 +222,20 @@ export function wire(path: readonly V3[], sides: number, r: number, closed: bool
     return unit(sub(q, p));
   };
   let t = dir(0);
+  if (Math.hypot(t[0], t[1], t[2]) < 1e-9) t = [0, 1, 0];
   let u = unit(cross(Math.abs(t[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], t));
   const rows: number[][] = [];
   const last = closed ? m : m - 1;
   for (let k = 0; k <= last; k++) {
     const p = path[k % m];
-    const next = dir(k % m);
-    // Carry the frame along without twisting it
+    const d = dir(k % m);
+    const next = Math.hypot(d[0], d[1], d[2]) > 1e-9 ? d : t;
+    // Carry the frame along without twisting it; guard collinear/180-degree turns
     const w = cross(next, u);
-    u = unit(cross(w, next));
+    const wn = cross(w, next);
+    u = Math.hypot(wn[0], wn[1], wn[2]) > 1e-9
+      ? unit(wn)
+      : unit(cross(Math.abs(next[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], next));
     t = next;
     const v = cross(t, u);
     rows.push(Array.from({ length: sides + 1 }, (_, s) => {

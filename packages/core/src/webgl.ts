@@ -63,13 +63,22 @@ const SHADE = `
 uniform highp sampler2DShadow uShadow; uniform mat4 uLight; uniform vec3 uSun; uniform float uSoft; uniform float uShade;
 float lit(vec3 p, vec3 n) {
   if (uShade < .004) return 1.;
-  vec4 q = uLight * vec4(p + n * uSoft * 6., 1.);
+  float ndl = max(dot(n, uSun), 0.);
+  float slope = clamp(sqrt(max(0., 1. - ndl * ndl)) / max(ndl, .15), 0., 4.);
+  vec4 q = uLight * vec4(p + n * uSoft * (2.5 + slope * 1.5), 1.);
   vec3 s = q.xyz * .5 + .5;
   if (any(lessThan(s, vec3(0.))) || any(greaterThan(s, vec3(1.)))) return 1.;
-  float t = 0., px = 1. / float(textureSize(uShadow, 0).x);
-  for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++)
-    t += texture(uShadow, vec3(s.xy + (vec2(i, j) - 1.5) * px * 1.35, s.z - .0012));
-  return mix(1., t / 16., uShade);
+  float bias = .0004 + .0014 * (1. - ndl);
+  float px = 1. / float(textureSize(uShadow, 0).x);
+  float ang = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) * 6.2831853;
+  float radius = px * 2.2;
+  float t = 0.;
+  for (int i = 0; i < 12; i++) {
+    float r = sqrt((float(i) + .5) / 12.) * radius;
+    float th = float(i) * 2.3999632 + ang;
+    t += texture(uShadow, vec3(s.xy + vec2(cos(th), sin(th)) * r, s.z - bias));
+  }
+  return mix(1., t / 12., uShade);
 }`;
 const MESH_F = `${HEAD}
 in vec3 vP; in vec3 vN; in vec4 vK; out vec4 o;
@@ -124,6 +133,9 @@ void main() {
   float hide = mix(.72, 1., smoothstep(-.5, .35, reflect(-V, N).y + (sh - .5) * .5));
   vec3 spec = studio(home(reflect(-V, N)), rough) * (f0 * ab.x + ab.y) * hide + min(D * G, 14.) * F * key * .55;
   vec3 c = mix(dif, base * .92, glow) + spec * (1. - glow * .55) * (1. - uPaper);
+  // Subtle screen-space crease contrast along sharp 3D edges; vanishes in 2D
+  float crease = clamp(length(fwidth(N)) * .45, 0., .35) * (1. - uPaper) * (1. - glow * .7);
+  c *= 1. - crease * .14;
   // Dark metal on a dark page needs an edge
   c += (1. - uPaper) * uDark * vec3(.16, .185, .2) * pow(1. - nv, 2.5) * (1. - smoothstep(.02, .3, dot(base, vec3(.3, .6, .1))));
   c = mix(c, uMark.rgb, uMark.a * (.22 + .78 * pow(1. - nv, 2.)));
@@ -152,7 +164,7 @@ void main() { if (gone(vP)) discard; }`;
 // comes out of more faces after that than it goes in: the first run counts them in the stencil, the second one paints
 const CAP_F = `${HEAD}
 in vec3 vP; in vec4 vK; out vec4 o;
-uniform mat4 uVP; uniform vec3 uEye; uniform float uFade; uniform float uCount; uniform float uBack;
+uniform mat4 uVP; uniform vec3 uEye; uniform vec3 uSun; uniform float uPaper; uniform float uFade; uniform float uCount; uniform float uBack;
 uniform vec3 uFace; uniform vec3 uInk; uniform vec3 uScore;
 ${GONE}
 ${GAMMA}
@@ -176,7 +188,9 @@ void main() {
   vec3 t = normalize(cross(cap.xyz, abs(cap.y) < .9 ? vec3(0, 1, 0) : vec3(1, 0, 0))); vec3 q = cross(cap.xyz, t);
   float g = dot(h, t * uScore.x + q * uScore.y); float w = fwidth(g);
   float line = smoothstep(${HALF} + w, ${HALF} - w, abs(fract(g) - .5)) * step(w, .5) * uScore.z;
-  float k = vK.a * uFade; o = vec4(gamma(mix(uFace, uInk, line)) * k, k);
+  vec3 cn = -normalize(cap.xyz);
+  float shade = mix(.84 + .16 * max(dot(cn, uSun), 0.) + .06 * (cn.y * .5 + .5), 1., uPaper);
+  float k = vK.a * uFade; o = vec4(gamma(mix(uFace, uInk, line) * shade) * k, k);
   // Of two parts cut by the same plane, the smaller one lies inside the other
   vec4 z = uVP * vec4(mix(uEye, h, 1. + uBack), 1.); gl_FragDepth = z.z / z.w * .5 + .5;
 }`;
@@ -218,9 +232,19 @@ type GL = WebGL2RenderingContext;
 type Prog = { p: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
 type Buffers = { vao: WebGLVertexArrayObject; own: (WebGLBuffer | null)[]; geo: Geo; count: number; seen: number };
 const STRIDE = 21;
-const SHADOW = 1024;
+const SHADOW = 2048;
 /** The bit in the stencil where a sheet that lets light through was painted. */
 const SHEET = 128;
+/** Scratch views for hashing float bits with zero allocations. */
+const f32Bits = new Float32Array(1);
+const u32Bits = new Uint32Array(f32Bits.buffer);
+const LINE_ATTRS = [
+  [0, 3, 0],
+  [1, 3, 12],
+  [2, 3, 24],
+  [3, 3, 36],
+  [4, 2, 48],
+] as const;
 
 let shared: Painter | null | undefined;
 /** The renderer of this page, or null where there is no WebGL2. */
@@ -257,6 +281,12 @@ export class Painter {
   private lines!: Prog;
   private inst!: WebGLBuffer;
   private lineBuf!: WebGLBuffer;
+  private instCap = 0;
+  private lineCap = 0;
+  private shadowSize = SHADOW;
+  private shadowSig = "";
+  private geoIds = new WeakMap<Geo, number>();
+  private nextGeoId = 1;
   private lineVao!: WebGLVertexArrayObject;
   private empty!: WebGLVertexArrayObject;
   private fbo!: WebGLFramebuffer;
@@ -264,6 +294,16 @@ export class Painter {
   private geos = new Map<object, Buffers>();
   private frame = 0;
   private strokeData = new Float32Array(0);
+  private readonly allMeshes: MeshItem[] = [];
+  private readonly opaqueMeshes: MeshItem[] = [];
+  private readonly sheetMeshes: MeshItem[] = [];
+  private readonly glassMeshes: MeshItem[] = [];
+  private readonly paleMeshes: MeshItem[] = [];
+  private readonly shadowCasters: MeshItem[] = [];
+  private readonly linesNormal: LineItem[] = [];
+  private readonly linesBehind: LineItem[] = [];
+  private readonly linesOver: LineItem[] = [];
+  private readonly lineBatches: { start: number; count: number; w: number; a: number; dash: number }[] = [];
   /** Told when the graphics card is lost and when it is back */
   readonly changed = new Set<() => void>();
   private data = new Float32Array(STRIDE * 256);
@@ -316,19 +356,23 @@ export class Painter {
     this.cap = null;
     this.inst = gl.createBuffer()!;
     this.lineBuf = gl.createBuffer()!;
+    this.instCap = 0;
+    this.lineCap = 0;
+    this.shadowSig = "";
+    const maxTex = (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) || 0;
+    this.shadowSize = maxTex >= 4096 ? SHADOW : 1024;
     this.empty = gl.createVertexArray()!;
     this.lineVao = gl.createVertexArray()!;
     gl.bindVertexArray(this.lineVao);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.lineBuf);
-    [3, 3, 3, 3, 2].reduce((o, n, i) => {
+    for (const [i, n, o] of LINE_ATTRS) {
       gl.enableVertexAttribArray(i);
       gl.vertexAttribPointer(i, n, gl.FLOAT, false, 56, o);
       gl.vertexAttribDivisor(i, 1);
-      return o + n * 4;
-    }, 0);
+    }
     this.map = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, this.map);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, SHADOW, SHADOW);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, this.shadowSize, this.shadowSize);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     this.fbo = gl.createFramebuffer()!;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
@@ -400,10 +444,28 @@ export class Painter {
       if (!f.into) target.clearRect(0, 0, w, h);
       return true;
     }
+    const blit = (src: HTMLCanvasElement, sy: number) => {
+      if (!f.into) {
+        target.globalCompositeOperation = "copy";
+        target.drawImage(src, 0, sy, w, h, x, y, w, h);
+        target.globalCompositeOperation = "source-over";
+      } else {
+        target.drawImage(src, 0, sy, w, h, x, y, w, h);
+      }
+    };
     if (share === undefined) {
       if (!this.shoot(w, h, f)) return false;
-      if (!f.into) target.clearRect(0, 0, w, h);
-      target.drawImage(this.canvas, 0, this.canvas.height - h, w, h, x, y, w, h);
+      blit(this.canvas, this.canvas.height - h);
+      return true;
+    }
+    if (share <= 1e-4 || share >= 1 - 1e-4) {
+      const items = lookOf(f.items, share >= 0.5);
+      if (!items.length) {
+        if (!f.into) target.clearRect(0, 0, w, h);
+        return true;
+      }
+      if (!this.shoot(w, h, { ...f, items })) return false;
+      blit(this.canvas, this.canvas.height - h);
       return true;
     }
     const { both } = this;
@@ -417,9 +479,44 @@ export class Painter {
       both.globalAlpha = drawn ? share : 1 - share;
       both.drawImage(this.canvas, 0, this.canvas.height - h, w, h, 0, 0, w, h);
     }
-    if (!f.into) target.clearRect(0, 0, w, h);
-    target.drawImage(both.canvas, 0, 0, w, h, x, y, w, h);
+    both.globalAlpha = 1;
+    blit(both.canvas, 0);
     return true;
+  }
+  private geoId(g: Geo): number {
+    let id = this.geoIds.get(g);
+    if (!id) this.geoIds.set(g, (id = this.nextGeoId++));
+    return id;
+  }
+  private shadowSignature(casters: readonly MeshItem[], sun: V3, c: V3, r: number, ground: number | undefined): string {
+    let h1 = 0x811c9dc5 | 0;
+    let h2 = 0x9e3779b9 | 0;
+    const mixU = (u: number) => {
+      h1 = Math.imul(h1 ^ u, 0x01000193);
+      h2 = Math.imul(h2 ^ ((u >>> 16) | (u << 16)), 0x85ebca6b);
+    };
+    const mixF = (v: number) => {
+      f32Bits[0] = v;
+      mixU(u32Bits[0]);
+    };
+    mixF(sun[0]); mixF(sun[1]); mixF(sun[2]);
+    mixF(c[0]); mixF(c[1]); mixF(c[2]); mixF(r);
+    mixF(ground ?? -1e9);
+    mixU(casters.length);
+    for (const it of casters) {
+      mixU(this.geoId(it.geo));
+      mixU(it.n);
+      const { m, b, cut } = it;
+      const mn = it.n * 16;
+      for (let i = 0; i < mn; i++) mixF(m[i]);
+      for (let i = 0; i < it.n; i++) mixF(b[i]);
+      if (cut) {
+        mixU(cut.b ? (cut.either ? 3 : 2) : 1);
+        for (let i = 0; i < 4; i++) mixF(cut.a[i]);
+        if (cut.b) for (let i = 0; i < 4; i++) mixF(cut.b[i]);
+      } else mixU(0);
+    }
+    return `${h1 >>> 0}:${h2 >>> 0}:${casters.length}`;
   }
   /** Paints one picture on the canvas of the GPU, in its lower left corner. */
   private shoot(w: number, h: number, f: Frame): boolean {
@@ -431,10 +528,31 @@ export class Painter {
       canvas.width = Math.max(canvas.width, w);
       canvas.height = Math.max(canvas.height, h);
     }
-    const all = f.items.filter((i): i is MeshItem => i.t === "mesh" && i.n > 0);
-    // One upload for all instances of the frame
-    const total = all.reduce((n, i) => n + i.n, 0);
-    if (this.data.length < total * STRIDE) this.data = new Float32Array(total * STRIDE * 1.5);
+    const fade = (n: string) => f.fade?.(n) ?? 1;
+    // Single-pass partition of all frame items into render buckets
+    const { allMeshes: all, opaqueMeshes: opaque, sheetMeshes: sheets, glassMeshes: glasses, paleMeshes: pales, shadowCasters, linesNormal, linesBehind, linesOver } = this;
+    all.length = opaque.length = sheets.length = glasses.length = pales.length = shadowCasters.length = linesNormal.length = linesBehind.length = linesOver.length = 0;
+    let total = 0;
+    for (const it of f.items) {
+      if (it.t === "mesh") {
+        if (it.n <= 0) continue;
+        all.push(it);
+        total += it.n;
+        const a = it.c[3] * fade(it.node);
+        if (!it.glass && a > 0.5) shadowCasters.push(it);
+        if (it.glass) glasses.push(it);
+        else if (a >= 0.985) opaque.push(it);
+        else if (it.pale) pales.push(it);
+        else sheets.push(it);
+      } else if (it.t === "line") {
+        if (it.over) linesOver.push(it);
+        else if (it.behind) linesBehind.push(it);
+        else linesNormal.push(it);
+      }
+    }
+    // One upload for all instances of the frame, reusing buffer capacity via bufferSubData
+    const needed = total * STRIDE;
+    if (this.data.length < needed) this.data = new Float32Array(Math.ceil(needed * 1.5));
     const { data } = this;
     const starts = new Map<MeshItem, number>();
     let k = 0;
@@ -447,13 +565,15 @@ export class Painter {
         data[o + 20] = it.b[i];
       }
     }
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.inst);
-    gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, total * STRIDE), gl.STREAM_DRAW);
+    if (needed > 0) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.inst);
+      if (needed > this.instCap) {
+        this.instCap = Math.max(needed, Math.ceil(this.instCap * 1.5));
+        gl.bufferData(gl.ARRAY_BUFFER, this.instCap * 4, gl.STREAM_DRAW);
+      }
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, needed));
+    }
 
-    const fade = (n: string) => f.fade?.(n) ?? 1;
-    const clear = (it: MeshItem) => it.glass || it.c[3] * fade(it.node) < 0.985;
-    const opaque = all.filter((i) => !clear(i));
-    const see = all.filter(clear);
     const ball = boundsOf(all);
     const sun = turned(SUN, f.cam.light);
     const light = this.lightOf(sun, ball.c, ball.r);
@@ -464,20 +584,24 @@ export class Painter {
     gl.disable(gl.CULL_FACE);
     gl.enable(gl.DEPTH_TEST);
     if (shade) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
-      gl.viewport(0, 0, SHADOW, SHADOW);
-      gl.clear(gl.DEPTH_BUFFER_BIT);
-      gl.disable(gl.BLEND);
-      gl.enable(gl.POLYGON_OFFSET_FILL);
-      gl.polygonOffset(1.5, 3);
-      gl.useProgram(this.depth.p);
-      gl.uniformMatrix4fv(this.depth.u.uVP, false, light);
-      for (const it of all) if (!it.glass && it.c[3] * fade(it.node) > 0.5) {
-        this.hide(it);
-        this.draw(it, starts.get(it)!, this.depth);
+      const sig = this.shadowSignature(shadowCasters, sun, ball.c, ball.r, f.ground);
+      if (sig !== this.shadowSig) {
+        this.shadowSig = sig;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+        gl.viewport(0, 0, this.shadowSize, this.shadowSize);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        gl.disable(gl.BLEND);
+        gl.enable(gl.POLYGON_OFFSET_FILL);
+        gl.polygonOffset(1.5, 3);
+        gl.useProgram(this.depth.p);
+        gl.uniformMatrix4fv(this.depth.u.uVP, false, light);
+        for (const it of shadowCasters) {
+          this.hide(it);
+          this.draw(it, starts.get(it)!, this.depth);
+        }
+        gl.disable(gl.CULL_FACE);
+        gl.disable(gl.POLYGON_OFFSET_FILL);
       }
-      gl.disable(gl.CULL_FACE);
-      gl.disable(gl.POLYGON_OFFSET_FILL);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, w, h);
@@ -495,7 +619,7 @@ export class Painter {
       gl.uniform3f(q.u.uSun, ...sun);
       if (q.u.uTurn) gl.uniform2f(q.u.uTurn, Math.cos(f.cam.light), Math.sin(f.cam.light));
       gl.uniform1i(q.u.uShadow, 0);
-      gl.uniform1f(q.u.uSoft, (ball.r * 2) / SHADOW);
+      gl.uniform1f(q.u.uSoft, (ball.r * 2) / this.shadowSize);
       gl.uniform1f(q.u.uShade, shade ? round : 0);
       gl.uniform1f(q.u.uDark, f.theme.dark ? 1 : 0);
     };
@@ -510,7 +634,7 @@ export class Painter {
       }
       this.draw(it, starts.get(it)!, this.mesh, k);
       if (!open || (it.glass && side === gl.FRONT)) return;
-      this.close(it, starts.get(it)!, k, f, vp, blind);
+      this.close(it, starts.get(it)!, k, f, vp, sun, blind);
       if (it.glass) {
         gl.enable(gl.CULL_FACE);
         gl.cullFace(side!);
@@ -536,8 +660,8 @@ export class Painter {
       gl.bindVertexArray(this.empty);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
-    this.strokes(f, w, h, vp, fade);
-    if (see.length) {
+    this.strokes(linesNormal, f, w, h, vp, fade);
+    if (sheets.length || glasses.length || pales.length) {
       const far = (it: MeshItem) => {
         const m = it.m;
         return (m[12] - f.cam.eye[0]) * f.cam.dir[0] + (m[13] - f.cam.eye[1]) * f.cam.dir[1] + (m[14] - f.cam.eye[2]) * f.cam.dir[2];
@@ -546,7 +670,7 @@ export class Painter {
       // What only fades away still hides what is behind it; glass does not. Its depth comes first,
       // so that only its front is seen and not every wall inside it
       gl.depthMask(true);
-      const sheets = see.filter((i) => !i.glass && !i.pale).sort((a, b) => far(a) - far(b));
+      if (sheets.length > 1) sheets.sort((a, b) => far(a) - far(b));
       gl.clear(gl.STENCIL_BUFFER_BIT);
       for (const it of sheets) {
         gl.colorMask(false, false, false, false);
@@ -566,7 +690,7 @@ export class Painter {
         gl.enable(gl.STENCIL_TEST);
         gl.stencilFunc(gl.EQUAL, SHEET, SHEET);
         gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
-        this.strokes(f, w, h, vp, fade);
+        this.strokes(linesNormal, f, w, h, vp, fade);
         gl.disable(gl.STENCIL_TEST);
         common(this.mesh);
       }
@@ -574,19 +698,19 @@ export class Painter {
       gl.enable(gl.POLYGON_OFFSET_FILL);
       gl.polygonOffset(1, 2);
       gl.enable(gl.CULL_FACE);
-      for (const it of see.filter((i) => i.glass).sort((a, b) => far(a) - far(b))) {
+      if (glasses.length > 1) glasses.sort((a, b) => far(a) - far(b));
+      for (const it of glasses) {
         for (const side of [gl.FRONT, gl.BACK]) {
           gl.cullFace(side);
           paint(it, fade(it.node), side);
         }
       }
       gl.disable(gl.CULL_FACE);
-      const pale = see.filter((i) => i.pale);
       // Where the scene of now covers a pinned part, its edge shows through. Before the part itself, which would cover it too
-      if (pale.length) {
+      if (pales.length) {
         gl.disable(gl.POLYGON_OFFSET_FILL);
         gl.depthFunc(gl.GREATER);
-        this.strokes(f, w, h, vp, fade, true);
+        this.strokes(linesBehind, f, w, h, vp, fade, true);
         gl.enable(gl.POLYGON_OFFSET_FILL);
         common(this.mesh);
       }
@@ -596,13 +720,13 @@ export class Painter {
       for (const blind of [true, false]) {
         gl.colorMask(!blind, !blind, !blind, !blind);
         gl.depthFunc(blind ? gl.LESS : gl.LEQUAL);
-        for (const it of pale) paint(it, fade(it.node), undefined, blind);
+        for (const it of pales) paint(it, fade(it.node), undefined, blind);
       }
       gl.colorMask(true, true, true, true);
       gl.depthFunc(gl.LESS);
       gl.disable(gl.POLYGON_OFFSET_FILL);
     }
-    this.strokes(f, w, h, vp, fade, false, true);
+    this.strokes(linesOver, f, w, h, vp, fade, false, true);
     gl.depthMask(true);
     gl.disable(gl.SCISSOR_TEST);
     gl.bindVertexArray(null);
@@ -641,13 +765,14 @@ export class Painter {
     gl.drawElementsInstanced(gl.TRIANGLES, b.count, gl.UNSIGNED_INT, 0, it.n);
   }
   /** Closes a solid that is cut: paints the faces of the cut where the plane runs through it. */
-  private close(it: MeshItem, first: number, fade: number, f: Frame, vp: Float32Array, blind: boolean) {
+  private close(it: MeshItem, first: number, fade: number, f: Frame, vp: Float32Array, sun: V3, blind: boolean) {
     const { gl } = this;
     const q = (this.cap ??= this.program(MESH_V, CAP_F));
     const cut = it.cut!;
     gl.useProgram(q.p);
     gl.uniformMatrix4fv(q.u.uVP, false, vp);
     gl.uniform3f(q.u.uEye, ...f.cam.eye);
+    gl.uniform3f(q.u.uSun, ...sun);
     gl.uniform3f(q.u.uFace, ...cut.face);
     gl.uniform3f(q.u.uInk, ...cut.ink);
     const { m } = it;
@@ -680,27 +805,36 @@ export class Painter {
     gl.stencilMask(255);
     gl.disable(gl.STENCIL_TEST);
   }
-  private strokes(f: Frame, w: number, h: number, vp: Float32Array, fade: (n: string) => number, behind = false, over = false) {
-    const { gl } = this;
-    const ls = f.items.filter((i): i is LineItem => i.t === "line" && !!i.behind === behind && !!i.over === over);
+  private strokes(ls: readonly LineItem[], f: Frame, w: number, h: number, vp: Float32Array, fade: (n: string) => number, behind = false, over = false) {
     if (!ls.length) return;
-    if (over) gl.disable(gl.DEPTH_TEST);
-    gl.useProgram(this.lines.p);
-    gl.uniformMatrix4fv(this.lines.u.uVP, false, vp);
-    gl.uniform2f(this.lines.u.uPx, w, h);
-    // A little towards the eye, so that a line on a surface is not half inside it. One that is covered lies under it
-    gl.uniform1f(this.lines.u.uPull, behind ? -0.0006 : 0.0006);
-    gl.bindVertexArray(this.lineVao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.lineBuf);
+    const { gl, lineBatches } = this;
+    lineBatches.length = 0;
     const scale = this.dpr;
+    let totalSegs = 0;
     for (const l of ls) {
       const by = l.pieces ? 2 : 1;
       const n = Math.floor((l.p.length / 3 - 1 + by - 1) / by);
-      if (this.strokeData.length < n * 14) this.strokeData = new Float32Array(n * 21);
-      const d = this.strokeData;
+      if (n <= 0) continue;
+      const lw = l.width * scale;
+      const la = l.c[3] * fade(l.node);
+      const ldash = l.dash ? f.cam.width * 0.016 * +l.dash : 0;
+      const prev = lineBatches.length ? lineBatches[lineBatches.length - 1] : undefined;
+      if (prev && prev.w === lw && prev.a === la && prev.dash === ldash) prev.count += n;
+      else lineBatches.push({ start: totalSegs, count: n, w: lw, a: la, dash: ldash });
+      totalSegs += n;
+    }
+    if (!totalSegs) return;
+    const needed = totalSegs * 14;
+    if (this.strokeData.length < needed) this.strokeData = new Float32Array(Math.ceil(needed * 1.5));
+    const d = this.strokeData;
+    let seg = 0;
+    for (const l of ls) {
+      const by = l.pieces ? 2 : 1;
+      const n = Math.floor((l.p.length / 3 - 1 + by - 1) / by);
+      if (n <= 0) continue;
       let s = 0;
-      for (let i = 0; i < n; i++) {
-        const o = i * 14;
+      for (let i = 0; i < n; i++, seg++) {
+        const o = seg * 14;
         for (let j = 0; j < 6; j++) {
           d[o + j] = l.p[i * by * 3 + j];
           d[o + 6 + j] = l.col ? l.col[i * by * 3 + j] : l.c[j % 3];
@@ -709,11 +843,27 @@ export class Painter {
         s += Math.hypot(d[o + 3] - d[o], d[o + 4] - d[o + 1], d[o + 5] - d[o + 2]);
         d[o + 13] = s;
       }
-      gl.bufferData(gl.ARRAY_BUFFER, d, gl.STREAM_DRAW, 0, n * 14);
-      gl.uniform1f(this.lines.u.uW, l.width * scale);
-      gl.uniform1f(this.lines.u.uA, l.c[3] * fade(l.node));
-      gl.uniform1f(this.lines.u.uDash, l.dash ? f.cam.width * 0.016 * +l.dash : 0);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+    }
+    if (over) gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(this.lines.p);
+    gl.uniformMatrix4fv(this.lines.u.uVP, false, vp);
+    gl.uniform2f(this.lines.u.uPx, w, h);
+    // A little towards the eye, so that a line on a surface is not half inside it. One that is covered lies under it
+    gl.uniform1f(this.lines.u.uPull, behind ? -0.0006 : 0.0006);
+    gl.bindVertexArray(this.lineVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.lineBuf);
+    if (needed > this.lineCap) {
+      this.lineCap = Math.max(needed, Math.ceil(this.lineCap * 1.5));
+      gl.bufferData(gl.ARRAY_BUFFER, this.lineCap * 4, gl.STREAM_DRAW);
+    }
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, d.subarray(0, needed));
+    for (const b of lineBatches) {
+      const base = b.start * 56;
+      for (const [i, n, o] of LINE_ATTRS) gl.vertexAttribPointer(i, n, gl.FLOAT, false, 56, base + o);
+      gl.uniform1f(this.lines.u.uW, b.w);
+      gl.uniform1f(this.lines.u.uA, b.a);
+      gl.uniform1f(this.lines.u.uDash, b.dash);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, b.count);
     }
     if (over) gl.enable(gl.DEPTH_TEST);
   }
@@ -723,8 +873,13 @@ export class Painter {
     const right = unit([sun[2], 0, -sun[0]]);
     const up: V3 = [sun[1] * right[2] - sun[2] * right[1], sun[2] * right[0] - sun[0] * right[2], sun[0] * right[1] - sun[1] * right[0]];
     const d = (a: V3) => -(a[0] * c[0] + a[1] * c[1] + a[2] * c[2]);
-    const view = Float64Array.of(right[0], up[0], sun[0], 0, right[1], up[1], sun[1], 0, right[2], up[2], sun[2], 0, d(right), d(up), d(sun), 1) as M4;
-    const s = 1 / (r * 1.02 || 1);
+    const half = r * 1.02 || 1;
+    // Snap light-space translation to shadow-map texel grid to eliminate shadow shimmer during motion
+    const texel = (2 * half) / this.shadowSize;
+    const tx = Math.round(d(right) / texel) * texel;
+    const ty = Math.round(d(up) / texel) * texel;
+    const view = Float64Array.of(right[0], up[0], sun[0], 0, right[1], up[1], sun[1], 0, right[2], up[2], sun[2], 0, tx, ty, d(sun), 1) as M4;
+    const s = 1 / half;
     const z = 1 / (r * 2.4 || 1);
     return Float32Array.from(mul(Float64Array.of(s, 0, 0, 0, 0, s, 0, 0, 0, 0, -z, 0, 0, 0, 0, 1), view));
   }

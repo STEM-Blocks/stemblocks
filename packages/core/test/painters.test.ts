@@ -89,6 +89,11 @@ test("SVG: words are escaped, placed at their point, and can be left out", () =>
   // The colour behind the scene comes from the page around it, and cannot leave its attribute
   assert.ok(toSvg(s.items(true), front, { env: s.env, background: '"/><script>' }).includes('fill="&quot;/&gt;&lt;script&gt;"'));
   assert.match(toSvg(s.items(true), front, { env: s.env, fade: (n) => (n === "name" ? 0.13 : 1) }), /opacity="0\.13">v₀/);
+  // DESIGN.md: cased labels with paint-order="stroke" halo and explicit standalone font stack
+  assert.match(svg, /font-family='B612, "STIX Two Text", system-ui, sans-serif'/);
+  assert.match(svg, /<text[^>]*stroke="#f4f6f4"[^>]*paint-order="stroke"/);
+  const bgSvg = toSvg(s.items(true), front, { env: s.env, width: 800, background: "#eeeeee" });
+  assert.match(bgSvg, /<text[^>]*stroke="#eeeeee"[^>]*paint-order="stroke"/);
 });
 
 test("canvas: areas, lines and overlaps cover what they should", () => {
