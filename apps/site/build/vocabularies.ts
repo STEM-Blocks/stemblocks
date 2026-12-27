@@ -16,8 +16,8 @@ const src = readFileSync(FILE, "utf8");
 const from = new Map([...src.matchAll(/^import \{ (\w+) \} from "\.\/([\w-]+\.ts)";$/gm)].map((m) => [m[1], m[2]]));
 const names = /VOCABS: readonly Vocab\[\] = \[([^\]]+)\]/.exec(src)![1].split(",").map((s) => s.trim());
 if (names.length !== real.VOCABS.length || names.some((n) => !from.has(n))) throw new Error("build/vocabularies.ts cannot read vocabularies.ts");
-/** The core itself draws with these files, so they are there anyway. */
-const ALWAYS = ["signals", "circuits"];
+/** All vocabularies can now be loaded on demand. */
+const ALWAYS: string[] = [];
 
 const of: Numbers = { type: {}, layout: {}, field: {} };
 real.VOCABS.forEach((v, i) => {
@@ -38,6 +38,12 @@ const table = new Map(VOCABS.flatMap((v) => Object.keys(v.types).map((type) => [
 export const vocabOf = (type) => table.get(type);
 const told = [];
 export const later = (f) => void told.push(f);
+export const registerVocab = (v) => {
+  if (VOCABS.includes(v)) return;
+  VOCABS.push(v);
+  for (const type of Object.keys(v.types)) table.set(type, v);
+  told.forEach((f) => f(v));
+};
 export const load = async (which) => {
   const come = await Promise.all(which.filter((i) => !all[i]).map(async (i) => [i, await files[i]()]));
   for (const [i, v] of come) {

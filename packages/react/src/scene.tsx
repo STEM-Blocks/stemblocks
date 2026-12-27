@@ -1,41 +1,18 @@
 "use client";
-import { aspectOf, changeOf, mountStage, phoneAspect, told, unitText, type CLegend, type Mode } from "@stemblocks/core";
-import { still } from "@stemblocks/core/still";
+import { changeOf, told, unitText, type CLegend, type Mode } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { Toggle } from "@ui-sdk/react/toggle";
-import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type CSSProperties } from "react";
+import { useMemo, useRef, type ComponentProps } from "react";
 import { Icon } from "./icons.tsx";
 import { useLegendLink } from "./links.tsx";
 import { StemSides } from "./mini.tsx";
 import { MomentBar, MomentMarks, onMomentKey, SlowNote } from "./moments.tsx";
-import { inLocale, near, orWait, said, useBlock, useLive, useSnap } from "./root.tsx";
+import { inLocale, orWait, useBlock, useLive, useSnap } from "./root.tsx";
 import { Difference } from "./panels.tsx";
 import { light, Named, Rich, StemTex, toned, unlight } from "./words.tsx";
 
-/** The scene. Drag to turn it, click a part to name it, take a handle to move it. */
-export function StemStage({ eager = false, children, style, ...props }: ComponentProps<"div"> & { /** Draws at once, for a scene that is always in sight. Otherwise it waits until the reader comes near */ eager?: boolean }) {
-  const { stem, tex, words } = useBlock();
-  const host = useRef<HTMLDivElement>(null);
-  const help = useId();
-  const doc = useSnap(stem, (s) => s.doc);
-  const flat = useSnap(stem, (s) => s.mode === "2d");
-  // The server sends a picture; the browser only makes one when it has to
-  const [first] = useState(() => (typeof window === "undefined" ? still(stem) : ""));
-  // A block far down the page is solved and drawn when the reader comes near it
-  const [due, setDue] = useState(eager);
-  useEffect(() => (due ? undefined : near(host.current!, (on) => on && setDue(true))), [due]);
-  useEffect(() => (due ? mountStage(stem, host.current!, { tex, handleLabel: () => words.drag, tipWords: { arrow: words.arrow, limit: words.limit, right: words.arrowRight, left: words.arrowLeft, up: words.arrowUp, down: words.arrowDown, near: words.arrowNear, away: words.arrowAway, and: words.and, above: words.above, below: words.below, long: words.long }, cutWords: { cut: words.cut, open: words.cutOpen, limit: words.limit }, loupeWords: { lens: words.lens, limit: words.limit }, measureWords: { arrow: words.arrow, limit: words.limit, right: words.arrowRight, left: words.arrowLeft, up: words.arrowUp, down: words.arrowDown, near: words.arrowNear, away: words.arrowAway, and: words.and, above: words.above, below: words.below, long: words.long, ruler: words.ruler, protractor: words.protractor, rulerStart: words.rulerStart, rulerEnd: words.rulerEnd, protractorVertex: words.protractorVertex, protractorArmA: words.protractorArmA, protractorArmB: words.protractorArmB, planeXY: words.planeXY, planeXZ: words.planeXZ, planeYZ: words.planeYZ, snappedTo: words.snappedTo }, markLabel: () => ({ name: words.mark, help: words.markHow, at: words.markAt }) }) : undefined), [due, stem, tex, words]);
-  return (
-    <div data-slot="stem-stage" style={{ "--stem-aspect": aspectOf(doc, false), "--stem-phone": phoneAspect(doc), ...style } as CSSProperties} {...props}>
-      <div ref={host} data-slot="stem-scene" data-flat={flat || undefined} role="group" aria-roledescription="interactive scene" tabIndex={0} aria-label={said(stem, doc.title)} aria-describedby={help}>
-        <div data-slot="stem-still" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: first }} />
-      </div>
-      <span id={help} data-slot="stem-said">{stem.about} {words.keys}</span>
-      {children}
-    </div>
-  );
-}
+export { StemStage } from "./stage.tsx";
 
 /** What the colours in the scene mean. */
 export function StemKeys(props: ComponentProps<"div">) {

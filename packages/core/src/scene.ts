@@ -4,7 +4,7 @@
  */
 import { infoOf } from "./block.ts";
 import { compile, copyEnv, ExprError, LIMIT, spend, nearest, Scope, type Env, type Fn } from "./expr.ts";
-import { route } from "./circuit.ts";
+import { route } from "./routing.ts";
 import { exit, faceOf, gone, lowest, wedge, type Cut } from "./cut.ts";
 import type { Field, Fields } from "./form.ts";
 import * as G from "./geo.ts";
