@@ -7,6 +7,8 @@
  * broken entry goes out with it, and only names, formulas and units are looked at. A law can not be tested on a part of a model.
  */
 import { checkForm } from "./check.ts";
+import { BUILTINS, nearest } from "./expr.ts";
+import type { Patch } from "./patch.ts";
 import { DOC } from "./spec.ts";
 import type { Issue, StemDoc } from "./types.ts";
 
@@ -97,6 +99,214 @@ export function moreErrors(doc: StemDoc, first: readonly Issue[]): Issue[] {
       if (known.has(id)) continue;
       known.add(id);
       out.push(own);
+    }
+  }
+  return out;
+}
+
+export type FixSuggestion = {
+  /** Path of the issue this fixes */
+  path: string;
+  /** Short explanation of the suggested change */
+  reason: string;
+  /** JSON Merge Patch that applies this fix */
+  patch: Patch;
+};
+
+const FORMULA_ALIASES: Record<string, string> = {
+  log: "ln",
+  E1: "expint",
+  W: "expint",
+  gamma: "gamma_fn",
+  Gamma: "gamma_fn",
+  J0: "bessel_J0",
+  J1: "bessel_J1",
+};
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const didYouMean = (hint?: string): string | undefined => hint?.match(/Did you mean "([^"]+)"\?/)?.[1];
+
+/** Reads the value at a dotted path in a document. */
+function readAt(doc: unknown, parts: readonly string[]): unknown {
+  let cur: unknown = doc;
+  for (const p of parts) {
+    if (Array.isArray(cur)) {
+      const i = Number(p);
+      if (!Number.isInteger(i) || i < 0 || i >= cur.length) return undefined;
+      cur = cur[i];
+    } else if (isObj(cur) && Object.hasOwn(cur, p)) cur = cur[p];
+    else return undefined;
+  }
+  return cur;
+}
+
+/** Builds a JSON Merge Patch targeting `parts` with `value`, using beat ids for named lists like `story`. */
+function patchAt(doc: unknown, parts: readonly string[], value: unknown): Patch {
+  if (!parts.length) return isObj(value) ? value : {};
+  const keys: string[] = [];
+  let cur: unknown = doc;
+  for (const p of parts) {
+    if (Array.isArray(cur)) {
+      const i = Number(p);
+      const item = Number.isInteger(i) && i >= 0 && i < cur.length ? cur[i] : undefined;
+      const id = idOf(item);
+      keys.push(id !== undefined ? id : p);
+      cur = item;
+    } else {
+      keys.push(p);
+      cur = isObj(cur) ? cur[p] : undefined;
+    }
+  }
+  let out: unknown = value;
+  for (let i = keys.length - 1; i >= 0; i--) out = { [keys[i]]: out };
+  return out as Patch;
+}
+
+/** Collects declared symbol names in a document for fallback `nearest` lookups. */
+function declaredNames(doc: StemDoc): string[] {
+  const names: string[] = [];
+  for (const s of ["params", "vars", "states", "lists", "fields", "fns"] as const) {
+    const m = doc[s];
+    if (isObj(m)) names.push(...Object.keys(m));
+  }
+  return names;
+}
+
+/** Rewrites a formula string for safe, deterministic aliases or a single typo replacement. */
+function fixFormula(src: string, issue: Issue, doc: StemDoc): { next: string; reason: string } | undefined {
+  // 1. Power operator `**` -> `^`
+  if (src.includes("**")) {
+    const next = src.replace(/\*\*/g, "^");
+    if (next !== src) return { next, reason: 'Replace "**" with "^" for exponentiation' };
+  }
+  // 2. JavaScript Math.* prefix (e.g. Math.sin, Math.PI)
+  if (/\bMath\./.test(src)) {
+    const next = src.replace(/\bMath\.PI\b/g, "pi").replace(/\bMath\.([A-Za-z_]\w*)/g, "$1");
+    if (next !== src) return { next, reason: 'Remove "Math." prefix in formula' };
+  }
+  // 3. Known function aliases (log -> ln, gamma -> gamma_fn, etc.)
+  const badFn = issue.message.match(/^Unknown function "([^"]+)"/)?.[1];
+  if (badFn && Object.hasOwn(FORMULA_ALIASES, badFn)) {
+    const good = FORMULA_ALIASES[badFn];
+    const next = src.replace(new RegExp(`(?<![A-Za-z0-9_])${escapeRegExp(badFn)}(?=\\s*\\()`, "g"), good);
+    if (next !== src) return { next, reason: `Replace "${badFn}(" with "${good}("` };
+  }
+  // 4. Close typo in function name
+  if (badFn) {
+    const good = didYouMean(issue.hint) ?? nearest(badFn, [...Object.keys(BUILTINS), ...Object.keys(doc.fns ?? {})]);
+    if (good) {
+      const next = src.replace(new RegExp(`(?<![A-Za-z0-9_])${escapeRegExp(badFn)}(?=\\s*\\()`, "g"), good);
+      if (next !== src) return { next, reason: `Replace unknown function "${badFn}" with "${good}"` };
+    }
+  }
+  // 5. Close typo in variable / parameter / state / row name
+  const badName = issue.message.match(/^Unknown (?:name|row) "([^"]+)"/)?.[1];
+  if (badName) {
+    const good = didYouMean(issue.hint) ?? nearest(badName, declaredNames(doc));
+    if (good) {
+      const next = src.replace(new RegExp(`(?<![A-Za-z0-9_])${escapeRegExp(badName)}(?![A-Za-z0-9_])`, "g"), good);
+      if (next !== src) return { next, reason: `Replace unknown name "${badName}" with "${good}"` };
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Deterministic, safe JSON Merge Patch suggestions for common authoring mistakes:
+ * close typos in field/node/param/symbol names, common formula aliases (`log` -> `ln`, `**` -> `^`),
+ * and missing `time.duration` when `states` or `fields` exist.
+ */
+export function suggestFixes(doc: StemDoc, issues: readonly Issue[]): FixSuggestion[] {
+  const out: FixSuggestion[] = [];
+  const seen = new Set<string>();
+  const add = (fix: FixSuggestion) => {
+    const key = `${fix.path}\n${JSON.stringify(fix.patch)}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(fix);
+  };
+
+  const hasDynamic = Boolean(
+    (isObj(doc.states) && Object.keys(doc.states).length > 0) ||
+    (isObj(doc.fields) && Object.keys(doc.fields).length > 0),
+  );
+  if (hasDynamic && (!isObj(doc.time) || doc.time.duration === undefined)) {
+    add({ path: "time", reason: "Add default time.duration for states or fields", patch: { time: { duration: 10 } } });
+  }
+
+  for (const issue of issues) {
+    if (issue.level !== "error") continue;
+    const parts = issue.path ? issue.path.split(".") : [];
+
+    // Missing time when states or fields exist
+    if (issue.path === "time" && /(?:States|Fields) need a time/.test(issue.message)) {
+      add({ path: "time", reason: "Add default time.duration", patch: { time: { duration: 10 } } });
+      continue;
+    }
+    if (issue.path === "time.duration" && issue.message === 'Missing "duration"') {
+      add({ path: "time.duration", reason: "Add default time.duration", patch: { time: { duration: 10 } } });
+      continue;
+    }
+
+    // Unknown field typo: rename key on parent object
+    const unknownField = issue.message.match(/^Unknown field "([^"]+)"/)?.[1];
+    if (unknownField && parts.length >= 1 && parts[parts.length - 1] === unknownField) {
+      const parentParts = parts.slice(0, -1);
+      const parent = readAt(doc, parentParts);
+      const good = didYouMean(issue.hint) ?? (parentParts.length === 0 ? nearest(unknownField, Object.keys(DOC)) : undefined);
+      if (isObj(parent) && good && !Object.hasOwn(parent, good)) {
+        const val = parent[unknownField];
+        add({
+          path: issue.path,
+          reason: `Rename unknown field "${unknownField}" to "${good}"`,
+          patch: patchAt(doc, parentParts, { [unknownField]: null, [good]: val }),
+        });
+      }
+      continue;
+    }
+
+    // Unknown node type or enum value typo
+    const cur = parts.length ? readAt(doc, parts) : undefined;
+    const mean = didYouMean(issue.hint);
+    if (typeof cur === "string") {
+      if (issue.message.startsWith("Unknown node type ") && mean) {
+        add({ path: issue.path, reason: `Change node type "${cur}" to "${mean}"`, patch: patchAt(doc, parts, mean) });
+        continue;
+      }
+      if (issue.message.includes(" is not one of ") && mean) {
+        add({ path: issue.path, reason: `Change "${cur}" to "${mean}"`, patch: patchAt(doc, parts, mean) });
+        continue;
+      }
+      // Formula fixes (aliases, **, Math.*, unknown symbol/function typo)
+      const f = fixFormula(cur, issue, doc);
+      if (f) {
+        add({ path: issue.path, reason: f.reason, patch: patchAt(doc, parts, f.next) });
+        continue;
+      }
+      // Direct reference typo (node name, param name, etc.) when hint gives exact replacement
+      if (mean && cur !== mean) {
+        const dot = cur.indexOf(".");
+        const next = dot > 0 && !mean.includes(".") ? `${mean}${cur.slice(dot)}` : mean;
+        add({ path: issue.path, reason: `Replace "${cur}" with "${next}"`, patch: patchAt(doc, parts, next) });
+        continue;
+      }
+      // Fallback: unknown node reference without hint
+      if (parts[0] === "nodes" && (parts[parts.length - 1] === "in" || parts[parts.length - 1] === "at") && isObj(doc.nodes)) {
+        const base = cur.split(".")[0];
+        const nearNode = nearest(base, Object.keys(doc.nodes));
+        if (nearNode && nearNode !== base) {
+          const next = cur.includes(".") ? `${nearNode}${cur.slice(base.length)}` : nearNode;
+          add({ path: issue.path, reason: `Replace node reference "${cur}" with "${next}"`, patch: patchAt(doc, parts, next) });
+          continue;
+        }
+      }
+      // Fallback: unknown parameter reference without hint (e.g. drag.param)
+      if (parts[parts.length - 1] === "param" && isObj(doc.params)) {
+        const nearParam = nearest(cur, Object.keys(doc.params));
+        if (nearParam && nearParam !== cur) {
+          add({ path: issue.path, reason: `Replace parameter "${cur}" with "${nearParam}"`, patch: patchAt(doc, parts, nearParam) });
+          continue;
+        }
+      }
     }
   }
   return out;

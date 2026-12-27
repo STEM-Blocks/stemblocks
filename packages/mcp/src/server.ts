@@ -6,6 +6,7 @@ import * as z from "zod/v4";
 import { guide as guideOf, guides, samples, search, skill } from "./assets.ts";
 import { mayWrite, readText, writeText, type Roots } from "./files.ts";
 import type { Pool } from "./pool.ts";
+import { ARCHETYPES, scaffold } from "./scaffold.ts";
 
 export const VERSION = "0.1.0";
 export type Setup = { roots: Roots; pool: Pool; /** Files may be written */ write?: boolean };
@@ -15,8 +16,8 @@ const INSTRUCTIONS = `StemBlocks turns a JSON document into an interactive physi
 To write a block:
 1. stem_guide with topics ["skill"] says how to plan and write one. Read it before your first block. stem_blocks finds a bundled block to learn from.
 2. stem_guide lists sections and node types, and gives the fields of those you name. Ask for all you need at once, with "nodes" and "paint", and do not guess a field. The skill names the guides, such as "optics" or "the-story": read those you need.
-3. Write params, states, vars and checks first, and run stem_check. Then add nodes and look at them with stem_render. Then add the story, and render it with beats: true.
-4. Change a document with stem_patch and send only what changes. Fix every error, and every warning that a reader would see.
+3. Start from stem_scaffold (or write params, states, vars and checks first and run stem_check). Then add nodes and look at them with stem_render. Then add the story, and render it with beats: true.
+4. Change a document with stem_patch and send only what changes; pass render in the same call to check, save and look at the result in one step. Fix every error, and every warning that a reader would see.
 
 If you can write files, keep the document in a .json file and pass its path: that is much shorter than sending the document each time. Take numbers in an answer from stem_compute, not from memory.`;
 
@@ -45,6 +46,21 @@ const report = {
   laws: z.array(z.object({ about: z.string(), settings: z.number(), worst: z.number().nullable() })).describe("The checks of the document: over how many settings each was tested, and the largest error"),
 };
 const READS = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+const shotFields = {
+  t: number.optional().describe("The moment, in the time unit of the document"),
+  beat: z.string().max(100).optional().describe("Show the end of this story beat"),
+  beats: z.boolean().optional().describe("The whole story on one sheet, each question before its answer. All plots are drawn, also those that a reader does not see while a question waits"),
+  times: z.array(number).min(1).max(9).optional().describe("Several moments on one sheet, as in [0, 0.5, 2]"),
+  set: settings.describe('Parameters and their values, as in {"k": 300}'),
+  pin: settings.describe('Another setting beside it, as when a reader pins one: pale in the scene, dashed in the plots. As in {"k": 150}, over the setting that is drawn without `set`'),
+  view: z.enum(["2d", "iso", "3d"]).optional(),
+  explode: z.number().min(0).max(1).optional().describe("1 takes the model apart"),
+  marks: z.boolean().optional().describe("Numbers on the parts in place of the words, with a list of which node each is"),
+  dark: z.boolean().optional(),
+  phone: z.boolean().optional().describe("As on a phone: a narrow picture with words as large as there. Look at it once before you finish"),
+  width: z.number().int().min(200).max(1600).optional().describe("Pixels of one picture. 900 by default, 600 on a sheet"),
+};
+type ShotArgs = z.infer<z.ZodObject<typeof shotFields>>;
 
 const parse = (s: string, what: string): StemDoc => {
   let v: unknown;
@@ -190,44 +206,35 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
     }
   });
 
+  const renderDoc = async (doc: StemDoc, shot: ShotArgs, signal?: AbortSignal) => {
+    if ([shot.beat, shot.beats || undefined, shot.times].filter((x) => x !== undefined).length > 1) throw new Error('Give only one of "beat", "beats" and "times"');
+    if (shot.t !== undefined && (shot.beats || shot.times)) throw new Error('"t" is one moment. For a sheet give "times" or "beats" without it');
+    if (shot.marks && (shot.beats || shot.times)) throw new Error('"marks" works on one picture. Give "t" or "beat" with it');
+    const pictures = shot.beats && Array.isArray(doc.story) ? doc.story.reduce((n, b) => n + (b?.ask ? 2 : 1), 0) : 0;
+    if (pictures > 16) throw new Error(`The story needs ${pictures} pictures, and a sheet has at most 16. Look at one beat at a time with "beat". A good story has four to six beats`);
+    const r = await pool.run("render", { doc, shot: { ...shot, limit: 4e6 } }, signal);
+    // What the APIs of the large models take
+    if (Math.max(r.width, r.height) > 8000 || r.png.length > 3_700_000) throw new Error(`The image of ${r.width} by ${r.height} pixels is too large to be shown. Ask for fewer moments or a smaller width`);
+    const notes = [
+      shot.beats || shot.times ? `${r.count} pictures of ${doc.id}.` : `${r.address}, ${r.width} by ${r.height} pixels.`,
+      ...r.marks.map((m) => `${m.n}  ${m.node} (${m.type}) ${m.about}`.trimEnd()),
+      ...(r.trouble.length ? ["Words that cannot be read well:", ...r.trouble.slice(0, MANY).map((q) => `- ${q}`), "Move a label with its at or side, or shorten it."] : shot.marks ? [] : ["All words are inside the picture and none cover each other."]),
+    ];
+    return { image: { type: "image" as const, data: Buffer.from(r.png).toString("base64"), mimeType: "image/png" }, notes };
+  };
+
   // Several clients show the model only `structuredContent` when there is one, and then the picture is
   // lost. So this tool has no output schema.
   server.registerTool("stem_render", {
     title: "Look at a block",
     description: "Draws what a reader sees, as an image: the scene with its words, and the plots. Lists words that cover each other or leave the picture. By default the first moment; t, beat, beats and times choose others. Look at every view, and at the first, a middle and the last moment. Give one of path, document and block.",
-    inputSchema: z.strictObject({
-      ...source,
-      t: number.optional().describe("The moment, in the time unit of the document"),
-      beat: z.string().max(100).optional().describe("Show the end of this story beat"),
-      beats: z.boolean().optional().describe("The whole story on one sheet, each question before its answer. All plots are drawn, also those that a reader does not see while a question waits"),
-      times: z.array(number).min(1).max(9).optional().describe("Several moments on one sheet, as in [0, 0.5, 2]"),
-      set: settings.describe('Parameters and their values, as in {"k": 300}'),
-      pin: settings.describe('Another setting beside it, as when a reader pins one: pale in the scene, dashed in the plots. As in {"k": 150}, over the setting that is drawn without `set`'),
-      view: z.enum(["2d", "iso", "3d"]).optional(),
-      explode: z.number().min(0).max(1).optional().describe("1 takes the model apart"),
-      marks: z.boolean().optional().describe("Numbers on the parts in place of the words, with a list of which node each is"),
-      dark: z.boolean().optional(),
-      phone: z.boolean().optional().describe("As on a phone: a narrow picture with words as large as there. Look at it once before you finish"),
-      width: z.number().int().min(200).max(1600).optional().describe("Pixels of one picture. 900 by default, 600 on a sheet"),
-    }),
+    inputSchema: z.strictObject({ ...source, ...shotFields }),
     annotations: READS,
   }, async ({ path, document, block, ...shot }, ctx) => {
     try {
-      if ([shot.beat, shot.beats || undefined, shot.times].filter((x) => x !== undefined).length > 1) throw new Error('Give only one of "beat", "beats" and "times"');
-      if (shot.t !== undefined && (shot.beats || shot.times)) throw new Error('"t" is one moment. For a sheet give "times" or "beats" without it');
-      if (shot.marks && (shot.beats || shot.times)) throw new Error('"marks" works on one picture. Give "t" or "beat" with it');
       const { doc } = await load({ path, document, block });
-      const pictures = shot.beats && Array.isArray(doc.story) ? doc.story.reduce((n, b) => n + (b?.ask ? 2 : 1), 0) : 0;
-      if (pictures > 16) throw new Error(`The story needs ${pictures} pictures, and a sheet has at most 16. Look at one beat at a time with "beat". A good story has four to six beats`);
-      const r = await pool.run("render", { doc, shot: { ...shot, limit: 4e6 } }, ctx.mcpReq.signal);
-      // What the APIs of the large models take
-      if (Math.max(r.width, r.height) > 8000 || r.png.length > 3_700_000) throw new Error(`The image of ${r.width} by ${r.height} pixels is too large to be shown. Ask for fewer moments or a smaller width`);
-      const notes = [
-        shot.beats || shot.times ? `${r.count} pictures of ${doc.id}.` : `${r.address}, ${r.width} by ${r.height} pixels.`,
-        ...r.marks.map((m) => `${m.n}  ${m.node} (${m.type}) ${m.about}`.trimEnd()),
-        ...(r.trouble.length ? ["Words that cannot be read well:", ...r.trouble.slice(0, MANY).map((q) => `- ${q}`), "Move a label with its at or side, or shorten it."] : shot.marks ? [] : ["All words are inside the picture and none cover each other."]),
-      ];
-      return { content: [{ type: "image", data: Buffer.from(r.png).toString("base64"), mimeType: "image/png" }, text(notes.join("\n"))] };
+      const { image, notes } = await renderDoc(doc, shot, ctx.mcpReq.signal);
+      return { content: [image, text(notes.join("\n"))] };
     } catch (e) {
       return failed(e);
     }
@@ -274,17 +281,20 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
     }
   });
 
+  // Like `stem_render`, `stem_patch` can return a PNG image when `render` is given, so it has no
+  // `outputSchema` (some clients drop images when `outputSchema` is set). When `render` is omitted,
+  // it still returns `structuredContent` for backward compatibility.
   server.registerTool("stem_patch", {
     title: "Edit a document",
-    description: `Changes a document with a JSON Merge Patch: send only what changes, null deletes. Story beats go by id ({"story": {"beat-id": {...}}}), other lists by position ({"checks": {"0": {...}}}), and a list sent as a list replaces the old one. The result is checked. It returns the new document, or the errors, and then nothing has changed. ${write ? "save_to writes the result to a file: the same path, or a new file. An empty patch with save_to keeps an inline document." : "This server does not write files, so keep the returned document yourself."} Give one of path, document and block.`,
+    description: `Changes a document with a JSON Merge Patch: send only what changes, null deletes. Story beats go by id ({"story": {"beat-id": {...}}}), other lists by position ({"checks": {"0": {...}}}), and a list sent as a list replaces the old one. The result is checked. When render is given and the patch passes, it renders and returns the PNG image and layout report in the same call. Otherwise it returns the new document, or the errors, and then nothing has changed. ${write ? "save_to writes the result to a file: the same path, or a new file. An empty patch with save_to keeps an inline document." : "This server does not write files, so keep the returned document yourself."} Give one of path, document and block.`,
     inputSchema: z.strictObject({
       ...source,
       patch: z.record(z.string(), z.unknown()).describe('As in {"params": {"k": {"value": 300}}, "nodes": {"damper": null}}'),
       save_to: z.string().max(1000).optional().describe(write ? "The .json file to write if the result passes. Without it nothing is written" : "Not available: the server was started without --write"),
+      render: z.strictObject(shotFields).optional().describe("When the patch passes, render it in the same call and return the PNG image and layout report"),
     }),
-    outputSchema: z.object({ ...report, saved: z.string().optional().describe("The file that was written"), document: z.record(z.string(), z.unknown()).optional().describe("The new document, when it was not saved") }),
     annotations: write ? { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false } : READS,
-  }, async ({ path, document, block, patch, save_to }, ctx) => {
+  }, async ({ path, document, block, patch, save_to, render }, ctx) => {
     try {
       if (save_to !== undefined) {
         if (!write) throw new Error('This server may not write files. Leave out "save_to" and store the returned document with your own file tools, or ask the user to start the server with --write');
@@ -298,10 +308,54 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
       if (!r.ok) return { content: [text(["Nothing changed. Fix these, and send the whole patch again:", ...inWords(r)].join("\n"))], structuredContent: r, isError: true };
       if (save_to !== undefined) {
         await writeText(roots, save_to, print(doc), path === undefined ? undefined : { path, text: old.text! });
+      }
+      if (render !== undefined) {
+        const { image, notes } = await renderDoc(doc, render, ctx.mcpReq.signal);
+        const head = save_to !== undefined ? `Saved to ${save_to}.` : "It passes. No file was written.";
+        const content: CallToolResult["content"] = [image, text([head, ...inWords(r), ...notes].join("\n"))];
+        if (save_to === undefined) content.push({ type: "text", text: print(doc) });
+        return { content };
+      }
+      if (save_to !== undefined) {
         return { content: [text([`Saved to ${save_to}.`, ...inWords(r)].join("\n"))], structuredContent: { ...r, saved: save_to } };
       }
       // The document last and alone, so that it can be copied
       return { content: [text(["It passes. The new document follows. No file was written.", ...inWords(r)].join("\n")), { type: "text", text: print(doc) }], structuredContent: { ...r, document: doc as unknown as Record<string, unknown> } };
+    } catch (e) {
+      return failed(e);
+    }
+  });
+
+  server.registerTool("stem_scaffold", {
+    title: "Create a starter block skeleton",
+    description: `Returns a minimal, valid StemBlocks document skeleton for an archetype (${ARCHETYPES.join(", ")}) that already passes stem_check (params, vars/states/fields, nodes, plots, equations with terms, checks, story). Start from it and iterate with stem_patch. ${write ? "save_to writes the skeleton to a new .json file." : "This server does not write files, so keep the returned document yourself."}`,
+    inputSchema: z.strictObject({
+      archetype: z.enum(ARCHETYPES).describe("The kind of model to start from"),
+      id: z.string().max(100).optional().describe("Optional document id"),
+      title: z.string().max(200).optional().describe("Optional document title"),
+      save_to: z.string().max(1000).optional().describe(write ? "New .json file to write the skeleton to" : "Not available: the server was started without --write"),
+    }),
+    outputSchema: z.object({
+      archetype: z.enum(ARCHETYPES),
+      saved: z.string().optional().describe("The file that was written"),
+      document: z.record(z.string(), z.unknown()).optional().describe("The starter document, when it was not saved"),
+    }),
+    annotations: write ? { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } : READS,
+  }, async ({ archetype, id, title, save_to }) => {
+    try {
+      if (save_to !== undefined) {
+        if (!write) throw new Error('This server may not write files. Leave out "save_to" and store the returned document with your own file tools, or ask the user to start the server with --write');
+        await mayWrite(roots, save_to);
+      }
+      const doc = scaffold(archetype, { id, title });
+      if (save_to !== undefined) {
+        await writeText(roots, save_to, print(doc));
+        return { content: [text(`Scaffolded ${archetype} to ${save_to}. Edit it with stem_patch.`)], structuredContent: { archetype, saved: save_to } };
+      }
+      return {
+        content: [text(`Scaffolded ${archetype}. Edit it with stem_patch.`), { type: "text", text: print(doc) }],
+        structuredContent: { archetype, document: doc as unknown as Record<string, unknown> },
+      };
     } catch (e) {
       return failed(e);
     }
