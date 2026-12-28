@@ -34,7 +34,7 @@ reviewer_id=$(gh api "users/$reviewer" --jq 'select(.type == "User") | .id')
 echo "== Description and features"
 run gh repo edit "$repo" \
   --description "Physics models that students can play, take apart and change. One JSON document each, for React and for AI agents." \
-  --homepage https://stemblocks.pages.dev \
+  --homepage https://stemblocks.org \
   --add-topic physics --add-topic simulation --add-topic education --add-topic stem --add-topic engineering \
   --add-topic webgl --add-topic react --add-topic typescript --add-topic json --add-topic visualization \
   --add-topic interactive --add-topic mcp --add-topic ai-agents \

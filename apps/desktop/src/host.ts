@@ -18,7 +18,7 @@ export const host: Host = {
   still: (id, theme) => `/stills/${id}-${theme}.webp`,
   skill,
   // Links with a block in them open on the site, for people without the app
-  page: () => "https://stemblocks.pages.dev/studio/",
+  page: () => "https://stemblocks.org/studio/",
   onNpm: false,
   ...(isTauri() ? native() : {}),
 };

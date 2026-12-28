@@ -193,7 +193,7 @@ function About() {
       {(now.s === "found" || now.s === "stuck") && <p>{page(now.to.url, "Go to the download")}</p>}
       {host.update && <Flag label="Download new versions by itself" say="The app never closes for this. You choose when it starts again." on={p.updates} set={(updates) => (setPrefs({ updates }), updates && void updater.look(true))} />}
       <p className="st-note">Free and open source, with the MIT licence.</p>
-      <p>{page(REPO, "Source code")}{page("https://stemblocks.pages.dev/docs", "Documentation")}</p>
+      <p>{page(REPO, "Source code")}{page("https://stemblocks.org/docs", "Documentation")}</p>
     </section>
   );
 }
