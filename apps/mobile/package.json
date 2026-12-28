@@ -1,7 +1,7 @@
 {
   "name": "@stemblocks/mobile",
   "private": true,
-  "version": "0.1.0-beta.2",
+  "version": "0.1.0-beta.3",
   "description": "StemBlocks for phones and tablets: open a block and play with it.",
   "license": "MIT",
   "type": "module",

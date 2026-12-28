@@ -23,6 +23,8 @@ for (const [file, pattern, value] of [
   ["package.json", /^(  "version": ")([^"]+)/m, version],
   ["src-tauri/Cargo.toml", /^(name = "stemblocks-mobile"\r?\nversion = ")([^"]+)/m, version],
   ["src-tauri/Cargo.lock", /^(name = "stemblocks-mobile"\r?\nversion = ")([^"]+)/m, version],
+  // Without this one the APK calls itself 1.0, and no app takes it for an update
+  ["src-tauri/tauri.conf.json", /^(  "version": ")([^"]+)/m, version],
   ["src-tauri/tauri.conf.json", /("versionCode": )(\d+)/, String(code)],
 ]) {
   const url = new URL(file, app);
