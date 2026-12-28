@@ -28,6 +28,7 @@ import { prefs, watchPrefs } from "./model/prefs.ts";
 import { Projects } from "./model/projects.ts";
 import { fromHash, unpack } from "./model/share.ts";
 import { EMPTY, TEMPLATES } from "./model/templates.ts";
+import { Updater } from "./model/updater.ts";
 import { Workspace, type OnDisk } from "./model/workspace.ts";
 import { Palette } from "./palette.tsx";
 import { Problems } from "./problems.tsx";
@@ -43,7 +44,7 @@ import { Model, Parts } from "./tree.tsx";
 const JsonEditor = lazy(() => import("./json-editor.tsx"));
 const Teach = lazy(() => import("./teach/teach.tsx").then((m) => ({ default: m.Teach })));
 const LessonEditor = lazy(() => import("./teach/lessons.tsx").then((m) => ({ default: m.LessonEditor })));
-const PANELS: [Panel, string][] = [["parts", "Parts"], ["model", "Model"], ["inspector", "Inspector"], ["assistant", "Assistant"], ["json", "JSON"], ["problems", "Problems"], ["reader", "Reader"]];
+const PANELS: [Panel, string][] = [["parts", "Parts"], ["model", "Block"], ["inspector", "Inspector"], ["assistant", "Assistant"], ["json", "JSON"], ["problems", "Problems"], ["reader", "Reader"]];
 const PLACES: Record<"left" | "right" | "below", Panel[]> = { left: ["parts", "model"], right: ["inspector", "assistant"], below: ["json", "problems", "reader"] };
 const placeOf = (p: Panel) => (Object.keys(PLACES) as (keyof typeof PLACES)[]).find((k) => PLACES[k].includes(p))!;
 
@@ -86,7 +87,7 @@ function make(host: Host) {
       return by ? makeTitles(w, by, { bridge: host.agents, make: providerFor }) : {};
     },
     change: async (change, text, setup) => (await askPlan({ text, files: [], have: [], change }, setup, { bridge: host.agents, make: providerFor, signal: AbortSignal.timeout(180_000) })).blocks[0] });
-  return { lessons, engine, helper, ws };
+  return { lessons, engine, helper, ws, updater: new Updater(host.version, host.update) };
 }
 /** The address and the note that this app left in the history. */
 const place = () => `${location.pathname}${location.search}${location.hash}|${(history.state as { st?: string } | null)?.st ?? ""}`;
@@ -94,7 +95,7 @@ const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export type { Host } from "./host/host.ts";
 export default function Studio({ host }: { host: Host }) {
-  const [{ lessons, engine, helper, ws }] = useState(() => make(host));
+  const [{ lessons, engine, helper, ws, updater }] = useState(() => make(host));
   // Callbacks read `ws.desk` when they run, so that they stay the same while projects come and go
   const [{ desk, talk, file, full }, setFront] = useState(ws.view);
   /** The block that the person sees. For a moment after a click it is still the one before `ws.desk` */
@@ -122,7 +123,7 @@ export default function Studio({ host }: { host: Host }) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [note, setNote] = useState<{ s: string; n: number } | null>(null);
   const [reader, setReader] = useState<HTMLElement | null>(null);
-  const memory = useRef<Memory>({ query: "", category: "", scroll: 0, focus: null });
+  const memory = useRef<Memory>({ query: "", category: "", whole: false, scroll: 0, focus: null });
   const big = useWide();
   const places = usePlaces();
   const panes = usePanes(`${view} ${simple} ${big} ${places.projects} ${places.panel} ${places.below}`);
@@ -139,7 +140,7 @@ export default function Studio({ host }: { host: Host }) {
   }, [note]);
   const setView = useCallback((v: ViewName) => {
     // Own work stands at the top of the first screen, so an old search must not hide it
-    if (v === "home" && (now.current.view === "lesson" || (now.current.view === "edit" && ws.desk.view.draft !== null))) memory.current = { query: "", category: "", scroll: 0, focus: null };
+    if (v === "home" && (now.current.view === "lesson" || (now.current.view === "edit" && ws.desk.view.draft !== null))) memory.current = { query: "", category: "", whole: false, scroll: 0, focus: null };
     if (v !== "edit") {
       // A project that is still being read must not take the person back
       now.current.turn++;
@@ -345,7 +346,8 @@ export default function Studio({ host }: { host: Host }) {
     const old = ws.fileOf(desk);
     desk.hold();
     const { text, doc } = desk.view;
-    if (!host.files) return tell(desk.view.saving === "failed" ? "The browser could not save this. Use Share to save a file" : "Saved in this browser");
+    if (!host.files && as) return download(fileName(doc), text);
+    if (!host.files) return tell(desk.view.saving === "failed" ? "The browser could not save this. Use Share to save a file" : "Saved in this browser only");
     try {
       const r = await host.files.save(as ? null : (old?.path ?? null), old?.name ?? fileName(doc), text, prefs().folder ?? undefined);
       if (!r) return;
@@ -488,6 +490,7 @@ export default function Studio({ host }: { host: Host }) {
   }, [ws, engine, helper]);
   // Agents in the terminal of the person work also when the assistant is not on the screen
   useEffect(() => ws.connect(host.agents), [ws, host.agents]);
+  useEffect(() => updater.follow(() => prefs().updates), [updater]);
   // The letters of the page are as large as the person wants them, as long as the Studio is open
   const size = useSyncExternalStore(watchPrefs, () => prefs().size);
   useEffect(() => {
@@ -501,7 +504,7 @@ export default function Studio({ host }: { host: Host }) {
     if (host.keys && s) void loadKeys(host.keys, s);
   }, [host]);
 
-  const context = useMemo<Context>(() => ({ host, ws, desk, engine, talk, lessons, stem, view: view ?? "home", home, enter, teach, openLesson, teachThis, simple, setSimple, show, go, goal, add, settings, tell }), [host, ws, desk, engine, talk, lessons, stem, view, home, enter, teach, openLesson, teachThis, simple, setSimple, show, go, goal, add, settings, tell]);
+  const context = useMemo<Context>(() => ({ host, ws, desk, engine, talk, lessons, updater, stem, view: view ?? "home", home, enter, teach, openLesson, teachThis, simple, setSimple, show, go, goal, add, settings, tell }), [host, ws, desk, engine, talk, lessons, updater, stem, view, home, enter, teach, openLesson, teachThis, simple, setSimple, show, go, goal, add, settings, tell]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {

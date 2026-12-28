@@ -5,14 +5,14 @@
  * setting changes that a place depends on.
  */
 import { each, MOMENTS, PAGE, PHONE } from "./frame.ts";
-import type { Env, Fn } from "./expr.ts";
+import { finish, type Env, type Fn } from "./expr.ts";
 import { aspectOf, isBox, NONE, pack, stepBeside, type Box, type Plan, type Rack, type Size } from "./layout.ts";
 import { light } from "./look.ts";
 import { ident, invert, mul, type M4 } from "./math.ts";
 import { Sim, type Program } from "./model.ts";
 import { matrixOf, own, placeOf } from "./place.ts";
 import { SceneRunner, type SceneProgram } from "./scene.ts";
-import { flowPlaces } from "./signal.ts";
+import { flowPlaces } from "./routing.ts";
 import { plain } from "./text.ts";
 import type { CNode } from "./vocab.ts";
 
@@ -40,6 +40,8 @@ const nothing = (): Size => ({ all: [...NONE] as Box, body: [...NONE] as Box });
 const FEW = [0, 0.33, 0.71, 0.999];
 const MANY = 8;
 
+type Tools = { sim: Sim; run: SceneRunner };
+
 export class Arranger {
   /** Two slots for each node that gets a place here: x and y */
   readonly slots = new Map<string, number>();
@@ -52,7 +54,7 @@ export class Arranger {
   private readonly found = new Map<string, Float64Array>();
   /** What holds for all settings, on a page and on a phone */
   private readonly fixed: ({ at: Float64Array; width: number } | undefined)[] = [];
-  private tools: { sim: Sim; run: SceneRunner } | null = null;
+  private tools: Tools | null = null;
   constructor(s: SceneProgram, p: Program, plan: Plan, slots: ReadonlyMap<string, number>) {
     this.s = s;
     this.p = p;
@@ -76,9 +78,20 @@ export class Arranger {
     let at = this.found.get(key);
     if (!at) {
       if (this.found.size > 60) this.found.delete(this.found.keys().next().value!);
-      this.found.set(key, (at = this.solve(e, small)));
+      this.found.set(key, (at = finish(this.solve(e, small, (this.tools ??= this.made())))));
     }
     this.write(e, at);
+  }
+  /** Finds the places for the settings in `e` bit by bit, so that `fill` has them at once. It has tools of its own, because `fill` may be asked in between. */
+  *prepare(e: Env, small: boolean): Generator<void, void> {
+    const key = [+small, ...(this.keys ??= this.matter()).map((k) => e[k])].join();
+    if (this.found.has(key)) return;
+    const at = yield* this.solve(e, small, this.made());
+    if (!this.found.has(key)) this.found.set(key, at);
+  }
+  private made(): Tools {
+    const sim = new Sim(this.p, 2);
+    return { sim, run: new SceneRunner(this.s, sim, true) };
   }
   private write(e: Env, at: Float64Array): void {
     let i = 0;
@@ -121,16 +134,16 @@ export class Arranger {
 
   // ---------------------------------------------------------------- measuring
 
-  private solve(e: Env, small: boolean): Float64Array {
+  private *solve(e: Env, small: boolean, { sim, run }: Tools): Generator<void, Float64Array> {
     const { p, plan } = this;
-    const all = (this.fixed[+small] ??= this.whole(small));
+    const all = (this.fixed[+small] ??= yield* this.whole(small, { sim, run }));
     if (!plan.units.some((u) => this.room(u) === "run")) return all.at;
     const values = Object.fromEntries(p.params.map((q) => [q.name, e[q.slot]]));
     const only = this.watched();
     let at: Float64Array = all.at.slice();
     for (let k = 0; k < 3; k++) {
-      const shots = this.shoot(values, MOMENTS, all.width, at, small, only);
-      const next = this.places(shots, all.width, small, at, true);
+      const shots = yield* this.shoot({ sim, run }, values, MOMENTS, all.width, at, small, only);
+      const next = this.places(sim.e, shots, all.width, small, at, true);
       const step = far(at, next);
       at = next;
       if (step < all.width * 1e-4) break;
@@ -140,7 +153,7 @@ export class Arranger {
   /** 0 while the shapes are measured without their names. */
   private words = 1;
   /** Places that hold for all settings, and how wide the picture gets. */
-  private whole(small: boolean): { at: Float64Array; width: number } {
+  private *whole(small: boolean, { sim, run }: Tools): Generator<void, { at: Float64Array; width: number }> {
     const { p, plan } = this;
     const doc = p.doc;
     const start: Values = Object.fromEntries(p.params.map((q) => [q.name, doc.params![q.name].value]));
@@ -161,13 +174,14 @@ export class Arranger {
     let most = Infinity;
     for (let k = 0; k < 4; k++) {
       // The first round only finds about how wide the picture is, so the settings of the start will do
-      const shots = (k ? tries : [start]).flatMap((v) => this.shoot(v, v !== start ? FEW : MOMENTS, width, at, small, undefined, v !== start));
+      const shots: Shot[] = [];
+      for (const v of k ? tries : [start]) shots.push(...(yield* this.shoot({ sim, run }, v, v !== start ? FEW : MOMENTS, width, at, small, undefined, v !== start)));
       const lines = new Map<Rack, number>();
       let next = at;
       if (!k) {
         this.words = 0;
         let bare = width;
-        for (let i = 0; i < 6; i++) bare = this.width(shots, bare, (next = this.places(shots, bare, small, next, false)), small);
+        for (let i = 0; i < 6; i++) bare = this.width(shots, bare, (next = this.places(sim.e, shots, bare, small, next, false)), small);
         this.words = 1;
         if (shots.some((q) => [...q.leaf.values()].some((l) => isBox(l.body)))) most = bare * WORDY;
         width = Math.min(width, most);
@@ -175,7 +189,7 @@ export class Arranger {
       let wide = width;
       for (let i = 0; i < 8; i++) {
         // After a while the number of lines stays, so that it cannot go to and fro
-        next = this.places(shots, wide, small, next, false, lines, i > 3);
+        next = this.places(sim.e, shots, wide, small, next, false, lines, i > 3);
         const now = Math.min(most, this.width(shots, wide, next, small));
         const still = Math.abs(now / wide - 1) < 0.005;
         wide = now;
@@ -189,14 +203,11 @@ export class Arranger {
     return { at, width };
   }
   /** Draws the scene at some moments, and keeps how far each node reaches. */
-  private shoot(values: Values, moments: readonly number[], width: number, at: Float64Array, small: boolean, only?: ReadonlySet<CNode>, quick = false): Shot[] {
+  private *shoot({ sim, run }: Tools, values: Values, moments: readonly number[], width: number, at: Float64Array, small: boolean, only?: ReadonlySet<CNode>, quick = false): Generator<void, Shot[]> {
     const { s, p } = this;
-    const { sim, run } = (this.tools ??= (() => {
-      const sim = new Sim(p, 2);
-      return { sim, run: new SceneRunner(s, sim, true) };
-    })());
     run.only = only;
     for (const n in values) sim.set(n, values[n]);
+    yield* sim.prepare();
     const { view = {}, story = [] } = p.doc;
     const modes = new Set([...(view.modes ?? []), view.mode ?? "3d", ...story.flatMap((b) => b.view?.mode ?? [])]);
     const both = !s.twofold ? [0] : [...(modes.has("2d") ? [1] : []), ...(modes.has("3d") || modes.has("iso") ? [0] : [])];
@@ -205,7 +216,8 @@ export class Arranger {
     const [page, letter, row] = small ? PHONE : PAGE;
     const shots = (sim.duration ? moments : [0]).map((): Shot => ({ leaf: new Map(), own: new Map(), scale: new Map() }));
     // One look after the other, because parts that stand still are kept only while the look is the same
-    for (const flat of looks) shots.forEach((shot, i) => {
+    for (const flat of looks) for (const [i, shot] of shots.entries()) {
+      yield;
       const e = sim.at(sim.duration * (sim.duration ? moments[i] : 0));
       this.write(e, at);
       const back = new Map<CNode | undefined, M4>();
@@ -246,7 +258,7 @@ export class Arranger {
         shot.own.set(n, m);
         shot.scale.set(n, Math.hypot(...matrix(n.parent).subarray(0, 3)) || 1);
       }
-    });
+    }
     return shots;
   }
   private offset(n: CNode, at: Float64Array): readonly [number, number] {
@@ -337,7 +349,7 @@ export class Arranger {
 
   // ---------------------------------------------------------------- placing
 
-  private places(shots: readonly Shot[], width: number, small: boolean, before: Float64Array, run: boolean, lines?: Map<Rack, number>, keep = false): Float64Array {
+  private places(e: Env, shots: readonly Shot[], width: number, small: boolean, before: Float64Array, run: boolean, lines?: Map<Rack, number>, keep = false): Float64Array {
     const { s, plan } = this;
     const at = before.slice();
     const put = (id: string, x: number, y: number) => {
@@ -345,7 +357,6 @@ export class Arranger {
       if (Number.isFinite(x)) at[i] = x;
       if (Number.isFinite(y)) at[i + 1] = y;
     };
-    const e = this.tools!.sim.e;
     const number = (f: unknown, or: number) => {
       const v = f ? (f as Fn)(e) : or;
       return Number.isFinite(v) ? v : or;

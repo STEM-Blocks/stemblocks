@@ -13,6 +13,9 @@
 
   .st-simple { flex: 1; min-height: 0; }
   .st-simple-beside { height: 100%; overflow: auto; overscroll-behavior: contain; }
+  .st-preview { padding: 0.625rem 1rem 0; }
+  /* An empty block has nothing to try yet */
+  .st-preview:has(+ .st-slot .st-quiet) { display: none; }
   .st-simple-panel { min-width: 0; }
 
   .st-plain { padding-bottom: 3rem; }

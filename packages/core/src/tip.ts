@@ -149,7 +149,7 @@ export function shows(n: CNode, e: Env, deep: number): boolean {
 /** The arrow for other values, without a run: at this time, or at the start when it follows from the motion. */
 export function reachOf(tip: Tip, sim: Sim): Reach {
   const e = copyEnv(sim.e);
-  e.lists = sim.e.lists;
+  e.lists = new Map(sim.e.lists);
   e.flat = sim.e.flat;
   e.work = 4e6;
   if (tip.start) e[sim.p.t] = 0;

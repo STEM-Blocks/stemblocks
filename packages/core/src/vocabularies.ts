@@ -24,12 +24,25 @@ import type { Vocab } from "./vocab.ts";
 /** In the order in which the documentation and the Studio show them */
 export const VOCABS: readonly Vocab[] = [basics, signals, circuits, plants, processes, structures, graphs, lines, stats, axes, marks, maps, probes, compartments, living, earth, soils, labware, matters, optics];
 
+const list = VOCABS as Vocab[];
 const table = new Map(VOCABS.flatMap((v) => Object.keys(v.types).map((type) => [type, v] as const)));
 /** The vocabulary that a type belongs to. None for the basic shapes and marks, which scene.ts draws itself. */
 export const vocabOf = (type: string): Vocab | undefined => table.get(type);
 
+const told: ((v: Vocab) => void)[] = [];
 /**
- * Calls back for a vocabulary that comes later. Here all of them are there from the start. The site puts another file in
+ * Calls back for a vocabulary that comes later. Here all built-in ones are there from the start,
+ * and any vocabulary registered at runtime is announced here too. The site puts another file in
  * the place of this one, which loads a vocabulary with the first document that needs it.
  */
-export const later = (_: (v: Vocab) => void): void => {};
+export const later = (f: (v: Vocab) => void): void => {
+  told.push(f);
+};
+
+/** Registers a vocabulary at runtime (idempotent) and notifies subscribers such as `spec.ts`. */
+export function registerVocab(v: Vocab): void {
+  if (list.includes(v)) return;
+  list.push(v);
+  for (const type of Object.keys(v.types)) table.set(type, v);
+  for (const f of told) f(v);
+}

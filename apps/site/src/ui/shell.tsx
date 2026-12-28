@@ -106,7 +106,7 @@ function Stars() {
 
 const MOBILE_GROUPS: [string, [string, string][]][] = [
   ["Learn", [["Home", "/"], ["Docs", "/docs"], ["Blocks", "/blocks"], ["Elements", "/elements"]]],
-  ["Build", [["Studio", "/studio"], ["Agent skill", "/skills"], ["Changelog", "/changelog"]]],
+  ["Build", [["Studio", "/studio"], ["Desktop app", "/download"], ["Agent skill", "/skills"], ["Changelog", "/changelog"]]],
   ["Project", [["GitHub", REPO], ["Report a problem", `${REPO}/issues`], ["Sponsor", SPONSOR], ["Licence", `${REPO}/blob/main/LICENSE`]]],
 ];
 function Small() {
@@ -138,7 +138,7 @@ function Small() {
 
 const FOOT: [string, [string, string][]][] = [
   ["Learn", [["Get started", "/docs"], ["Elements", "/elements"], ["Blocks", "/blocks"]]],
-  ["Build", [["Studio", "/studio"], ["Agent skill", "/skills"], ["Changelog", "/changelog"]]],
+  ["Build", [["Studio", "/studio"], ["Desktop app", "/download"], ["Agent skill", "/skills"], ["Changelog", "/changelog"]]],
   ["Project", [["GitHub", REPO], ["Report a problem", `${REPO}/issues`], ["Sponsor", SPONSOR], ["Licence", `${REPO}/blob/main/LICENSE`]]],
 ];
 export function Footer() {

@@ -8,6 +8,7 @@ use std::{
     sync::Mutex,
 };
 use tauri::{AppHandle, Emitter, Manager, State, ipc::Channel};
+use tauri_plugin_updater::{Update, UpdaterExt};
 
 #[tauri::command]
 async fn agents_list(again: bool) -> Vec<Value> {
@@ -249,6 +250,73 @@ fn open_url(url: String) -> Result<(), String> {
 fn set_fullscreen(window: tauri::Window, on: bool) -> Result<(), String> {
     window.set_fullscreen(on).map_err(err)
 }
+/// A new version of the app that is downloaded and waits for the person
+#[derive(Default)]
+struct Waiting(Mutex<Option<(Update, Vec<u8>)>>);
+/// Each release has the list of its own installers, so a beta can be found as well. The packages on npm are releases of the same repository
+fn manifest(version: &str) -> Result<tauri::Url, String> {
+    if version.is_empty()
+        || !version
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
+    {
+        return Err("This is not a version of the app.".into());
+    }
+    tauri::Url::parse(&format!(
+        "https://github.com/STEM-Blocks/stemblocks/releases/download/desktop-v{version}/latest.json"
+    ))
+    .map_err(err)
+}
+#[tauri::command]
+async fn update_load(
+    app: AppHandle,
+    w: State<'_, Waiting>,
+    version: String,
+    on: Channel<f64>,
+) -> Result<(), String> {
+    let ends = app.clone();
+    let update = app
+        .updater_builder()
+        .endpoints(vec![manifest(&version)?])
+        .map_err(err)?
+        // On Windows the installer ends the app at once, and the agents have to end with it
+        .on_before_exit(move || ends.state::<Studio>().shutdown())
+        .build()
+        .map_err(err)?
+        .check()
+        .await
+        .map_err(err)?
+        .filter(|u| u.version == version)
+        .ok_or("There is no newer version.")?;
+    let (mut have, mut said) = (0, 0.0);
+    let bytes = update
+        .download(
+            |n, all| {
+                have += n;
+                let part = all.map_or(0.0, |all| have as f64 / all.max(1) as f64);
+                if part - said >= 0.01 {
+                    said = part;
+                    let _ = on.send(part.min(1.0));
+                }
+            },
+            || {},
+        )
+        .await
+        .map_err(err)?;
+    *w.0.lock().unwrap() = Some((update, bytes));
+    Ok(())
+}
+#[tauri::command]
+async fn update_install(app: AppHandle, w: State<'_, Waiting>) -> Result<(), String> {
+    let (update, bytes) = w.0.lock().unwrap().take().ok_or("Nothing is downloaded.")?;
+    // Linux may ask for a password meanwhile
+    tauri::async_runtime::spawn_blocking(move || update.install(bytes))
+        .await
+        .map_err(err)?
+        .map_err(err)?;
+    app.request_restart();
+    Ok(())
+}
 /// The page has written all that was waiting
 #[tauri::command]
 fn close(w: tauri::WebviewWindow) {
@@ -270,6 +338,8 @@ fn main() {
             }
         })
         .manage(Files::default())
+        .manage(Waiting::default())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.unminimize();
@@ -304,6 +374,8 @@ fn main() {
             file_save,
             file_pending,
             open_url,
+            update_load,
+            update_install,
             close,
             set_fullscreen
         ])
@@ -322,6 +394,18 @@ fn main() {
                 app.state::<Studio>().shutdown()
             }
         })
+}
+#[test]
+fn a_version_cannot_lead_to_another_place() {
+    assert!(
+        manifest("0.2.0-beta.1")
+            .unwrap()
+            .path()
+            .ends_with("/desktop-v0.2.0-beta.1/latest.json")
+    );
+    for bad in ["", "../x", "1/2", "1?x", "1%2f", "1#x"] {
+        assert!(manifest(bad).is_err(), "{bad}");
+    }
 }
 #[test]
 fn dialog_grants_only_its_path() {

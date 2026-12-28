@@ -439,14 +439,23 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
       }
       case "un": {
         const a = go(n.a, s, bound);
+        const sa = slotOf(n.a, s);
+        if (sa !== undefined) return n.op === "-" ? (e) => -e[sa] : (e) => (e[sa] ? 0 : 1);
+        const va = numOf(n.a, s);
+        if (va !== undefined) {
+          const v = n.op === "-" ? -va : va ? 0 : 1;
+          return () => v;
+        }
         return n.op === "-" ? (e) => -a(e) : (e) => (a(e) ? 0 : 1);
       }
       case "cond": {
         const [c, a, b] = [go(n.c, s, bound), go(n.a, s, bound), go(n.b, s, bound)];
+        const sc = slotOf(n.c, s);
+        if (sc !== undefined) return (e) => (e[sc] ? a(e) : b(e));
         return (e) => (c(e) ? a(e) : b(e));
       }
       case "bin":
-        return binary(n.op, go(n.a, s, bound), go(n.b, s, bound), n.b, slotOf(n.a, s), slotOf(n.b, s));
+        return binary(n.op, go(n.a, s, bound), go(n.b, s, bound), n.b, slotOf(n.a, s), slotOf(n.b, s), numOf(n.a, s), numOf(n.b, s));
       case "call":
         return call(n, s, bound);
     }
@@ -551,6 +560,8 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
       if (args.length === 1) {
         const [a] = args;
         const [s0] = slots;
+        const a0 = slotOf(n.args[0], s);
+        if (a0 !== undefined) return (e) => { e[s0] = e[a0]; return body(e); };
         return (e) => {
           e[s0] = a(e);
           return body(e);
@@ -559,6 +570,9 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
       if (args.length === 2) {
         const [a, b] = args;
         const [s0, s1] = slots;
+        const a0 = slotOf(n.args[0], s);
+        const a1 = slotOf(n.args[1], s);
+        if (a0 !== undefined && a1 !== undefined) return (e) => { const x = e[a0], y = e[a1]; e[s0] = x; e[s1] = y; return body(e); };
         return (e) => {
           const x = a(e), y = b(e);
           e[s0] = x;
@@ -590,14 +604,90 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
         return args[1 + (i < 0 ? 0 : i > last ? last : i)](e);
       };
     }
+    if (n.fn === "min" && args.length > 2) {
+      const len = args.length;
+      const slots = n.args.map((a) => slotOf(a, s));
+      if (slots.every((q) => q !== undefined)) {
+        const idx = Int32Array.from(slots as number[]);
+        return (e) => {
+          let m = e[idx[0]];
+          for (let i = 1; i < len; i++) {
+            const v = e[idx[i]];
+            if (v < m || v !== v) m = v;
+          }
+          return m;
+        };
+      }
+      return (e) => {
+        let m = args[0](e);
+        for (let i = 1; i < len; i++) {
+          const v = args[i](e);
+          if (v < m || v !== v) m = v;
+        }
+        return m;
+      };
+    }
+    if (n.fn === "max" && args.length > 2) {
+      const len = args.length;
+      const slots = n.args.map((a) => slotOf(a, s));
+      if (slots.every((q) => q !== undefined)) {
+        const idx = Int32Array.from(slots as number[]);
+        return (e) => {
+          let m = e[idx[0]];
+          for (let i = 1; i < len; i++) {
+            const v = e[idx[i]];
+            if (v > m || v !== v) m = v;
+          }
+          return m;
+        };
+      }
+      return (e) => {
+        let m = args[0](e);
+        for (let i = 1; i < len; i++) {
+          const v = args[i](e);
+          if (v > m || v !== v) m = v;
+        }
+        return m;
+      };
+    }
     const f = b.f;
     const [x, y, z, w, q] = args;
-    if (args.length === 1) return (e) => f(x(e));
-    if (args.length === 2) return (e) => f(x(e), y(e));
-    if (args.length === 3) return (e) => f(x(e), y(e), z(e));
+    if (args.length === 1) {
+      const s0 = slotOf(n.args[0], s);
+      const fast1 = unaryBuiltin(n.fn, x, s0);
+      if (fast1) return fast1;
+      if (s0 !== undefined) return (e) => f(e[s0]);
+      return (e) => f(x(e));
+    }
+    if (args.length === 2) {
+      const s0 = slotOf(n.args[0], s);
+      const s1 = slotOf(n.args[1], s);
+      if (s0 !== undefined && s1 !== undefined) return (e) => f(e[s0], e[s1]);
+      return (e) => f(x(e), y(e));
+    }
+    if (args.length === 3) {
+      if (n.fn === "clamp") {
+        const s0 = slotOf(n.args[0], s);
+        const v1 = numOf(n.args[1], s);
+        const v2 = numOf(n.args[2], s);
+        if (v1 !== undefined && v2 !== undefined) {
+          return s0 !== undefined
+            ? (e) => { const v = e[s0]; return v < v1 ? v1 : v > v2 ? v2 : v; }
+            : (e) => { const v = x(e); return v < v1 ? v1 : v > v2 ? v2 : v; };
+        }
+      }
+      if (n.fn === "mix") {
+        return (e) => { const a = x(e); return a + (y(e) - a) * z(e); };
+      }
+      return (e) => f(x(e), y(e), z(e));
+    }
     if (args.length === 4) return (e) => f(x(e), y(e), z(e), w(e));
     if (args.length === 5) return (e) => f(x(e), y(e), z(e), w(e), q(e));
-    return (e) => f(...args.map((a) => a(e)));
+    const argsBuf = args.map(() => 0);
+    return (e) => {
+      for (let i = 0; i < argsBuf.length; i++) argsBuf[i] = args[i](e);
+      return f(...argsBuf);
+    };
   };
 
   const raw = go(ast, scope, new Set());
@@ -735,6 +825,7 @@ function reads(asts: Ast[], s: Scope): number[] {
   return [...out];
 }
 const slotOf = (n: Ast, s: Scope) => (n.k === "sym" ? s.find(n.name) : undefined);
+const numOf = (n: Ast, s: Scope) => (n.k === "num" ? n.v : n.k === "sym" && s.find(n.name) === undefined && n.name in CONSTANTS ? CONSTANTS[n.name] : undefined);
 const CELLS = 400;
 /** The running sum of a density is worked out once, and again only when something in it changes. */
 function draw(slot: number, weight: number, lo: Fn, hi: Fn, f: Fn, share: Fn, needs: number[]): Fn {
@@ -771,30 +862,73 @@ function draw(slot: number, weight: number, lo: Fn, hi: Fn, f: Fn, share: Fn, ne
   };
 }
 
-/** `p` and `q` are the slots of sides that are a name alone: those are read without a call, which is most of the time of a long sum. */
-function binary(op: BinOp, a: Fn, b: Fn, right: Ast, p?: number, q?: number): Fn {
+/** `p` and `q` are the slots of sides that are a name alone; `lv` and `rv` are literal constants. */
+function binary(op: BinOp, a: Fn, b: Fn, right: Ast, p?: number, q?: number, lv?: number, rv?: number): Fn {
   switch (op) {
-    case "+": return p !== undefined ? (q !== undefined ? (e) => e[p] + e[q] : (e) => e[p] + b(e)) : q !== undefined ? (e) => a(e) + e[q] : (e) => a(e) + b(e);
-    case "-": return p !== undefined ? (q !== undefined ? (e) => e[p] - e[q] : (e) => e[p] - b(e)) : q !== undefined ? (e) => a(e) - e[q] : (e) => a(e) - b(e);
-    case "*": return p !== undefined ? (q !== undefined ? (e) => e[p] * e[q] : (e) => e[p] * b(e)) : q !== undefined ? (e) => a(e) * e[q] : (e) => a(e) * b(e);
-    case "/": return p !== undefined ? (q !== undefined ? (e) => e[p] / e[q] : (e) => e[p] / b(e)) : q !== undefined ? (e) => a(e) / e[q] : (e) => a(e) / b(e);
+    case "+":
+      if (p !== undefined) return q !== undefined ? (e) => e[p] + e[q] : rv !== undefined ? (e) => e[p] + rv : (e) => e[p] + b(e);
+      if (q !== undefined) return lv !== undefined ? (e) => lv + e[q] : (e) => a(e) + e[q];
+      if (rv !== undefined) return (e) => a(e) + rv;
+      if (lv !== undefined) return (e) => lv + b(e);
+      return (e) => a(e) + b(e);
+    case "-":
+      if (p !== undefined) return q !== undefined ? (e) => e[p] - e[q] : rv !== undefined ? (e) => e[p] - rv : (e) => e[p] - b(e);
+      if (q !== undefined) return lv !== undefined ? (e) => lv - e[q] : (e) => a(e) - e[q];
+      if (rv !== undefined) return (e) => a(e) - rv;
+      if (lv !== undefined) return (e) => lv - b(e);
+      return (e) => a(e) - b(e);
+    case "*":
+      if (p !== undefined) return q !== undefined ? (e) => e[p] * e[q] : rv !== undefined ? (e) => e[p] * rv : (e) => e[p] * b(e);
+      if (q !== undefined) return lv !== undefined ? (e) => lv * e[q] : (e) => a(e) * e[q];
+      if (rv !== undefined) return (e) => a(e) * rv;
+      if (lv !== undefined) return (e) => lv * b(e);
+      return (e) => a(e) * b(e);
+    case "/":
+      if (p !== undefined) return q !== undefined ? (e) => e[p] / e[q] : rv !== undefined ? (e) => e[p] / rv : (e) => e[p] / b(e);
+      if (q !== undefined) return lv !== undefined ? (e) => lv / e[q] : (e) => a(e) / e[q];
+      if (rv !== undefined) return (e) => a(e) / rv;
+      if (lv !== undefined) return (e) => lv / b(e);
+      return (e) => a(e) / b(e);
     case "%": return (e) => a(e) % b(e);
     case "^":
-      if (right.k === "num" && right.v === 2) {
-        return (e) => {
-          const v = a(e);
-          return v * v;
-        };
+      if (right.k === "num") {
+        if (right.v === 2) return p !== undefined ? (e) => { const v = e[p]; return v * v; } : (e) => { const v = a(e); return v * v; };
+        if (right.v === 3) return p !== undefined ? (e) => { const v = e[p]; return v * v * v; } : (e) => { const v = a(e); return v * v * v; };
+        if (right.v === -1) return p !== undefined ? (e) => 1 / e[p] : (e) => 1 / a(e);
       }
       return (e) => Math.pow(a(e), b(e));
-    case "<": return (e) => (a(e) < b(e) ? 1 : 0);
-    case ">": return (e) => (a(e) > b(e) ? 1 : 0);
+    case "<":
+      if (p !== undefined && rv !== undefined) return (e) => (e[p] < rv ? 1 : 0);
+      if (p !== undefined && q !== undefined) return (e) => (e[p] < e[q] ? 1 : 0);
+      return (e) => (a(e) < b(e) ? 1 : 0);
+    case ">":
+      if (p !== undefined && rv !== undefined) return (e) => (e[p] > rv ? 1 : 0);
+      if (p !== undefined && q !== undefined) return (e) => (e[p] > e[q] ? 1 : 0);
+      return (e) => (a(e) > b(e) ? 1 : 0);
     case "<=": return (e) => (a(e) <= b(e) ? 1 : 0);
     case ">=": return (e) => (a(e) >= b(e) ? 1 : 0);
     case "==": return (e) => (a(e) === b(e) ? 1 : 0);
     case "!=": return (e) => (a(e) !== b(e) ? 1 : 0);
     case "&&": return (e) => (a(e) && b(e) ? 1 : 0);
     case "||": return (e) => (a(e) || b(e) ? 1 : 0);
+  }
+}
+
+/** Monomorphic closure factories for hot 1-arg math builtins so V8 keeps each intrinsic inlined. */
+function unaryBuiltin(name: string, x: Fn, s0?: number): Fn | null {
+  switch (name) {
+    case "sin": return s0 !== undefined ? (e) => Math.sin(e[s0]) : (e) => Math.sin(x(e));
+    case "cos": return s0 !== undefined ? (e) => Math.cos(e[s0]) : (e) => Math.cos(x(e));
+    case "tan": return s0 !== undefined ? (e) => Math.tan(e[s0]) : (e) => Math.tan(x(e));
+    case "exp": return s0 !== undefined ? (e) => Math.exp(e[s0]) : (e) => Math.exp(x(e));
+    case "ln": return s0 !== undefined ? (e) => Math.log(e[s0]) : (e) => Math.log(x(e));
+    case "sqrt": return s0 !== undefined ? (e) => Math.sqrt(e[s0]) : (e) => Math.sqrt(x(e));
+    case "abs": return s0 !== undefined ? (e) => Math.abs(e[s0]) : (e) => Math.abs(x(e));
+    case "floor": return s0 !== undefined ? (e) => Math.floor(e[s0]) : (e) => Math.floor(x(e));
+    case "ceil": return s0 !== undefined ? (e) => Math.ceil(e[s0]) : (e) => Math.ceil(x(e));
+    case "round": return s0 !== undefined ? (e) => Math.round(e[s0]) : (e) => Math.round(x(e));
+    case "tanh": return s0 !== undefined ? (e) => Math.tanh(e[s0]) : (e) => Math.tanh(x(e));
+    default: return null;
   }
 }
 

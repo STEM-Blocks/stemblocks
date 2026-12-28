@@ -1,41 +1,18 @@
 "use client";
-import { aspectOf, changeOf, mountStage, phoneAspect, told, unitText, type CLegend, type Mode } from "@stemblocks/core";
-import { still } from "@stemblocks/core/still";
+import { changeOf, told, unitText, type CLegend, type Mode } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { Toggle } from "@ui-sdk/react/toggle";
-import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent } from "react";
 import { Icon } from "./icons.tsx";
 import { useLegendLink } from "./links.tsx";
 import { StemSides } from "./mini.tsx";
 import { MomentBar, MomentMarks, onMomentKey, SlowNote } from "./moments.tsx";
-import { inLocale, near, orWait, said, useBlock, useLive, useSnap } from "./root.tsx";
+import { inLocale, orWait, useBlock, useLive, useSnap } from "./root.tsx";
 import { Difference } from "./panels.tsx";
 import { light, Named, Rich, StemTex, toned, unlight } from "./words.tsx";
 
-/** The scene. Drag to turn it, click a part to name it, take a handle to move it. */
-export function StemStage({ eager = false, children, style, ...props }: ComponentProps<"div"> & { /** Draws at once, for a scene that is always in sight. Otherwise it waits until the reader comes near */ eager?: boolean }) {
-  const { stem, tex, words } = useBlock();
-  const host = useRef<HTMLDivElement>(null);
-  const help = useId();
-  const doc = useSnap(stem, (s) => s.doc);
-  const flat = useSnap(stem, (s) => s.mode === "2d");
-  // The server sends a picture; the browser only makes one when it has to
-  const [first] = useState(() => (typeof window === "undefined" ? still(stem) : ""));
-  // A block far down the page is solved and drawn when the reader comes near it
-  const [due, setDue] = useState(eager);
-  useEffect(() => (due ? undefined : near(host.current!, (on) => on && setDue(true))), [due]);
-  useEffect(() => (due ? mountStage(stem, host.current!, { tex, handleLabel: () => words.drag, tipWords: { arrow: words.arrow, limit: words.limit, right: words.arrowRight, left: words.arrowLeft, up: words.arrowUp, down: words.arrowDown, near: words.arrowNear, away: words.arrowAway, and: words.and, above: words.above, below: words.below, long: words.long }, cutWords: { cut: words.cut, open: words.cutOpen, limit: words.limit }, loupeWords: { lens: words.lens, limit: words.limit }, measureWords: { arrow: words.arrow, limit: words.limit, right: words.arrowRight, left: words.arrowLeft, up: words.arrowUp, down: words.arrowDown, near: words.arrowNear, away: words.arrowAway, and: words.and, above: words.above, below: words.below, long: words.long, ruler: words.ruler, protractor: words.protractor, rulerStart: words.rulerStart, rulerEnd: words.rulerEnd, protractorVertex: words.protractorVertex, protractorArmA: words.protractorArmA, protractorArmB: words.protractorArmB, planeXY: words.planeXY, planeXZ: words.planeXZ, planeYZ: words.planeYZ, snappedTo: words.snappedTo }, markLabel: () => ({ name: words.mark, help: words.markHow, at: words.markAt }) }) : undefined), [due, stem, tex, words]);
-  return (
-    <div data-slot="stem-stage" style={{ "--stem-aspect": aspectOf(doc, false), "--stem-phone": phoneAspect(doc), ...style } as CSSProperties} {...props}>
-      <div ref={host} data-slot="stem-scene" data-flat={flat || undefined} role="group" aria-roledescription="interactive scene" tabIndex={0} aria-label={said(stem, doc.title)} aria-describedby={help}>
-        <div data-slot="stem-still" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: first }} />
-      </div>
-      <span id={help} data-slot="stem-said">{stem.about} {words.keys}</span>
-      {children}
-    </div>
-  );
-}
+export { StemStage } from "./stage.tsx";
 
 /** What the colours in the scene mean. */
 export function StemKeys(props: ComponentProps<"div">) {
@@ -102,26 +79,64 @@ function LegendRow({ row }: { row: CLegend }) {
   );
 }
 
-/** Switches between the flat drawing, the isometric view and the full scene, and takes the model apart. */
+/** Switches between the flat drawing, the isometric view and the full scene, and takes the model apart. Closed, it is a box and the name of the look. "Take apart" shows while there is something to take apart in the picture. */
 export function StemViews(props: ComponentProps<"div">) {
   const { stem, words } = useBlock();
   const doc = useSnap(stem, (s) => s.doc);
   const mode = useSnap(stem, (s) => s.mode);
+  const face = useSnap(stem, (s) => s.face);
   const apart = useSnap(stem, (s) => s.explode > 0);
+  const [divides, setDivides] = useState(() => stem.divides);
+  const live = useLive<HTMLDivElement>(stem, (_, s) => setDivides(s.divides), 100);
+  const [open, setOpen] = useState(false);
+  const host = useRef<HTMLDivElement>(null);
+  const both = useCallback((el: HTMLDivElement | null) => {
+    host.current = el;
+    return live(el);
+  }, [live]);
+  const button = useRef<HTMLButtonElement>(null);
+  // The looks stand before the button that opens them, so the focus goes to the first of them
+  useEffect(() => {
+    if (open) host.current?.querySelector<HTMLElement>("[data-slot=toggle], [data-slot=button]:not([data-kind=views]), [role=radio][aria-checked=true]")?.focus({ preventScroll: true });
+  }, [open]);
+  const quit = (e: KeyboardEvent) => {
+    if (!open || e.key !== "Escape") return;
+    e.stopPropagation();
+    setOpen(false);
+    button.current?.focus({ preventScroll: true });
+  };
   const modes = doc.view?.modes ?? [];
   const name: Record<Mode, string> = { "2d": words.flat, iso: words.iso, "3d": words.deep };
   if (modes.length < 2 && mode === "2d" && !stem.block.scene.explodes) return null;
+  const icon = mode === "2d" ? "flat" : (face ?? "box");
   return (
-    <div data-slot="stem-views" {...props}>
-      <StemSides />
-      {stem.block.scene.explodes && (
-        <Toggle pressed={apart} onPressedChange={(on: boolean) => stem.explode(on ? 1 : 0)}>{apart ? words.together : words.apart}</Toggle>
+    <div data-slot="stem-views" data-open={open || undefined} onKeyDown={quit} {...props} ref={both}>
+      {open && (
+        <>
+          <StemSides />
+          {modes.length > 1 && (
+            <SegmentedControl aria-label={words.view} value={mode} onValueChange={(v) => v && stem.look(v as Mode)}>
+              <SegmentedControlIndicator />
+              {modes.map((m) => <SegmentedControlItem key={m} value={m}>{name[m]}</SegmentedControlItem>)}
+            </SegmentedControl>
+          )}
+        </>
       )}
-      {modes.length > 1 && (
-        <SegmentedControl aria-label={words.view} value={mode} onValueChange={(v) => v && stem.look(v as Mode)}>
-          <SegmentedControlIndicator />
-          {modes.map((m) => <SegmentedControlItem key={m} value={m}>{name[m]}</SegmentedControlItem>)}
-        </SegmentedControl>
+      {(modes.length > 1 || mode !== "2d") && (
+        <Button
+          ref={button}
+          data-kind="views"
+          aria-expanded={open}
+          aria-label={open ? `${words.close}: ${words.view}` : `${words.view}: ${name[mode]}`}
+          title={open ? words.close : words.view}
+          onClick={() => setOpen((v) => !v)}
+        >
+          <Icon name={open ? "close" : icon} />
+          {!open && <span>{name[mode]}</span>}
+        </Button>
+      )}
+      {divides && (
+        <Toggle pressed={apart} onPressedChange={(on: boolean) => stem.explode(on ? 1 : 0)}>{apart ? words.together : words.apart}</Toggle>
       )}
     </div>
   );
@@ -155,7 +170,7 @@ function TimeSlider() {
   const d = useSnap(stem, () => stem.duration);
   const own = stem.block.doc.time?.unit ?? "s";
   useSnap(stem, (s) => s.units);
-  const c = changeOf({ unit: own }, stem.env);
+  const c = changeOf({ unit: own }, stem.spell);
   const unit = own === "1" ? "" : `\u202f${unitText(c?.unit ?? own)}`;
   const k = c?.k ?? 1;
   const digits = d * k < 2 ? 3 : d * k < 20 ? 2 : d * k < 200 ? 1 : 0;

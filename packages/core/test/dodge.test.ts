@@ -63,3 +63,13 @@ test("where the line is too short the words stand beside it, and it is whole", (
   const xs = items.filter((i) => i.t === "line").flatMap((i) => [i.p[0], i.p[3]]);
   assert.ok(xs.some((v) => Math.abs(v - 0.25) < 1e-6), "both halves meet in the middle");
 });
+test("falls back to a diagonal direction when all four cardinal sides are blocked", () => {
+  const { label } = scene({
+    a: arrow,
+    r: { type: "label", at: [2.4, 0, 0], text: "Right" },
+    t: { type: "label", at: [2.0, 0.35, 0], text: "Top" },
+    b: { type: "label", at: [2.0, -0.35, 0], text: "Bottom" },
+    l: { type: "label", at: [1.6, 0, 0], text: "Left" },
+  });
+  assert.ok(["top-right", "top-left", "bottom-right", "bottom-left"].includes(label("a").side), `expected diagonal side, got ${label("a").side}`);
+});

@@ -138,6 +138,7 @@
   .st-choice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.375rem 1.5rem; min-height: 3.25rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
   .st-choice > span:first-child { flex: 1 1 14rem; min-width: 0; }
   .st-choice :is(b, small) { display: block; }
+  .st-loading { display: block; width: 100%; max-width: 24rem; height: 4px; margin-top: 0.5rem; accent-color: var(--foreground); }
   .st-choice b { font-weight: 400; }
   .st-choice .ui-check { align-items: start; }
   .st-choice small { max-width: 52ch; color: var(--muted-foreground); font-size: 0.8125rem; }

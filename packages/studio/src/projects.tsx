@@ -15,29 +15,31 @@ type State = "name" | "sure" | null;
 type LineProps = {
   title: string; note?: ReactNode; /** It is on the screen */ on?: boolean; /** What an answer does there, in words */ mark?: "busy" | "news" | null;
   open: () => void; rename?: (s: string) => void; duplicate?: () => void; remove?: () => void; focus?: string; expanded?: boolean;
+  /** A picture before the title */ art?: ReactNode; /** Buttons that are always there, before the menu */ also?: ReactNode;
 };
 const MARKS = { busy: "The assistant is working", news: "The assistant has finished" };
 
 /** One line with a menu. A new name is typed in its place, and to delete it asks once more there. */
-export function Line({ title, note, on, mark, open, rename, duplicate, remove, focus, expanded }: LineProps) {
+export function Line({ title, note, on, mark, open, rename, duplicate, remove, focus, expanded, art, also }: LineProps) {
   const [state, setState] = useState<State>(null);
   const line = useRef<HTMLDivElement>(null);
   const back = (s: State = null) => {
     setState(s);
     if (!s) setTimeout(() => line.current?.querySelector<HTMLElement>("button")?.focus(), 30);
   };
-  if (state === "name") return <div ref={line} className="st-pline"><Naming title={title} done={(s) => (s !== null && rename?.(s), back())} /></div>;
+  if (state === "name") return <div ref={line} className="st-pline">{art}<Naming title={title} done={(s) => (s !== null && rename?.(s), back())} /></div>;
   if (state === "sure") return (
     <div ref={line} className="st-pline" role="group" aria-label={`Delete ${title}?`} onKeyDown={(e) => e.key === "Escape" && (e.preventDefault(), e.stopPropagation(), back())}>
-      <button type="button" className="st-swap st-bad" autoFocus onClick={() => (setState(null), remove?.())}>Delete permanently</button><button type="button" className="st-swap" onClick={() => back()}>Keep</button>
+      {art}<button type="button" className="st-swap st-bad" autoFocus onClick={() => (setState(null), remove?.())}>Delete permanently</button><button type="button" className="st-swap" onClick={() => back()}>Keep</button>
     </div>
   );
   return (
     <div ref={line} className="st-pline" data-on={on || undefined}>
       <button type="button" className="st-pline-open" data-key={focus} title={title} aria-current={on || undefined} aria-expanded={expanded} onClick={open} onDoubleClick={() => rename && setState("name")}>
-        <span>{title}</span>{note && <small>{note}</small>}
+        {art}<span>{title}</span>{note && <small>{note}</small>}
         {mark && <i data-mark={mark} title={MARKS[mark]}><span className="said">{MARKS[mark]}</span></i>}
       </button>
+      {also}
       {(rename || duplicate || remove) && (
         <Menu>
           <MenuTrigger className="st-tool" aria-label={`More for ${title}`}><Icon name="more" /></MenuTrigger>
@@ -77,6 +79,23 @@ export function useProjectWays() {
       if (view === "edit" && ws.view.project === p.id) home();
       ws.remove(p.id);
       tell(`Deleted ${p.title}`);
+    },
+  });
+}
+
+/** The same for a lesson. */
+export function useLessonWays() {
+  const { lessons, tell } = useStudio();
+  const full = "There is no room to keep this lesson. Open it and save it to a file";
+  return (l: { id: string; title: string }) => ({
+    rename: (s: string) => lessons.rename(l.id, s) === false && tell(full),
+    duplicate: () => {
+      const made = lessons.copy(l.id);
+      tell(!made ? "This lesson is not here any more" : made.kept ? `Made a copy of ${l.title}` : full);
+    },
+    remove: () => {
+      lessons.remove(l.id);
+      tell(`Deleted ${l.title}`);
     },
   });
 }

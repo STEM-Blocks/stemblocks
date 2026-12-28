@@ -222,15 +222,20 @@ export function wire(path: readonly V3[], sides: number, r: number, closed: bool
     return unit(sub(q, p));
   };
   let t = dir(0);
+  if (Math.hypot(t[0], t[1], t[2]) < 1e-9) t = [0, 1, 0];
   let u = unit(cross(Math.abs(t[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], t));
   const rows: number[][] = [];
   const last = closed ? m : m - 1;
   for (let k = 0; k <= last; k++) {
     const p = path[k % m];
-    const next = dir(k % m);
-    // Carry the frame along without twisting it
+    const d = dir(k % m);
+    const next = Math.hypot(d[0], d[1], d[2]) > 1e-9 ? d : t;
+    // Carry the frame along without twisting it; guard collinear/180-degree turns
     const w = cross(next, u);
-    u = unit(cross(w, next));
+    const wn = cross(w, next);
+    u = Math.hypot(wn[0], wn[1], wn[2]) > 1e-9
+      ? unit(wn)
+      : unit(cross(Math.abs(next[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], next));
     t = next;
     const v = cross(t, u);
     rows.push(Array.from({ length: sides + 1 }, (_, s) => {
@@ -386,11 +391,30 @@ export function sweep(outline: readonly P2[], path: readonly V3[], spin: readonl
   const { i, faces } = joints(p, N);
   return { c, n: d, i, inset: 0, solid: true, r: Math.sqrt(r), col, faces, brief: true };
 }
+type Corners = { i: Uint32Array; faces: number[][][] };
+/** What is kept under a name, and moves to the end as the last one used */
+function lately(kept: Map<string, Corners>, key: string): Corners | undefined {
+  const g = kept.get(key);
+  if (g) {
+    kept.delete(key);
+    kept.set(key, g);
+  }
+  return g;
+}
+/** Keeps it, and lets go of the one that nobody asked for the longest. */
+function remember(kept: Map<string, Corners>, key: string, g: Corners, most: number): Corners {
+  if (kept.size >= most) kept.delete(kept.keys().next().value!);
+  kept.set(key, g);
+  return g;
+}
+/** The corners of swept outlines, apart from those of sheets, so that neither pushes the other out */
+const sweeps = new Map<string, Corners>();
+const SWEEPS = 60;
 /** How the corners of a sweep are joined. It stays the same while the path moves. */
 function joints(p: readonly P2[], N: number) {
   const key = `sweep${N}|${keyOf(p)}`;
-  let g = grids.get(key);
-  if (g) return g;
+  const old = lately(sweeps, key);
+  if (old) return old;
   const m = p.length;
   const rows = N * m * 2;
   const i: number[] = [];
@@ -410,9 +434,7 @@ function joints(p: readonly P2[], N: number) {
     const ring = p.map((_, k) => from + k);
     faces.push([from === rows ? ring : ring.reverse()]);
   }
-  if (grids.size > 60) grids.clear();
-  grids.set(key, (g = { i: Uint32Array.from(i), faces }));
-  return g;
+  return remember(sweeps, key, { i: Uint32Array.from(i), faces }, SWEEPS);
 }
 
 /** Whether the triangles of outlines and their holes are as large as what the outlines enclose. */
@@ -524,14 +546,14 @@ export function sheet(p: Float32Array, nu: number, nv: number, col?: Float32Arra
   const { i, faces } = grid(nu, nv);
   return { c: p, n, i, inset: 0, solid: false, r, col, faces, brief: true };
 }
-const grids = new Map<string, { i: Uint32Array; faces: number[][][] }>();
+/** The corners of sheets by their size, the last ones used at the end. A sheet whose fineness follows a slider has a new size at each step, and a large one takes megabytes */
+const grids = new Map<string, Corners>();
+const GRIDS = 16;
 function grid(nu: number, nv: number) {
   const key = `${nu},${nv}`;
-  let g = grids.get(key);
-  if (!g) {
-    const b = new Builder();
-    b.skin(Array.from({ length: nv + 1 }, (_, j) => Array.from({ length: nu + 1 }, (_, i) => j * (nu + 1) + i)), () => true);
-    grids.set(key, (g = { i: Uint32Array.from(b.i), faces: b.faces }));
-  }
-  return g;
+  const old = lately(grids, key);
+  if (old) return old;
+  const b = new Builder();
+  b.skin(Array.from({ length: nv + 1 }, (_, j) => Array.from({ length: nu + 1 }, (_, i) => j * (nu + 1) + i)), () => true);
+  return remember(grids, key, { i: Uint32Array.from(b.i), faces: b.faces }, GRIDS);
 }

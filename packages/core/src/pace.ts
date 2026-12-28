@@ -45,6 +45,8 @@ export class Pace {
   private fresh = true;
   private slow = 0;
   private fast = 0;
+  /** The time from one picture to the next, over the last few */
+  private mean = 0;
   private retry = 0;
   /** When the last picture came, or -1 while nothing plays */
   private last = -1;
@@ -78,7 +80,11 @@ export class Pace {
     if (this.fresh) this.quality = recall();
   }
   private count(gap: number, t: number): void {
-    this.fast = gap < SOON ? this.fast + 1 : Math.max(0, this.fast - 5);
+    // At most 60 pictures a second are drawn. A screen with 75 or 90 frames shows them unevenly, at 13 and 27 ms for example,
+    // and is as fast as any. One very long wait does not count for more than one late picture
+    const g = Math.min(gap, LATE * 1.5);
+    this.mean = this.mean ? this.mean + (g - this.mean) / 4 : g;
+    this.fast = this.mean < SOON ? this.fast + 1 : Math.max(0, this.fast - 5);
     if (this.fast > (this.lent ? TRUST : CALM) && this.quality < 1 && t >= this.retry) {
       this.quality = this.quality < 0.7 ? 0.7 : 1;
       if (!this.lent) tell(this.quality);

@@ -121,3 +121,20 @@ test("the controls of a step are the ones that it shows or sets", () => {
   assert.deepEqual(keyParams(doc, [], 0), ["L", "a0"]);
   assert.deepEqual(keyParams(docs[3], ["a"], 2), ["a"]);
 });
+test("a lesson can be renamed, copied and deleted", () => {
+  const store = memory();
+  const all = new Lessons(store);
+  all.save(lesson());
+  assert.equal(all.rename("abc", "  Optics "), true);
+  assert.equal(all.rename("abc", "  "), true);
+  assert.equal(all.get("abc")?.title, "Optics");
+  assert.equal(all.rename("gone", "Optics"), undefined);
+  const made = all.copy("abc")!;
+  assert.ok(made.kept && made.lesson.id !== "abc");
+  assert.equal(made.lesson.title, "Optics, copy");
+  assert.deepEqual(all.get(made.lesson.id)?.items, all.get("abc")?.items);
+  all.remove("abc");
+  assert.deepEqual([all.get("abc"), all.copy("abc"), new Lessons(store).all().map((l) => l.id)], [null, null, [made.lesson.id]]);
+  all.save({ ...lesson(), title: "x".repeat(MOST.title) });
+  assert.ok(isLesson(all.copy("abc")!.lesson));
+});

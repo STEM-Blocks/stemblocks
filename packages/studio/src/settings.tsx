@@ -14,19 +14,22 @@ import type { AgentBridge, AgentId, AgentInfo, AgentService } from "./host/agent
 import { REPO } from "./host/host.ts";
 import { Icon } from "./icons.tsx";
 import { prefs, setPrefs, SPEEDS, watchPrefs, type Prefs } from "./model/prefs.ts";
-import { newer, newestApp, type Release, type Update } from "./model/updates.ts";
+import type { Stand } from "./model/updater.ts";
 import { INKS } from "./teach/ink.ts";
 import { Models } from "./models.tsx";
+import { useUpdate } from "./update.tsx";
 import { Logo } from "./ui/logo.tsx";
 import { Copy } from "./ui/copy.tsx";
 import { Fold } from "./ui/fold.tsx";
 import { CheckField, ComboField, SelectField, type ComboOption, type SelectOption } from "./ui/select.tsx";
 import { setTheme, useChoice, type Choice as Theme } from "./ui/theme.tsx";
 
+/** The programs, for people who work with them */
 const names: Record<AgentId, string> = { claude: "Claude Code", codex: "Codex", antigravity: "Antigravity", opencode: "OpenCode" };
 const choices = Object.entries(names).map(([value, label]) => ({ value, label }));
-/** What a person needs for each, in their own words */
-const NEEDS: Record<AgentId, string> = { claude: "Uses your Claude plan", codex: "Uses your ChatGPT plan", antigravity: "Uses your Google account", opencode: "Uses free AI models or a service you have" };
+/** What a person has of each. Few teachers know the programs behind it */
+export const PLANS: Record<AgentId, string> = { claude: "Claude plan", codex: "ChatGPT plan", antigravity: "Google account", opencode: "OpenCode" };
+const NEEDS: Record<AgentId, string> = { claude: "Works through Claude Code", codex: "Works through Codex", antigravity: "Works through Antigravity", opencode: "Free AI models, or a service you have" };
 
 /** The saved choice. The same everywhere, and new after each change */
 export function useSetup(): Setup | null {
@@ -36,7 +39,7 @@ export function useSetup(): Setup | null {
 }
 export const nameOfChoice = (c: Choice): string => {
   const agent = agentId(c);
-  return agent ? names[agent] : c === "hosted" ? "Assistant of this site" : c === "custom" ? "Own address" : providerById(c)?.name ?? c;
+  return agent ? PLANS[agent] : c === "hosted" ? "Assistant of this site" : c === "custom" ? "Own address" : providerById(c)?.name ?? c;
 };
 /** The choice is left to the assistant */
 export const AUTO = "Automatic";
@@ -157,36 +160,38 @@ function FilesSection() {
     </section>
   );
 }
-type Newest = "asking" | "same" | "none" | "failed" | Update;
+/** What the last look for a newer version found, in plain words */
+const saysUpdate = (v: Stand): string => {
+  switch (v.s) {
+    case "idle": return "";
+    case "asking": return "Looking for a newer version.";
+    case "same": return "You have the newest version.";
+    case "none": return "There is no version to download yet.";
+    case "failed": return "The check did not work. Look at your connection and try again.";
+    case "found": return `Version ${v.to.version} is there.`;
+    case "loading": return `Version ${v.to.version} is on its way. You can go on with your work.`;
+    case "ready": return `Version ${v.to.version} is ready. Your work is kept, and the app opens again by itself.`;
+    case "installing": return `Version ${v.to.version} is being put in place.`;
+    case "stuck": return `Version ${v.to.version} could not be put in place by itself. Download it, and open the file.`;
+  }
+};
 function About() {
-  const { host } = useStudio();
-  const [newest, setNewest] = useState<Newest | null>(null);
+  const { host, updater } = useStudio();
+  const { now, install } = useUpdate();
+  const p = useSyncExternalStore(watchPrefs, prefs);
   const page = (url: string, words: string) => host.visit ? <button type="button" className="st-swap" onClick={() => host.visit!(url)}>{words}<Icon name="out" /></button> : <a className="st-swap" href={url} target="_blank" rel="noopener noreferrer">{words}<Icon name="out" /></a>;
-  const look = async () => {
-    setNewest("asking");
-    try {
-      let found: Update | undefined;
-      // The newest come first. The packages on npm are in the same list, so the app can be on a later page
-      for (let page = 1; !found && page <= 5; page++) {
-        const r = await fetch(`https://api.github.com/repos/${new URL(REPO).pathname.slice(1)}/releases?per_page=100&page=${page}`, { headers: { accept: "application/vnd.github+json" } });
-        if (!r.ok) throw new Error(String(r.status));
-        const list = (await r.json()) as Release[];
-        found = newestApp(list, host.version!);
-        if (list.length < 100) break;
-      }
-      setNewest(!found ? "none" : newer(found.version, host.version!) ? found : "same");
-    } catch {
-      setNewest("failed");
-    }
-  };
+  const ready = now.s === "ready" || now.s === "installing";
   return (
     <section aria-label="About">
       <div className="st-choice">
         <span><b>StemBlocks Studio</b><small>{host.version ? `Version ${host.version}` : "On the site you always have the newest version"}</small></span>
-        {host.version && <button type="button" className="st-button" disabled={newest === "asking"} onClick={() => void look()}>Check for updates</button>}
+        {host.version && (ready ? <button type="button" className="st-button st-main" disabled={now.s === "installing"} onClick={install}>Restart to update</button>
+          : <button type="button" className="st-button" disabled={now.s === "asking" || now.s === "loading"} onClick={() => void updater.look()}>Check for updates</button>)}
       </div>
-      <p role="status" className="st-note">{newest === "asking" ? "Looking for a newer version." : newest === "same" ? "You have the newest version." : newest === "none" ? "There is no version to download yet." : newest === "failed" ? "The check did not work. Look at your connection and try again." : newest ? `Version ${newest.version} is there.` : ""}</p>
-      {typeof newest === "object" && newest && <p>{page(newest.url, "Go to the download")}</p>}
+      <p role="status" className="st-note">{saysUpdate(now)}</p>
+      {now.s === "loading" && <progress className="st-loading" value={now.part} max={1} aria-label="Download" />}
+      {(now.s === "found" || now.s === "stuck") && <p>{page(now.to.url, "Go to the download")}</p>}
+      {host.update && <Flag label="Download new versions by itself" say="The app never closes for this. You choose when it starts again." on={p.updates} set={(updates) => (setPrefs({ updates }), updates && void updater.look(true))} />}
       <p className="st-note">Free and open source, with the MIT licence.</p>
       <p>{page(REPO, "Source code")}{page("https://stemblocks.pages.dev/docs", "Documentation")}</p>
     </section>
@@ -224,7 +229,7 @@ function Helpers() {
   const keys = (
     <>
       <p className="st-note">{host.agents ? "For people who pay a provider for each use. The assistants above need no key."
-        : <>Use a key of a provider. With the <a href={REPO + "/releases"} target="_blank" rel="noopener noreferrer">desktop app</a> you can use your Claude, ChatGPT or Google plan instead.</>}</p>
+        : <>Use a key of a provider. With the <a href={host.app ?? REPO + "/releases"} target="_blank" rel="noopener noreferrer">desktop app</a> you can use your Claude, ChatGPT or Google plan instead.</>}</p>
       <ul className="st-who-list">
         {HOSTED && <Row name="Assistant of this site" say="No key needed" group={group} on={setup.provider === "hosted"} ready busy={busy} use={() => use("hosted")} />}
         {added.map((c) => {
@@ -299,12 +304,12 @@ function Programs({ bridge, saved, group, use, busy }: { bridge: AgentBridge; sa
           const news = said[a.id];
           const more = open === a.id;
           return (
-            <Row key={a.id} logo={logoOf(`agent:${a.id}`)} name={a.name} group={group} on={setup.provider === `agent:${a.id}` && !!saved} ready={ready} busy={busy} use={() => use(`agent:${a.id}`)}
+            <Row key={a.id} logo={logoOf(`agent:${a.id}`)} name={PLANS[a.id]} group={group} on={setup.provider === `agent:${a.id}` && !!saved} ready={ready} busy={busy} use={() => use(`agent:${a.id}`)}
               say={!a.found ? `Not installed. ${NEEDS[a.id]}` : a.signedIn === "no" ? `Not signed in. ${NEEDS[a.id]}` : a.signedIn === "yes" ? (a.account ? `Ready. Signed in as ${a.account}` : "Ready") : "Installed. Sign in if it does not answer"}
-              action={job ? null : !a.found ? <button type="button" className="st-button" onClick={() => void setups.start({ agent: a.id, act: "install" })}>Install<span className="said"> {a.name}</span></button>
+              action={job ? null : !a.found ? <button type="button" className="st-button" onClick={() => void setups.start({ agent: a.id, act: "install" })}>Install<span className="said"> {PLANS[a.id]}</span></button>
                 : <span className="st-tools">
-                  {a.signedIn !== "yes" && a.id !== "opencode" && <button type="button" className="st-button" onClick={() => void signIn(a.id)}>Sign in<span className="said"> to {a.name}</span></button>}
-                  <button type="button" className="st-swap" aria-expanded={more} onClick={() => setOpen(more ? null : a.id)}>Options<span className="said"> of {a.name}</span></button>
+                  {a.signedIn !== "yes" && a.id !== "opencode" && <button type="button" className="st-button" onClick={() => void signIn(a.id)}>Sign in<span className="said"> to {PLANS[a.id]}</span></button>}
+                  <button type="button" className="st-swap" aria-expanded={more} onClick={() => setOpen(more ? null : a.id)}>Options<span className="said"> of {PLANS[a.id]}</span></button>
                 </span>}>
               {job && <Working job={job} name={a.name} id={a.id} setups={setups} />}
               {!job && news && <p className={news.bad ? "st-bad" : "st-note"} role={news.bad ? "alert" : "status"}>{news.s}</p>}
@@ -450,8 +455,7 @@ function Services({ bridge, busy, signIn, signOut }: { bridge: AgentBridge; busy
 // ------------------------------------------------------------------ a key
 
 const PROVIDER_NOTE: Partial<Record<string, string>> = {
-  openai: "Models used by Codex",
-  google: "Models used by Antigravity",
+  openai: "GPT, the models of ChatGPT",
   openrouter: "Many providers, one key",
 };
 const PROVIDER_OPTIONS: SelectOption[] = [

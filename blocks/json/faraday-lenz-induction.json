@@ -653,7 +653,10 @@
       "tone": "accent"
     }
   },
-  "legend": [],
+  "legend": [
+    { "value": "v", "label": "Speed in copper", "tex": "v", "tone": "accent", "sign": "arrow" },
+    { "value": "drag*v", "label": "Braking force", "unit": "N", "tone": "hot", "sign": "arrow" }
+  ],
   "plots": {
     "speed": {
       "future": false,
@@ -834,11 +837,18 @@
   ],
   "equations": {
     "far": {
-      "tex": "U = -\\dfrac{d\\Phi}{dt}",
+      "tex": "\\term{emf}{U} = -\\dfrac{d\\Phi}{dt}",
+      "terms": {
+        "emf": { "expr": "v*dflux(0.5*L)", "label": "Peak ring voltage", "unit": "V" }
+      },
       "about": "Faraday's law. A ring of copper gets a voltage only while the magnetic field through it changes."
     },
     "bal": {
-      "tex": "m\\,g = k\\,v",
+      "tex": "\\term{wt}{m\\,\\sym{g}} = \\term{brake}{k\\,\\sym{v}}",
+      "terms": {
+        "wt": { "expr": "mass*g", "label": "Magnet weight", "unit": "N" },
+        "brake": { "expr": "drag*v", "label": "Eddy-current brake", "unit": "N" }
+      },
       "about": "The currents push back in proportion to the speed. At this speed they carry the whole weight, and it falls no faster."
     }
   }

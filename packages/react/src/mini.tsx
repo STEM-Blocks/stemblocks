@@ -19,9 +19,12 @@ export function StemSides(props: ComponentProps<"div">) {
   if (flat) return null;
   return (
     <div data-slot="stem-sides" role="group" aria-label={words.from} {...props}>
-      {/* It keeps its place, so that nothing moves when it comes */}
-      <Button data-kind="round" data-idle={away ? undefined : ""} disabled={!away} aria-label={words.home} title={words.home} onClick={() => stem.from(null)}><Icon name="home" /></Button>
-      {SIDES.map((f) => <Toggle key={f} pressed={face === f} onPressedChange={() => stem.from(face === f ? null : f)}>{words[f]}</Toggle>)}
+      {away && <Button data-kind="round" aria-label={words.home} title={words.home} onClick={() => stem.from(null)}><Icon name="home" /></Button>}
+      {SIDES.map((f) => (
+        <Toggle key={f} data-kind="round" pressed={face === f} aria-label={words[f]} title={words[f]} onPressedChange={() => stem.from(face === f ? null : f)}>
+          <Icon name={f} />
+        </Toggle>
+      ))}
       {doc.view?.mini && uiOf(doc, "mini").place !== "none" && (
         <Toggle data-kind="round" data-of="mini" pressed={mini} aria-label={words.small} title={words.small} onPressedChange={(on: boolean) => stem.showMini(on)}><Icon name="small" /></Toggle>
       )}

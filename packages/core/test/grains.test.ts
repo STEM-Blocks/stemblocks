@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { compileBlock, type Block } from "../src/block.ts";
 import { check } from "../src/check.ts";
 import { areaOf, Grains, pressure, sizeFor, type Setup } from "../src/granular.ts";
 import type { Sand } from "../src/grains.ts";
@@ -129,6 +131,32 @@ test("the run is the same however it is cut up, and starts from a kept bed as fr
 const doc = (node: object, more: object = {}) => JSON.parse(JSON.stringify({ stem: 1, id: "s", title: "Sand", about: "A heap of sand that comes to rest.", time: { duration: 1 }, params: { mu: { value: 0.5, min: 0.1, max: 1, label: "Friction", about: "Between grains" } }, nodes: { sand: { type: "grains", fill: [-1, 1], top: "1 - abs(x)", count: 60, friction: "mu", ...node } }, ...more })) as StemDoc;
 const errors = (d: StemDoc) => check(d).issues.filter((i) => i.level === "error").map((i) => `${i.path}: ${i.message}`);
 
+test("grains that lie in the same room are packed once, and settle as if they were packed anew", () => {
+  for (const spread of [0.2, 0]) {
+    const o = { count: 60, until: 0.3, frames: 12, spread, walls: box(2) };
+    const first = new Grains(setup(o));
+    first.finish();
+    const other = setup({ ...o, roll: 0.7, density: 5 });
+    const [alone, after] = [new Grains(other), new Grains(other, undefined, first)];
+    assert.equal(after.packed, first.packed);
+    assert.equal(after.settled, false);
+    alone.finish();
+    after.finish();
+    assert.deepEqual(after.r, alone.r);
+    assert.deepEqual(after.frames, alone.frames);
+  }
+});
+test("a slider for the friction does not pack the grains again, and one for their number does", () => {
+  const doc = JSON.parse(readFileSync(new URL("../../../blocks/json/angle-of-repose.json", import.meta.url), "utf8")) as StemDoc;
+  const sim = new Sim((compileBlock(doc) as Block).program, 1);
+  const beds = () => [...sim.p.runs.values()].map((r) => (r as Sand).trace(sim.e).packed);
+  const before = beds();
+  assert.ok(before.length);
+  sim.set("roll", 0.65);
+  beds().forEach((q, i) => assert.equal(q, before[i]));
+  sim.set("seed", 2);
+  beds().forEach((q, i) => assert.notDeepEqual(q, before[i]));
+});
 test("formulas read the run, and a setting changes it", () => {
   const s = new Stem(doc({}, { vars: { a: "sand_angle(1)", w: "-sand_wall_y(0, t)" } }));
   const e = s.sim.at(1);

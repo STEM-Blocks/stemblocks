@@ -49,3 +49,8 @@ export function find<T extends Entry>(list: readonly T[], query: string): T[] {
     return [{ e, i, score }];
   }).sort((a, b) => b.score - a.score || a.i - b.i).map((x) => x.e);
 }
+/** What a person made themselves that has every word of the question, in the order it had. All of it for an empty one. */
+export function findMine<T>(list: readonly T[], query: string, titles: (x: T) => readonly string[]): T[] {
+  const asked = words(query);
+  return asked.length ? list.filter((x) => ((all) => asked.every((w) => fit(w, all) > 0))(words(titles(x).join(" ")))) : [...list];
+}

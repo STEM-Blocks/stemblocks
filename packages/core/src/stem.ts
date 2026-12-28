@@ -6,11 +6,11 @@ import { arrange, type Memory } from "./dodge.ts";
 import { askedOf, fitting, isDrawn, settingsAt, whole, type Guess } from "./guess.ts";
 import { compileBlock, compiled, inLocale, isStill, StemError, type Block } from "./block.ts";
 import { cameraOf, lerpPose, orbit, poseOf, type Camera, type Pose } from "./camera.ts";
-import type { Env, Fn } from "./expr.ts";
+import { finish, type Env, type Fn } from "./expr.ts";
 import { FACES, facePose, other, samePose, type Shown } from "./facing.ts";
 import { aspectOf, pageAspect } from "./layout.ts";
 import { bandOf } from "./loupe.ts";
-import type { CLegend } from "./legend.ts";
+import { copies, type CLegend } from "./legend.ts";
 import { linkFocus, sameTarget, type LinkSet, type LinkTarget } from "./links.ts";
 import { light, type Theme } from "./look.ts";
 import { clamp, ease, mix, type V3 } from "./math.ts";
@@ -23,7 +23,7 @@ import { applyPatch, type Patch } from "./patch.ts";
 import { Ensemble, valuesOf } from "./ensemble.ts";
 import { around, Pin, type Pinned } from "./pin.ts";
 import { themeOf } from "./style.ts";
-import { framesOf, holds, sidesOf, type Frame } from "./frame.ts";
+import { frameSteps, framesOf, holds, sidesOf, sideSteps, type Frame } from "./frame.ts";
 import { boundsOf, SceneRunner, type Item, type SceneOptions } from "./scene.ts";
 import { replyOf } from "./story.ts";
 import { choicesOf, showIn, unitsOf, type ShownUnits, type UnitRow } from "./shown.ts";
@@ -113,9 +113,10 @@ export class Stem {
   snap: Snap;
   t = 0;
   private look_: Theme = light;
-  /** What the block is about, with the numbers of its model written out. */
+  /** What the block is about, with the numbers of its model written out. A page asks for it before anybody looks, so it does not start the block. */
   get about(): string {
-    return plain(inLocale(this.block.about, this.locale), this.env, this.locale);
+    const words = inLocale(this.block.about, this.locale);
+    return plain(words, words.some((p) => p.t === "value" || (p.t === "tex" && p.live?.length)) ? this.env : this.spell, this.locale);
   }
   /** The colours that are painted with, those of the document among them */
   get theme(): Theme {
@@ -189,19 +190,64 @@ export class Stem {
    */
   start(): void {
     if (this.started) return;
+    // What `warm` has begun is not done twice
+    if (this.warming) finish(this.warming);
+    this.warming = null;
     const { mode } = this.snap;
     this.place = this.goal = poseOf(this.view, mode, this.frame(mode));
     this.model.at(this.t);
     this.lay();
     this.started = true;
   }
+  private warming: Generator<void, unknown> | null = null;
+  private readonly waiting = new Set<() => void>();
+  /**
+   * Starts the block bit by bit, so that the page can answer in between, and calls f when it is there: at once if it
+   * already runs. Whoever wants a value earlier gets it, and then all the rest is done in one go. Returns what forgets f.
+   */
+  warm(f: () => void): () => void {
+    if (this.started) {
+      f();
+      return () => undefined;
+    }
+    if (!this.waiting.size) setTimeout(this.bit);
+    this.waiting.add(f);
+    return () => void this.waiting.delete(f);
+  }
+  private readonly bit = (): void => {
+    if (!this.waiting.size) return;
+    if (!this.started) {
+      this.warming ??= frameSteps(this.block, false, this.seat, this.phone);
+      const end = now() + SLICE;
+      let more = true;
+      while (more && now() < end) more = !this.warming.next().done;
+      if (more) return void setTimeout(this.bit);
+      this.start();
+    }
+    const all = [...this.waiting];
+    this.waiting.clear();
+    for (const f of all) f();
+  };
+  /** Tells a block that has not started how wide its picture will be, so that it is not measured for a page and then once more for a phone. */
+  expect(px: number): void {
+    if (!this.started && !this.warming) this.phone = px > 0 && px < 480;
+  }
   /** Gives the nodes that a layout places their place, also before the first picture. */
   private lay(): void {
     this.block.scene.arranger?.fill(this.model.e, this.phone, {});
   }
+  /** The model with its values. It does not start the block: a number or a chart needs no camera, and that is most of the work. */
   get sim(): Sim {
-    this.start();
+    if (!this.started && this.solved !== this.model) {
+      this.solved = this.model;
+      this.model.at(this.t);
+    }
     return this.model;
+  }
+  private solved: Sim | null = null;
+  /** For the units that are shown now, and names. The model may not be solved yet, so its values do not count. */
+  get spell(): Env {
+    return this.model.e;
   }
   get pose(): Pose {
     this.start();
@@ -730,6 +776,15 @@ export class Stem {
       span: mix(whole.span, apart.span, k),
     };
   }
+  private framing: Generator<void, unknown> | null = null;
+  /** Works out bit by bit what `frame` will want for these settings, which then has it at once. */
+  private *measure(params: Readonly<Record<string, number>>): Generator<void, void> {
+    const { snap, mini } = this;
+    // The small picture has a camera of its own
+    const sides = [!!snap.face, ...(mini ? [mini !== "own"] : [])];
+    for (const apart of this.block.scene.explodes && snap.explode > 0 ? [false, true] : [false])
+      for (const side of new Set(sides)) yield* (side ? sideSteps : frameSteps)(this.block, apart, params, this.phone);
+  }
   /** Tells how wide the picture is, in pixels of the page. A narrow one needs more room for its words. */
   fit(px: number): void {
     const phone = px > 0 && px < 480;
@@ -1198,8 +1253,20 @@ export class Stem {
     if (!waits && this.hasty) {
       this.hasty = false;
       busy = true;
-      this.reframe(() => (this.seat = this.snap.params), 700);
+      this.framing = this.measure(this.snap.params);
     }
+    // Whether the camera has to step back is found out between the pictures. A hand that moves on makes it start again
+    if (this.framing && this.hasty) this.framing = null;
+    else if (this.framing) {
+      const end = now() + SLICE;
+      let more = true;
+      while (more && now() < end) more = !this.framing.next().done;
+      if (!more) {
+        this.framing = null;
+        this.reframe(() => (this.seat = this.snap.params), 700);
+      }
+    }
+    const frames = !!this.framing;
     this.solving = works && !busy && !waits && !this.dirty;
     busy ||= works && !blind;
     if (busy || this.dirty) {
@@ -1207,7 +1274,7 @@ export class Stem {
       this.sim.at(this.t);
       this.frames.forEach((f) => f(this.t));
     }
-    return busy || works || waits;
+    return busy || works || waits || frames;
   }
   private settle(dt: number): boolean {
     const active = this.linked;
@@ -1270,6 +1337,14 @@ export class Stem {
   /** How far the parts are taken apart now, 0 to 1. */
   get apart(): number {
     return this.boom;
+  }
+  /** Something in the picture can be taken apart now. A machine that a later beat brings in does not count before it is there. Does not start the block. */
+  get divides(): boolean {
+    if (!this.block.scene.explodes) return false;
+    if (!this.started) void this.model.duration;
+    const { e } = this.model;
+    const flat = this.snap.mode === "2d";
+    return this.block.scene.nodes.some((n) => n.p.explode && n.chain.every((c) => !c.only || (c.only === "2d") === flat) && copies(n, e, () => true));
   }
   /** How much of the shadow on the floor is drawn. Straight from above it lies under everything and looks like a part. */
   get floor(): number {

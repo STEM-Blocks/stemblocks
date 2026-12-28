@@ -1,16 +1,15 @@
 /** A lesson as a list: models in their order, each with a title and a note for the teacher. */
 import "../styles/lessons.css";
-import { dark, light, Stem } from "@stemblocks/core";
-import { toSvg } from "@stemblocks/core/svg";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import type { Host } from "../host/host.ts";
 import { Icon } from "../icons.tsx";
+import { useStudio } from "../context.tsx";
+import { Copied, Still } from "../pictures.tsx";
 import { ago } from "../dialogs.tsx";
 import { compileBlock, tooLarge, type StemDoc } from "../model/core.ts";
 import { Drafts, type Draft } from "../model/drafts.ts";
 import { clean, fileOf, itemsOf, MOST, newKey, writeLesson, type Lesson, type LessonItem, type Lessons } from "../model/lesson.ts";
 import { isObj } from "../model/paths.ts";
-import { useTheme } from "../ui/theme.tsx";
 import type { TeachItem } from "./teach.tsx";
 
 const storage = () => {
@@ -30,6 +29,8 @@ export function LessonEditor({ id, lessons, host, onTeach, onClose }: { id: stri
   const [lesson, setLesson] = useState<Lesson | null>(() => lessons.get(id));
   const [said, say] = useState("");
   const [bad, setBad] = useState(false);
+  const { tell } = useStudio();
+  const [sure, setSure] = useState(false);
   const [gone, setGone] = useState<{ item: LessonItem; at: number } | null>(null);
   const list = useRef<HTMLOListElement>(null);
   const goal = useRef<string | null>(null);
@@ -52,7 +53,7 @@ export function LessonEditor({ id, lessons, host, onTeach, onClose }: { id: stri
     if (kept) waiting.current = [];
     setBad(!kept);
     const app = host.kind === "desktop";
-    say(kept ? (app ? "Saved in the app" : "Saved in this browser") : `${app ? "There is no room to keep this lesson" : "The browser could not save this lesson"}. Save it to a file to keep it`);
+    say(kept ? (app ? "Saved in the app" : "Saved in this browser only") : `${app ? "There is no room to keep this lesson" : "The browser could not save this lesson"}. Save it to a file to keep it`);
   }, [id, lessons, host]);
   const change = (f: (l: Lesson) => Lesson) => {
     if (!latest.current) return;
@@ -130,6 +131,15 @@ export function LessonEditor({ id, lessons, host, onTeach, onClose }: { id: stri
     flush();
     if (latest.current) onTeach(itemsOf(latest.current, host), start);
   };
+  const erase = () => {
+    // What still waits to be saved would bring the lesson back when this page closes
+    clearTimeout(late.current);
+    late.current = undefined;
+    waiting.current = [];
+    lessons.remove(id);
+    onClose();
+    tell(`Deleted ${lesson?.title.trim() || "the lesson"}`);
+  };
   const save = async () => {
     flush();
     if (!latest.current) return;
@@ -205,6 +215,12 @@ export function LessonEditor({ id, lessons, host, onTeach, onClose }: { id: stri
         <button type="button" className="st-tool" aria-label="Close the lesson" title="Close" onClick={onClose}><Icon name="cross" /></button>
         <input className="st-lesson-name" aria-label="Title of the lesson" placeholder="Title of the lesson" maxLength={MOST.title} value={lesson.title} onChange={(e) => change((l) => ({ ...l, title: e.target.value }))} />
         <p className="st-note" role="status" data-bad={bad || undefined}>{said}</p>
+        {sure ? (
+          <span className="st-lesson-sure" role="group" aria-label="Delete this lesson?" onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), setSure(false))}>
+            <button type="button" className="st-swap st-bad" autoFocus onClick={erase}>Delete permanently</button>
+            <button type="button" className="st-swap" onClick={() => setSure(false)}>Keep</button>
+          </span>
+        ) : <button type="button" className="st-swap" onClick={() => setSure(true)}>Delete</button>}
         <button type="button" className="st-button" onClick={() => void save()}>Save to a file</button>
         <button type="button" className="st-button st-main" disabled={!items.length} onClick={() => teach(0)}>Teach</button>
       </header>
@@ -243,38 +259,6 @@ export function LessonEditor({ id, lessons, host, onTeach, onClose }: { id: stri
       </div>
     </section>
   );
-}
-
-function Still({ id, host }: { id: string; host: Host }) {
-  const theme = useTheme();
-  const src = host.still(id, theme);
-  const [bad, setBad] = useState("");
-  // Not every model has a picture. An empty place is calmer than a broken one
-  return bad === src ? <span className="st-lesson-art" /> : <img className="st-lesson-art" src={src} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setBad(src)} />;
-}
-const drawn = new WeakMap<StemDoc, Partial<Record<"light" | "dark", string>>>();
-/** The picture of a copy is drawn once, after the page has come. */
-function Copied({ doc }: { doc: StemDoc }) {
-  const theme = useTheme();
-  const [src, setSrc] = useState(() => drawn.get(doc)?.[theme] ?? "");
-  useEffect(() => {
-    const t = setTimeout(() => {
-      const own = drawn.get(doc) ?? {};
-      drawn.set(doc, own);
-      if (own[theme] === undefined) {
-        try {
-          const s = new Stem(doc, { calm: true });
-          s.sim.at(s.t);
-          own[theme] = `data:image/svg+xml,${encodeURIComponent(toSvg(s.items(true), s.camera(), { env: s.env, width: 240, theme: theme === "dark" ? dark : light }))}`;
-        } catch {
-          own[theme] = "";
-        }
-      }
-      setSrc(own[theme]!);
-    });
-    return () => clearTimeout(t);
-  }, [doc, theme]);
-  return src ? <img className="st-lesson-art" src={src} alt="" draggable={false} /> : <span className="st-lesson-art" />;
 }
 
 /** Everything that can go into a lesson. */

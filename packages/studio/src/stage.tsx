@@ -68,7 +68,11 @@ export function Stage({ onStem, reader }: { onStem: (s: Stem | null) => void; re
       {empty && v.state !== "checking" && !errors && (
         <div className="st-empty">
           <p>The scene is empty. Add a part, or write to the assistant what you want to build.</p>
-          <div><button type="button" className="st-button" onClick={add}><Icon name="plus" />Add a part</button><button type="button" className="st-button" onClick={() => show("assistant")}>Ask the assistant</button></div>
+          <div><button type="button" className="st-button" onClick={add}><Icon name="plus" />Add a part</button><button type="button" className="st-button" onClick={() => {
+            show("assistant");
+            // The panel may be open already, so the message box shows where to go on
+            setTimeout(() => document.querySelector<HTMLElement>(".st-composer textarea")?.focus(), 60);
+          }}>Ask the assistant</button></div>
         </div>
       )}
       {/* The plain editor says it in its own words */}
@@ -134,7 +138,7 @@ function Reader({ theme, off, simple }: { theme: string; off: ReadonlySet<string
   const has = (o: object | undefined) => !!o && Object.keys(o).length > 0;
   const controls = Object.values(doc.params ?? {}).some((p) => !p.hidden);
   const [plots, readouts, equations] = [has(doc.plots) && !off.has("plots"), has(doc.readouts) && !off.has("readouts"), has(doc.equations) && !off.has("equations")];
-  if (!controls && !has(doc.story) && !plots && !equations && !readouts) return <p className="st-quiet">{simple ? "Students get settings, charts, values and the explanation here." : "Readers get controls, plots, values and a story here. Add parameters, plots or a story in the Model panel."}</p>;
+  if (!controls && !has(doc.story) && !plots && !equations && !readouts) return <p className="st-quiet">{simple ? "Students get settings, charts, values and the explanation here." : "Readers get controls, plots, values and a story here. Add parameters, plots or a story in the Block panel."}</p>;
   return (
     <div data-slot="stem" data-scheme={theme} className="st-reader">
       {has(doc.story) && <div><StemStory /></div>}

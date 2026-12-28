@@ -18,6 +18,8 @@ import { useProjects } from "./projects.tsx";
 import { Proposals } from "./proposals.tsx";
 
 const IDEAS = ["Make a question before the answer is shown", "Use numbers from our textbook: mass 2 kg, spring 50 N/m", "Explain this in three short steps for grade 10"];
+/** For a block that has nothing in it yet */
+const FIRST_IDEAS = ["Make a block from the exercise that I attach", "Show a beam on two supports with a load that students can move", "Show a mass on a spring with a damper, and a chart of its motion"];
 const ADVANCED = ["Add a second spring below the first", "Make a pendulum with a damper", "Explain what happens when the mass doubles"];
 
 /** So many of the last questions and answers are drawn. The others come when they are wanted */
@@ -32,6 +34,7 @@ export function Assistant() {
   const listed = plan?.find((x) => x.chat !== talk.id && x.state !== "made" && x.state !== "no")?.chat;
   const chat = useSyncExternalStore(talk.subscribe, () => talk.view);
   const saved = useSetup();
+  const empty = useDesk((v) => !Object.keys(v.doc.nodes ?? {}).length);
   const setup = saved ?? FIRST;
   const lack = lacking(saved, !!host.agents);
   const { text } = chat;
@@ -100,10 +103,10 @@ export function Assistant() {
       <div className="st-lines" ref={list} role="log" aria-label="Conversation" aria-busy={chat.busy} tabIndex={0} onScroll={look} onWheel={() => void (goal.current = -1)}>
         {!chat.items.length && (
           <div className="st-ideas">
-            {lack && <p className="st-first"><b>{host.agents ? "Choose who helps you first." : `${lack}.`}</b> <button type="button" className="st-button st-main" onClick={settings}>Open Settings</button></p>}
+            {lack && <p className="st-first"><span><b>{host.agents ? "Choose who helps you first." : saved ? `${lack}.` : "Connect an assistant first."}</b>{!host.agents && !saved && " Here it needs a key of a provider. The desktop app works with your Claude, ChatGPT or Google plan."}</span> <button type="button" className="st-button" onClick={settings}>Connect an assistant</button></p>}
             {chat.several ? <p>Attach your material, such as the PDFs of a course, or name the topics. You get a list with a sketch of each block. Nothing is made before you approve it.</p>
               : <p>Write what you want to build or change. The assistant works on the block in the scene. You see each step, and you can undo its answer in one go.</p>}
-            {!chat.several && <ul>{(simple ? IDEAS : ADVANCED).map((s) => <li key={s}><button type="button" onClick={() => (setText(s), field.current?.focus())}>{s}</button></li>)}</ul>}
+            {!chat.several && <ul>{(empty ? FIRST_IDEAS : simple ? IDEAS : ADVANCED).map((s) => <li key={s}><button type="button" onClick={() => (setText(s), field.current?.focus())}>{s}</button></li>)}</ul>}
           </div>
         )}
         {from > 0 && <p><button type="button" className="st-swap" onClick={() => ((stick.current = false), setAll(true))}>Show {from} earlier</button></p>}

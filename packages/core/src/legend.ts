@@ -42,7 +42,7 @@ const cap = (t: Text): Text => typeof t === "string" ? (/^[a-z]{2}/.test(t) ? t[
 /** More copies than this are not looked at for one number. */
 const COPIES = 12_000;
 /** Runs through the copies of a node that are in the picture, until `f` says stop. */
-function copies(node: CNode, e: Env, f: () => boolean): boolean {
+export function copies(node: CNode, e: Env, f: () => boolean): boolean {
   const { chain } = node;
   let left = COPIES;
   const walk = (d: number, k: number): boolean => {

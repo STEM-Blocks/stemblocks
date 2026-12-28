@@ -156,7 +156,7 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
     // A curve over time already holds every moment, so time itself does not change it
     const moving = new Set([p.t, ...p.states.map((s) => s.slot), ...p.vars.filter((v) => v.moves).map((v) => v.slot)]);
     const inputs = new Set(p.params.map((s) => s.slot));
-    out.solve = kind === "param" && (p.states.length > 0 || p.fields.length > 0) && [...deps].some((d) => moving.has(d));
+    out.solve = kind === "param" && (p.states.some((s) => s.live) || p.drives.has(slot)) && [...deps].some((d) => moving.has(d));
     const read = new Set(deps);
     for (const v of [...p.vars].reverse()) if (read.has(v.slot)) v.deps.forEach((d) => read.add(d));
     const runs = new Set(kind === "time" ? [p.t, ...p.states.map((s) => s.slot)] : [slot]);
@@ -168,7 +168,10 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
     const goes = [...told].filter((d) => moving.has(d));
     // A slow run fills its curves in as more of it is known
     if (goes.length || slow.length) out.lively = true;
-    if (kind === "time" || kind === "param") out.deps = [...inputs, ...goes, ...slow];
+    // A curve over a setting that reads what moves is drawn for this moment. It follows the time, unless each point of it is a run of its own
+    const runsOn = kind === "param" && !out.solve ? [p.t, ...p.states.map((s) => s.slot)].filter((d) => read.has(d)) : [];
+    if (runsOn.length) out.lively = true;
+    if (kind === "time" || kind === "param") out.deps = [...new Set([...inputs, ...goes, ...slow, ...runsOn])];
     else out.deps = [...new Set([...deps, ...told])].filter((d) => d !== slot && (moving.has(d) || inputs.has(d) || slow.includes(d) || p.vars.some((v) => v.slot === d)));
     return out;
   });
@@ -239,7 +242,13 @@ const single = (s: CSeries) => s.as !== "line";
 const copyInto = (into: Env, from: Env) => {
   into.set(from);
   into.fields = from.fields;
-  into.lists = from.lists;
+  // A copy: what a sample works out is not what the block shows
+  if (!from.lists) into.lists = undefined;
+  else {
+    const lists = (into.lists ??= new Map());
+    lists.clear();
+    for (const [mark, made] of from.lists) lists.set(mark, made);
+  }
   into.reach = from.reach;
   into.soon = from.soon;
   into.flat = from.flat;

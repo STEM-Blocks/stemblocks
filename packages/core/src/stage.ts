@@ -58,15 +58,22 @@ export type StageOptions = {
   measureWords?: Partial<MeasureWords>;
 };
 
+/** Cached 1x1 canvas context for reading computed CSS colour in themeOf(). */
+let probeCtx: CanvasRenderingContext2D | null | undefined;
 /** Dark or light, from the colour of the text around the block. Works with any theme system. */
 function themeOf(el: HTMLElement): Theme {
   const css = getComputedStyle(el);
-  const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  if (probeCtx === undefined) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    probeCtx = canvas.getContext("2d", { willReadFrequently: true });
+  }
   let base = light;
-  if (c) {
-    c.fillStyle = css.color;
-    c.fillRect(0, 0, 1, 1);
-    const [r, g, b] = c.getImageData(0, 0, 1, 1).data;
+  if (probeCtx) {
+    probeCtx.clearRect(0, 0, 1, 1);
+    probeCtx.fillStyle = css.color;
+    probeCtx.fillRect(0, 0, 1, 1);
+    const [r, g, b] = probeCtx.getImageData(0, 0, 1, 1).data;
     if (0.3 * r + 0.59 * g + 0.11 * b > 140) base = dark;
   }
   const own: Partial<Theme["tones"]> = {};
@@ -91,7 +98,17 @@ export function settle(el: Pick<Element, "getAnimations">): void {
 
 /** Milliseconds without a new picture before a scene is at rest */
 const REST = 250;
-const SIDE: Record<string, string> = { left: "translate(calc(-100% - 9px), -50%)", right: "translate(9px, -50%)", top: "translate(-50%, calc(-100% - 6px))", bottom: "translate(-50%, 7px)", center: "translate(-50%, -50%)" };
+const SIDE: Record<string, string> = {
+  left: "translate(calc(-100% - 9px), -50%)",
+  right: "translate(9px, -50%)",
+  top: "translate(-50%, calc(-100% - 6px))",
+  bottom: "translate(-50%, 7px)",
+  "top-right": "translate(7px, calc(-100% - 5px))",
+  "top-left": "translate(calc(-100% - 7px), calc(-100% - 5px))",
+  "bottom-right": "translate(7px, 6px)",
+  "bottom-left": "translate(calc(-100% - 7px), 6px)",
+  center: "translate(-50%, -50%)",
+};
 
 /** The same as a property of its own, which can move without the place */
 const GOES: Record<string, string> = Object.fromEntries(Object.entries(SIDE).map(([k, v]) => [k, v.slice(10, -1).replace(/, (?=[^,]*$)/, " ").replace(/^(calc\(.*?\)|[^ ]+) /, "$1 ")]));
@@ -155,7 +172,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   };
   const paint = (full = false) => {
     clearTimeout(sharpen);
-    if (!w || !h || !visible) return;
+    if (!w || !h || !visible || (gl && !gl.ready)) return;
     // A picture that comes alone is sharp at once. Those of a slider, or of a hand that turns the scene, follow each other,
     // even if a slow device needs longer than REST for each. While a run is worked out nothing moves
     const { solving } = stem;
@@ -179,12 +196,12 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
         canvas.style.display = "";
         still?.replaceChildren();
       }
-      // Sharp when it stands still; nobody sees the difference while it moves
-      const dpr = Math.min(window.devicePixelRatio || 1, stem.snap.playing ? 1.6 : 2) * quality;
+      // Adaptive quality via Pace keeps slow devices smooth while allowing crisp 2x playback DPR
+      const dpr = Math.min(window.devicePixelRatio || 1, 2) * quality;
       const [pw, ph] = [Math.round(w * dpr), Math.round(h * dpr)];
       if (canvas.width !== pw || canvas.height !== ph) [canvas.width, canvas.height] = [pw, ph];
       gl.dpr = dpr;
-      gl.paint(ctx, pw, ph, { items: all, cam, theme: stem.theme, ground: stem.block.flat.view?.ground, floor: stem.floor, deep: stem.deep, fade: stem.fade, mark: stem.snap.selected ? stem.mark : undefined, shadows: quality > 0.55 });
+      gl.paint(ctx, pw, ph, { items: all, cam, theme: stem.theme, ground: stem.block.flat.view?.ground, floor: stem.floor, deep: stem.deep, fade: stem.fade, mark: stem.snap.selected ? stem.mark : undefined, shadows: quality > 0.55, rough: quality < 1 });
       paintLoupes(gl, ctx, items, cam, pw, dpr, theme, stem.fade, stem.snap.selected ? stem.mark : undefined);
       painted = performance.now();
       if (stem.snap.playing) pace.drawn(painted, true);
@@ -343,6 +360,10 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   let hoverAt = 0;
   let hoverNode: string | null = null;
+  /** Active touch pointers for 2-finger pinch-to-zoom */
+  const touches = new Map<number, [number, number]>();
+  let pinchDist = 0;
+  let lastTap: { t: number; x: number; y: number } | null = null;
   const spot = (e: MouseEvent): [number, number] => {
     const r = host.getBoundingClientRect();
     return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height];
@@ -353,6 +374,18 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   };
   const down = (e: PointerEvent) => {
     if (e.button !== 0 || (e.target as HTMLElement).closest("button, a, input")) return;
+    if (e.pointerType === "touch") {
+      touches.set(e.pointerId, [e.clientX, e.clientY]);
+      if (touches.size === 2) {
+        const [a, b] = [...touches.values()];
+        pinchDist = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        grab = null;
+        lastTap = null;
+        host.setPointerCapture(e.pointerId);
+        return;
+      }
+      if (touches.size > 2) return;
+    }
     const [x, y] = spot(e);
     const knob = (e.target as HTMLElement).closest<HTMLElement>('[data-slot="stem-handle"]')?.dataset.node;
     const hit = knob ? { node: knob, at: stem.handles().find((q) => q.node === knob)!.at } : pickAt(items, cam, x, y, w, h);
@@ -386,6 +419,18 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     host.setPointerCapture(e.pointerId);
   };
   const move = (e: PointerEvent) => {
+    if (e.pointerType === "touch" && touches.has(e.pointerId)) {
+      touches.set(e.pointerId, [e.clientX, e.clientY]);
+      if (touches.size === 2) {
+        const [a, b] = [...touches.values()];
+        const dist = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (pinchDist > 1 && dist > 1) {
+          stem.zoom(pinchDist / dist);
+          pinchDist = dist;
+        }
+        return;
+      }
+    }
     if (!grab) {
       if (e.pointerType !== "mouse" || performance.now() - hoverAt < 60) return;
       hoverAt = performance.now();
@@ -457,10 +502,29 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     stem.hover(null);
   };
   const up = (e: PointerEvent) => {
+    if (e.pointerType === "touch") {
+      const wasPinch = touches.size >= 2;
+      touches.delete(e.pointerId);
+      if (touches.size < 2) pinchDist = 0;
+      if (wasPinch) {
+        grab = null;
+        return;
+      }
+    }
     if (!grab) return;
     const { moved, drag, node } = grab;
     grab = null;
+    if (moved) lastTap = null;
     if (!moved && e.type === "pointerup") {
+      if (e.pointerType === "touch" && !drag) {
+        const now = performance.now();
+        if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 36) {
+          lastTap = null;
+          stem.look(stem.snap.mode, 360);
+          return;
+        }
+        lastTap = { t: now, x: e.clientX, y: e.clientY };
+      }
       const next = node === stem.snap.selected ? null : node;
       stem.select(next);
       const same = next !== null && stem.heldLink?.kind === "node" && stem.heldLink.id === next;
@@ -520,6 +584,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   const swap = () => {
     gl = card?.lost ? null : card;
     if (!gl) vector();
+    begin();
     again();
   };
   card?.changed.add(swap);
@@ -550,10 +615,14 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     if (e.isIntersecting === visible) return;
     visible = e.isIntersecting;
     stem.show(visible);
-    if (!visible || met) return;
+    begin();
+  }, { rootMargin: "80px" });
+  // Time starts with the first picture
+  const begin = () => {
+    if (!visible || met || (gl && !gl.ready)) return;
     met = true;
     if (!stem.begun && !stem.calm && stem.block.flat.time && stem.block.flat.time.autoplay !== false && !stem.snap.touring) stem.play();
-  }, { rootMargin: "80px" });
+  };
   sight.observe(host);
   const retheme = () => {
     const t = themeOf(host);

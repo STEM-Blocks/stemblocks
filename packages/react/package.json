@@ -9,14 +9,22 @@
   "homepage": "https://github.com/STEM-Blocks/stemblocks/tree/main/packages/react#readme",
   "keywords": ["stem", "physics", "simulation", "react", "react-component", "webgl", "education", "engineering", "interactive"],
   "bugs": "https://github.com/STEM-Blocks/stemblocks/issues",
-  "exports": { ".": "./src/index.tsx", "./styles.css": "./src/styles.css" },
+  "exports": { ".": "./src/index.tsx", "./headless": "./src/headless.tsx", "./styles.css": "./src/styles.css" },
   "publishConfig": {
     "access": "public",
-    "exports": { ".": { "types": "./dist/index.d.mts", "default": "./dist/index.mjs" }, "./styles.css": "./dist/styles.css" }
+    "exports": {
+      ".": { "types": "./dist/index.d.mts", "default": "./dist/index.mjs" },
+      "./headless": { "types": "./dist/headless.d.mts", "default": "./dist/headless.mjs" },
+      "./styles.css": "./dist/styles.css"
+    }
   },
   "files": ["dist"],
-  "scripts": { "build": "tsdown src/index.tsx --format esm --dts && cp src/*.css dist/" },
+  "scripts": { "build": "tsdown src/index.tsx src/headless.tsx --format esm --dts && cp src/*.css dist/" },
   "dependencies": { "@stemblocks/core": "workspace:^" },
   "peerDependencies": { "@ui-sdk/core": ">=0.1.0-beta.26 <0.2.0", "@ui-sdk/react": ">=0.1.0-beta.26 <0.2.0", "react": ">=19", "react-dom": ">=19" },
+  "peerDependenciesMeta": {
+    "@ui-sdk/core": { "optional": true },
+    "@ui-sdk/react": { "optional": true }
+  },
   "devDependencies": { "@ui-sdk/core": "0.1.0-beta.26", "@ui-sdk/react": "0.1.0-beta.26", "react": "^19.3.1", "react-dom": "^19.3.1", "tsdown": "^0.23.12" }
 }

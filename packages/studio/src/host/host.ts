@@ -29,10 +29,19 @@ export type Speech = {
   /** `sound` has one channel with 16 000 samples a second. `language` has two letters */
   text(sound: Float32Array, language: string): Promise<string>;
 };
+/** Newer versions of the app itself. */
+export type AppUpdate = {
+  /** Downloads this version and checks who signed it. Tells how far it is, from 0 to 1 */
+  load(version: string, part: (p: number) => void): Promise<void>;
+  /** Puts it in place. The app ends and opens again */
+  install(): Promise<void>;
+};
 export type Host = {
   kind: "web" | "desktop";
   /** The version of the app. The site has none, since it is always the newest */
   version?: string;
+  /** Without this the Studio only says that there is a newer version, and where */
+  update?: AppUpdate;
   /** The finished blocks, in the order in which they are shown */
   blocks: readonly Entry[];
   block(id: string): Promise<StemDoc>;
@@ -42,6 +51,8 @@ export type Host = {
   skill(): Promise<string>;
   /** The page that opens links with a block in them */
   page(): string;
+  /** The page with the installers of the desktop app. The app itself has none */
+  app?: string;
   /** The packages are on npm, so commands may name them */
   onNpm: boolean;
   files?: Files;

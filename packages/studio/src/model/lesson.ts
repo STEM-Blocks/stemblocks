@@ -145,6 +145,21 @@ export class Lessons {
     }
     this.tell();
   }
+  /** Without a name it keeps the one it has. Undefined when it is not here any more, false when there was no room. */
+  rename(id: string, title: string): boolean | undefined {
+    const l = this.get(id);
+    if (!l) return undefined;
+    const s = title.trim().slice(0, MOST.title);
+    return !s || s === l.title || this.save({ ...l, title: s });
+  }
+  /** One more with the same blocks and notes. Neither changes the other after that. */
+  copy(id: string): { lesson: Lesson; kept: boolean } | null {
+    const l = this.get(id);
+    if (!l) return null;
+    const end = ", copy";
+    const lesson = { ...l, id: newKey(), title: `${l.title.slice(0, MOST.title - end.length)}${end}` };
+    return { lesson, kept: this.save(lesson) };
+  }
   create(title = "Untitled lesson"): Lesson {
     const l: Lesson = { format: "stemblocks-lesson", version: 1, id: newKey(), title: title.slice(0, MOST.title), items: [] };
     this.save(l);

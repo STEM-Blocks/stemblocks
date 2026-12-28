@@ -4,7 +4,7 @@
  */
 import { infoOf } from "./block.ts";
 import { compile, copyEnv, ExprError, LIMIT, spend, nearest, Scope, type Env, type Fn } from "./expr.ts";
-import { route } from "./circuit.ts";
+import { route } from "./routing.ts";
 import { exit, faceOf, gone, lowest, wedge, type Cut } from "./cut.ts";
 import type { Field, Fields } from "./form.ts";
 import * as G from "./geo.ts";
@@ -361,7 +361,7 @@ class Batch {
   }
 }
 
-type Drawn = Batch & { look: Surface; glass: boolean };
+type Drawn = Batch & { look: Surface; glass: boolean; see: boolean };
 /** A batch copies what it gets, so the matrix of every box and ball can be the same one. */
 const SIZED = ident();
 /** The width of a scene on a page, in pixels, as far as small things ask for it */
@@ -532,7 +532,9 @@ export class SceneRunner {
     const { theme, coarse } = o;
     keep.begin(e, coarse ? 1 : o.draft ? 2 : 0);
     const u = o.width / 100;
-    const batches = new Map<string, Drawn>();
+    const batches: Drawn[] = [];
+    const byGeo = new Map<number, Drawn[]>();
+    const rgbScratch: RGB = [0, 0, 0];
     const before = this.memo.get(node.id)?.items;
     // Copies of one thing come one after the other
     let last: { geo: G.Geo; s: Surface; see: boolean; b: Drawn } | undefined;
@@ -606,17 +608,31 @@ export class SceneRunner {
       }
       let b = last && last.geo === geo && last.s === s && last.see === see ? last.b : undefined;
       if (!b) {
-        const key = `${s === look ? "" : [s.rough, s.metal, s.glow, see, s.halo]}|${geoId(geo)}`;
-        b = batches.get(key);
+        const gid = geoId(geo);
+        let list = byGeo.get(gid);
+        if (list) {
+          for (let i = 0; i < list.length; i++) {
+            const q = list[i];
+            if (q.see === see && (q.look === s || (q.look !== look && s !== look && q.look.rough === s.rough && q.look.metal === s.metal && q.look.glow === s.glow && q.look.halo === s.halo))) {
+              b = q;
+              break;
+            }
+          }
+        }
         if (!b) {
           const was = before?.find((i) => i.t === "mesh" && i.geo === geo) as MeshItem | undefined;
-          b = Object.assign(new Batch(geo, was?.b.length || 4), { look: s, glass: see || (s === look && baseAlpha < 0.5) });
-          batches.set(key, b);
+          b = Object.assign(new Batch(geo, was?.b.length || 4), { look: s, glass: see || (s === look && baseAlpha < 0.5), see });
+          batches.push(b);
+          if (list) list.push(b);
+          else byGeo.set(gid, [b]);
         }
         last = { geo, s, see, b };
       }
       let c: RGB = color ?? (own && node.tone ? theme.tones[toneNow() ?? (vector ? "force" : "ink")] : base);
-      if (!color && p.color && !geo.col) c = shade((p.color as Fn)(e), [0, 0, 0]);
+      if (!color && p.color && !geo.col) {
+        shade((p.color as Fn)(e), rgbScratch);
+        c = rgbScratch;
+      }
       b.add(m, c[0], c[1], c[2], alpha, edge);
       if (!edges || !drawn || see) return;
       const [sx, sy, sz] = [0, 4, 8].map((i) => Math.hypot(m[i], m[i + 1], m[i + 2]));
@@ -1130,8 +1146,11 @@ export class SceneRunner {
         one(m, node.only ? alpha * (node.only === "2d" ? (o.flat ?? 0) : 1 - (o.flat ?? 0)) : alpha);
       });
     }
-    const cut = batches.size ? cutOf(node, e, o) : undefined;
-    for (const b of batches.values()) out.push({ t: "mesh", node: node.id, geo: b.geo, n: b.n, m: b.m, c: b.c, b: b.b, look: b.look, cut: cut?.(b.c), glass: b.glass });
+    const cut = batches.length ? cutOf(node, e, o) : undefined;
+    for (let i = 0; i < batches.length; i++) {
+      const b = batches[i];
+      out.push({ t: "mesh", node: node.id, geo: b.geo, n: b.n, m: b.m, c: b.c, b: b.b, look: b.look, cut: cut?.(b.c), glass: b.glass });
+    }
     // Shapes that a vocabulary puts out without the kit become a drawing too
     if (flat && node.vocab) for (const i of out) if (i.t === "mesh" && i.look.glow < 1) i.look = paper(i.look);
     if (edges && !((type === "box" || type === "extrude") && copies > TILES)) out.push(...edges.items(node.id));
@@ -1448,10 +1467,103 @@ export function boundsOf(items: readonly Item[]): { c: V3; r: number } {
   return { c: lo.map((v, i) => (v + hi[i]) / 2) as V3, r: Math.hypot(...lo.map((v, i) => hi[i] - v)) / 2 };
 }
 
+const PICK_M = new Float64Array(16) as M4;
+const BVH_MIN_TRIS = 64;
+const BVH_LEAF = 8;
+const BVH_STACK = new Int32Array(64);
+/** From here on a tree is halved by number, so that it never gets deeper than the stack */
+const BVH_EVEN = 32;
+type Bvh = { box: Float32Array; left: Int32Array; right: Int32Array; tris: Int32Array };
+const bvhs = new WeakMap<G.Geo, Bvh>();
+/** Shapes that a ray has met once. One that moves is new in each picture, and a tree for a single ray costs more than it saves */
+const met = new WeakSet<G.Geo>();
+
+function bvhOf(g: G.Geo): Bvh {
+  let bvh = bvhs.get(g);
+  if (bvh) return bvh;
+  const { c, i: idx } = g;
+  const nTris = (idx.length / 3) | 0;
+  const tris = new Int32Array(nTris);
+  const cx = new Float32Array(nTris);
+  const cy = new Float32Array(nTris);
+  const cz = new Float32Array(nTris);
+  for (let t = 0; t < nTris; t++) {
+    tris[t] = t;
+    const o = t * 3;
+    const a = idx[o] * 3, b = idx[o + 1] * 3, d = idx[o + 2] * 3;
+    cx[t] = (c[a] + c[b] + c[d]) * (1 / 3);
+    cy[t] = (c[a + 1] + c[b + 1] + c[d + 1]) * (1 / 3);
+    cz[t] = (c[a + 2] + c[b + 2] + c[d + 2]) * (1 / 3);
+  }
+  const maxNodes = Math.max(1, 2 * nTris);
+  const box = new Float32Array(maxNodes * 6);
+  const left = new Int32Array(maxNodes);
+  const right = new Int32Array(maxNodes);
+  let used = 0;
+  const build = (start: number, end: number, deep: number): number => {
+    const node = used++;
+    let minX = Infinity, minY = Infinity, minZ = Infinity;
+    let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+    let cMinX = Infinity, cMinY = Infinity, cMinZ = Infinity;
+    let cMaxX = -Infinity, cMaxY = -Infinity, cMaxZ = -Infinity;
+    for (let k = start; k < end; k++) {
+      const t = tris[k];
+      const o = t * 3;
+      const a = idx[o] * 3, b = idx[o + 1] * 3, d = idx[o + 2] * 3;
+      const ax = c[a], ay = c[a + 1], az = c[a + 2];
+      const bx = c[b], by = c[b + 1], bz = c[b + 2];
+      const dx = c[d], dy = c[d + 1], dz = c[d + 2];
+      if (ax < minX) minX = ax; if (bx < minX) minX = bx; if (dx < minX) minX = dx;
+      if (ay < minY) minY = ay; if (by < minY) minY = by; if (dy < minY) minY = dy;
+      if (az < minZ) minZ = az; if (bz < minZ) minZ = bz; if (dz < minZ) minZ = dz;
+      if (ax > maxX) maxX = ax; if (bx > maxX) maxX = bx; if (dx > maxX) maxX = dx;
+      if (ay > maxY) maxY = ay; if (by > maxY) maxY = by; if (dy > maxY) maxY = dy;
+      if (az > maxZ) maxZ = az; if (bz > maxZ) maxZ = bz; if (dz > maxZ) maxZ = dz;
+      const x = cx[t], y = cy[t], z = cz[t];
+      if (x < cMinX) cMinX = x; if (x > cMaxX) cMaxX = x;
+      if (y < cMinY) cMinY = y; if (y > cMaxY) cMaxY = y;
+      if (z < cMinZ) cMinZ = z; if (z > cMaxZ) cMaxZ = z;
+    }
+    const bo = node * 6;
+    box[bo] = minX; box[bo + 1] = minY; box[bo + 2] = minZ;
+    box[bo + 3] = maxX; box[bo + 4] = maxY; box[bo + 5] = maxZ;
+    const count = end - start;
+    if (count <= BVH_LEAF) {
+      left[node] = start;
+      right[node] = -count;
+      return node;
+    }
+    const sx = cMaxX - cMinX, sy = cMaxY - cMinY, sz = cMaxZ - cMinZ;
+    const cent = sx >= sy && sx >= sz ? cx : sy >= sz ? cy : cz;
+    const midVal = sx >= sy && sx >= sz ? (cMinX + cMaxX) * 0.5 : sy >= sz ? (cMinY + cMaxY) * 0.5 : (cMinZ + cMaxZ) * 0.5;
+    let i = start, j = end - 1;
+    while (i <= j) {
+      if (cent[tris[i]] < midVal) i++;
+      else {
+        const tmp = tris[i];
+        tris[i] = tris[j];
+        tris[j] = tmp;
+        j--;
+      }
+    }
+    let split = i;
+    if (split === start || split === end || deep >= BVH_EVEN) split = (start + end) >> 1;
+    left[node] = build(start, split, deep + 1);
+    right[node] = build(split, end, deep + 1);
+    return node;
+  };
+  build(0, nTris, 0);
+  bvh = { box: box.subarray(0, used * 6), left: left.subarray(0, used), right: right.subarray(0, used), tris };
+  bvhs.set(g, bvh);
+  return bvh;
+}
+
 /** What is under a point of the picture (0 to 1), and where. */
 export function pick(items: readonly Item[], cam: Camera, x: number, y: number, w: number, h: number): { node: string; at: V3 } | null {
   let best: { node: string; at: V3 } | null = null;
   let low = Infinity;
+  let glassBest: { node: string; at: V3 } | null = null;
+  let glassLow = Infinity;
   for (const it of items) if (it.t === "loupe" && it.alpha > 0.2) {
     const q = roundOf(it, cam);
     if (!covers(q, x, y / cam.aspect)) continue;
@@ -1459,40 +1571,56 @@ export function pick(items: readonly Item[], cam: Camera, x: number, y: number, 
     return { node: pick(it.items, within(cam), (x - q.x) / q.r / 2 + 0.5, (y / cam.aspect - q.y) / q.r / 2 + 0.5, side, side)?.node ?? it.node, at: placeAt(cam, x, y / cam.aspect) };
   }
   const { from, dir } = ray(cam, x, y);
+  const fx = from[0], fy = from[1], fz = from[2];
+  const dx = dir[0], dy = dir[1], dz = dir[2];
+  const on = (t: number): V3 => [fx + dx * t, fy + dy * t, fz + dz * t];
   for (const it of items) {
     if (it.t === "mesh") {
-      if (it.glass) continue;
+      const isGlass = it.glass;
+      const itM = it.m;
+      const itC = it.c;
+      const itB = it.b;
+      const geoR = it.geo.r;
+      const { cut } = it;
       for (let k = 0; k < it.n; k++) {
-        if (it.c[k * 4 + 3] < 0.2) continue;
-        const m = Float64Array.from(it.m.subarray(k * 16, k * 16 + 16));
-        const at: V3 = [m[12], m[13], m[14]];
-        const R = it.geo.r * Math.max(Math.hypot(m[0], m[1], m[2]), Math.hypot(m[4], m[5], m[6]), Math.hypot(m[8], m[9], m[10])) + it.b[k];
-        const oc = sub(from, at);
-        const b = dot(oc, dir);
-        if (b * b - dot(oc, oc) + R * R < 0) continue;
-        const inv = invert(m);
-        const { cut } = it;
-        const [o, d] = [apply(inv, ...from), turn(inv, ...dir)];
-        const on = (t: number): V3 => [from[0] + dir[0] * t, from[1] + dir[1] * t, from[2] + dir[2] * t];
+        if (itC[k * 4 + 3] < (isGlass ? 0.02 : 0.2)) continue;
+        const o16 = k * 16;
+        for (let j = 0; j < 16; j++) PICK_M[j] = itM[o16 + j];
+        const ocx = fx - PICK_M[12], ocy = fy - PICK_M[13], ocz = fz - PICK_M[14];
+        const sx = Math.hypot(PICK_M[0], PICK_M[1], PICK_M[2]);
+        const sy = Math.hypot(PICK_M[4], PICK_M[5], PICK_M[6]);
+        const sz = Math.hypot(PICK_M[8], PICK_M[9], PICK_M[10]);
+        const R = geoR * (sx > sy ? (sx > sz ? sx : sz) : (sy > sz ? sy : sz)) + itB[k];
+        const b = ocx * dx + ocy * dy + ocz * dz;
+        if (b * b - (ocx * ocx + ocy * ocy + ocz * ocz) + R * R < 0) continue;
+        const inv = invert(PICK_M);
+        const o = apply(inv, fx, fy, fz);
+        const d = turn(inv, dx, dy, dz);
         const t = cut ? opened(it.geo, o, d, cut, from, on) : hit(it.geo, o, d);
-        if (t === null || t >= low) continue;
-        const p = on(t);
-        low = t;
-        best = { node: it.node, at: p };
+        if (t === null) continue;
+        if (isGlass) {
+          if (t < glassLow) {
+            glassLow = t;
+            glassBest = { node: it.node, at: on(t) };
+          }
+        } else if (t < low) {
+          low = t;
+          best = { node: it.node, at: on(t) };
+        }
       }
     } else if (it.t === "line") {
       for (let k = 0; k + 5 < it.p.length; k += it.pieces ? 6 : 3) {
         const [a, b] = [project(cam, it.p[k], it.p[k + 1], it.p[k + 2]), project(cam, it.p[k + 3], it.p[k + 4], it.p[k + 5])];
         const [ax, ay, bx, by] = [a[0] * w, a[1] * h, b[0] * w, b[1] * h];
-        const [dx, dy] = [bx - ax, by - ay];
-        const s = clamp(((x * w - ax) * dx + (y * h - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
-        if (Math.hypot(x * w - ax - dx * s, y * h - ay - dy * s) > 7) continue;
+        const [lx, ly] = [bx - ax, by - ay];
+        const s = clamp(((x * w - ax) * lx + (y * h - ay) * ly) / (lx * lx + ly * ly || 1), 0, 1);
+        if (Math.hypot(x * w - ax - lx * s, y * h - ay - ly * s) > 7) continue;
         const t = a[2] + (b[2] - a[2]) * s;
         if (t < low) [low, best] = [t, { node: it.node, at: [0, 1, 2].map((i) => it.p[k + i] + (it.p[k + 3 + i] - it.p[k + i]) * s) as V3 }];
       }
     }
   }
-  return best;
+  return best ?? glassBest;
 }
 /** Distance along a ray to a shape, in the space of the shape. */
 function hit(g: G.Geo, o: V3, d: V3): number | null {
@@ -1520,24 +1648,108 @@ function opened(g: G.Geo, o: V3, d: V3, cut: Cut, from: V3, on: (t: number) => V
   // Seen from inside: the line of sight met the face of the cut first
   return back && g.solid ? t * (exit(cut, from, on(t)) ?? 1) : t;
 }
-function corners(g: G.Geo, o: V3, d: V3, ok: (t: number) => boolean): { t: number; back: boolean } {
+function aabbHit(box: Float32Array, bo: number, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, invDx: number, invDy: number, invDz: number, best: number): number {
+  let tmin = 0, tmax = best;
+  if (dx !== 0) {
+    const t1 = (box[bo] - ox) * invDx;
+    const t2 = (box[bo + 3] - ox) * invDx;
+    const lo = t1 < t2 ? t1 : t2;
+    const hi = t1 > t2 ? t1 : t2;
+    if (lo > tmin) tmin = lo;
+    if (hi < tmax) tmax = hi;
+  } else if (ox < box[bo] || ox > box[bo + 3]) return Infinity;
+  if (dy !== 0) {
+    const t1 = (box[bo + 1] - oy) * invDy;
+    const t2 = (box[bo + 4] - oy) * invDy;
+    const lo = t1 < t2 ? t1 : t2;
+    const hi = t1 > t2 ? t1 : t2;
+    if (lo > tmin) tmin = lo;
+    if (hi < tmax) tmax = hi;
+  } else if (oy < box[bo + 1] || oy > box[bo + 4]) return Infinity;
+  if (dz !== 0) {
+    const t1 = (box[bo + 2] - oz) * invDz;
+    const t2 = (box[bo + 5] - oz) * invDz;
+    const lo = t1 < t2 ? t1 : t2;
+    const hi = t1 > t2 ? t1 : t2;
+    if (lo > tmin) tmin = lo;
+    if (hi < tmax) tmax = hi;
+  } else if (oz < box[bo + 2] || oz > box[bo + 5]) return Infinity;
+  return tmax >= tmin ? tmin : Infinity;
+}
+export function corners(g: G.Geo, o: V3, d: V3, ok: (t: number) => boolean): { t: number; back: boolean } {
+  const { c: gc, i: gi } = g;
+  const ox = o[0], oy = o[1], oz = o[2];
+  const dx = d[0], dy = d[1], dz = d[2];
   let best = Infinity;
   let back = false;
-  for (let k = 0; k < g.i.length; k += 3) {
-    const [a, b, c] = [g.i[k] * 3, g.i[k + 1] * 3, g.i[k + 2] * 3];
-    const [ux, uy, uz] = [g.c[b] - g.c[a], g.c[b + 1] - g.c[a + 1], g.c[b + 2] - g.c[a + 2]];
-    const [vx, vy, vz] = [g.c[c] - g.c[a], g.c[c + 1] - g.c[a + 1], g.c[c + 2] - g.c[a + 2]];
-    const [px, py, pz] = [d[1] * vz - d[2] * vy, d[2] * vx - d[0] * vz, d[0] * vy - d[1] * vx];
-    const det = ux * px + uy * py + uz * pz;
-    if (Math.abs(det) < 1e-14) continue;
-    const [tx, ty, tz] = [o[0] - g.c[a], o[1] - g.c[a + 1], o[2] - g.c[a + 2]];
-    const s = (tx * px + ty * py + tz * pz) / det;
-    if (s < 0 || s > 1) continue;
-    const [qx, qy, qz] = [ty * uz - tz * uy, tz * ux - tx * uz, tx * uy - ty * ux];
-    const w = (d[0] * qx + d[1] * qy + d[2] * qz) / det;
-    if (w < 0 || s + w > 1) continue;
-    const t = (vx * qx + vy * qy + vz * qz) / det;
-    if (t > 0 && t < best && ok(t)) [best, back] = [t, det < 0];
+  const small = gi.length <= BVH_MIN_TRIS * 3;
+  if (small || !met.has(g)) {
+    if (!small) met.add(g);
+    for (let k = 0; k < gi.length; k += 3) {
+      const a = gi[k] * 3, b = gi[k + 1] * 3, c = gi[k + 2] * 3;
+      const ax = gc[a], ay = gc[a + 1], az = gc[a + 2];
+      const ux = gc[b] - ax, uy = gc[b + 1] - ay, uz = gc[b + 2] - az;
+      const vx = gc[c] - ax, vy = gc[c + 1] - ay, vz = gc[c + 2] - az;
+      const px = dy * vz - dz * vy, py = dz * vx - dx * vz, pz = dx * vy - dy * vx;
+      const det = ux * px + uy * py + uz * pz;
+      if (Math.abs(det) < 1e-14) continue;
+      const invDet = 1 / det;
+      const tx = ox - ax, ty = oy - ay, tz = oz - az;
+      const s = (tx * px + ty * py + tz * pz) * invDet;
+      if (s < 0 || s > 1) continue;
+      const qx = ty * uz - tz * uy, qy = tz * ux - tx * uz, qz = tx * uy - ty * ux;
+      const w = (dx * qx + dy * qy + dz * qz) * invDet;
+      if (w < 0 || s + w > 1) continue;
+      const t = (vx * qx + vy * qy + vz * qz) * invDet;
+      if (t > 0 && t < best && ok(t)) { best = t; back = det < 0; }
+    }
+    return { t: best, back };
+  }
+  const { box, left, right, tris } = bvhOf(g);
+  const invDx = dx !== 0 ? 1 / dx : 0;
+  const invDy = dy !== 0 ? 1 / dy : 0;
+  const invDz = dz !== 0 ? 1 / dz : 0;
+  if (aabbHit(box, 0, ox, oy, oz, dx, dy, dz, invDx, invDy, invDz, best) === Infinity) return { t: best, back };
+  const stack = BVH_STACK;
+  let sp = 0;
+  stack[sp++] = 0;
+  while (sp > 0) {
+    const node = stack[--sp];
+    const rVal = right[node];
+    if (rVal < 0) {
+      const start = left[node];
+      const end = start - rVal;
+      for (let m = start; m < end; m++) {
+        const k = tris[m] * 3;
+        const a = gi[k] * 3, b = gi[k + 1] * 3, c = gi[k + 2] * 3;
+        const ax = gc[a], ay = gc[a + 1], az = gc[a + 2];
+        const ux = gc[b] - ax, uy = gc[b + 1] - ay, uz = gc[b + 2] - az;
+        const vx = gc[c] - ax, vy = gc[c + 1] - ay, vz = gc[c + 2] - az;
+        const px = dy * vz - dz * vy, py = dz * vx - dx * vz, pz = dx * vy - dy * vx;
+        const det = ux * px + uy * py + uz * pz;
+        if (Math.abs(det) < 1e-14) continue;
+        const invDet = 1 / det;
+        const tx = ox - ax, ty = oy - ay, tz = oz - az;
+        const s = (tx * px + ty * py + tz * pz) * invDet;
+        if (s < 0 || s > 1) continue;
+        const qx = ty * uz - tz * uy, qy = tz * ux - tx * uz, qz = tx * uy - ty * ux;
+        const w = (dx * qx + dy * qy + dz * qz) * invDet;
+        if (w < 0 || s + w > 1) continue;
+        const t = (vx * qx + vy * qy + vz * qz) * invDet;
+        if (t > 0 && t < best && ok(t)) { best = t; back = det < 0; }
+      }
+    } else {
+      const lChild = left[node];
+      const dL = aabbHit(box, lChild * 6, ox, oy, oz, dx, dy, dz, invDx, invDy, invDz, best);
+      const dR = aabbHit(box, rVal * 6, ox, oy, oz, dx, dy, dz, invDx, invDy, invDz, best);
+      if (dL < dR) {
+        if (dR < best) stack[sp++] = rVal;
+        if (dL < best) stack[sp++] = lChild;
+      } else {
+        if (dL < best) stack[sp++] = lChild;
+        if (dR < best) stack[sp++] = rVal;
+      }
+    }
   }
   return { t: best, back };
 }

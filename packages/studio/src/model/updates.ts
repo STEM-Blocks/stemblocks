@@ -1,7 +1,7 @@
 /** Which version of the desktop app is newer, and which one to offer. */
 
 /** What the list of releases on GitHub says about one of them */
-export type Release = { tag_name?: unknown; html_url?: unknown; draft?: unknown };
+export type Release = { tag_name?: unknown; html_url?: unknown; draft?: unknown; assets?: unknown };
 export type Update = { version: string; url: string };
 
 const VERSION = /^(\d+)\.(\d+)\.(\d+)(?:-beta\.(\d+))?$/;
@@ -26,4 +26,31 @@ export function newestApp(releases: readonly Release[], mine: string): Update | 
     if (!best || newer(version, best.version)) best = { version, url };
   }
   return best;
+}
+
+export const SYSTEMS = { windows: "Windows", mac: "macOS", linux: "Linux" } as const;
+export type System = keyof typeof SYSTEMS;
+/** `kind` is the end of the name, such as ".deb". */
+export type Installer = { system: System; kind: string; url: string; bytes: number };
+const KINDS: [string, System][] = [["-setup.exe", "windows"], [".dmg", "mac"], [".AppImage", "linux"], [".deb", "linux"]];
+
+/** The installers of the release that somebody new should take: the newest finished one, or else the newest beta. */
+export function installers(releases: readonly Release[]): (Update & { files: Installer[] }) | undefined {
+  const to = newestApp(releases, "0.0.0") ?? newestApp(releases, "0.0.0-beta.0");
+  const assets = releases.find((r) => to && r.html_url === to.url)?.assets;
+  if (!to || !Array.isArray(assets)) return undefined;
+  const files = KINDS.flatMap(([end, system]): Installer[] => {
+    const a = (assets as { name?: unknown; browser_download_url?: unknown; size?: unknown }[]).find((x) => typeof x?.name === "string" && x.name.endsWith(end));
+    return typeof a?.browser_download_url === "string" && a.browser_download_url.startsWith("https://") ? [{ system, kind: end.replace("-setup", ""), url: a.browser_download_url, bytes: Number(a.size) || 0 }] : [];
+  });
+  return files.length ? { ...to, files } : undefined;
+}
+
+/** What the visitor sits at, from what the browser says. Undefined on a phone or a tablet, which the app does not run on. */
+export function systemOf(agent: string, touch = 0): System | undefined {
+  if (/Android|iPhone|iPad|iPod|CrOS/.test(agent)) return undefined;
+  if (/Windows/.test(agent)) return "windows";
+  // An iPad says that it is a Mac, but no Mac has a touch screen
+  if (/Macintosh/.test(agent)) return touch > 1 ? undefined : "mac";
+  return /Linux/.test(agent) ? "linux" : undefined;
 }

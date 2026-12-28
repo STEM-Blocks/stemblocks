@@ -12,15 +12,44 @@ import { orWait, said, useBlock, useLive, useSnap } from "./root.tsx";
 import { light, Maths, Named, StemTex, symbolOf, toned, unlight } from "./words.tsx";
 export { StemEquations };
 
+const isControllable = (p: Param): boolean => !!p.options || (p.min !== undefined && p.max !== undefined);
+
 /** A control for every parameter the reader may change, or for the ones named in `only`. */
-export function StemControls({ only, ...props }: { only?: readonly string[] } & ComponentProps<"div">) {
+export function StemControls({ only, hiddenOnly, ...props }: { only?: readonly string[]; hiddenOnly?: boolean } & ComponentProps<"div">) {
   const { stem, words } = useBlock();
   const doc = useSnap(stem, (s) => s.doc);
-  const all = Object.entries(doc.params ?? {}).filter(([n, p]) => only ? only.includes(n) : !p.hidden);
-  if (!all.length) return null;
+  const [exploreAll, setExploreAll] = useState(false);
+  const entries = Object.entries(doc.params ?? {});
+  const visible = entries.filter(([n, p]) => (only ? only.includes(n) : !p.hidden));
+  const hiddenExtras = only ? [] : entries.filter(([, p]) => p.hidden && isControllable(p));
+  if (hiddenOnly) {
+    if (visible.length > 0 || !hiddenExtras.length) return null;
+    return (
+      <div data-slot="stem-explore" {...props}>
+        <Button data-kind="explore" aria-expanded={exploreAll} onClick={() => setExploreAll((v) => !v)}>
+          {exploreAll ? "Hide extra parameters" : "Explore all parameters"}
+        </Button>
+        {exploreAll && (
+          <div data-slot="stem-controls" role="group" aria-label={words.settings}>
+            {hiddenExtras.map(([n, p]) => <Control key={n} name={n} p={p} />)}
+            <StemReset />
+          </div>
+        )}
+      </div>
+    );
+  }
+  const all = exploreAll ? [...visible, ...hiddenExtras] : visible;
+  if (!all.length && !hiddenExtras.length) return null;
   return (
     <div data-slot="stem-controls" role="group" aria-label={words.settings} {...props}>
       {all.map(([n, p]) => <Control key={n} name={n} p={p} />)}
+      {hiddenExtras.length > 0 && (
+        <div data-slot="stem-explore-row">
+          <Button data-kind="explore" aria-expanded={exploreAll} onClick={() => setExploreAll((v) => !v)}>
+            {exploreAll ? "Hide extra parameters" : "Explore all parameters"}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -115,13 +144,13 @@ function Field({ name, p, step: steps, digits: few, label }: { name: string; p: 
   const own = useSnap(stem, (s) => s.params[name]);
   useSnap(stem, (s) => s.units);
   // The field works in the unit that the reader chose. What it gives back is in the unit of the document
-  const c = changeOf(p, stem.env);
+  const c = changeOf(p, stem.spell);
   const there = (v: number) => (c ? +(v * c.k + c.b).toPrecision(12) : v);
   const [value, min, max] = [own, p.min!, p.max!].map(there);
   const step = c ? +(steps * c.k).toPrecision(9) : steps;
   const digits = c ? decimals(step) : few;
   const format = useMemo(() => ({ minimumFractionDigits: digits, maximumFractionDigits: digits + 3, useGrouping: false }), [digits]);
-  const unit = p.unit === "1" ? "" : unitText(unitNow(p, stem.env));
+  const unit = p.unit === "1" ? "" : unitText(unitNow(p, stem.spell));
   // On the way to 25 a reader types 2. The model waits for a value it may have
   const type = (v: number | null) => {
     if (v === null || v === value) return;
@@ -401,10 +430,196 @@ function Round({ round }: { round: NonNullable<Chart["round"]> }) {
     </>
   );
 }
+const plotCsvCell = (v: string): string => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+
+/** Exports visible non-band series of a chart as RFC-4180 CSV with headers and active units. */
+export function plotToCsv(c: Chart, locale = "en", env?: Float64Array, covered?: readonly boolean[] | null): string {
+  const { plot, curves } = c;
+  const visible = plot.y.map((s, i) => ({ s, i })).filter(({ s, i }) => !s.band && !covered?.[i]);
+  if (!visible.length) return "";
+  const xUnit = plot.xUnit && plot.xUnit !== "1" ? unitText(unitNow({ unit: plot.xUnit }, env)) : "";
+  const xLabelBase = c.xName ? c.xName.replace(/\s*\([^)]*\)\s*$/, "").trim() : (plot.kind === "time" ? "t" : plot.name);
+  const xHeader = xUnit ? `${xLabelBase || "x"} (${xUnit})` : (xLabelBase || "x");
+  const xChange = changeOf({ unit: plot.xUnit }, env);
+  const xsBase = curves.xss[visible[0].i] ?? curves.xs;
+  const headers = [
+    plotCsvCell(xHeader),
+    ...visible.map(({ s }) => {
+      const label = plainMaths(rawPick(s.label, locale)) || s.src;
+      const u = s.unit && s.unit !== "1" ? unitText(unitNow(s, env)) : "";
+      return plotCsvCell(u ? `${label} (${u})` : label);
+    }),
+  ];
+  const yChanges = visible.map(({ s }) => changeOf(s, env));
+  const n = xsBase.length;
+  const rows: string[] = [headers.join(",")];
+  for (let row = 0; row < n; row++) {
+    const xv = xsBase[row];
+    const xShown = Number.isFinite(xv) ? (xChange ? xv * xChange.k + xChange.b : xv) : NaN;
+    const cells = [
+      Number.isFinite(xShown) ? String(+xShown.toPrecision(7)) : "",
+      ...visible.map(({ i }, k) => {
+        const yv = curves.ys[i][row];
+        if (!Number.isFinite(yv)) return "";
+        const ch = yChanges[k];
+        const yShown = ch ? yv * ch.k + ch.b : yv;
+        return String(+yShown.toPrecision(7));
+      }),
+    ];
+    rows.push(cells.join(","));
+  }
+  return rows.join("\r\n");
+}
+
+/** Builds a clean standalone SVG string from a rendered plot SVG element. */
+export function serializePlotSvg(svg: SVGSVGElement, w: number, h: number): string {
+  const clone = svg.cloneNode(true) as SVGSVGElement;
+  clone.querySelector('[data-slot="stem-plot-cross"]')?.remove();
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  clone.setAttribute("width", String(w));
+  clone.setAttribute("height", String(h));
+  const font = '"B612", system-ui, -apple-system, sans-serif';
+  clone.style.fontFamily = font;
+  // Inline computed presentation attributes so the standalone SVG renders identically outside the page
+  const srcNodes = [svg, ...svg.querySelectorAll<SVGElement>("*")];
+  const dstNodes = [clone, ...clone.querySelectorAll<SVGElement>("*")];
+  const props = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin", "stroke-opacity", "opacity", "font-size", "font-weight", "font-family", "visibility"] as const;
+  for (let i = 0; i < srcNodes.length && i < dstNodes.length; i++) {
+    const s = srcNodes[i];
+    const d = dstNodes[i];
+    if (s.getAttribute("data-slot") === "stem-plot-cross") continue;
+    const cs = typeof getComputedStyle === "function" ? getComputedStyle(s) : null;
+    if (!cs) continue;
+    for (const prop of props) {
+      const val = cs.getPropertyValue(prop);
+      if (val) d.style.setProperty(prop, prop === "font-family" ? font : val);
+    }
+  }
+  const pageBg = typeof getComputedStyle === "function" ? getComputedStyle(svg.closest("[data-slot=stem]") ?? svg).getPropertyValue("--stem-page").trim() || "#ffffff" : "#ffffff";
+  const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  bg.setAttribute("width", String(w));
+  bg.setAttribute("height", String(h));
+  bg.setAttribute("fill", pageBg);
+  clone.insertBefore(bg, clone.firstChild);
+  return new XMLSerializer().serializeToString(clone);
+}
+
+/** Interpolates the nearest visible curve sample at pointer pixel `(px, py)` for zero-rerender crosshair readout. */
+export function probeChart(
+  c: Chart,
+  px: number,
+  py: number,
+  covered?: readonly boolean[] | null,
+): { series: number; x: number; y: number; sx: number; sy: number } | null {
+  if (c.round || px < c.l || px > c.r || py < c.t || py > c.b) return null;
+  const xTarget = c.xAt(px);
+  if (!Number.isFinite(xTarget)) return null;
+  let best: { series: number; x: number; y: number; sx: number; sy: number; dist: number } | null = null;
+  for (let i = 0; i < c.plot.y.length; i++) {
+    const s = c.plot.y[i];
+    if (s.band || covered?.[i]) continue;
+    const xs = c.curves.xss[i];
+    const ys = c.curves.ys[i];
+    const n = ys.length;
+    if (!n) continue;
+    let x = NaN;
+    let y = NaN;
+    const monotonic = n > 1 && xs[n - 1] > xs[0] && !roams(c.plot, i);
+    if (monotonic) {
+      // Binary search for bracketing segment
+      let lo = 0;
+      let hi = n - 1;
+      if (xTarget <= xs[0]) {
+        x = xs[0];
+        y = ys[0];
+      } else if (xTarget >= xs[hi]) {
+        x = xs[hi];
+        y = ys[hi];
+      } else {
+        while (hi - lo > 1) {
+          const mid = (lo + hi) >> 1;
+          if (xs[mid] <= xTarget) lo = mid;
+          else hi = mid;
+        }
+        const x0 = xs[lo];
+        const x1 = xs[hi];
+        const y0 = ys[lo];
+        const y1 = ys[hi];
+        if (Number.isFinite(x0 + x1 + y0 + y1) && x1 > x0) {
+          const f = (xTarget - x0) / (x1 - x0);
+          x = xTarget;
+          y = y0 + (y1 - y0) * f;
+        } else if (Number.isFinite(y0)) {
+          x = x0;
+          y = y0;
+        } else if (Number.isFinite(y1)) {
+          x = x1;
+          y = y1;
+        }
+      }
+    } else {
+      let minD = Infinity;
+      for (let k = 0; k < n; k++) {
+        const [kx, ky] = spot(c, xs[k], ys[k], i);
+        if (!Number.isFinite(kx + ky)) continue;
+        const d = Math.hypot(kx - px, ky - py);
+        if (d < minD) {
+          minD = d;
+          x = xs[k];
+          y = ys[k];
+        }
+      }
+    }
+    if (!Number.isFinite(x + y)) continue;
+    const [sx, sy] = spot(c, x, y, i);
+    if (!Number.isFinite(sx + sy)) continue;
+    const dist = monotonic ? Math.abs(sy - py) : Math.hypot(sx - px, sy - py);
+    if (!best || dist < best.dist) best = { series: i, x, y, sx, sy, dist };
+  }
+  return best ? { series: best.series, x: best.x, y: best.y, sx: best.sx, sy: best.sy } : null;
+}
+
+async function copyPlotText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall back below
+  }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pale?: Chart; runs: readonly Omit<Chart["curves"], "now">[]; dots: readonly TrialDot[]; timeCurves: readonly { id: number; curve: TrialCurve }[]; shut: boolean; at: Moving }) {
   const { stem } = useBlock();
   const { plot, curves, w, h } = c;
   const { root: plotRoot, keyProps, svgOver, svgLeave } = usePlotLinks(stem, plot.id, plot.y.length, !!pale || timeCurves.length > 0);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const crossRef = useRef<SVGGElement>(null);
+  const crossVRef = useRef<SVGLineElement>(null);
+  const crossHRef = useRef<SVGLineElement>(null);
+  const crossDotRef = useRef<SVGCircleElement>(null);
+  const crossBoxRef = useRef<SVGGElement>(null);
+  const crossBgRef = useRef<SVGRectElement>(null);
+  const crossTextRef = useRef<SVGTextElement>(null);
+  const [copiedCsv, setCopiedCsv] = useState(false);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
   // A chart in the window keeps the block going, also where the scene has left it: the run goes on in its curves
   useEffect(() => {
     let on = false;
@@ -421,22 +636,88 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
   const clip = useId();
   const time = plot.kind === "time";
   const env = stem.env;
+  const covered = coveredIn(stem, plot, curves.ys);
+  const asked = useSnap(stem, () => askedOf(stem));
+  const hideCross = () => {
+    crossRef.current?.setAttribute("visibility", "hidden");
+  };
   // The plot is a control too: pull the marker to go to that moment or that setting
   const own = plot.raw.x !== undefined ? undefined : plot.kind === "param" && plot.raw.now === undefined ? plot.name : plot.kind === "local" ? String(plot.raw.now) : undefined;
   const param = own === undefined ? undefined : stem.block.doc.params?.[own];
   const range = snapParam(param);
   const pulls = (time && plot.raw.x === undefined) || !!param;
   const pull = (e: PointerEvent<SVGSVGElement>) => {
-    if (!pulls || (e.type === "pointermove" && !e.buttons)) return;
-    if (e.type === "pointerdown") e.currentTarget.setPointerCapture(e.pointerId);
     const box = e.currentTarget.getBoundingClientRect();
+    if (e.type === "pointermove" && !e.buttons) {
+      if (c.round || shut || asked || e.pointerType !== "mouse" || !box.width || !box.height) {
+        hideCross();
+        return;
+      }
+      const px = ((e.clientX - box.left) * w) / box.width;
+      const py = ((e.clientY - box.top) * h) / box.height;
+      const hit = probeChart(c, px, py, covered);
+      if (!hit || !crossRef.current) {
+        hideCross();
+        return;
+      }
+      crossRef.current.setAttribute("visibility", "visible");
+      crossVRef.current?.setAttribute("x1", hit.sx.toFixed(1));
+      crossVRef.current?.setAttribute("x2", hit.sx.toFixed(1));
+      crossHRef.current?.setAttribute("y1", hit.sy.toFixed(1));
+      crossHRef.current?.setAttribute("y2", hit.sy.toFixed(1));
+      crossDotRef.current?.setAttribute("cx", hit.sx.toFixed(1));
+      crossDotRef.current?.setAttribute("cy", hit.sy.toFixed(1));
+      const s = plot.y[hit.series];
+      const xTop = Math.max(Math.abs(curves.x[0]), Math.abs(curves.x[1]));
+      const yRange = s.right && curves.y2 ? curves.y2 : curves.y;
+      const yTop = Math.max(Math.abs(yRange[0]), Math.abs(yRange[1]));
+      const xStr = told(hit.x, 3, { unit: plot.xUnit }, stem.env, stem.locale, xTop);
+      const yStr = told(hit.y, 3, s, stem.env, stem.locale, yTop);
+      const label = `(${xStr}, ${yStr})`;
+      if (crossTextRef.current && crossTextRef.current.textContent !== label) {
+        crossTextRef.current.textContent = label;
+      }
+      const textW = Math.max(54, label.length * 6.8 + 12);
+      const boxH = 20;
+      const placeLeft = hit.sx + 10 + textW > c.r;
+      const bx = Math.max(c.l + 2, Math.min(c.r - textW - 2, placeLeft ? hit.sx - textW - 8 : hit.sx + 8));
+      const by = Math.max(c.t + 2, Math.min(c.b - boxH - 2, hit.sy - boxH - 6));
+      crossBgRef.current?.setAttribute("width", textW.toFixed(1));
+      crossBgRef.current?.setAttribute("height", String(boxH));
+      crossBoxRef.current?.setAttribute("transform", `translate(${bx.toFixed(1)} ${by.toFixed(1)})`);
+      return;
+    }
+    if (!pulls || (e.type === "pointermove" && !e.buttons)) return;
+    hideCross();
+    if (e.type === "pointerdown") e.currentTarget.setPointerCapture(e.pointerId);
     const v = under(c, e.clientX - box.left, e.clientY - box.top, time ? stem.t : stem.snap.params[own!]);
     if (time) {
       stem.pause();
       stem.seek(v);
     } else stem.set({ [own!]: range ? range(v) : v });
   };
-  const covered = coveredIn(stem, plot, curves.ys);
+  const onCopyCsv = () => {
+    const csv = plotToCsv(c, stem.locale, stem.env, covered);
+    if (!csv) return;
+    void copyPlotText(csv).then((ok) => {
+      if (!ok) return;
+      clearTimeout(copyTimer.current);
+      setCopiedCsv(true);
+      copyTimer.current = setTimeout(() => setCopiedCsv(false), 1500);
+    });
+  };
+  const onDownloadSvg = () => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const out = serializePlotSvg(svg, w, h);
+    const blob = new Blob([out], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${stem.block.doc.id}-${plot.id}.svg`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
   const zero = curves.y[0] < 0 && curves.y[1] > 0;
   const symTex = (n: string) => infoOf(stem.block.doc, n)?.tex;
   const titleRaw = rawPick(plot.raw.title, stem.locale);
@@ -481,9 +762,12 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
     const mine = plot.y.filter((s) => s.right === right && !s.band);
     return c.y2 && mine.length === 1 ? { "data-tone": mine[0].tone, "data-own": "", style: toned(stem.block.doc, mine[0].tone) } : {};
   };
-  const asked = useSnap(stem, () => askedOf(stem));
+  const onLeaveSvg = (e: PointerEvent<SVGSVGElement>) => {
+    hideCross();
+    svgLeave(e);
+  };
   const picture = (
-      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={title || plot.id} data-pulls={pulls || undefined} data-shut={shut || undefined} onPointerDown={pull} onPointerMove={pull} onPointerOver={svgOver} onPointerLeave={svgLeave}>
+      <svg ref={svgRef} width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={title || plot.id} data-pulls={pulls || undefined} data-shut={shut || undefined} onPointerDown={pull} onPointerMove={pull} onPointerOver={svgOver} onPointerLeave={onLeaveSvg}>
         {time && <clipPath id={clip}><rect ref={(el) => void (at.past = el)} x={0} y={0} width={0} height={h} /></clipPath>}
         <g data-slot="stem-plot-grid">
           {c.yt.map((q) => <g key={q.v}><line x1={c.l} x2={c.r} y1={q.at} y2={q.at} data-zero={(zero && q.v === 0) || undefined} /><text x={c.l - 7} y={q.at} dy="0.34em" textAnchor="end" {...only(false)}>{q.s}</text></g>)}
@@ -521,6 +805,17 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
           {plot.y.map((s, i) => <circle key={i} data-series={i} ref={(el) => void (at.dots[i] = el)} r={s.x ? 6 : 4} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}
         </g>
         <TrialDots c={c} dots={dots} shut={shut} />
+        {!c.round && (
+          <g ref={crossRef} data-slot="stem-plot-cross" visibility="hidden" pointerEvents="none" aria-hidden="true">
+            <line ref={crossVRef} y1={c.t} y2={c.b} />
+            <line ref={crossHRef} x1={c.l} x2={c.r} />
+            <circle ref={crossDotRef} r={3.2} />
+            <g ref={crossBoxRef}>
+              <rect ref={crossBgRef} rx={3} ry={3} width={60} height={20} />
+              <text ref={crossTextRef} x={6} y={13.5} />
+            </g>
+          </g>
+        )}
       </svg>
   );
   return (
@@ -540,7 +835,15 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
         })}
       </div>
       {asked?.guess.kind === "sketch" && asked.guess.plot === plot ? <SketchPad c={c} asked={asked} curve={asked.guess.curve}>{picture}</SketchPad> : picture}
-      {c.xName && <span data-slot="stem-plot-x"><Maths text={c.xNameRaw ?? c.xName} /></span>}
+      <div data-slot="stem-plot-foot">
+        {!shut && !asked && (
+          <div data-slot="stem-plot-actions">
+            <Button data-kind="tool" onClick={onCopyCsv}>{copiedCsv ? "Copied" : "Copy CSV"}</Button>
+            <Button data-kind="tool" onClick={onDownloadSvg}>Download SVG</Button>
+          </div>
+        )}
+        {c.xName && <span data-slot="stem-plot-x"><Maths text={c.xNameRaw ?? c.xName} /></span>}
+      </div>
     </div>
   );
 }

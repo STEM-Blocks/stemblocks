@@ -1,6 +1,5 @@
 "use client";
-import { inLocale, register, Stem, StemError, stemById, stems, onStems, plainMaths, rawPick, type Issue, type AnyDoc, type Snap, type StemDoc, type Text } from "@stemblocks/core";
-import { moment } from "@stemblocks/core/agent";
+import { inLocale, moment, register, Stem, StemError, stemById, stems, onStems, plainMaths, rawPick, type Issue, type AnyDoc, type Snap, type StemDoc, type Text } from "@stemblocks/core";
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 /** Everything an assistant needs to answer a question about this very moment. */
@@ -172,6 +171,20 @@ export function near(el: Element, f: (on: boolean) => void): () => void {
     sight!.unobserve(el);
   };
 }
+/** The same for a part of a block. It is told that it is near once the block has started, which happens in small steps. */
+export function nearBlock(stem: Stem, el: Element, f: (on: boolean) => void): () => void {
+  let forget: (() => void) | undefined;
+  const gone = near(el, (on) => {
+    forget?.();
+    forget = undefined;
+    if (on) forget = stem.warm(() => f(true));
+    else f(false);
+  });
+  return () => {
+    forget?.();
+    gone();
+  };
+}
 /**
  * Runs `f` while the block moves and the element is near the screen, straight on the element and
  * without a render. `every` keeps numbers slow enough to read, in milliseconds.
@@ -209,7 +222,7 @@ export function useLive<E extends Element>(stem: Stem | undefined, f: (el: E, st
       };
       // A block that runs already has its values, so they are here from the first moment
       if (stem.started) live(true);
-      const gone = near(el, live);
+      const gone = nearBlock(stem, el, live);
       return () => {
         gone();
         live(false);

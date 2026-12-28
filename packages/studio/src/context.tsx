@@ -5,6 +5,7 @@ import type { Host } from "./host/host.ts";
 import type { Desk, View } from "./model/desk.ts";
 import type { Engine } from "./model/engine.ts";
 import type { Lessons } from "./model/lesson.ts";
+import type { Updater } from "./model/updater.ts";
 import type { Workspace } from "./model/workspace.ts";
 import type { TeachItem } from "./teach/teach.tsx";
 
@@ -20,6 +21,8 @@ export type Studio = {
   /** The running block in the scene */
   stem: Stem | null;
   lessons: Lessons;
+  /** Newer versions of the app */
+  updater: Updater;
   view: ViewName;
   /** To the first screen. Work on the desk is kept */
   home: () => void;
