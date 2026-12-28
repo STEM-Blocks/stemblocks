@@ -100,7 +100,7 @@ for (const address of pages) {
   const html = readFileSync(file, "utf8");
   const ids = [...html.matchAll(/data-stem="([\w-]+)"/g)].map((m) => m[1]);
   if (!ids.length) {
-    if (path === "/blocks") writeFileSync(file, styled(html));
+    if (path === "/blocks" || path.startsWith("/subjects/")) writeFileSync(file, styled(html));
     continue;
   }
   const docs = ids.flatMap((id) => scripts.filter((f) => (f.startsWith(id + "-") || (lang !== "en" && f.startsWith(`${id}.${lang}-`))) && blockIds.has(id)));

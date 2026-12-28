@@ -12,11 +12,13 @@ import { useLang } from "../i18n/pack.ts";
 import { word } from "../i18n/word.ts";
 import { Link } from "../ui/link.tsx";
 import { useSay } from "@stemblocks/studio/ui/words";
-import { docOf, entriesIn, entryOf, wordsOf } from "../blocks.ts";
+import { docOf, entriesIn, entryOf, fieldsOf, wordsOf } from "../blocks.ts";
 import { TRY } from "../try.ts";
 import { facts, full, head, REPO, sayAt, trail } from "../site.ts";
 import { CodeBlock, snippet } from "../ui/code.tsx";
 import { startOf } from "../stills.ts";
+import { subjectOf } from "../subjects.ts";
+import { capital } from "../ui/capital.ts";
 import { json } from "../ui/json.ts";
 import { Still } from "../ui/still.tsx";
 import { live, Wake } from "../ui/wake.tsx";
@@ -28,9 +30,6 @@ function LiveBlock({ id }: { id: string }) {
 }
 const Dare = lazy(() => import("../ui/try.tsx").then((m) => ({ default: m.Dare })));
 const Try = lazy(() => import("../ui/try.tsx").then((m) => ({ default: m.Try })));
-
-/** Names are written as in the middle of a sentence. */
-const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 export function meta(at: MetaArgs) {
   const lang = langOf(at.location.pathname);
@@ -63,6 +62,7 @@ function Page({ id }: { id: string }) {
   const e = entries.find((x) => x.id === id)!;
   const role = useRole();
   const i = entries.indexOf(e);
+  const subjects = fieldsOf(id).flatMap((f) => subjectOf(f) ?? []);
   const next = [1, 2, 3].map((n) => entries[(i + n) % entries.length]);
   return (
     <main id="main" className="page block-page" tabIndex={-1}>
@@ -83,6 +83,7 @@ function Page({ id }: { id: string }) {
         <ul className="shelf">
           {next.map((n) => <li key={n.id}><Wake to={`/blocks/${n.id}`} name={n.id} block={n.id} aspect={1.6}><strong>{n.title}</strong></Wake></li>)}
         </ul>
+        {subjects.length > 0 && <p className="subjects-of">{say("More simulations in")} {subjects.map((s, k) => <span key={s.slug}>{k ? ", " : ""}<Link to={`/subjects/${s.slug}`} viewTransition>{say(s.field)}</Link></span>)}.</p>}
       </section>
       <Fold key={role} className="inside" defaultOpen={role === "developers"} summary={say("For developers: use this model in your app, edit it as JSON")}>
         <div className="pair">

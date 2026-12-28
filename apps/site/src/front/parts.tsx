@@ -5,6 +5,7 @@ import { Suspense, use, useEffect, useMemo, useRef, useState, useSyncExternalSto
 import type { To } from "react-router";
 import { translate } from "../../../../packages/core/src/translate.ts";
 import { docOf, entriesIn, fields, fieldsOf } from "../blocks.ts";
+import { subjectOf } from "../subjects.ts";
 import type { Lang } from "../i18n/langs.ts";
 import { useLang, wordsIn } from "../i18n/pack.ts";
 import { startOf } from "../stills.ts";
@@ -136,7 +137,7 @@ export function Subjects({ title, children }: { title: string; children: ReactNo
         <ul>{list.map((x, i) => <li key={x.name}><button type="button" aria-pressed={i === at} onClick={() => setAt(i)}><span>{say(x.name)}</span><small>{x.n}</small></button></li>)}</ul>
         <div className="four">
           {s.top.map((x) => <Link to={`/blocks/${x.id}`} key={x.id} viewTransition prefetch="intent"><Still name={x.id} aspect={1.75} /><strong>{x.title}</strong></Link>)}
-          <Link to={`/blocks?field=${encodeURIComponent(s.name)}`} className="four-all" viewTransition>{s.n === 1 ? say("The model in {field}", { field: say(s.name) }) : say("All {n} models in {field}", { n: s.n, field: say(s.name) })}</Link>
+          <Link to={subjectOf(s.name) ? `/subjects/${subjectOf(s.name)!.slug}` : `/blocks?field=${encodeURIComponent(s.name)}`} className="four-all" viewTransition>{s.n === 1 ? say("The model in {field}", { field: say(s.name) }) : say("All {n} models in {field}", { n: s.n, field: say(s.name) })}</Link>
         </div>
       </div>
     </section>

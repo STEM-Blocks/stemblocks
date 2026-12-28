@@ -8,6 +8,7 @@ import { wholeSkill } from "../../../packages/studio/src/ai/guides.ts";
 import { translate } from "../../../packages/core/src/translate.ts";
 import { GROUPS } from "../src/elements/groups.ts";
 import { inLang, langs, type Lang } from "../src/i18n/langs.ts";
+import { SUBJECTS } from "../src/subjects.ts";
 import { BASE, ORIGIN, REPO, ROOT } from "./site.ts";
 
 export type Heading = { id: string; text: string; level: number };
@@ -126,6 +127,7 @@ export function search(lang: Lang = "en"): Entry[] {
       { kind: "Docs", title: d.title, note: d.description, url: at(d.path), words: d.group },
       ...d.toc.map((h): Entry => ({ kind: "Section", title: h.text, note: d.title, url: `${at(d.path)}#${h.id}`, words: "" })),
     ]),
+    ...SUBJECTS.map((s): Entry => ({ kind: "Page", title: say(s.title), note: say(s.field), url: `/subjects/${s.slug}`, words: "" })),
     ...blocks(lang).map((b): Entry => ({ kind: "Block", title: b.title, note: b.topics.join(", "), url: `/blocks/${b.id}`, words: `${b.id} ${b.name} ${b.about} ${b.topics.join(" ")}` })),
     ...elements().map((e): Entry => ({ kind: "Element", title: e.type, note: say(e.doc), url: `/elements/${e.type}`, words: `${say(e.group)} ${e.fields.map((f) => f.name).join(" ")}` })),
   ];
@@ -142,6 +144,7 @@ const own = (): string[] => [
   ...docs().map((d) => `/docs${d.path ? `/${d.path}` : ""}`),
   ...blocks().map((b) => `/blocks/${b.id}`),
   ...elements().map((e) => `/elements/${e.type}`),
+  ...SUBJECTS.map((s) => `/subjects/${s.slug}`),
 ];
 
 const MODULES: Record<string, () => unknown> = {

@@ -17,6 +17,7 @@ Static pages, made with React Router in framework mode, Vite and MDX. Every addr
 | `/`, `/students`, `/teachers`, `/developers` | `src/routes/front.tsx` with `ask.tsx`, `students.tsx`, `teachers.tsx` and `developers.tsx`. Their parts are in `src/front` |
 | `/docs`, `/docs/*` | `src/routes/docs.tsx`, with the pages from `content/docs/**/*.mdx` |
 | `/blocks`, `/blocks/:id` | `src/routes/blocks.tsx`, `block.tsx`, with the documents from `/blocks/json` |
+| `/subjects/:slug` | `src/routes/subject.tsx`, with the texts in `src/subjects.ts` and the blocks of each category from `packages/studio/src/catalog.ts` |
 | `/elements`, `/elements/:type` | `src/routes/elements.tsx`, `element.tsx`, from `packages/core/src/spec.ts` |
 | `/studio` | `src/routes/studio.tsx` loads `src/studio.tsx`, only in the browser. That file gives `@stemblocks/studio` what the site has |
 | `/changelog` | `CHANGELOG.md` in the root, or those of the packages |
