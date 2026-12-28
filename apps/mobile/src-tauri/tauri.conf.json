@@ -1,0 +1,90 @@
+{
+  "productName": "StemBlocks",
+  "identifier": "com.stemblocks.app",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://127.0.0.1:1440",
+    "beforeDevCommand": "pnpm dev:web",
+    "beforeBuildCommand": "pnpm build:web"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "StemBlocks"
+      }
+    ],
+    "security": {
+      "capabilities": [
+        {
+          "identifier": "phone",
+          "windows": [
+            "main"
+          ],
+          "permissions": [
+            {
+              "identifier": "opener:allow-open-url",
+              "allow": [
+                {
+                  "url": "https://*"
+                }
+              ]
+            },
+            "core:app:allow-register-listener",
+            "core:app:allow-remove-listener",
+            "core:event:allow-listen",
+            "core:event:allow-unlisten",
+            "deep-link:default",
+            "barcode-scanner:allow-scan",
+            "barcode-scanner:allow-cancel",
+            "barcode-scanner:allow-check-permissions",
+            "barcode-scanner:allow-request-permissions"
+          ],
+          "platforms": [
+            "android",
+            "iOS"
+          ]
+        }
+      ],
+      "csp": "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-src 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "icon": [
+      "../../desktop/src-tauri/icons/32x32.png",
+      "../../desktop/src-tauri/icons/128x128.png",
+      "../../desktop/src-tauri/icons/128x128@2x.png",
+      "../../desktop/src-tauri/icons/icon.ico",
+      "../../desktop/src-tauri/icons/icon.icns"
+    ],
+    "iOS": {
+      "minimumSystemVersion": "17.5"
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "mobile": [
+        {
+          "scheme": [
+            "https"
+          ],
+          "host": "stemblocks.org",
+          "pathPrefix": [
+            "/blocks/",
+            "/studio"
+          ]
+        },
+        {
+          "scheme": [
+            "https"
+          ],
+          "host": "stemblocks.pages.dev",
+          "pathPrefix": [
+            "/blocks/",
+            "/studio"
+          ]
+        }
+      ]
+    }
+  }
+}

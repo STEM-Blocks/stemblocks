@@ -11,6 +11,8 @@
     "./host": "./src/host/host.ts",
     "./skill": "./src/host/skill.ts",
     "./catalog": "./src/catalog.ts",
+    "./find": "./src/model/find.ts",
+    "./share": "./src/model/share.ts",
     "./app": "./src/model/updates.ts",
     "./ui/*": "./src/ui/*.tsx",
     "./base.css": "./src/styles/base.css",

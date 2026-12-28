@@ -79,7 +79,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       # As `pnpm test`, but on all four cores, where Node leaves one free, and each source is read only once
-      - run: node --test --test-concurrency=4 "packages/*/test/*.test.ts"
+      - run: node --test --test-concurrency=4 "packages/*/test/*.test.ts" "apps/*/test/*.test.ts"
         env:
           NODE_COMPILE_CACHE: ${{ runner.temp }}/compiled
 

@@ -1,0 +1,23 @@
+[package]
+name = "stemblocks-mobile"
+version = "0.1.0"
+edition = "2024"
+
+# Android and iOS load the app as a library
+[lib]
+name = "stemblocks_mobile"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+tauri = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-deep-link = "2"
+# The settings of a plugin in tauri.conf.json become code that needs it
+serde_json = "1"
+
+# The camera is only there on a phone
+[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+tauri-plugin-barcode-scanner = "2"
