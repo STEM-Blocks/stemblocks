@@ -33,7 +33,7 @@ const HIGHLIGHTS: Record<string, { block: string; caption: string; examples: [st
       ["/blocks/rc-circuit", "RC circuit"],
       ["/blocks/slider-crank", "Slider-crank"],
       ["/blocks/coupled-carts", "Coupled carts"],
-      ["/blocks", "All blocks"],
+      ["/blocks", "All models"],
     ],
   },
 };

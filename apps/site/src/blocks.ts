@@ -1,7 +1,6 @@
 import type { StemDoc } from "@stemblocks/core";
 import list from "virtual:blocks";
 import { categoriesIn, categoriesOf, inOrder } from "@stemblocks/studio/catalog";
-import { heroDoc } from "./home/engine.ts";
 import { keep } from "./ui/keep.ts";
 import { needs } from "./needs.ts";
 
@@ -23,8 +22,6 @@ export function docOf(id: string): Promise<StemDoc> {
   got.set(id, p);
   return keep(p);
 }
-let engine: Promise<StemDoc> | undefined;
-export const engineDoc = () => (engine ??= docOf("slider-crank").then(heroDoc).then((doc) => needs(doc).then(() => doc)));
 
 /** One change worth trying in each block, without giving away the block's own question. */
 export const TRY: Record<string, { say: string; patch: unknown }> = {

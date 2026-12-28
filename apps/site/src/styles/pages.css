@@ -54,6 +54,13 @@
   .way { display: grid; grid-template-columns: minmax(0, 1fr); }
   .way > [role="tabpanel"] { grid-area: 1 / 1; display: block !important; transition: opacity var(--step), visibility var(--step); }
   .way > [role="tabpanel"]:not([data-selected]) { opacity: 0; visibility: hidden; }
+  .dare { display: grid; justify-items: start; gap: 1rem; margin-top: clamp(3rem, 6vw, 5rem); padding-top: 2rem; border-top: 1px solid var(--border); }
+  .dare > p { max-width: 58ch; font-size: 1.125rem; }
+  .dare h2 { font-size: clamp(1.625rem, 1.2rem + 1.2vw, 2.25rem); }
+  .dare .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; min-height: 2.75rem; }
+  .inside { margin-top: clamp(4rem, 8vw, 7rem); border-top: 1px solid var(--border); }
+  .inside > .fold-trigger { width: 100%; min-height: 4rem; font-size: 1.125rem; }
+  .inside .pair { margin-top: 1.5rem; }
   .desk { display: grid; gap: 0.75rem; min-height: 14rem; align-content: start; margin-top: 1rem; }
   .desk textarea { width: 100%; padding: 0.875rem 1.125rem; border: 0; border-radius: var(--radius); background: var(--muted); color: inherit; font-size: 0.875rem; line-height: 1.65; resize: vertical; }
   .desk .actions { display: flex; gap: 0.5rem; }

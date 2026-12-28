@@ -9,7 +9,7 @@ import { head } from "../site.ts";
 import { Search } from "../ui/icons.tsx";
 import { Wake } from "../ui/wake.tsx";
 
-export const meta = () => head("/blocks", "Blocks", "Browse models by subject or search for a machine or circuit. Each block is a JSON document that you can copy and edit.");
+export const meta = () => head("/blocks", "Models", "Browse running models by subject, or search for a machine or a circuit. Each one opens in the browser, free and without an account.");
 
 const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -68,16 +68,16 @@ export default function Blocks() {
   return (
     <main id="main" className="page gallery" tabIndex={-1}>
       <div className="page-head">
-        <h1>Blocks</h1>
-        <p>Point at a model to see it run. To build a similar model, copy the JSON and change the equations or parts.</p>
+        <h1>Models</h1>
+        <p>Point at a model to see it run. Open it to change its numbers and compare what comes out.</p>
       </div>
       <div className="sift">
         <div ref={topics} role="group" aria-label="Topic">
           {["", ...fields].map((f) => <button key={f} type="button" aria-pressed={field === f} onClick={() => pick(f)}>{f || "All"}<small>{f ? entries.filter((e) => fieldsOf(e.id).includes(f)).length : entries.length}</small></button>)}
         </div>
-        <label><Search /><span className="said">Search the blocks</span><input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search the blocks" /></label>
+        <label><Search /><span className="said">Search the models</span><input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search the models" /></label>
       </div>
-      <p className="said" role="status">{shown.length} {shown.length === 1 ? "block" : "blocks"}</p>
+      <p className="said" role="status">{shown.length} {shown.length === 1 ? "model" : "models"}</p>
       <ul className="shelf">
         {shown.map((e, i) => (
           <li key={e.id} style={{ viewTransitionName: `at-${e.id}` }}>
@@ -90,8 +90,8 @@ export default function Blocks() {
       </ul>
       {!shown.length && (
         <div className="none">
-          <p>No blocks match {text ? `“${text}”` : "this topic"}{field && text ? ` in ${field}` : ""}.</p>
-          <button type="button" className="button" onClick={() => { setText(""); setField(""); }}>Show all blocks</button>
+          <p>No models match {text ? `“${text}”` : "this topic"}{field && text ? ` in ${field}` : ""}.</p>
+          <button type="button" className="button" onClick={() => { setText(""); setField(""); }}>Show all models</button>
         </div>
       )}
       <p className="after"><Link to="/docs/first-block" viewTransition>Write your first block</Link> or install the <Link to="/skills" viewTransition>Agent skill</Link> to help an AI assistant write the JSON.</p>

@@ -13,6 +13,7 @@ import { sceneView } from "../../../packages/core/src/preview.ts";
 import { startOf, STILL } from "../src/stills.ts";
 import { demoOf } from "../src/elements/demos.ts";
 import { heroDoc } from "../src/home/engine.ts";
+import { FRONT } from "../src/front/docs.ts";
 import { liveDocs } from "../build/live.ts";
 import { REPO, ROOT } from "../build/site.ts";
 
@@ -39,6 +40,7 @@ const shots: Shot[] = [
     return doc ? [{ name: `el-${type}`, doc, at: 0.3, width: 640 }] : [];
   }),
   ...liveDocs().map((d) => ({ ...d, width: 960 })),
+  ...Object.entries(FRONT).map(([name, f]) => ({ name, doc: f.make(blocks.find((b) => b.id === f.of)!), width: 960 })),
   { name: "hero", doc: heroDoc(blocks.find((b) => b.id === "slider-crank")!), explode: 1, width: 1400, plain: true },
 ];
 const picture = (s: Shot, theme: "light" | "dark", width: number) => {
@@ -52,7 +54,7 @@ const picture = (s: Shot, theme: "light" | "dark", width: number) => {
 const make = async (s: Shot) => {
   for (const theme of ["light", "dark"] as const) await picture(s, theme, s.width).webp({ quality: 82 }).toFile(fileURLToPath(new URL(`${s.name}-${theme}.webp`, out)));
   // Previews on other sites: the model with room around it
-  if (s.name.startsWith("start-") || s.name.startsWith("el-") || s.name.startsWith("doc-")) return;
+  if (s.name.startsWith("start-") || s.name.startsWith("el-") || s.name.startsWith("doc-") || s.name.startsWith("front-")) return;
   const img = await picture({ ...s, explode: 0 }, "light", 1000).resize({ width: 1080, height: 570, fit: "inside" }).toBuffer({ resolveWithObject: true });
   await sharp({ create: { width: 1200, height: 630, channels: 3, background: GROUND.light } }).composite([{ input: img.data, raw: { width: img.info.width, height: img.info.height, channels: img.info.channels }, gravity: "centre" }]).png({ palette: true, quality: 90 }).toFile(fileURLToPath(new URL(`${s.name === "hero" ? "home" : s.name}.png`, og)));
 };

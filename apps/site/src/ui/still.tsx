@@ -13,7 +13,7 @@ export function Still({ name, alt = "", aspect, className = "", now }: { name: s
   return (
     <span className={`still ${className}`} style={{ aspectRatio: aspect }}>
       <picture>
-        <source media={DARK[useChoice()]} srcSet={file(name, "dark")} />
+        <source suppressHydrationWarning media={DARK[useChoice()]} srcSet={file(name, "dark")} />
         <img src={file(name, "light")} width={w} height={h} alt={alt} loading="lazy" fetchPriority={now ? "high" : undefined} decoding="async" />
       </picture>
     </span>

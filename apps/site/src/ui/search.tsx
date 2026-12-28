@@ -12,7 +12,7 @@ const GROUPS: [Entry["kind"], string][] = [
   ["Page", "Pages"],
   ["Docs", "Docs"],
   ["Section", "Parts of a page"],
-  ["Block", "Blocks"],
+  ["Block", "Models"],
   ["Element", "Elements"],
 ];
 
@@ -63,7 +63,7 @@ export default function Palette({ open, onOpenChange, back }: { open: boolean; o
       <DialogContent className="palette" finalFocus={() => back.current}>
         <DialogTitle className="said">Search</DialogTitle>
         <Command filter={false} query={q} onQueryChange={(v) => setQ(v)} onAction={(v) => { onOpenChange(false); void go(String(v), { viewTransition: true }); }}>
-          <label className="palette-in"><Search /><CommandInput aria-label="Search pages, blocks and elements" placeholder="Search pages, blocks and elements" /><kbd>Esc</kbd></label>
+          <label className="palette-in"><Search /><CommandInput aria-label="Search pages, models and elements" placeholder="Search pages, models and elements" /><kbd>Esc</kbd></label>
           <CommandEmpty>Nothing found for “{q}”. Try the name of a part, such as spring, or a topic, such as heat.</CommandEmpty>
           <CommandList>
             {groups.map((g) => (

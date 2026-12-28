@@ -52,9 +52,8 @@ The block takes its colours from the names shadcn/ui uses (`--background`, `--fo
 
 What moves on the site is the subject itself: a machine, its text, or the place of a picture. Nothing fades in only because it was scrolled to.
 
-- **The drawing comes from the model.** Trace the separated engine at build time. On first visit the pen works up from shaft to head, then marks the centre line. The first painted frame brings the metal up in the same order within 220 ms. Without scripts or with reduced motion show the complete drawing. Elsewhere show the starting instant, even when the gallery uses a later one.
-- **Scrolling takes over from assembly.** Keep the displayed camera, turn by the shortest angle and stop automatic playback while the parts are open. Only a deliberate pointer move or a pause in scrolling chooses a detail. Respect the reader's player controls.
-- **One great moment on each page.** On the first page the engine comes together on load, scrolling takes it apart, and an edit types itself and changes it. In the gallery a picture wakes when it is pointed at. From the gallery to a block the picture travels to its new place.
+- **The question becomes the page.** "What brings you here?" and the three front pages are one page. When an answer is given, the machine moves to its new place without stopping, and the answers become the switch in the header, in one movement of less than a second. Nothing else flies. With reduced motion the new page is there at once.
+- **One great moment on each page.** On the front pages it is the way from the question to the answer. Below that, models wait for a hand. In the gallery a picture wakes when it is pointed at. From the gallery to a block the picture travels to its new place.
 - **One live scene at a time** where there are many pictures. The others are stills that `apps/site/scripts/stills.ts` draws.
 - **What can be taken says so, quietly.** The end of an arrow that a hand can move has a thin ring, with nothing to hover for. The ways it can go appear only while it is held.
 - **The reader has priority.** Scrolling, dragging and clicking always win over a motion that runs by itself, and a scene that plays has its pause button beside it.

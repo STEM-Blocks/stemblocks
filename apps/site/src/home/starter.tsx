@@ -60,7 +60,7 @@ async function packForStudio(doc: StemDoc): Promise<string> {
   return `1.${toBase64Url(out)}`;
 }
 
-/** A short complete JSON document beside its live block, editable right on the home page. */
+/** A short complete JSON document beside its live block, editable right on the page for developers. */
 export function Starter() {
   use(needs(STARTER_DOC));
   const navigate = useNavigate();
@@ -117,8 +117,8 @@ export function Starter() {
   return (
     <section className="starter" aria-labelledby="starter">
       <div className="starter-head">
-        <h2 id="starter">Edit the spring model</h2>
-        <p>Increase the mass in spring.json and press play. The block takes longer to move back and forth.</p>
+        <h2 id="starter">This is the whole program</h2>
+        <p>Data and formulas, no code. Increase the mass in spring.json and press play: the block takes longer to move back and forth. The solver, the sliders and the picture follow the text.</p>
       </div>
       <div className="starter-grid">
         <div className="starter-code">
