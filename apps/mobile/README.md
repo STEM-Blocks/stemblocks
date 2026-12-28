@@ -2,12 +2,12 @@
 
 A Tauri app to find a block and play with it. Android comes first. The code also builds for iOS, but nobody has tried it on an iPhone. The app is in no store yet.
 
-It is for using blocks. To make or change one, use the Studio on the [site](https://stemblocks.pages.dev/studio) or in the [desktop app](../desktop/README.md).
+It is for using blocks. To make or change one, use the Studio on the [site](https://stemblocks.org/studio) or in the [desktop app](../desktop/README.md).
 
 - Search all finished blocks, or choose a topic.
 - Play a block over the whole screen, with its story, its questions, its controls and its views.
 - Mark favourites. They and the blocks opened last stay on the phone, and nothing is sent anywhere.
-- Open a block from a link or a QR code. Only links to `stemblocks.pages.dev` count.
+- Open a block from a link or a QR code. Only links to `stemblocks.org` count.
 - All of it works without a network.
 
 | Where | What |

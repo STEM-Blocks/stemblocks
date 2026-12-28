@@ -66,6 +66,16 @@
           "scheme": [
             "https"
           ],
+          "host": "stemblocks.org",
+          "pathPrefix": [
+            "/blocks/",
+            "/studio"
+          ]
+        },
+        {
+          "scheme": [
+            "https"
+          ],
           "host": "stemblocks.pages.dev",
           "pathPrefix": [
             "/blocks/",

@@ -6,19 +6,19 @@ import { target } from "../src/link.ts";
 const known = (id: string) => id === "slider-crank";
 
 test("a link opens the block or the document that it names", () => {
-  for (const s of ["https://stemblocks.pages.dev/blocks/slider-crank", " https://stemblocks.pages.dev/blocks/slider-crank/ ", "stemblocks.pages.dev/blocks/slider-crank", "https://stemblocks.pages.dev/studio?block=slider-crank", "https://stemblocks.pages.dev/studio/?teach=slider-crank"]) {
+  for (const s of ["https://stemblocks.org/blocks/slider-crank", " https://stemblocks.org/blocks/slider-crank/ ", "stemblocks.org/blocks/slider-crank", "https://stemblocks.org/studio?block=slider-crank", "https://stemblocks.org/studio/?teach=slider-crank", "https://stemblocks.pages.dev/blocks/slider-crank"]) {
     assert.deepEqual(target(s, known), { block: "slider-crank" }, s);
   }
-  assert.deepEqual(target("https://stemblocks.pages.dev/studio/#doc=1.abc_-", known), { doc: "1.abc_-" });
+  assert.deepEqual(target("https://stemblocks.org/studio/#doc=1.abc_-", known), { doc: "1.abc_-" });
 });
 
 test("any other text says why it opens nothing", () => {
   assert.match(target("hello", known) as string, /not a link/);
-  for (const s of ["http://stemblocks.pages.dev/blocks/slider-crank", "https://stemblocks.pages.dev.example.org/blocks/slider-crank", "https://example.org/#doc=1.abc", "javascript:alert(1)"]) {
+  for (const s of ["http://stemblocks.org/blocks/slider-crank", "https://stemblocks.org.example.org/blocks/slider-crank", "https://example.org/#doc=1.abc", "javascript:alert(1)"]) {
     assert.match(target(s, known) as string, /does not go to StemBlocks/, s);
   }
-  assert.match(target("https://stemblocks.pages.dev/docs", known) as string, /no block/);
-  assert.match(target("https://stemblocks.pages.dev/blocks/no-such-block", known) as string, /Update the app/);
+  assert.match(target("https://stemblocks.org/docs", known) as string, /no block/);
+  assert.match(target("https://stemblocks.org/blocks/no-such-block", known) as string, /Update the app/);
 });
 
 test("the phone remembers favourites and the last blocks, each once", () => {
