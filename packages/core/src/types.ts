@@ -260,7 +260,7 @@ export type StemDoc = {
   nodes: Record<string, SceneNode>;
   plots?: Record<string, Plot>;
   readouts?: (string | Readout)[];
-  /** Columns of the Trials table: parameter names, "t", readouts or formulas. */
+  /** Columns of the table of saved runs: parameter names, "t", readouts or formulas. */
   log?: (string | Readout)[];
   legend?: (string | LegendRow)[];
   /** Other units that a reader can have the values shown in */

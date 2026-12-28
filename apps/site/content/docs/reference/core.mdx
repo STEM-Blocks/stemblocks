@@ -60,6 +60,7 @@ A block that runs. `new Stem(doc, options)` throws a `StemError` with `issues` i
 | `units()`, `showUnit(unit, to?)` | The units of the block, and another [unit on the screen](/docs/guides/units) for one of them |
 | `look(mode, ms?)` | `"2d"`, `"iso"` or `"3d"` |
 | `orbit(dx, dy)`, `zoom(k)` | Turns the camera, in radians; comes closer |
+| `pan(dx, dy, k?)` | Slides the picture, in shares of its width and height, and comes closer by `k` at once |
 | `explode(k, ms?)` | 0 together, 1 apart |
 | `focus(ids)`, `select(id)` | Parts that stay bright; the marked part |
 | `goto(beat)`, `next()`, `tour()` | The story: a beat, the next one, all of it |

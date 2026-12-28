@@ -4,12 +4,12 @@ import { Button } from "@ui-sdk/react/button";
 import { useEffect, useId, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { StemFold } from "./fold.tsx";
 import { Icon } from "./icons.tsx";
-import { StemControls, StemEquations, StemPin, StemPinned, StemPlots, StemReadouts, StemReset } from "./panels.tsx";
+import { StemControls, StemEquations, StemPin, StemPinned, StemPlots, StemReadouts, StemReset, StemSave } from "./panels.tsx";
 import { StemMini } from "./mini.tsx";
 import { StemMeasure } from "./measure.tsx";
 import { StemTrials } from "./trials.tsx";
 import { nearBlock, useBlock, useSnap } from "./root.tsx";
-import { StemKeys, StemLegend, StemPlayer, StemStage, StemViews } from "./scene.tsx";
+import { StemHome, StemKeys, StemLegend, StemPlayer, StemStage, StemViews } from "./scene.tsx";
 import { Tools, useSeat } from "./seat.tsx";
 import { StemUnits } from "./units.tsx";
 import { Named, StemStory } from "./words.tsx";
@@ -59,7 +59,7 @@ const sized = ({ width, height, columns, x, y }: UiBox) => {
  * One part of the interface with its name, at the place and size you give it. Put it anywhere inside
  * StemRoot. With `place="over"` inside StemStage it floats on the scene, and readers can drag it.
  */
-export function StemPanel({ part, only, place, at, x, y, width, height, size, columns, order: _, open, fold = true, move = true, style, ...props }: { part: Folding; only?: readonly string[] } & UiBox & Omit<ComponentProps<"div">, "part">) {
+export function StemPanel({ part, only, runs, place, at, x, y, width, height, size, columns, order: _, open, fold = true, move = true, style, ...props }: { part: Folding; only?: readonly string[]; /** The page also has the table of saved runs: the controls then save a run in place of pinning a setting */ runs?: boolean } & UiBox & Omit<ComponentProps<"div">, "part">) {
   const { stem, words } = useBlock();
   useSnap(stem, (s) => s.doc);
   const own = useSnap(stem, (s) => s.folds[part]);
@@ -67,7 +67,7 @@ export function StemPanel({ part, only, place, at, x, y, width, height, size, co
   const trialCount = useSnap(stem, () => (part === "trials" ? stem.trials.length : 0));
   // What stands here could answer the question. The legend leaves its values out, and keeps the page still
   if ((waits && part !== "legend") || !filled(stem, part, only)) return null;
-  const body = <>{inside(part, only)}{part === "controls" && place !== "box" && <><StemReset /><StemPin /></>}</>;
+  const body = <>{inside(part, only)}{part === "controls" && place !== "box" && <><StemReset />{runs && filled(stem, "trials") ? <StemSave /> : <StemPin />}</>}</>;
   const word = part === "readouts" ? words.values : words[part];
   const name = word[0].toLocaleUpperCase(stem.locale) + word.slice(1);
   return (
@@ -111,7 +111,7 @@ function Grip({ name }: { name: string }) {
 }
 
 /** A strip of parts under a picture. The names stand in one row, and what is open stands below it. */
-export function StemDock({ parts, only, page, ...props }: { parts: readonly Folding[]; only?: Only; page?: Ui } & ComponentProps<"div">) {
+export function StemDock({ parts, only, page, runs = parts.includes("trials"), ...props }: { parts: readonly Folding[]; only?: Only; page?: Ui; /** The table of saved runs is on the page, here or elsewhere */ runs?: boolean } & ComponentProps<"div">) {
   const { stem } = useBlock();
   const doc = useSnap(stem, (s) => s.doc);
   const waits = useSnap(stem, () => !!stem.asking);
@@ -125,7 +125,7 @@ export function StemDock({ parts, only, page, ...props }: { parts: readonly Fold
         const { free: _, ...box } = uiOf(doc, p, page);
         return <StemPanel key={p} part={p} only={only?.[p]} {...box} place="box" />;
       })}
-      {all.includes("controls") && <><StemReset /><StemPin /></>}
+      {all.includes("controls") && <><StemReset />{runs && filled(stem, "trials") ? <StemSave /> : <StemPin />}</>}
       <StemPinned />
     </div>
   );
@@ -148,10 +148,11 @@ export function Layout({ ui, hide, heading, style, ...props }: LayoutProps) {
   const ask = now && stem.block.say.find((x) => x.beat.id === beat)?.ask;
   const drawn = ask?.guess?.kind === "sketch" ? ask.guess.plot.id : undefined;
   const only: Only = now ? { controls: now.params, trials: now.params, readouts: now.readouts, plots: now.plots.filter((p) => p !== drawn), equations: now.equations } : {};
+  const runs = at.trials.place !== "none";
   const put = (p: UiPart): ReactNode => {
     if (folds(p)) {
       const { free: _, ...box } = at[p];
-      return <StemPanel key={p} part={p} only={only[p]} {...box} />;
+      return <StemPanel key={p} part={p} only={only[p]} runs={runs} {...box} />;
     }
     const part = {
       title: <Title id={title} data-slot="stem-title"><Named text={doc.title} /></Title>,
@@ -196,6 +197,7 @@ export function Layout({ ui, hide, heading, style, ...props }: LayoutProps) {
             {seat.bar}
             <StemStage data-high={scene?.height ? "" : undefined}>
               {over.length > 0 && !away && <Over parts={over} at={at} put={put} low={low} setLow={setLow} />}
+              <StemHome />
             </StemStage>
             {boxed.filter((p) => !folds(p)).map(put)}
           </div>
@@ -203,11 +205,11 @@ export function Layout({ ui, hide, heading, style, ...props }: LayoutProps) {
             <div data-slot="stem-low">
               {over.filter((p) => away || low.includes(p)).map((p) => {
                 const { free: _, ...box } = at[p];
-                return folds(p) ? <StemPanel key={p} part={p} only={only[p]} {...box} place="below" /> : put(p);
+                return folds(p) ? <StemPanel key={p} part={p} only={only[p]} runs={runs} {...box} place="below" /> : put(p);
               })}
             </div>
           )}
-          <StemDock parts={boxed.filter(folds)} only={only} page={ui} />
+          <StemDock parts={boxed.filter(folds)} only={only} page={ui} runs={runs} />
         </div>
         {beside.length + side.length > 0 && (
           <div data-slot="stem-desk">

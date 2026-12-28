@@ -363,6 +363,9 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   /** Active touch pointers for 2-finger pinch-to-zoom */
   const touches = new Map<number, [number, number]>();
   let pinchDist = 0;
+  let pinchAt: [number, number] = [0, 0];
+  /** The pointer that slides the picture: the middle button, or the left one with Shift */
+  let slide: { id: number; x: number; y: number } | null = null;
   let lastTap: { t: number; x: number; y: number } | null = null;
   const spot = (e: MouseEvent): [number, number] => {
     const r = host.getBoundingClientRect();
@@ -373,12 +376,20 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     return null;
   };
   const down = (e: PointerEvent) => {
-    if (e.button !== 0 || (e.target as HTMLElement).closest("button, a, input")) return;
+    if ((e.target as HTMLElement).closest("button, a, input")) return;
+    if (e.pointerType === "mouse" && !grab && !slide && (e.button === 1 || (e.button === 0 && e.shiftKey))) {
+      slide = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      host.dataset.slide = "";
+      host.setPointerCapture(e.pointerId);
+      return;
+    }
+    if (e.button !== 0 || slide) return;
     if (e.pointerType === "touch") {
       touches.set(e.pointerId, [e.clientX, e.clientY]);
       if (touches.size === 2) {
         const [a, b] = [...touches.values()];
         pinchDist = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        pinchAt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
         grab = null;
         lastTap = null;
         host.setPointerCapture(e.pointerId);
@@ -419,14 +430,22 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     host.setPointerCapture(e.pointerId);
   };
   const move = (e: PointerEvent) => {
+    if (slide) {
+      if (e.pointerId !== slide.id) return;
+      stem.pan((e.clientX - slide.x) / w, (e.clientY - slide.y) / h);
+      [slide.x, slide.y] = [e.clientX, e.clientY];
+      return;
+    }
     if (e.pointerType === "touch" && touches.has(e.pointerId)) {
       touches.set(e.pointerId, [e.clientX, e.clientY]);
       if (touches.size === 2) {
         const [a, b] = [...touches.values()];
         const dist = Math.hypot(a[0] - b[0], a[1] - b[1]);
         if (pinchDist > 1 && dist > 1) {
-          stem.zoom(pinchDist / dist);
+          const mid: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+          stem.pan((mid[0] - pinchAt[0]) / w, (mid[1] - pinchAt[1]) / h, pinchDist / dist);
           pinchDist = dist;
+          pinchAt = mid;
         }
         return;
       }
@@ -502,6 +521,12 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     stem.hover(null);
   };
   const up = (e: PointerEvent) => {
+    if (slide) {
+      if (e.pointerId !== slide.id) return;
+      slide = null;
+      delete host.dataset.slide;
+      return;
+    }
     if (e.pointerType === "touch") {
       const wasPinch = touches.size >= 2;
       touches.delete(e.pointerId);
@@ -532,6 +557,15 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     }
     if (drag?.hold && moved && (e.type === "pointerup" || drag.was)) stem.play();
   };
+  /** Without this a browser on Windows starts to scroll by itself after a press of the wheel. */
+  const noScroll = (e: MouseEvent) => {
+    if (e.button === 1 && !(e.target as HTMLElement).closest("button, a, input")) e.preventDefault();
+  };
+  /** Twice on the free ground: the whole model again. On a part the two presses belong to the part. */
+  const twice = (e: MouseEvent) => {
+    if (e.shiftKey || (e.target as HTMLElement).closest("button, a, input, [data-slot=\"stem-handle\"]") || pickAt(items, cam, ...spot(e), w, h)) return;
+    stem.look(stem.snap.mode, 360);
+  };
   const wheel = (e: WheelEvent) => {
     // Pinching a trackpad. A plain scroll belongs to the page
     if (!e.ctrlKey) return;
@@ -539,6 +573,10 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     stem.zoom(Math.exp(e.deltaY * 0.012));
   };
   const key = (e: KeyboardEvent) => {
+    if (e.ctrlKey && !e.altKey && !e.metaKey && e.target === host && e.key.startsWith("Arrow")) {
+      e.preventDefault();
+      return stem.pan(e.key === "ArrowLeft" ? -0.06 : e.key === "ArrowRight" ? 0.06 : 0, e.key === "ArrowUp" ? -0.06 : e.key === "ArrowDown" ? 0.06 : 0);
+    }
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     // From a ring, a tab or the end of an arrow back to the scene
     if (e.key === "Escape" && e.target !== host) return void host.focus();
@@ -555,6 +593,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     else if (e.key === "Home" && d) stem.seek(0);
     else if (e.key === "+" || e.key === "=") stem.zoom(0.85);
     else if (e.key === "-") stem.zoom(1.18);
+    else if (e.key === "0") stem.look(stem.snap.mode, 360);
     else if (e.key === "Escape") {
       // With nothing to let go of it belongs to what is around the scene, such as the small picture
       if (!stem.snap.selected && !stem.heldLink && !stem.snap.measure) return;
@@ -569,6 +608,8 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     e.preventDefault();
   };
   host.addEventListener("pointerdown", down);
+  host.addEventListener("mousedown", noScroll);
+  host.addEventListener("dblclick", twice);
   host.addEventListener("contextmenu", menu);
   host.addEventListener("pointermove", move);
   host.addEventListener("pointerleave", leave);
@@ -651,7 +692,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     cancelAnimationFrame(watching);
     if (visible) stem.show(false);
     if (hoverNode !== null) stem.hover(null);
-    for (const [n, f] of [["pointerdown", down], ["contextmenu", menu], ["pointermove", move], ["pointerleave", leave], ["pointerup", up], ["pointercancel", up], ["wheel", wheel], ["keydown", key]] as const) host.removeEventListener(n, f as EventListener);
+    for (const [n, f] of [["pointerdown", down], ["mousedown", noScroll], ["dblclick", twice], ["contextmenu", menu], ["pointermove", move], ["pointerleave", leave], ["pointerup", up], ["pointercancel", up], ["wheel", wheel], ["keydown", key]] as const) host.removeEventListener(n, f as EventListener);
     tips.off();
     cuts.off();
     rings.off();
