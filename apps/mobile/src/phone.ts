@@ -1,4 +1,5 @@
 /** What only the phone can do. In an ordinary browser (pnpm dev:web) links open in a new tab, and there is no camera. */
+import { onBackButtonPress } from "@tauri-apps/api/app";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { cancel, checkPermissions, Format, requestPermissions, scan } from "@tauri-apps/plugin-barcode-scanner";
 import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
@@ -35,5 +36,12 @@ export function onLink(f: (url: string) => void): () => void {
     on = false;
     void off.then((end) => end()).catch(() => {});
   };
+}
+/** The back button of Android. By itself it leaves the app when a link opened the block, because nobody had touched the page yet. */
+export function onBack(f: () => void): () => void {
+  if (!isTauri()) return () => {};
+  const on = onBackButtonPress(f);
+  on.catch(() => {});
+  return () => void on.then((l) => l.unregister()).catch(() => {});
 }
 export const visit = (url: string) => (isTauri() ? void invoke("plugin:opener|open_url", { url }) : void open(url, "_blank", "noopener"));

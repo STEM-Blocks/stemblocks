@@ -8,7 +8,7 @@ import { known } from "./blocks.ts";
 import { Home } from "./home.tsx";
 import { keep, opened } from "./kept.ts";
 import { target, type Target } from "./link.ts";
-import { onLink, visit } from "./phone.ts";
+import { onBack, onLink, visit } from "./phone.ts";
 
 // The engine comes with the first block, so that the list is there at once
 const Player = lazy(() => import("./player.tsx"));
@@ -30,6 +30,9 @@ function App() {
     addEventListener("popstate", move);
     return () => removeEventListener("popstate", move);
   }, []);
+  const inside = of !== null;
+  // On the list it does what it always does, which is to leave the app
+  useEffect(() => (inside ? onBack(() => history.back()) : undefined), [inside]);
   useEffect(() => onLink((url) => {
     const t = target(url, known);
     if (typeof t !== "string") return open(t);

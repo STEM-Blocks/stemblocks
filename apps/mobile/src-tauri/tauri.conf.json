@@ -29,6 +29,8 @@
                 }
               ]
             },
+            "core:app:allow-register-listener",
+            "core:app:allow-remove-listener",
             "core:event:allow-listen",
             "core:event:allow-unlisten",
             "deep-link:default",

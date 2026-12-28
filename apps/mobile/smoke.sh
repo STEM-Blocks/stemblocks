@@ -35,5 +35,10 @@ look home 20
 "$adb" shell am start -W -a android.intent.action.VIEW -d https://stemblocks.org/blocks/slider-crank -p "$app"
 look block 25
 "$adb" shell input keyevent BACK
-look back 4
+look back 5
+# On the list the same button leaves the app
+"$adb" shell dumpsys activity activities | grep -E "ResumedActivity.*$app" || { echo "Back left the app from a block"; exit 1; }
+"$adb" shell input keyevent BACK
+sleep 4
+if "$adb" shell dumpsys activity activities | grep -E "topResumedActivity.*$app"; then echo "Back does not leave the list"; exit 1; fi
 if "$adb" logcat -d | grep -E "FATAL EXCEPTION|Uncaught" ; then exit 1; fi
