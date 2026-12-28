@@ -8,7 +8,7 @@ import type { MetaArgs } from "react-router";
 /** It needs a browser, so the server only says that it is coming. */
 const Studio = lazy(() => all().then(() => import("../studio.tsx")));
 
-export const meta = (at: MetaArgs) => head(at, "Studio", "Build and edit a StemBlocks model in the browser, by hand or by writing what you want.");
+export const meta = (at: MetaArgs) => head(at, "Studio: build a physics simulation in the browser", "Build and edit a StemBlocks model in the browser, by hand or by writing what you want.");
 export default function StudioPage() {
   const say = useSay();
   const here = useHydrated();

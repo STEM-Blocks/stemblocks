@@ -12,7 +12,7 @@ import { useSay } from "@stemblocks/studio/ui/words";
 import { entriesIn } from "../blocks.ts";
 import { DEMOS } from "../elements/demos.ts";
 import { GROUPS } from "../elements/groups.ts";
-import { head, sayAt } from "../site.ts";
+import { head, sayAt, trail } from "../site.ts";
 import { FieldTable } from "../ui/fields.tsx";
 import { Still } from "../ui/still.tsx";
 import Lost from "./lost.tsx";
@@ -24,7 +24,7 @@ const plain = (s: string) => s.replace(/`/g, "");
 export function meta(at: MetaArgs) {
   const say = sayAt(at);
   const e = elements.find((x) => x.type === at.params.type);
-  return e ? head(at, say("The element {type}", { type: e.type }), plain(say(DEMOS[e.type]?.say ?? e.doc))) : [{ title: `${say("No such element")} | StemBlocks` }];
+  return e ? [...head(at, say("{type}: element for physics scenes in React", { type: e.type }), plain(say(DEMOS[e.type]?.say ?? e.doc))), trail(at, [[say("Elements"), "/elements"], [e.type, `/elements/${e.type}`]])] : [{ title: `${say("No such element")} | StemBlocks` }];
 }
 export default function Element() {
   const say = useSay();

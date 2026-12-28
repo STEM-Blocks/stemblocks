@@ -7,11 +7,12 @@ import type { MDXContent } from "mdx/types";
 import { use, useEffect, useState } from "react";
 import { useParams, type MetaArgs } from "react-router";
 import { langOf, type Lang } from "../i18n/langs.ts";
+import { word } from "../i18n/word.ts";
 import { packOf, useLang } from "../i18n/pack.ts";
 import { Link } from "../ui/link.tsx";
 import { useSay } from "@stemblocks/studio/ui/words";
 import type { DocMeta, Heading } from "../../build/content.ts";
-import { head, REPO, sayAt } from "../site.ts";
+import { head, REPO, sayAt, trail } from "../site.ts";
 import { Copy } from "@stemblocks/studio/ui/copy";
 import { Bars, Cross } from "../ui/icons.tsx";
 import { mdx } from "../ui/mdx.tsx";
@@ -38,7 +39,11 @@ const find = (lang: Lang, path = "") => docsOf(lang).find((d) => d.path === path
 
 export function meta(at: MetaArgs) {
   const d = find(langOf(at.location.pathname), at.params["*"]);
-  return d ? head(at, d.title, d.description) : [{ title: `${sayAt(at)("No such page")} | StemBlocks` }];
+  const say = sayAt(at);
+  return d ? [
+    ...head(at, d.path ? d.title : word("Docs: a React library for physics simulations"), d.description),
+    ...(d.path ? [trail(at, [[say("Docs"), "/docs"], [d.title, `/docs/${d.path}`]])] : []),
+  ] : [{ title: `${say("No such page")} | StemBlocks` }];
 }
 export default function Docs() {
   const lang = useLang();

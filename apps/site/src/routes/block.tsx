@@ -7,14 +7,14 @@ import { lazy, Suspense, use, useMemo } from "react";
 import { useParams, type MetaArgs } from "react-router";
 import { Fold } from "@stemblocks/studio/ui/fold";
 import { useRole } from "../front/roles.ts";
-import { langOf, type Lang } from "../i18n/langs.ts";
+import { inLang, langOf, type Lang } from "../i18n/langs.ts";
 import { useLang } from "../i18n/pack.ts";
 import { word } from "../i18n/word.ts";
 import { Link } from "../ui/link.tsx";
 import { useSay } from "@stemblocks/studio/ui/words";
 import { docOf, entriesIn, entryOf, wordsOf } from "../blocks.ts";
 import { TRY } from "../try.ts";
-import { head, REPO, sayAt } from "../site.ts";
+import { facts, full, head, REPO, sayAt, trail } from "../site.ts";
 import { CodeBlock, snippet } from "../ui/code.tsx";
 import { startOf } from "../stills.ts";
 import { json } from "../ui/json.ts";
@@ -29,9 +29,28 @@ function LiveBlock({ id }: { id: string }) {
 const Dare = lazy(() => import("../ui/try.tsx").then((m) => ({ default: m.Dare })));
 const Try = lazy(() => import("../ui/try.tsx").then((m) => ({ default: m.Try })));
 
+/** Names are written as in the middle of a sentence. */
+const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
+
 export function meta(at: MetaArgs) {
-  const e = entriesIn(langOf(at.location.pathname)).find((x) => x.id === at.params.id);
-  return e ? head(at, e.title, e.about, `/og/${e.id}.png`) : [{ title: `${sayAt(at)("No such block")} | StemBlocks` }];
+  const lang = langOf(at.location.pathname);
+  const say = sayAt(at);
+  const e = entriesIn(lang).find((x) => x.id === at.params.id);
+  if (!e) return [{ title: `${say("No such block")} | StemBlocks` }];
+  const path = `/blocks/${e.id}`;
+  // Search results cut a title at about 60 characters
+  const long = say("{name}: interactive simulation", { name: e.name });
+  const title = `${long} | StemBlocks`.length > 60 ? say("{name}: simulation", { name: e.name }) : long;
+  return [
+    // People search for the topic. The question of the block stands in the description, and in links that are shared
+    ...head(at, title, `${e.title} ${e.about}`, `/og/${e.id}.png`, e.title),
+    trail(at, [[say("Models"), "/blocks"], [capital(e.name), path]]),
+    facts({
+      "@type": "LearningResource", name: capital(e.name), alternativeHeadline: e.title, description: e.about, url: full(inLang(path, lang)), image: full(`/og/${e.id}.png`),
+      inLanguage: lang, learningResourceType: "Simulation", interactivityType: "active", isAccessibleForFree: true, license: `${REPO}/blob/main/LICENSE`,
+      publisher: { "@type": "Organization", name: "StemBlocks", url: full("/") },
+    }),
+  ];
 }
 export default function Block() {
   const { id = "" } = useParams();
@@ -48,7 +67,7 @@ function Page({ id }: { id: string }) {
   return (
     <main id="main" className="page block-page" tabIndex={-1}>
       <nav className="trail" aria-label={say("Where you are")}>
-        <Link to="/blocks" viewTransition>{say("Models")}</Link>
+        <span><Link to="/blocks" viewTransition>{say("Models")}</Link> / <span aria-current="page">{capital(e.name)}</span></span>
         <Link className="button" to={`/studio?block=${id}`}>{say("Open in Studio")}</Link>
       </nav>
       <Suspense fallback={<div className="block-wait"><h1>{e.title}</h1><Still name={startOf(id)} aspect={e.aspect || 1.6} now /></div>}><LiveBlock id={id} /></Suspense>

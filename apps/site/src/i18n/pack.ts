@@ -4,7 +4,7 @@ import { useLocation } from "react-router";
 import type { DocMeta } from "../../build/content.ts";
 import { langOf, type Lang } from "./langs.ts";
 
-export type Titles = Readonly<Record<string, { title: string; about: string }>>;
+export type Titles = Readonly<Record<string, { name: string; title: string; about: string }>>;
 type Pack = { words: Record<string, string>; say: Say; blocks: Titles; docs?: readonly DocMeta[] };
 const packs = new Map<Lang, Pack>();
 export const packOf = (lang: Lang): Pack => {

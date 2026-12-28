@@ -8,7 +8,7 @@ import { Link } from "../ui/link.tsx";
 import { Said, useSay } from "@stemblocks/studio/ui/words";
 import { head, REPO } from "../site.ts";
 
-export const meta = (at: MetaArgs) => head(at, "Get the app", "The StemBlocks Studio for Windows, macOS and Linux, and an app for Android to use the blocks.");
+export const meta = (at: MetaArgs) => head(at, "Physics simulation app for desktop and Android", "The StemBlocks Studio for Windows, macOS and Linux, and an app for Android to use the blocks.");
 
 type Found = NonNullable<ReturnType<typeof installers>>[];
 /** `none`: nothing is published. `failed`: GitHub did not answer, so only it knows */
