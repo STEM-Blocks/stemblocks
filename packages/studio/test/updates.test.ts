@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Updater } from "../src/model/updater.ts";
-import { installers, newer, newestApp, systemOf } from "../src/model/updates.ts";
+import { installers, MOBILE, newer, newestApp, systemOf } from "../src/model/updates.ts";
 // @ts-expect-error A script of the workflow, without types
 import { latest } from "../../../scripts/desktop-latest.mjs";
 
@@ -96,10 +96,26 @@ test("somebody new gets the newest finished app, or a beta while there is no oth
   assert.ok(beta.files.every((f) => f.url.endsWith(f.kind)));
   assert.equal(installers([{ ...release("0.1.0"), assets: [{ name: "a.dmg", browser_download_url: "javascript:alert(1)" }] }]), undefined);
 });
-test("a phone and a tablet are offered no installer", () => {
+test("each device is offered the app that runs on it", () => {
   assert.equal(systemOf("Mozilla/5.0 (Windows NT 10.0; Win64; x64)"), "windows");
   assert.equal(systemOf("Mozilla/5.0 (X11; Linux x86_64)"), "linux");
   assert.equal(systemOf("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"), "mac");
   assert.equal(systemOf("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 5), undefined);
-  assert.equal(systemOf("Mozilla/5.0 (Linux; Android 15)"), undefined);
+  assert.equal(systemOf("Mozilla/5.0 (Linux; Android 15)"), "android");
+  assert.equal(systemOf("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)"), undefined);
+});
+test("the app for Android and the one for computers never take each other's version", () => {
+  const release = (tag_name: string, name: string) => ({ tag_name, draft: false, html_url: `https://example.org/${tag_name}`, assets: [{ name, size: 5, browser_download_url: `https://example.org/${name}` }] });
+  const list = [release("mobile-v0.9.0-beta.1", "StemBlocks_0.9.0-beta.1.apk"), release("desktop-v0.2.0", "S_0.2.0_amd64.deb")];
+  assert.equal(newestApp(list, "0.1.0-beta.1")?.version, "0.2.0");
+  assert.equal(newestApp(list, "0.1.0-beta.1", MOBILE)?.version, "0.9.0-beta.1");
+  assert.deepEqual(installers(list, MOBILE)?.files.map((f) => [f.system, f.kind]), [["android", ".apk"]]);
+});
+test("where each megabyte costs money, the download waits for the person", async () => {
+  const a = app();
+  const u = new Updater("0.1.0", { ...a, wait: async () => true }, async () => to);
+  await u.look(true);
+  assert.deepEqual([a.did, u.view.s], [[], "found"]);
+  await u.look();
+  assert.deepEqual([a.did, u.view.s], [["load 0.2.0"], "ready"]);
 });

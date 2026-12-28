@@ -16,27 +16,29 @@ export function newer(a: string, b: string): boolean {
   return i >= 0 && x[i]! > y[i]!;
 }
 
+export const DESKTOP = "desktop-v", MOBILE = "mobile-v";
+
 /** The newest release of the app. The packages on npm have releases in the same list. Only someone who has a beta is offered another one. */
-export function newestApp(releases: readonly Release[], mine: string): Update | undefined {
+export function newestApp(releases: readonly Release[], mine: string, start = DESKTOP): Update | undefined {
   let best: Update | undefined;
   for (const { tag_name: tag, html_url: url, draft } of releases) {
-    if (draft || typeof tag !== "string" || typeof url !== "string" || !tag.startsWith("desktop-v")) continue;
-    const version = tag.slice("desktop-v".length);
+    if (draft || typeof tag !== "string" || typeof url !== "string" || !tag.startsWith(start)) continue;
+    const version = tag.slice(start.length);
     if (!VERSION.test(version) || (version.includes("-") && !mine.includes("-"))) continue;
     if (!best || newer(version, best.version)) best = { version, url };
   }
   return best;
 }
 
-export const SYSTEMS = { windows: "Windows", mac: "macOS", linux: "Linux" } as const;
+export const SYSTEMS = { windows: "Windows", mac: "macOS", linux: "Linux", android: "Android" } as const;
 export type System = keyof typeof SYSTEMS;
 /** `kind` is the end of the name, such as ".deb". */
 export type Installer = { system: System; kind: string; url: string; bytes: number };
-const KINDS: [string, System][] = [["-setup.exe", "windows"], [".dmg", "mac"], [".AppImage", "linux"], [".deb", "linux"]];
+const KINDS: [string, System][] = [["-setup.exe", "windows"], [".dmg", "mac"], [".AppImage", "linux"], [".deb", "linux"], [".apk", "android"]];
 
 /** The installers of the release that somebody new should take: the newest finished one, or else the newest beta. */
-export function installers(releases: readonly Release[]): (Update & { files: Installer[] }) | undefined {
-  const to = newestApp(releases, "0.0.0") ?? newestApp(releases, "0.0.0-beta.0");
+export function installers(releases: readonly Release[], start = DESKTOP): (Update & { files: Installer[] }) | undefined {
+  const to = newestApp(releases, "0.0.0", start) ?? newestApp(releases, "0.0.0-beta.0", start);
   const assets = releases.find((r) => to && r.html_url === to.url)?.assets;
   if (!to || !Array.isArray(assets)) return undefined;
   const files = KINDS.flatMap(([end, system]): Installer[] => {
@@ -46,9 +48,10 @@ export function installers(releases: readonly Release[]): (Update & { files: Ins
   return files.length ? { ...to, files } : undefined;
 }
 
-/** What the visitor sits at, from what the browser says. Undefined on a phone or a tablet, which the app does not run on. */
+/** What the visitor sits at, from what the browser says. Undefined on a device that no app runs on. */
 export function systemOf(agent: string, touch = 0): System | undefined {
-  if (/Android|iPhone|iPad|iPod|CrOS/.test(agent)) return undefined;
+  if (/Android/.test(agent)) return "android";
+  if (/iPhone|iPad|iPod|CrOS/.test(agent)) return undefined;
   if (/Windows/.test(agent)) return "windows";
   // An iPad says that it is a Mac, but no Mac has a touch screen
   if (/Macintosh/.test(agent)) return touch > 1 ? undefined : "mac";

@@ -1,0 +1,14 @@
+[package]
+name = "tauri-plugin-app-update"
+version = "0.1.0"
+description = "Downloads a newer version of the Android app, and hands it to the installer of the system"
+edition = "2024"
+license = "MIT"
+publish = false
+links = "tauri-plugin-app-update"
+
+[build-dependencies]
+tauri-plugin = { version = "2", features = ["build"] }
+
+[dependencies]
+tauri = "2"

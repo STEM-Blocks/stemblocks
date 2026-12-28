@@ -40,6 +40,16 @@ A beta and the stable version are one app with the same files, so one replaces t
 
 The installers have no certificate yet, so Windows and macOS warn before the first start. The page [`/download`](apps/site/src/routes/download.tsx) says how to go on, and takes its links from the newest published release by itself. The app for macOS gets an ad-hoc signature (`"signingIdentity": "-"`). Without it macOS calls a downloaded app damaged, and has no way on. Signing needs a certificate for Windows and an Apple developer account.
 
+## The app for Android
+
+It has a version of its own too, and works like the desktop app:
+
+1. `node scripts/mobile-version.mjs 0.2.0-beta.1`, in a pull request.
+2. On `main`: `git tag mobile-v0.2.0-beta.1 && git push origin mobile-v0.2.0-beta.1`.
+3. The workflow [mobile.yml](.github/workflows/mobile.yml) builds and signs the APK, starts it in an emulator, and makes a draft release. Look at its pictures, then publish the draft. Installed apps find it by themselves.
+
+The secrets `ANDROID_KEYSTORE` (a PKCS 12 file in base64) and `ANDROID_KEYSTORE_PASSWORD` hold the key. Keep both in a second safe place. Without them no installed app takes an update any more, and everybody has to remove the app and install it again. The fingerprint of the key stands in `apps/site/public/.well-known/assetlinks.json`.
+
 ## Set up once
 
 A package must exist on npm before it can have a trusted publisher. So the first version goes out by hand.

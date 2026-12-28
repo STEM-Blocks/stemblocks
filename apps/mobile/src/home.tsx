@@ -7,6 +7,7 @@ import { blocks, entry, known, still } from "./blocks.ts";
 import { Icon } from "./icons.tsx";
 import { kept, watch } from "./kept.ts";
 import { target, type Target } from "./link.ts";
+import { Update } from "./update.tsx";
 import { canScan, readCode, stopCode } from "./phone.ts";
 
 /** Coming back is coming back: the words, the topic and the place stay while a block is open. */
@@ -68,6 +69,7 @@ export function Home({ open, said, say }: { open: (t: Target) => void; said: str
             <button type="submit" className="m-button m-main" disabled={!link.trim()}>Open</button>
           </form>
         )}
+        <Update say={say} />
         <p role="status" className="m-said">{said}</p>
       </header>
       {last.length > 0 && !words.trim() && !topic && <section aria-labelledby="last"><h2 id="last">Opened last</h2><div className="m-row">{shelf(last)}</div></section>}

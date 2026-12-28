@@ -14,6 +14,7 @@
     "./find": "./src/model/find.ts",
     "./share": "./src/model/share.ts",
     "./app": "./src/model/updates.ts",
+    "./updater": "./src/model/updater.ts",
     "./ui/*": "./src/ui/*.tsx",
     "./base.css": "./src/styles/base.css",
     "./controls.css": "./src/styles/controls.css"

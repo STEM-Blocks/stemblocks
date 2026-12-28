@@ -1,6 +1,6 @@
 /** The way of the desktop app to a newer version: look, download, and start again. A person decides about the last step only. */
 import { REPO, type AppUpdate } from "../host/host.ts";
-import { newer, newestApp, type Release, type Update } from "./updates.ts";
+import { DESKTOP, newer, newestApp, type Release, type Update } from "./updates.ts";
 
 export type Stand =
   | { s: "idle" | "asking" | "same" | "none" | "failed" }
@@ -9,13 +9,13 @@ export type Stand =
   | { s: "loading"; to: Update; /** From 0 to 1 */ part: number };
 
 /** The newest version on GitHub that this app may have. Undefined when there is none at all */
-export async function findNewest(mine: string, get: typeof fetch = fetch): Promise<Update | undefined> {
+export async function findNewest(mine: string, get: typeof fetch = fetch, start = DESKTOP): Promise<Update | undefined> {
   // The newest come first. The packages on npm are in the same list, so the app can be on a later page
   for (let page = 1; page <= 5; page++) {
     const r = await get(`https://api.github.com/repos/${new URL(REPO).pathname.slice(1)}/releases?per_page=100&page=${page}`, { headers: { accept: "application/vnd.github+json" } });
     if (!r.ok) throw new Error(String(r.status));
     const list = (await r.json()) as Release[];
-    const found = newestApp(list, mine);
+    const found = newestApp(list, mine, start);
     if (found || list.length < 100) return found;
   }
   return undefined;
@@ -61,6 +61,8 @@ export class Updater {
     if (!this.app) return this.set({ s: "found", to });
     // What could not be installed is not downloaded again and again by itself
     if (quiet && was.s === "stuck" && was.to.version === to.version) return;
+    // On a network that costs money the person starts the download
+    if (quiet && (await this.app.wait?.())) return this.set({ s: "found", to });
     const found = to;
     this.set({ s: "loading", to: found, part: 0 });
     try {
