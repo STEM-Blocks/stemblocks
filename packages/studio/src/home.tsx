@@ -5,7 +5,7 @@ import { categoriesIn, categoriesOf, type Entry } from "./catalog.ts";
 import { Corner } from "./bar.tsx";
 import { useStudio } from "./context.tsx";
 import { AddToLesson, ago, count, useLessons, Window } from "./dialogs.tsx";
-import { find } from "./model/find.ts";
+import { find, findMine } from "./model/find.ts";
 import { itemsOf } from "./model/lesson.ts";
 import { wordsOf } from "./model/simple.ts";
 import { Line, useProjects, useProjectWays } from "./projects.tsx";
@@ -24,7 +24,7 @@ type HomeProps = {
 const FEW = 3;
 
 export function Home({ memory, said, onBlock, onLesson, onStarter, onNew, onFile, onPaste, onAsk, onHelp }: HomeProps) {
-  const { host, teach } = useStudio();
+  const { host, teach, lessons } = useStudio();
   const theme = useTheme();
   const [query, setQuery] = useState(memory.query);
   const all = useMemo(() => categoriesIn(host.blocks), [host]);
@@ -71,6 +71,7 @@ export function Home({ memory, said, onBlock, onLesson, onStarter, onNew, onFile
           <span className="st-home-ways">
             <button type="button" className="st-button st-main" data-key="ask" onClick={() => onAsk()}>Make your own</button>
             <button type="button" className="st-swap" data-key="new" onClick={onNew}>New block</button>
+            <button type="button" className="st-swap" data-key="lesson new" onClick={() => onLesson(lessons.create().id)}>New lesson</button>
             <button type="button" className="st-swap" data-key="file" onClick={onFile}>Open a file</button>
             {host.files && <button type="button" className="st-swap" data-key="paste" onClick={onPaste}>Paste a block</button>}
           </span>
@@ -80,7 +81,7 @@ export function Home({ memory, said, onBlock, onLesson, onStarter, onNew, onFile
         </div>
       </header>
       <p className="st-home-said" role="status">{said}</p>
-      {!search.trim() && !category && <Mine onLesson={onLesson} />}
+      {(search.trim() || !category) && <Mine query={search} onLesson={onLesson} />}
       <section aria-labelledby="st-blocks">
         <div className="st-home-line"><h2 id="st-blocks">Finished blocks</h2><span className="st-note" role="status">{found.length} {found.length === 1 ? "block" : "blocks"}</span></div>
         {starters.length > 0 && <p className="st-home-starters"><span className="st-note">Start your own from</span>{starters.map((t) => <button key={t.id} type="button" className="st-button" data-key={`start ${t.id}`} onClick={() => onStarter(t.id)}>{t.title}</button>)}</p>}
@@ -134,23 +135,25 @@ function About({ id }: { id: string }) {
   return <p className="st-look-about">{s}</p>;
 }
 
-/** What the person made: the last projects, and the lessons. */
-function Mine({ onLesson }: { onLesson: (id: string) => void }) {
+/** What the person made: the last projects, and the lessons. With a question only those that fit, and all of them. */
+function Mine({ query, onLesson }: { query: string; onLesson: (id: string) => void }) {
   const { host, lessons, teach, ws, enter } = useStudio();
-  const mine = useProjects();
+  const every = useProjects();
+  const asks = !!query.trim();
+  const mine = findMine(every, query, (p) => [p.title, ...partsOf(p).map((x) => x.title ?? ws.titleOf(x.versions.at(-1)!.id) ?? "")]);
   const { busy, news } = useSyncExternalStore(ws.subscribe, () => ws.view);
   const ways = useProjectWays();
   const [all, setAll] = useState(false);
-  const own = useLessons(lessons);
+  const own = findMine(useLessons(lessons), query, (l) => [l.title, ...l.items.map((x) => x.title)]);
   if (!mine.length && !own.length) return null;
   const say = (n: number, one: string) => (n > 1 ? `, ${n} ${one}s` : "");
   return (
     <div className="st-mine-all">
       {mine.length > 0 && (
         <section aria-labelledby="st-continue">
-          <div className="st-home-line"><h2 id="st-continue">Your projects</h2>{mine.length > FEW && <button type="button" className="st-swap" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${mine.length}`}</button>}</div>
+          <div className="st-home-line"><h2 id="st-continue">Your projects</h2>{!asks && mine.length > FEW && <button type="button" className="st-swap" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${mine.length}`}</button>}</div>
           <ul className="st-drafts">
-            {(all ? mine : mine.slice(0, FEW)).map((p) => (
+            {(all || asks ? mine : mine.slice(0, FEW)).map((p) => (
               <li key={p.id}>
                 <Line title={p.title} note={`Changed ${ago(p.at)}${say(partsOf(p).length, "block")}${say(p.chats.length, "conversation")}`} focus={`project ${p.id}`} open={() => void enter(p.id)}
                   mark={p.chats.some((c) => busy.has(c.id)) ? "busy" : p.chats.some((c) => news.has(c.id)) ? "news" : null} {...ways(p)} />
@@ -159,8 +162,8 @@ function Mine({ onLesson }: { onLesson: (id: string) => void }) {
           </ul>
         </section>
       )}
-      <section aria-labelledby="st-lessons">
-        <div className="st-home-line"><h2 id="st-lessons">Your lessons</h2><button type="button" className="st-swap" data-key="lesson new" onClick={() => onLesson(lessons.create().id)}>New lesson</button></div>
+      {(own.length > 0 || !asks) && <section aria-labelledby="st-lessons">
+        <div className="st-home-line"><h2 id="st-lessons">Your lessons</h2></div>
         {own.length ? (
           <ul className="st-drafts">
             {own.map((l) => (
@@ -171,7 +174,7 @@ function Mine({ onLesson }: { onLesson: (id: string) => void }) {
             ))}
           </ul>
         ) : <p className="st-note">A lesson shows several blocks in an order, with your notes.</p>}
-      </section>
+      </section>}
     </div>
   );
 }

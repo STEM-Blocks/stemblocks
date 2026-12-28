@@ -44,7 +44,7 @@ export function Inspector() {
   if (at === null || value === undefined) {
     return (
       <div className="st-panel st-quiet">
-        <p>No part is selected. Pick a part in the scene, in Parts or in Model to edit its fields.</p>
+        <p>No part is selected. Pick a part in the scene, in Parts or in Block to edit its fields.</p>
       </div>
     );
   }

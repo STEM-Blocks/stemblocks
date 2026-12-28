@@ -257,7 +257,7 @@ export function useWho() {
   const agents = useSyncExternalStore(setups?.subscribe ?? never, () => setups?.view ?? null);
   const { models: shown } = useSyncExternalStore(watchPrefs, prefs);
   const given: Omit<Who, "entries">[] = [
-    ...(agents?.list ?? []).filter((a) => a.found && a.signedIn !== "no").map((a): Omit<Who, "entries"> => ({ provider: `agent:${a.id}`, name: a.name, every: [{ model: "", label: AUTO }, ...a.models.map((m) => ({ model: m.id, label: modelName(m.id, m.name) }))], levels: (m) => agentLevels(a, m) })),
+    ...(agents?.list ?? []).filter((a) => a.found && a.signedIn !== "no").map((a): Omit<Who, "entries"> => ({ provider: `agent:${a.id}`, name: nameOfChoice(`agent:${a.id}`), every: [{ model: "", label: AUTO }, ...a.models.map((m) => ({ model: m.id, label: modelName(m.id, m.name) }))], levels: (m) => agentLevels(a, m) })),
     ...(HOSTED ? [{ provider: "hosted" as const, name: nameOfChoice("hosted"), every: [], levels: () => [] }] : []),
     ...(setup.added ?? []).filter((provider) => !missing({ ...setup, provider, models: { ...setup.models, [provider]: "any" } })).map((provider): Omit<Who, "entries"> => {
       const own = modelOf({ ...setup, provider });

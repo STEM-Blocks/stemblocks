@@ -24,10 +24,12 @@ import { Fold } from "./ui/fold.tsx";
 import { CheckField, ComboField, SelectField, type ComboOption, type SelectOption } from "./ui/select.tsx";
 import { setTheme, useChoice, type Choice as Theme } from "./ui/theme.tsx";
 
+/** The programs, for people who work with them */
 const names: Record<AgentId, string> = { claude: "Claude Code", codex: "Codex", antigravity: "Antigravity", opencode: "OpenCode" };
 const choices = Object.entries(names).map(([value, label]) => ({ value, label }));
-/** What a person needs for each, in their own words */
-const NEEDS: Record<AgentId, string> = { claude: "Uses your Claude plan", codex: "Uses your ChatGPT plan", antigravity: "Uses your Google account", opencode: "Uses free AI models or a service you have" };
+/** What a person has of each. Few teachers know the programs behind it */
+export const PLANS: Record<AgentId, string> = { claude: "Claude plan", codex: "ChatGPT plan", antigravity: "Google account", opencode: "OpenCode" };
+const NEEDS: Record<AgentId, string> = { claude: "Works through Claude Code", codex: "Works through Codex", antigravity: "Works through Antigravity", opencode: "Free AI models, or a service you have" };
 
 /** The saved choice. The same everywhere, and new after each change */
 export function useSetup(): Setup | null {
@@ -37,7 +39,7 @@ export function useSetup(): Setup | null {
 }
 export const nameOfChoice = (c: Choice): string => {
   const agent = agentId(c);
-  return agent ? names[agent] : c === "hosted" ? "Assistant of this site" : c === "custom" ? "Own address" : providerById(c)?.name ?? c;
+  return agent ? PLANS[agent] : c === "hosted" ? "Assistant of this site" : c === "custom" ? "Own address" : providerById(c)?.name ?? c;
 };
 /** The choice is left to the assistant */
 export const AUTO = "Automatic";
@@ -302,12 +304,12 @@ function Programs({ bridge, saved, group, use, busy }: { bridge: AgentBridge; sa
           const news = said[a.id];
           const more = open === a.id;
           return (
-            <Row key={a.id} logo={logoOf(`agent:${a.id}`)} name={a.name} group={group} on={setup.provider === `agent:${a.id}` && !!saved} ready={ready} busy={busy} use={() => use(`agent:${a.id}`)}
+            <Row key={a.id} logo={logoOf(`agent:${a.id}`)} name={PLANS[a.id]} group={group} on={setup.provider === `agent:${a.id}` && !!saved} ready={ready} busy={busy} use={() => use(`agent:${a.id}`)}
               say={!a.found ? `Not installed. ${NEEDS[a.id]}` : a.signedIn === "no" ? `Not signed in. ${NEEDS[a.id]}` : a.signedIn === "yes" ? (a.account ? `Ready. Signed in as ${a.account}` : "Ready") : "Installed. Sign in if it does not answer"}
-              action={job ? null : !a.found ? <button type="button" className="st-button" onClick={() => void setups.start({ agent: a.id, act: "install" })}>Install<span className="said"> {a.name}</span></button>
+              action={job ? null : !a.found ? <button type="button" className="st-button" onClick={() => void setups.start({ agent: a.id, act: "install" })}>Install<span className="said"> {PLANS[a.id]}</span></button>
                 : <span className="st-tools">
-                  {a.signedIn !== "yes" && a.id !== "opencode" && <button type="button" className="st-button" onClick={() => void signIn(a.id)}>Sign in<span className="said"> to {a.name}</span></button>}
-                  <button type="button" className="st-swap" aria-expanded={more} onClick={() => setOpen(more ? null : a.id)}>Options<span className="said"> of {a.name}</span></button>
+                  {a.signedIn !== "yes" && a.id !== "opencode" && <button type="button" className="st-button" onClick={() => void signIn(a.id)}>Sign in<span className="said"> to {PLANS[a.id]}</span></button>}
+                  <button type="button" className="st-swap" aria-expanded={more} onClick={() => setOpen(more ? null : a.id)}>Options<span className="said"> of {PLANS[a.id]}</span></button>
                 </span>}>
               {job && <Working job={job} name={a.name} id={a.id} setups={setups} />}
               {!job && news && <p className={news.bad ? "st-bad" : "st-note"} role={news.bad ? "alert" : "status"}>{news.s}</p>}
@@ -453,8 +455,7 @@ function Services({ bridge, busy, signIn, signOut }: { bridge: AgentBridge; busy
 // ------------------------------------------------------------------ a key
 
 const PROVIDER_NOTE: Partial<Record<string, string>> = {
-  openai: "Models used by Codex",
-  google: "Models used by Antigravity",
+  openai: "GPT, the models of ChatGPT",
   openrouter: "Many providers, one key",
 };
 const PROVIDER_OPTIONS: SelectOption[] = [

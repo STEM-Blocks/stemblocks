@@ -84,6 +84,7 @@ function More({ panes, sides, onHelp, onSave, onOpen }: Pick<BarProps, "panes" |
         {sides.map((side) => item(side, sayPane(panes, side, below), () => panes.toggle(side), PANE_KEYS[side]))}
         {sides.length > 0 && <MenuSeparator className="st-rule" />}
         {host.files && <>{item("open", "Open a file", onOpen, "Ctrl O", true)}{item("save", "Save", () => onSave(false), "Ctrl S", true)}{item("save-as", "Save as another file", () => onSave(true), "Ctrl Shift S", true)}<MenuSeparator className="st-rule" /></>}
+        {!host.files && <>{item("save-as", "Save as a file", () => onSave(true), undefined, true)}<MenuSeparator className="st-rule" /></>}
         {item("settings", "Settings", settings, undefined, true)}
         {item("keys", "Keyboard keys", onHelp, "?", true)}
       </MenuContent>
@@ -101,7 +102,7 @@ export function Bar({ panes, sides, said, file, full, onProjects, onHelp, onShar
     : full ? "There is no room for all projects and conversations. Delete some that you do not need"
     : file ? (file.text === v.text ? `Saved in ${file.name}` : "Changed since the last save")
     : v.forked && v.saving === "saved" ? "Saved as a copy, because another tab changed this block"
-    : v.saving === "saved" ? (app ? "Saved in the app" : "Saved in this browser") : v.saving === "soon" ? "Saving"
+    : v.saving === "saved" ? (app ? "Saved in the app" : "Saved in this browser only") : v.saving === "soon" ? "Saving"
     : origin.kind === "link" ? "From a link, not changed yet" : origin.kind === "block" ? "Your copy, not changed yet" : "Not changed yet";
   return (
     <div className="st-bar">

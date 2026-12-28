@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { compileBlock } from "../../core/src/block.ts";
 import { check } from "../../core/src/check.ts";
 import type { StemDoc } from "../src/model/core.ts";
-import { find } from "../src/model/find.ts";
+import { find, findMine } from "../src/model/find.ts";
 import { get, put } from "../src/model/paths.ts";
 import { addBeat, badParam, beatRows, draftSteps, hiddenUi, insertValue, namePart, paramRows, partRow, plainIssue, removeBeat, screenRows, setBeat, setLook, setParam, setScreen, setSize, setTitle, showParam, titleWords, valueRows } from "../src/model/simple.ts";
 import { EMPTY, TEMPLATES } from "../src/model/templates.ts";
@@ -133,4 +133,9 @@ test("steps that are drafted for a block without any pass the checker and start 
     assert.equal(new Set(beats.map((b) => b.id)).size, beats.length);
     for (const b of beats) for (const [k, v] of Object.entries(b.set ?? {})) assert.notEqual(v, doc.params![k].value, `${id} ${k}`);
   }
+});
+test("a search finds what the person made, by its title and by what is in it", () => {
+  const mine = [{ t: "Week 4", in: ["Suspension of my car"] }, { t: "Untitled block", in: [] as string[] }];
+  const by = (q: string) => findMine(mine, q, (x) => [x.t, ...x.in]).map((x) => x.t);
+  assert.deepEqual([by(""), by("week 4"), by("suspension"), by("car week"), by("bridge")], [["Week 4", "Untitled block"], ["Week 4"], ["Week 4"], ["Week 4"], []]);
 });

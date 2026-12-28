@@ -18,7 +18,7 @@ import { useFullscreen, useWake } from "./window.ts";
 
 export type TeachItem = { id: string; title: string; doc: StemDoc | (() => Promise<StemDoc>); note?: string };
 type Loaded = { doc: StemDoc } | "bad";
-/** How long the bar stays after the last movement, in milliseconds */
+/** How long the bar stays after the last movement when the block fills the screen, in milliseconds. In a window it always stays */
 const REST = 3500;
 const KEYS: [string, string][] = [
   ["→  Page Down", "The answer to a question, then the next step"], ["←  Page Up", "Previous step"], ["Home  End", "First and last step"], ["↑  ↓", "Move the words up or down"], ["Space", "Play or pause"], ["1 to 9", "Choose an answer"], ["A", "Show the answer"], ["C", "Controls"], ["G", "Charts"], ["R", "Repeat this step"],
@@ -267,7 +267,7 @@ export function Teach({ items, start, host, onClose }: { items: TeachItem[]; sta
     f();
   };
   return (
-    <div ref={root} className="st-teach" role="region" aria-label="Teaching" tabIndex={-1} data-rest={rest || undefined} data-laser={laser || undefined}>
+    <div ref={root} className="st-teach" role="region" aria-label="Teaching" tabIndex={-1} data-rest={(rest && screen.on) || undefined} data-laser={laser || undefined}>
       {end ? (
         <div className="st-teach-end">
           <h2>That was the last step.</h2>

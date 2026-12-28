@@ -27,6 +27,7 @@
   .st-teach :is([data-slot="stem-question"] > small, [data-slot="stem-option"] > small, [data-slot="stem-how"], [data-slot="stem-chosen"]) { font-size: 1rem; }
   .st-teach [data-slot="stem-option"] { min-height: 3.25rem; padding: 0.625rem 0.875rem; font-size: 1.2rem; line-height: 1.3; }
   .st-teach [data-slot="stem"] :is([data-slot="button"], [data-slot="segmented-control-item"], [data-slot="toggle"]) { font-size: 1rem; }
+  .st-teach [data-slot="stem"] [data-slot="button"][data-kind="skip"] { margin-left: 0; border: 1px solid var(--border); }
   /* After the choice the question steps back, so that the words of the answer have the room */
   .st-teach-side:not([data-waits]) [data-slot="stem-ask"] { gap: 0.5rem; }
   .st-teach-side:not([data-waits]) [data-slot="stem-question"] { font-size: 1rem; line-height: 1.4; color: var(--muted-foreground); }

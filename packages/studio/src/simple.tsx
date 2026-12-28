@@ -27,7 +27,7 @@ export function Simple({ panes, big, stage, slot, chat, onChat }: SimpleProps) {
   const [beside, setBeside] = useState(false);
   const tab = chat ? "assistant" : beside && !big ? "reader" : "edit";
   const { panel } = usePlaces();
-  const reader = <div ref={slot} className="st-slot" />;
+  const reader = <><p className="st-note st-preview">This is what students see. Values that you try here are not saved. Change them in Edit to keep them.</p><div ref={slot} className="st-slot" /></>;
   const scene: Pane = { id: "scene", min: 30, children: big ? <Scene panes={panes} stage={stage} size={32} grip="Size of what students have at the scene"><section className="st-simple-beside" aria-label="What students have at the scene">{reader}</section></Scene> : stage };
   const side: Pane = { id: "right", size: row ? 30 : 58, min: row ? "18rem" : 20, grip: row ? "Width of the side panel" : "Height of the scene", children: (
     <Tabs className="st-tabs st-simple-panel" value={tab} onValueChange={(t) => t && (onChat(t === "assistant"), setBeside(t === "reader"))}>
@@ -258,10 +258,10 @@ function Steps() {
             </li>
           ))}
         </ol>
-      ) : <p className="st-note">You can teach with this block already. Steps lead the class through it, one idea at a time. Start with a draft of them, and change its words.</p>}
+      ) : <p className="st-note">You can teach with this block already. Steps lead the class through it, one idea at a time. Start with suggested ones, and change their words.</p>}
       <p className="st-steps-ways">
         {!rows.length && Object.keys(v.doc.nodes ?? {}).length > 0 && <>
-          <button type="button" className="st-button" onClick={() => desk.edit(draftSteps(desk.view.doc), "Draft the steps")}>Draft the steps</button>
+          <button type="button" className="st-button" onClick={() => desk.edit(draftSteps(desk.view.doc), "Suggest steps")}>Suggest steps</button>
           <button type="button" className="st-button" onClick={() => (talk.write("Make steps for teaching with this block, with one question that my students answer first."), show("assistant"))}>Ask the assistant</button>
         </>}
         <button type="button" className="st-button" onClick={add}><Icon name="plus" />Add a step</button>
@@ -332,8 +332,8 @@ function Part() {
       {!p ? <p className="st-note">Click a part in the scene to change its name, colour or size.</p> : (
         <div className="st-part" key={p.id}>
           {p.about && <p className="st-note">{p.about}</p>}
-          <PartName id={p.id} name={p.name} />
           {p.label !== null && <span className="st-num st-num-wide"><span>Label in the scene</span><Words one label="Label in the scene" value={p.label} onChange={(s) => desk.edit(setLabel(desk.view.doc, p.id, s), `Change the label of ${p.name}`, { key: `nodes.${p.id}.label` })} /></span>}
+          <PartName id={p.id} name={p.name} />
           {p.look && <span className="st-num st-num-wide"><span>Material or colour</span><SelectField aria-label="Material or colour" disabled={!!v.slip} value={p.look.value} placeholder="As the scene gives it" options={p.look.options} onValueChange={(to) => desk.edit(setLook(v.doc, p.id, to), `Change the colour of ${p.name}`)} /></span>}
           {p.sizes.length > 0 && <div className="st-param-row">{p.sizes.map((s) => <Number_ key={s.path} label={s.label} value={s.value} check={(n) => (n > 0 ? null : "Choose more than 0")} onChange={(n) => desk.edit(setSize(desk.view.doc, p.id, s.path, n), `Change the size of ${p.name}`, { key: `nodes.${p.id}.${s.path}` })} />)}</div>}
           {p.copies !== null && <CheckField checked={p.copies} disabled={!!v.slip} label="Show pale copies of where it was" onCheckedChange={(on) => desk.edit(setCopies(desk.view.doc, p.id, on), `${on ? "Show" : "Leave out"} copies of ${p.name}`)} />}
@@ -362,7 +362,7 @@ function PartName({ id, name }: { id: string; name: string }) {
   };
   return (
     <span className="st-num st-num-wide">
-      <label htmlFor={field}>Name</label>
+      <label htmlFor={field}>Name in the lists</label>
       <input id={field} value={text ?? name} autoComplete="off" aria-invalid={!!bad || undefined} onChange={(e) => (setText(e.target.value), setBad(null))} onBlur={keep} onKeyDown={(e) => e.key === "Enter" && keep()} />
       {bad && <span className="st-bad" role="alert">{bad}</span>}
     </span>
