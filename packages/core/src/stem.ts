@@ -132,6 +132,8 @@ export class Stem {
   private runner!: SceneRunner;
   private view!: View;
   private goal!: Pose;
+  /** How far a hand has slid the picture from the middle that the scene asks for */
+  private slid: V3 = [0, 0, 0];
   private boom = 0;
   /** How far the scene is a flat drawing: circuits show symbols there */
   private plan = 0;
@@ -698,6 +700,7 @@ export class Stem {
     if (!deep) return;
     if (deep !== mode) this.look(deep, ms);
     if (!this.snap.face) this.mine = this.goal;
+    this.slid = [0, 0, 0];
     this.seat = this.snap.params;
     this.turned(face, false);
     this.fly(this.aim(), ms);
@@ -717,6 +720,7 @@ export class Stem {
     const { mini, mine } = this;
     if (!mini) return;
     if (mini !== "own") return this.from(mini);
+    this.slid = [0, 0, 0];
     this.turned(null, !!mine && this.byHand);
     this.fly(mine ? { ...this.aim(), yaw: mine.yaw, pitch: mine.pitch, fov: mine.fov } : this.aim(), 900);
     this.emit({});
@@ -734,12 +738,14 @@ export class Stem {
   }
   /** Back to the camera of the document. */
   private leave(): void {
+    this.slid = [0, 0, 0];
     if (this.snap.face || this.snap.turned) this.turned(null, false);
   }
   /** Where the camera stands for what is chosen, and what the picture has to hold. */
   private aim(now: Frame = this.frame()): Pose {
     const { face, mode } = this.snap;
-    return face ? facePose(this.view, face, now) : poseOf(this.view, mode, now);
+    const pose = face ? facePose(this.view, face, now) : poseOf(this.view, mode, now);
+    return { ...pose, center: pose.center.map((v, i) => v + this.slid[i]) as V3 };
   }
   /** The camera of the small picture. It has some room around the scene, for the mark. */
   miniCamera(aspect: number): Camera | null {
@@ -811,6 +817,28 @@ export class Stem {
     this.pose = this.goal = orbit(this.pose, dx, dy);
     if (this.snap.face || !this.snap.turned) {
       this.turned(null, true);
+      this.emit({});
+    }
+    this.touch();
+  }
+  /**
+   * Slides the picture under a hand, in shares of its width and height, and comes closer by `k` at once.
+   * The scene keeps at least its middle within one width of the picture, so it is never lost.
+   */
+  pan(dx: number, dy: number, k = 1): void {
+    this.start();
+    const cam = this.shot(this.pose, this.aspect, this.phone);
+    const full = this.frame().width;
+    const [x, y] = [-dx * cam.width, (dy * cam.width) / cam.aspect];
+    const was = this.slid;
+    const to = was.map((v, i) => v + cam.right[i] * x + cam.up[i] * y) as V3;
+    const far = Math.hypot(...to);
+    const keep = far > full ? full / far : 1;
+    this.slid = to.map((v) => v * keep) as V3;
+    this.tweens.delete("pose");
+    this.pose = this.goal = { ...this.pose, center: this.pose.center.map((v, i) => v + this.slid[i] - was[i]) as V3, width: clamp(this.pose.width * k, full * 0.2, full * 2) };
+    if (!this.snap.turned) {
+      this.turned(this.snap.face, true);
       this.emit({});
     }
     this.touch();

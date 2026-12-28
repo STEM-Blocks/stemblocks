@@ -36,3 +36,7 @@ declare module "virtual:site" {
   const site: { base: string; origin: string };
   export default site;
 }
+declare module "virtual:counts" {
+  const counts: { laws: number; questions: number };
+  export default counts;
+}

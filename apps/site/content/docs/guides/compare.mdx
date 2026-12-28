@@ -5,13 +5,13 @@ order: 22
 group: Guides
 ---
 
-Press "Pin" below the scene, and then move a slider:
+Press "Save this run" below the scene, then "Compare" in its row, and move a slider:
 
 <Block id="forced-resonance-phase" hide={["story", "equations"]} />
 
-The pinned setting stays: as a pale picture in the scene, as a dashed curve in the charts, and as a difference (Δ) beside each value. Both run at the same time, so you compare the same moment. "Unpin" lets it go. In the scene, the key P does the same.
+The saved run stays: as a pale picture in the scene, as a dashed curve in the charts, and as a difference (Δ) beside each value. Both run at the same time, so you compare the same moment. "Stop comparing" lets it go. In the scene, the key P holds the setting of this moment without saving it, and pressed again it lets it go. The rest of this page calls such a setting pinned.
 
-Every block with a control has the button. The document needs no change.
+Every block with a control has the table. The document needs no change.
 
 ## What is drawn
 
@@ -70,23 +70,23 @@ export function CompareWalls() {
 
 `stem.pin()` pins what is on the screen, `stem.unpin()` lets it go, and `stem.snap.pin` tells what is pinned. An [address](/docs/guides/links) can carry a pin too: `stem:tunnelling?w=0.8&pin=w:0.4`.
 
-If you build the block from its parts, add `StemPin` for the button and `StemPinned` for the line that says what is pinned. An assistant pins with [`stem_control`](/docs/agents/page-tools#stem_control).
+If you build the block from its parts, add `StemPin` for a button without the table, `StemSave` and `StemTrials` for saved runs, and `StemPinned` for the line that says what is pinned. An assistant pins with [`stem_control`](/docs/agents/page-tools#stem_control).
 
-## Keep several trials
+## Saved runs
 
-Pin compares two settings live at the same moment. When you want to record several runs and step back through them, open the folded **Trials** panel below the scene and press **Save trial**.
+Press **Save this run** below the scene. The setting and its values become a row in the **Saved runs** table. In each row, **Compare** pins that run, so its pale picture and dashed curves stand beside what you set now. Press **Copy table** for a spreadsheet or a report.
 
-- **Saved only when you ask.** Moving a slider or playing never adds a row by itself. Up to 12 trials can be kept; any row can be removed, or all cleared.
+- **Saved only when you ask.** Moving a slider or playing never adds a row by itself. Up to 50 runs can be kept; any row can be removed, or all cleared.
 - **Settings and readouts.** Without extra JSON, each row holds the parameters you changed, the time if past zero, and the main readouts. From two rows on, columns that differ come first, any parameter or time that is the same in all rows moves to one quiet "Same in all" line above the table, and readouts that never change are omitted (keeping one if none changed). A row is marked current only when both its settings and its moment match; pressing a row brings the model back to both, while leaving any pinned setting intact.
-- **Numbered dots and pale curves.** Every plot whose horizontal axis is a parameter in the row shows a numbered dot (`1`, `2`, ...) for each trial, and pressing a dot returns to that trial. Plots over time never get dots; instead they show a quiet pale curve for each distinct saved setting.
-- **No crowding and no spoilers.** Blocks with no changeable parameters hide the panel, and while a story question waits, saved trials and dots stay out of sight.
+- **Numbered dots and pale curves.** Every plot whose horizontal axis is a parameter in the row shows a numbered dot (`1`, `2`, ...) for each run, and pressing a dot goes back to it. Plots over time never get dots; instead they show a quiet pale curve for each distinct saved setting.
+- **No crowding and no spoilers.** Blocks with no changeable parameters hide the panel, and while a story question waits, saved runs and dots stay out of sight.
 
 ### Choose columns in the document
 
-An optional `log` list chooses the exact columns of the Trials table, in the same shape as `readouts`:
+An optional `log` list chooses the exact columns of the table, in the same shape as `readouts`:
 
 ```json wrap
 "log": ["d", { "expr": "lossB", "label": "Bare pipe" }, { "expr": "lossJ", "label": "With insulation" }]
 ```
 
-In code, `stem.saveTrial()`, `stem.applyTrial(id)`, `stem.removeTrial(id)` and `stem.clearTrials()` control the table, and `StemTrials` renders it on its own. An assistant reading the current moment sees the saved trials automatically.
+In code a saved run is called a trial. `stem.saveTrial()`, `stem.applyTrial(id)`, `stem.removeTrial(id)` and `stem.clearTrials()` control the table, and `StemTrials` renders it on its own. An assistant reading the current moment sees the saved trials automatically.

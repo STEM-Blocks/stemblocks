@@ -45,7 +45,7 @@ export function describe(b: Block, locale = "en"): string {
   list("Legend under the picture", b.legend.map((r) => `${pick(r.label, locale)}${r.node ? ` (${r.node})` : ""}${r.unit ? `, in ${r.unit}` : ""}`));
   list("Probes that read a value", b.scene.nodes.flatMap((n) => (n.vocab?.reads?.(n) ?? []).map((r) => `${n.id} reads ${r.src}${r.unit ? `, in ${r.unit}` : ""}. ${pick(n.raw.label as string, locale)}`.trim())));
   list("Plots", Object.entries(doc.plots ?? {}).map(([id, p]) => `${id}: ${p.y.map((y) => (typeof y === "string" ? y : y.expr)).join(", ")} over ${Object.keys(p.over ?? { t: 0 })[0]}. ${pick(p.title, locale)}`));
-  list("Trials log columns", (b.log ?? []).map((c) => `${c.src}${c.unit ? ` in ${c.unit}` : ""}${c.label ? ` (${pick(c.label, locale)})` : ""}`));
+  list("Columns of saved runs", (b.log ?? []).map((c) => `${c.src}${c.unit ? ` in ${c.unit}` : ""}${c.label ? ` (${pick(c.label, locale)})` : ""}`));
   list("Links between equations, scene and plots", describeLinks(b.links, b.plots, locale));
   list("Story", b.say.map(({ beat, words }, i) => `${beat.id}: ${pick(beat.title, locale)}. ${inLocale(words, locale).map(sourceOf).join("")}${beat.ask ? ` Asks first: ${pick(beat.ask.question, locale)} ${beat.ask.options ? beat.ask.options.map((o) => `"${pick(o.text, locale)}"${o.right ? " (right)" : ""}`).join(", ") : wayOf(b, i, locale)}` : ""}`));
   return out.join("\n");

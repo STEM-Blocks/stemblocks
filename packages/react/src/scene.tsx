@@ -142,6 +142,14 @@ export function StemViews(props: ComponentProps<"div">) {
   );
 }
 
+/** The way back once a hand has moved the picture. It lies on the scene, so nothing around it makes room for it. */
+export function StemHome(props: ComponentProps<typeof Button>) {
+  const { stem, words } = useBlock();
+  const moved = useSnap(stem, (s) => s.turned);
+  if (!moved) return null;
+  return <Button data-slot="button" data-kind="home" aria-label={words.home} title={words.home} onClick={() => stem.look(stem.snap.mode)} {...props}><Icon name="home" /></Button>;
+}
+
 const SPEEDS = [1, 0.5, 0.25];
 /** Plays, pauses, and goes to any moment, in both directions. */
 export function StemPlayer(props: ComponentProps<"div">) {

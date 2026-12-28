@@ -1,20 +1,27 @@
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger } from "@ui-sdk/react/drawer";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
+import { roleOf, useRole } from "../front/roles.ts";
 import { REPO, SPONSOR } from "../site.ts";
 import { Mark } from "../mark.tsx";
 import { Bars, Cross, GitHub, Search } from "./icons.tsx";
 import { ThemeSwitch } from "@stemblocks/studio/ui/theme";
 
-const NAV = [["/docs", "Docs"], ["/blocks", "Blocks"], ["/elements", "Elements"], ["/studio", "Studio"], ["/changelog", "Changelog"]] as const;
+/** Who gets a page in the menu, by first letters: s, t and d. Without an answer it stands there for everybody, and the footer always has all of them. */
+const NAV = [["/docs", "Docs", "d"], ["/blocks", "Models", "std"], ["/elements", "Elements", "d"], ["/studio", "Studio", "std"], ["/download", "Get the app", "t"], ["/changelog", "Changelog", "d"]] as const;
 const Palette = lazy(() => import("./search.tsx"));
 
 export function Header() {
+  const { pathname } = useLocation();
+  const role = useRole();
+  // On a front page the name leads back to the question. The way there is a movement of its own (front/morph.tsx)
+  const asks = pathname === "/", front = asks || !!roleOf(pathname);
   return (
-    <header className="bar">
-      <Link className="mark" to="/" viewTransition><Mark />StemBlocks</Link>
+    <header className="bar" data-front={asks ? "ask" : front ? "role" : undefined}>
+      <Link className="mark" to={front || !role ? "/" : `/${role}`} viewTransition={!front} title={front && !asks ? "Back to the question" : undefined}><Mark />StemBlocks</Link>
       <Nav />
       <div className="end">
+        {asks && <Link className="just" to="/blocks" viewTransition>Just show me the models</Link>}
         <SearchButton />
         <Stars />
         <ThemeSwitch />
@@ -28,6 +35,7 @@ const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
 function Nav() {
   const { pathname } = useLocation();
   const nav = useRef<HTMLElement>(null);
+  const role = useRole();
   useIso(() => {
     const el = nav.current!;
     const place = () => {
@@ -39,10 +47,10 @@ function Nav() {
     void document.fonts?.ready.then(place);
     addEventListener("resize", place);
     return () => removeEventListener("resize", place);
-  }, [pathname]);
+  }, [pathname, role]);
   return (
     <nav aria-label="Site" ref={nav}>
-      {NAV.map(([to, name]) => <NavLink key={to} to={to} viewTransition prefetch="intent">{name}</NavLink>)}
+      {NAV.map(([to, name, who]) => <NavLink key={to} to={to} data-who={who} viewTransition prefetch="intent">{name}</NavLink>)}
     </nav>
   );
 }
@@ -105,8 +113,9 @@ function Stars() {
 }
 
 const MOBILE_GROUPS: [string, [string, string][]][] = [
-  ["Learn", [["Home", "/"], ["Docs", "/docs"], ["Blocks", "/blocks"], ["Elements", "/elements"]]],
-  ["Build", [["Studio", "/studio"], ["Get the app", "/download"], ["Agent skill", "/skills"], ["Changelog", "/changelog"]]],
+  ["Models", [["All models", "/blocks"], ["Studio", "/studio"], ["Get the app", "/download"]]],
+  ["Start pages", [["I’m studying", "/students"], ["I teach", "/teachers"], ["I’m a developer", "/developers"]]],
+  ["For developers", [["Docs", "/docs"], ["Elements", "/elements"], ["Agent skill", "/skills"], ["Changelog", "/changelog"]]],
   ["Project", [["GitHub", REPO], ["Report a problem", `${REPO}/issues`], ["Sponsor", SPONSOR], ["Licence", `${REPO}/blob/main/LICENSE`]]],
 ];
 function Small() {
@@ -125,7 +134,7 @@ function Small() {
               <h3>{group}</h3>
               <ul>
                 {links.map(([name, to]) => (
-                  <li key={to}>{to[0] === "/" ? <NavLink to={to} end={to === "/"}>{name}</NavLink> : <a href={to}>{name}</a>}</li>
+                  <li key={to}>{to[0] === "/" ? <NavLink to={to}>{name}</NavLink> : <a href={to}>{name}</a>}</li>
                 ))}
               </ul>
             </nav>
@@ -137,14 +146,14 @@ function Small() {
 }
 
 const FOOT: [string, [string, string][]][] = [
-  ["Learn", [["Get started", "/docs"], ["Elements", "/elements"], ["Blocks", "/blocks"]]],
-  ["Build", [["Studio", "/studio"], ["Get the app", "/download"], ["Agent skill", "/skills"], ["Changelog", "/changelog"]]],
+  ["Models", [["All models", "/blocks"], ["Studio", "/studio"], ["Get the app", "/download"], ["For students", "/students"], ["For teachers", "/teachers"]]],
+  ["For developers", [["Start here", "/developers"], ["Docs", "/docs"], ["Elements", "/elements"], ["Agent skill", "/skills"], ["Changelog", "/changelog"]]],
   ["Project", [["GitHub", REPO], ["Report a problem", `${REPO}/issues`], ["Sponsor", SPONSOR], ["Licence", `${REPO}/blob/main/LICENSE`]]],
 ];
 export function Footer() {
   return (
     <footer className="foot">
-      <div className="foot-mark"><Mark /><p>StemBlocks is an open source React library for physics models, released under the MIT licence.</p></div>
+      <div className="foot-mark"><Mark /><p>Running models for physics, engineering and maths. Open source, free to use and to change under the MIT licence.</p></div>
       {FOOT.map(([name, links]) => (
         <nav key={name} aria-label={name}>
           <h2>{name}</h2>

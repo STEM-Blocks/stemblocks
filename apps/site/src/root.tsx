@@ -6,6 +6,7 @@ import "./styles/code.css";
 import regular from "@fontsource/b612/files/b612-latin-400-normal.woff2?url";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation, useNavigate } from "react-router";
+import { FIRST_ROLE } from "./front/roles.ts";
 import { literal } from "./literal.ts";
 import { url } from "./site.ts";
 import { glide } from "./ui/glide.ts";
@@ -21,7 +22,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <script dangerouslySetInnerHTML={{ __html: OLD_LINKS + ";" + FIRST_PAINT }} />
+        <script dangerouslySetInnerHTML={{ __html: OLD_LINKS + ";" + FIRST_ROLE + ";" + FIRST_PAINT }} />
         <link rel="icon" type="image/svg+xml" href={url("/favicon.svg")} />
         <link rel="preload" as="font" type="font/woff2" href={regular} crossOrigin="anonymous" />
         <Meta />

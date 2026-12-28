@@ -29,10 +29,10 @@ export function StemBlock({ doc, locale, strings, onAsk, onDocChange, renderTex,
 export { StemDock, StemPanel } from "./layout.tsx";
 export { StemMini } from "./mini.tsx";
 export { StemMeasure } from "./measure.tsx";
-export { StemControls, StemEquations, StemPin, StemPinned, StemPlots, StemReadouts, StemReset } from "./panels.tsx";
+export { StemControls, StemEquations, StemPin, StemPinned, StemPlots, StemReadouts, StemReset, StemSave } from "./panels.tsx";
 export { StemTrials } from "./trials.tsx";
 export { StemUnits } from "./units.tsx";
 export { askOf, StemIssues, StemRoot, strings, useLive, useSnap, useStem, type Ask, type StemRootProps, type Strings } from "./root.tsx";
-export { StemKeys, StemLegend, StemPlayer, StemStage, StemViews } from "./scene.tsx";
+export { StemHome, StemKeys, StemLegend, StemPlayer, StemStage, StemViews } from "./scene.tsx";
 export { StemLink, StemRef, StemStory, StemTex, StemValue } from "./words.tsx";
 export type { AnyDoc, StemDoc, Ui, UiBox, UiPart } from "@stemblocks/core";

@@ -1,6 +1,5 @@
 /** After the build: puts the files into dist, and adds what only a static host needs. */
 import sharp from "sharp";
-import { outline } from "./outline.ts";
 import { readdirSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { docs, elements, blocks, paths, skill } from "../build/content.ts";
@@ -36,7 +35,8 @@ const renderer = (entry: string) => {
   const file = scripts.find((f) => f.startsWith(entry + "-"));
   return file && readFileSync(new URL("assets/" + file, dist), "utf8").match(/import\([`"']\.\/(live-[\w-]+\.js)[`"']\)/)?.[1];
 };
-const home = renderer("home");
+const front = renderer("front");
+const FRONT = ["/", "/students", "/teachers", "/developers"];
 const live = renderer("wake");
 
 /** The scripts and all that they import at once. Found only when the first one has come, each would cost a journey more. */
@@ -74,9 +74,6 @@ const after = (html: string, files: string[]) => {
   return html.replace('<link rel="modulepreload"', (link) => wait + link);
 };
 
-const lines = await outline(new URL("stills/hero-light.webp", dist));
-// No script means a complete drawing. Subsequent visits skip the pen stroke.
-const drawing = `<script>(function(d){try{if(localStorage.engineDrawn)return;localStorage.engineDrawn="1"}catch{}d.dataset.trace="";d.toggleAttribute("data-hidden",document.hidden);document.addEventListener("visibilitychange",function(){d.toggleAttribute("data-hidden",document.hidden)})})(document.documentElement)</script>`;
 // A small first layer fills the first scene while its full still travels. Bound the cost per page.
 const underlay = async (html: string, id: string) => {
   const figure = html.match(new RegExp(`<figure[^>]*data-stem="${id}"[^>]*>`))?.[0];
@@ -103,14 +100,11 @@ for (const path of pages) {
     continue;
   }
   const docs = ids.flatMap((id) => scripts.filter((f) => f.startsWith(id + "-") && blockIds.has(id)));
-  const hints = closure([path === "/" ? home : live, ...docs, ...ids.filter((id) => blockIds.has(id)).flatMap(fieldsOf)]);
+  const hints = closure([FRONT.includes(path) ? front : live, ...docs, ...ids.filter((id) => blockIds.has(id)).flatMap(fieldsOf)]);
   const files = [...hints].filter((f) => !html.includes(f)).map((f) => `${BASE}assets/${f}`);
-  const page = path === "/" ? html.replace(/(<svg class="engine-lines"[^>]*>)/, `$1<use href="#engine-contours" opacity=".22"/><g id="engine-contours">${lines}</g>`) : html;
-  const extra = path === "/" ? drawing : await underlay(html, ids[0]);
-  // The home page is about its engine, which would run almost a second later
-  const [staged, links] = path === "/" ? [page, files.map((f) => `<link rel="modulepreload" href="${f}"/>`).join("")] : [after(page, files), ""];
-  const whole = staged.replace("</head>", () => `${links}${extra}</head>`);
-  writeFileSync(file, path === "/" || path.startsWith("/blocks/") ? styled(whole) : whole);
+  const extra = await underlay(html, ids[0]);
+  const whole = after(html, files).replace("</head>", () => `${extra}</head>`);
+  writeFileSync(file, FRONT.includes(path) || path.startsWith("/blocks/") ? styled(whole) : whole);
 }
 writeFileSync(new URL("sitemap.xml", dist), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${full(p)}</loc></url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(new URL("robots.txt", dist), `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}${BASE}sitemap.xml\n`);

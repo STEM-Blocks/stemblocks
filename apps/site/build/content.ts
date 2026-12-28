@@ -89,7 +89,7 @@ export const skill = () => {
 };
 
 const PAGES: [string, string, string][] = [
-  ["/", "Home", "What StemBlocks is"], ["/docs", "Docs", "Install, write and publish a block"], ["/blocks", "Blocks", "Models that are ready to use"], ["/elements", "Elements", "Every part a scene can hold"],
+  ["/students", "For students", "Understand a formula, check an answer, collect data"], ["/teachers", "For teachers", "Questions, lessons and models for the lecture hall"], ["/developers", "For developers", "Models in your own app"], ["/docs", "Docs", "Install, write and publish a block"], ["/blocks", "Models", "Models that are ready to use"], ["/elements", "Elements", "Every part a scene can hold"],
   ["/studio", "Studio", "Edit a block in the browser"], ["/download", "Get the app", "For Windows, macOS, Linux and Android"], ["/skills", "Agent skill", "Teach a coding agent to write blocks"], ["/changelog", "Changelog", "What changed in each version"],
 ];
 export function search(): Entry[] {
@@ -104,9 +104,14 @@ export function search(): Entry[] {
     ...elements().map((e): Entry => ({ kind: "Element", title: e.type, note: e.doc, url: `/elements/${e.type}`, words: `${e.group} ${e.fields.map((f) => f.name).join(" ")}` })),
   ];
 }
+/** How much there is, for the pages that say so. */
+const counts = () => {
+  const all = readdirSync(BLOCKS).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(read(new URL(f, BLOCKS))) as { checks?: unknown[]; story?: { ask?: unknown }[] });
+  return { laws: all.reduce((n, d) => n + (d.checks?.length ?? 0), 0), questions: all.reduce((n, d) => n + (d.story?.filter((b) => b.ask).length ?? 0), 0) };
+};
 /** Each address of the site. All of them become files. */
 export const paths = (): string[] => [
-  "/", "/blocks", "/elements", "/studio", "/download", "/changelog", "/skills", "/404",
+  "/", "/students", "/teachers", "/developers", "/blocks", "/elements", "/studio", "/download", "/changelog", "/skills", "/404",
   ...docs().map((d) => `/docs${d.path ? `/${d.path}` : ""}`),
   ...blocks().map((b) => `/blocks/${b.id}`),
   ...elements().map((e) => `/elements/${e.type}`),
@@ -116,6 +121,7 @@ const MODULES: Record<string, () => unknown> = {
   "virtual:blocks": blocks, "virtual:docs": docs, "virtual:elements": elements, "virtual:search": search, "virtual:changelog": changelog, "virtual:skill": skill,
   "virtual:fields": () => ({ common: common(), sections: sections() }),
   "virtual:site": () => ({ base: BASE, origin: ORIGIN }),
+  "virtual:counts": counts,
 };
 /** Gives this data to the pages, and again when a file behind it changes. */
 export const content = (): Plugin => ({

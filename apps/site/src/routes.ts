@@ -1,7 +1,13 @@
-import { index, route, type RouteConfig } from "@react-router/dev/routes";
+import { index, layout, route, type RouteConfig } from "@react-router/dev/routes";
 
 export default [
-  index("routes/home.tsx"),
+  // One page that stays while the answer changes
+  layout("routes/front.tsx", [
+    index("routes/ask.tsx"),
+    route("students", "routes/students.tsx"),
+    route("teachers", "routes/teachers.tsx"),
+    route("developers", "routes/developers.tsx"),
+  ]),
   route("docs/*", "routes/docs.tsx"),
   route("blocks", "routes/blocks.tsx"),
   route("blocks/:id", "routes/block.tsx"),

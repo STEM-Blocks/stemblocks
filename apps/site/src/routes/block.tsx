@@ -5,6 +5,8 @@ import "../styles/pages.css";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { lazy, Suspense, use, useMemo } from "react";
 import { Link, useParams, type MetaArgs } from "react-router";
+import { Fold } from "@stemblocks/studio/ui/fold";
+import { useRole } from "../front/roles.ts";
 import { docOf, entries, entryOf, TRY } from "../blocks.ts";
 import { head, REPO } from "../site.ts";
 import { CodeBlock, snippet } from "../ui/code.tsx";
@@ -18,6 +20,7 @@ function LiveBlock({ id }: { id: string }) {
   const { LiveBlock: Live } = use(live());
   return <Live id={id} heading={1} />;
 }
+const Dare = lazy(() => import("../ui/try.tsx").then((m) => ({ default: m.Dare })));
 const Try = lazy(() => import("../ui/try.tsx").then((m) => ({ default: m.Try })));
 
 export function meta({ params }: MetaArgs) {
@@ -30,40 +33,50 @@ export default function Block() {
 }
 function Page({ id }: { id: string }) {
   const e = entryOf(id)!;
+  const role = useRole();
   const i = entries.indexOf(e);
   const next = [1, 2, 3].map((n) => entries[(i + n) % entries.length]);
   return (
     <main id="main" className="page block-page" tabIndex={-1}>
       <nav className="trail" aria-label="Where you are">
-        <Link to="/blocks" viewTransition>Blocks</Link>
+        <Link to="/blocks" viewTransition>Models</Link>
         <Link className="button" to={`/studio?block=${id}`}>Open in Studio</Link>
       </nav>
       <Suspense fallback={<div className="block-wait"><h1>{e.title}</h1><Still name={startOf(id)} aspect={e.aspect || 1.6} now /></div>}><LiveBlock id={id} /></Suspense>
-      <div className="pair">
-        <section aria-labelledby="use">
-          <h2 id="use">Use it</h2>
-          <Use id={id} />
+      {TRY[id] && (
+        <section className="dare" aria-labelledby="dare">
+          <h2 id="dare">Try this</h2>
+          <p>{TRY[id].say}</p>
+          <Suspense fallback={<div className="actions" />}><Dare id={id} /></Suspense>
         </section>
-        <section aria-labelledby="change">
-          <h2 id="change">Change it</h2>
-          <p>{TRY[id]?.say ?? "Write only what should change. The block checks the edit first, and refuses it when a law would no longer hold."}</p>
-          <Suspense fallback={<div className="desk" />}><Try id={id} /></Suspense>
-        </section>
-      </div>
-      <section className="source" aria-labelledby="source">
-        <div>
-          <h2 id="source">The whole document</h2>
-          <p>Everything above comes from this text: the model, the parts, the plots, the story and the laws that it is checked against.</p>
-          <p><a href={`${REPO}/blob/main/blocks/json/${id}.json`}>Read it on GitHub</a></p>
-        </div>
-        <Suspense fallback={<div className="code" style={{ minHeight: "40rem" }} />}><Source id={id} /></Suspense>
-      </section>
+      )}
       <section className="more" aria-labelledby="more">
         <h2 id="more">Go on with</h2>
         <ul className="shelf">
           {next.map((n) => <li key={n.id}><Wake to={`/blocks/${n.id}`} name={n.id} block={n.id} aspect={1.6}><strong>{n.title}</strong></Wake></li>)}
         </ul>
       </section>
+      <Fold key={role} className="inside" defaultOpen={role === "developers"} summary={<>For developers: use this model in your app, edit it as JSON</>}>
+        <div className="pair">
+          <section aria-labelledby="use">
+            <h2 id="use">Use it</h2>
+            <Use id={id} />
+          </section>
+          <section aria-labelledby="change">
+            <h2 id="change">Change it</h2>
+            <p>Write only what should change. The block checks the edit first, and refuses it when a law would no longer hold.</p>
+            <Suspense fallback={<div className="desk" />}><Try id={id} /></Suspense>
+          </section>
+        </div>
+        <section className="source" aria-labelledby="source">
+          <div>
+            <h2 id="source">The whole document</h2>
+            <p>Everything above comes from this text: the model, the parts, the plots, the story and the laws that it is checked against.</p>
+            <p><a href={`${REPO}/blob/main/blocks/json/${id}.json`}>Read it on GitHub</a></p>
+          </div>
+          <Suspense fallback={<div className="code" style={{ minHeight: "40rem" }} />}><Source id={id} /></Suspense>
+        </section>
+      </Fold>
     </main>
   );
 }

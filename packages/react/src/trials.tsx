@@ -1,5 +1,5 @@
 "use client";
-import { changeOf, formatTrialCell, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, spot, stretches, trialCellValue, trialColumns, trialCurveAlike, trialLayout, trialUsesTime, unitNow, unitText, type Block, type Chart, type Stem, type Trial, type TrialColumn, type TrialCurve, type TrialDot } from "@stemblocks/core";
+import { changeOf, formatTrialCell, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, spot, stretches, trialCellValue, trialColumns, trialCurveAlike, trialLayout, trialUsesTime, unitNow, unitText, type Block, type Chart, type Trial, type TrialColumn, type TrialCurve, type TrialDot } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { latexEscape } from "./latex.ts";
@@ -39,6 +39,17 @@ export function trialsToCsv(block: Block, trials: readonly Trial[], locale = "en
     ...cols.map((col) => csvCell(rawCellNumber(block, tr, col, locale, env))),
   ].join(","));
   return [header, ...rows].join("\r\n");
+}
+
+/** Formats saved trials with tabs between the cells, as a spreadsheet and a text editor take a table. */
+export function trialsToTable(block: Block, trials: readonly Trial[], locale = "en", env?: Float64Array): string {
+  const cols = trialColumns(block, trials);
+  const head = cols.map((col) => {
+    const { name, unit } = colHeader(block, col, locale, env);
+    return unit ? `${name} (${unit})` : name;
+  });
+  const rows = trials.map((tr, i) => [i + 1, ...cols.map((col) => rawCellNumber(block, tr, col, locale, env))]);
+  return [["#", ...head], ...rows].map((r) => r.join("\t")).join("\n");
 }
 
 /** Formats saved trials as a standalone LaTeX tabular environment ready for Overleaf/lab reports. */
@@ -96,7 +107,7 @@ const matchesParams = (trial: Trial, params: Readonly<Record<string, number>>): 
 const matchesTrial = (trial: Trial, params: Readonly<Record<string, number>>, t: number, duration: number): boolean =>
   matchesParams(trial, params) && (!duration || Math.abs(t - trial.t) <= Math.max(1e-4, duration * 1e-3));
 
-/** Saved trials: one button to record a run, a table of rows to compare, and press a row to return. */
+/** Saved trials: one button to record a run, a table of rows, and in each row a button that holds the run to compare it. Press a row to go back to it. */
 export function StemTrials(props: ComponentProps<"div">) {
   const { stem, words } = useBlock();
   const trials = useSnap(stem, () => stem.trials);
@@ -107,12 +118,12 @@ export function StemTrials(props: ComponentProps<"div">) {
   const { columns: cols, same } = useMemo(() => trialLayout(stem.block, trials), [stem, version, trials]);
   const full = trials.length >= MAX_TRIALS;
   const usesTime = useMemo(() => trialUsesTime(stem.block), [stem, version]);
-  const [copied, setCopied] = useState<"csv" | "latex" | null>(null);
+  const [copied, setCopied] = useState<"table" | "latex" | null>(null);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(copyTimer.current), []);
-  const copyAs = (kind: "csv" | "latex") => {
-    const text = kind === "csv"
-      ? trialsToCsv(stem.block, trials, stem.locale, stem.env)
+  const copyAs = (kind: "table" | "latex") => {
+    const text = kind === "table"
+      ? trialsToTable(stem.block, trials, stem.locale, stem.env)
       : trialsToLatex(stem.block, trials, stem.locale, stem.env);
     void copyText(text).then((ok) => {
       if (!ok) return;
@@ -121,6 +132,17 @@ export function StemTrials(props: ComponentProps<"div">) {
       copyTimer.current = setTimeout(() => setCopied(null), 1500);
     });
   };
+  const download = () => {
+    // The mark at the start tells a spreadsheet that the file is UTF-8, so a unit such as °C stays whole
+    const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([`\ufeff${trialsToCsv(stem.block, trials, stem.locale, stem.env)}`], { type: "text/csv" })), download: `${stem.id}-runs.csv` });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+  const pin = useSnap(stem, (s) => s.pin);
+  // Which columns the reader set and which the model answered. A document may mix them, and then there is no line above
+  const set = cols.filter((c) => c.kind === "param").length;
+  const moment = cols.filter((c) => c.kind === "time").length;
+  const grouped = set > 0 && set + moment < cols.length && cols.every((c, i) => c.kind === (i < set ? "param" : i < set + moment ? "time" : "value"));
   const startRef = useLive<HTMLParagraphElement>(usesTime ? stem : undefined, (el, s) => {
     const hide = s.t > 1e-9;
     if (el.hidden !== hide) el.hidden = hide;
@@ -155,8 +177,9 @@ export function StemTrials(props: ComponentProps<"div">) {
         {trials.length > 0 && (
           <>
             <span data-slot="stem-trials-count" aria-live="polite">{trials.length} / {MAX_TRIALS}</span>
-            <Button data-kind="tool" onClick={() => copyAs("csv")}>{copied === "csv" ? "Copied" : "Copy CSV"}</Button>
-            <Button data-kind="tool" onClick={() => copyAs("latex")}>{copied === "latex" ? "Copied" : "Copy LaTeX"}</Button>
+            <Button data-kind="tool" onClick={() => copyAs("table")}>{copied === "table" ? words.copied : words.copyTable}</Button>
+            <Button data-kind="tool" onClick={download}>{words.downloadCsv}</Button>
+            <Button data-kind="tool" onClick={() => copyAs("latex")}>{copied === "latex" ? words.copied : words.copyLatex}</Button>
             <Button data-kind="clear" onClick={() => stem.clearTrials()}>{words.clearTrials}</Button>
           </>
         )}
@@ -180,6 +203,15 @@ export function StemTrials(props: ComponentProps<"div">) {
           <div data-slot="stem-trials-wrap">
             <table data-slot="stem-trials-table" data-many={cols.length >= 4 || undefined}>
               <thead>
+                {grouped && (
+                  <tr data-groups="">
+                    <td data-num="" />
+                    <th scope="colgroup" colSpan={set}>{words.trialsChanged}</th>
+                    {moment > 0 && <td colSpan={moment} />}
+                    <th scope="colgroup" colSpan={cols.length - set - moment}>{words.trialsCame}</th>
+                    <td data-act="" />
+                  </tr>
+                )}
                 <tr>
                   <th scope="col" data-num="">#</th>
                   {cols.map((col) => (
@@ -195,6 +227,7 @@ export function StemTrials(props: ComponentProps<"div">) {
                 {trials.map((tr, i) => {
                   const num = i + 1;
                   const now = matchesTrial(tr, params, stem.t, stem.duration);
+                  const held = !!pin && matchesParams(tr, pin.params);
                   const summary = cols.map((col) => `${said(stem, col.label) || col.key} ${cell(tr, col)}`).join(", ");
                   return (
                     <tr key={tr.id} data-now={now || undefined} onClick={() => stem.applyTrial(tr.id)}>
@@ -216,6 +249,7 @@ export function StemTrials(props: ComponentProps<"div">) {
                         </td>
                       ))}
                       <td data-act="">
+                        {stem.pins && <Button data-kind="tool" title={words.compareRunHint} aria-label={`${words.compareRun}: ${num}`} aria-pressed={held} onClick={(e) => { e.stopPropagation(); if (held) stem.unpin(); else stem.pin(tr.params); }}>{words.compareRun}</Button>}
                         <button
                           type="button"
                           data-slot="stem-trial-del"

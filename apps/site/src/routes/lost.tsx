@@ -10,7 +10,7 @@ export default function Lost() {
       </div>
       <ul className="ways">
         <li><Link to="/docs">Docs</Link></li>
-        <li><Link to="/blocks">All blocks</Link></li>
+        <li><Link to="/blocks">All models</Link></li>
         <li><Link to="/elements">All elements</Link></li>
         <li><Link to="/">Home</Link></li>
       </ul>

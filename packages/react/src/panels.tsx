@@ -1,5 +1,5 @@
 "use client";
-import { alike, askedOf, spread, strands, coveredIn, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, changeOf, decimals, formatTrialParam, plainMaths, rawPick, told, typed, unitNow, unitText, layout, marksOf, markerOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type Param, type Quantity, type Side, type Stem, type TrialCurve, type TrialDot } from "@stemblocks/core";
+import { alike, askedOf, spread, strands, coveredIn, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, changeOf, decimals, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, told, typed, unitNow, unitText, layout, marksOf, markerOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type Param, type Quantity, type Side, type Stem, type TrialCurve, type TrialDot } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
@@ -68,6 +68,12 @@ export function StemPin(props: ComponentProps<typeof Button>) {
   if (!stem.pins) return null;
   return <Button data-kind="pin" title={on ? words.unpinHint : words.pinHint} onClick={() => (on ? stem.unpin() : stem.pin())} {...props}>{on ? words.unpin : words.pin}</Button>;
 }
+/** Keeps this setting and what came out as a row, and opens the table of the rows. */
+export function StemSave(props: ComponentProps<typeof Button>) {
+  const { stem, words } = useBlock();
+  const full = useSnap(stem, (s) => s.trials.length >= MAX_TRIALS);
+  return <Button data-kind="run" disabled={full} onClick={() => { stem.saveTrial(); stem.fold("trials", true); }} {...props}>{words.saveTrial}</Button>;
+}
 /** What is pinned, in a line of words. It is the only name that the pale picture has. */
 export function StemPinned(props: ComponentProps<"div">) {
   const { stem, words } = useBlock();
@@ -79,7 +85,7 @@ export function StemPinned(props: ComponentProps<"div">) {
   const name = pin && (said(stem, pin.label) || own.map(([n, p]) => `${said(stem, p.label) || n} ${valueOf(stem, p, pin.params[n])}`).join(", "));
   return (
     <div data-slot="stem-pinned" role="status" {...props}>
-      {on && <p><i aria-hidden="true" />{name ? <span>{words.pinned}: <b>{name}</b>{crowded && <>. {words.crowded}</>}</span> : <span>{words.pinned}. {words.compare}</span>}</p>}
+      {on && <p><i aria-hidden="true" />{name ? <span>{words.pinned}: <b>{name}</b>{crowded && <>. {words.crowded}</>}</span> : <span>{words.compare}</span>}{pin!.by === "reader" && <Button data-kind="tool" onClick={() => stem.unpin()}>{words.stopCompare}</Button>}</p>}
       {many && <p data-runs=""><i aria-hidden="true" /><span>{words.runs}: <b>{said(stem, many.label) || many.runs}</b></span></p>}
     </div>
   );
