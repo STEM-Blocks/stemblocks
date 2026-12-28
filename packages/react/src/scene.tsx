@@ -170,7 +170,7 @@ function TimeSlider() {
   const d = useSnap(stem, () => stem.duration);
   const own = stem.block.doc.time?.unit ?? "s";
   useSnap(stem, (s) => s.units);
-  const c = changeOf({ unit: own }, stem.env);
+  const c = changeOf({ unit: own }, stem.spell);
   const unit = own === "1" ? "" : `\u202f${unitText(c?.unit ?? own)}`;
   const k = c?.k ?? 1;
   const digits = d * k < 2 ? 3 : d * k < 20 ? 2 : d * k < 200 ? 1 : 0;

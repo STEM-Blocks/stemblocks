@@ -311,6 +311,10 @@ export class Painter {
   readonly changed = new Set<() => void>();
   private data = new Float32Array(STRIDE * 256);
   lost = false;
+  /** The programs are there. Until then a page keeps the picture it has, because asking for them would stop it until they are made */
+  ready = false;
+  private made: { q: Prog; shaders: WebGLShader[] }[] = [];
+  private asked: ReturnType<typeof setTimeout> | undefined;
   /** Where the solid scene and the drawing are mixed */
   private readonly both = document.createElement("canvas").getContext("2d")!;
   constructor() {
@@ -320,38 +324,68 @@ export class Painter {
     this.gl = gl;
     this.canvas.addEventListener("webglcontextlost", (e) => {
       e.preventDefault();
+      clearTimeout(this.asked);
       this.lost = true;
+      this.ready = false;
       for (const f of this.changed) f();
     });
     this.canvas.addEventListener("webglcontextrestored", () => {
       this.geos.clear();
       this.setup();
-      this.lost = false;
-      for (const f of this.changed) f();
     });
     this.setup();
   }
+  /** Asks now and then whether the graphics card has made the programs. A browser that cannot tell is made to wait for them, and so is one that takes very long. */
+  private wait(since = performance.now()) {
+    const { gl } = this;
+    const ext = gl.getExtension("KHR_parallel_shader_compile");
+    if (ext && performance.now() - since < 4000 && !gl.isContextLost() && this.made.some(({ q }) => !gl.getProgramParameter(q.p, ext.COMPLETION_STATUS_KHR))) {
+      this.asked = setTimeout(() => this.wait(since), 8);
+      return;
+    }
+    // Lost once more in the meantime: it says so itself, and comes back by the same way
+    if (gl.isContextLost()) return;
+    try {
+      this.finish();
+      this.lost = false;
+    } catch {
+      this.lost = true;
+    }
+    for (const f of this.changed) f();
+  }
+  private finish() {
+    const { gl } = this;
+    clearTimeout(this.asked);
+    for (const { q, shaders } of this.made.splice(0)) {
+      if (!gl.getProgramParameter(q.p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(shaders.map((s) => gl.getShaderInfoLog(s)).find(Boolean) || gl.getProgramInfoLog(q.p) || "shader");
+      const n = gl.getProgramParameter(q.p, gl.ACTIVE_UNIFORMS) ?? 0;
+      for (let i = 0; i < n; i++) {
+        const { name } = gl.getActiveUniform(q.p, i)!;
+        q.u[name] = gl.getUniformLocation(q.p, name);
+      }
+    }
+    this.ready = true;
+  }
+  /** Hands a program to the graphics card. `finish` looks at what came of it. */
   private program(vs: string, fs: string): Prog {
     const { gl } = this;
     const p = gl.createProgram()!;
+    const shaders: WebGLShader[] = [];
     for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
       const s = gl.createShader(type)!;
       gl.shaderSource(s, src);
       gl.compileShader(s);
       gl.attachShader(p, s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s) ?? "shader");
+      shaders.push(s);
     }
     gl.linkProgram(p);
-    const u: Prog["u"] = {};
-    const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) ?? 0;
-    for (let i = 0; i < n; i++) {
-      const { name } = gl.getActiveUniform(p, i)!;
-      u[name] = gl.getUniformLocation(p, name);
-    }
-    return { p, u };
+    const q: Prog = { p, u: {} };
+    this.made.push({ q, shaders });
+    return q;
   }
   private setup() {
     const { gl } = this;
+    this.made = [];
     this.mesh = this.program(MESH_V, MESH_F);
     this.depth = this.program(DEPTH_V, DEPTH_F);
     this.floor = this.program(FLOOR_V, FLOOR_F);
@@ -373,6 +407,7 @@ export class Painter {
       gl.vertexAttribPointer(i, n, gl.FLOAT, false, 56, o);
       gl.vertexAttribDivisor(i, 1);
     }
+    this.wait();
   }
   private shadowMap(size: number) {
     const had = this.maps.get(size);
@@ -533,6 +568,7 @@ export class Painter {
   private shoot(w: number, h: number, f: Frame): boolean {
     const { gl, canvas } = this;
     if (this.lost || gl.isContextLost()) return false;
+    if (!this.ready) this.finish();
     this.frame++;
     // Grows to the largest picture and stays there, so blocks of different sizes do not fight
     if (canvas.width < w || canvas.height < h) {
@@ -780,7 +816,11 @@ export class Painter {
   /** Closes a solid that is cut: paints the faces of the cut where the plane runs through it. */
   private close(it: MeshItem, first: number, fade: number, f: Frame, vp: Float32Array, sun: V3, blind: boolean) {
     const { gl } = this;
-    const q = (this.cap ??= this.program(MESH_V, CAP_F));
+    if (!this.cap) {
+      this.cap = this.program(MESH_V, CAP_F);
+      this.finish();
+    }
+    const q = this.cap;
     const cut = it.cut!;
     gl.useProgram(q.p);
     gl.uniformMatrix4fv(q.u.uVP, false, vp);

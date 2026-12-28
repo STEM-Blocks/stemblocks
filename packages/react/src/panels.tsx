@@ -144,13 +144,13 @@ function Field({ name, p, step: steps, digits: few, label }: { name: string; p: 
   const own = useSnap(stem, (s) => s.params[name]);
   useSnap(stem, (s) => s.units);
   // The field works in the unit that the reader chose. What it gives back is in the unit of the document
-  const c = changeOf(p, stem.env);
+  const c = changeOf(p, stem.spell);
   const there = (v: number) => (c ? +(v * c.k + c.b).toPrecision(12) : v);
   const [value, min, max] = [own, p.min!, p.max!].map(there);
   const step = c ? +(steps * c.k).toPrecision(9) : steps;
   const digits = c ? decimals(step) : few;
   const format = useMemo(() => ({ minimumFractionDigits: digits, maximumFractionDigits: digits + 3, useGrouping: false }), [digits]);
-  const unit = p.unit === "1" ? "" : unitText(unitNow(p, stem.env));
+  const unit = p.unit === "1" ? "" : unitText(unitNow(p, stem.spell));
   // On the way to 25 a reader types 2. The model waits for a value it may have
   const type = (v: number | null) => {
     if (v === null || v === value) return;

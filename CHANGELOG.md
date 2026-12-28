@@ -9,6 +9,7 @@ The document format can change in any 0.x version. Such a change is marked **Bre
 The first version. Not on npm yet.
 
 - The Studio says plainly what lecturers tripped over. The values below the scene are marked as a preview that is not saved, the assistants are named after the plan a person has, a search on the first page also finds your own projects and lessons, and "New lesson" is always there. In a window the teaching bar stays in view. The web version can save a file from the menu.
+- A page answers sooner while a block opens. The camera is placed in small steps, the graphics card makes its programs without the page waiting for them, and on a phone the scene is measured once and not twice. Until then the still picture stays.
 - A change of how hard grains are to roll no longer packs them again. They only settle again, so the page stops for a shorter time.
 - The desktop app updates itself. A newer version is downloaded in the background, its signature is checked, and "Restart to update" waits for a click. Betas from before this need one download by hand.
 - A setting that no equation reads no longer solves the model again. A curve over a setting follows the time while the model runs, a list keeps the values of its own setting beside a chart, and a click on a very uneven shape can no longer hang the page. "Take apart" shows only when there is something to take apart.

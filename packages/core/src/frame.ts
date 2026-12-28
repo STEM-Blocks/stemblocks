@@ -188,6 +188,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
   const sim = new Sim(b.program, 2);
   for (const [n, v] of picks) sim.set(n, v);
   yield* sim.prepare();
+  if (b.scene.arranger) yield* b.scene.arranger.prepare(sim.e, small);
   const run = new SceneRunner(b.scene, sim);
   const aspect = aspectOf(b.doc, small);
   const poses = from.map((m) => (isFace(m) ? facePose(view, m) : poseOf(view, m)));

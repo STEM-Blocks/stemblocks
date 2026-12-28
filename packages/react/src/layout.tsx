@@ -8,7 +8,7 @@ import { StemControls, StemEquations, StemPin, StemPinned, StemPlots, StemReadou
 import { StemMini } from "./mini.tsx";
 import { StemMeasure } from "./measure.tsx";
 import { StemTrials } from "./trials.tsx";
-import { near, useBlock, useSnap } from "./root.tsx";
+import { nearBlock, useBlock, useSnap } from "./root.tsx";
 import { StemKeys, StemLegend, StemPlayer, StemStage, StemViews } from "./scene.tsx";
 import { Tools, useSeat } from "./seat.tsx";
 import { StemUnits } from "./units.tsx";
@@ -301,7 +301,7 @@ function useRooms(auto: readonly UiPart[], low: readonly UiPart[], setLow: (f: (
       key = now;
       soon(350);
     });
-    const leave = near(el, (on) => {
+    const leave = nearBlock(stem, el, (on) => {
       seen = on;
       if (on) soon(0);
     });
