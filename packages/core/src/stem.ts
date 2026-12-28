@@ -10,7 +10,7 @@ import type { Env, Fn } from "./expr.ts";
 import { FACES, facePose, other, samePose, type Shown } from "./facing.ts";
 import { aspectOf, pageAspect } from "./layout.ts";
 import { bandOf } from "./loupe.ts";
-import type { CLegend } from "./legend.ts";
+import { copies, type CLegend } from "./legend.ts";
 import { linkFocus, sameTarget, type LinkSet, type LinkTarget } from "./links.ts";
 import { light, type Theme } from "./look.ts";
 import { clamp, ease, mix, type V3 } from "./math.ts";
@@ -1270,6 +1270,14 @@ export class Stem {
   /** How far the parts are taken apart now, 0 to 1. */
   get apart(): number {
     return this.boom;
+  }
+  /** Something in the picture can be taken apart now. A machine that a later beat brings in does not count before it is there. Does not start the block. */
+  get divides(): boolean {
+    if (!this.block.scene.explodes) return false;
+    if (!this.started) void this.model.duration;
+    const { e } = this.model;
+    const flat = this.snap.mode === "2d";
+    return this.block.scene.nodes.some((n) => n.p.explode && n.chain.every((c) => !c.only || (c.only === "2d") === flat) && copies(n, e, () => true));
   }
   /** How much of the shadow on the floor is drawn. Straight from above it lies under everything and looks like a part. */
   get floor(): number {

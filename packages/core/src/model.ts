@@ -29,7 +29,11 @@ export type Program = {
   momentDeps: number[];
   /** Slots that shape the start of a run */
   starts: Set<number>;
-  /** Vars the rates need, so that solving does not touch the rest */
+  /** Slots that the solver reads for the states, and all behind them */
+  solves: Set<number>;
+  /** The same with the fields and the length of the run. A setting that is not here changes no solution */
+  drives: Set<number>;
+  /** Vars the rates need and that move, so that solving does not touch the rest */
   rateVars: Program["vars"];
   /** Those that only the changes at an event need */
   setVars: Program["vars"];
@@ -353,7 +357,10 @@ export function compileModel(doc: StemDoc): Program {
   });
   const moments = compileMoments(doc, scope, moving, (s) => !!bySlot.get(s)?.moves, tryCompile, issues);
   const momentDeps = [...new Set(moments.flatMap((m) => m.deps))];
-  return { doc, runs, scope, issues, t, params, vars, states, events, moments, momentDeps, starts, rateVars: vars.filter((v) => need.has(v.slot)), setVars: vars.filter((v) => late.has(v.slot) && !need.has(v.slot)), fields, fieldVars: vars.filter((v) => fieldNeeds.has(v.slot)), duration, length: (e) => span?.f(e) ?? 0 };
+  const solves = new Set([...need, ...late, ...starts]);
+  const drives = new Set(solves);
+  for (const d of [...(span?.deps ?? []), ...fields.flatMap((f) => [...f.deps]), ...fieldNeeds]) into(drives)(d);
+  return { doc, runs, scope, issues, t, params, vars, states, events, moments, momentDeps, starts, solves, drives, rateVars: vars.filter((v) => v.moves && need.has(v.slot)), setVars: vars.filter((v) => v.moves && late.has(v.slot) && !need.has(v.slot)), fields, fieldVars: vars.filter((v) => fieldNeeds.has(v.slot)), duration, length: (e) => span?.f(e) ?? 0 };
 }
 
 /** The longest list */
@@ -419,14 +426,10 @@ export class Run {
   private most?: Map<number, number>;
   /** Lazy views for compatibility with callers that inspect raw samples. */
   get ys(): Float64Array[] {
-    const out: Float64Array[] = new Array(this.count);
-    for (let i = 0; i < this.count; i++) out[i] = this.ySlab.subarray(i * this.n, (i + 1) * this.n);
-    return out;
+    return Array.from({ length: this.count }, (_, i) => this.ySlab.subarray(i * this.n, (i + 1) * this.n));
   }
   get ds(): Float64Array[] {
-    const out: Float64Array[] = new Array(this.count);
-    for (let i = 0; i < this.count; i++) out[i] = this.dSlab.subarray(i * this.n, (i + 1) * this.n);
-    return out;
+    return Array.from({ length: this.count }, (_, i) => this.dSlab.subarray(i * this.n, (i + 1) * this.n));
   }
   /** The largest size of each state, by slot */
   reach(slots: readonly number[]): ReadonlyMap<number, number> {
@@ -800,6 +803,7 @@ export class Sim {
   /** The moment that `e` holds, or NaN when something in it has changed since */
   private now = NaN;
   private readonly phases: boolean;
+  private readonly moving: Program["vars"];
   private readonly shown = new Map<string, Fn>();
   private readonly slow: NonNullable<Work["slow"]>[];
   /** `soon` is for a page and for measuring: see Env. */
@@ -807,6 +811,7 @@ export class Sim {
     this.p = p;
     this.slow = [...p.runs.values()].flatMap((r) => r.slow ?? []);
     this.phases = p.states.some((s) => s.live);
+    this.moving = p.vars.filter((v) => v.moves);
     this.e = new Float64Array(p.scope.size.n + 8);
     this.y = new Float64Array(p.states.filter((s) => !s.live).length);
     this.e.soon = soon;
@@ -830,7 +835,8 @@ export class Sim {
     const s = this.p.params.find((q) => q.name === name);
     if (!s || this.e[s.slot] === v) return;
     this.e[s.slot] = v;
-    this.dirty = this.stale = true;
+    this.stale = true;
+    if (this.p.drives.has(s.slot)) this.dirty = true;
   }
   /** Length of the run with these settings. */
   get duration(): number {
@@ -889,16 +895,18 @@ export class Sim {
     }
     e[p.t] = 0;
     e.fields = this.fields;
-    this.run = this.y.length ? yield* recall(p, p.params.map((s) => e[s.slot]).join(), () => solveSteps(p, e, this.duration, looseness(p.doc.time?.tol))) : null;
+    this.run = this.y.length ? yield* recall(p, `${this.duration}|${p.params.filter((s) => p.solves.has(s.slot)).map((s) => e[s.slot]).join()}`, () => solveSteps(p, e, this.duration, looseness(p.doc.time?.tol))) : null;
     e.reach = this.run?.reach(p.states.filter((s) => !s.live).map((s) => s.slot));
     this.dirty = false;
   }
   at(t: number): Env {
     this.ready();
+    this.settle();
     this.e.work = LIMIT;
     // The scene, the frame and each chart ask for the same moment
-    if (t === this.now && !this.stale && t === this.e[this.p.t]) return this.e;
-    this.fill(this.e, t);
+    if (t === this.now && t === this.e[this.p.t]) return this.e;
+    // What stands still is worked out already
+    this.fill(this.e, t, this.slow.length ? undefined : this.moving);
     if (!this.phases && !this.slow.length) this.now = t;
     return this.e;
   }

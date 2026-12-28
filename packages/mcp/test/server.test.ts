@@ -275,6 +275,14 @@ test("stem_scaffold produces valid skeletons for every archetype", async () => {
   assert.equal(w.isError, undefined, words(w));
   assert.equal(w.structuredContent!.saved, "sub/rc.json");
   assert.equal(JSON.parse(readFileSync(join(root, "sub/rc.json"), "utf8")).id, "rc-start");
+
+  // End-to-end AX contract: scaffold -> patch + render in one step
+  const chained = await call(reads, "stem_patch", { path: "sub/rc.json", patch: { title: "Patched RC circuit" }, render: { t: 0, width: 240 } });
+  assert.equal(chained.isError, undefined, words(chained));
+  assert.equal(chained.content[0].type, "image");
+  assert.equal(chained.content[0].mimeType, "image/png");
+  assert.equal(look(chained.content[0].data!).width, 240);
+  assert.equal(JSON.parse(chained.content.at(-1)!.text!).title, "Patched RC circuit");
 });
 
 test("nothing is written outside", async () => {

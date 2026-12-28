@@ -26,6 +26,8 @@ export type Frame = {
   /** How much of a node is there, 0 to 1; for focus */
   fade?: (node: string) => number;
   shadows?: boolean;
+  /** Shadows from a map with half the pixels along each side, for a device that cannot keep up */
+  rough?: boolean;
   /** The node the reader picked */
   mark?: (node: string) => boolean;
 };
@@ -283,14 +285,15 @@ export class Painter {
   private lineBuf!: WebGLBuffer;
   private instCap = 0;
   private lineCap = 0;
+  /** The largest map of shadows that this card gets, and the size of the one in use */
+  private shadowMost = SHADOW;
   private shadowSize = SHADOW;
-  private shadowSig = "";
   private geoIds = new WeakMap<Geo, number>();
   private nextGeoId = 1;
   private lineVao!: WebGLVertexArrayObject;
   private empty!: WebGLVertexArrayObject;
-  private fbo!: WebGLFramebuffer;
-  private map!: WebGLTexture;
+  /** A map of shadows for each size, made when a picture first asks for it */
+  private maps = new Map<number, { fbo: WebGLFramebuffer; map: WebGLTexture; sig: string }>();
   private geos = new Map<object, Buffers>();
   private frame = 0;
   private strokeData = new Float32Array(0);
@@ -358,9 +361,9 @@ export class Painter {
     this.lineBuf = gl.createBuffer()!;
     this.instCap = 0;
     this.lineCap = 0;
-    this.shadowSig = "";
+    this.maps.clear();
     const maxTex = (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) || 0;
-    this.shadowSize = maxTex >= 4096 ? SHADOW : 1024;
+    this.shadowMost = maxTex >= 4096 ? SHADOW : 1024;
     this.empty = gl.createVertexArray()!;
     this.lineVao = gl.createVertexArray()!;
     gl.bindVertexArray(this.lineVao);
@@ -370,16 +373,24 @@ export class Painter {
       gl.vertexAttribPointer(i, n, gl.FLOAT, false, 56, o);
       gl.vertexAttribDivisor(i, 1);
     }
-    this.map = gl.createTexture()!;
-    gl.bindTexture(gl.TEXTURE_2D, this.map);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, this.shadowSize, this.shadowSize);
+  }
+  private shadowMap(size: number) {
+    const had = this.maps.get(size);
+    if (had) return had;
+    const { gl } = this;
+    const map = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, map);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, size, size);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-    this.fbo = gl.createFramebuffer()!;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.map, 0);
+    const fbo = gl.createFramebuffer()!;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, map, 0);
     gl.drawBuffers([gl.NONE]);
     gl.readBuffer(gl.NONE);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const made = { fbo, map, sig: "" };
+    this.maps.set(size, made);
+    return made;
   }
   private buffers(g: Geo): Buffers {
     const { gl } = this;
@@ -576,6 +587,8 @@ export class Painter {
 
     const ball = boundsOf(all);
     const sun = turned(SUN, f.cam.light);
+    this.shadowSize = f.rough ? this.shadowMost / 2 : this.shadowMost;
+    const cast = this.shadowMap(this.shadowSize);
     const light = this.lightOf(sun, ball.c, ball.r);
     // Half way to a drawing the solid parts stop throwing shadows, so these are gone by then
     const round = Math.max(0, Math.min(1, 2 * (f.deep ?? 1) - 1));
@@ -585,9 +598,9 @@ export class Painter {
     gl.enable(gl.DEPTH_TEST);
     if (shade) {
       const sig = this.shadowSignature(shadowCasters, sun, ball.c, ball.r, f.ground);
-      if (sig !== this.shadowSig) {
-        this.shadowSig = sig;
-        gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+      if (sig !== cast.sig) {
+        cast.sig = sig;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, cast.fbo);
         gl.viewport(0, 0, this.shadowSize, this.shadowSize);
         gl.clear(gl.DEPTH_BUFFER_BIT);
         gl.disable(gl.BLEND);
@@ -610,7 +623,7 @@ export class Painter {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.map);
+    gl.bindTexture(gl.TEXTURE_2D, cast.map);
     const vp = Float32Array.from(f.cam.vp);
     const common = (q: Prog) => {
       gl.useProgram(q.p);
@@ -686,11 +699,11 @@ export class Painter {
       }
       gl.depthMask(false);
       // Lines before a sheet that lets light through were painted first, and the sheet has covered them
-      if (sheets.length) {
+      if (sheets.length && linesNormal.length) {
         gl.enable(gl.STENCIL_TEST);
         gl.stencilFunc(gl.EQUAL, SHEET, SHEET);
         gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
-        this.strokes(linesNormal, f, w, h, vp, fade);
+        this.drawStrokes(w, h, vp, false, false);
         gl.disable(gl.STENCIL_TEST);
         common(this.mesh);
       }
@@ -806,8 +819,12 @@ export class Painter {
     gl.disable(gl.STENCIL_TEST);
   }
   private strokes(ls: readonly LineItem[], f: Frame, w: number, h: number, vp: Float32Array, fade: (n: string) => number, behind = false, over = false) {
-    if (!ls.length) return;
-    const { gl, lineBatches } = this;
+    const count = ls.length ? this.fillStrokes(ls, f, fade) : 0;
+    if (count) this.drawStrokes(w, h, vp, behind, over, count * 14);
+  }
+  /** Writes the lines to memory, and groups those that are drawn in one go. Gives the number of pieces. */
+  private fillStrokes(ls: readonly LineItem[], f: Frame, fade: (n: string) => number): number {
+    const { lineBatches } = this;
     lineBatches.length = 0;
     const scale = this.dpr;
     let totalSegs = 0;
@@ -823,7 +840,7 @@ export class Painter {
       else lineBatches.push({ start: totalSegs, count: n, w: lw, a: la, dash: ldash });
       totalSegs += n;
     }
-    if (!totalSegs) return;
+    if (!totalSegs) return 0;
     const needed = totalSegs * 14;
     if (this.strokeData.length < needed) this.strokeData = new Float32Array(Math.ceil(needed * 1.5));
     const d = this.strokeData;
@@ -844,6 +861,11 @@ export class Painter {
         d[o + 13] = s;
       }
     }
+    return totalSegs;
+  }
+  /** Draws what `fillStrokes` has written. Without `needed` the lines of the last call are on the graphics card already. */
+  private drawStrokes(w: number, h: number, vp: Float32Array, behind: boolean, over: boolean, needed = 0) {
+    const { gl, lineBatches } = this;
     if (over) gl.disable(gl.DEPTH_TEST);
     gl.useProgram(this.lines.p);
     gl.uniformMatrix4fv(this.lines.u.uVP, false, vp);
@@ -856,7 +878,7 @@ export class Painter {
       this.lineCap = Math.max(needed, Math.ceil(this.lineCap * 1.5));
       gl.bufferData(gl.ARRAY_BUFFER, this.lineCap * 4, gl.STREAM_DRAW);
     }
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, d.subarray(0, needed));
+    if (needed) gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.strokeData.subarray(0, needed));
     for (const b of lineBatches) {
       const base = b.start * 56;
       for (const [i, n, o] of LINE_ATTRS) gl.vertexAttribPointer(i, n, gl.FLOAT, false, 56, base + o);

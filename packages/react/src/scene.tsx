@@ -3,7 +3,7 @@ import { changeOf, told, unitText, type CLegend, type Mode } from "@stemblocks/c
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { Toggle } from "@ui-sdk/react/toggle";
-import { useMemo, useRef, type ComponentProps } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent } from "react";
 import { Icon } from "./icons.tsx";
 import { useLegendLink } from "./links.tsx";
 import { StemSides } from "./mini.tsx";
@@ -79,26 +79,64 @@ function LegendRow({ row }: { row: CLegend }) {
   );
 }
 
-/** Switches between the flat drawing, the isometric view and the full scene, and takes the model apart. */
+/** Switches between the flat drawing, the isometric view and the full scene, and takes the model apart. Closed, it is a box and the name of the look. "Take apart" shows while there is something to take apart in the picture. */
 export function StemViews(props: ComponentProps<"div">) {
   const { stem, words } = useBlock();
   const doc = useSnap(stem, (s) => s.doc);
   const mode = useSnap(stem, (s) => s.mode);
+  const face = useSnap(stem, (s) => s.face);
   const apart = useSnap(stem, (s) => s.explode > 0);
+  const [divides, setDivides] = useState(() => stem.divides);
+  const live = useLive<HTMLDivElement>(stem, (_, s) => setDivides(s.divides), 100);
+  const [open, setOpen] = useState(false);
+  const host = useRef<HTMLDivElement>(null);
+  const both = useCallback((el: HTMLDivElement | null) => {
+    host.current = el;
+    return live(el);
+  }, [live]);
+  const button = useRef<HTMLButtonElement>(null);
+  // The looks stand before the button that opens them, so the focus goes to the first of them
+  useEffect(() => {
+    if (open) host.current?.querySelector<HTMLElement>("[data-slot=toggle], [data-slot=button]:not([data-kind=views]), [role=radio][aria-checked=true]")?.focus({ preventScroll: true });
+  }, [open]);
+  const quit = (e: KeyboardEvent) => {
+    if (!open || e.key !== "Escape") return;
+    e.stopPropagation();
+    setOpen(false);
+    button.current?.focus({ preventScroll: true });
+  };
   const modes = doc.view?.modes ?? [];
   const name: Record<Mode, string> = { "2d": words.flat, iso: words.iso, "3d": words.deep };
   if (modes.length < 2 && mode === "2d" && !stem.block.scene.explodes) return null;
+  const icon = mode === "2d" ? "flat" : (face ?? "box");
   return (
-    <div data-slot="stem-views" {...props}>
-      <StemSides />
-      {stem.block.scene.explodes && (
-        <Toggle pressed={apart} onPressedChange={(on: boolean) => stem.explode(on ? 1 : 0)}>{apart ? words.together : words.apart}</Toggle>
+    <div data-slot="stem-views" data-open={open || undefined} onKeyDown={quit} {...props} ref={both}>
+      {open && (
+        <>
+          <StemSides />
+          {modes.length > 1 && (
+            <SegmentedControl aria-label={words.view} value={mode} onValueChange={(v) => v && stem.look(v as Mode)}>
+              <SegmentedControlIndicator />
+              {modes.map((m) => <SegmentedControlItem key={m} value={m}>{name[m]}</SegmentedControlItem>)}
+            </SegmentedControl>
+          )}
+        </>
       )}
-      {modes.length > 1 && (
-        <SegmentedControl aria-label={words.view} value={mode} onValueChange={(v) => v && stem.look(v as Mode)}>
-          <SegmentedControlIndicator />
-          {modes.map((m) => <SegmentedControlItem key={m} value={m}>{name[m]}</SegmentedControlItem>)}
-        </SegmentedControl>
+      {(modes.length > 1 || mode !== "2d") && (
+        <Button
+          ref={button}
+          data-kind="views"
+          aria-expanded={open}
+          aria-label={open ? `${words.close}: ${words.view}` : `${words.view}: ${name[mode]}`}
+          title={open ? words.close : words.view}
+          onClick={() => setOpen((v) => !v)}
+        >
+          <Icon name={open ? "close" : icon} />
+          {!open && <span>{name[mode]}</span>}
+        </Button>
+      )}
+      {divides && (
+        <Toggle pressed={apart} onPressedChange={(on: boolean) => stem.explode(on ? 1 : 0)}>{apart ? words.together : words.apart}</Toggle>
       )}
     </div>
   );

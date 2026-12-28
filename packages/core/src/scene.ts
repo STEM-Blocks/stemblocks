@@ -1471,8 +1471,12 @@ const PICK_M = new Float64Array(16) as M4;
 const BVH_MIN_TRIS = 64;
 const BVH_LEAF = 8;
 const BVH_STACK = new Int32Array(64);
+/** From here on a tree is halved by number, so that it never gets deeper than the stack */
+const BVH_EVEN = 32;
 type Bvh = { box: Float32Array; left: Int32Array; right: Int32Array; tris: Int32Array };
 const bvhs = new WeakMap<G.Geo, Bvh>();
+/** Shapes that a ray has met once. One that moves is new in each picture, and a tree for a single ray costs more than it saves */
+const met = new WeakSet<G.Geo>();
 
 function bvhOf(g: G.Geo): Bvh {
   let bvh = bvhs.get(g);
@@ -1496,7 +1500,7 @@ function bvhOf(g: G.Geo): Bvh {
   const left = new Int32Array(maxNodes);
   const right = new Int32Array(maxNodes);
   let used = 0;
-  const build = (start: number, end: number): number => {
+  const build = (start: number, end: number, deep: number): number => {
     const node = used++;
     let minX = Infinity, minY = Infinity, minZ = Infinity;
     let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
@@ -1543,12 +1547,12 @@ function bvhOf(g: G.Geo): Bvh {
       }
     }
     let split = i;
-    if (split === start || split === end) split = (start + end) >> 1;
-    left[node] = build(start, split);
-    right[node] = build(split, end);
+    if (split === start || split === end || deep >= BVH_EVEN) split = (start + end) >> 1;
+    left[node] = build(start, split, deep + 1);
+    right[node] = build(split, end, deep + 1);
     return node;
   };
-  build(0, nTris);
+  build(0, nTris, 0);
   bvh = { box: box.subarray(0, used * 6), left: left.subarray(0, used), right: right.subarray(0, used), tris };
   bvhs.set(g, bvh);
   return bvh;
@@ -1672,13 +1676,15 @@ function aabbHit(box: Float32Array, bo: number, ox: number, oy: number, oz: numb
   } else if (oz < box[bo + 2] || oz > box[bo + 5]) return Infinity;
   return tmax >= tmin ? tmin : Infinity;
 }
-function corners(g: G.Geo, o: V3, d: V3, ok: (t: number) => boolean): { t: number; back: boolean } {
+export function corners(g: G.Geo, o: V3, d: V3, ok: (t: number) => boolean): { t: number; back: boolean } {
   const { c: gc, i: gi } = g;
   const ox = o[0], oy = o[1], oz = o[2];
   const dx = d[0], dy = d[1], dz = d[2];
   let best = Infinity;
   let back = false;
-  if (gi.length <= BVH_MIN_TRIS * 3) {
+  const small = gi.length <= BVH_MIN_TRIS * 3;
+  if (small || !met.has(g)) {
+    if (!small) met.add(g);
     for (let k = 0; k < gi.length; k += 3) {
       const a = gi[k] * 3, b = gi[k + 1] * 3, c = gi[k + 2] * 3;
       const ax = gc[a], ay = gc[a + 1], az = gc[a + 2];

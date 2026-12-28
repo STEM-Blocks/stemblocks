@@ -12,17 +12,9 @@
   [data-slot="stem"] :is([data-slot="stem-seats"], [data-slot="stem-measure"]) > :is([data-slot="button"], [data-slot="toggle"]):is(:hover, [aria-pressed="true"]) { color: var(--stem-text); }
   /* Without motion every change takes 0.01 ms, and a new box would stand at its old place for a frame */
   [data-slot="stem"], [data-slot="stem"] :is([data-slot="stem-top"], [data-slot="stem-body"], [data-slot="stem-show"], [data-slot="stem-screen"], [data-slot="stem-place"], [data-slot="stem-stage"], [data-slot="stem-scene"], [data-slot="stem-desk"], [data-slot="stem-dock"]) { transition-property: none; }
-  /* On a phone the sides and the two buttons share a line */
+  /* Open, the looks need more than one line on a phone */
   @container stem (width < 560px) {
-    [data-slot="stem-tools"], [data-slot="stem-tools"] > [data-slot="stem-views"] { display: contents; }
-    [data-slot="stem-views"]:has(> [data-slot="toggle"]) > [data-slot="stem-sides"] { flex: 0 1 auto; }
-    [data-slot="stem-tools"] [data-slot="stem-sides"] { order: 1; margin-left: -0.625rem; }
-    [data-slot="stem-tools"] > [data-slot="stem-seats"] { order: 2; margin-left: auto; }
-    [data-slot="stem-tools"] > [data-slot="stem-measure"] { order: 4; margin-left: auto; }
-    [data-slot="stem-tools"]:not(:has([data-slot="stem-sides"])) > [data-slot="stem-measure"] { order: 4; margin-left: auto; }
-    [data-slot="stem-tools"]:not(:has([data-slot="stem-sides"])) > [data-slot="stem-seats"] { order: 4; margin-left: 0; }
-    [data-slot="stem-tools"]:not(:has([data-slot="stem-sides"], [data-slot="stem-measure"])) > [data-slot="stem-seats"] { margin-left: auto; }
-    [data-slot="stem-tools"] > [data-slot="stem-views"] > :is([data-slot="toggle"], [data-slot="segmented-control"]) { order: 3; }
+    [data-slot="stem-tools"] { flex-wrap: wrap; justify-content: flex-end; }
   }
 
   /* ---------------------------------------------------------------- the whole window */

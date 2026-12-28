@@ -37,7 +37,7 @@ export function ringsOf(b: Block): readonly Ring[] {
 /** From the parameter to the spot, at this moment. */
 export function spotOf(ring: Ring, sim: Sim): (v: number) => V3 {
   const e = copyEnv(sim.e);
-  e.lists = sim.e.lists;
+  e.lists = new Map(sim.e.lists);
   e.work = 4e6;
   return (v) => {
     e[ring.grip.slot] = v;

@@ -8,6 +8,8 @@ The document format can change in any 0.x version. Such a change is marked **Bre
 
 The first version. Not on npm yet.
 
+- The desktop app updates itself. A newer version is downloaded in the background, its signature is checked, and "Restart to update" waits for a click. Betas from before this need one download by hand.
+- A setting that no equation reads no longer solves the model again. A curve over a setting follows the time while the model runs, a list keeps the values of its own setting beside a chart, and a click on a very uneven shape can no longer hang the page. "Take apart" shows only when there is something to take apart.
 - `check` with several files uses all cores, up to eight, and still answers in the order of the files. A block whose sand has no room at all, because `top` is nowhere above the ground, is refused at once, where the checker worked on it for a quarter of a minute.
 - The 2D view is a drawing now, not the solid seen from the front. A spring is a zigzag, a damper a pot with a plate, and every other element has its symbol or an even colour with an edge. The way from 3D to 2D and back is a smooth fade. `"outline": false` on a node leaves the edge out.
 - An agent writes a block in fewer steps and with fewer tokens. `check` and `patch` list all errors at once, also those that a first error hides. `read` prints parts of a document, `format` takes several topics, and `patch -o` draws the result. A patch with another `type` or another way to give a shape takes the old fields out. The skill is split into a short main file and guides. `axis: true` on a lens or a mirror is accepted, and the docs of `vary` name `rnorm`, which exists.

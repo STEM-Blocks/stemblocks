@@ -683,7 +683,7 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
     }
     if (args.length === 4) return (e) => f(x(e), y(e), z(e), w(e));
     if (args.length === 5) return (e) => f(x(e), y(e), z(e), w(e), q(e));
-    const argsBuf = new Array<number>(args.length);
+    const argsBuf = args.map(() => 0);
     return (e) => {
       for (let i = 0; i < argsBuf.length; i++) argsBuf[i] = args[i](e);
       return f(...argsBuf);
