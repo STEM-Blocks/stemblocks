@@ -23,7 +23,7 @@ import { applyPatch, type Patch } from "./patch.ts";
 import { Ensemble, valuesOf } from "./ensemble.ts";
 import { around, Pin, type Pinned } from "./pin.ts";
 import { themeOf } from "./style.ts";
-import { frameSteps, framesOf, holds, sidesOf, type Frame } from "./frame.ts";
+import { frameSteps, framesOf, holds, sidesOf, sideSteps, type Frame } from "./frame.ts";
 import { boundsOf, SceneRunner, type Item, type SceneOptions } from "./scene.ts";
 import { replyOf } from "./story.ts";
 import { choicesOf, showIn, unitsOf, type ShownUnits, type UnitRow } from "./shown.ts";
@@ -776,6 +776,15 @@ export class Stem {
       span: mix(whole.span, apart.span, k),
     };
   }
+  private framing: Generator<void, unknown> | null = null;
+  /** Works out bit by bit what `frame` will want for these settings, which then has it at once. */
+  private *measure(params: Readonly<Record<string, number>>): Generator<void, void> {
+    const { snap, mini } = this;
+    // The small picture has a camera of its own
+    const sides = [!!snap.face, ...(mini ? [mini !== "own"] : [])];
+    for (const apart of this.block.scene.explodes && snap.explode > 0 ? [false, true] : [false])
+      for (const side of new Set(sides)) yield* (side ? sideSteps : frameSteps)(this.block, apart, params, this.phone);
+  }
   /** Tells how wide the picture is, in pixels of the page. A narrow one needs more room for its words. */
   fit(px: number): void {
     const phone = px > 0 && px < 480;
@@ -1244,8 +1253,20 @@ export class Stem {
     if (!waits && this.hasty) {
       this.hasty = false;
       busy = true;
-      this.reframe(() => (this.seat = this.snap.params), 700);
+      this.framing = this.measure(this.snap.params);
     }
+    // Whether the camera has to step back is found out between the pictures. A hand that moves on makes it start again
+    if (this.framing && this.hasty) this.framing = null;
+    else if (this.framing) {
+      const end = now() + SLICE;
+      let more = true;
+      while (more && now() < end) more = !this.framing.next().done;
+      if (!more) {
+        this.framing = null;
+        this.reframe(() => (this.seat = this.snap.params), 700);
+      }
+    }
+    const frames = !!this.framing;
     this.solving = works && !busy && !waits && !this.dirty;
     busy ||= works && !blind;
     if (busy || this.dirty) {
@@ -1253,7 +1274,7 @@ export class Stem {
       this.sim.at(this.t);
       this.frames.forEach((f) => f(this.t));
     }
-    return busy || works || waits;
+    return busy || works || waits || frames;
   }
   private settle(dt: number): boolean {
     const active = this.linked;
