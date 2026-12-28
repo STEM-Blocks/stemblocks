@@ -2,13 +2,11 @@
 import { changeOf, formatTrialCell, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, spot, stretches, trialCellValue, trialColumns, trialCurveAlike, trialLayout, trialUsesTime, unitNow, unitText, type Block, type Chart, type Stem, type Trial, type TrialColumn, type TrialCurve, type TrialDot } from "@stemblocks/core";
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import { latexEscape } from "./latex.ts";
 import { said, useBlock, useLive, useSnap } from "./root.tsx";
 import { StemTex, toned } from "./words.tsx";
 
 const csvCell = (v: string): string => (/[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-
-const latexEscape = (s: string): string =>
-  s.replace(/\\/g, "\\textbackslash{}").replace(/([&%$#_{}])/g, "\\$1").replace(/~/g, "\\textasciitilde{}").replace(/\^/g, "\\textasciicircum{}");
 
 function colHeader(block: Block, col: TrialColumn, locale: string, env?: Float64Array): { name: string; unit: string } {
   const raw = rawPick(col.label, locale);
