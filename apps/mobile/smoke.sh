@@ -6,6 +6,9 @@ out=$1
 app=com.stemblocks.app
 image="system-images;android-35;google_apis;x86_64"
 mkdir -p "$out"
+# The two tools do not look in the same folder by themselves
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 apk=$(find src-tauri/gen/android/app/build/outputs/apk -name '*x86_64*.apk' | head -1)
 [ -n "$apk" ] || { echo "There is no APK for x86_64"; exit 1; }
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null
@@ -16,7 +19,9 @@ tools="$ANDROID_HOME/cmdline-tools/latest/bin"
 echo no | "$tools/avdmanager" create avd --force -n phone -k "$image" -d pixel_6
 "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 >"$out/emulator.log" 2>&1 &
 adb="$ANDROID_HOME/platform-tools/adb"
-trap '"$adb" logcat -d >"$out/log.txt" || true; "$adb" emu kill || true' EXIT
+trap 'timeout 20 "$adb" logcat -d >"$out/log.txt" || true; timeout 20 "$adb" emu kill || true' EXIT
+sleep 5
+kill -0 $! || { cat "$out/emulator.log"; exit 1; }
 timeout 300 "$adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
 "$adb" install "$apk"
 "$adb" shell dumpsys package com.google.android.webview | grep -m1 versionName || true
