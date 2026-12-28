@@ -161,7 +161,8 @@ export function* frameSteps(b: Block, apart = false, params: Readonly<Record<str
   return yield* steps(b, apart, params, small, MODES);
 }
 /** The same for a look from the front, the top and the side. Only measured when somebody looks from there. */
-export const sidesOf = (b: Block, apart = false, params: Readonly<Record<string, number>> = {}, small = false): Record<Face, Frame> => finish(steps(b, apart, params, small, FACES));
+export const sidesOf = (b: Block, apart = false, params: Readonly<Record<string, number>> = {}, small = false): Record<Face, Frame> => finish(sideSteps(b, apart, params, small));
+export const sideSteps = (b: Block, apart = false, params: Readonly<Record<string, number>> = {}, small = false): Generator<void, Record<Face, Frame>> => steps(b, apart, params, small, FACES);
 function* steps<K extends Mode | Face>(b: Block, apart: boolean, params: Readonly<Record<string, number>>, small: boolean, looks: readonly K[]): Generator<void, Record<K, Frame>> {
   const boom = apart && b.scene.explodes;
   const picks = Object.entries(b.doc.params ?? {}).map(([n, p]) => [n, params[n] ?? p.value] as const);
