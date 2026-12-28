@@ -7,14 +7,17 @@ import { useLang, wordsIn } from "../i18n/pack.ts";
 import { Link } from "../ui/link.tsx";
 import { translate } from "../../../../packages/core/src/translate.ts";
 import { useSay } from "@stemblocks/studio/ui/words";
-import { docOf } from "../blocks.ts";
+import { docOf, forget } from "../blocks.ts";
 import { needs } from "../needs.ts";
 import { json } from "../ui/json.ts";
 import { KITS, type Kit as Model } from "./kit.ts";
 
 const begun = Object.fromEntries(KITS.map((k) => [k.block, k.extras.filter((e) => e.on).map((e) => e.id)]));
 
-const loaded = (k: Model, lang: Lang) => Promise.all([docOf(k.block, lang), needs(k)]);
+const loaded = (k: Model, lang: Lang) => Promise.all([docOf(k.block, lang), needs(k)]).catch((e: unknown) => {
+  forget(k.block, lang);
+  throw e;
+});
 
 /** One model, and what a document can put on it. Each switch is a patch, and the patch stands below. */
 export function Kit() {
@@ -30,8 +33,11 @@ export function Kit() {
   // would do the same, but a model that plays on a slow device holds it up for seconds
   const pick = (i: number) => {
     setPicked(latest.current = i);
-    const show = () => { if (latest.current === i) setAt(i); };
-    loaded(KITS[i], lang).then(show, show);
+    loaded(KITS[i], lang).then(
+      () => { if (latest.current === i) setAt(i); },
+      // Without a connection the old model stays. Some browsers remember a file that failed until the page is loaded again
+      () => { if (latest.current === i) setPicked(latest.current = at); },
+    );
   };
   const active = on[kit.block];
   const now = kit.extras.find((e) => e.id === (last[kit.block] ?? "legend"))!;
@@ -93,7 +99,7 @@ function Run({ id }: { id: string }) {
       if (!e.isIntersecting) return;
       sight.disconnect();
       if (!stem.calm) stem.play();
-      // One that fails here is asked for again, and told, when somebody chooses it
+      // One that fails here is told when somebody chooses it: the old model stays
       for (const k of KITS) loaded(k, lang).catch(() => {});
     });
     sight.observe(seen.current!);

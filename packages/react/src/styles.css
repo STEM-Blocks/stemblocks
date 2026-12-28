@@ -745,6 +745,7 @@
   /* A thumb needs more room than a mouse */
   @media (pointer: coarse) {
     [data-slot="stem"] :is([data-slot="button"], [data-slot="toggle"], [data-slot="segmented-control-item"]) { min-height: 2.75rem; }
+    [data-slot="stem"] [data-slot="button"][data-kind="explore"], [data-slot="stem"] [data-slot="stem-box"] [data-slot="button"][data-kind="run"] { min-height: 2.75rem; }
     [data-slot="stem"] :is([data-slot="button"], [data-slot="toggle"])[data-kind="round"] { width: 2.75rem; }
     [data-slot="stem"] [data-slot="slider-control"] { height: 2.75rem; }
     [data-slot="stem"] [data-slot="slider-thumb"] { width: 24px; height: 24px; }

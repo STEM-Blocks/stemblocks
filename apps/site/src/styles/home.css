@@ -33,8 +33,10 @@
   .kit-head { grid-column: 1 / -1; display: grid; gap: 0.75rem; margin-bottom: 0.75rem; }
   .kit-head p { max-width: 54ch; color: var(--muted-foreground); }
   .kit-show { min-width: 0; }
-  /* The picture, its legend and its player fit in the window together */
-  .kit-show [data-slot="stem-scene"] { max-height: max(20rem, calc(100svh - var(--bar) - 10rem)); }
+  /* The picture, its legend and its player fit in the window together. A narrow block has a lower limit of its own */
+  @container stem (width >= 560px) {
+    .kit-show [data-slot="stem-scene"] { max-height: max(20rem, calc(100svh - var(--bar) - 10rem)); }
+  }
   .kit-side { grid-row: 2 / span 2; grid-column: 2; }
   .kit-side ul { list-style: none; padding: 0; margin-top: 1rem; }
   .kit-side li { border-top: 1px solid var(--border); }
