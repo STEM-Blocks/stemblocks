@@ -211,8 +211,8 @@ export class Grains {
   private broken = 0;
   private low: number;
 
-  /** With a bed, the same grains in the same room, it starts from there. */
-  constructor(s: Setup, bed?: Grains) {
+  /** With a bed, the same grains in the same room, it starts from there. With `like`, the same room under another load or friction, it only takes the places from there and settles for itself. */
+  constructor(s: Setup, bed?: Grains, like = bed) {
     this.s = s;
     const { kn, dt, high } = scaleOf(s);
     this.kn = kn;
@@ -229,7 +229,7 @@ export class Grains {
     this.out = new Uint8Array(n);
     this.r = Float64Array.from({ length: n }, (_, i) => (s.size / 2) * (1 + s.spread * (2 * rand(i, s.seed + 3) - 1)));
     // Packing makes them a little smaller
-    if (bed) this.r.set(bed.r.subarray(0, this.filled));
+    if (like) this.r.set(like.r.subarray(0, this.filled));
     this.m = this.r.map((r) => s.density * Math.PI * r * r);
     this.order = Int32Array.from({ length: n }, (_, i) => i);
     this.gridNext = new Int32Array(n);
@@ -239,7 +239,7 @@ export class Grains {
     this.walls = this.next = s.walls(0);
     this.lay();
     this.low = Math.min(...this.walls.map((q) => q.reduce((a, v, i) => (i % 2 ? Math.min(a, v) : a), Infinity)), s.pour?.at[1] ?? Infinity, s.ground(s.fill?.[0] ?? 0)) - 3 * high - 10 * s.size;
-    if (s.fill && !bed) this.pack(s.fill);
+    if (s.fill && !like) this.pack(s.fill);
     this.wc = new Float64Array(n);
     this.wroll = new Float64Array(n);
     this.wrollSoft = new Float64Array(n);
@@ -254,9 +254,9 @@ export class Grains {
       this.wrollSoft[i] = 0.6 * Math.sqrt(spinSoft * R2 * this.m[i] * R2);
     }
     this.live = this.filled;
-    this.packed = bed?.packed ?? Float64Array.from({ length: 3 * this.filled }, (_, k) => (k % 3 === 2 ? 0 : (k % 3 ? this.y : this.x)[(k / 3) | 0]));
+    this.packed = like?.packed ?? Float64Array.from({ length: 3 * this.filled }, (_, k) => (k % 3 === 2 ? 0 : (k % 3 ? this.y : this.x)[(k / 3) | 0]));
     // The same room was packed before, and has perhaps not settled yet
-    if (bed && !bed.start) for (let i = 0; i < this.filled; i++) [this.x[i], this.y[i]] = [bed.packed[3 * i], bed.packed[3 * i + 1]];
+    if (like && !bed?.start) for (let i = 0; i < this.filled; i++) [this.x[i], this.y[i]] = [like.packed[3 * i], like.packed[3 * i + 1]];
     this.from = new Float64Array(2 * n);
     if (bed?.start) this.resume(bed.start);
     else if (this.filled) this.near();

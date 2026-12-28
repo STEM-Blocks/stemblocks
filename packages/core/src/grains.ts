@@ -217,7 +217,7 @@ function sands(doc: StemDoc, scope: Scope, _: unknown, error: (path: string, mes
     };
     const said = new WeakMap<Grains, string>();
     const worth = (s: Setup) => (s.count * +!!s.fill + (s.pour?.count ?? 0)) * scaleOf(s).steps;
-    let runs: { key: number[]; bed: string; run: Grains }[] = [];
+    let runs: { key: number[]; room: string; bed: string; run: Grains }[] = [];
     let open = false;
     const trace = (e: Env): Grains => {
       const at = runs.findIndex((r) => r.key.every((x, i) => Object.is(x, e[settings[i]])));
@@ -240,15 +240,17 @@ function sands(doc: StemDoc, scope: Scope, _: unknown, error: (path: string, mes
             s.frames = 1;
             s.count = Math.min(s.count, 60);
           }
-          const bed = JSON.stringify([s.size, s.spread, s.count, s.seed, s.fill, s.density, s.gravity, s.bounce, s.stiff, s.waterDensity, s.until / s.frames, steps, !!s.pour && s.pour.count, Math.max(s.friction, 0.9), Math.max(s.wallFriction, 0.9), Math.max(s.roll, 0.3),
-            [...s.walls(0)].map((w) => [...w]), s.water && [...(s.water(0).level ?? s.water(0).u!)], s.fill && Array.from({ length: 41 }, (_, i) => { const x = s.fill![0] + ((s.fill![1] - s.fill![0]) * i) / 40; return [s.top(x), s.ground(x)]; })]);
-          const run = new Grains(s, (runs.find((r) => r.bed === bed && r.run.start) ?? runs.find((r) => r.bed === bed))?.run);
+          // Where the grains are put, before any weight or friction plays a part. A hand on a slider for those does not pack them again
+          const room = JSON.stringify([s.size, s.spread, s.count, s.seed, s.fill, s.fill && Array.from({ length: 41 }, (_, i) => { const x = s.fill![0] + ((s.fill![1] - s.fill![0]) * i) / 40; return [s.top(x), s.ground(x)]; })]);
+          const bed = JSON.stringify([room, s.density, s.gravity, s.bounce, s.stiff, s.waterDensity, s.until / s.frames, steps, !!s.pour && s.pour.count, Math.max(s.friction, 0.9), Math.max(s.wallFriction, 0.9), Math.max(s.roll, 0.3),
+            [...s.walls(0)].map((w) => [...w]), s.water && [...(s.water(0).level ?? s.water(0).u!)]]);
+          const run = new Grains(s, (runs.find((r) => r.bed === bed && r.run.start) ?? runs.find((r) => r.bed === bed))?.run, runs.find((r) => r.room === room)?.run);
           Object.defineProperty(run, "trouble", { get: () => say });
           if (many > WORK) said.set(run, `Would take ${Math.round(many / 1e6)} million steps of a grain, and ${WORK / 1e6} million are allowed. Use fewer grains, larger ones or a shorter run`);
-          runs.unshift({ key: settings.map((q) => e[q]), bed, run });
+          runs.unshift({ key: settings.map((q) => e[q]), room, bed, run });
           // The checker comes back to each setting, and has more room than a page
-          let room = ROOM * (e.soon ? 1 : 8);
-          runs = runs.filter((r, i) => (room -= r.run.weight) > 0 || !i).slice(0, e.soon ? 8 : 48);
+          let space = ROOM * (e.soon ? 1 : 8);
+          runs = runs.filter((r, i) => (space -= r.run.weight) > 0 || !i).slice(0, e.soon ? 8 : 48);
         } finally {
           open = false;
         }
