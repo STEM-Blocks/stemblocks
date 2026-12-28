@@ -39,7 +39,8 @@ export function meta(at: MetaArgs) {
   if (!e) return [{ title: `${say("No such block")} | StemBlocks` }];
   const path = `/blocks/${e.id}`;
   // Search results cut a title at about 60 characters
-  const title = e.name.length > 23 ? say("{name}: simulation", { name: e.name }) : say("{name}: interactive simulation", { name: e.name });
+  const long = say("{name}: interactive simulation", { name: e.name });
+  const title = `${long} | StemBlocks`.length > 60 ? say("{name}: simulation", { name: e.name }) : long;
   return [
     // People search for the topic. The question of the block stands in the description, and in links that are shared
     ...head(at, title, `${e.title} ${e.about}`, `/og/${e.id}.png`, e.title),
