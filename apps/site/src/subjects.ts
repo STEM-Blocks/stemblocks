@@ -4,7 +4,7 @@ import { word } from "./i18n/word.ts";
 export type Subject = { /** The address: /subjects/mechanics */ slug: string; /** The category */ field: string; /** What people search for. Heading and title of the page */ title: string; about: string };
 export const SUBJECTS: readonly Subject[] = [
   { slug: "mechanics", field: "Mechanics", title: word("Mechanics simulations"),
-    about: word("Forces, motion and machines that you can run and change. Throw a ball, race a ring against a drum, bend a beam until it sags, or follow a piston through one turn of its crank. Each model solves its equations while you watch, so a new mass or length changes the motion at once.") },
+    about: word("Forces, motion and machines that you can run and change. Throw a ball, race a ring against a drum, bend a beam until it sags, or follow a piston through one turn of its crank. Change a mass or a length and see which forces and motions change.") },
   { slug: "vibration-and-waves", field: "Vibration and waves", title: word("Vibration and wave simulations"),
     about: word("Springs, strings and waves in motion. See two carts pass their energy back and forth, find the frequency at which a tower sways most, and touch a guitar string to see which waves are left. Change the stiffness or the damping and compare the curves.") },
   { slug: "civil-and-earth", field: "Civil and Earth", title: word("Civil engineering and earth science simulations"),
