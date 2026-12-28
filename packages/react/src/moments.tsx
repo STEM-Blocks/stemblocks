@@ -3,7 +3,7 @@ import { momentsOf, stepMoment, type Moment, type Stem } from "@stemblocks/core"
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Icon } from "./icons.tsx";
-import { near, said, useBlock, useLive, useSnap } from "./root.tsx";
+import { nearBlock, said, useBlock, useLive, useSnap } from "./root.tsx";
 import { namesIn } from "./strip.ts";
 
 /** Whether `t` is currently on this mark or inside its slow-motion window. */
@@ -120,7 +120,7 @@ export function MomentBar() {
       setReady(true);
       setInView(true);
     }
-    return near(parent, (on) => {
+    return nearBlock(stem, parent, (on) => {
       setInView(on);
       if (on) setReady(true);
     });

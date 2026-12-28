@@ -2,7 +2,7 @@
 import { fmt, infoOf, math, sameTarget, seriesKey, termReadings, withUnit, type CEquation, type CTerm, type LinkSet, type LinkTarget, type Stem } from "@stemblocks/core";
 import { Toggle } from "@ui-sdk/react/toggle";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
-import { inLocale, near, said, useBlock, useSnap } from "./root.tsx";
+import { inLocale, nearBlock, said, useBlock, useSnap } from "./root.tsx";
 import { Rich, symbolOf } from "./words.tsx";
 
 /** Keeps one document-level tap-elsewhere listener per Stem while a link is pinned. */
@@ -328,7 +328,7 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
       manageFrame();
     };
     const offLink = stem.onLink(onLink);
-    const offNear = near(el, (on) => {
+    const offNear = nearBlock(stem, el, (on) => {
       inView = on;
       if (on) syncLinks();
       manageFrame();

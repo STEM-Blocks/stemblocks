@@ -172,7 +172,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   };
   const paint = (full = false) => {
     clearTimeout(sharpen);
-    if (!w || !h || !visible) return;
+    if (!w || !h || !visible || (gl && !gl.ready)) return;
     // A picture that comes alone is sharp at once. Those of a slider, or of a hand that turns the scene, follow each other,
     // even if a slow device needs longer than REST for each. While a run is worked out nothing moves
     const { solving } = stem;
@@ -584,6 +584,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   const swap = () => {
     gl = card?.lost ? null : card;
     if (!gl) vector();
+    begin();
     again();
   };
   card?.changed.add(swap);
@@ -614,10 +615,14 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     if (e.isIntersecting === visible) return;
     visible = e.isIntersecting;
     stem.show(visible);
-    if (!visible || met) return;
+    begin();
+  }, { rootMargin: "80px" });
+  // Time starts with the first picture
+  const begin = () => {
+    if (!visible || met || (gl && !gl.ready)) return;
     met = true;
     if (!stem.begun && !stem.calm && stem.block.flat.time && stem.block.flat.time.autoplay !== false && !stem.snap.touring) stem.play();
-  }, { rootMargin: "80px" });
+  };
   sight.observe(host);
   const retheme = () => {
     const t = themeOf(host);
