@@ -3,6 +3,7 @@
  * snippet beside it, a value that is the name of a parameter is written as the number it has now.
  */
 import type { StemDoc } from "@stemblocks/core";
+import { translate } from "../../../../packages/core/src/translate.ts";
 
 export type Pick = { field: string; label: string; values: (string | number | boolean)[] };
 export type Demo = { main: string; say: string; doc: Omit<Partial<StemDoc>, "nodes"> & { nodes: Record<string, unknown> }; pick?: Pick[] };
@@ -739,9 +740,10 @@ export const DEMOS: Record<string, Demo> = {
     },
   },
 };
-/** The demo as a whole document. */
-export function demoOf(type: string): StemDoc | null {
+/** The demo as a whole document, with its names in the language of the words. */
+export function demoOf(type: string, words?: Readonly<Record<string, string>>): StemDoc | null {
   const d = DEMOS[type];
   if (!d) return null;
-  return { stem: 1, id: `el-${type}`, title: `The element ${type}`, about: d.say.replace(/`/g, ""), ...d.doc, view: { aspect: 1.5, yaw: -28, pitch: 16, ...d.doc.view } } as unknown as StemDoc;
+  const doc = { stem: 1, id: `el-${type}`, title: `The element ${type}`, about: d.say.replace(/`/g, ""), ...d.doc, view: { aspect: 1.5, yaw: -28, pitch: 16, ...d.doc.view } } as unknown as StemDoc;
+  return words ? translate(doc, words) : doc;
 }

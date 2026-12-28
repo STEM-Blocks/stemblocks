@@ -2,6 +2,7 @@
 import { useDeferredValue, useEffect, useState } from "react";
 import { labels, lookup, search, sources } from "../../../../packages/data/src/index.ts";
 import { Search } from "../ui/icons.tsx";
+import { useSay } from "@stemblocks/studio/ui/words";
 
 type Found = Awaited<ReturnType<typeof lookup>>;
 const STEP = 8;
@@ -25,9 +26,10 @@ function asked(values: Found["values"], text: string) {
 }
 
 export function Properties() {
+  const say = useSay();
   const [text, setText] = useState("copper");
   const [limit, setLimit] = useState(STEP);
-  const [found, setFound] = useState<{ rows: Found[]; total: number; ranges: Record<string, string>; none?: string }>();
+  const [found, setFound] = useState<{ rows: Found[]; total: number; ranges: Record<string, [number, number]>; none?: string }>();
   const ask = useDeferredValue(text);
   useEffect(() => {
     let old = false;
@@ -35,25 +37,25 @@ export function Properties() {
       const some = hits.slice(0, limit);
       // Room temperature, or as near as the fluid comes
       const rows = await Promise.all(some.map((r) => lookup(r.id, r.kelvin && Math.min(Math.max(300, r.kelvin[0]), r.kelvin.at(-1)!))));
-      const ranges = Object.fromEntries(some.flatMap((r) => r.kelvin ? [[r.id, `Curve from ${r.kelvin[0]} to ${r.kelvin.at(-1)} K`]] : []));
+      const ranges = Object.fromEntries(some.flatMap((r): [string, [number, number]][] => r.kelvin ? [[r.id, [r.kelvin[0], r.kelvin.at(-1)!]]] : []));
       if (!old) setFound({ rows, total: hits.length, ranges });
     }).catch((e: Error) => { if (!old) setFound({ rows: [], total: 0, ranges: {}, none: e.message }); });
     return () => { old = true; };
   }, [ask, limit]);
   return (
     <div className="wide lookup">
-      <label><Search /><span className="said">Search materials, constants and units</span><input type="search" value={text} onChange={(e) => { setText(e.target.value); setLimit(STEP); }} placeholder="Try k_B, psi, engine oil or CO2" /></label>
-      <p role="status">{found ? found.none ?? `${found.total} ${found.total === 1 ? "record" : "records"}` : "Loading"}</p>
+      <label><Search /><span className="said">{say("Search materials, constants and units")}</span><input type="search" value={text} onChange={(e) => { setText(e.target.value); setLimit(STEP); }} placeholder={say("Try k_B, psi, engine oil or CO2")} /></label>
+      <p role="status">{found ? found.none ?? (found.total === 1 ? say("1 record") : say("{n} records", { n: found.total })) : say("Loading")}</p>
       {found && found.rows.length > 0 && (
         <table>
-          <thead><tr><th scope="col">Property</th><th scope="col">Value</th><th scope="col">Condition and source</th></tr></thead>
+          <thead><tr><th scope="col">{say("Property")}</th><th scope="col">{say("Value")}</th><th scope="col">{say("Condition and source")}</th></tr></thead>
           {found.rows.map((r) => (
             <tbody key={r.id}>
-              <tr><th scope="rowgroup" colSpan={3}>{r.name}{r.symbol && ` (${r.symbol})`} <code>{r.id}</code>{found.ranges[r.id] && <small>{found.ranges[r.id]}</small>}</th></tr>
+              <tr><th scope="rowgroup" colSpan={3}>{r.name}{r.symbol && ` (${r.symbol})`} <code>{r.id}</code>{found.ranges[r.id] && <small>{say("Curve from {a} to {b} K", { a: found.ranges[r.id][0], b: found.ranges[r.id][1] })}</small>}</th></tr>
               {asked(r.values, ask).map(([key, v]) => (
                 <tr key={key}>
                   <td>{labels[key] ?? key} <code>{key}</code></td>
-                  <td>{number(v.value, /^(constant|unit)/.test(r.id) ? 12 : 6)}{unitText(v.unit)}{v.range && <small>{number(v.range[0])} to {number(v.range[1])}</small>}</td>
+                  <td>{number(v.value, /^(constant|unit)/.test(r.id) ? 12 : 6)}{unitText(v.unit)}{v.range && <small>{say("{a} to {b}", { a: number(v.range[0]), b: number(v.range[1]) })}</small>}</td>
                   <td>{v.condition}. <a href={sources[v.source].url}>{sources[v.source].publisher}, {sources[v.source].year}</a></td>
                 </tr>
               ))}
@@ -61,7 +63,7 @@ export function Properties() {
           ))}
         </table>
       )}
-      {found && found.total > found.rows.length && <button type="button" className="button" onClick={() => setLimit(limit + 3 * STEP)}>Show more</button>}
+      {found && found.total > found.rows.length && <button type="button" className="button" onClick={() => setLimit(limit + 3 * STEP)}>{say("Show more")}</button>}
     </div>
   );
 }

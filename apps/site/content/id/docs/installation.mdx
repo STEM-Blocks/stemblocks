@@ -1,0 +1,70 @@
+---
+title: Instalasi
+description: Mengambil StemBlocks dari repositori dan memakainya di proyek React milikmu.
+order: 2
+group: Get started
+---
+
+Kamu membutuhkan Git, Node 22.18 atau lebih baru, dan [pnpm](https://pnpm.io/installation). Browser membutuhkan WebGL2 untuk gambar penuh. Tanpa WebGL2, tampilan vektor yang lebih sederhana akan digambar.
+
+## Menjalankan dari repositori
+
+```sh
+git clone https://github.com/STEM-Blocks/stemblocks
+cd stemblocks
+pnpm install
+pnpm dev
+```
+
+Perintah ini membuka situs beserta semua bloknya. Command line langsung bisa dipakai tanpa perlu build:
+
+```sh
+pnpm stem check blocks/json/rc-circuit.json
+```
+
+```txt
+ok   blocks/json/rc-circuit.json, 5 laws tested over 22 settings
+```
+
+## Menambahkan ke proyek
+
+<Install />
+
+## Daftar paket
+
+| Paket | Isinya |
+| --- | --- |
+| `@stemblocks/core` | Mesin simulasi, pemeriksa, alat untuk asisten, dan command line |
+| `@stemblocks/react` | Komponen untuk React 19 |
+| `@stemblocks/blocks` | Blok yang sudah jadi dalam bentuk file JSON |
+| `@stemblocks/data` | Konstanta, faktor konversi, dan sifat material lengkap dengan sumbernya. Lihat [Paket data](/docs/reference/data) |
+| `@stemblocks/mcp` | Server untuk asisten yang memakai MCP. Lihat [Server MCP](/docs/agents/mcp) |
+
+`@stemblocks/react` membutuhkan React 19 dan [UI SDK](https://ui-sdk.dev) untuk menggambar tombol dan slider. UI SDK masih dalam tahap beta, jadi pertahankan versi yang disebutkan pada perintah di atas.
+
+## Menampilkan sebuah blok
+
+```tsx
+import { StemBlock } from "@stemblocks/react";
+import "@stemblocks/react/styles.css";
+import doc from "@stemblocks/blocks/slider-crank.json";
+
+export default function Page() {
+  return <StemBlock doc={doc} />;
+}
+```
+
+Impor file CSS cukup sekali. Warnanya mengikuti variabel shadcn/ui milikmu jika tersedia. [Mengatur tema](/docs/guides/theme) memuat daftar lengkap variabelnya.
+
+## Bantuan saat mengetik
+
+Taruh alamat schema di baris pertama dokumen. Editor seperti VS Code akan otomatis melengkapi nama kolom dan menandai kesalahan.
+
+```json {2} wrap
+{
+  "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
+  "stem": 1
+}
+```
+
+Selanjutnya: [tulis blok pertamamu](/docs/first-block), atau pasang di [Next.js](/docs/next) atau [Vite](/docs/vite).

@@ -1,14 +1,16 @@
+import { word } from "../say.ts";
+
 /** What a teacher asks of every new block, chosen once with clicks. It goes with the request, so nobody has to write it down each time. */
 export const GOALS = {
-  why: { label: "Why it matters", say: "good and bad effects", ask: "Show why this matters outside the classroom: one place where the effect is useful or wanted, and one where it does harm." },
-  calculate: { label: "How to calculate it", say: "the formula, with the numbers of the scene", ask: "Show how to calculate it: the main formula with the symbols of the course, and the numbers of this very scene put into it." },
-  prevent: { label: "What an engineer does about it", say: "choose a design that works", ask: "Let the students do the work of the engineer: a step where they change the design until it meets a clear target, and see at once whether it does." },
-  misread: { label: "A mistake that students make", say: "they guess first, then see", ask: "Ask a question about the mistake that students most often make with this topic. They guess first, and the scene then shows what is true." },
+  why: { label: word("Why it matters"), say: word("good and bad effects"), ask: "Show why this matters outside the classroom: one place where the effect is useful or wanted, and one where it does harm." },
+  calculate: { label: word("How to calculate it"), say: word("the formula, with the numbers of the scene"), ask: "Show how to calculate it: the main formula with the symbols of the course, and the numbers of this very scene put into it." },
+  prevent: { label: word("What an engineer does about it"), say: word("choose a design that works"), ask: "Let the students do the work of the engineer: a step where they change the design until it meets a clear target, and see at once whether it does." },
+  misread: { label: word("A mistake that students make"), say: word("they guess first, then see"), ask: "Ask a question about the mistake that students most often make with this topic. They guess first, and the scene then shows what is true." },
 } as const;
 export const LEVELS = {
-  course: { label: "In the course", ask: "The students take this course now. Use its usual terms and symbols, and explain each one when it first comes." },
-  first: { label: "First year", ask: "The students are in their first year. Use everyday words before each new term, and no more than one formula at a time." },
-  school: { label: "School", ask: "The students are at secondary school. Keep to plain words, and to formulas without calculus." },
+  course: { label: word("In the course"), ask: "The students take this course now. Use its usual terms and symbols, and explain each one when it first comes." },
+  first: { label: word("First year"), ask: "The students are in their first year. Use everyday words before each new term, and no more than one formula at a time." },
+  school: { label: word("School"), ask: "The students are at secondary school. Keep to plain words, and to formulas without calculus." },
 } as const;
 export type Goal = keyof typeof GOALS;
 export type Level = keyof typeof LEVELS;

@@ -1,3 +1,4 @@
+import { say } from "../say.ts";
 /** What was said, kept for another day. A conversation holds pictures and many copies of a block, so it goes to the database of the browser. */
 import type { Item, Piece } from "../ai/talk.ts";
 import type { Past } from "../ai/prompt.ts";
@@ -141,7 +142,7 @@ export function browserShelf(): Shelf {
       let out: T;
       f(t.objectStore("chats"), (v) => (out = v));
       t.oncomplete = () => yes(out);
-      t.onerror = t.onabort = () => no(t.error ?? new Error("The browser could not keep this conversation"));
+      t.onerror = t.onabort = () => no(t.error ?? new Error(say("The browser could not keep this conversation")));
     });
   };
   return {

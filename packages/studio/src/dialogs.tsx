@@ -1,3 +1,5 @@
+import { Said } from "./ui/words.tsx";
+import { say, word } from "./say.ts";
 import { dark, light, Stem } from "@stemblocks/core";
 import { toSvg } from "@stemblocks/core/svg";
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
@@ -17,7 +19,7 @@ import { TEMPLATES } from "./model/templates.ts";
 
 const STARTERS = [TEMPLATES[1], TEMPLATES[0], TEMPLATES[2]];
 /** What a teacher gets, not how it is made */
-const STARTER_SAY: Record<string, string> = { "spring-mass": "A block on a spring moves to and fro, with a chart of its position.", pendulum: "A ball swings on a rod. Students change its length and the starting angle.", circuit: "A battery, a resistor and a lamp that gets brighter or darker." };
+const STARTER_SAY: Record<string, string> = { "spring-mass": word("A block on a spring moves to and fro, with a chart of its position."), pendulum: word("A ball swings on a rod. Students change its length and the starting angle."), circuit: word("A battery, a resistor and a lamp that gets brighter or darker.") };
 const STARTER_T: Record<string, number> = { "spring-mass": 0.25, pendulum: 0.4, circuit: 0 };
 const starterCache = new Map<string, string>();
 function starterPicture(id: string, doc: StemDoc, theme: "light" | "dark"): string {
@@ -53,7 +55,7 @@ export function Window({ title, open, onOpenChange, children, wide }: { title: s
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogBackdrop className="shade" />
       <DialogContent className="st-window" data-wide={wide || undefined}>
-        <header><DialogTitle>{title}</DialogTitle><DialogClose className="st-tool" aria-label="Close"><Icon name="cross" /></DialogClose></header>
+        <header><DialogTitle>{title}</DialogTitle><DialogClose className="st-tool" aria-label={say("Close")}><Icon name="cross" /></DialogClose></header>
         {children}
       </DialogContent>
     </Dialog>
@@ -61,24 +63,24 @@ export function Window({ title, open, onOpenChange, children, wide }: { title: s
 }
 export const ago = (t: number) => {
   const m = Math.round((Date.now() - t) / 60_000);
-  const f = new Intl.RelativeTimeFormat("en-GB", { numeric: "auto" });
-  return m < 1 ? "just now" : m < 60 ? f.format(-m, "minute") : m < 1440 ? f.format(-Math.round(m / 60), "hour") : f.format(-Math.round(m / 1440), "day");
+  const f = new Intl.RelativeTimeFormat(say("en-GB"), { numeric: "auto" });
+  return m < 1 ? say("just now") : m < 60 ? f.format(-m, "minute") : m < 1440 ? f.format(-Math.round(m / 60), "hour") : f.format(-Math.round(m / 1440), "day");
 };
 /** A new block: an empty one, or a small block that works already. */
 export function NewBlock({ open, onOpenChange, onStart }: { open: boolean; onOpenChange: (o: boolean) => void; onStart: (id: string) => void }) {
   return (
-    <Window title="New block" open={open} onOpenChange={onOpenChange} wide>
+    <Window title={say("New block")} open={open} onOpenChange={onOpenChange} wide>
       <div className="st-open">
         <div className="st-open-head">
-          <p className="st-note">Start with a small block that works, and change it. Or start with an empty scene.</p>
-          <button type="button" className="st-button" onClick={() => onStart("empty")}><Icon name="plus" />Empty block</button>
+          <p className="st-note">{say("Start with a small block that works, and change it. Or start with an empty scene.")}</p>
+          <button type="button" className="st-button" onClick={() => onStart("empty")}><Icon name="plus" />{say("Empty block")}</button>
         </div>
         <div className="st-starters">
           {STARTERS.map((t) => (
             <button key={t.id} type="button" className="st-starter" onClick={() => onStart(t.id)}>
               <StarterArt id={t.id} doc={t.doc} />
-              <b>{t.name}</b>
-              <small>{STARTER_SAY[t.id] ?? t.say}</small>
+              <b>{say(t.name)}</b>
+              <small>{say(STARTER_SAY[t.id] ?? t.say)}</small>
             </button>
           ))}
         </div>
@@ -105,17 +107,17 @@ export function OpenFile({ open, onOpenChange, take, choose }: { open: boolean; 
     put(await f.text(), f.name);
   };
   return (
-    <Window title="Open a file" open={open} onOpenChange={onOpenChange}>
+    <Window title={say("Open a file")} open={open} onOpenChange={onOpenChange}>
       <div className="st-open" onDragOver={(e) => e.dataTransfer.types.includes("Files") && e.preventDefault()} onDrop={(e) => (e.preventDefault(), e.stopPropagation(), void read(e.dataTransfer.files[0]))}>
         {bad && <p className="st-bad" role="alert">{bad}</p>}
         <div className="st-import-row">
-          <button type="button" className="st-button st-main" onClick={() => (choose ? (onOpenChange(false), choose()) : file.current?.click())}>Choose a file</button>
+          <button type="button" className="st-button st-main" onClick={() => (choose ? (onOpenChange(false), choose()) : file.current?.click())}>{say("Choose a file")}</button>
           <input ref={file} type="file" accept=".json,.stemlesson,application/json" hidden onChange={(e) => (void read(e.target.files?.[0]), (e.target.value = ""))} />
-          <span className="st-note">A block or a lesson that you saved, or that somebody sent you. You can also drop it here.</span>
+          <span className="st-note">{say("A block or a lesson that you saved, or that somebody sent you. You can also drop it here.")}</span>
         </div>
-        <Fold summary="Paste the text of a block">
-          <label className="st-paste">Text of the block<textarea rows={4} spellCheck={false} value={pasted} onChange={(e) => setPasted(e.target.value)} /></label>
-          <p><button type="button" className="st-button" disabled={!pasted.trim()} onClick={() => put(pasted, "the pasted text")}>Open the block</button></p>
+        <Fold summary={say("Paste the text of a block")}>
+          <label className="st-paste">{say("Text of the block")}<textarea rows={4} spellCheck={false} value={pasted} onChange={(e) => setPasted(e.target.value)} /></label>
+          <p><button type="button" className="st-button" disabled={!pasted.trim()} onClick={() => put(pasted, say("the pasted text"))}>{say("Open the block")}</button></p>
         </Fold>
       </div>
     </Window>
@@ -131,23 +133,23 @@ export function AddToLesson({ item }: { item: () => Item | Promise<Item | null> 
   const [into, setInto] = useState<string | null>(null);
   const add = async (to: string) => {
     const x = await item();
-    if (!x) return setSaid("This block does not work yet. Repair the mistake first, then add it");
+    if (!x) return setSaid(say("This block does not work yet. Repair the mistake first, then add it"));
     // A new lesson has the name of its first model until it gets a better one
     const l = to === "+" ? lessons.create(x.title) : lessons.get(to);
     if (!l) return;
-    if (l.items.length >= MOST.items) return setSaid(`"${l.title}" is full. A lesson can have ${MOST.items} blocks`);
+    if (l.items.length >= MOST.items) return setSaid(say("\"{a}\" is full. A lesson can have {b} blocks", { a: l.title, b: MOST.items }));
     const kept = lessons.save({ ...l, items: [...l.items, { key: newKey(), ...x }] });
-    const s = kept ? `Added to "${l.title}"` : `Added to "${l.title}", but the browser has no room to keep it`;
+    const s = kept ? say("Added to \"{a}\"", { a: l.title }) : say("Added to \"{a}\", but the browser has no room to keep it", { a: l.title });
     setSaid(s);
     setInto(l.id);
     tell(s);
   };
   return (
     <span className="st-add">
-      <SelectField action value="" aria-label="Add to a lesson" placeholder="Add to a lesson" onValueChange={(to) => void add(to)}
-        options={[...all.map((l) => ({ value: l.id, label: l.title, note: count(l.items.length) })), { value: "+", label: "New lesson", separate: all.length > 0 }]} />
+      <SelectField action value="" aria-label={say("Add to a lesson")} placeholder={say("Add to a lesson")} onValueChange={(to) => void add(to)}
+        options={[...all.map((l) => ({ value: l.id, label: l.title, note: count(l.items.length) })), { value: "+", label: say("New lesson"), separate: all.length > 0 }]} />
       <span className="st-note" role="status">{said}</span>
-      {into && <button type="button" className="st-button" onClick={() => openLesson(into)}>Open the lesson</button>}
+      {into && <button type="button" className="st-button" onClick={() => openLesson(into)}>{say("Open the lesson")}</button>}
     </span>
   );
 }
@@ -157,9 +159,9 @@ export const copyOf = async (desk: Desk) => {
   const v = desk.view;
   if (v.partial || !Object.keys(v.shown.nodes ?? {}).length) return null;
   const doc = v.state === "held" ? v.shown : v.doc;
-  return { title: (titleWords(doc) || "Untitled block").slice(0, MOST.title), doc };
+  return { title: (titleWords(doc) || say("Untitled block")).slice(0, MOST.title), doc };
 };
-export const count = (n: number) => `${n} ${n === 1 ? "block" : "blocks"}`;
+export const count = (n: number) => n === 1 ? say("{n} block", { n }) : say("{n} blocks", { n });
 export function useLessons(lessons: Lessons) {
   const [all, set] = useState(() => lessons.all());
   useEffect(() => {
@@ -191,38 +193,38 @@ export function Share({ open, onOpenChange, onSaveFile }: { open: boolean; onOpe
   }, [open, v.doc, v.slip, host]);
   const errors = v.issues.some((i) => i.level === "error");
   return (
-    <Window title="Share" open={open} onOpenChange={onOpenChange}>
-      {v.slip ? <p className="st-bad">The text of this block has a mistake in line {v.slip.line}. Undo the last change, or open all tools to repair it. Then share the block.</p> : (
+    <Window title={say("Share")} open={open} onOpenChange={onOpenChange}>
+      {v.slip ? <p className="st-bad">{say("The text of this block has a mistake in line {line}. Undo the last change, or open all tools to repair it. Then share the block.", { line: v.slip.line })}</p> : (
         <div className="st-share">
-          {errors && <p className="st-bad">This version has a mistake, so nobody can run it yet. Undo the last change, or repair it before you share it.</p>}
+          {errors && <p className="st-bad">{say("This version has a mistake, so nobody can run it yet. Undo the last change, or repair it before you share it.")}</p>}
           <section>
-            <h3>Link</h3>
-            <p>Send it to students or put it in your course page. Whoever opens it gets a copy of the block as it is now. After a change, send a new link.</p>
-            {link && link.length > LONG && <p>This link is very long. Some mail and chat programs cut it. The file is safer.</p>}
-            <div className="st-line"><input readOnly aria-label="Link to this block" value={link ?? "Making the link"} onFocus={(e) => e.target.select()} />{link && <Copy text={link}>Copy link</Copy>}</div>
+            <h3>{say("Link")}</h3>
+            <p>{say("Send it to students or put it in your course page. Whoever opens it gets a copy of the block as it is now. After a change, send a new link.")}</p>
+            {link && link.length > LONG && <p>{say("This link is very long. Some mail and chat programs cut it. The file is safer.")}</p>}
+            <div className="st-line"><input readOnly aria-label={say("Link to this block")} value={link ?? say("Making the link")} onFocus={(e) => e.target.select()} />{link && <Copy text={link}>{say("Copy link")}</Copy>}</div>
           </section>
           <section>
-            <h3>File</h3>
-            <p>Keep it with your teaching material, or send it to a colleague. It opens here again.</p>
-            <div className="st-line"><button type="button" className="st-button" onClick={onSaveFile}>Save as a file</button></div>
+            <h3>{say("File")}</h3>
+            <p>{say("Keep it with your teaching material, or send it to a colleague. It opens here again.")}</p>
+            <div className="st-line"><button type="button" className="st-button" onClick={onSaveFile}>{say("Save as a file")}</button></div>
           </section>
           <section>
-            <h3>Lesson</h3>
-            <p>A lesson shows several blocks in an order, with your notes. It gets a copy of the block as it is now.</p>
+            <h3>{say("Lesson")}</h3>
+            <p>{say("A lesson shows several blocks in an order, with your notes. It gets a copy of the block as it is now.")}</p>
             {/* The window starts fresh each time, so what was said last time is gone */}
             {open && <AddToLesson item={() => copyOf(desk)} />}
           </section>
-          <Fold summary="For websites and developers">
+          <Fold summary={say("For websites and developers")}>
             <div className="st-share">
               <section>
                 <h3>JSON</h3>
-                <p>The document itself, for a project that uses StemBlocks.</p>
-                <div className="st-line"><Copy text={v.text}>Copy JSON</Copy></div>
+                <p>{say("The document itself, for a project that uses StemBlocks.")}</p>
+                <div className="st-line"><Copy text={v.text}>{say("Copy JSON")}</Copy></div>
               </section>
               <section>
                 <h3>React</h3>
-                <p>A component with this block in it. It needs the package <code>@stemblocks/react</code>.</p>
-                <div className="st-line"><Copy text={() => react(v.doc, v.text)}>Copy React code</Copy></div>
+                <p><Said of="A component with this block in it. It needs the package <code>@stemblocks/react</code>." with={{ code: (t) => <code>{t}</code> }} /></p>
+                <div className="st-line"><Copy text={() => react(v.doc, v.text)}>{say("Copy React code")}</Copy></div>
               </section>
             </div>
           </Fold>
@@ -239,17 +241,17 @@ export function download(name: string, text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const KEYS: [string, string][] = [["Ctrl Z", "Undo"], ["Ctrl Shift Z", "Redo"], ["Ctrl S", "Save"], ["Ctrl B", "Hide or show the side panel"], ["Ctrl J", "Hide or show the panel at the scene"], ["Space", "Play or pause, in the scene"], ["← →", "Step through time, in the scene"], ["Shift with an arrow", "Turn the scene"], ["Escape", "Select nothing"], ["?", "This list"]];
-const FILE_KEYS: [string, string][] = [["Ctrl O", "Open a file"], ["Ctrl Shift S", "Save as another file"]];
-const TOOL_KEYS: [string, string][] = [["Ctrl I", "Add a part"], ["Ctrl D", "Duplicate what is selected"], ["Delete", "Delete what is selected"], ["F2", "Rename it"], ["Alt ↑  Alt ↓", "Move it up or down"], ["Alt 1 to Alt 7", "Parts, Model, Inspector, Assistant, JSON, Problems, Reader"], ["Escape", "Leave the JSON editor"]];
+const KEYS: [string, string][] = [["Ctrl Z", word("Undo")], ["Ctrl Shift Z", word("Redo")], ["Ctrl S", word("Save")], ["Ctrl B", word("Hide or show the side panel")], ["Ctrl J", word("Hide or show the panel at the scene")], [word("Space"), word("Play or pause, in the scene")], ["← →", word("Step through time, in the scene")], [word("Shift with an arrow"), word("Turn the scene")], ["Escape", word("Select nothing")], ["?", word("This list")]];
+const FILE_KEYS: [string, string][] = [["Ctrl O", word("Open a file")], ["Ctrl Shift S", word("Save as another file")]];
+const TOOL_KEYS: [string, string][] = [["Ctrl I", word("Add a part")], ["Ctrl D", word("Duplicate what is selected")], [word("Delete"), word("Delete what is selected")], ["F2", word("Rename it")], ["Alt ↑  Alt ↓", word("Move it up or down")], [word("Alt 1 to Alt 7"), word("Parts, Model, Inspector, Assistant, JSON, Problems, Reader")], ["Escape", word("Leave the JSON editor")]];
 export function Help({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const { host, view, simple } = useStudio();
   const mac = /Mac|iP(hone|ad)/.test(navigator.platform);
-  const list = (keys: [string, string][]) => <dl className="st-keys">{keys.map(([k, s]) => <div key={k}><dt><kbd>{mac ? k.replaceAll("Ctrl", "⌘").replaceAll("Alt", "⌥") : k}</kbd></dt><dd>{s}</dd></div>)}</dl>;
+  const list = (keys: [string, string][]) => <dl className="st-keys">{keys.map(([k, s]) => <div key={k}><dt><kbd>{mac ? say(k).replaceAll("Ctrl", "⌘").replaceAll("Alt", "⌥") : say(k)}</kbd></dt><dd>{say(s)}</dd></div>)}</dl>;
   return (
-    <Window title="Keyboard keys" open={open} onOpenChange={onOpenChange}>
+    <Window title={say("Keyboard keys")} open={open} onOpenChange={onOpenChange}>
       {list([...KEYS, ...(host.files ? FILE_KEYS : [])])}
-      {view === "edit" && !simple && <><h3 className="st-keys-more">With all tools</h3>{list(TOOL_KEYS)}</>}
+      {view === "edit" && !simple && <><h3 className="st-keys-more">{say("With all tools")}</h3>{list(TOOL_KEYS)}</>}
     </Window>
   );
 }

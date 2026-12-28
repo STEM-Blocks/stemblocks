@@ -5,11 +5,13 @@ import type { Plugin } from "vite";
 import { COMMON, DOC, MAPS, MATERIALS, NODES, TONES, type Field, type Fields } from "../../../packages/core/src/spec.ts";
 import { Stem } from "../../../packages/core/src/stem.ts";
 import { wholeSkill } from "../../../packages/studio/src/ai/guides.ts";
+import { translate } from "../../../packages/core/src/translate.ts";
 import { GROUPS } from "../src/elements/groups.ts";
+import { inLang, langs, type Lang } from "../src/i18n/langs.ts";
 import { BASE, ORIGIN, REPO, ROOT } from "./site.ts";
 
 export type Heading = { id: string; text: string; level: number };
-export type DocMeta = { path: string; file: string; title: string; description: string; order: number; group: string; toc: Heading[] };
+export type DocMeta = { path: string; file: string; title: string; description: string; order: number; group: string; toc: Heading[]; /** There is a page in this language, and not only the English one */ own?: boolean };
 export type FieldRow = { name: string; type: string; doc: string; req: boolean; values?: string[]; fields?: FieldRow[] };
 export type ElementMeta = { type: string; doc: string; group: string; fields: FieldRow[] };
 export type BlockMeta = { id: string; title: string; about: string; topics: string[]; aspect: number; nodes: string[] };
@@ -18,6 +20,12 @@ export type Entry = { kind: "Page" | "Docs" | "Section" | "Block" | "Element"; t
 const read = (u: URL) => readFileSync(u, "utf8");
 const DOCS = new URL("content/docs/", ROOT);
 const BLOCKS = new URL("blocks/json/", REPO);
+/** The pages of the docs in this language. They have the names of the English ones. */
+const docsIn = (lang: Lang) => (lang === "en" ? DOCS : new URL(`content/${lang}/docs/`, ROOT));
+const list = (u: URL): Record<string, string> => (existsSync(u) ? JSON.parse(read(u)) : {});
+export const blockWords = (id: string, lang: Lang) => (lang === "en" ? {} : list(new URL(`blocks/${lang}/${id}.${lang}.json`, REPO)));
+/** The words of the site itself. `elements` has those of the elements and their fields. */
+export const siteWords = (lang: Lang) => (lang === "en" ? {} : { ...list(new URL(`src/i18n/${lang}-elements.json`, ROOT)), ...list(new URL(`src/i18n/${lang}.json`, ROOT)) });
 
 export const slug = (s: string) => s.toLowerCase().replace(/`/g, "").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
 const bare = (s: string) => s.replace(/`([^`]*)`/g, "$1").replace(/\*\*?([^*]+)\*\*?/g, "$1").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim();
@@ -35,8 +43,19 @@ export function headings(src: string): Heading[] {
 const front = (src: string): Record<string, string> => Object.fromEntries([...(/^---\n([\s\S]*?)\n---/.exec(src)?.[1] ?? "").matchAll(/^(\w+):\s*(.*?)\s*$/gm)].map((m) => [m[1], m[2].replace(/^(["'])(.*)\1$/, "$2")]));
 
 /** Groups of the docs in the order of their first page. */
-export function docs(): DocMeta[] {
+export function docs(lang: Lang = "en"): DocMeta[] {
   if (!existsSync(DOCS)) return [];
+  if (lang !== "en") {
+    // The order and the addresses of the headings are the English ones, so a link leads to the same place in each language
+    const words = siteWords(lang);
+    return docs().map((d) => {
+      const file = new URL(d.file, docsIn(lang));
+      const group = words[d.group] ?? d.group;
+      if (!existsSync(file)) return { ...d, group };
+      const m = front(read(file));
+      return { ...d, group, title: m.title ?? d.title, description: m.description ?? d.description, toc: headings(read(file)).map((h, i) => ({ ...h, id: d.toc[i]?.id ?? h.id })), own: true };
+    });
+  }
   const all = readdirSync(DOCS, { recursive: true }).map(String).filter((f) => f.endsWith(".mdx")).map((file): DocMeta => {
     const src = read(new URL(file, DOCS));
     const m = front(src);
@@ -48,10 +67,11 @@ export function docs(): DocMeta[] {
   return all.sort((a, b) => first.get(a.group)! - first.get(b.group)! || a.group.localeCompare(b.group) || a.order - b.order || a.title.localeCompare(b.title));
 }
 
-export function blocks(): BlockMeta[] {
+export function blocks(lang: Lang = "en"): BlockMeta[] {
   return readdirSync(BLOCKS).filter((f) => f.endsWith(".json")).map((f) => {
-    const d = JSON.parse(read(new URL(f, BLOCKS)));
-    return { id: d.id, title: d.title, about: d.about.includes("{") ? new Stem(d, { calm: true }).about : d.about, topics: d.topics ?? [], aspect: d.view?.aspect ?? 1.6, nodes: [...new Set(Object.values(d.nodes as Record<string, { type: string }>).map((n) => n.type))].sort() };
+    const en = JSON.parse(read(new URL(f, BLOCKS)));
+    const d = lang === "en" ? en : (translate(en, blockWords(en.id, lang)) as typeof en);
+    return { id: d.id, title: d.title, about: d.about.includes("{") ? new Stem(d, { calm: true, locale: lang }).about : d.about, topics: d.topics ?? [], aspect: d.view?.aspect ?? 1.6, nodes: [...new Set(Object.values(d.nodes as Record<string, { type: string }>).map((n) => n.type))].sort() };
   });
 }
 
@@ -88,20 +108,22 @@ export const skill = () => {
   return wholeSkill(read(new URL("skills/stemblocks/SKILL.md", REPO)), Object.fromEntries(readdirSync(guides).map((f) => [f, read(new URL(f, guides))])));
 };
 
-const PAGES: [string, string, string][] = [
+export const PAGES: [string, string, string][] = [
   ["/students", "For students", "Understand a formula, check an answer, collect data"], ["/teachers", "For teachers", "Questions, lessons and models for the lecture hall"], ["/developers", "For developers", "Models in your own app"], ["/docs", "Docs", "Install, write and publish a block"], ["/blocks", "Models", "Models that are ready to use"], ["/elements", "Elements", "Every part a scene can hold"],
   ["/studio", "Studio", "Edit a block in the browser"], ["/download", "Get the app", "For Windows, macOS, Linux and Android"], ["/skills", "Agent skill", "Teach a coding agent to write blocks"], ["/changelog", "Changelog", "What changed in each version"],
 ];
-export function search(): Entry[] {
+export function search(lang: Lang = "en"): Entry[] {
+  const words = siteWords(lang);
+  const say = (s: string) => words[s] ?? s;
   const at = (p: string) => `/docs${p ? `/${p}` : ""}`;
   return [
-    ...PAGES.map(([url, title, note]): Entry => ({ kind: "Page", title, note, url, words: "" })),
-    ...docs().flatMap((d): Entry[] => [
+    ...PAGES.map(([url, title, note]): Entry => ({ kind: "Page", title: say(title), note: say(note), url, words: "" })),
+    ...docs(lang).flatMap((d): Entry[] => [
       { kind: "Docs", title: d.title, note: d.description, url: at(d.path), words: d.group },
       ...d.toc.map((h): Entry => ({ kind: "Section", title: h.text, note: d.title, url: `${at(d.path)}#${h.id}`, words: "" })),
     ]),
-    ...blocks().map((b): Entry => ({ kind: "Block", title: b.title, note: b.topics.join(", "), url: `/blocks/${b.id}`, words: `${b.id} ${b.about}` })),
-    ...elements().map((e): Entry => ({ kind: "Element", title: e.type, note: e.doc, url: `/elements/${e.type}`, words: `${e.group} ${e.fields.map((f) => f.name).join(" ")}` })),
+    ...blocks(lang).map((b): Entry => ({ kind: "Block", title: b.title, note: b.topics.join(", "), url: `/blocks/${b.id}`, words: `${b.id} ${b.about} ${b.topics.join(" ")}` })),
+    ...elements().map((e): Entry => ({ kind: "Element", title: e.type, note: say(e.doc), url: `/elements/${e.type}`, words: `${say(e.group)} ${e.fields.map((f) => f.name).join(" ")}` })),
   ];
 }
 /** How much there is, for the pages that say so. */
@@ -110,7 +132,8 @@ const counts = () => {
   return { laws: all.reduce((n, d) => n + (d.checks?.length ?? 0), 0), questions: all.reduce((n, d) => n + (d.story?.filter((b) => b.ask).length ?? 0), 0) };
 };
 /** Each address of the site. All of them become files. */
-export const paths = (): string[] => [
+export const paths = (): string[] => langs.flatMap((l) => own().filter((p) => l === "en" || p !== "/404").map((p) => inLang(p, l)));
+const own = (): string[] => [
   "/", "/students", "/teachers", "/developers", "/blocks", "/elements", "/studio", "/download", "/changelog", "/skills", "/404",
   ...docs().map((d) => `/docs${d.path ? `/${d.path}` : ""}`),
   ...blocks().map((b) => `/blocks/${b.id}`),
@@ -119,6 +142,11 @@ export const paths = (): string[] => [
 
 const MODULES: Record<string, () => unknown> = {
   "virtual:blocks": blocks, "virtual:docs": docs, "virtual:elements": elements, "virtual:search": search, "virtual:changelog": changelog, "virtual:skill": skill,
+  ...Object.fromEntries(langs.filter((l) => l !== "en").flatMap((l) => [
+    [`virtual:docs.${l}`, () => docs(l)],
+    [`virtual:search.${l}`, () => search(l)],
+    [`virtual:titles.${l}`, () => Object.fromEntries(blocks(l).map((b) => [b.id, { title: b.title, about: b.about }]))],
+  ])),
   "virtual:fields": () => ({ common: common(), sections: sections() }),
   "virtual:site": () => ({ base: BASE, origin: ORIGIN }),
   "virtual:counts": counts,
@@ -132,7 +160,7 @@ export const content = (): Plugin => ({
     return make ? `export default ${JSON.stringify(make())}` : null;
   },
   configureServer(server) {
-    const watched = [DOCS, BLOCKS, new URL("CHANGELOG.md", REPO), new URL("skills/", REPO)].map((u) => fileURLToPath(u));
+    const watched = [DOCS, BLOCKS, ...langs.filter((l) => l !== "en").flatMap((l) => [docsIn(l), new URL(`blocks/${l}/`, REPO), new URL(`src/i18n/${l}`, ROOT)]), new URL("CHANGELOG.md", REPO), new URL("skills/", REPO)].map((u) => fileURLToPath(u));
     server.watcher.add(watched.filter((f) => existsSync(f) && (statSync(f), true)));
     const again = (file: string) => {
       if (!watched.some((w) => file.startsWith(w))) return;
@@ -147,11 +175,17 @@ export const content = (): Plugin => ({
 });
 /** The same addresses for headings as in the table of contents. */
 type Hast = { type: string; tagName?: string; value?: string; name?: string; properties?: Record<string, unknown>; children?: Hast[] };
-export const rehypeIds = () => (tree: Hast) => {
+export const rehypeIds = () => (tree: Hast, file: { path?: string }) => {
+  // A page in another language keeps the addresses of the English headings
+  const other = /content\/[a-z]{2}\/docs\/(.+\.mdx)/.exec(file.path?.replaceAll("\\", "/") ?? "")?.[1];
+  const given = other && existsSync(new URL(other, DOCS)) ? headings(read(new URL(other, DOCS))).map((h) => h.id) : [];
+  let at = 0;
   const seen = new Map<string, number>();
   const text = (n: Hast): string => n.value ?? n.children?.map(text).join("") ?? "";
   const walk = (n: Hast) => {
     if (/^h[23]$/.test(n.tagName ?? "")) {
+      const english = given[at++];
+      if (english) return void (n.properties = { ...n.properties, id: english });
       const id = slug(text(n)) || "section";
       const k = seen.get(id) ?? 0;
       seen.set(id, k + 1);

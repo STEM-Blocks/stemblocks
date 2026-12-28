@@ -1,0 +1,61 @@
+---
+title: Grafik
+description: Kurva terhadap waktu atau parameter, sumbu logaritmik, batang, daerah arsiran, galat, diagram kotak, dan grafik polar.
+order: 31
+group: By subject
+---
+
+Grafik diletakkan di dalam `plots`. Grafik menggambar rumus-rumus model, sehingga langsung berubah saat slider digeser dan menandai waktu saat ini.
+
+Grafik di bawah mengarsir daerah di antara dua kurva. Geser slider pertama ke kiri, lalu lihat bagian yang diarsir menyusut.
+
+```json live title="charts.json" wrap
+{
+  "stem": 1,
+  "id": "docs-charts",
+  "title": "Where demand meets supply",
+  "about": "Buyers want less when the price rises, and sellers offer more. The shaded part is what buyers gain in total.",
+  "params": {
+    "a": { "value": 10, "min": 6, "max": 12, "step": 0.5, "label": "Highest price that anybody pays", "unit": "1" },
+    "b": { "value": 1, "min": 0.5, "max": 2, "step": 0.1, "label": "How fast buyers lose interest", "unit": "1" }
+  },
+  "vars": {
+    "q": { "expr": "(a - 2)/(b + 0.5)", "label": "Amount sold", "unit": "1" },
+    "price": { "expr": "a - b*q", "label": "Price", "unit": "1" }
+  },
+  "view": { "mode": "2d", "modes": ["2d"], "aspect": 3},
+  "nodes": {
+    "gain": { "type": "bars", "at": [0, -0.6, 0], "size": [4, 1.2], "values": ["(a - price)*q/2", "(price - 2)*q/2"], "max": 26, "labels": ["Buyers gain", "Sellers gain"], "dir": "right", "reads": ["{(a - price)*q/2:3}", "{(price - 2)*q/2:3}"] }
+  },
+  "plots": {
+    "market": { "title": "Price and amount", "over": { "x": [0, 12] }, "now": "q", "range": [0, 12], "y": [{ "expr": "a - b*x", "label": "Buyers", "tone": "accent" }, { "expr": "2 + x/2", "label": "Sellers", "tone": "velocity" }, { "expr": "a - b*x", "to": "price", "between": [0, "q"], "label": "Gain of the buyers", "tone": "accent" }], "points": { "deal": { "x": "q", "y": "price", "label": "Price {price:3}" } }}
+  }
+}
+```
+
+## Sumbu mendatar
+
+Tanpa `over`, sumbu x adalah waktu. Dengan `"over": { "x": [0, 12] }`, sumbu x menjadi sebuah parameter atau nama variabel buatanmu sendiri. Angka ketiga menentukan jumlah langkah titik sampelnya. `now` menentukan posisi penanda nilai saat ini.
+
+Saat sebuah pertanyaan menunggu jawaban, grafik terhadap waktu hanya menampilkan bagian yang sudah diputar agar jawabannya tetap tersembunyi.
+
+## Jenis kurva
+
+| Yang ditulis | Hasilnya |
+| --- | --- |
+| `"as": "stems"`, `"bars"`, atau `"dots"` | Nilai-nilai terpisah, seperti sampel atau spektrum |
+| `"to": 0` | Daerah antara kurva dan nilai lain |
+| `"between": [a, b]` | Hanya menampilkan bagian kurva atau daerah pada rentang itu |
+| `"err": "s"` | Pita galat di sekitar garis, atau batang galat pada titik |
+| `"as": "boxes"` dengan `sample` | Diagram kotak (box plot) dari data mentah |
+| `"axis": "right"` | Sumbu vertikal kedua untuk besaran dengan satuan berbeda |
+
+## Sumbu dan penanda
+
+- `"log": "x"`, `"y"`, atau `"both"` menampilkan skala pangkat sepuluh. Nilai nol atau negatif tidak bisa digambar di sini.
+- `"under": "x"` menempatkan grafik di bawah grafik lain dengan sumbu x yang sama. Cocok untuk posisi dan kecepatan, atau gaya geser dan momen.
+- `polar` membuat grafik melingkar, cocok untuk pola radiasi dan kurva Nyquist. Sudutnya dalam radian.
+- `names` menuliskan kata di bawah bilangan bulat pada sumbu.
+- `points` menandai titik tertentu di grafik. Teks labelnya otomatis menghindar dari garis kurva.
+
+Satu kurva juga bisa memiliki nilai `x` sendiri agar membentuk siklus tertutup, seperti yang ditunjukkan di [Membuat instalasi](/docs/guides/plants#one-drop-two-pictures). Pembaca juga bisa [menggambar kurvanya sendiri](/docs/guides/predict) sebelum melihat hasil sebenarnya.

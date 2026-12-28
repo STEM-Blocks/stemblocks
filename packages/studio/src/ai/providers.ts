@@ -1,3 +1,4 @@
+import { say, word } from "../say.ts";
 /** The ten built-in providers and how to fetch their model lists. */
 import { badAddress } from "./openai.ts";
 
@@ -22,69 +23,69 @@ export type ProviderSpec = {
 export const PROVIDERS: readonly ProviderSpec[] = [
   {
     id: "claude", name: "Claude",
-    say: "Anthropic models. Needs an API key from the Claude Console.",
+    say: word("Anthropic models. Needs an API key from the Claude Console."),
     base: "https://api.anthropic.com/v1", keysUrl: "https://platform.claude.com/settings/keys",
     protocol: "anthropic",
   },
   {
     id: "openai", name: "OpenAI",
-    say: "The models of ChatGPT. Needs an API key; a ChatGPT subscription cannot be used on a web page.",
+    say: word("The models of ChatGPT. Needs an API key; a ChatGPT subscription cannot be used on a web page."),
     base: "https://api.openai.com/v1", keysUrl: "https://platform.openai.com/api-keys",
     protocol: "responses",
     prefer: ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-5.2-codex", "gpt-5.1-codex", "gpt-5", "gpt-4.1", "gpt-4o"],
   },
   {
     id: "google", name: "Google Gemini",
-    say: "The models of the Gemini app. Needs an API key; a Google AI subscription cannot be used on a web page.",
+    say: word("The models of the Gemini app. Needs an API key; a Google AI subscription cannot be used on a web page."),
     base: "https://generativelanguage.googleapis.com/v1beta/openai", keysUrl: "https://aistudio.google.com/apikey",
     protocol: "chat", dialect: "gemini",
     prefer: ["gemini-4-neon", "gemini-3-pro", "gemini-2.5-pro", "gemini-2.5-flash"],
   },
   {
     id: "openrouter", name: "OpenRouter",
-    say: "Many providers through one key. The model list loads without a key.",
+    say: word("Many providers through one key. The model list loads without a key."),
     base: "https://openrouter.ai/api/v1", keysUrl: "https://openrouter.ai/settings/keys",
     protocol: "chat", dialect: "openrouter", publicModels: true,
     prefer: ["anthropic/claude-opus-5.6", "openai/gpt-6.3-astra", "google/gemini-4-neon", "openai/gpt-6.2-sol"],
   },
   {
     id: "xai", name: "xAI",
-    say: "Grok models with a key from the xAI Console.",
+    say: word("Grok models with a key from the xAI Console."),
     base: "https://api.x.ai/v1", keysUrl: "https://console.x.ai",
     protocol: "chat",
     prefer: ["grok-4", "grok-3"],
   },
   {
     id: "deepseek", name: "DeepSeek",
-    say: "DeepSeek chat and reasoning models.",
+    say: word("DeepSeek chat and reasoning models."),
     base: "https://api.deepseek.com", keysUrl: "https://platform.deepseek.com/api_keys",
     protocol: "chat", dialect: "reasoning_content",
     prefer: ["deepseek-chat", "deepseek-reasoner"],
   },
   {
     id: "mistral", name: "Mistral",
-    say: "Mistral Large, Devstral and Codestral models.",
+    say: word("Mistral Large, Devstral and Codestral models."),
     base: "https://api.mistral.ai/v1", keysUrl: "https://console.mistral.ai/api-keys",
     protocol: "chat", dialect: "mistral",
     prefer: ["mistral-large-latest", "devstral-latest", "mistral-medium-latest"],
   },
   {
     id: "groq", name: "Groq",
-    say: "Fast hosted open models.",
+    say: word("Fast hosted open models."),
     base: "https://api.groq.com/openai/v1", keysUrl: "https://console.groq.com/keys",
     protocol: "chat",
     prefer: ["llama-3.3-70b-versatile", "openai/gpt-oss-120b"],
   },
   {
     id: "moonshot", name: "Moonshot Kimi",
-    say: "Kimi models from Moonshot AI.",
+    say: word("Kimi models from Moonshot AI."),
     base: "https://api.moonshot.ai/v1", keysUrl: "https://platform.kimi.ai/console/api-keys",
     protocol: "chat", dialect: "reasoning_content",
     prefer: ["kimi-k3.1-pro", "kimi-k2.5", "kimi-k2-0905-preview"],
   },
   {
     id: "qwen", name: "Qwen",
-    say: "Qwen models through Alibaba Cloud Model Studio, region Singapore.",
+    say: word("Qwen models through Alibaba Cloud Model Studio, region Singapore."),
     base: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1", keysUrl: "https://www.alibabacloud.com/help/en/model-studio/get-api-key",
     protocol: "chat", dialect: "reasoning_content",
     prefer: ["qwen4-max", "qwen3-max", "qwen-max", "qwen-plus"],
@@ -174,7 +175,7 @@ export async function fetchModels({ base, providerId, key, signal, fetch: get = 
   });
   if (!r.ok) {
     await r.body?.cancel().catch(() => {});
-    throw new Error(r.status === 401 || r.status === 403 ? "The provider did not accept this key" : `Could not load models (HTTP ${r.status})`);
+    throw new Error(r.status === 401 || r.status === 403 ? say("The provider did not accept this key") : say("Could not load models (HTTP {a})", { a: r.status }));
   }
   const json = (await r.json()) as { data?: RawModel[]; models?: RawModel[] } | RawModel[];
   const list = Array.isArray(json) ? json : Array.isArray(json.data) ? json.data : Array.isArray(json.models) ? json.models : [];

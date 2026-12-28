@@ -1,3 +1,4 @@
+import { say } from "../say.ts";
 /** Any address that speaks the chat format of OpenAI: OpenRouter, Gemini, DeepSeek, Mistral, Ollama and more. */
 import type { Dialect } from "./providers.ts";
 import { Cut, Plain, stopped, type Call, type Message, type Provider, type Request, type Turn } from "./types.ts";
@@ -10,11 +11,11 @@ export function badAddress(base: string): string | null {
   try {
     u = new URL(base);
   } catch {
-    return "Write the whole address, as in https://openrouter.ai/api/v1";
+    return say("Write the whole address, as in https://openrouter.ai/api/v1");
   }
   const near = ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
-  if (u.protocol !== "https:" && !(u.protocol === "http:" && near)) return "The address must start with https. Only a program on this computer may use http";
-  if (u.username || u.password) return "Take the name and password out of the address";
+  if (u.protocol !== "https:" && !(u.protocol === "http:" && near)) return say("The address must start with https. Only a program on this computer may use http");
+  if (u.username || u.password) return say("Take the name and password out of the address");
   return null;
 }
 export const endpoint = (base: string): string => {
@@ -131,13 +132,13 @@ export async function* events(body: ReadableStream<Uint8Array>): AsyncGenerator<
 }
 
 export const wordsFor = (status: number, model: string): string =>
-  status === 401 || status === 403 ? "The provider does not accept this key. Check it in the settings of the assistant"
-  : status === 404 ? `The provider does not know the model "${model}", or the address is wrong. Check both in the settings of the assistant`
-  : status === 402 ? "The account of this key has no credit left. Add some at the provider"
-  : status === 413 ? "The conversation has become too long for this model. Start a new one"
-  : status === 429 ? "Too many requests, or the limit of the key is reached. Wait a minute and ask again"
-  : status >= 500 ? "The provider has a problem at the moment. Ask again in a minute"
-  : "The provider did not accept the request. Check in the settings that the model can use tools";
+  status === 401 || status === 403 ? say("The provider does not accept this key. Check it in the settings of the assistant")
+  : status === 404 ? say("The provider does not know the model \"{model}\", or the address is wrong. Check both in the settings of the assistant", { model })
+  : status === 402 ? say("The account of this key has no credit left. Add some at the provider")
+  : status === 413 ? say("The conversation has become too long for this model. Start a new one")
+  : status === 429 ? say("Too many requests, or the limit of the key is reached. Wait a minute and ask again")
+  : status >= 500 ? say("The provider has a problem at the moment. Ask again in a minute")
+  : say("The provider did not accept the request. Check in the settings that the model can use tools");
 
 export function openai({ base, model, key, sees, level, dialect = "standard", counts = false, fetch: get = fetch }: Options): Provider {
   return {
@@ -162,7 +163,7 @@ export function openai({ base, model, key, sees, level, dialect = "standard", co
         const bodyText = r.status === 400 ? await r.text().catch(() => "") : (await r.body?.cancel().catch(() => {}), "");
         if (r.status === 400) {
           const reason = briefError(bodyText, key);
-          throw new Plain(reason ? `The provider did not accept the request: ${reason}` : wordsFor(400, model));
+          throw new Plain(reason ? say("The provider did not accept the request: {reason}", { reason }) : wordsFor(400, model));
         }
         throw new Plain(wordsFor(r.status, model));
       }
@@ -195,9 +196,9 @@ export function openai({ base, model, key, sees, level, dialect = "standard", co
           try {
             c = JSON.parse(data);
           } catch {
-            throw new Cut("A broken line in the stream");
+            throw new Cut(say("A broken line in the stream"));
           }
-          if (c.error) throw new Cut("The provider stopped with an error");
+          if (c.error) throw new Cut(say("The provider stopped with an error"));
           if (c.usage) usage = { in: c.usage.prompt_tokens ?? 0, cached: c.usage.prompt_tokens_details?.cached_tokens ?? c.usage.prompt_cache_hit_tokens ?? 0, out: c.usage.completion_tokens ?? 0 };
           const one = c.choices?.[0];
           if (!one) continue;
@@ -223,9 +224,9 @@ export function openai({ base, model, key, sees, level, dialect = "standard", co
         }
       } catch (e) {
         if (stopped(e, signal) || e instanceof Cut) throw e;
-        throw new Cut("The connection was lost");
+        throw new Cut(say("The connection was lost"));
       }
-      if (!whole && why === null) throw new Cut("The stream ended early");
+      if (!whole && why === null) throw new Cut(say("The stream ended early"));
       const got = calls.filter(Boolean).map((c, i) => ({ ...c, id: c.id || `call_${messages.length}_${i}` }));
       const stop: Turn["stop"] = why === "length" ? "length" : why === "content_filter" ? "refused" : got.length ? "tools" : "end";
       const parsed = got.map((c): Call => {

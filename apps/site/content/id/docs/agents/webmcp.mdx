@@ -1,0 +1,40 @@
+---
+title: WebMCP
+description: Menawarkan alat sebuah blok kepada asisten bawaan browser. Masih eksperimental.
+order: 45
+group: AI agents
+---
+
+[WebMCP](https://github.com/webmachinelearning/webmcp) adalah sebuah usulan: halaman web menawarkan alat, lalu asisten di dalam browser dapat memakainya. Kamu tidak perlu membangun antarmuka chat sendiri.
+
+<Note title="Ini bisa berubah sewaktu-waktu" kind="care">
+WebMCP masih berupa draf kelompok komunitas, bukan standar W3C. Antarmukanya sudah beberapa kali berubah dan akan berubah lagi. Jangan membangun fitur yang dibutuhkan pembaca di atasnya.
+</Note>
+
+```tsx title="tools-for-the-browser.tsx"
+"use client";
+import { registerStemTools } from "@stemblocks/core/agent";
+import { useEffect } from "react";
+
+/** Put it on the page once. */
+export function ToolsForTheBrowser() {
+  useEffect(() => registerStemTools(), []);
+  return null;
+}
+```
+
+Fungsi ini mendaftarkan [keempat alat](/docs/agents/page-tools) dan mengembalikan fungsi untuk mencabutnya kembali. Di browser tanpa WebMCP, pemanggilan ini tidak melakukan apa-apa sehingga aman dibiarkan terpasang.
+
+Untuk menawarkan lebih sedikit alat, kirim daftar alatnya sendiri:
+
+```ts
+import { registerStemTools, stemTools } from "@stemblocks/core/agent";
+
+const stop = registerStemTools(stemTools().filter((t) => t.name !== "stem_patch"));
+```
+
+## Mencobanya
+
+Di Chrome, aktifkan `chrome://flags/#enable-webmcp-testing` lalu mulai ulang browser. [Halaman Chrome tentang WebMCP](https://developer.chrome.com/docs/ai/webmcp) menjelaskan versi mana saja yang mendukungnya dan cara sebuah situs ikut uji coba.
+
+StemBlocks mencari `window.toolManager`, yaitu nama pada draf terbaru. Jika tidak ditemukan, StemBlocks mencoba nama lama `document.modelContext` dan `navigator.modelContext`.

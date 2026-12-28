@@ -12,6 +12,7 @@ import { addEntry, addNode, duplicateEntry, duplicateNode, moveNode, removeEntry
 import { blank, PALETTE, paletteOf } from "../src/model/parts.ts";
 import { get, put } from "../src/model/paths.ts";
 import { fromHash, linkTo, pack, unpack } from "../src/model/share.ts";
+import { sayer, speaks } from "../src/say.ts";
 import { EMPTY, TEMPLATES } from "../src/model/templates.ts";
 
 const dir = new URL("../../../blocks/json/", import.meta.url);
@@ -178,6 +179,12 @@ test("share link: comes back whole, and refuses what is damaged or too large", a
   // A small link that unfolds into something huge
   const bomb = new Uint8Array(await new Response(new Blob([new Uint8Array(20_000_000)]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
   await assert.rejects(unpack(`1.${Buffer.from(bomb).toString("base64url")}`), /too large/);
+  speaks(sayer({ "The document in this link is too large": "Dokumen terlalu besar" }));
+  try {
+    await assert.rejects(unpack(`1.${Buffer.from(bomb).toString("base64url")}`), /Dokumen terlalu besar/);
+  } finally {
+    speaks(sayer());
+  }
 });
 
 test("the difference shows only the lines and the words that changed", () => {

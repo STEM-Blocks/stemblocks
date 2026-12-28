@@ -1,0 +1,58 @@
+---
+title: FAQ
+description: Jawaban singkat beserta tautan ke penjelasan lengkapnya.
+order: 83
+group: Project
+---
+
+## Apakah sudah bisa dipakai sekarang?
+
+Ya. <BeforeNpm>Paketnya belum tersedia di npm, jadi kamu memakainya langsung dari repositori. </BeforeNpm>Format dokumen masih bisa berubah sebelum versi 1.0. [Instalasi](/docs/installation) menjelaskan caranya.
+
+## Apakah berbayar?
+
+Tidak. Kode dan semua blok berlisensi [MIT](https://github.com/STEM-Blocks/stemblocks/blob/main/LICENSE), termasuk untuk penggunaan komersial. Sertakan teks lisensinya pada salinanmu.
+
+## Apakah harus memakai React?
+
+Untuk pemutar waktu, cerita, kendali, dan grafik, ya. Untuk menampilkan scenenya saja, StemBlocks juga bisa dipakai [tanpa React](/docs/reference/core#put-a-scene-on-a-page).
+
+## Apakah harus menulis JSON secara manual?
+
+Tidak. Kamu bisa mulai dari [Studio](/studio), atau meminta agen coding yang dibekali [skill](/docs/agents/skills). Meski begitu, memahami [cara kerja blok](/docs/concepts/how-a-block-works) tetap berguna agar kamu bisa menilai hasilnya.
+
+## Apakah fisikanya benar?
+
+Pemeriksa menguji satuan dan hukum yang ditulis penulisnya pada banyak pengaturan. Cara itu menangkap banyak kesalahan, tetapi tidak semuanya. Belum ada pengajar yang meninjau seluruh blok. Jika kamu menemukan kesalahan, tolong [buka issue](https://github.com/STEM-Blocks/stemblocks/issues/new/choose).
+
+## Seberapa teliti solver-nya?
+
+Solver memakai metode adaptif orde 5(4) dengan toleransi relatif 1e-8. Ketelitian itu jauh melampaui kebutuhan penjelasan visual. Untuk medan seperti suhu, ketelitiannya mengikuti jumlah titik sampelnya. Lihat [Waktu dan persamaan](/docs/concepts/time-and-equations).
+
+## Mengapa kode tidak bisa dimasukkan ke dalam dokumen?
+
+Agar setiap blok aman dibuka, siapa pun penulisnya. Cara ini juga memungkinkan pemeriksa dan asisten AI membaca seluruh isinya. Jika ada fungsi rumus yang belum tersedia, [beri tahu kami](https://github.com/STEM-Blocks/stemblocks/issues).
+
+## Apakah bisa memuat model 3D sendiri?
+
+Tidak. Scene disusun dari [elemen](/elements) bawaan: balok, bentuk putar, kontur berketebalan, sapuan jalur, dan permukaan. Dengan begitu setiap bagian bisa mengikuti rumus, dan tidak ada aset yang dimuat dari tempat lain.
+
+## Apakah pembaca bisa menyimpan perubahannya?
+
+Tidak secara otomatis. Sebuah tautan alamat bisa menyimpan parameter dan momen tertentu, lihat [Menautkan teks ke suatu momen](/docs/guides/links). Untuk menyimpan dokumen yang sudah disunting, simpan data yang dikirim oleh `onDocChange`.
+
+## Apakah bisa berjalan secara offline?
+
+Ya, begitu halaman selesai dimuat. Library ini tidak menghubungi server mana pun dan tidak mengumpulkan data.
+
+## Browser apa saja yang didukung?
+
+Semua browser dengan WebGL2, yang sudah tersedia di seluruh browser modern. Tanpa WebGL2, tampilan vektor yang lebih sederhana akan digambar.
+
+## Bagaimana cara mencetak blok atau memasukkannya ke PDF?
+
+Buat gambarnya lewat [`pnpm stem render`](/docs/reference/cli#render). Dalam format SVG, gambar tetap tajam pada ukuran berapa pun.
+
+## Blok menampilkan galat. Apa yang harus dilakukan?
+
+Jalankan `pnpm stem check` pada filenya, atau `npx stemblocks check` di proyekmu sendiri. Setiap pesan galat menyebutkan lokasi masalah dan cara memperbaikinya. [Pemeriksaan](/docs/concepts/checks) membahas galat yang paling sering ditemui.

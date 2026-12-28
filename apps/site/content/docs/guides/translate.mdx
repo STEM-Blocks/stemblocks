@@ -61,10 +61,29 @@ console.log(strings);
 
 Translate `keys` as well. It tells people with a screen reader which keys they can press.
 
+## The bundled blocks in Indonesian
+
+Every bundled block has a list of its sentences in Indonesian. The words of the interface are there too:
+
+```tsx
+import { StemBlock, translate, type AnyDoc } from "@stemblocks/react";
+import { indonesian, StemLocale } from "@stemblocks/react/locale";
+import doc from "@stemblocks/blocks/rc-circuit.json";
+import words from "@stemblocks/blocks/rc-circuit.id.json";
+
+export const Page = () => (
+  <StemLocale locale="id" strings={indonesian}>
+    <StemBlock doc={translate(doc as AnyDoc, words)} />
+  </StemLocale>
+);
+```
+
+`StemLocale` sets the language of all blocks inside it. `translate` works with a list of your own as well: each English sentence is a key, and its translation the value. A sentence that is not in the list stays English.
+
 ## What stays in one language
 
 - `topics`, and the `about` of a check. Readers do not see them.
 - `tex`. If a symbol contains a word, such as `a_{top}`, choose a symbol without one.
 - The direction of the page. Blocks have not been tested in languages that run from right to left.
 
-All bundled blocks are in English only. The parts of the format and the messages of the checker are too.
+The parts of the format and the messages of the checker are in English only.

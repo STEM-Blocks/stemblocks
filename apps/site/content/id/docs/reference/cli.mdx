@@ -1,0 +1,211 @@
+---
+title: Baris perintah
+description: Semua perintah beserta keluaran aslinya.
+order: 62
+group: Reference
+---
+
+Di dalam repositori, jalankan `pnpm stem <command>`. Perintah ini tidak memerlukan build maupun browser. Dari folder lain, gunakan path lengkapnya:
+
+```sh
+node /path/to/stemblocks/packages/core/src/cli.ts help
+```
+
+Di proyek yang sudah memasang [`@stemblocks/core`](/docs/installation#add-it-to-your-project), perintahnya adalah `npx stemblocks <command>`. Tanpa paket tersebut di proyekmu, `npx` akan mengunduh paket lain yang juga bernama `stemblocks`, jadi pasang dulu paketnya.
+
+| Perintah | Kegunaan |
+| --- | --- |
+| [`data`](#data) | Mencari konstanta dan sifat material, serta mengonversi satuan |
+| [`check`](#check) | Menguji nama, satuan, fisika, dan tata letak |
+| [`render`](#render) | Menggambar scene dan grafik |
+| [`describe`](#describe) | Menjelaskan isi dokumen dalam kata-kata |
+| [`compute`](#compute) | Menghitung rumus |
+| [`read`](#read) | Mencetak bagian tertentu dari dokumen |
+| [`patch`](#patch) | Mengubah dokumen jika hasilnya lolos pemeriksaan |
+| [`format`](#format) | Menjelaskan format dokumen |
+| [`schema`](#schema) | Mencetak JSON Schema |
+
+## data
+
+```sh
+pnpm stem data 100 psi in kPa
+```
+
+```txt
+100 psi = 689.475729317 kPa
+```
+
+Perintah ini juga mencari dengan kata kunci, mengambil konstanta dari simbolnya, dan menulis nilai langsung ke dalam dokumen:
+
+```sh wrap
+pnpm stem data copper conductivity
+pnpm stem data "g, R, k_B"
+pnpm stem data gas/air --kelvin 300 --property mu --as air_mu --into block.json --write
+pnpm stem data gas/air --property mu --curve T --as air_mu --into block.json --write
+```
+
+[Konstanta dan data material](/docs/guides/data) menjelaskan masing-masing cara tersebut, dan [Paket data](/docs/reference/data) mendaftar semua jenis catatannya.
+
+## check
+
+```sh
+pnpm stem check blocks/json/slider-crank.json
+```
+
+```txt
+ok   blocks/json/slider-crank.json, 8 laws tested over 25 settings
+```
+
+Kamu bisa memberikan beberapa file sekaligus. Jika ada kesalahan, perintah ini menunjukkan lokasi dan penyebabnya, lalu berhenti dengan exit code 1:
+
+```txt
+FAIL new.json
+  error id: Missing "id"
+      Kebab case
+  error title: Missing "title"
+      The phenomenon, not the topic
+```
+
+[Pemeriksaan](/docs/concepts/checks) menjelaskan apa saja yang diuji.
+
+Semua kesalahan ditampilkan sekaligus, termasuk yang tadinya tertutup oleh kesalahan pertama.
+
+## render
+
+```sh
+pnpm stem render blocks/json/rc-circuit.json --t 3 --set R=15 -o out.png
+```
+
+Gambar yang dihasilkan menampilkan apa yang dilihat pembaca: scene beserta labelnya, dan grafiknya. Jika nama file berakhiran `.svg`, kamu mendapatkan scene dalam bentuk gambar vektor. Perintah ini juga mendaftar label yang saling bertumpuk atau keluar dari batas gambar.
+
+| Opsi | Kegunaan |
+| --- | --- |
+| `--t 2.4` | Satu momen tertentu |
+| `--set k=300,m=2` | Pengaturan parameter |
+| `--pin k=150` | [Pengaturan lain](/docs/guides/compare) di sampingnya sebagai pembanding |
+| `--at "stem:id?t=2.4&k=300"` | Sebuah [momen yang dirujuk](/docs/guides/links) |
+| `--beat <id>` | Tampilan akhir dari satu beat cerita |
+| `--beats` | Semua beat dalam satu lembar, diawali pertanyaannya |
+| `--times 0,0.5,2` | Beberapa momen dalam satu lembar |
+| `--view 2d`, `iso` atau `3d` | Mode tampilan |
+| `--from front`, `top` atau `side` | Dilihat lurus dari salah satu sisi scene 3D |
+| `--explode 1` | Komponen dibongkar |
+| `--marks` | Nomor pada tiap komponen beserta daftar namanya |
+| `--dark` | Untuk halaman bertema gelap |
+| `--width 900` | Lebar gambar dalam piksel |
+| `--plain` | Hanya scene, tanpa teks |
+
+```sh wrap
+pnpm stem render blocks/json/coupled-carts.json --times 0,1.2,2.35 -o times.png
+```
+
+```txt
+times.png, 3 moments of coupled-carts
+```
+
+## describe
+
+```sh
+pnpm stem describe blocks/json/rc-circuit.json
+```
+
+```txt
+# Does a capacitor fill up at a steady pace? (rc-circuit)
+...
+Parameters:
+- V = 9 V from 3 to 12. Battery voltage
+- R = 10 kohm from 5 to 20. Resistance
+- C = 0.2 mF from 0.1 to 0.3. Capacitance
+- t0 = 1 s fixed. The switch closes
+...
+```
+
+## compute
+
+```sh
+pnpm stem compute blocks/json/rc-circuit.json vC I "V*q" --t 3
+```
+
+```txt
+vC [V]	I [mA]	V*q
+5.68909	0.331091	10.2404
+```
+
+`--set` mengubah nilai parameter. `--over name:from:to:steps` membuat tabel nilai sepanjang rentang suatu parameter atau `t`. Contoh ini membandingkan percepatan piston di kedua ujung langkahnya terhadap percepatan gravitasi, untuk enam panjang batang:
+
+```sh wrap
+pnpm stem compute blocks/json/slider-crank.json "top/9.81" "low/9.81" --over l:0.12:0.22:5
+```
+
+```txt
+l [m]	top/9.81	low/9.81
+0.12	3.98406	1.81094
+0.14	3.82884	1.96616
+0.16	3.71242	2.08258
+0.18	3.62187	2.17312
+0.2	3.54944	2.24556
+0.22	3.49017	2.30483
+```
+
+## read
+
+```sh
+pnpm stem read blocks/json/rc-circuit.json params nodes.resistor
+```
+
+Mencetak hanya bagian dan entri yang kamu sebutkan dalam format JSON. Beat cerita diakses memakai id-nya: `story.start`. Agen yang hanya mengubah satu bagian tidak perlu membaca seluruh dokumen.
+
+## patch
+
+Menerapkan [JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7396). Nilai `null` menghapus entri. Beat cerita dicocokkan berdasarkan id-nya.
+
+```sh
+pnpm stem patch spring-mass.json change.json --write
+```
+
+```txt
+Wrote spring-mass.json
+```
+
+Tanpa `--write`, perintah ini hanya menguji:
+
+```txt
+It passes. Add --write to keep it
+```
+
+Jika hasilnya mengandung kesalahan, perintah ini mencetak kesalahannya, tidak menulis apa pun, dan berhenti dengan exit code 1. Gunakan `-` sebagai pengganti file patch untuk membaca patch dari standard input:
+
+```sh wrap
+echo '{ "params": { "m": { "value": 2 } } }' | pnpm stem patch spring-mass.json - --write
+```
+
+Dengan `-o`, perintah ini juga menggambar hasilnya dan menerima opsi yang sama dengan [`render`](#render):
+
+```sh wrap
+pnpm stem patch spring-mass.json change.json --write -o after.png --times 0,1,2
+```
+
+Saat sebuah patch mengganti `type` milik suatu node, kolom yang tidak dikenal oleh tipe baru akan dihapus otomatis. Saat patch memakai cara lain untuk menyatakan hal yang sama, seperti `curve` sebagai pengganti `points`, cara yang lama juga dihapus.
+
+## format
+
+```sh
+pnpm stem format time
+```
+
+```txt wrap
+  time: object
+    duration (needed): number or formula. Length of the run, in the unit of t. It may be a formula of the parameters: "3*T"
+    rate: number. Units of t for one real second, 1 by default
+    ...
+```
+
+Berikan nama bagian, tipe node, `nodes` untuk kolom yang dimiliki semua node, `paint` untuk warna, garis, dan label, atau `formulas`. Kamu bisa menyebutkan beberapa sekaligus: `pnpm stem format nodes paint spring ghosts`. Tanpa argumen, perintah ini mendaftar semua bagian dan tipe node.
+
+## schema
+
+Mencetak JSON Schema dari sebuah dokumen.
+
+```sh
+pnpm stem schema > schema.json
+```

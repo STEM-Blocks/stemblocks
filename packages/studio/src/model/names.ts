@@ -1,3 +1,4 @@
+import { say } from "../say.ts";
 /**
  * Renames things and lets everything that uses them follow: formulas, live values in texts, links to
  * parts, equations, and the lists of the story. The walk follows the format table, so a new field
@@ -68,14 +69,14 @@ const scan = (src: string, out: Set<string>) => {
 /** Why a name cannot be used, or null. */
 export function badName(doc: StemDoc, section: string, name: string): string | null {
   const inFormulas = (SHARED as readonly string[]).includes(section);
-  if (!name) return "Give it a name";
-  if (["__proto__", "constructor", "prototype"].includes(name)) return `"${name}" is reserved. Pick another name`;
-  if (!(inFormulas ? /^[A-Za-z_][A-Za-z0-9_]*$/ : /^[A-Za-z_][A-Za-z0-9_-]*$/).test(name)) return inFormulas ? "Use letters, digits and _. Start with a letter" : "Use letters, digits, _ and -. Start with a letter";
+  if (!name) return say("Give it a name");
+  if (["__proto__", "constructor", "prototype"].includes(name)) return say("\"{a}\" is reserved. Pick another name", { a: name });
+  if (!(inFormulas ? /^[A-Za-z_][A-Za-z0-9_]*$/ : /^[A-Za-z_][A-Za-z0-9_-]*$/).test(name)) return inFormulas ? say("Use letters, digits and _. Start with a letter") : say("Use letters, digits, _ and -. Start with a letter");
   const all = doc as unknown as Obj;
-  for (const s of inFormulas ? SHARED : [section]) if (isObj(all[s]) && Object.hasOwn(all[s] as Obj, name)) return `"${name}" is already used`;
-  if (inFormulas && (name in BUILTINS || name in BINDERS || name in CONSTANTS || ["t", "px", "py", "pz"].includes(name))) return `"${name}" is reserved. Pick another name`;
-  if (section === "parts" && Object.hasOwn(NODES, name)) return `"${name}" is a type of the format already. Pick another name`;
-  if (inFormulas && locals(doc).has(name)) return `"${name}" already runs or counts inside another part`;
+  for (const s of inFormulas ? SHARED : [section]) if (isObj(all[s]) && Object.hasOwn(all[s] as Obj, name)) return say("\"{a}\" is already used", { a: name });
+  if (inFormulas && (name in BUILTINS || name in BINDERS || name in CONSTANTS || ["t", "px", "py", "pz"].includes(name))) return say("\"{a}\" is reserved. Pick another name", { a: name });
+  if (section === "parts" && Object.hasOwn(NODES, name)) return say("\"{a}\" is a type of the format already. Pick another name", { a: name });
+  if (inFormulas && locals(doc).has(name)) return say("\"{a}\" already runs or counts inside another part", { a: name });
   return null;
 }
 
@@ -114,11 +115,11 @@ export function renameInner(doc: StemDoc, part: string, group: Inner, from: stri
   const def = doc.parts![part] as unknown as Obj;
   const nodes = (def.nodes ?? {}) as Obj;
   const formulas = group === "inputs" || group === "vars";
-  if (!(formulas ? /^[A-Za-z_]\w*$/ : /^[A-Za-z_][\w-]*$/).test(to)) throw new Error(formulas ? "Use letters, digits and _" : "Use letters, digits, _ and -");
-  if (formulas ? innerOf(def).has(to) : Object.hasOwn(def[group] as Obj, to)) throw new Error(`"${to}" is already used`);
-  if (group === "inputs" && TAKEN.has(to)) throw new Error(`Every node has a field "${to}" already. Pick another name`);
-  if (formulas && (to in BUILTINS || to in BINDERS || to in CONSTANTS || ["t", "px", "py", "pz"].includes(to))) throw new Error(`"${to}" is reserved. Pick another name`);
-  if (formulas && Object.keys(nodes).some((id) => localsOf(nodes, id).has(to))) throw new Error(`"${to}" already runs or counts inside this part`);
+  if (!(formulas ? /^[A-Za-z_]\w*$/ : /^[A-Za-z_][\w-]*$/).test(to)) throw new Error(formulas ? say("Use letters, digits and _") : say("Use letters, digits, _ and -"));
+  if (formulas ? innerOf(def).has(to) : Object.hasOwn(def[group] as Obj, to)) throw new Error(say("\"{a}\" is already used", { a: to }));
+  if (group === "inputs" && TAKEN.has(to)) throw new Error(say("Every node has a field \"{a}\" already. Pick another name", { a: to }));
+  if (formulas && (to in BUILTINS || to in BINDERS || to in CONSTANTS || ["t", "px", "py", "pz"].includes(to))) throw new Error(say("\"{a}\" is reserved. Pick another name", { a: to }));
+  if (formulas && Object.keys(nodes).some((id) => localsOf(nodes, id).has(to))) throw new Error(say("\"{a}\" already runs or counts inside this part", { a: to }));
   const next = (n: string) => (n === from ? to : undefined);
   const same: Visit = { expr: (s) => s, text: (s) => s };
   const keep = (now: Obj): StemDoc => ({ ...doc, parts: { ...doc.parts, [part]: { ...now, [group]: rekey(now[group] as Obj, from, to) } } }) as unknown as StemDoc;
@@ -210,7 +211,7 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
   const before = (d.readouts ?? []).map((r) => String(typeof r === "object" ? r.expr : r));
   const parts = d.parts;
   d = walk(d, { expr: formula, text: words }, doc.params);
-  for (const k in parts) if (innerOf(parts[k]).has(to) && JSON.stringify(parts[k]) !== JSON.stringify(d.parts![k])) throw new Error(`The part "${k}" has a "${to}" of its own. Pick another name`);
+  for (const k in parts) if (innerOf(parts[k]).has(to) && JSON.stringify(parts[k]) !== JSON.stringify(d.parts![k])) throw new Error(say("The part \"{a}\" has a \"{b}\" of its own. Pick another name", { a: k, b: to }));
   (d.readouts ?? []).forEach((r, i) => {
     const now = String(typeof r === "object" ? r.expr : r);
     if (now !== before[i] && before[i] !== from) shown(before[i], now, []);

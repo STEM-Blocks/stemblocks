@@ -1,3 +1,4 @@
+import { say } from "./say.ts";
 import { dark, light, Stem } from "@stemblocks/core";
 import { toSvg } from "@stemblocks/core/svg";
 import { Command, CommandEmpty, CommandGroup, CommandGroupLabel, CommandInput, CommandItem, CommandList } from "@ui-sdk/react/command";
@@ -54,7 +55,7 @@ export function Palette({ open, onOpenChange }: { open: boolean; onOpenChange: (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogBackdrop className="shade" />
       <DialogContent className="palette st-palette">
-        <DialogTitle className="said">Add a part</DialogTitle>
+        <DialogTitle className="said">{say("Add a part")}</DialogTitle>
         <Parts close={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
@@ -75,17 +76,17 @@ function Parts({ close }: { close: () => void }) {
   const add = (type: string) => {
     close();
     const r = addNode(desk.view.doc, type, near);
-    desk.edit(r.doc, `Add a ${type}`);
+    desk.edit(r.doc, say("Add a {a}", { a: type }));
     go(r.at);
   };
   return (
     <Command filter={false} query={q} onQueryChange={(v) => setQ(v)} onAction={(v) => add(String(v))}>
-      <div className="palette-in"><CommandInput placeholder="Find a part: spring, arrow, beam" aria-label="Find a part" /><kbd>Esc</kbd></div>
-      <CommandList aria-label="Parts">
-        <CommandEmpty>No part has this in its name. Try a simpler word, or build it from boxes, cylinders and tubes.</CommandEmpty>
+      <div className="palette-in"><CommandInput placeholder={say("Find a part: spring, arrow, beam")} aria-label={say("Find a part")} /><kbd>Esc</kbd></div>
+      <CommandList aria-label={say("Parts")}>
+        <CommandEmpty>{say("No part has this in its name. Try a simpler word, or build it from boxes, cylinders and tubes.")}</CommandEmpty>
         {groups.map((g) => (
           <CommandGroup key={g.group}>
-            <CommandGroupLabel>{g.group}</CommandGroupLabel>
+            <CommandGroupLabel>{say(g.group)}</CommandGroupLabel>
             {g.types.map((t) => <CommandItem key={t} value={t} label={t}><Thumb type={t} doc={doc} /><span><b>{t}</b><small><Note text={typeIn(doc, t)?.doc} /></small></span></CommandItem>)}
           </CommandGroup>
         ))}

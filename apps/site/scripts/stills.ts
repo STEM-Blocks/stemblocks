@@ -15,6 +15,9 @@ import { demoOf } from "../src/elements/demos.ts";
 import { heroDoc } from "../src/home/engine.ts";
 import { FRONT } from "../src/front/docs.ts";
 import { liveDocs } from "../build/live.ts";
+import { translate } from "../../../packages/core/src/translate.ts";
+import { blockWords, siteWords } from "../build/content.ts";
+import { langs } from "../src/i18n/langs.ts";
 import { REPO, ROOT } from "../build/site.ts";
 
 const out = new URL("public/stills/", ROOT);
@@ -33,14 +36,25 @@ const read = (f: string): StemDoc => JSON.parse(readFileSync(new URL(`blocks/jso
 const blocks = readdirSync(new URL("blocks/json/", REPO)).filter((f) => f.endsWith(".json")).map(read);
 const { NODES } = await import("../../../packages/core/src/spec.ts");
 const shots: Shot[] = [
-  ...blocks.map((doc) => ({ name: doc.id, doc, t: STILL[doc.id], width: 960 })),
-  ...blocks.filter((doc) => STILL[doc.id]).map((doc) => ({ name: startOf(doc.id), doc, width: 960 })),
-  ...Object.keys(NODES).flatMap((type) => {
-    const doc = demoOf(type);
-    return doc ? [{ name: `el-${type}`, doc, at: 0.3, width: 640 }] : [];
+  ...langs.flatMap((lang): Shot[] => {
+    // The names in a scene are words, so each language has pictures of its own. ui/still.tsx asks for them
+    const [mark, locale] = lang === "en" ? ["", undefined] : [`${lang}-`, lang];
+    const own = lang === "en" ? blocks : blocks.map((doc) => translate(doc, blockWords(doc.id, lang)));
+    const words = lang === "en" ? undefined : siteWords(lang);
+    return [
+      ...own.map((doc) => ({ name: mark + doc.id, doc, t: STILL[doc.id], width: 960, ...(locale && { locale }) })),
+      ...own.filter((doc) => STILL[doc.id]).map((doc) => ({ name: mark + startOf(doc.id), doc, width: 960, ...(locale && { locale }) })),
+      ...Object.keys(NODES).flatMap((type) => {
+        const doc = demoOf(type, words);
+        return doc ? [{ name: `${mark}el-${type}`, doc, at: 0.3, width: 640, ...(locale && { locale }) }] : [];
+      }),
+      ...Object.entries(FRONT).map(([name, f]) => {
+        const doc = f.make(own.find((b) => b.id === f.of)!);
+        return { name: mark + name, doc: words ? translate(doc, words) : doc, width: 960, ...(locale && { locale }) };
+      }),
+    ];
   }),
   ...liveDocs().map((d) => ({ ...d, width: 960 })),
-  ...Object.entries(FRONT).map(([name, f]) => ({ name, doc: f.make(blocks.find((b) => b.id === f.of)!), width: 960 })),
   { name: "hero", doc: heroDoc(blocks.find((b) => b.id === "slider-crank")!), explode: 1, width: 1400, plain: true },
 ];
 const picture = (s: Shot, theme: "light" | "dark", width: number) => {
@@ -54,7 +68,7 @@ const picture = (s: Shot, theme: "light" | "dark", width: number) => {
 const make = async (s: Shot) => {
   for (const theme of ["light", "dark"] as const) await picture(s, theme, s.width).webp({ quality: 82 }).toFile(fileURLToPath(new URL(`${s.name}-${theme}.webp`, out)));
   // Previews on other sites: the model with room around it
-  if (s.name.startsWith("start-") || s.name.startsWith("el-") || s.name.startsWith("doc-") || s.name.startsWith("front-")) return;
+  if (s.locale || s.name.startsWith("start-") || s.name.startsWith("el-") || s.name.startsWith("doc-") || s.name.startsWith("front-")) return;
   const img = await picture({ ...s, explode: 0 }, "light", 1000).resize({ width: 1080, height: 570, fit: "inside" }).toBuffer({ resolveWithObject: true });
   await sharp({ create: { width: 1200, height: 630, channels: 3, background: GROUND.light } }).composite([{ input: img.data, raw: { width: img.info.width, height: img.info.height, channels: img.info.channels }, gravity: "centre" }]).png({ palette: true, quality: 90 }).toFile(fileURLToPath(new URL(`${s.name === "hero" ? "home" : s.name}.png`, og)));
 };

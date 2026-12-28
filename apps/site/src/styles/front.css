@@ -35,6 +35,7 @@
   /* ---- after it: the switch in the header, which keeps its place free (shell.css) */
   .front[data-who] .who { position: fixed; z-index: 31; top: calc((var(--bar) - 2.5rem) / 2); left: calc(var(--edge) + 9.25rem); padding: 0.1875rem; border-radius: var(--radius); background: var(--muted); }
   .front[data-who] .who a { display: flex; align-items: center; min-height: 2.125rem; padding: 0 0.75rem; border-radius: 4px; font-size: 0.9375rem; }
+  @media (width >= 60rem) { :lang(id) .front[data-who] .who a { padding-inline: 0.5rem; } }
   .front[data-who] .who a[aria-current] { background: var(--background); }
   .front[data-who] .who span { display: none; }
 

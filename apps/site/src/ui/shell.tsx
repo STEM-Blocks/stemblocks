@@ -1,38 +1,63 @@
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger } from "@ui-sdk/react/drawer";
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, NavLink, useLocation } from "react-router";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Link as Plain, useLocation } from "react-router";
 import { roleOf, useRole } from "../front/roles.ts";
+import { bare, choose, inLang, LANGS, langs, type Lang } from "../i18n/langs.ts";
+import { useLang } from "../i18n/pack.ts";
+import { word } from "../i18n/word.ts";
+import { Link, NavLink } from "./link.tsx";
+import { useSay } from "@stemblocks/studio/ui/words";
 import { REPO, SPONSOR } from "../site.ts";
 import { Mark } from "../mark.tsx";
 import { Bars, Cross, GitHub, Search } from "./icons.tsx";
 import { ThemeSwitch } from "@stemblocks/studio/ui/theme";
 
 /** Who gets a page in the menu, by first letters: s, t and d. Without an answer it stands there for everybody, and the footer always has all of them. */
-const NAV = [["/docs", "Docs", "d"], ["/blocks", "Models", "std"], ["/elements", "Elements", "d"], ["/studio", "Studio", "std"], ["/download", "Get the app", "t"], ["/changelog", "Changelog", "d"]] as const;
+const NAV = [["/docs", word("Docs"), "d"], ["/blocks", word("Models"), "std"], ["/elements", word("Elements"), "d"], ["/studio", "Studio", "std"], ["/download", word("Get the app"), "t"], ["/changelog", word("Changelog"), "d"]] as const;
 const Palette = lazy(() => import("./search.tsx"));
 
 export function Header() {
   const { pathname } = useLocation();
+  const say = useSay();
   const role = useRole();
   // On a front page the name leads back to the question. The way there is a movement of its own (front/morph.tsx)
-  const asks = pathname === "/", front = asks || !!roleOf(pathname);
+  const asks = bare(pathname) === "/", front = asks || !!roleOf(pathname);
   return (
     <header className="bar" data-front={asks ? "ask" : front ? "role" : undefined}>
-      <Link className="mark" to={front || !role ? "/" : `/${role}`} viewTransition={!front} title={front && !asks ? "Back to the question" : undefined}><Mark />StemBlocks</Link>
+      <Link className="mark" to={front || !role ? "/" : `/${role}`} viewTransition={!front} title={front && !asks ? say("Back to the question") : undefined}><Mark />StemBlocks</Link>
       <Nav />
       <div className="end">
-        {asks && <Link className="just" to="/blocks" viewTransition>Just show me the models</Link>}
+        {asks && <Link className="just" to="/blocks" viewTransition><span>{say("Just show me the models")}</span><span>{say("Models")}</span></Link>}
         <SearchButton />
         <Stars />
+        <Languages />
         <ThemeSwitch />
         <Small />
       </div>
     </header>
   );
 }
+/**
+ * The languages that make sense for this reader: those of the device, of the place and of the page. With only English among them there
+ * is no switch. `first` in langs.ts finds them before the first paint. The footer has all languages for everyone.
+ */
+function Languages() {
+  const say = useSay();
+  return <div className="langs" role="group" aria-label={say("Language")}>{langs.map((l) => <Speak key={l} lang={l}>{l.toUpperCase()}</Speak>)}</div>;
+}
+/** The same page in another language, at the same place. */
+function Speak({ lang, children }: { lang: Lang; children: ReactNode }) {
+  const { pathname, search, hash } = useLocation();
+  const now = useLang();
+  const keep = () => choose(lang);
+  // The page for unknown addresses is one file without a router, and has no other language
+  const to = bare(pathname).startsWith("/404") ? inLang("/", lang) : inLang(pathname, lang) + search + hash;
+  return <Plain to={to} lang={lang} hrefLang={lang} aria-current={lang === now || undefined} aria-label={children === LANGS[lang].name ? undefined : LANGS[lang].name} preventScrollReset onClick={keep} onAuxClick={keep}>{children}</Plain>;
+}
 const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
 /** The line under the open page slides to the next one. */
 function Nav() {
+  const say = useSay();
   const { pathname } = useLocation();
   const nav = useRef<HTMLElement>(null);
   const role = useRole();
@@ -49,13 +74,14 @@ function Nav() {
     return () => removeEventListener("resize", place);
   }, [pathname, role]);
   return (
-    <nav aria-label="Site" ref={nav}>
-      {NAV.map(([to, name, who]) => <NavLink key={to} to={to} data-who={who} viewTransition prefetch="intent">{name}</NavLink>)}
+    <nav aria-label={say("Site")} ref={nav}>
+      {NAV.map(([to, name, who]) => <NavLink key={to} to={to} data-who={who} viewTransition prefetch="intent">{say(name)}</NavLink>)}
     </nav>
   );
 }
 
 function SearchButton() {
+  const say = useSay();
   const [open, setOpen] = useState(false);
   const [met, setMet] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -74,7 +100,7 @@ function SearchButton() {
   return (
     <>
       <button ref={button} type="button" className="find" aria-haspopup="dialog" aria-expanded={open} aria-keyshortcuts="Control+K Meta+K" onPointerEnter={() => setMet(true)} onFocus={() => setMet(true)} onClick={() => { setMet(true); setOpen(true); }}>
-        <Search /><span>Search</span><kbd>{mac ? "⌘" : "Ctrl"} K</kbd>
+        <Search /><span>{say("Search")}</span><kbd>{mac ? "⌘" : "Ctrl"} K</kbd>
       </button>
       {met && <Suspense><Palette open={open} onOpenChange={setOpen} back={button} /></Suspense>}
     </>
@@ -108,33 +134,35 @@ export function useStars(): number | null {
 }
 const short = (n: number) => (n < 1000 ? String(n) : `${(n / 1000).toFixed(n < 1e4 ? 1 : 0)}k`);
 function Stars() {
+  const say = useSay();
   const n = useStars();
-  return <a className="tool" href={REPO} aria-label={!n ? "StemBlocks on GitHub" : `StemBlocks on GitHub, ${n} stars`}><GitHub />{!!n && <span className="stars">{short(n)}</span>}</a>;
+  return <a className="tool" href={REPO} aria-label={!n ? say("StemBlocks on GitHub") : say("StemBlocks on GitHub, {n} stars", { n })}><GitHub />{!!n && <span className="stars">{short(n)}</span>}</a>;
 }
 
 const MOBILE_GROUPS: [string, [string, string][]][] = [
-  ["Models", [["All models", "/blocks"], ["Studio", "/studio"], ["Get the app", "/download"]]],
-  ["Start pages", [["I’m studying", "/students"], ["I teach", "/teachers"], ["I’m a developer", "/developers"]]],
-  ["For developers", [["Docs", "/docs"], ["Elements", "/elements"], ["Agent skill", "/skills"], ["Changelog", "/changelog"]]],
-  ["Project", [["GitHub", REPO], ["Report a problem", `${REPO}/issues`], ["Sponsor", SPONSOR], ["Licence", `${REPO}/blob/main/LICENSE`]]],
+  [word("Models"), [[word("All models"), "/blocks"], ["Studio", "/studio"], [word("Get the app"), "/download"]]],
+  [word("Start pages"), [[word("I’m studying"), "/students"], [word("I teach"), "/teachers"], [word("I’m a developer"), "/developers"]]],
+  [word("For developers"), [[word("Docs"), "/docs"], [word("Elements"), "/elements"], [word("Agent skill"), "/skills"], [word("Changelog"), "/changelog"]]],
+  [word("Project"), [["GitHub", REPO], [word("Report a problem"), `${REPO}/issues`], [word("Sponsor"), SPONSOR], [word("Licence"), `${REPO}/blob/main/LICENSE`]]],
 ];
 function Small() {
+  const say = useSay();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   useEffect(() => setOpen(false), [pathname]);
   return (
     <Drawer side="right" open={open} onOpenChange={setOpen}>
-      <DrawerTrigger className="tool small" aria-label="Menu"><Bars /></DrawerTrigger>
+      <DrawerTrigger className="tool small" aria-label={say("Menu")}><Bars /></DrawerTrigger>
       <DrawerBackdrop className="shade" />
       <DrawerContent className="sheet">
-        <div className="sheet-head"><DrawerTitle>Menu</DrawerTitle><DrawerClose className="tool" aria-label="Close"><Cross /></DrawerClose></div>
+        <div className="sheet-head"><DrawerTitle>{say("Menu")}</DrawerTitle><DrawerClose className="tool" aria-label={say("Close")}><Cross /></DrawerClose></div>
         <div className="sheet-groups">
           {MOBILE_GROUPS.map(([group, links]) => (
-            <nav key={group} aria-label={group}>
-              <h3>{group}</h3>
+            <nav key={group} aria-label={say(group)}>
+              <h3>{say(group)}</h3>
               <ul>
                 {links.map(([name, to]) => (
-                  <li key={to}>{to[0] === "/" ? <NavLink to={to}>{name}</NavLink> : <a href={to}>{name}</a>}</li>
+                  <li key={to}>{to[0] === "/" ? <NavLink to={to}>{say(name)}</NavLink> : <a href={to}>{say(name)}</a>}</li>
                 ))}
               </ul>
             </nav>
@@ -146,18 +174,19 @@ function Small() {
 }
 
 const FOOT: [string, [string, string][]][] = [
-  ["Models", [["All models", "/blocks"], ["Studio", "/studio"], ["Get the app", "/download"], ["For students", "/students"], ["For teachers", "/teachers"]]],
-  ["For developers", [["Start here", "/developers"], ["Docs", "/docs"], ["Elements", "/elements"], ["Agent skill", "/skills"], ["Changelog", "/changelog"]]],
-  ["Project", [["GitHub", REPO], ["Report a problem", `${REPO}/issues`], ["Sponsor", SPONSOR], ["Licence", `${REPO}/blob/main/LICENSE`]]],
+  [word("Models"), [[word("All models"), "/blocks"], ["Studio", "/studio"], [word("Get the app"), "/download"], [word("For students"), "/students"], [word("For teachers"), "/teachers"]]],
+  [word("For developers"), [[word("Start here"), "/developers"], [word("Docs"), "/docs"], [word("Elements"), "/elements"], [word("Agent skill"), "/skills"], [word("Changelog"), "/changelog"]]],
+  [word("Project"), [["GitHub", REPO], [word("Report a problem"), `${REPO}/issues`], [word("Sponsor"), SPONSOR], [word("Licence"), `${REPO}/blob/main/LICENSE`]]],
 ];
 export function Footer() {
+  const say = useSay();
   return (
     <footer className="foot">
-      <div className="foot-mark"><Mark /><p>Running models for physics, engineering and maths. Open source, free to use and to change under the MIT licence.</p></div>
+      <div className="foot-mark"><Mark /><p>{say("Running models for physics, engineering and maths. Open source, free to use and to change under the MIT licence.")}</p><p className="tongues">{langs.map((l) => <Speak key={l} lang={l}>{LANGS[l].name}</Speak>)}</p></div>
       {FOOT.map(([name, links]) => (
-        <nav key={name} aria-label={name}>
-          <h2>{name}</h2>
-          <ul>{links.map(([n, to]) => <li key={to}>{to[0] === "/" ? <Link to={to} viewTransition>{n}</Link> : <a href={to}>{n}</a>}</li>)}</ul>
+        <nav key={name} aria-label={say(name)}>
+          <h2>{say(name)}</h2>
+          <ul>{links.map(([n, to]) => <li key={to}>{to[0] === "/" ? <Link to={to} viewTransition>{say(n)}</Link> : <a href={to}>{say(n)}</a>}</li>)}</ul>
         </nav>
       ))}
     </footer>

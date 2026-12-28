@@ -1,0 +1,83 @@
+---
+title: Next.js
+description: Menampilkan blok di aplikasi Next.js dengan App Router.
+order: 4
+group: Get started
+---
+
+Pertama, [pasang paket-paketnya](/docs/installation). Setelah itu impor CSS di layout milikmu:
+
+```tsx title="app/layout.tsx" {1}
+import "@stemblocks/react/styles.css";
+import type { ReactNode } from "react";
+
+export default function Layout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}
+```
+
+Lalu tampilkan blok di sebuah halaman:
+
+```tsx title="app/page.tsx"
+import { StemBlock } from "@stemblocks/react";
+import doc from "@stemblocks/blocks/rc-circuit.json";
+
+export default function Page() {
+  return <StemBlock doc={doc} heading={1} />;
+}
+```
+
+Halaman ini bisa tetap menjadi server component. `StemBlock` adalah client component, sedangkan dokumennya berupa data biasa, sehingga bisa langsung melewati batas server ke client.
+
+## Apa yang dikirim server
+
+HTML yang dikirim sudah memuat judul, teks, kendali, dan gambar momen pertama dalam bentuk SVG. Pembaca langsung melihat bloknya sebelum script apa pun berjalan. Scene interaktif menggantikan gambar statis itu saat pembaca menggulir mendekatinya.
+
+## Fungsi membutuhkan client component
+
+Server component tidak bisa mengirim fungsi sebagai prop. Karena itu, taruh `onAsk`, `onDocChange`, `renderTex`, dan `fallback` di file milikmu sendiri:
+
+```tsx title="app/lesson.tsx" {1}
+"use client";
+import { StemBlock, type AnyDoc } from "@stemblocks/react";
+
+export function Lesson({ doc }: { doc: AnyDoc }) {
+  return <StemBlock doc={doc} onAsk={(ask) => console.log(ask.context)} />;
+}
+```
+
+## Memuat dokumen saat halaman berjalan
+
+Dokumen juga bisa diambil dari file atau basis data. Beri tipe `StemDoc`:
+
+```tsx title="app/lesson/[id]/page.tsx"
+import { StemBlock, type StemDoc } from "@stemblocks/react";
+import { readFile } from "node:fs/promises";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+
+type Props = { params: Promise<{ id: string }> };
+
+async function Lesson({ params }: Props) {
+  const { id } = await params;
+  const text = /^[a-z0-9-]+$/.test(id) ? await readFile(`lessons/${id}.json`, "utf8").catch(() => null) : null;
+  if (!text) notFound();
+  return <StemBlock doc={JSON.parse(text) as StemDoc} />;
+}
+
+export default function Page({ params }: Props) {
+  return (
+    <Suspense fallback={<p>The lesson is loading.</p>}>
+      <Lesson params={params} />
+    </Suspense>
+  );
+}
+```
+
+File `lessons/my-block.json` di proyekmu kini bisa diakses di `/lesson/my-block`. Proyek Next.js baru mengaktifkan Cache Components, sehingga semua kode yang membaca alamat atau file perlu dibungkus dengan `Suspense`.
+
+Jika dokumen mengandung kesalahan, blok menampilkan daftar kesalahannya sebagai ganti scene. Jika orang lain yang tidak kamu percaya bisa menulis dokumen tersebut, baca [Keamanan dokumen tidak tepercaya](/docs/agents/untrusted) terlebih dulu.

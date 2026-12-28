@@ -1,9 +1,10 @@
+import { say } from "../say.ts";
 /** Reads JSON and remembers where everything stands, so that an error has a place and a place has an entry. */
 export type Range = { /** The name, or the value in a list */ from: number; value: number; to: number };
 export type Slip = { at: number; line: number; column: number; message: string };
 export type Read = { value?: unknown; slip?: Slip; places: Map<string, Range> };
 
-const SHOW: Record<string, string> = { "": "the end of the text" };
+
 class Stop extends Error {
   at: number;
   constructor(message: string, at: number) {
@@ -19,26 +20,26 @@ export function lineOf(text: string, at: number): { line: number; column: number
 export function readJson(text: string): Read {
   const places = new Map<string, Range>();
   let p = 0;
-  const found = () => `"${SHOW[text[p] ?? ""] ?? text[p]}"`.replace(/^"(the end.*)"$/, "$1");
+  const found = () => text[p] === undefined ? say("the end of the text") : `"${text[p]}"`;
   const space = () => {
     while (p < text.length && " \t\n\r".includes(text[p])) p++;
   };
   const string = (): string => {
     const from = p++;
     while (p < text.length && text[p] !== '"') {
-      if (text[p] === "\n") throw new Stop("The text is not closed. Put a \" at its end", from);
+      if (text[p] === "\n") throw new Stop(say("The text is not closed. Put a \" at its end"), from);
       p += text[p] === "\\" ? 2 : 1;
     }
-    if (p >= text.length) throw new Stop("The text is not closed. Put a \" at its end", from);
+    if (p >= text.length) throw new Stop(say("The text is not closed. Put a \" at its end"), from);
     p++;
     try {
       return JSON.parse(text.slice(from, p)) as string;
     } catch {
-      throw new Stop("This text has a \\ or a character that JSON does not know. Write \\\\ for a \\", from);
+      throw new Stop(say("This text has a \\ or a character that JSON does not know. Write \\\\ for a \\"), from);
     }
   };
   const value = (path: string, depth: number): void => {
-    if (depth > 60) throw new Stop("Nested too deeply", p);
+    if (depth > 60) throw new Stop(say("Nested too deeply"), p);
     space();
     const ch = text[p];
     if (ch === "{" || ch === "[") {
@@ -48,17 +49,17 @@ export function readJson(text: string): Read {
       for (let i = 0; ; i++) {
         space();
         if (text[p] === close && !i) break;
-        if (text[p] === close) throw new Stop(`There is a comma before the "${close}". Take the comma out`, text.lastIndexOf(",", p));
+        if (text[p] === close) throw new Stop(say("There is a comma before the \"{a}\". Take the comma out", { a: close }), text.lastIndexOf(",", p));
         const from = p;
         let key = String(i);
         if (map) {
-          if (text[p] !== '"') throw new Stop(text[p] === undefined ? `A "}" is missing at the end` : `Expected a name in quotes, but found ${found()}`, p);
+          if (text[p] !== '"') throw new Stop(text[p] === undefined ? say("A \"}\" is missing at the end") : say("Expected a name in quotes, but found {a}", { a: found() }), p);
           key = string();
-          if (names.has(key)) throw new Stop(`The name "${key}" is here twice`, from);
-          if (key === "__proto__") throw new Stop(`The name "${key}" cannot be used`, from);
+          if (names.has(key)) throw new Stop(say("The name \"{a}\" is here twice", { a: key }), from);
+          if (key === "__proto__") throw new Stop(say("The name \"{a}\" cannot be used", { a: key }), from);
           names.add(key);
           space();
-          if (text[p] !== ":") throw new Stop(`Expected a ":" after "${key}", but found ${found()}`, p);
+          if (text[p] !== ":") throw new Stop(say("Expected a \":\" after \"{a}\", but found {b}", { a: key, b: found() }), p);
           p++;
           space();
         }
@@ -71,20 +72,20 @@ export function readJson(text: string): Read {
         space();
         if (text[p] === ",") p++;
         else if (text[p] === close) break;
-        else throw new Stop(text[p] === undefined ? `A "${close}" is missing at the end` : `Expected a "," or a "${close}", but found ${found()}`, p);
+        else throw new Stop(text[p] === undefined ? say("A \"{a}\" is missing at the end", { a: close }) : say("Expected a \",\" or a \"{a}\", but found {b}", { a: close, b: found() }), p);
       }
       p++;
     } else if (ch === '"') string();
     else {
       const word = /^(?:true|false|null|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)(?![\w.])/.exec(text.slice(p, p + 400));
-      if (!word) throw new Stop(ch === undefined ? "A value is missing at the end" : /[A-Za-z_]/.test(ch) ? "Put a formula in quotes" : `Expected a value, but found ${found()}`, p);
+      if (!word) throw new Stop(ch === undefined ? say("A value is missing at the end") : /[A-Za-z_]/.test(ch) ? say("Put a formula in quotes") : say("Expected a value, but found {a}", { a: found() }), p);
       p += word[0].length;
     }
   };
   try {
     value("", 0);
     space();
-    if (p < text.length) throw new Stop(`Nothing may follow the document, but there is ${found()}`, p);
+    if (p < text.length) throw new Stop(say("Nothing may follow the document, but there is {a}", { a: found() }), p);
     return { value: JSON.parse(text), places };
   } catch (e) {
     const at = Math.min(e instanceof Stop ? e.at : p, text.length);

@@ -1,0 +1,128 @@
+---
+title: Cerita dan pertanyaan
+description: Jelaskan model dalam langkah-langkah singkat, dan biarkan pembaca memperkirakan dulu.
+order: 15
+group: Concepts
+---
+
+Cerita adalah panduan runtut untuk menjelajahi sebuah blok. Setiap langkah disebut **beat** dan membawa satu gagasan. Tekan "Jelaskan langkah demi langkah":
+
+<Block id="coupled-carts" />
+
+## Satu beat
+
+```json wrap
+{
+  "id": "back",
+  "title": "The capacitor pushes back",
+  "say": "After {tc:2} the capacitor has {vC:2}, and only {vR:2} are left for the [resistor](resistor).",
+  "set": { "R": 10 },
+  "at": 1,
+  "until": 3,
+  "focus": ["capacitor", "resistor"],
+  "show": ["voltage"]
+}
+```
+
+| Kolom | Fungsinya |
+| --- | --- |
+| `say` | Teks penjelasan. `{name}` menampilkan nilai langsung, `[words](node)` menyorot sebuah komponen |
+| `set` | Mengubah nilai parameter |
+| `at`, `until` | Melompat ke satu saat, lalu memutar hingga saat lain |
+| `view` | Memutar scene atau mendekatkan kamera |
+| `focus` | Komponen ini tetap terang, sisanya memudar |
+| `explode` | Nilai 1 membongkar model |
+| `show` | Grafik, persamaan, kendali, dan nilai yang tampil di samping scene |
+
+**Atur setiap parameter yang diandalkan teksmu.** Tampilan sebuah beat tidak bergantung pada urutan langkah pembaca: parameter selalu dimulai dari nilai dokumen, lalu `set` dari setiap beat sampai beat ini diterapkan berurutan.
+
+**Sebutkan hanya yang perlu di `show`.** Jika dikosongkan, pembaca mendapat kendali untuk parameter yang diubah oleh beat tersebut. `[]` tidak menampilkan apa pun.
+
+## Tanya sebelum menunjukkan
+
+Siswa yang hanya menonton tidak belajar banyak. Dengan `ask`, scene diam dulu sampai pembaca memilih jawaban:
+
+```json wrap
+{
+  "ask": {
+    "question": "We start again, with a larger [resistor](resistor). What voltage does the capacitor reach in the end?",
+    "options": [
+      { "text": "A lower one", "reply": "The resistor has a voltage only while current flows. In the end none flows." },
+      { "text": "The same one, but later", "right": true, "reply": "Current flows until nothing is left to drive it." }
+    ],
+    "set": { "R": 10 }
+  },
+  "set": { "R": 15 }
+}
+```
+
+1. Pertanyaan muncul. Judul, teks penjelasan, dan semua isi `show` tetap tersembunyi.
+2. Pembaca memilih jawaban, atau menekan "Tunjukkan tanpa memilih". Tidak ada paksaan untuk menjawab.
+3. Scene mulai berjalan, lalu balasan muncul. Pembaca tetap bisa mencoba pilihan lain.
+
+Ada dua sampai empat pilihan, dan tepat satu yang memiliki `"right": true`. `ask.set` menahan nilai parameter saat pertanyaan menunggu, sedangkan `set` milik beat baru berlaku setelah pilihan dibuat. Parameter yang hanya ditulis di `set` milik beat sudah memakai nilai barunya saat pertanyaan menunggu. Karena itu, tuliskan parameter yang ditanyakan di kedua tempat.
+
+## Biarkan pembaca menggambar
+
+Alih-alih `options`, pertanyaan bisa menyerahkan pena kepada pembaca. Dengan `sketch`, bagian sisa grafik dibiarkan kosong agar pembaca menggambarnya. Setelah menekan "Periksa", kurva asli bergerak di atas garis pembaca yang tetap terlihat seperti tinta. Buka langkah kedua di sini:
+
+<Block id="projectile-independence" />
+
+```json wrap
+{
+  "ask": {
+    "question": "The copper ball is climbing. Draw its horizontal speed from here to the very top.",
+    "sketch": { "plot": "vel", "curve": "vxPlot" },
+    "replies": [
+      { "when": "my_end < 0.25*my_start", "text": "Only the vertical speed drops to zero there." },
+      { "when": "my_end < 0.9*my_start", "text": "Nothing pushes the ball backwards." },
+      { "right": true, "text": "Nothing pushes it sideways, so this speed stays the same." }
+    ]
+  },
+  "at": 0.25,
+  "until": 1.15
+}
+```
+
+Grafik juga bisa berjalan terhadap posisi atau parameter, misalnya `"over": { "x": [0, "L"] }`. Dalam kasus itu, seluruh kurva kosong. Grafik seperti ini wajib punya `range` tetap, sebab skala yang otomatis menyesuaikan kurva akan membocorkan tingginya.
+
+Dengan `place`, pembaca menyeret tanda ke tempat akhir suatu benda:
+
+```json wrap
+{ "place": { "of": "puck2", "start": [0, 0.01, 0], "over": "xz" } }
+```
+
+`of` adalah sebuah node atau posisi. `over` menyebutkan arah gerak tanda tersebut.
+
+### Balasan
+
+Balasan pertama yang syarat `when`-nya bernilai benar akan ditampilkan. Balasan terakhir tidak memakai `when`. Nilai-nilai berikut tersedia untuk `when` maupun teks balasan:
+
+| Nama | Artinya |
+| --- | --- |
+| `my_start`, `my_end` | Nilai awal dan akhir dari gambar pembaca |
+| `my_max`, `my_max_at`, `my_min`, `my_min_at` | Nilai tertinggi dan terendah, serta kapan atau di mana terjadinya |
+| `my_mean`, `my_slope` | Rata-ratanya, dan laju perubahannya terhadap waktu dari awal ke akhir |
+| `my_x`, `my_y`, `my_z` | Posisi tanda |
+| `true_end`, `true_x` dan seterusnya | Nilai yang sama untuk kejadian sebenarnya |
+| `miss` | Seberapa jauh jawaban meleset: rata-rata untuk gambar, atau jarak untuk tanda |
+
+Nama-nama di dalam model juga bisa dipakai, dengan nilainya pada akhir beat. Ujilah bentuk kurva, bukan angka persisnya, karena tidak ada orang yang menggambar akurat hingga dua angka desimal.
+
+## Jangan membocorkan jawaban
+
+Blok otomatis menyembunyikan bagian yang menjadi milik beat tersebut. Sisanya kamu yang jaga:
+
+- nilai langsung di dalam pertanyaan
+- label atau panah yang sudah menunjukkan hasilnya
+- `title` dan `about` milik keseluruhan blok
+
+Pemeriksa mendeteksi sebagian kasus secara otomatis: pertanyaan yang hanya menyebut pilihan benar, beat yang tidak mengubah apa pun setelah dipilih, gambar di atas kurva yang sudah diperlihatkan pada beat sebelumnya, serta tanda yang sejak awal berada di titik jawaban.
+
+Lihat pertanyaan dan jawabannya secara berdampingan:
+
+```sh
+pnpm stem render block.json --beats -o story.png
+```
+
+[Biarkan pembaca memperkirakan](/docs/guides/predict) membahas kapan memakai tiap jenis pertanyaan dan cara menulis balasannya. [Menulis blok yang mengajar](/docs/guides/teach) membahas cara memilih pertanyaannya.

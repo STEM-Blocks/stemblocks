@@ -1,3 +1,4 @@
+import { say } from "../say.ts";
 /** Files that a person gives to the assistant. Everything is read here, so each provider gets the same: text, and pictures of a size that fits. */
 import type { Picture } from "./types.ts";
 
@@ -17,7 +18,7 @@ export const ACCEPT = "image/png,image/jpeg,image/webp,image/gif,application/pdf
 export const kindOf = (name: string, type: string): Attached["kind"] | null =>
   /^image\/(png|jpeg|webp|gif|bmp|avif)$/.test(type) ? "picture" : type === "application/pdf" || /\.pdf$/i.test(name) ? "pdf" : type.startsWith("text/") || TEXT.test(name) ? "text" : null;
 export const cut = (s: string): { text: string; note?: string } =>
-  s.length > LETTERS ? { text: s.slice(0, LETTERS), note: "Only the first part fits" } : { text: s };
+  s.length > LETTERS ? { text: s.slice(0, LETTERS), note: say("Only the first part fits") } : { text: s };
 
 /** How a page of a PDF begins in the text */
 const PAGE = /^\[Page (\d+)\]$/gm;
@@ -99,8 +100,8 @@ async function pdf(file: Blob): Promise<Pick<Attached, "text" | "pictures" | "no
     const text = words.join("\n\n").slice(0, READ);
     const all = doc.numPages;
     const first = [...cut(text).text.matchAll(PAGE)].length;
-    return { text, pictures, note: isScan(text) ? (all > SEEN ? `Scanned pages. Only the first ${SEEN} can be seen` : "Scanned pages")
-      : all > PAGES ? `Only the first ${PAGES} of ${all} pages` : first < all ? `Long. One block reads the first ${first} of ${all} pages` : all > SEEN ? `Pictures of the first ${SEEN} pages only` : undefined };
+    return { text, pictures, note: isScan(text) ? (all > SEEN ? say("Scanned pages. Only the first {SEEN} can be seen", { SEEN }) : say("Scanned pages"))
+      : all > PAGES ? say("Only the first {PAGES} of {all} pages", { PAGES, all }) : first < all ? say("Long. One block reads the first {first} of {all} pages", { first, all }) : all > SEEN ? say("Pictures of the first {SEEN} pages only", { SEEN }) : undefined };
   } finally {
     await task.destroy();
   }
@@ -109,8 +110,8 @@ async function pdf(file: Blob): Promise<Pick<Attached, "text" | "pictures" | "no
 export async function attach(file: File): Promise<Attached> {
   const name = file.name || "Pasted picture";
   const kind = kindOf(name, file.type);
-  if (!kind) throw new Error(`${name} cannot be read here. Use a picture, a PDF or a text file`);
-  if (file.size > LARGEST) throw new Error(`${name} is larger than 25 MB`);
+  if (!kind) throw new Error(say("{name} cannot be read here. Use a picture, a PDF or a text file", { name }));
+  if (file.size > LARGEST) throw new Error(say("{name} is larger than 25 MB", { name }));
   const base = { id: crypto.randomUUID(), name, kind };
   try {
     if (kind === "picture") return { ...base, pictures: [await picture(file)] };
@@ -119,7 +120,7 @@ export async function attach(file: File): Promise<Attached> {
     return { ...base, pictures: [], text: text.slice(0, READ), note: cut(text).note };
   } catch (e) {
     console.warn(e);
-    throw new Error(`${name} could not be opened. It may be damaged or have a password`, { cause: e });
+    throw new Error(say("{name} could not be opened. It may be damaged or have a password", { name }), { cause: e });
   }
 }
 /** The texts of the files, as they stand in the message. A text cannot end its own block */

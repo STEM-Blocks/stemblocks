@@ -1,0 +1,92 @@
+---
+title: Membandingkan dua pengaturan
+description: Tahan satu pengaturan tetap di tempat, lalu lihat langsung apa yang berubah di pengaturan lain.
+order: 22
+group: Guides
+---
+
+Tekan "Simpan percobaan ini" di bawah scene, lalu "Bandingkan" di barisnya, dan geser salah satu slider:
+
+<Block id="forced-resonance-phase" hide={["story", "equations"]} />
+
+Percobaan yang tersimpan tetap terlihat: sebagai bayangan pucat di dalam scene, kurva putus-putus di grafik, dan selisih (Δ) di samping tiap nilai. Keduanya berjalan bersamaan, sehingga kamu membandingkan saat yang persis sama. "Berhenti membandingkan" melepaskannya. Di dalam scene, tombol P menahan pengaturan saat ini tanpa menyimpannya, dan melepasnya saat ditekan lagi. Di sisa halaman ini, pengaturan seperti itu disebut disematkan.
+
+Setiap blok yang punya kendali otomatis memiliki tabel ini. Dokumennya tidak perlu diubah.
+
+## Yang digambar
+
+- **Hanya yang berbeda.** Komponen yang posisinya sama di kedua pengaturan hanya digambar sekali. Komponen pucat tidak menampilkan label sendiri.
+- **Tidak terlalu penuh.** Saat banyak komponen bergerak atau scene 3D terlalu padat, gambar kedua hanya akan menutupi yang pertama. Jika begitu, sematan hanya tampil di grafik dan nilai, dan baris di bawah scene memberi tahu hal itu.
+- **Tampak menembus penghalang.** Saat scene aktif menutupi komponen yang disematkan, garis tepi putus-putus memperlihatkan batasnya.
+- **Tidak ada kerumunan ganda.** Ion, butiran arus, dan titik-titik kecil lain yang berpencar hanya digambar sekali.
+- **Satu waktu untuk keduanya.** Tanda di bilah waktu mengikuti peristiwa simulasi aktif. Simulasi yang disematkan bisa mencapai keadaan serupa lebih cepat atau lebih lambat.
+- **Sampai masing-masing selesai.** Jika simulasi yang disematkan lebih singkat, ia menunggu di akhirnya.
+- **Tidak membocorkan jawaban.** Saat sebuah beat menunggu perkiraan pembaca, sematan disembunyikan.
+
+"Atur ulang" mengembalikan kendali ke nilai semula sambil mempertahankan sematan. Saat sebuah beat cerita dibuka, sematan milik pembaca akan dilepas.
+
+## Atur di dalam dokumen
+
+Sebuah beat juga bisa melakukan perbandingan. Di sini dinding tipis disematkan, sementara pembaca melihat dinding tebal:
+
+```json wrap
+{
+  "id": "thicker", "title": "A thicker wall lets less through",
+  "say": "Twice as thick, and only {100*exact:2}% gets through. The dashed curve is the thin wall.",
+  "set": { "w": 0.8 },
+  "pin": { "set": { "w": 0.4 }, "label": "The thin wall" }
+}
+```
+
+| Kolom | Fungsinya |
+| --- | --- |
+| `set` | Parameter yang berbeda pada pengaturan yang disematkan. Sisanya mengikuti beat |
+| `label` | Nama untuk baris di bawah scene. Tanpa kolom ini, baris tersebut menyebutkan parameter yang berbeda |
+| `scene` | `false` menyembunyikan sematan dari scene. `true` tetap menggambarnya meski komponennya banyak |
+
+Sematan di sini hanya berlaku untuk beat tersebut. `pin` di tingkat atas dokumen berlaku untuk blok saat cerita tidak dibuka.
+
+## Di dalam kode
+
+```tsx
+"use client";
+import { useStem } from "@stemblocks/react";
+
+/** Letakkan komponen ini di dalam StemRoot. */
+export function CompareWalls() {
+  const stem = useStem();
+  return (
+    <button
+      onClick={() => {
+        stem.pin({ w: 0.4 });
+        stem.set({ w: 0.8 }, 700);
+      }}
+    >
+      Compare a thin and a thick wall
+    </button>
+  );
+}
+```
+
+`stem.pin()` menyematkan apa yang tampil di layar, `stem.unpin()` melepaskannya, dan `stem.snap.pin` memberi tahu apa yang sedang disematkan. [Alamat tautan](/docs/guides/links) juga bisa membawa sematan: `stem:tunnelling?w=0.8&pin=w:0.4`.
+
+Jika kamu menyusun blok dari komponennya satu per satu, tambahkan `StemPin` untuk tombol tanpa tabel, `StemSave` dan `StemTrials` untuk percobaan tersimpan, dan `StemPinned` untuk baris keterangan sematan. Asisten AI menyematkan pengaturan lewat [`stem_control`](/docs/agents/page-tools#stem_control).
+
+## Percobaan tersimpan
+
+Tekan **Simpan percobaan ini** di bawah scene. Pengaturan dan nilainya menjadi satu baris di tabel **Percobaan**. Di setiap baris, **Bandingkan** menyematkan percobaan itu, sehingga bayangan pucat dan kurva putus-putusnya tampil di samping pengaturanmu sekarang. Tekan **Salin tabel** untuk spreadsheet atau laporan.
+
+- **Hanya tersimpan saat kamu minta.** Menggeser slider atau memutar simulasi tidak pernah menambah baris otomatis. Hingga 50 percobaan bisa disimpan; tiap baris bisa dihapus satu per satu atau dibersihkan sekaligus.
+- **Pengaturan dan nilai.** Tanpa tambahan JSON, setiap baris menyimpan parameter yang kamu ubah, waktu jika melewati nol, dan nilai utama. Mulai dari baris kedua, kolom yang berbeda diletakkan di depan. Parameter atau waktu yang sama di semua baris dipindahkan ke satu baris ringkas "Sama di semua percobaan" di atas tabel, dan nilai yang tidak pernah berubah disembunyikan (dengan menyisakan satu jika tidak ada yang berubah). Sebuah baris ditandai aktif hanya bila pengaturan dan waktunya sama-sama cocok. Menekan baris mana pun mengembalikan model ke keduanya tanpa melepas sematan yang ada.
+- **Titik bernomor dan kurva pucat.** Setiap grafik yang sumbu mendatarnya berupa parameter di dalam baris akan menampilkan titik bernomor (`1`, `2`, ...) untuk tiap percobaan, dan menekan titik tersebut membawa kembali ke percobaan itu. Grafik terhadap waktu tidak memakai titik, melainkan menampilkan kurva pucat tipis untuk setiap pengaturan tersimpan yang berbeda.
+- **Tidak memenuhi tempat dan tidak membocorkan jawaban.** Blok tanpa parameter yang bisa diubah menyembunyikan panel ini, dan saat pertanyaan cerita menunggu jawaban, percobaan tersimpan beserta titiknya disembunyikan.
+
+### Pilih kolom di dalam dokumen
+
+Daftar opsional `log` menentukan kolom persis untuk tabel itu, dengan bentuk yang sama seperti `readouts`:
+
+```json wrap
+"log": ["d", { "expr": "lossB", "label": "Bare pipe" }, { "expr": "lossJ", "label": "With insulation" }]
+```
+
+Di dalam kode, percobaan tersimpan disebut trial. `stem.saveTrial()`, `stem.applyTrial(id)`, `stem.removeTrial(id)`, dan `stem.clearTrials()` mengendalikan tabel tersebut, dan `StemTrials` merendernya secara terpisah. Asisten yang membaca keadaan saat ini otomatis melihat daftar percobaan yang tersimpan.

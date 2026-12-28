@@ -1,0 +1,76 @@
+---
+title: Menampilkan satuan lain
+description: Pembaca bisa melihat susunan suatu satuan, serta mengganti kelajuan ke km/h atau suhu ke °F.
+order: 23
+group: Guides
+---
+
+Pembaca yang terbiasa berpikir dalam km/h tidak perlu repot menghitung arti 25 m/s. Setiap blok yang memiliki satuan seperti itu otomatis menampilkan daftar satuan ringkas, terlipat bersama nilai, grafik, dan persamaan. Kamu tidak perlu menulis konfigurasi apa pun.
+
+Tiap baris menjelaskan susunan satuannya, pertama lewat definisi dasarnya lalu dalam tujuh satuan pokok: 1 kPa = 1000 N/m² = 1000 kg/(m·s²). Jika ada satuan lain yang lazim dipakai orang, baris itu menyediakan pilihan. Sekali tekan langsung mengubah setiap nilai bersatuan itu di seluruh blok: pengaturan, nilai, keterangan, label di scene, sumbu dan titik grafik, percobaan, teks cerita, hingga yang dibacakan pembaca layar.
+
+```json live title="braking.json" wrap
+{
+  "stem": 1,
+  "id": "docs-braking",
+  "title": "Twice as fast needs four times the road",
+  "about": "A car brakes with all wheels until it stands still.",
+  "params": {
+    "v0": { "value": 20, "min": 5, "max": 40, "step": 1, "label": "Speed", "tex": "v_0", "unit": "m/s" },
+    "m": { "value": 1200, "unit": "kg", "hidden": true },
+    "a": { "value": 8, "unit": "m/s^2", "hidden": true }
+  },
+  "vars": {
+    "v": { "expr": "max(0, v0 - a*t)", "unit": "m/s", "label": "Speed now", "tex": "v" },
+    "s": { "expr": "(v0^2 - v^2)/(2*a)", "unit": "m", "label": "Road used", "tex": "s" },
+    "F": { "expr": "v > 0 ? m*a : 0", "unit": "N", "label": "Braking force", "tex": "F" }
+  },
+  "time": { "duration": "v0/a + 0.5", "loop": false },
+  "view": { "mode": "2d", "modes": ["2d"], "center": [50, 5, 0], "width": 116, "aspect": 3 },
+  "nodes": {
+    "road": { "type": "line", "points": [[-4, 0, 0], [104, 0, 0]], "tone": "muted" },
+    "car": { "type": "box", "size": [8, 3, 3], "at": ["s", 1.6, 0], "tone": "accent", "label": "{v}", "about": "The car" }
+  },
+  "plots": { "speed": { "y": ["v"] } },
+  "readouts": ["s", "F"],
+  "units": { "m/s": ["km/h", "mph"], "m": ["ft"] },
+  "checks": [{ "expr": "abs(m*(v0^2 - v^2)/2 - m*a*s) < 1e-6*m*v0^2", "about": "The brakes take away the energy of motion" }]
+}
+```
+
+Tekan km/h di bawah tampilan nilai. Pada [blok lengkap](/blocks/projectile-independence), daftar ini berada di balik **Tampilkan nilai, grafik, dan persamaan**.
+
+## Hanya layar yang berubah
+
+Model, pemeriksaan, percobaan tersimpan, sematan, alamat tautan, dan suntingan tetap memakai satuan asli dokumen. Pengaturan yang diketik sebagai 90 km/h tetap disimpan sebagai 25 m/s.
+
+Persamaan dengan **Tampilkan angka** juga mempertahankan satuan dokumen. Persamaan seperti `p*V = n*R*T` hanya berlaku benar dalam satuan aslinya.
+
+## Memilih satuan
+
+Satuan umum sudah punya pilihan bawaan, seperti km/h dan mph untuk m/s, K dan °F untuk °C, serta bar, atm, dan psi untuk kPa. Daftar buatanmu menggantikan pilihan bawaan tersebut, dan daftar kosong meniadakan pilihan:
+
+```json wrap
+"units": { "kPa": ["bar"], "deg": [] }
+```
+
+Kuncinya adalah satuan sesuai penulisannya di dokumen. Pemeriksa memberi tahu jika ada satuan di dalam daftar yang tidak dikenal atau mengukur besaran berbeda. `"ui": { "units": "none" }` menyembunyikan seluruh panel satuan, dan [`ui`](/docs/guides/layout) juga bisa memindahkannya ke tempat lain.
+
+## Suhu
+
+20 °C sama dengan 293 K, tetapi 20 derajat lebih hangat berarti 20 K lebih hangat. Jadi blok harus tahu yang mana yang dimaksud. Tulis pembacaan suhu dalam `degC` dan selisih suhu dalam `K`:
+
+```json wrap
+"vars": {
+  "T": { "expr": "Ta + (T0 - Ta)*exp(-t/tau)", "unit": "degC" },
+  "dT": { "expr": "T - Ta", "unit": "K" }
+}
+```
+
+Rumus yang mengurangkan satu suhu dari suhu lain, seperti `{T - Ta|degC}` di dalam teks, otomatis dikenali sebagai selisih. Nilai dalam K tidak otomatis menawarkan pilihan karena K dipakai untuk keduanya. Jika semua nilai K adalah pembacaan suhu, `"units": { "K": ["degC"] }` menampilkannya, dan pemeriksa akan menyebutkan selisih suhu yang ditemukannya. Teks yang menuliskan °C secara manual di belakang nilai bersatuan K tetap tidak berubah, apa pun satuan yang dipilih pembaca.
+
+Angka yang kamu ketik langsung ke dalam teks tidak ikut berubah. Tulis `{v}`, bukan "25 m/s".
+
+## Di dalam kode
+
+`stem.showUnit("m/s", "km/h")` mengubah satuan tampilan, dan `stem.showUnit("m/s")` mengembalikannya. `stem.units()` mendaftar semua satuan blok beserta susunan dan pilihannya, sedangkan `stem.snap.units` menyimpan pilihan yang aktif sekarang. Jika kamu menyusun blok dari komponennya sendiri, tambahkan `StemUnits`.

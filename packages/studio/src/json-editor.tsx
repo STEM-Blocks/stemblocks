@@ -1,3 +1,4 @@
+import { say } from "./say.ts";
 /** The document as text. It loads when somebody opens the panel. */
 import { defaultKeymap, indentWithTab } from "@codemirror/commands";
 import { json } from "@codemirror/lang-json";
@@ -89,7 +90,7 @@ export default function JsonEditor() {
           // Undo goes through the whole Studio, so the editor has none of its own
           keymap.of([{ key: "Mod-z", run: (e) => (timer && send(e), desk.undo(), true) }, { key: "Mod-Shift-z", run: () => (desk.redo(), true) }, { key: "Mod-y", run: () => (desk.redo(), true) }, { key: "Escape", run: (e) => (e.contentDOM.blur(), true) }]),
           keymap.of([...searchKeymap, ...defaultKeymap, indentWithTab]),
-          EditorView.contentAttributes.of({ "aria-label": "JSON of the block. Press Escape to leave the editor" }),
+          EditorView.contentAttributes.of({ "aria-label": say("JSON of the block. Press Escape to leave the editor") }),
           EditorView.updateListener.of((u) => {
             const own = u.transactions.some((t) => t.annotation(Ours));
             if (u.docChanged && !own) {

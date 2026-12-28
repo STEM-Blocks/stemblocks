@@ -1,0 +1,55 @@
+---
+title: Berkontribusi
+description: Cara memperbaiki kesalahan atau menambahkan blok baru.
+order: 80
+group: Project
+---
+
+Kamu tidak harus menjadi programmer. Koreksi pada fisika atau kalimat yang lebih mudah dipahami sama berharganya dengan kode.
+
+| Jika kamu punya | Lakukan ini |
+| --- | --- |
+| Pertanyaan | [Discussions](https://github.com/STEM-Blocks/stemblocks/discussions) |
+| Kesalahan atau ide baru | [Buka issue](https://github.com/STEM-Blocks/stemblocks/issues/new/choose) |
+| Perbaikan kecil | Kirim pull request |
+| Blok baru, tipe node baru, atau fitur baru | Buka issue terlebih dulu agar tidak ada pekerjaan yang sia-sia |
+| Celah keamanan | [Laporkan secara pribadi](https://github.com/STEM-Blocks/stemblocks/security/advisories/new) |
+
+## Persiapan
+
+```sh
+git clone https://github.com/STEM-Blocks/stemblocks
+cd stemblocks
+pnpm install
+pnpm dev
+```
+
+| Perintah | Kegunaan |
+| --- | --- |
+| `pnpm check` | Memeriksa semua blok |
+| `pnpm test` | Menjalankan rangkaian tes |
+| `pnpm typecheck` | Pemeriksaan TypeScript untuk seluruh repositori |
+| `pnpm lint` | Menemukan kemungkinan kesalahan kode |
+| `pnpm check:docs` | Memeriksa tautan di file Markdown |
+
+## Menambahkan blok
+
+1. Baca [Menulis blok yang efektif mengajar](/docs/guides/teach).
+2. Buat file `blocks/json/my-block.json`. Nilai `id` harus sama dengan nama filenya.
+3. Jalankan `pnpm stem check blocks/json/my-block.json` sampai lolos.
+4. Sengaja rusak salah satu persamaannya. Jika pemeriksaan tetap lolos, berarti hukumnya belum menguji apa-apa: cari hukum fisika yang lebih kuat.
+5. Periksa setiap beat: `pnpm stem render blocks/json/my-block.json --beats -o story.png`.
+6. Daftarkan bloknya di situs, yaitu pada `FIRST` di `packages/studio/src/catalog.ts` dan `TRY` di `apps/site/src/blocks.ts`, lalu tambahkan satu baris di tabel README.
+7. Jalankan `pnpm changeset`, lalu pilih `@stemblocks/blocks`.
+
+Gunakan kata-kata dan rancanganmu sendiri, bukan menyalin dari buku atau situs lain. Jika ada angka data yang penting, cantumkan sumbernya di pull request.
+
+## Memperbaiki dokumentasi ini
+
+Setiap halaman memiliki tautan "Sunting halaman ini di GitHub" di bagian bawah. Semua halaman berbentuk file MDX di dalam `apps/site/content/docs`. Setiap contoh harus benar-benar berjalan: uji perintahnya atau periksa dokumennya sebelum dikirim.
+
+## Memakai asisten AI
+
+Kamu boleh memakai asisten AI, tetapi kamu harus memahami setiap barisnya dan memeriksa sendiri fisikanya.
+
+[Panduan lengkapnya](https://github.com/STEM-Blocks/stemblocks/blob/main/CONTRIBUTING.md) ada di repositori. Di sana juga dibahas tipe node, tes, dan alur review. [Peta jalan](https://github.com/STEM-Blocks/stemblocks/blob/main/ROADMAP.md) memuat hal-hal yang sedang direncanakan.

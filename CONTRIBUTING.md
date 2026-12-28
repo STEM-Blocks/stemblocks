@@ -31,6 +31,7 @@ Node runs the TypeScript sources directly, so tests and the command line need no
 | `pnpm typecheck` | TypeScript for the whole repository |
 | `pnpm build` | Builds the packages |
 | `pnpm build:site` | Builds the site |
+| `pnpm check:words` | Lists what is not in Indonesian yet, and fails when a translation has lost a value or a link |
 | `pnpm check:docs` | Checks links in the Markdown files, and the list of blocks in the README |
 | `pnpm stem help` | The command line for blocks |
 
@@ -63,7 +64,7 @@ A block explains one thing that students often get wrong. [The skill](skills/ste
 4. **Test your checks.** Break an equation on purpose, for example with a wrong sign. If `check` still passes, the check proves nothing. Find a better one.
 5. **Build the scene,** and look at it: `pnpm stem render blocks/json/my-block.json --t 1.2 -o out.png`. Try every view.
 6. **Tell the story** in four to six beats. Let the reader predict something first. Look at all of them: `pnpm stem render blocks/json/my-block.json --beats -o story.png`.
-7. **Put it on the site.** Give it a place in `FIRST` in `packages/studio/src/catalog.ts`, and a change worth trying in `TRY` in `apps/site/src/blocks.ts`.
+7. **Put it on the site.** Give it a place in `FIRST` in `packages/studio/src/catalog.ts`, and a change worth trying in `TRY` in `apps/site/src/try.ts`. Without a list in `blocks/id` its page stays English in Indonesian too: see [docs/TRANSLATING.md](docs/TRANSLATING.md).
 8. **Add a row** to the table in [README.md](README.md#the-blocks).
 9. Run `pnpm check` and `pnpm check:docs`, and add a changeset for `@stemblocks/blocks`.
 

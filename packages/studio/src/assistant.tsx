@@ -1,3 +1,4 @@
+import { say, word } from "./say.ts";
 import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import "./styles/assistant.css";
 import { Copy } from "./ui/copy.tsx";
@@ -17,10 +18,10 @@ import { prefs } from "./model/prefs.ts";
 import { useProjects } from "./projects.tsx";
 import { Proposals } from "./proposals.tsx";
 
-const IDEAS = ["Make a question before the answer is shown", "Use numbers from our textbook: mass 2 kg, spring 50 N/m", "Explain this in three short steps for grade 10"];
+const IDEAS = [word("Make a question before the answer is shown"), word("Use numbers from our textbook: mass 2 kg, spring 50 N/m"), word("Explain this in three short steps for grade 10")];
 /** For a block that has nothing in it yet */
-const FIRST_IDEAS = ["Make a block from the exercise that I attach", "Show a beam on two supports with a load that students can move", "Show a mass on a spring with a damper, and a chart of its motion"];
-const ADVANCED = ["Add a second spring below the first", "Make a pendulum with a damper", "Explain what happens when the mass doubles"];
+const FIRST_IDEAS = [word("Make a block from the exercise that I attach"), word("Show a beam on two supports with a load that students can move"), word("Show a mass on a spring with a damper, and a chart of its motion")];
+const ADVANCED = [word("Add a second spring below the first"), word("Make a pendulum with a damper"), word("Explain what happens when the mass doubles")];
 
 /** So many of the last questions and answers are drawn. The others come when they are wanted */
 const LAST = 12;
@@ -95,28 +96,28 @@ export function Assistant() {
   return (
     <div className="st-talk">
       {(chat.items.length > 0 || listed) && <div className="st-talk-top">
-        {listed && project && <button type="button" className="st-swap st-back" onClick={() => void enter(project, { chat: listed })}><Icon name="list" />List of blocks</button>}
-        {chat.items.length > 0 && <button type="button" className="st-swap" onClick={() => ws.newChat()}><Icon name="plus" />New conversation</button>}
+        {listed && project && <button type="button" className="st-swap st-back" onClick={() => void enter(project, { chat: listed })}><Icon name="list" />{say("List of blocks")}</button>}
+        {chat.items.length > 0 && <button type="button" className="st-swap" onClick={() => ws.newChat()}><Icon name="plus" />{say("New conversation")}</button>}
       </div>}
       <div className="st-lines-box" data-rail={turns.length > 1 || undefined}>
       {turns.length > 1 && <Rail turns={turns} now={turn} onGo={jump} />}
-      <div className="st-lines" ref={list} role="log" aria-label="Conversation" aria-busy={chat.busy} tabIndex={0} onScroll={look} onWheel={() => void (goal.current = -1)}>
+      <div className="st-lines" ref={list} role="log" aria-label={say("Conversation")} aria-busy={chat.busy} tabIndex={0} onScroll={look} onWheel={() => void (goal.current = -1)}>
         {!chat.items.length && (
           <div className="st-ideas">
-            {lack && <p className="st-first"><span><b>{host.agents ? "Choose who helps you first." : saved ? `${lack}.` : "Connect an assistant first."}</b>{!host.agents && !saved && " Here it needs a key of a provider. The desktop app works with your Claude, ChatGPT or Google plan."}</span> <button type="button" className="st-button" onClick={settings}>Connect an assistant</button></p>}
-            {chat.several ? <p>Attach your material, such as the PDFs of a course, or name the topics. You get a list with a sketch of each block. Nothing is made before you approve it.</p>
-              : <p>Write what you want to build or change. The assistant works on the block in the scene. You see each step, and you can undo its answer in one go.</p>}
-            {!chat.several && <ul>{(empty ? FIRST_IDEAS : simple ? IDEAS : ADVANCED).map((s) => <li key={s}><button type="button" onClick={() => (setText(s), field.current?.focus())}>{s}</button></li>)}</ul>}
+            {lack && <p className="st-first"><span><b>{host.agents ? say("Choose who helps you first.") : saved ? `${lack}.` : say("Connect an assistant first.")}</b>{!host.agents && !saved && say(" Here it needs a key of a provider. The desktop app works with your Claude, ChatGPT or Google plan.")}</span> <button type="button" className="st-button" onClick={settings}>{say("Connect an assistant")}</button></p>}
+            {chat.several ? <p>{say("Attach your material, such as the PDFs of a course, or name the topics. You get a list with a sketch of each block. Nothing is made before you approve it.")}</p>
+              : <p>{say("Write what you want to build or change. The assistant works on the block in the scene. You see each step, and you can undo its answer in one go.")}</p>}
+            {!chat.several && <ul>{(empty ? FIRST_IDEAS : simple ? IDEAS : ADVANCED).map((x) => say(x)).map((s) => <li key={s}><button type="button" onClick={() => (setText(s), field.current?.focus())}>{s}</button></li>)}</ul>}
           </div>
         )}
-        {from > 0 && <p><button type="button" className="st-swap" onClick={() => ((stick.current = false), setAll(true))}>Show {from} earlier</button></p>}
+        {from > 0 && <p><button type="button" className="st-swap" onClick={() => ((stick.current = false), setAll(true))}>{say("Show {n} earlier", { n: from })}</button></p>}
         {chat.items.slice(from).map((item, i) => <Entry key={from + i} at={from + i} item={item} choose={settings} live={chat.busy && item === last} />)}
         {chat.waiting.length > 0 && <Waits all={chat.waiting} busy={chat.busy} />}
-        {chat.fresh && !chat.busy && <p className="st-quiet">You chose another AI model. It does not know what was said before your last question.</p>}
+        {chat.fresh && !chat.busy && <p className="st-quiet">{say("You chose another AI model. It does not know what was said before your last question.")}</p>}
       </div>
       </div>
       <Composer text={text} setText={setText} field={field} lack={lack} onSend={send} />
-      <span className="said" role="status">{chat.busy ? "The assistant is working" : last?.who === "assistant" ? "The assistant has finished" : ""}</span>
+      <span className="said" role="status">{chat.busy ? say("The assistant is working") : last?.who === "assistant" ? say("The assistant has finished") : ""}</span>
     </div>
   );
 }
@@ -125,19 +126,19 @@ export function Assistant() {
 const Entry = memo(function Entry({ item, at, live, choose }: { item: Item; /** Its place in the conversation */ at: number; live: boolean; choose: () => void }) {
   const { desk } = useStudio();
   const now = useDesk((v) => item.who === "assistant" && v.text === item.after);
-  if (item.who === "person") return <Mine turn={at} text={item.text} who="You">{item.about && <Marks marks={item.about} />}{item.files && <Files files={item.files} />}</Mine>;
+  if (item.who === "person") return <Mine turn={at} text={item.text} who={say("You")}>{item.about && <Marks marks={item.about} />}{item.files && <Files files={item.files} />}</Mine>;
   const changed = item.before !== item.after;
   const mine = changed && now && desk.isLast(item.id);
   const waiting = live && !item.terminal;
   return (
     <div className="st-it">
-      {item.terminal && <b>From your terminal</b>}
-      {item.pieces.map((p, i) => (p.t === "text" ? <Said key={i} text={p.s} /> : p.t === "person" ? <Mine key={i} text={p.s} who="You, while it worked">{p.about && <Marks marks={p.about} />}</Mine> : <StepLine key={i} step={p.step} />))}
-      {item.plan && waiting && <p className="st-wait">Reading your material and drawing the sketches</p>}
+      {item.terminal && <b>{say("From your terminal")}</b>}
+      {item.pieces.map((p, i) => (p.t === "text" ? <Said key={i} text={p.s} /> : p.t === "person" ? <Mine key={i} text={p.s} who={say("You, while it worked")}>{p.about && <Marks marks={p.about} />}</Mine> : <StepLine key={i} step={p.step} />))}
+      {item.plan && waiting && <p className="st-wait">{say("Reading your material and drawing the sketches")}</p>}
       {item.plan && item.end?.why === "done" && <Proposals from={item.id} />}
       {waiting && !item.plan && item.pieces.every((p) => p.t !== "step" || p.step.result) && <Now item={item} />}
-      {item.end && item.end.why !== "done" && <p className={item.end.why === "error" ? "st-bad" : "st-note"} role={item.end.why === "error" ? "alert" : undefined}>{item.end.message ?? (item.end.why === "stopped" ? `Stopped.${changed ? " What was changed before stays." : ""}` : "The assistant could not finish. Try again.")}{item.end.message && !item.desktop ? "." : ""}</p>}
-      {item.desktop && item.end?.why === "error" && <button type="button" className="st-swap" onClick={choose}>Open Settings</button>}
+      {item.end && item.end.why !== "done" && <p className={item.end.why === "error" ? "st-bad" : "st-note"} role={item.end.why === "error" ? "alert" : undefined}>{item.end.message ?? (item.end.why === "stopped" ? say("Stopped.{a}", { a: changed ? say(" What was changed before stays.") : "" }) : say("The assistant could not finish. Try again."))}{item.end.message && !item.desktop ? "." : ""}</p>}
+      {item.desktop && item.end?.why === "error" && <button type="button" className="st-swap" onClick={choose}>{say("Open Settings")}</button>}
       {!live && (item.cost || item.took !== undefined) && <p className="st-cost">{[item.took !== undefined && sayTime(item.took), item.cost && sayCost(item.cost)].filter(Boolean).join(", ")}</p>}
       {changed && !live && <Total item={item} mine={mine} undo={() => desk.undo()} />}
     </div>
@@ -154,7 +155,7 @@ function Rail({ turns, now, onGo }: { turns: readonly { i: number; text: string 
     box.current?.querySelectorAll("button")[Math.max(0, Math.min(turns.length - 1, to))].focus();
   };
   return (
-    <nav className="st-rail" ref={box} aria-label="Your questions">
+    <nav className="st-rail" ref={box} aria-label={say("Your questions")}>
       {turns.map((t, k) => (
         <button key={t.i} type="button" aria-label={t.text.slice(0, 160)} tabIndex={k === at ? 0 : -1} aria-current={t.i === now || undefined} onClick={() => onGo(t.i)} onKeyDown={(e) => key(e, k)}><span aria-hidden="true">{t.text}</span></button>
       ))}
@@ -164,12 +165,12 @@ function Rail({ turns, now, onGo }: { turns: readonly { i: number; text: string 
 /** What the person wrote, with a button that copies it */
 const Mine = ({ text, who, turn, children }: { text: string; turn?: number; who: string; children?: ReactNode }) => (
   <div className="st-mine" data-turn={turn}>
-    {text && <Copy text={text} label="Copy your message" />}
+    {text && <Copy text={text} label={say("Copy your message")} />}
     <div className="st-you"><span className="said">{who}: </span>{text}{children}</div>
   </div>
 );
 const clock = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
-const sayTime = (ms: number) => (ms < 60_000 ? `${Math.max(1, Math.round(ms / 1000))} s` : `${Math.floor(ms / 60_000)} min ${Math.round((ms % 60_000) / 1000)} s`);
+const sayTime = (ms: number) => (ms < 60_000 ? say("{a} s", { a: Math.max(1, Math.round(ms / 1000)) }) : say("{a} min {b} s", { a: Math.floor(ms / 60_000), b: Math.round((ms % 60_000) / 1000) }));
 /** What happens between two steps. That can take minutes, so it says as much as the program tells, and how long it has been. */
 function Now({ item }: { item: Extract<Item, { who: "assistant" }> }) {
   const { talk } = useStudio();
@@ -188,13 +189,13 @@ function Now({ item }: { item: Extract<Item, { who: "assistant" }> }) {
   const part = writes ? [...doing.json.matchAll(/"([\w-]{1,40})"\s*:\s*\{\s*"type"\s*:/g)].at(-1)?.[1] : undefined;
   const steps = item.pieces.flatMap((p) => (p.t === "step" ? p.step : []));
   const first = item.before === item.after && steps.length > 0;
-  const what = writes ? (doing.name === "write_block" ? "Writing the block" : "Writing a change") : first ? "Working out the block" : steps.length ? "Thinking about the next step" : "Thinking";
+  const what = writes ? (doing.name === "write_block" ? say("Writing the block") : say("Writing a change")) : first ? say("Working out the block") : steps.length ? say("Thinking about the next step") : say("Thinking");
   const thought = doing.thought.replace(/[*#`]/g, "").trim();
   return (
     <div className="st-now">
       <p><span className="st-wait">{what}{part && <>: <code>{part}</code></>}</span><time aria-hidden="true">{clock(passed)}</time></p>
       {thought && !writes ? <p className="st-thought" aria-hidden="true"><span>{thought}</span></p>
-        : first && passed > 8000 && <p className="st-note">The first version takes the longest. It appears in the scene when it is ready.</p>}
+        : first && passed > 8000 && <p className="st-note">{say("The first version takes the longest. It appears in the scene when it is ready.")}</p>}
     </div>
   );
 }
@@ -202,20 +203,20 @@ function Now({ item }: { item: Extract<Item, { who: "assistant" }> }) {
 function Waits({ all, busy }: { all: readonly Waiting[]; busy: boolean }) {
   const { talk } = useStudio();
   return (
-    <ul className="st-waits" aria-label="Messages that wait">
+    <ul className="st-waits" aria-label={say("Messages that wait")}>
       {all.map((w) => (
         <li key={w.id}>
-          <div><p>{w.text}</p>{w.about.length > 0 && <Marks marks={w.about} />}{w.files.length > 0 && <Files files={w.files} />}<small>{!busy ? "Not sent" : w.steer ? "It reads this at its next step" : "Waits for its turn"}</small></div>
-          <button type="button" className="st-tool" aria-label="Take back" title="Take back" onClick={() => talk.unsay(w.id)}><Icon name="cross" /></button>
+          <div><p>{w.text}</p>{w.about.length > 0 && <Marks marks={w.about} />}{w.files.length > 0 && <Files files={w.files} />}<small>{!busy ? say("Not sent") : w.steer ? say("It reads this at its next step") : say("Waits for its turn")}</small></div>
+          <button type="button" className="st-tool" aria-label={say("Take back")} title={say("Take back")} onClick={() => talk.unsay(w.id)}><Icon name="cross" /></button>
         </li>
       ))}
-      {!busy && <li><button type="button" className="st-button" onClick={() => talk.next()}>Send now</button></li>}
+      {!busy && <li><button type="button" className="st-button" onClick={() => talk.next()}>{say("Send now")}</button></li>}
     </ul>
   );
 }
 const COUNT = new Intl.NumberFormat("en-GB", { notation: "compact", maximumSignificantDigits: 3 });
 const sayCost = ({ requests, in: read, cached, out }: NonNullable<Extract<Item, { who: "assistant" }>["cost"]>) =>
-  `${requests} ${requests === 1 ? "request" : "requests"}, ${COUNT.format(read)} tokens read${cached ? ` (${COUNT.format(cached)} from the cache)` : ""}, ${COUNT.format(out)} written`;
+  say("{a} {b}, {c} tokens read{d}, {e} written", { a: requests, b: requests === 1 ? say("request") : say("requests"), c: COUNT.format(read), d: cached ? say(" ({a} from the cache)", { a: COUNT.format(cached) }) : "", e: COUNT.format(out) });
 function Total({ item, mine, undo }: { item: Extract<Item, { who: "assistant" }>; mine: boolean; undo: () => void }) {
   const redo = useDesk((v) => v.redo);
   const before = useDesk((v) => v.text === item.before);
@@ -224,29 +225,29 @@ function Total({ item, mine, undo }: { item: Extract<Item, { who: "assistant" }>
   const gone = !mine && before && !!redo;
   return (
     <div className="st-total">
-      <span>{gone ? "Undone" : simple ? "Block changed" : `${c.added} ${c.added === 1 ? "line" : "lines"} in, ${c.removed} out`}</span>
-      {mine ? <button type="button" className="st-swap" onClick={undo}><Icon name="undo" />Undo this answer</button> : gone ? <button type="button" className="st-swap" onClick={() => desk.redo()}><Icon name="redo" />Redo this answer</button> : null}
+      <span>{gone ? say("Undone") : simple ? say("Block changed") : say("{a} {b} in, {c} out", { a: c.added, b: c.added === 1 ? "line" : "lines", c: c.removed })}</span>
+      {mine ? <button type="button" className="st-swap" onClick={undo}><Icon name="undo" />{say("Undo this answer")}</button> : gone ? <button type="button" className="st-swap" onClick={() => desk.redo()}><Icon name="redo" />{say("Redo this answer")}</button> : null}
     </div>
   );
 }
 function StepLine({ step }: { step: Step }) {
   const { simple } = useStudio();
   const { result, before, after } = step;
-  const words = simple && result?.error ? "This step failed" : simple && step.call.name === "format_guide" ? (result ? "Read the instructions" : "Reading the instructions")
-    : simple && step.call.name === "compute" ? (result ? "Calculated the values" : "Calculating the values") : sayStep(step);
+  const words = simple && result?.error ? say("This step failed") : simple && step.call.name === "format_guide" ? (result ? say("Read the instructions") : say("Reading the instructions"))
+    : simple && step.call.name === "compute" ? (result ? say("Calculated the values") : say("Calculating the values")) : sayStep(step);
   const c = useMemo(() => (before !== undefined && after !== undefined ? changes(before, after) : null), [before, after]);
-  const state = !result ? "busy" : result.error || (/^(patch|write)_block$/.test(step.call.name) && !c && !result.text.startsWith("Done")) ? "bad" : "good";
+  const state = !result ? "busy" : result.error || (/^(patch|write)_block$/.test(step.call.name) && !c && !result.text.startsWith(say("Done"))) ? "bad" : "good";
   return (
     <div className="st-step" data-state={state} data-change={c ? "" : undefined}>
       {result ? (
         <Fold summary={words}>
-          <pre tabIndex={0}>{step.call.name === "read_block" ? "It got the document as it was at that moment." : result.text.slice(0, 6000)}</pre>
+          <pre tabIndex={0}>{step.call.name === "read_block" ? say("It got the document as it was at that moment.") : result.text.slice(0, 6000)}</pre>
         </Fold>
       ) : (
         <button type="button" disabled><Icon name="next" /><span>{words}</span></button>
       )}
-      {result?.image && <Picture className="st-seen" pictures={[result.image]} title="What the assistant saw" label="Show the picture larger"><img src={srcOf(result.image)} alt="" /></Picture>}
-      {c && (simple ? <Fold summary="Show what changed"><Diff lines={c.lines} /></Fold> : <Diff lines={c.lines} />)}
+      {result?.image && <Picture className="st-seen" pictures={[result.image]} title={say("What the assistant saw")} label={say("Show the picture larger")}><img src={srcOf(result.image)} alt="" /></Picture>}
+      {c && (simple ? <Fold summary={say("Show what changed")}><Diff lines={c.lines} /></Fold> : <Diff lines={c.lines} />)}
     </div>
   );
 }
@@ -256,10 +257,10 @@ export function Diff({ lines }: { lines: ReturnType<typeof changes>["lines"] }) 
   const cut = all ? lines : lines.slice(0, 8);
   return (
     <div className="st-diff">
-      <pre tabIndex={0} role="group" aria-label="Changed lines">
-        {cut.map((l, i) => <span key={i} data-t={l.t}><span className="said">{l.t === "in" ? "Added: " : "Removed: "}</span>{l.bits.map((b, k) => { const s = k ? b.s : b.s.trimStart(); return b.on ? <mark key={k}>{s}</mark> : <span key={k}>{s}</span>; })}{"\n"}</span>)}
+      <pre tabIndex={0} role="group" aria-label={say("Changed lines")}>
+        {cut.map((l, i) => <span key={i} data-t={l.t}><span className="said">{l.t === "in" ? say("Added: ") : say("Removed: ")}</span>{l.bits.map((b, k) => { const s = k ? b.s : b.s.trimStart(); return b.on ? <mark key={k}>{s}</mark> : <span key={k}>{s}</span>; })}{"\n"}</span>)}
       </pre>
-      {lines.length > cut.length && <button type="button" className="st-swap" onClick={() => setAll(true)}>Show all {lines.length} lines</button>}
+      {lines.length > cut.length && <button type="button" className="st-swap" onClick={() => setAll(true)}>{say("Show all {n} lines", { n: lines.length })}</button>}
     </div>
   );
 }

@@ -1,0 +1,37 @@
+---
+title: Aturan desain
+description: Mengapa sebuah blok tampil seperti sekarang, dan hal apa yang harus dijaga pada setiap perubahan.
+order: 81
+group: Project
+---
+
+Sebuah blok ibarat mesin di atas meja kerja dengan gambar teknik di sampingnya. Modelnya adalah satu-satunya bagian yang berwarna cerah. Segala sesuatu di sekitarnya tenang dan netral, seperti panel alat ukur.
+
+Aturan ini berlaku untuk blok maupun perubahan pada library. [Teks lengkapnya](https://github.com/STEM-Blocks/stemblocks/blob/main/DESIGN.md) juga mencantumkan warna situs ini dan logonya.
+
+## Scene
+
+- **Warna hanya milik model.** Tombol dan panel berwarna abu-abu.
+- **Setiap warna punya arti.** Warna tembaga menandai bagian penting dan bidang potongan. Gaya, kecepatan, kalor, dan arus masing-masing punya warna sendiri. Jangan memakai warna sekadar sebagai hiasan.
+- **Gerakan menunjukkan perubahan.** Model bergerak karena waktu berjalan, pengaturan diubah, atau komponen dibongkar. Tidak ada gerakan hanya agar terlihat ramai.
+- **Label teks memiliki garis tepi** sewarna halaman, supaya tetap terbaca di atas permukaan logam.
+
+## Satu hal dalam satu waktu
+
+Pembaca mungkin memiliki dasar yang belum kuat dan merasa kesulitan membaca gambar ruang. Karena itu, layar hanya menampilkan hal yang diperlukan saat itu.
+
+- **Saat diam:** scene, pemutar waktu, penjelasan singkat, dan kendali. Grafik, nilai, dan persamaan bisa dibuka dengan satu klik.
+- **Di dalam cerita:** teks penjelasan, ditambah kendali dan grafik yang disebutkan beat di `show` saja.
+- **Saat ada pertanyaan:** scene berhenti, dan semua hal yang bisa membocorkan jawaban disembunyikan.
+- **Setelah memilih:** muncul tanggapan tanpa skor. Tebakan yang keliru adalah awal belajar yang baik, jadi tidak ada warna merah maupun hijau.
+
+## Kata-kata
+
+| Aturan | Jangan | Sebaiknya |
+| --- | --- | --- |
+| Judul menyatakan hal yang akan dipahami pembaca | Lendutan balok | Lendutan terdalam tidak berada tepat di bawah beban |
+| Sebutkan nama bendanya | Tempat posisinya | Posisi beban |
+| Angka berasal dari model | Jatuh dengan kecepatan 9,8 m/s | Jatuh dengan kecepatan `{v:2}` |
+| Pesan galat memberi tahu solusinya | Satuan tidak valid | Tulis percepatan dalam satuan m/s^2 |
+
+Tulis untuk mahasiswa yang membaca bahasa Inggris sebagai bahasa kedua: kalimat pendek, kata-kata yang lazim, dan satu gagasan di setiap kalimat. Ejaan bahasa Inggrisnya mengikuti gaya Inggris Britania.

@@ -1,0 +1,44 @@
+---
+title: Menyeret panah
+description: Biarkan pembaca memegang ujung panah gaya atau kecepatan, lalu memutar dan memanjangkannya.
+order: 23
+group: Guides
+---
+
+Pegang cincin di ujung panah kecepatan berwarna abu-abu:
+
+<Block id="projectile-independence" hide={["story", "equations"]} />
+
+Panah berputar dan memanjang mengikuti tangan. Kelajuan dan sudut di baliknya ikut berubah, slider keduanya bergerak bersamaan, dan seluruh blok langsung merespons.
+
+## Cara mengaktifkannya
+
+```json wrap
+"pull": {
+  "type": "arrow", "at": [0, 0, 0],
+  "vec": ["F*cos(a*pi/180)", "F*sin(a*pi/180)", 0],
+  "drag": { "tip": true }
+}
+```
+
+Blok menghitung mundur rumusmu secara otomatis, jadi tidak ada hal lain yang perlu kamu tulis. Ia menemukan parameter di balik `vec` dan `len` yang memiliki kendali dengan `min` dan `max`. Satu parameter membuat pembaca bisa memanjangkan atau memutar panah. Dua parameter memungkinkan ujung panah bergerak di seluruh permukaan: panjang dan sudut, dua komponen, atau dua sudut.
+
+Jika ada lebih dari dua parameter di balik panah, sebutkan mana yang dikendalikan oleh tangan:
+
+```json
+"drag": { "tip": ["F", "a"] }
+```
+
+## Yang didapat pembaca
+
+- **Cincin halus** di ujung panah, sudah terlihat bahkan sebelum kursor diarahkan ke sana. Area sentuhnya selebar 44 piksel.
+- **Jalur gerak ujung panah** saat dipegang: garis putus-putus untuk setiap parameter dari batas ke batas. Dua parameter juga menampilkan permukaannya, sehingga dalam 3D pembaca tahu di bidang mana ujung panah bergerak.
+- **Batas dan langkah.** Ujung panah berhenti di `min` dan `max`, lalu nilai di sampingnya menampilkan "batas". Jika ada `step`, gerakannya bertahap seperti slider.
+- **Simulasi yang menunggu.** Jika panah berasal dari gerak benda, seperti kecepatan bola, menyeretnya berarti mengatur keadaan awal simulasi. Simulasi kembali ke awal, lalu mulai berputar begitu pembaca melepasnya.
+- **Tombol panah keyboard.** Kiri dan kanan memutar, atas dan bawah memanjangkan atau memendekkan, dan Shift mengambil lima langkah. Pembaca layar membacakan besar, arah, dan nilainya.
+
+## Saat tidak bisa bekerja
+
+`stemblocks check` memberi tahu alasannya: tidak ada parameter di balik panah, ada lebih dari dua parameter tanpa disebutkan pilihannya, salah satunya tidak punya batas, keduanya menggerakkan ujung panah sepanjang garis yang sama, atau panahnya merupakan hasil pengulangan.
+
+Untuk benda selain panah, gunakan `drag` dengan `param` dan `along`.

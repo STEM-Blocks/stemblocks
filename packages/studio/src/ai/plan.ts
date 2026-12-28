@@ -1,3 +1,4 @@
+import { say } from "../say.ts";
 /** Several blocks begin as a list. One request reads the material and proposes what to make, each with a sketch. Nothing is made until the person has approved it. */
 import type { AgentBridge } from "../host/agents.ts";
 import { enclosed, overview, type Attached } from "./attach.ts";
@@ -62,7 +63,7 @@ export async function askPlan(q: PlanAsk, s: Setup, { bridge, make, signal, usag
   if (agent) {
     // It may have been stopped while the bridge was getting ready
     signal.throwIfAborted();
-    if (!bridge) throw new Error("Open the desktop app to use this assistant");
+    if (!bridge) throw new Error(say("Open the desktop app to use this assistant"));
     const run = crypto.randomUUID();
     const stop = () => void bridge.stop(run).catch(() => {});
     signal.addEventListener("abort", stop, { once: true });
@@ -73,16 +74,16 @@ export async function askPlan(q: PlanAsk, s: Setup, { bridge, make, signal, usag
       }).catch((e) => ({ why: "error" as const, message: reason(e) })),
       new Promise<never>((_, no) => signal.addEventListener("abort", () => no(new DOMException("Stopped", "AbortError")), { once: true })),
     ]).finally(() => signal.removeEventListener("abort", stop));
-    if (end.why === "error") throw new Error(end.message ?? "The assistant could not finish. Try again");
+    if (end.why === "error") throw new Error(end.message ?? say("The assistant could not finish. Try again"));
   } else {
     const turn = await (await make(s)).send({ system: SYSTEM, tools: [], messages: [{ role: "user", text, ...(images.length && { images }) }], signal, onText: (t) => void (out += t) });
     if (turn.usage) usage?.(turn.usage);
-    if (turn.stop === "length") throw new Error("The list became too long. Ask for fewer blocks");
-    if (turn.stop === "refused") throw new Error("The model declined to answer this. Ask in other words, or choose another model");
+    if (turn.stop === "length") throw new Error(say("The list became too long. Ask for fewer blocks"));
+    if (turn.stop === "refused") throw new Error(say("The model declined to answer this. Ask in other words, or choose another model"));
   }
   signal.throwIfAborted();
   const plan = readPlan(out, q.change?.file ? [q.change.file] : q.files.map((f) => f.name));
-  if (!plan) throw new Error("The assistant did not give a list. Ask again, or say which topics you want");
+  if (!plan) throw new Error(say("The assistant did not give a list. Ask again, or say which topics you want"));
   return plan;
 }
 /** The request for one approved block. Its sketch is what the person has agreed to */

@@ -1,0 +1,132 @@
+---
+title: Komponen dan hook React
+description: Semua yang diekspor @stemblocks/react beserta prop-nya.
+order: 63
+group: Reference
+---
+
+```tsx
+import { StemBlock } from "@stemblocks/react";
+import "@stemblocks/react/styles.css";
+```
+
+Paket ini membutuhkan React 19. Semua komponennya adalah client component, dan [server](/docs/guides/server) merender gambar pertamanya.
+
+Selain `StemRoot` dan `StemIssues`, setiap komponen juga menerima prop elemen HTML yang direndernya, seperti `className`.
+
+## StemBlock
+
+Satu blok lengkap dari sebuah dokumen. Komponen ini menerima semua prop [`StemRoot`](#stemroot) kecuali `children`, ditambah prop milik `<figure>`.
+
+```tsx
+import { StemBlock } from "@stemblocks/react";
+import doc from "@stemblocks/blocks/gyroscope.json";
+
+export const Page = () => <StemBlock doc={doc} heading={2} hide={["equations"]} />;
+```
+
+| Prop | Tipe | Kegunaan |
+| --- | --- | --- |
+| `ui` | `Ui` | [Posisi dan ukuran](/docs/guides/layout) tiap bagian |
+| `hide` | `StemPart[]` | Menyembunyikan bagian tertentu: `title`, `views`, `mini`, `keys`, `legend`, `player`, `story`, `controls`, `trials`, `readouts`, `plots`, `equations`, `units` |
+| `heading` | `1` sampai `6` | Menjadikan judul blok sebagai heading pada tingkat ini |
+
+## StemRoot
+
+Membuat blok dan membagikannya ke komponen di dalamnya. Komponen ini tidak merender elemen apa pun. Gunakan saat membuat [tata letak sendiri](/docs/guides/theme#your-own-layout).
+
+| Prop | Tipe | Kegunaan |
+| --- | --- | --- |
+| `doc` | `AnyDoc` | Dokumen blok. Jika berubah, scene lama beralih mulus ke yang baru |
+| `stem` | `Stem` | Blok yang sudah berjalan, untuk melanjutkan waktu, kamera, dan pengaturannya. Dibaca sekali pada render pertama |
+| `locale` | `string` | Bahasa untuk teks dan format angka. Default-nya `"en"` |
+| `strings` | `Partial<Strings>` | [Teks antarmuka](/docs/guides/translate#words-of-the-interface) |
+| `onAsk` | `(ask: Ask) => void` | Menampilkan [tombol tanya](/docs/agents#give-a-moment-to-an-assistant) |
+| `onDocChange` | `(doc: StemDoc) => void` | Berjalan setelah suntingan, agar kamu bisa menyimpan dokumennya |
+| `renderTex` | `(src: string) => string` | Mengubah TeX menjadi HTML sebagai pengganti MathML bawaan. Hasilnya dimasukkan ke halaman sebagai HTML, jadi pakai renderer yang kamu percaya |
+| `fallback` | `(issues: Issue[]) => ReactNode` | Ditampilkan ketika dokumen tidak bisa dijalankan |
+
+`Ask` berisi `context` (momen dalam kata-kata), `cite` (alamatnya), `selected` (komponen yang ditandai atau `null`), dan `stem`.
+
+## Bagian-bagian blok
+
+Komponen-komponen ini harus berada di dalam `StemRoot` atau `StemBlock`.
+
+| Komponen | Yang ditampilkan | Prop khusus |
+| --- | --- | --- |
+| `StemStage` | Scene | `eager` langsung menggambarnya. Tanpa ini, scene menunggu sampai pembaca mendekat |
+| `StemViews` | Kotak dengan nama tampilan saat ini. Dapat dibuka untuk memilih 2D, 2,5D, 3D, dan sisi pandang. Tombol "Bongkar" ada di sampingnya | |
+| `StemMini` | Gambar kedua berukuran kecil dari `view.mini`, untuk tata letak buatan sendiri | |
+| `StemKeys` | Arti dari warna yang dipakai | |
+| `StemLegend` | Arti panah dan komponen beserta nilainya | |
+| `StemPanel` | Satu bagian beserta judulnya, di posisi dan ukuran mana pun | `part`, `only`, dan pengaturan [`ui`](/docs/guides/layout) |
+| `StemDock` | Deretan bagian yang bisa dilipat | `parts`, `only` |
+| `StemPlayer` | Putar, waktu, dan kecepatan | |
+| `StemStory` | Cerita beserta pertanyaannya | |
+| `StemControls` | Penggeser dan pilihan | `only`: nama-nama parameter |
+| `StemReset` | Tombol untuk kembali ke keadaan awal | |
+| `StemPin` | Tombol untuk [menyematkan](/docs/guides/compare) pengaturan saat ini | |
+| `StemPinned` | Baris yang menunjukkan pengaturan yang sedang disematkan | |
+| `StemSave` | Tombol yang menyimpan percobaan ini dan membuka tabelnya | |
+| `StemTrials` | Pengaturan yang disimpan pembaca untuk dibandingkan atau dibuka kembali | |
+| `StemMeasure` | Tombol untuk [penggaris dan busur derajat](/docs/guides/measure) | |
+| `StemReadouts` | Nilai-nilai bacaan | `only`: entri dari `readouts` |
+| `StemUnits` | Susunan [satuan](/docs/guides/units) dan satuan lain yang bisa dipilih untuk menampilkannya | |
+| `StemPlots` | Grafik | `only`: nama-nama grafik |
+| `StemEquations` | Persamaan beserta nilainya | `only`: nama-nama persamaan |
+
+## Bagian untuk teks halaman
+
+| Komponen | Kegunaan | Prop khusus |
+| --- | --- | --- |
+| `StemLink` | Tautan ke suatu [momen](/docs/guides/links). Bisa dipakai di mana saja pada halaman | `href`: alamat `stem:`, atau alamat biasa |
+| `StemRef` | Teks yang menyorot satu komponen | `to`: node atau besaran. `of`: id blok, jika berada di luar bloknya |
+| `StemValue` | Nilai yang ikut berubah bersama blok | `name`, `of`, `digits` (default 3), `unit` |
+| `StemTex` | Rumus matematika dari TeX | `children`: sumber TeX |
+| `StemIssues` | Daftar kesalahan dalam dokumen | `title`, `issues` |
+
+## Hook
+
+### useStem
+
+```tsx
+"use client";
+import { useSnap, useStem } from "@stemblocks/react";
+
+/** Inside StemRoot */
+export function PlayButton() {
+  const stem = useStem();
+  const playing = useSnap(stem, (s) => s.playing);
+  return <button onClick={() => stem.toggle()}>{playing ? "Pause" : "Play"}</button>;
+}
+```
+
+`useStem()` mengembalikan [`Stem`](/docs/reference/core#stem) yang membungkus komponen. `useStem("gyroscope")` mencari blok di mana saja pada halaman, dan mengembalikan `undefined` sampai bloknya tersedia.
+
+### useSnap
+
+`useSnap(stem, pick)` merender ulang komponen saat bagian yang dipilih berubah. Snapshot berisi keadaan yang berubah saat diklik: `params`, `playing`, `speed`, `mode`, `explode`, `beat`, `answers`, `selected`, `focus`, `canUndo`, dan `doc`. Waktu tidak masuk di dalamnya, karena berubah pada setiap bingkai gambar.
+
+### useLive
+
+`useLive(stem, run, every)` dipakai untuk tampilan yang mengikuti waktu. Hook ini mengembalikan `ref`. `run` menerima elemennya lalu menulis langsung ke sana, sehingga React tidak perlu merender ulang pada setiap bingkai. `every` adalah jeda terpendek dalam milidetik.
+
+```tsx
+"use client";
+import { useLive, useStem } from "@stemblocks/react";
+
+/** Inside StemRoot */
+export function Clock() {
+  const stem = useStem();
+  const ref = useLive<HTMLSpanElement>(stem, (el, s) => { el.textContent = s.t.toFixed(1); }, 100);
+  return <span ref={ref} />;
+}
+```
+
+## askOf
+
+`askOf(stem)` menghasilkan objek `Ask` yang sama seperti `onAsk`, untuk tombol buatanmu sendiri.
+
+## Tipe
+
+`StemBlockProps`, `StemRootProps`, `StemPart`, `Ask`, `Strings`, `StemDoc`, dan `AnyDoc`. `AnyDoc` adalah tipe yang dihasilkan TypeScript untuk file JSON yang diimpor. `strings` berisi teks antarmuka dalam bahasa Inggris.

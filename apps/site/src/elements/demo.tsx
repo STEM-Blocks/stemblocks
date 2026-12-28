@@ -6,15 +6,18 @@ import { CodeBlock } from "../ui/code.tsx";
 import { json, pretty } from "../ui/json.ts";
 import { behind } from "../ui/still.tsx";
 import { DEMOS, demoOf, type Pick } from "./demos.ts";
+import { useLang, wordsIn } from "../i18n/pack.ts";
+import { useSay } from "@stemblocks/studio/ui/words";
 
 /** A live element with its settings, and the text that makes it. A change in one shows in the other. */
 export function Demo({ type }: { type: string }) {
-  const doc = useMemo(() => demoOf(type), [type]);
+  const lang = useLang();
+  const doc = useMemo(() => demoOf(type, wordsIn(lang)), [type, lang]);
   use(needs(doc));
   return doc && (
     <StemRoot doc={doc}>
       <div className="demo">
-        <figure data-slot="stem" style={behind(`el-${type}`)}>
+        <figure data-slot="stem" style={behind(`el-${type}`, lang)}>
           <StemStage />
           {doc.time && <StemPlayer />}
         </figure>
@@ -34,10 +37,11 @@ function Choice({ main, pick }: { main: string; pick: Pick }) {
   const stem = useStem();
   const id = useId();
   const now = useSnap(stem, (s) => (s.doc.nodes[main] as unknown as Record<string, unknown>)[pick.field]);
-  const words = (v: unknown) => (v === true ? "Yes" : v === false ? "No" : String(v).replace(/^\w/, (c) => c.toUpperCase()));
+  const say = useSay();
+  const words = (v: unknown) => (v === true ? say("Yes") : v === false ? say("No") : say(String(v).replace(/^\w/, (c) => c.toUpperCase())));
   return (
     <div data-slot="stem-control">
-      <span data-slot="stem-control-label" id={id}>{pick.label}</span>
+      <span data-slot="stem-control-label" id={id}>{say(pick.label)}</span>
       <SegmentedControl aria-labelledby={id} value={String(now)} onValueChange={(v) => v !== null && stem.patch({ nodes: { [main]: { [pick.field]: pick.values.find((x) => String(x) === v) } } })}>
         <SegmentedControlIndicator />
         {pick.values.map((v) => <SegmentedControlItem key={String(v)} value={String(v)}>{words(v)}</SegmentedControlItem>)}
@@ -47,6 +51,7 @@ function Choice({ main, pick }: { main: string; pick: Pick }) {
 }
 /** The element as it is now. A setting that stands alone in the text is written as its number. */
 function Text({ type }: { type: string }) {
+  const say = useSay();
   const stem = useStem();
   const { main } = DEMOS[type];
   const node = useSnap(stem, (s) => s.doc.nodes[main]);
@@ -68,5 +73,5 @@ function Text({ type }: { type: string }) {
     const t = setTimeout(() => setLit([]), 900);
     return () => clearTimeout(t);
   }, [code]);
-  return <CodeBlock file="In nodes" code={code} lit={lit} wrap />;
+  return <CodeBlock file={say("In nodes")} code={code} lit={lit} wrap />;
 }

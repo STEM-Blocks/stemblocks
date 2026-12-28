@@ -33,6 +33,8 @@ export { StemControls, StemEquations, StemPin, StemPinned, StemPlots, StemReadou
 export { StemTrials } from "./trials.tsx";
 export { StemUnits } from "./units.tsx";
 export { askOf, StemIssues, StemRoot, strings, useLive, useSnap, useStem, type Ask, type StemRootProps, type Strings } from "./root.tsx";
+export { indonesian, StemLocale, type StemLocaleProps } from "./locale.tsx";
 export { StemHome, StemKeys, StemLegend, StemPlayer, StemStage, StemViews } from "./scene.tsx";
 export { StemLink, StemRef, StemStory, StemTex, StemValue } from "./words.tsx";
 export type { AnyDoc, StemDoc, Ui, UiBox, UiPart } from "@stemblocks/core";
+export { translate, type Dictionary } from "@stemblocks/core";

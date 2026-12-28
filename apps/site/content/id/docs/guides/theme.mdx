@@ -1,0 +1,100 @@
+---
+title: Mengatur tema
+description: Warna, sudut, dan font pada mode terang maupun gelap.
+order: 23
+group: Guides
+---
+
+Blok mengambil warnanya dari variabel [shadcn/ui](https://ui.shadcn.com/docs/theming). Jika proyekmu sudah memakainya, kamu tidak perlu mengatur apa pun. Font mengikuti halaman.
+
+## Antarmuka
+
+| Variabel blok | Berasal dari | Dipakai untuk |
+| --- | --- | --- |
+| `--stem-text` | `--foreground` | Teks utama |
+| `--stem-soft` | `--muted-foreground` | Teks sekunder |
+| `--stem-page` | `--background` | Latar halaman dan garis tepi di sekitar teks pada scene |
+| `--stem-line` | `--border` | Garis tipis |
+| `--stem-fill` | `--muted` | Kotak berisi latar |
+| `--stem-main` | `--primary` | Tombol utama |
+| `--stem-on-main` | `--primary-foreground` | Teks pada tombol utama |
+| `--stem-ring` | `--ring` | Garis di sekitar elemen yang sedang fokus |
+| `--stem-corner` | `--radius` | Kelengkungan sudut |
+| `--stem-touch` | | Garis bawah kata yang menggerakkan blok |
+
+Atur variabel ini langsung pada bloknya. Nilai di `:root` tidak berpengaruh, karena blok menimpa variabelnya sendiri:
+
+```css
+[data-slot="stem"] {
+  --stem-main: #0b5fff;
+  --stem-on-main: #ffffff;
+  --stem-corner: 4px;
+}
+```
+
+Gaya bawaan library berada di cascade layer `components`. Jadi aturan CSS milikmu di luar layer selalu menang.
+
+## Terang dan gelap
+
+Tidak ada pengaturan khusus untuk tema terang atau gelap. Blok melihat warna teks di sekitarnya: teks terang berarti halaman gelap. Blok mengecek ulang saat class, style, `data-theme`, atau `data-mode` pada `<html>` atau `<body>` berubah, serta saat preferensi sistem berubah. Karena itu, pengalih tema seperti `next-themes` langsung bekerja.
+
+Blok di halaman gelap memiliki atribut `data-scheme="dark"`:
+
+```css
+[data-slot="stem"][data-scheme="dark"] {
+  --stem-main: #7aa7ff;
+  --stem-on-main: #0b1020;
+}
+```
+
+## Warna yang membawa makna
+
+Di dalam scene, tone seperti `force` atau `hot` memiliki arti tertentu. Jika kamu mengubahnya, ubah di dua tempat: satu untuk teks dan grafik, satu lagi untuk scene.
+
+```css
+[data-slot="stem"] {
+  /* teks dan grafik */
+  --velocity: #6d28d9;
+  /* panah dan komponen di scene: enam digit, #rrggbb */
+  --stem-tone-velocity: #6d28d9;
+}
+```
+
+Daftar tone yang ada adalah `ink`, `muted`, `accent`, `force`, `reaction`, `velocity`, `acceleration`, `moment`, `field`, `current`, `hot`, `cold`, `ok`, dan `warn`. Untuk teks dan grafik, `muted` dan `accent` bernama `--muted-tone` dan `--accent-tone`.
+
+Material seperti baja dan tembaga selalu tampil sama.
+
+## Menyembunyikan bagian tertentu
+
+`hide` menyembunyikan bagian antarmuka, berguna untuk gambar ringkas di tengah tulisan:
+
+```tsx
+import { StemBlock } from "@stemblocks/react";
+import doc from "@stemblocks/blocks/gyroscope.json";
+
+export const Figure = () => <StemBlock doc={doc} hide={["title", "story", "controls", "plots", "equations", "readouts"]} />;
+```
+
+## Tata letak buatan sendiri
+
+Gunakan `StemRoot` lalu susun sendiri bagian-bagiannya. Bungkus semuanya dengan elemen yang memiliki `data-slot="stem"`, tempat warna-warna diatur. `data-stem` memungkinkan [tautan](/docs/guides/links) menggulir ke blok tersebut.
+
+```tsx
+"use client";
+import { StemControls, StemPlayer, StemRoot, StemStage, StemStory, type AnyDoc } from "@stemblocks/react";
+
+export function Lesson({ doc }: { doc: AnyDoc }) {
+  return (
+    <StemRoot doc={doc}>
+      <div data-slot="stem" data-stem={doc.id}>
+        <StemStage />
+        <StemPlayer />
+        <StemStory />
+        <StemControls />
+      </div>
+    </StemRoot>
+  );
+}
+```
+
+[Komponen React](/docs/reference/react) memuat daftar semua bagian. Masing-masing memiliki `data-slot` yang bisa kamu sasar lewat CSS.

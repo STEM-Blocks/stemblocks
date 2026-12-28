@@ -1,11 +1,12 @@
 import type { StemDoc } from "./core.ts";
+import { word } from "../say.ts";
 
 export const EMPTY: StemDoc = { stem: 1, id: "my-block", title: "Untitled block", about: "Say in one or two sentences what this block shows.", nodes: {} };
 
 /** Small complete models to start from: something moves, a law is checked, and little is said. */
 export const TEMPLATES: { id: string; name: string; say: string; doc: StemDoc }[] = [
   {
-    id: "pendulum", name: "Pendulum", say: "One state for the angle, a group that turns, and energy as the check.",
+    id: "pendulum", name: word("Pendulum"), say: word("One state for the angle, a group that turns, and energy as the check."),
     doc: {
       stem: 1, id: "pendulum", title: "A wide swing takes longer",
       about: "A ball swings on a rod without friction. The wider it swings, the longer one swing takes.",
@@ -29,7 +30,7 @@ export const TEMPLATES: { id: string; name: string; say: string; doc: StemDoc }[
     },
   },
   {
-    id: "spring-mass", name: "Mass on a spring", say: "Two states, a spring that stretches, and a plot.",
+    id: "spring-mass", name: word("Mass on a spring"), say: word("Two states, a spring that stretches, and a plot."),
     doc: {
       stem: 1, id: "spring-mass", title: "A stiffer spring swings faster",
       about: "A block slides on a smooth floor and is held by a spring. The stiffness of the spring sets how fast it swings.",
@@ -53,7 +54,7 @@ export const TEMPLATES: { id: string; name: string; say: string; doc: StemDoc }[
     },
   },
   {
-    id: "circuit", name: "Lamp circuit", say: "Parts of a circuit. Solid in 3D, symbols in 2D.",
+    id: "circuit", name: word("Lamp circuit"), say: word("Parts of a circuit. Solid in 3D, symbols in 2D."),
     doc: {
       stem: 1, id: "lamp-circuit", title: "More resistance, less light",
       about: "A battery drives a current through a resistor and a lamp. A larger resistor lets less current through, and the lamp gets darker.",

@@ -4,14 +4,18 @@ import "../styles/docs.css";
 import "../styles/pages.css";
 import logs from "virtual:changelog";
 import { Suspense, use } from "react";
-import { Link } from "react-router";
+import type { MetaArgs } from "react-router";
+import { useLang } from "../i18n/pack.ts";
+import { word } from "../i18n/word.ts";
+import { Link } from "../ui/link.tsx";
+import { Said, useSay } from "@stemblocks/studio/ui/words";
 import { head, REPO } from "../site.ts";
 import { Markdown } from "../ui/markdown.tsx";
 import { slug } from "../ui/slug.ts";
 import { Still } from "../ui/still.tsx";
 import { live } from "../ui/wake.tsx";
 
-export const meta = () => head("/changelog", "Changelog", "What is new in StemBlocks, version by version, and which changes ask you to change your own documents.");
+export const meta = (at: MetaArgs) => head(at, "Changelog", "What is new in StemBlocks, version by version, and which changes ask you to change your own documents.");
 
 /** "0.1.0, 24 December 2026" or "0.1.0" */
 const cut = (src: string) => src.split(/^## /m).slice(1).map((s) => {
@@ -28,23 +32,25 @@ function VersionSample({ id }: { id: string }) {
 const HIGHLIGHTS: Record<string, { block: string; caption: string; examples: [string, string][] }> = {
   "0.1.0": {
     block: "rc-circuit",
-    caption: "Circuits in 3D and 2D with moving charge, one of the main additions in 0.1.0.",
+    caption: word("Circuits in 3D and 2D with moving charge, one of the main additions in 0.1.0."),
     examples: [
-      ["/blocks/rc-circuit", "RC circuit"],
-      ["/blocks/slider-crank", "Slider-crank"],
-      ["/blocks/coupled-carts", "Coupled carts"],
-      ["/blocks", "All models"],
+      ["/blocks/rc-circuit", word("RC circuit")],
+      ["/blocks/slider-crank", word("Slider-crank")],
+      ["/blocks/coupled-carts", word("Coupled carts")],
+      ["/blocks", word("All models")],
     ],
   },
 };
 
 export default function Changelog() {
+  const say = useSay();
+  const lang = useLang();
   const all = logs.map((l) => ({ from: l.from, versions: cut(l.text) })).filter((l) => l.versions.length);
   return (
     <main id="main" className="page changelog" tabIndex={-1}>
       <div className="page-head">
-        <h1>Changelog</h1>
-        <p>All packages share one version number. Until 1.0 the document format can still change, and such a change is marked as breaking.</p>
+        <h1>{say("Changelog")}</h1>
+        <p>{say("All packages share one version number. Until 1.0 the document format can still change, and such a change is marked as breaking.")}{lang !== "en" && ` ${say("The notes themselves are in English.")}`}</p>
       </div>
       {all.map((l) => (
         <div key={l.from}>
@@ -61,20 +67,20 @@ export default function Changelog() {
                       <Suspense fallback={<Still name={sample.block} aspect={1.6} now />}>
                         <VersionSample id={sample.block} />
                       </Suspense>
-                      <p className="changelog-caption">{sample.caption}</p>
+                      <p className="changelog-caption">{say(sample.caption)}</p>
                       <ul className="changelog-links">
-                        {sample.examples.map(([to, label]) => <li key={to}><Link to={to} viewTransition>{label}</Link></li>)}
+                        {sample.examples.map(([to, label]) => <li key={to}><Link to={to} viewTransition>{say(label)}</Link></li>)}
                       </ul>
                     </div>
                   )}
                 </header>
-                <div className="prose"><Markdown text={v.text} /></div>
+                <div className="prose" lang="en"><Markdown text={v.text} /></div>
               </section>
             );
           })}
         </div>
       ))}
-      {!all.length && <p>Nothing has been released yet. The <a href={`${REPO}/commits/main`}>commits on GitHub</a> show what is being made.</p>}
+      {!all.length && <p><Said of="Nothing has been released yet. The <a>commits on GitHub</a> show what is being made." with={{ a: (t) => <a href={`${REPO}/commits/main`}>{t}</a> }} /></p>}
     </main>
   );
 }

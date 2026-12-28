@@ -1,3 +1,4 @@
+import { say, word } from "../say.ts";
 import { StemControls, StemEquations, StemKeys, StemLegend, StemMeasure, StemMini, StemPinned, StemPlayer, StemPlots, StemReadouts, StemRoot, StemStage, StemStory, StemViews, useSnap, useStem } from "@stemblocks/react";
 import type { Stem, StemDoc } from "@stemblocks/core";
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -9,13 +10,13 @@ import { keyParams } from "./steps.ts";
 /** "auto": as the step wants it. true and false: as the teacher wants it, until the next step */
 export type Turn = "auto" | boolean;
 type Props = { doc: StemDoc; step: number; theme: "light" | "dark"; controls: Turn; plots: Turn; legend: boolean; /** What is open now, for the keys that turn it around */ shown: RefObject<{ controls: boolean; plots: boolean }>; player: HTMLElement | null; views: HTMLElement | null; onStem: (s: Stem | null) => void; children: ReactNode };
-const WORDS = { skip: "Show the answer" };
+const WORDS = { skip: word("Show the answer") };
 
 /** One running model with the words of its step. It goes away as a whole, so there is never a second one. */
 export function Live({ onBroken, ...p }: Props & { onBroken: () => void }): ReactNode {
   return (
     <Guard onBroken={onBroken}>
-      <StemRoot doc={p.doc} strings={WORDS} fallback={() => <Broken tell={onBroken} />}><Body {...p} /></StemRoot>
+      <StemRoot doc={p.doc} strings={{ skip: say(WORDS.skip) }} fallback={() => <Broken tell={onBroken} />}><Body {...p} /></StemRoot>
     </Guard>
   );
 }
@@ -93,16 +94,16 @@ function Body({ step, theme, controls, plots, legend, shown, player, views, onSt
           {!off.has("keys") && <StemKeys />}
           <StemPinned />
         </div>
-        <aside ref={side} className="st-teach-side" data-part={part || undefined} data-waits={waits || undefined} aria-label="This step" tabIndex={-1}>
+        <aside ref={side} className="st-teach-side" data-part={part || undefined} data-waits={waits || undefined} aria-label={say("This step")} tabIndex={-1}>
           <StemStory />
           {waits && <Think key={beat} />}
           {!waits && !part && show && !off.has("equations") && show.equations.length > 0 && <StemEquations only={show.equations} />}
           {!waits && !part && show && !off.has("readouts") && show.readouts.length > 0 && <StemReadouts only={show.readouts} />}
           {on.plots && <StemPlots only={some.filter((q) => q !== sketch)} />}
           {on.controls && (
-            <section className="st-teach-controls" aria-label="Controls">
+            <section className="st-teach-controls" aria-label={say("Controls")}>
               <StemControls only={all ? [...new Set([...mine, ...open])] : mine} />
-              {open.some((n) => !mine.includes(n)) && <button type="button" className="st-swap" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Fewer controls" : "All controls"}</button>}
+              {open.some((n) => !mine.includes(n)) && <button type="button" className="st-swap" aria-expanded={all} onClick={() => setAll(!all)}>{all ? say("Fewer controls") : say("All controls")}</button>}
             </section>
           )}
           {legend && !waits && !off.has("legend") && <StemLegend />}
@@ -128,9 +129,9 @@ function Think() {
   }, [runs]);
   return (
     <div className="st-teach-think">
-      {left === null ? <button type="button" className="st-button" onClick={() => setLeft(THINK)}>Think first: {THINK} seconds</button>
-        : runs ? <><b role="timer" aria-label="Seconds to think">{left}</b><span>seconds to think</span><button type="button" className="st-swap" onClick={() => setLeft(null)}>Stop</button></>
-        : <><span role="status">Time is up.</span><button type="button" className="st-swap" onClick={() => setLeft(THINK)}>Another {THINK} seconds</button></>}
+      {left === null ? <button type="button" className="st-button" onClick={() => setLeft(THINK)}>{say("Think first: {n} seconds", { n: THINK })}</button>
+        : runs ? <><b role="timer" aria-label={say("Seconds to think")}>{left}</b><span>{say("seconds to think")}</span><button type="button" className="st-swap" onClick={() => setLeft(null)}>{say("Stop")}</button></>
+        : <><span role="status">{say("Time is up.")}</span><button type="button" className="st-swap" onClick={() => setLeft(THINK)}>{say("Another {n} seconds", { n: THINK })}</button></>}
     </div>
   );
 }

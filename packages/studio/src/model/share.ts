@@ -1,3 +1,4 @@
+import { say } from "../say.ts";
 /**
  * A link that holds the whole document. It stands after the #, which a browser does not send to any
  * server. What comes out of such a link is from a stranger: it is bounded, read as data, and checked.
@@ -19,6 +20,7 @@ const toUrl = (b: Uint8Array) => {
 };
 const fromUrl = (s: string) => Uint8Array.from(atob(s.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
 
+class TooLarge extends Error {}
 /** Reads a stream, and stops when more comes out than a document can be. */
 async function drain(stream: ReadableStream<Uint8Array>, max: number): Promise<Uint8Array> {
   const parts: Uint8Array[] = [];
@@ -30,7 +32,7 @@ async function drain(stream: ReadableStream<Uint8Array>, max: number): Promise<U
     size += value.length;
     if (size > max) {
       await r.cancel().catch(() => {});
-      throw new Error("The document in this link is too large");
+      throw new TooLarge(say("The document in this link is too large"));
     }
     parts.push(value);
   }
@@ -49,17 +51,17 @@ export async function pack(doc: object): Promise<string> {
   return `1.${toUrl(await drain(pass(bytes, new CompressionStream("deflate-raw")), MAX_LINK))}`;
 }
 export async function unpack(s: string): Promise<object> {
-  if (s.length > MAX_LINK) throw new Error("The document in this link is too large");
-  if (!/^1\.[A-Za-z0-9_-]+$/.test(s)) throw new Error("This link is not complete. Ask for it again, or for the file");
+  if (s.length > MAX_LINK) throw new Error(say("The document in this link is too large"));
+  if (!/^1\.[A-Za-z0-9_-]+$/.test(s)) throw new Error(say("This link is not complete. Ask for it again, or for the file"));
   let text: string;
   try {
     text = new TextDecoder("utf-8", { fatal: true }).decode(await drain(pass(fromUrl(s.slice(2)), new DecompressionStream("deflate-raw")), MAX_TEXT));
   } catch (e) {
-    if (/too large/.test((e as Error).message)) throw e;
-    throw new Error("This link is damaged. A part of it may be missing. Ask for it again, or for the file");
+    if (e instanceof TooLarge) throw e;
+    throw new Error(say("This link is damaged. A part of it may be missing. Ask for it again, or for the file"));
   }
   const { value, slip } = readJson(text);
-  if (slip || !isObj(value)) throw new Error("There is no StemBlocks document in this link");
+  if (slip || !isObj(value)) throw new Error(say("There is no StemBlocks document in this link"));
   const large = tooLarge(value);
   if (large) throw new Error(large);
   return value;

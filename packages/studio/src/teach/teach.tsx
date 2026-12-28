@@ -1,3 +1,4 @@
+import { say, word } from "../say.ts";
 /** The model on a projector in front of a class. One step at a time, in large letters, and driven by a clicker or by keys. */
 import "../styles/teach.css";
 import type { Stem, StemDoc } from "@stemblocks/core";
@@ -21,8 +22,8 @@ type Loaded = { doc: StemDoc } | "bad";
 /** How long the bar stays after the last movement when the block fills the screen, in milliseconds. In a window it always stays */
 const REST = 3500;
 const KEYS: [string, string][] = [
-  ["→  Page Down", "The answer to a question, then the next step"], ["←  Page Up", "Previous step"], ["Home  End", "First and last step"], ["↑  ↓", "Move the words up or down"], ["Space", "Play or pause"], ["1 to 9", "Choose an answer"], ["A", "Show the answer"], ["C", "Controls"], ["G", "Charts"], ["R", "Repeat this step"],
-  ["P", "Pen"], ["E", "Clear the drawing"], ["L", "Pointer"], ["N", "Your notes"], ["B  .  W", "Black or white screen"], ["F", "Full screen"], ["?", "This list"], ["Escape", "Close what is open, then the pen, then full screen, then teaching"],
+  ["→  Page Down", word("The answer to a question, then the next step")], ["←  Page Up", word("Previous step")], ["Home  End", word("First and last step")], ["↑  ↓", word("Move the words up or down")], [word("Space"), word("Play or pause")], ["1 to 9", word("Choose an answer")], ["A", word("Show the answer")], ["C", word("Controls")], ["G", word("Charts")], ["R", word("Repeat this step")],
+  ["P", word("Pen")], ["E", word("Clear the drawing")], ["L", word("Pointer")], ["N", word("Your notes")], ["B  .  W", word("Black or white screen")], ["F", word("Full screen")], ["?", word("This list")], ["Escape", word("Close what is open, then the pen, then full screen, then teaching")],
 ];
 
 export function Teach({ items, start, host, onClose }: { items: TeachItem[]; start?: number; host: Host; onClose: (at: number) => void }): ReactNode {
@@ -267,25 +268,25 @@ export function Teach({ items, start, host, onClose }: { items: TeachItem[]; sta
     f();
   };
   return (
-    <div ref={root} className="st-teach" role="region" aria-label="Teaching" tabIndex={-1} data-rest={(rest && screen.on) || undefined} data-laser={laser || undefined}>
+    <div ref={root} className="st-teach" role="region" aria-label={say("Teaching")} tabIndex={-1} data-rest={(rest && screen.on) || undefined} data-laser={laser || undefined}>
       {end ? (
         <div className="st-teach-end">
-          <h2>That was the last step.</h2>
+          <h2>{say("That was the last step.")}</h2>
           <div>
-            <button type="button" className="st-button" onClick={() => go(previous(at, counts))}>Go back</button>
-            <button type="button" className="st-button" onClick={() => go(first())}>Start again</button>
-            <button type="button" className="st-button st-main" onClick={close}>Close</button>
+            <button type="button" className="st-button" onClick={() => go(previous(at, counts))}>{say("Go back")}</button>
+            <button type="button" className="st-button" onClick={() => go(first())}>{say("Start again")}</button>
+            <button type="button" className="st-button st-main" onClick={close}>{say("Close")}</button>
           </div>
         </div>
       ) : loaded === undefined ? (
-        <div className="st-teach-end" role="status"><p>Loading {item?.title}</p></div>
+        <div className="st-teach-end" role="status"><p>{say("Loading {title}", { title: item?.title ?? "" })}</p></div>
       ) : loaded === "bad" ? (
         <div className="st-teach-end" role="alert">
-          <h2>{item?.title || "This block"} could not be shown.</h2>
-          <p>Try again, or go on with what comes next.</p>
+          <h2>{item?.title || say("This block")}{say(" could not be shown.")}</h2>
+          <p>{say("Try again, or go on with what comes next.")}</p>
           <div>
-            <button type="button" className="st-button" onClick={again}>Try again</button>
-            <button type="button" className="st-button st-main" onClick={() => go(next(at, counts))}>Next</button>
+            <button type="button" className="st-button" onClick={again}>{say("Try again")}</button>
+            <button type="button" className="st-button st-main" onClick={() => go(next(at, counts))}>{say("Next")}</button>
           </div>
         </div>
       ) : (
@@ -294,64 +295,64 @@ export function Teach({ items, start, host, onClose }: { items: TeachItem[]; sta
         </Live>
       )}
       {notes && (
-        <div className="st-teach-notes" role="note" aria-label="Your notes">
-          <p>{item?.note || "There is no note for this block."}</p>
-          <small>If the projector shows your screen, the class sees this too.</small>
+        <div className="st-teach-notes" role="note" aria-label={say("Your notes")}>
+          <p>{item?.note || say("There is no note for this block.")}</p>
+          <small>{say("If the projector shows your screen, the class sees this too.")}</small>
         </div>
       )}
-      <div ref={bar} className="st-teach-bar" role="toolbar" aria-label="Teaching">
+      <div ref={bar} className="st-teach-bar" role="toolbar" aria-label={say("Teaching")}>
         <span className="st-pair">
-          <button type="button" className="st-tool" aria-label="Previous step" title="Previous step" disabled={at.item === 0 && step === 0} onClick={() => go(previous(at, counts))}><Go back /></button>
-          <button type="button" className="st-tool" aria-label={waits ? "Show the answer" : "Next step"} title={waits ? "Show the answer" : "Next step"} disabled={end} onClick={forward}><Go /></button>
+          <button type="button" className="st-tool" aria-label={say("Previous step")} title={say("Previous step")} disabled={at.item === 0 && step === 0} onClick={() => go(previous(at, counts))}><Go back /></button>
+          <button type="button" className="st-tool" aria-label={waits ? say("Show the answer") : say("Next step")} title={waits ? say("Show the answer") : say("Next step")} disabled={end} onClick={forward}><Go /></button>
         </span>
-        {!end && loaded !== "bad" && <span className="st-teach-count" role="status">Step {step + 1} of {counts[at.item] ?? "…"}</span>}
+        {!end && loaded !== "bad" && <span className="st-teach-count" role="status">{say("Step {n} of {total}", { n: step + 1, total: counts[at.item] ?? "…" })}</span>}
         {tool ? (
-          <div className="st-teach-pen" role="group" aria-label="Pen">
+          <div className="st-teach-pen" role="group" aria-label={say("Pen")}>
             {INKS.map((x, i) => <button key={x.name} type="button" className="st-tool" aria-label={x.name} title={x.name} aria-pressed={tool === "pen" && ink === i} onClick={() => (setTool("pen"), setInk(i))}><i style={{ background: x[theme] }} /></button>)}
-            <button type="button" className="st-button" aria-pressed={tool === "rubber"} onClick={() => setTool("rubber")}>Rubber</button>
+            <button type="button" className="st-button" aria-pressed={tool === "rubber"} onClick={() => setTool("rubber")}>{say("Rubber")}</button>
             <Undo book={book} page={page} />
-            <button type="button" className="st-button" disabled={!drawn} onClick={() => book.clear(page)}>Clear</button>
-            <button type="button" className="st-button" onClick={() => setTool(null)}>Put the pen away</button>
+            <button type="button" className="st-button" disabled={!drawn} onClick={() => book.clear(page)}>{say("Clear")}</button>
+            <button type="button" className="st-button" onClick={() => setTool(null)}>{say("Put the pen away")}</button>
           </div>
         ) : (
           <>
-            <div className="st-teach-title" title={item?.title}><span>{item?.title}</span>{items.length > 1 && !end && <small>{at.item + 1} of {items.length}</small>}</div>
+            <div className="st-teach-title" title={item?.title}><span>{item?.title}</span>{items.length > 1 && !end && <small>{say("{a} of {b}", { a: at.item + 1, b: items.length })}</small>}</div>
             {/* Play would give the answer away, so it waits with the class */}
             <div ref={setPlayer} className="st-teach-player" inert={waits} data-waits={waits || undefined} />
             {stem && (
               <>
-                <button type="button" className="st-button" onClick={reset}>Repeat step</button>
-                {params && Object.values(params).some((p) => !p.hidden) && <button type="button" className="st-button" disabled={waits} onClick={() => setControls((t) => toggle(t, body.current.controls))}>Controls</button>}
-                {!off?.has("plots") && Object.keys(stem.block.doc.plots ?? {}).length > 0 && <button type="button" className="st-button" disabled={waits} onClick={() => setPlots((t) => toggle(t, body.current.plots))}>Charts</button>}
+                <button type="button" className="st-button" onClick={reset}>{say("Repeat step")}</button>
+                {params && Object.values(params).some((p) => !p.hidden) && <button type="button" className="st-button" disabled={waits} onClick={() => setControls((t) => toggle(t, body.current.controls))}>{say("Controls")}</button>}
+                {!off?.has("plots") && Object.keys(stem.block.doc.plots ?? {}).length > 0 && <button type="button" className="st-button" disabled={waits} onClick={() => setPlots((t) => toggle(t, body.current.plots))}>{say("Charts")}</button>}
               </>
             )}
           </>
         )}
         <Popover open={tools} onOpenChange={setTools}>
-          <PopoverTrigger className="st-button">Tools</PopoverTrigger>
+          <PopoverTrigger className="st-button">{say("Tools")}</PopoverTrigger>
           <PopoverContent className="st-teach-tools" side="top" align="end" sideOffset={8}>
-            <PopoverTitle className="said">Tools</PopoverTitle>
-            {!end && loaded && loaded !== "bad" && <Row k="P" on={!!tool} onClick={pick(() => (setLaser(false), setTool(tool ? null : "pen")))}>Pen</Row>}
-            <Row k="L" on={laser} onClick={pick(() => (setTool(null), setLaser(!laser)))}>Pointer</Row>
-            {stem && !off?.has("legend") && stem.block.legend.length > 0 && <Row on={legend} onClick={pick(() => setLegend(!legend))}>What the colours mean</Row>}
-            <Row k="N" on={notes} onClick={pick(() => setNotes(!notes))}>Your notes</Row>
-            <Row k="B" onClick={pick(() => setBlank("black"))}>Black screen</Row>
-            <Row k="W" onClick={pick(() => setBlank("white"))}>White screen</Row>
-            <Row k="?" onClick={pick(() => setKeys(true))}>Keyboard keys</Row>
-            <div className="st-teach-look"><span>Light or dark</span><ThemeSwitch /></div>
+            <PopoverTitle className="said">{say("Tools")}</PopoverTitle>
+            {!end && loaded && loaded !== "bad" && <Row k="P" on={!!tool} onClick={pick(() => (setLaser(false), setTool(tool ? null : "pen")))}>{say("Pen")}</Row>}
+            <Row k="L" on={laser} onClick={pick(() => (setTool(null), setLaser(!laser)))}>{say("Pointer")}</Row>
+            {stem && !off?.has("legend") && stem.block.legend.length > 0 && <Row on={legend} onClick={pick(() => setLegend(!legend))}>{say("What the colours mean")}</Row>}
+            <Row k="N" on={notes} onClick={pick(() => setNotes(!notes))}>{say("Your notes")}</Row>
+            <Row k="B" onClick={pick(() => setBlank("black"))}>{say("Black screen")}</Row>
+            <Row k="W" onClick={pick(() => setBlank("white"))}>{say("White screen")}</Row>
+            <Row k="?" onClick={pick(() => setKeys(true))}>{say("Keyboard keys")}</Row>
+            <div className="st-teach-look"><span>{say("Light or dark")}</span><ThemeSwitch /></div>
             <div ref={setViews} className="st-teach-views" />
           </PopoverContent>
         </Popover>
-        <button type="button" className="st-tool" aria-label={screen.on ? "Leave full screen" : "Full screen"} title={screen.on ? "Leave full screen" : "Full screen"} onClick={() => screen.set(!screen.on)}><Whole on={screen.on} /></button>
-        <button type="button" className="st-tool" aria-label="Close teaching" title="Close teaching" onClick={close}><Icon name="cross" /></button>
+        <button type="button" className="st-tool" aria-label={screen.on ? say("Leave full screen") : say("Full screen")} title={screen.on ? say("Leave full screen") : say("Full screen")} onClick={() => screen.set(!screen.on)}><Whole on={screen.on} /></button>
+        <button type="button" className="st-tool" aria-label={say("Close teaching")} title={say("Close teaching")} onClick={close}><Icon name="cross" /></button>
       </div>
       {laser && <Laser theme={theme} calm={calm} />}
-      {blank && <div className="st-teach-blank" data-of={blank} onClick={() => setBlank(null)}><p className="said" role="status">The screen is {blank}. Press {blank === "black" ? "B" : "W"} to go back.</p></div>}
+      {blank && <div className="st-teach-blank" data-of={blank} onClick={() => setBlank(null)}><p className="said" role="status">{blank === "black" ? say("The screen is black. Press B to go back.") : say("The screen is white. Press W to go back.")}</p></div>}
       <Dialog open={keys} onOpenChange={setKeys}>
         <DialogBackdrop className="shade st-teach-shade" />
         <DialogContent className="st-window st-teach-window">
-          <header><DialogTitle>Keys</DialogTitle><DialogClose className="st-tool" aria-label="Close"><Icon name="cross" /></DialogClose></header>
-          <dl className="st-keys">{KEYS.map(([k, s]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{s}</dd></div>)}</dl>
+          <header><DialogTitle>{say("Keys")}</DialogTitle><DialogClose className="st-tool" aria-label={say("Close")}><Icon name="cross" /></DialogClose></header>
+          <dl className="st-keys">{KEYS.map(([k, s]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{say(s)}</dd></div>)}</dl>
         </DialogContent>
       </Dialog>
     </div>
@@ -370,7 +371,7 @@ function Row({ k, on, onClick, children }: { k?: string; on?: boolean; onClick: 
 }
 function Undo({ book, page }: { book: InkBook; page: string }) {
   const can = useSyncExternalStore(book.subscribe, () => book.canUndo(page));
-  return <button type="button" className="st-button" disabled={!can} onClick={() => book.undo(page)}>Undo</button>;
+  return <button type="button" className="st-button" disabled={!can} onClick={() => book.undo(page)}>{say("Undo")}</button>;
 }
 const line = { className: "st-icon", viewBox: "0 0 16 16", "aria-hidden": true, fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const Go = ({ back }: { back?: boolean }) => <svg {...line}><path d={back ? "M10 3 5 8l5 5" : "m6 3 5 5-5 5"} /></svg>;

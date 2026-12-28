@@ -27,7 +27,7 @@ export function StemControls({ only, hiddenOnly, ...props }: { only?: readonly s
     return (
       <div data-slot="stem-explore" {...props}>
         <Button data-kind="explore" aria-expanded={exploreAll} onClick={() => setExploreAll((v) => !v)}>
-          {exploreAll ? "Hide extra parameters" : "Explore all parameters"}
+          {exploreAll ? words.lessParams : words.allParams}
         </Button>
         {exploreAll && (
           <div data-slot="stem-controls" role="group" aria-label={words.settings}>
@@ -46,7 +46,7 @@ export function StemControls({ only, hiddenOnly, ...props }: { only?: readonly s
       {hiddenExtras.length > 0 && (
         <div data-slot="stem-explore-row">
           <Button data-kind="explore" aria-expanded={exploreAll} onClick={() => setExploreAll((v) => !v)}>
-            {exploreAll ? "Hide extra parameters" : "Explore all parameters"}
+            {exploreAll ? words.lessParams : words.allParams}
           </Button>
         </div>
       )}
@@ -612,7 +612,7 @@ async function copyPlotText(text: string): Promise<boolean> {
 }
 
 function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pale?: Chart; runs: readonly Omit<Chart["curves"], "now">[]; dots: readonly TrialDot[]; timeCurves: readonly { id: number; curve: TrialCurve }[]; shut: boolean; at: Moving }) {
-  const { stem } = useBlock();
+  const { stem, words } = useBlock();
   const { plot, curves, w, h } = c;
   const { root: plotRoot, keyProps, svgOver, svgLeave } = usePlotLinks(stem, plot.id, plot.y.length, !!pale || timeCurves.length > 0);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -844,8 +844,8 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
       <div data-slot="stem-plot-foot">
         {!shut && !asked && (
           <div data-slot="stem-plot-actions">
-            <Button data-kind="tool" onClick={onCopyCsv}>{copiedCsv ? "Copied" : "Copy CSV"}</Button>
-            <Button data-kind="tool" onClick={onDownloadSvg}>Download SVG</Button>
+            <Button data-kind="tool" onClick={onCopyCsv}>{copiedCsv ? words.copied : words.copyCsv}</Button>
+            <Button data-kind="tool" onClick={onDownloadSvg}>{words.downloadSvg}</Button>
           </div>
         )}
         {c.xName && <span data-slot="stem-plot-x"><Maths text={c.xNameRaw ?? c.xName} /></span>}

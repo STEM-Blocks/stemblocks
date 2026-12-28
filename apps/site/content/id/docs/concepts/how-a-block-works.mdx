@@ -1,0 +1,62 @@
+---
+title: Cara kerja sebuah blok
+description: Apa yang terjadi di antara dokumen JSON dan gambar di layar.
+order: 10
+group: Concepts
+---
+
+Sebuah dokumen melewati empat tahap sebelum terlihat oleh pembaca.
+
+1. **Baca.** Setiap kolom dicocokkan dengan format. Kolom yang tidak dikenal memunculkan kesalahan beserta saran seperti `Did you mean "init"?`.
+2. **Kompilasi.** Rumus diubah menjadi fungsi-fungsi kecil. Semua nama dicari, dan rumus diurutkan sesuai ketergantungannya.
+3. **Selesaikan.** Persamaan diselesaikan untuk seluruh rentang simulasi, sekali untuk tiap pengaturan parameter.
+4. **Gambar.** Pada setiap saat, nilai-nilai dimasukkan ke dalam scene, lalu scene digambar ke layar.
+
+Simulasi diselesaikan lebih dulu di depan. Karena itulah pembaca bisa menggeser bilah waktu maju atau mundur, dan setiap saat selalu tampak persis sama setiap kali dilihat.
+
+## Bagian-bagian dokumen
+
+| Bagian | Fungsinya |
+| --- | --- |
+| `params` | Besaran yang bisa diubah pembaca |
+| `states`, `events`, `fields`, `time` | Besaran yang berubah sendiri terhadap waktu. Lihat [Waktu dan persamaan](/docs/concepts/time-and-equations) |
+| `vars`, `fns` | [Rumus](/docs/concepts/formulas-and-units) bernama |
+| `checks` | [Hukum yang harus berlaku](/docs/concepts/checks) |
+| `nodes`, `view` | Scene dan [cara melihatnya](/docs/concepts/views) |
+| `plots`, `readouts`, `equations` | Tampilan yang bisa mendampingi scene |
+| `story` | [Penjelasan langkah demi langkah](/docs/concepts/stories) |
+
+Hanya `stem`, `id`, `title`, `about`, dan `nodes` yang wajib ada. [Format dokumen](/docs/reference/document) memuat daftar seluruh kolom.
+
+## Scene
+
+`nodes` adalah sebuah objek. Setiap kuncinya menjadi id suatu komponen, dan setiap nilainya memiliki `type`:
+
+```json live title="wheel.json" wrap
+{
+  "stem": 1,
+  "id": "docs-wheel",
+  "title": "One group turns six spokes",
+  "about": "A wheel turns at a steady speed. All of its parts sit in one group, and only the group turns.",
+  "vars": { "a": { "expr": "tau*t/6", "about": "Angle of the wheel" } },
+  "time": { "duration": 6, "unit": "1" },
+  "view": { "yaw": -30, "pitch": 15 },
+  "nodes": {
+    "wheel": { "type": "group", "rot": [0, 0, "-a"] },
+    "rim": { "type": "cylinder", "in": "wheel", "axis": "z", "r": 1, "inner": 0.88, "h": 0.2, "material": "rubber", "about": "The rim." },
+    "spokes": { "type": "cylinder", "in": "wheel", "repeat": { "i": 6 }, "from": [0, 0, 0], "to": ["0.9*cos(i*tau/6)", "0.9*sin(i*tau/6)", 0], "r": 0.035, "material": "steel", "about": "Six spokes from one node." },
+    "hub": { "type": "cylinder", "in": "wheel", "axis": "z", "r": 0.16, "h": 0.3, "material": "copper", "about": "The hub." }
+  },
+  "checks": [{ "about": "One full turn in a run", "expr": "a", "equals": "tau", "at": 6 }]
+}
+```
+
+- **Grup.** `group` memindahkan, memutar, dan mengubah ukuran semua komponen yang berada di dalamnya (`in`). Masukkan bagian yang bergerak bersama ke satu grup, sehingga hanya grup itu yang butuh rumus.
+- **Salinan.** `repeat` menggambar satu komponen berkali-kali. Di sini `i` berjalan dari 0 sampai 5.
+- **Material dan tone.** `material` menentukan bahan pembuat benda. `tone` menunjukkan arti sebuah panah atau penanda: `force`, `velocity`, `hot`, dan sebagainya.
+
+Halaman [elemen](/elements) menampilkan setiap jenis komponen lengkap dengan contoh langsung.
+
+## Satu blok, banyak pengguna
+
+Blok yang sedang berjalan adalah sebuah objek bernama `Stem`. Objek ini menyimpan waktu, parameter, tampilan, dan cerita. Tombol di halaman, [tautan di dalam teksmu](/docs/guides/links), serta [asisten AI](/docs/agents) semuanya memanggil metode yang sama. Jadi apa pun yang bisa dilakukan pembaca, asisten pun bisa melakukannya sambil dilihat langsung oleh pembaca.

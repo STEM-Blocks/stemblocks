@@ -1,0 +1,74 @@
+---
+title: Skill
+description: Mengajari agen coding cara menulis sebuah blok.
+order: 44
+group: AI agents
+---
+
+Skill adalah folder berisi instruksi yang dibaca agen coding saat dibutuhkan. Skill milik StemBlocks menjelaskan urutan kerja, cara memilih pemeriksaan, dan cara menyusun cerita. [Baca isinya di sini](/skills).
+
+File utamanya singkat dan merujuk ke panduan tiap bidang, seperti optika, grafik, atau cerita. Agen hanya membaca panduan yang dibutuhkan oleh blok yang sedang dibuatnya.
+
+## Di dalam repositori StemBlocks
+
+Minta agenmu membacanya:
+
+> Baca skills/stemblocks/SKILL.md, lalu tulis blok tentang mengapa roda yang berputar tidak mudah jatuh.
+
+## Di proyek sendiri
+
+Salin folder skill ke lokasi yang dipindai agenmu. Jalankan perintah ini di folder proyekmu dengan path menuju klon repositori:
+
+<TabGroup label="Agen">
+<Tab name="Claude Code">
+
+```sh
+mkdir -p .claude/skills
+cp -r /path/to/stemblocks/skills/stemblocks .claude/skills/
+```
+
+Panggil dengan `/stemblocks`, atau jelaskan tugasnya dan biarkan Claude menemukannya. Jika ditaruh di `~/.claude/skills`, skill ini aktif di semua proyekmu.
+
+</Tab>
+<Tab name="Codex">
+
+```sh
+mkdir -p .agents/skills
+cp -r /path/to/stemblocks/skills/stemblocks .agents/skills/
+```
+
+Panggil dengan `$stemblocks`, atau jelaskan tugasnya. Jika ditaruh di `~/.agents/skills`, skill ini aktif di semua proyekmu.
+
+</Tab>
+</TabGroup>
+
+Skill memakai command line untuk memeriksa dan menggambar blok.
+
+<BeforeNpm>
+
+Paketnya belum tersedia di npm, jadi `npx` belum bisa mengambilnya. Beri tahu agen lokasi klon repositorimu:
+
+> Gunakan `node /path/to/stemblocks/packages/core/src/cli.ts` sebagai command line StemBlocks.
+
+</BeforeNpm>
+<OnNpm>
+
+Pasang `@stemblocks/core` dan `@stemblocks/blocks` di proyekmu, lalu beri tahu agen:
+
+> Gunakan `npx stemblocks` sebagai command line StemBlocks. Blok yang sudah jadi berada di `node_modules/@stemblocks/blocks/json`.
+
+</OnNpm>
+
+Alternatif lainnya, gunakan [Server MCP](/docs/agents/mcp) yang tidak membutuhkan terminal.
+
+## Hal yang sebaiknya diminta
+
+Permintaan yang baik menyebutkan anggapan keliru yang ingin diluruskan, bukan sekadar topiknya:
+
+| Kurang tajam | Lebih baik |
+| --- | --- |
+| Buat blok tentang torsi | Mahasiswa mengira kunci pas yang lebih panjang membuat gaya yang sama menjadi lebih besar. Tunjukkan besaran apa yang sebenarnya bertambah |
+| Perbaiki blok ini | Baca ceritanya dari sudut pandang mahasiswa semester satu. Beat mana yang menunjukkan lebih sedikit daripada yang dikatakannya? |
+| Periksa fisikanya | Balikkan tanda di `rate` milik `v` lalu jalankan pemeriksaan. Jika masih lolos, cari hukum fisika yang lebih ketat |
+
+Selalu minta agen memeriksa gambarnya. Blok bisa saja lolos semua pemeriksaan tetapi tetap sulit dibaca secara visual.

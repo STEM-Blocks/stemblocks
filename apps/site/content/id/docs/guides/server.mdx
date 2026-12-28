@@ -1,0 +1,64 @@
+---
+title: Render di server
+description: Kirim gambar sebelum skrip apa pun berjalan, atau buat gambar untuk buku dan pratinjau.
+order: 25
+group: Guides
+---
+
+## Dengan React
+
+Kamu tidak perlu melakukan apa pun. Saat server merender `StemBlock`, HTML yang dikirim sudah memuat judul, teks, kendali, dan gambar saat pertama dalam format SVG. Scene interaktif menggantikannya begitu pembaca mendekat ke blok.
+
+Paketnya otomatis memilih kode yang tepat: server memuat perender SVG, sedangkan browser tidak ikut mengunduhnya. Jika halaman dibangun tanpa server, seperti aplikasi [Vite](/docs/vite) biasa, tidak ada gambar awal yang dikirim lebih dulu.
+
+## Gambar tanpa React
+
+Di server, buat objek `Stem`, bawa ke saat yang diinginkan, lalu gambar:
+
+```ts title="picture.ts"
+import { Stem, type StemDoc } from "@stemblocks/core";
+import { toSvg } from "@stemblocks/core/svg";
+import { readFileSync, writeFileSync } from "node:fs";
+
+const doc = JSON.parse(readFileSync("spring-mass.json", "utf8")) as StemDoc;
+const stem = new Stem(doc, { calm: true });
+stem.set({ m: 4 });
+stem.seek(0.5);
+stem.sim.at(stem.t);
+
+writeFileSync("spring.svg", toSvg(stem.items(true), stem.camera(), { env: stem.env, width: 900 }));
+```
+
+`calm: true` berarti tidak ada animasi meluncur sehingga perubahan langsung diterapkan seketika. `stem.sim.at(stem.t)` mengisi nilai model pada saat tersebut sebelum kamu menggambarnya.
+
+`toSvg` menerima `width`, `theme` (`light` atau `dark` dari `@stemblocks/core`), `title`, `background`, `locale`, dan `labels`.
+
+## PNG, lengkap dengan grafik
+
+Titik masuk `@stemblocks/core/node` menggambar apa yang dilihat pembaca dalam bentuk piksel:
+
+```ts title="preview.ts"
+import { Stem, type StemDoc } from "@stemblocks/core";
+import { aim, draw, png, type Shot } from "@stemblocks/core/node";
+import { readFileSync, writeFileSync } from "node:fs";
+
+const doc = JSON.parse(readFileSync("spring-mass.json", "utf8")) as StemDoc;
+const stem = new Stem(doc, { calm: true });
+const shot: Shot = { t: 0.5, set: { m: 4 }, width: 1200, plain: true };
+aim(stem, shot);
+writeFileSync("spring.png", png(draw(stem, shot).picture));
+```
+
+`plain` menghilangkan teks dan grafik, cocok untuk gambar pratinjau. Titik masuk ini memakai `node:zlib` sehingga tidak berjalan di browser.
+
+## Dari command line
+
+```sh
+pnpm stem render spring-mass.json --t 0.5 --set m=4 -o spring.svg
+```
+
+[CLI](/docs/reference/cli#render) juga bisa menggambar satu beat cerita, atau beberapa saat sekaligus dalam satu lembar.
+
+<Note title="Dokumen dari orang asing" kind="care">
+Menyelesaikan sebuah dokumen memakan waktu. Di server, jalankan pada proses terpisah dengan batas waktu. Lihat [Keamanan dokumen tak tepercaya](/docs/agents/untrusted).
+</Note>

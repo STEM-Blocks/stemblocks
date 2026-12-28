@@ -1,3 +1,4 @@
+import { useSay } from "./words.tsx";
 /**
  * Shared Select, Combobox and Checkbox built on @ui-sdk/react.
  * Same geometry, surface and motion across the site and Studio; no native OS popups.
@@ -127,10 +128,11 @@ export type ComboFieldProps = {
 };
 
 export function ComboField({
-  value, onValueChange, options, placeholder, empty = "No match. Press Enter to use as typed",
+  value, onValueChange, options, placeholder, empty,
   disabled, id, className, limit = 80,
   "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy,
 }: ComboFieldProps) {
+  const say = useSay();
   const [open, setOpen] = useState(false);
   const [filtering, setFiltering] = useState(false);
   const [box, setBox] = useState<HTMLDivElement | null>(null);
@@ -186,7 +188,7 @@ export function ComboField({
           autoCapitalize="off"
           autoComplete="off"
         />
-        <ComboboxTrigger className="ui-combo-btn" aria-label="Toggle options">
+        <ComboboxTrigger className="ui-combo-btn" aria-label={say("Toggle options")}>
           <Chevron />
         </ComboboxTrigger>
       </div>
@@ -213,9 +215,9 @@ export function ComboField({
           ))}
         </ComboboxList>
         {filtered.length > shown.length && (
-          <div className="ui-more">Showing {shown.length} of {filtered.length}. Type to narrow.</div>
+          <div className="ui-more">{say("Showing {n} of {total}. Type to narrow.", { n: shown.length, total: filtered.length })}</div>
         )}
-        <ComboboxEmpty className="ui-empty">{empty}</ComboboxEmpty>
+        <ComboboxEmpty className="ui-empty">{empty ?? say("No match. Press Enter to use as typed")}</ComboboxEmpty>
       </ComboboxContent>
     </Combobox>
   );

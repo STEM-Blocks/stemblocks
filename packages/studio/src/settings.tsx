@@ -1,3 +1,5 @@
+import { Said } from "./ui/words.tsx";
+import { say, word } from "./say.ts";
 /** All that a person can choose. Who helps comes first: the assistants on this computer, the providers with a key, and which one answers. No step needs a terminal. */
 import "./styles/assistant.css";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -28,8 +30,8 @@ import { setTheme, useChoice, type Choice as Theme } from "./ui/theme.tsx";
 const names: Record<AgentId, string> = { claude: "Claude Code", codex: "Codex", antigravity: "Antigravity", opencode: "OpenCode" };
 const choices = Object.entries(names).map(([value, label]) => ({ value, label }));
 /** What a person has of each. Few teachers know the programs behind it */
-export const PLANS: Record<AgentId, string> = { claude: "Claude plan", codex: "ChatGPT plan", antigravity: "Google account", opencode: "OpenCode" };
-const NEEDS: Record<AgentId, string> = { claude: "Works through Claude Code", codex: "Works through Codex", antigravity: "Works through Antigravity", opencode: "Free AI models, or a service you have" };
+export const PLANS: Record<AgentId, string> = { claude: word("Claude plan"), codex: word("ChatGPT plan"), antigravity: word("Google account"), opencode: "OpenCode" };
+const NEEDS: Record<AgentId, string> = { claude: word("Works through Claude Code"), codex: word("Works through Codex"), antigravity: word("Works through Antigravity"), opencode: word("Free AI models, or a service you have") };
 
 /** The saved choice. The same everywhere, and new after each change */
 export function useSetup(): Setup | null {
@@ -39,11 +41,11 @@ export function useSetup(): Setup | null {
 }
 export const nameOfChoice = (c: Choice): string => {
   const agent = agentId(c);
-  return agent ? PLANS[agent] : c === "hosted" ? "Assistant of this site" : c === "custom" ? "Own address" : providerById(c)?.name ?? c;
+  return agent ? say(PLANS[agent]) : c === "hosted" ? say("Assistant of this site") : c === "custom" ? say("Own address") : providerById(c)?.name ?? c;
 };
 /** The choice is left to the assistant */
-export const AUTO = "Automatic";
-export const levelOptions = (levels: readonly Level[], now?: Level, provider?: Choice): SelectOption[] => [{ value: "auto", label: AUTO, note: provider === "claude" ? "Medium" : "The assistant decides" }, ...LEVELS.filter((l) => levels.includes(l.id) || l.id === now).map((l) => ({ value: l.id, label: l.name, note: l.say }))];
+export const AUTO = word("Automatic");
+export const levelOptions = (levels: readonly Level[], now?: Level, provider?: Choice): SelectOption[] => [{ value: "auto", label: say(AUTO), note: provider === "claude" ? say("Medium") : say("The assistant decides") }, ...LEVELS.filter((l) => levels.includes(l.id) || l.id === now).map((l) => ({ value: l.id, label: say(l.name), note: say(l.say) }))];
 /** The provider and its default AI model in one line */
 const who = (s: Setup): string => {
   const model = s.provider === "hosted" ? "" : presetOf(s, s.provider).model;
@@ -51,9 +53,9 @@ const who = (s: Setup): string => {
 };
 
 export function SettingsWindow({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  return <Window title="Settings" open={open} onOpenChange={onOpenChange} wide><Settings /></Window>;
+  return <Window title={say("Settings")} open={open} onOpenChange={onOpenChange} wide><Settings /></Window>;
 }
-const SECTIONS = { assistant: "Assistant", models: "AI models", appearance: "Appearance", teaching: "Teaching", voice: "Voice", files: "Files", about: "About" };
+const SECTIONS = { assistant: word("Assistant"), models: word("AI models"), appearance: word("Appearance"), teaching: word("Teaching"), voice: word("Voice"), files: word("Files"), about: word("About") };
 type Section = keyof typeof SECTIONS;
 function Settings() {
   const { host } = useStudio();
@@ -62,10 +64,10 @@ function Settings() {
   const all = (Object.keys(SECTIONS) as Section[]).filter((s) => s !== "files" || host.files);
   return (
     <div className="st-choices">
-      <nav aria-label="Settings">{all.map((s) => <button key={s} type="button" aria-current={at === s || undefined} onClick={() => setAt(s)}>{SECTIONS[s]}</button>)}</nav>
+      <nav aria-label={say("Settings")}>{all.map((s) => <button key={s} type="button" aria-current={at === s || undefined} onClick={() => setAt(s)}>{say(SECTIONS[s])}</button>)}</nav>
       {/* A sign-in goes on while another section is read */}
       <div hidden={at !== "assistant"}><Helpers />
-        <Choose label="A message while it works" say="Steer: the assistant reads it at its next step and changes course. Queue: it waits until the answer is finished. Ctrl Enter does the other one." value={meanwhile} options={[{ value: "steer", label: "Steer" }, { value: "queue", label: "Queue" }]} onChange={(v) => setPrefs({ meanwhile: v as Prefs["meanwhile"] })} />
+        <Choose label={say("A message while it works")} say={say("Steer: the assistant reads it at its next step and changes course. Queue: it waits until the answer is finished. Ctrl Enter does the other one.")} value={meanwhile} options={[{ value: "steer", label: say("Steer") }, { value: "queue", label: say("Queue") }]} onChange={(v) => setPrefs({ meanwhile: v as Prefs["meanwhile"] })} />
         <TitlesBy />
       </div>
       {at === "models" && <Models />}
@@ -93,40 +95,40 @@ function TitlesBy() {
   const { all, look } = useWho();
   const { titles } = usePrefs();
   useEffect(look, []);
-  const models = all.flatMap((w) => (w.entries.length ? w.entries : [{ model: "", label: AUTO }]).map((e) => ({ value: `${w.provider}|${e.model}`, label: `${w.name}: ${e.label}` })));
-  const options = [{ value: "same", label: "The AI model in use" }, { value: "off", label: "Off, use my words" }, ...models];
+  const models = all.flatMap((w) => (w.entries.length ? w.entries : [{ model: "", label: say(AUTO) }]).map((e) => ({ value: `${w.provider}|${e.model}`, label: `${w.name}: ${e.label}` })));
+  const options = [{ value: "same", label: say("The AI model in use") }, { value: "off", label: say("Off, use my words") }, ...models];
   const now = titles || "same";
   // It may be signed out at the moment
   if (!options.some((o) => o.value === now)) options.push({ value: now, label: modelName(now.slice(now.indexOf("|") + 1)) || nameOfChoice(now.slice(0, now.indexOf("|")) as Choice) });
-  return <Choose label="Titles of projects and conversations" say="One small request after the first answer in a conversation. A name that you give yourself stays." value={now} options={options} onChange={(v) => setPrefs({ titles: v === "same" ? "" : v })} />;
+  return <Choose label={say("Titles of projects and conversations")} say={say("One small request after the first answer in a conversation. A name that you give yourself stays.")} value={now} options={options} onChange={(v) => setPrefs({ titles: v === "same" ? "" : v })} />;
 }
 
-const SIDES: SelectOption[] = [{ value: "left", label: "Left" }, { value: "right", label: "Right" }];
+const SIDES: SelectOption[] = [{ value: "left", label: word("Left") }, { value: "right", label: word("Right") }];
 function Appearance() {
   const { simple, setSimple } = useStudio();
   const theme = useChoice();
   const p = usePrefs();
   return (
-    <section aria-label="Appearance">
-      <Choose label="Theme" value={theme} options={[{ value: "system", label: "Like the computer" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} onChange={(v) => setTheme(v as Theme)} />
-      <Choose label="Text size" value={p.size} options={[{ value: "small", label: "Small" }, { value: "normal", label: "Normal" }, { value: "large", label: "Large" }]} onChange={(v) => setPrefs({ size: v as Prefs["size"] })} />
-      <Choose label="Editor" say="How a block opens. The button in the bar changes it too." value={simple ? "simple" : "all"} options={[{ value: "simple", label: "Simple view" }, { value: "all", label: "All tools" }]} onChange={(v) => setSimple(v === "simple")} />
-      <h3 className="st-set-head">Where the panels stand</h3>
-      <Choose label="Projects" value={p.projects} options={SIDES} onChange={(v) => setPrefs({ projects: v as Prefs["projects"] })} />
-      <Choose label="Editing and assistant" say="In All tools, the lists take the other side." value={p.panel} options={SIDES} onChange={(v) => setPrefs({ panel: v as Prefs["panel"] })} />
-      <Choose label="What students get" say="Settings, charts, values and the explanation." value={p.below} options={[{ value: "below", label: "Below the scene" }, { value: "above", label: "Above the scene" }, { value: "left", label: "Left of the scene" }, { value: "right", label: "Right of the scene" }]} onChange={(v) => setPrefs({ below: v as Prefs["below"] })} />
-      <p className="st-note">Drag the line between two panels to change their size. More, in the bar, hides and shows them. On a small screen the panels keep their own order.</p>
+    <section aria-label={say("Appearance")}>
+      <Choose label={say("Theme")} value={theme} options={[{ value: "system", label: say("Like the computer") }, { value: "light", label: say("Light") }, { value: "dark", label: say("Dark") }]} onChange={(v) => setTheme(v as Theme)} />
+      <Choose label={say("Text size")} value={p.size} options={[{ value: "small", label: say("Small") }, { value: "normal", label: say("Normal") }, { value: "large", label: say("Large") }]} onChange={(v) => setPrefs({ size: v as Prefs["size"] })} />
+      <Choose label={say("Editor")} say={say("How a block opens. The button in the bar changes it too.")} value={simple ? "simple" : "all"} options={[{ value: "simple", label: say("Simple view") }, { value: "all", label: say("All tools") }]} onChange={(v) => setSimple(v === "simple")} />
+      <h3 className="st-set-head">{say("Where the panels stand")}</h3>
+      <Choose label={say("Projects")} value={p.projects} options={SIDES.map((o) => ({ ...o, label: say(o.label) }))} onChange={(v) => setPrefs({ projects: v as Prefs["projects"] })} />
+      <Choose label={say("Editing and assistant")} say={say("In All tools, the lists take the other side.")} value={p.panel} options={SIDES.map((o) => ({ ...o, label: say(o.label) }))} onChange={(v) => setPrefs({ panel: v as Prefs["panel"] })} />
+      <Choose label={say("What students get")} say={say("Settings, charts, values and the explanation.")} value={p.below} options={[{ value: "below", label: say("Below the scene") }, { value: "above", label: say("Above the scene") }, { value: "left", label: say("Left of the scene") }, { value: "right", label: say("Right of the scene") }]} onChange={(v) => setPrefs({ below: v as Prefs["below"] })} />
+      <p className="st-note">{say("Drag the line between two panels to change their size. More, in the bar, hides and shows them. On a small screen the panels keep their own order.")}</p>
     </section>
   );
 }
 function Teaching() {
   const p = usePrefs();
   return (
-    <section aria-label="Teaching">
-      <Flag label="Make steps with each new block" say="The assistant adds four to six steps, so that you can teach at once. This takes it a little longer." on={p.steps} set={(steps) => setPrefs({ steps })} />
-      <Flag label="Start on the whole screen" on={p.full} set={(full) => setPrefs({ full })} />
-      <Choose label="Text size in class" say="Larger letters leave less room for the scene." value={p.room} options={[{ value: "normal", label: "Normal" }, { value: "large", label: "Large" }, { value: "largest", label: "Largest" }]} onChange={(v) => setPrefs({ room: v as Prefs["room"] })} />
-      <Choose label="Colour of the pen" value={String(p.ink)} options={INKS.map((x, i) => ({ value: String(i), label: x.name }))} onChange={(v) => setPrefs({ ink: Number(v) })} />
+    <section aria-label={say("Teaching")}>
+      <Flag label={say("Make steps with each new block")} say={say("The assistant adds four to six steps, so that you can teach at once. This takes it a little longer.")} on={p.steps} set={(steps) => setPrefs({ steps })} />
+      <Flag label={say("Start on the whole screen")} on={p.full} set={(full) => setPrefs({ full })} />
+      <Choose label={say("Text size in class")} say={say("Larger letters leave less room for the scene.")} value={p.room} options={[{ value: "normal", label: say("Normal") }, { value: "large", label: say("Large") }, { value: "largest", label: say("Largest") }]} onChange={(v) => setPrefs({ room: v as Prefs["room"] })} />
+      <Choose label={say("Colour of the pen")} value={String(p.ink)} options={INKS.map((x, i) => ({ value: String(i), label: x.name }))} onChange={(v) => setPrefs({ ink: Number(v) })} />
     </section>
   );
 }
@@ -135,11 +137,11 @@ function Voice() {
   const p = usePrefs();
   const [language, setLanguage] = useState(savedLanguage);
   return (
-    <section aria-label="Voice">
-      <Choose label="Language you speak" value={language} options={LANGUAGES} onChange={(v) => (saveLanguage(v), setLanguage(v))} />
-      <Flag label="Read the answers aloud" say="In a voice conversation. Your computer needs a voice for the language." on={p.aloud} set={(aloud) => setPrefs({ aloud })} />
-      <Choose label="Speed of the voice" value={String(p.speed)} options={SPEEDS.map((s) => ({ value: String(s), label: s === 1 ? "Normal" : `${s} times` }))} onChange={(v) => setPrefs({ speed: Number(v) })} />
-      <p className="st-note">{!canHear(host.speech) ? "This program cannot hear you, because it gives no access to a microphone. You can still write." : host.speech ? "Your voice stays on this computer." : "Your browser may send your voice to its maker."}</p>
+    <section aria-label={say("Voice")}>
+      <Choose label={say("Language you speak")} value={language} options={LANGUAGES} onChange={(v) => (saveLanguage(v), setLanguage(v))} />
+      <Flag label={say("Read the answers aloud")} say={say("In a voice conversation. Your computer needs a voice for the language.")} on={p.aloud} set={(aloud) => setPrefs({ aloud })} />
+      <Choose label={say("Speed of the voice")} value={String(p.speed)} options={SPEEDS.map((s) => ({ value: String(s), label: s === 1 ? say("Normal") : say("{a} times", { a: s }) }))} onChange={(v) => setPrefs({ speed: Number(v) })} />
+      <p className="st-note">{!canHear(host.speech) ? say("This program cannot hear you, because it gives no access to a microphone. You can still write.") : host.speech ? say("Your voice stays on this computer.") : say("Your browser may send your voice to its maker.")}</p>
     </section>
   );
 }
@@ -147,16 +149,16 @@ function FilesSection() {
   const { host, tell } = useStudio();
   const p = usePrefs();
   return (
-    <section aria-label="Files">
+    <section aria-label={say("Files")}>
       <div className="st-choice">
-        <span><b>Folder for your files</b><small className="st-path">{p.folder ?? "The one that was used last"}</small></span>
+        <span><b>{say("Folder for your files")}</b><small className="st-path">{p.folder ?? say("The one that was used last")}</small></span>
         <span className="st-tools">
-          {p.folder && <button type="button" className="st-swap" onClick={() => setPrefs({ folder: null })}>Forget</button>}
-          <button type="button" className="st-button" onClick={() => void host.files!.folder(p.folder ?? undefined).then((folder) => folder && setPrefs({ folder }), (e) => tell(reason(e)))}>Choose</button>
+          {p.folder && <button type="button" className="st-swap" onClick={() => setPrefs({ folder: null })}>{say("Forget")}</button>}
+          <button type="button" className="st-button" onClick={() => void host.files!.folder(p.folder ?? undefined).then((folder) => folder && setPrefs({ folder }), (e) => tell(reason(e)))}>{say("Choose")}</button>
         </span>
       </div>
-      <Flag label="Save to the opened file while you work" say="Only for a block that you opened from a file or saved as one." on={p.follow} set={(follow) => setPrefs({ follow })} />
-      <p className="st-note">Projects are always kept in the app. A file is for sharing, or for a copy in another place.</p>
+      <Flag label={say("Save to the opened file while you work")} say={say("Only for a block that you opened from a file or saved as one.")} on={p.follow} set={(follow) => setPrefs({ follow })} />
+      <p className="st-note">{say("Projects are always kept in the app. A file is for sharing, or for a copy in another place.")}</p>
     </section>
   );
 }
@@ -164,15 +166,15 @@ function FilesSection() {
 const saysUpdate = (v: Stand): string => {
   switch (v.s) {
     case "idle": return "";
-    case "asking": return "Looking for a newer version.";
-    case "same": return "You have the newest version.";
-    case "none": return "There is no version to download yet.";
-    case "failed": return "The check did not work. Look at your connection and try again.";
-    case "found": return `Version ${v.to.version} is there.`;
-    case "loading": return `Version ${v.to.version} is on its way. You can go on with your work.`;
-    case "ready": return `Version ${v.to.version} is ready. Your work is kept, and the app opens again by itself.`;
-    case "installing": return `Version ${v.to.version} is being put in place.`;
-    case "stuck": return `Version ${v.to.version} could not be put in place by itself. Download it, and open the file.`;
+    case "asking": return say("Looking for a newer version.");
+    case "same": return say("You have the newest version.");
+    case "none": return say("There is no version to download yet.");
+    case "failed": return say("The check did not work. Look at your connection and try again.");
+    case "found": return say("Version {a} is there.", { a: v.to.version });
+    case "loading": return say("Version {a} is on its way. You can go on with your work.", { a: v.to.version });
+    case "ready": return say("Version {a} is ready. Your work is kept, and the app opens again by itself.", { a: v.to.version });
+    case "installing": return say("Version {a} is being put in place.", { a: v.to.version });
+    case "stuck": return say("Version {a} could not be put in place by itself. Download it, and open the file.", { a: v.to.version });
   }
 };
 function About() {
@@ -182,18 +184,18 @@ function About() {
   const page = (url: string, words: string) => host.visit ? <button type="button" className="st-swap" onClick={() => host.visit!(url)}>{words}<Icon name="out" /></button> : <a className="st-swap" href={url} target="_blank" rel="noopener noreferrer">{words}<Icon name="out" /></a>;
   const ready = now.s === "ready" || now.s === "installing";
   return (
-    <section aria-label="About">
+    <section aria-label={say("About")}>
       <div className="st-choice">
-        <span><b>StemBlocks Studio</b><small>{host.version ? `Version ${host.version}` : "On the site you always have the newest version"}</small></span>
-        {host.version && (ready ? <button type="button" className="st-button st-main" disabled={now.s === "installing"} onClick={install}>Restart to update</button>
-          : <button type="button" className="st-button" disabled={now.s === "asking" || now.s === "loading"} onClick={() => void updater.look()}>Check for updates</button>)}
+        <span><b>StemBlocks Studio</b><small>{host.version ? say("Version {a}", { a: host.version }) : say("On the site you always have the newest version")}</small></span>
+        {host.version && (ready ? <button type="button" className="st-button st-main" disabled={now.s === "installing"} onClick={install}>{say("Restart to update")}</button>
+          : <button type="button" className="st-button" disabled={now.s === "asking" || now.s === "loading"} onClick={() => void updater.look()}>{say("Check for updates")}</button>)}
       </div>
       <p role="status" className="st-note">{saysUpdate(now)}</p>
-      {now.s === "loading" && <progress className="st-loading" value={now.part} max={1} aria-label="Download" />}
-      {(now.s === "found" || now.s === "stuck") && <p>{page(now.to.url, "Go to the download")}</p>}
-      {host.update && <Flag label="Download new versions by itself" say="The app never closes for this. You choose when it starts again." on={p.updates} set={(updates) => (setPrefs({ updates }), updates && void updater.look(true))} />}
-      <p className="st-note">Free and open source, with the MIT licence.</p>
-      <p>{page(REPO, "Source code")}{page("https://stemblocks.org/docs", "Documentation")}</p>
+      {now.s === "loading" && <progress className="st-loading" value={now.part} max={1} aria-label={say("Download")} />}
+      {(now.s === "found" || now.s === "stuck") && <p>{page(now.to.url, say("Go to the download"))}</p>}
+      {host.update && <Flag label={say("Download new versions by itself")} say={say("The app never closes for this. You choose when it starts again.")} on={p.updates} set={(updates) => (setPrefs({ updates }), updates && void updater.look(true))} />}
+      <p className="st-note">{say("Free and open source, with the MIT licence.")}</p>
+      <p>{page(REPO, say("Source code"))}{page("https://stemblocks.org/docs", say("Documentation"))}</p>
     </section>
   );
 }
@@ -215,7 +217,7 @@ function Helpers() {
     try {
       if (o) await host.keys?.set(o, null);
     } catch {
-      return tell("The computer did not delete the key. Try again");
+      return tell(say("The computer did not delete the key. Try again"));
     }
     saveKey(of, "", false);
     const left = added.filter((x) => x !== c);
@@ -228,14 +230,14 @@ function Helpers() {
   const keyed = !!saved && added.includes(saved.provider);
   const keys = (
     <>
-      <p className="st-note">{host.agents ? "For people who pay a provider for each use. The assistants above need no key."
-        : <>Use a key of a provider. With the <a href={host.app ?? REPO + "/releases"} target="_blank" rel="noopener noreferrer">desktop app</a> you can use your Claude, ChatGPT or Google plan instead.</>}</p>
+      <p className="st-note">{host.agents ? say("For people who pay a provider for each use. The assistants above need no key.")
+        : <><Said of="Use a key of a provider. With the <a>desktop app</a> you can use your Claude, ChatGPT or Google plan instead." with={{ a: (t) => <a href={host.app ?? REPO + "/releases"} target="_blank" rel="noopener noreferrer">{t}</a> }} /></>}</p>
       <ul className="st-who-list">
-        {HOSTED && <Row name="Assistant of this site" say="No key needed" group={group} on={setup.provider === "hosted"} ready busy={busy} use={() => use("hosted")} />}
+        {HOSTED && <Row name={say("Assistant of this site")} say={say("No key needed")} group={group} on={setup.provider === "hosted"} ready busy={busy} use={() => use("hosted")} />}
         {added.map((c) => {
           const lack = missing({ ...setup, provider: c });
           return <Row key={c} logo={logoOf(c)} name={nameOfChoice(c)} say={lack ? `${lack}.` : who({ ...setup, provider: c }).split(" · ").slice(1).join(" · ")} group={group} on={setup.provider === c} ready={!lack} busy={busy} use={() => use(c)}
-            action={<button type="button" className="st-swap" aria-expanded={edit === c} onClick={() => setEdit(edit === c ? null : c)}>{lack ? "Add the key" : "Change"}<span className="said"> {nameOfChoice(c)}</span></button>}>
+            action={<button type="button" className="st-swap" aria-expanded={edit === c} onClick={() => setEdit(edit === c ? null : c)}>{lack ? say("Add the key") : say("Change")}<span className="said"> {nameOfChoice(c)}</span></button>}>
             {edit === c && <KeyForm edit setup={{ ...setup, provider: c }} busy={busy} back={() => setEdit(null)} remove={() => void remove(c)} done={(s) => {
               // Changing one that is not in use does not choose it
               saveSetup(s);
@@ -245,17 +247,17 @@ function Helpers() {
         })}
       </ul>
       {edit === "new" && free ? <KeyForm setup={{ ...setup, provider: free }} busy={busy} back={host.agents || added.length ? () => setEdit(null) : undefined} done={(s) => (saveSetup(s), setEdit(null))} />
-        : free && <button type="button" className="st-button st-add-key" onClick={() => setEdit("new")}><Icon name="plus" />Add a provider</button>}
+        : free && <button type="button" className="st-button st-add-key" onClick={() => setEdit("new")}><Icon name="plus" />{say("Add a provider")}</button>}
     </>
   );
   return (
     <div className="st-settings">
-      {busy && <p className="st-note" role="status">The assistant is working. You can choose another one when it has finished.</p>}
+      {busy && <p className="st-note" role="status">{say("The assistant is working. You can choose another one when it has finished.")}</p>}
       {host.agents && <Programs bridge={host.agents} saved={saved} group={group} use={use} busy={busy} />}
-      {host.agents ? <Fold summary="Use a key instead" defaultOpen={keyed}><section aria-label="Providers with a key">{keys}</section></Fold>
-        : <section aria-labelledby={`${group}-keys`}><h3 id={`${group}-keys`}>Assistant</h3>{keys}</section>}
-      {host.agents ? !simple && <Fold summary="Use an assistant from your own terminal"><Terminal bridge={host.agents} initial={agentId(setup.provider) ?? "claude"} /></Fold>
-        : <Fold summary="Use Claude Code, Codex or Antigravity in your own project"><Mcp /></Fold>}
+      {host.agents ? <Fold summary={say("Use a key instead")} defaultOpen={keyed}><section aria-label={say("Providers with a key")}>{keys}</section></Fold>
+        : <section aria-labelledby={`${group}-keys`}><h3 id={`${group}-keys`}>{say("Assistant")}</h3>{keys}</section>}
+      {host.agents ? !simple && <Fold summary={say("Use an assistant from your own terminal")}><Terminal bridge={host.agents} initial={agentId(setup.provider) ?? "claude"} /></Fold>
+        : <Fold summary={say("Use Claude Code, Codex or Antigravity in your own project")}><Mcp /></Fold>}
     </div>
   );
 }
@@ -293,10 +295,10 @@ function Programs({ bridge, saved, group, use, busy }: { bridge: AgentBridge; sa
   };
   return (
     <section aria-labelledby={`${group}-own`}>
-      <h3 id={`${group}-own`}>Your assistant</h3>
-      <p className="st-note">Choose who helps you. The assistant you choose receives your message and block, and the limits of your plan apply. StemBlocks never sees your password.</p>
+      <h3 id={`${group}-own`}>{say("Your assistant")}</h3>
+      <p className="st-note">{say("Choose who helps you. The assistant you choose receives your message and block, and the limits of your plan apply. StemBlocks never sees your password.")}</p>
       {error && <p className="st-bad" role="alert">{error}</p>}
-      {!list.length && loading && <p className="st-note" role="status">Looking for assistants on this computer.</p>}
+      {!list.length && loading && <p className="st-note" role="status">{say("Looking for assistants on this computer.")}</p>}
       <ul className="st-who-list">
         {list.map((a) => {
           const job = jobs[a.id];
@@ -304,12 +306,12 @@ function Programs({ bridge, saved, group, use, busy }: { bridge: AgentBridge; sa
           const news = said[a.id];
           const more = open === a.id;
           return (
-            <Row key={a.id} logo={logoOf(`agent:${a.id}`)} name={PLANS[a.id]} group={group} on={setup.provider === `agent:${a.id}` && !!saved} ready={ready} busy={busy} use={() => use(`agent:${a.id}`)}
-              say={!a.found ? `Not installed. ${NEEDS[a.id]}` : a.signedIn === "no" ? `Not signed in. ${NEEDS[a.id]}` : a.signedIn === "yes" ? (a.account ? `Ready. Signed in as ${a.account}` : "Ready") : "Installed. Sign in if it does not answer"}
-              action={job ? null : !a.found ? <button type="button" className="st-button" onClick={() => void setups.start({ agent: a.id, act: "install" })}>Install<span className="said"> {PLANS[a.id]}</span></button>
+            <Row key={a.id} logo={logoOf(`agent:${a.id}`)} name={say(PLANS[a.id])} group={group} on={setup.provider === `agent:${a.id}` && !!saved} ready={ready} busy={busy} use={() => use(`agent:${a.id}`)}
+              say={!a.found ? say("Not installed. {a}", { a: say(NEEDS[a.id]) }) : a.signedIn === "no" ? say("Not signed in. {a}", { a: say(NEEDS[a.id]) }) : a.signedIn === "yes" ? (a.account ? say("Ready. Signed in as {a}", { a: a.account }) : say("Ready")) : say("Installed. Sign in if it does not answer")}
+              action={job ? null : !a.found ? <button type="button" className="st-button" onClick={() => void setups.start({ agent: a.id, act: "install" })}>{say("Install")}<span className="said"> {say(PLANS[a.id])}</span></button>
                 : <span className="st-tools">
-                  {a.signedIn !== "yes" && a.id !== "opencode" && <button type="button" className="st-button" onClick={() => void signIn(a.id)}>Sign in<span className="said"> to {PLANS[a.id]}</span></button>}
-                  <button type="button" className="st-swap" aria-expanded={more} onClick={() => setOpen(more ? null : a.id)}>Options<span className="said"> of {PLANS[a.id]}</span></button>
+                  {a.signedIn !== "yes" && a.id !== "opencode" && <button type="button" className="st-button" onClick={() => void signIn(a.id)}>{say("Sign in")}<span className="said">{say(" to ")}{say(PLANS[a.id])}</span></button>}
+                  <button type="button" className="st-swap" aria-expanded={more} onClick={() => setOpen(more ? null : a.id)}>{say("Options")}<span className="said">{say(" of ")}{say(PLANS[a.id])}</span></button>
                 </span>}>
               {job && <Working job={job} name={a.name} id={a.id} setups={setups} />}
               {!job && news && <p className={news.bad ? "st-bad" : "st-note"} role={news.bad ? "alert" : "status"}>{news.s}</p>}
@@ -318,7 +320,7 @@ function Programs({ bridge, saved, group, use, busy }: { bridge: AgentBridge; sa
           );
         })}
       </ul>
-      <button type="button" className="st-swap" disabled={loading} onClick={() => void setups.look(true)}>{loading ? "Checking" : "Check again"}</button>
+      <button type="button" className="st-swap" disabled={loading} onClick={() => void setups.look(true)}>{loading ? say("Checking") : say("Check again")}</button>
     </section>
   );
 }
@@ -339,20 +341,20 @@ function Working({ job, name, id, setups }: { job: Job; name: string; id: AgentI
   };
   return (
     <div className="st-working">
-      <p role="status">{job.act === "install" ? `Installing ${name} from its maker. This can take a few minutes. You can go on working.`
-        : job.act === "signOut" ? "Signing out."
-        : !page ? "Starting the sign-in."
-        : "Sign in on the page in your browser. Then come back here."}</p>
+      <p role="status">{job.act === "install" ? say("Installing {a} from its maker. This can take a few minutes. You can go on working.", { a: name })
+        : job.act === "signOut" ? say("Signing out.")
+        : !page ? say("Starting the sign-in.")
+        : say("Sign in on the page in your browser. Then come back here.")}</p>
       {page?.say && <p className="st-code">{page.say}</p>}
       {page?.paste && typing && <form onSubmit={(e) => (e.preventDefault(), send())}>
-        <label htmlFor={field}>Paste the code from the page</label>
-        <span><input id={field} autoFocus value={code} autoComplete="off" spellCheck={false} onChange={(e) => (setCode(e.target.value), setSent(false))} /><button type="submit" className="st-button" disabled={!code.trim()}>Continue</button></span>
-        {sent && <small role="status">Checking the code.</small>}
+        <label htmlFor={field}>{say("Paste the code from the page")}</label>
+        <span><input id={field} autoFocus value={code} autoComplete="off" spellCheck={false} onChange={(e) => (setCode(e.target.value), setSent(false))} /><button type="submit" className="st-button" disabled={!code.trim()}>{say("Continue")}</button></span>
+        {sent && <small role="status">{say("Checking the code.")}</small>}
       </form>}
       <div className="st-agent-actions">
-        {page && <button type="button" className="st-button" onClick={() => host.visit?.(page.url)}>Open the page again</button>}
-        {page?.paste && !typing && <button type="button" className="st-swap" onClick={() => setTyping(true)}>The page shows a code</button>}
-        {job.act !== "signOut" && <button type="button" className="st-swap" onClick={() => setups.cancel(id)}>Cancel</button>}
+        {page && <button type="button" className="st-button" onClick={() => host.visit?.(page.url)}>{say("Open the page again")}</button>}
+        {page?.paste && !typing && <button type="button" className="st-swap" onClick={() => setTyping(true)}>{say("The page shows a code")}</button>}
+        {job.act !== "signOut" && <button type="button" className="st-swap" onClick={() => setups.cancel(id)}>{say("Cancel")}</button>}
       </div>
     </div>
   );
@@ -383,28 +385,28 @@ function Options({ a, setups, setup, saved, busy, signIn, bridge }: { a: AgentIn
     <div className="st-options">
       <div className="st-defaults">
         <div className="st-setup-field">
-          <label htmlFor={field}>Default AI model</label>
-          {a.models.length > 40 ? <ComboField id={field} value={preset.model} placeholder={AUTO} disabled={busy} empty="No AI model has this name" options={a.models.map((m) => ({ value: m.id, name: modelName(m.id, m.name) }))} onValueChange={(model) => change({ model })} />
+          <label htmlFor={field}>{say("Default AI model")}</label>
+          {a.models.length > 40 ? <ComboField id={field} value={preset.model} placeholder={say(AUTO)} disabled={busy} empty={say("No AI model has this name")} options={a.models.map((m) => ({ value: m.id, name: modelName(m.id, m.name) }))} onValueChange={(model) => change({ model })} />
             : <SelectField id={field} value={preset.model || "auto"} disabled={busy} onValueChange={(v) => change({ model: v === "auto" ? "" : v })}
-              options={[{ value: "auto", label: AUTO, note: `${a.name} decides` }, ...a.models.map((m) => ({ value: m.id, label: modelName(m.id, m.name) })), ...(preset.model && !a.models.some((m) => m.id === preset.model) ? [{ value: preset.model, label: modelName(preset.model) }] : [])]} />}
+              options={[{ value: "auto", label: say(AUTO), note: say("{a} decides", { a: a.name }) }, ...a.models.map((m) => ({ value: m.id, label: modelName(m.id, m.name) })), ...(preset.model && !a.models.some((m) => m.id === preset.model) ? [{ value: preset.model, label: modelName(preset.model) }] : [])]} />}
         </div>
         {levels.length > 0 && <div className="st-setup-field">
-          <label htmlFor={`${field}-level`}>Default thinking level</label>
+          <label htmlFor={`${field}-level`}>{say("Default thinking level")}</label>
           <SelectField id={`${field}-level`} value={preset.level ?? "auto"} disabled={busy} options={levelOptions(levels, preset.level)} onValueChange={(v) => change({ level: v === "auto" ? undefined : (v as Level) })} />
         </div>}
       </div>
-      {!a.models.length && <p className="st-note">{a.name} did not give its list of AI models.{a.problem ? ` ${a.problem}` : ""} <button type="button" className="st-swap" disabled={busy} onClick={() => void setups.look(true)}>Try again</button></p>}
-      <small>Used each time you choose {a.name}. You can change both beside the message.</small>
+      {!a.models.length && <p className="st-note">{a.name}{say(" did not give its list of AI models.")}{a.problem ? ` ${a.problem}` : ""} <button type="button" className="st-swap" disabled={busy} onClick={() => void setups.look(true)}>{say("Try again")}</button></p>}
+      <small>{say("Used each time you choose ")}{a.name}{say(". You can change both beside the message.")}</small>
       {a.id === "opencode" && <Services bridge={bridge} busy={busy} signIn={signIn} signOut={(service) => setups.start({ agent: a.id, act: "signOut", service })} />}
       <div className="st-agent-actions">
-        <button type="button" className="st-button" disabled={busy} onClick={() => void setups.start({ agent: a.id, act: "install" })}>Update</button>
+        <button type="button" className="st-button" disabled={busy} onClick={() => void setups.start({ agent: a.id, act: "install" })}>{say("Update")}</button>
         {a.id !== "opencode" && a.signedIn !== "no" && <>
-          <button type="button" className="st-button" disabled={busy} onClick={() => void swap()}>Switch account</button>
-          <button type="button" className="st-swap" disabled={busy} onClick={() => void signOut()}>Sign out</button>
+          <button type="button" className="st-button" disabled={busy} onClick={() => void swap()}>{say("Switch account")}</button>
+          <button type="button" className="st-swap" disabled={busy} onClick={() => void signOut()}>{say("Sign out")}</button>
         </>}
-        {a.version && <small>Version {a.version}</small>}
+        {a.version && <small>{say("Version ")}{a.version}</small>}
       </div>
-      {a.id !== "opencode" && a.signedIn !== "no" && <small>Another account, or signing out, also changes {a.name} in other apps on this computer.</small>}
+      {a.id !== "opencode" && a.signedIn !== "no" && <small>{say("Another account, or signing out, also changes ")}{a.name}{say(" in other apps on this computer.")}</small>}
     </div>
   );
 }
@@ -423,8 +425,8 @@ function Services({ bridge, busy, signIn, signOut }: { bridge: AgentBridge; busy
     bridge.services().then((s) => current && setList(s), (e) => current && fail(reason(e)));
     return () => void (current = false);
   }, [bridge, attempt]);
-  if (error) return <p className="st-bad" role="alert">{error} <button type="button" className="st-swap" onClick={() => again(attempt + 1)}>Try again</button></p>;
-  if (!list) return <p className="st-note" role="status">Asking OpenCode for its services.</p>;
+  if (error) return <p className="st-bad" role="alert">{error} <button type="button" className="st-swap" onClick={() => again(attempt + 1)}>{say("Try again")}</button></p>;
+  if (!list) return <p className="st-note" role="status">{say("Asking OpenCode for its services.")}</p>;
   const has = list.filter((s) => s.connected);
   const chosen = list.find((s) => s.name.toLowerCase() === name.trim().toLowerCase());
   const add = async (withKey: boolean) => {
@@ -437,16 +439,16 @@ function Services({ bridge, busy, signIn, signOut }: { bridge: AgentBridge; busy
   };
   return (
     <div className="st-services">
-      {has.length > 0 && <ul>{has.map((s) => <li key={s.id}><span>{s.name}</span><button type="button" className="st-swap" disabled={busy} onClick={() => void signOut(s.id).then(() => again((n) => n + 1))}>Remove<span className="said"> {s.name}</span></button></li>)}</ul>}
+      {has.length > 0 && <ul>{has.map((s) => <li key={s.id}><span>{s.name}</span><button type="button" className="st-swap" disabled={busy} onClick={() => void signOut(s.id).then(() => again((n) => n + 1))}>{say("Remove")}<span className="said"> {s.name}</span></button></li>)}</ul>}
       <div className="st-setup-field">
-        <label htmlFor={field}>Add a service you have</label>
-        <ComboField id={field} value={name} disabled={busy} placeholder="For example OpenAI or GitHub Copilot" empty="OpenCode does not know this service" options={list.filter((s) => !s.connected).map((s) => ({ value: s.name }))} onValueChange={(v) => (setName(v), setKey(""))} />
+        <label htmlFor={field}>{say("Add a service you have")}</label>
+        <ComboField id={field} value={name} disabled={busy} placeholder={say("For example OpenAI or GitHub Copilot")} empty={say("OpenCode does not know this service")} options={list.filter((s) => !s.connected).map((s) => ({ value: s.name }))} onValueChange={(v) => (setName(v), setKey(""))} />
       </div>
-      {chosen?.page && <div className="st-agent-actions"><button type="button" className="st-button st-main" disabled={busy} onClick={() => void add(false)}>Sign in to {chosen.name}</button></div>}
+      {chosen?.page && <div className="st-agent-actions"><button type="button" className="st-button st-main" disabled={busy} onClick={() => void add(false)}>{say("Sign in to ")}{chosen.name}</button></div>}
       {chosen?.key && <form className="st-setup-field" onSubmit={(e) => (e.preventDefault(), key.trim() && void add(true))}>
-        <label htmlFor={`${field}-key`}>{chosen.page ? "Or use a key" : "Key"}</label>
-        <span className="st-with-button"><input id={`${field}-key`} type="password" value={key} disabled={busy} autoComplete="off" spellCheck={false} data-1p-ignore="" data-lpignore="true" onChange={(e) => setKey(e.target.value)} /><button type="submit" className="st-button" disabled={busy || !key.trim()}>Add</button></span>
-        <small>OpenCode keeps the key on this computer.</small>
+        <label htmlFor={`${field}-key`}>{chosen.page ? say("Or use a key") : say("Key")}</label>
+        <span className="st-with-button"><input id={`${field}-key`} type="password" value={key} disabled={busy} autoComplete="off" spellCheck={false} data-1p-ignore="" data-lpignore="true" onChange={(e) => setKey(e.target.value)} /><button type="submit" className="st-button" disabled={busy || !key.trim()}>{say("Add")}</button></span>
+        <small>{say("OpenCode keeps the key on this computer.")}</small>
       </form>}
     </div>
   );
@@ -455,12 +457,12 @@ function Services({ bridge, busy, signIn, signOut }: { bridge: AgentBridge; busy
 // ------------------------------------------------------------------ a key
 
 const PROVIDER_NOTE: Partial<Record<string, string>> = {
-  openai: "GPT, the models of ChatGPT",
-  openrouter: "Many providers, one key",
+  openai: word("GPT, the models of ChatGPT"),
+  openrouter: word("Many providers, one key"),
 };
 const PROVIDER_OPTIONS: SelectOption[] = [
   ...PROVIDERS.map((p) => ({ value: p.id, label: p.name, ...(PROVIDER_NOTE[p.id] ? { note: PROVIDER_NOTE[p.id] } : {}) })),
-  { value: "custom", label: "Another address, or an AI model on this computer", separate: true },
+  { value: "custom", label: word("Another address, or an AI model on this computer"), separate: true },
 ];
 const CLAUDE_OPTIONS: SelectOption[] = CLAUDE.map((c) => ({ value: c.id, label: c.name, note: c.say }));
 
@@ -482,7 +484,7 @@ function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit
   const currentSees = seesOf(s);
   const levels = keyLevels(s);
   const matchedModel = useMemo(() => models.find((m) => m.id === currentModel.trim()), [models, currentModel]);
-  const modelOptions = useMemo<ComboOption[]>(() => models.map((m) => ({ value: m.id, name: modelName(m.id, m.name), ...(m.sees ? { badge: "Vision" } : {}) })), [models]);
+  const modelOptions = useMemo<ComboOption[]>(() => models.map((m) => ({ value: m.id, name: modelName(m.id, m.name), ...(m.sees ? { badge: say("Vision") } : {}) })), [models]);
   const listId = useId();
   const provId = useId();
   const claudeId = useId();
@@ -503,7 +505,7 @@ function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit
       if (ctrl.signal.aborted) return;
       modelCache.set(base, list);
       setModels(list);
-      setModelNote(list.length ? `${list.length} models loaded.` : "No compatible tool models found. Type a model name by hand.");
+      setModelNote(list.length ? say("{a} models loaded.", { a: list.length }) : say("No compatible tool models found. Type a model name by hand."));
       if (list.length && !modelOf(target).trim()) {
         const picked = pickDefaultModel(list, targetSpec?.prefer);
         if (picked) {
@@ -517,7 +519,7 @@ function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit
       }
     } catch (e) {
       if (ctrl.signal.aborted) return;
-      setModelNote(`${(e as Error).message}. You can still type a model name by hand.`);
+      setModelNote(say("{a}. You can still type a model name by hand.", { a: (e as Error).message }));
     } finally {
       if (!ctrl.signal.aborted) setLoadingModels(false);
     }
@@ -569,7 +571,7 @@ function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit
       return setSaid(lack);
     }
     // Without a password store the key works until the app closes
-    if (host.keys) void host.keys.set(owner(s), keep && key.trim() ? key.trim() : null).catch(() => tell("This computer could not keep the key. You will need it again next time"));
+    if (host.keys) void host.keys.set(owner(s), keep && key.trim() ? key.trim() : null).catch(() => tell(say("This computer could not keep the key. You will need it again next time")));
     // Only what this form holds. The rest may have changed while it was open
     const now = savedSetup(!!host.agents) ?? FIRST;
     const list = now.added ?? [];
@@ -577,26 +579,24 @@ function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit
     done(presetting(edit ? next : { ...next, provider: s.provider }, s.provider, { model: currentModel, sees: currentSees, ...(level && levels.includes(level) && { level }) }));
   };
 
-  const where = owner(s).replace(/^https?:\/\//, "") || "the address above";
+  const where = owner(s).replace(/^https?:\/\//, "") || say("the address above");
   const taken = (setup.added ?? []).filter((x) => x !== setup.provider);
   return (
     <form className="st-setup st-key-settings" onSubmit={(e) => (e.preventDefault(), save())}>
-      <p>Your key goes straight to <b>{where}</b>, together with your message and block. StemBlocks never receives it.</p>
+      <p><Said of="Your key goes straight to <b/>, together with your message and block. StemBlocks never receives it." with={{ b: () => <b>{where}</b> }} /></p>
       {!edit && <div className="st-setup-field">
-        <label htmlFor={provId}>Provider</label>
-        <SelectField id={provId} aria-label="Provider" value={s.provider} disabled={busy} options={PROVIDER_OPTIONS.filter((o) => !taken.includes(o.value as Choice))} onValueChange={(v) => switchProvider(v as Choice)} />
+        <label htmlFor={provId}>{say("Provider")}</label>
+        <SelectField id={provId} aria-label={say("Provider")} value={s.provider} disabled={busy} options={PROVIDER_OPTIONS.map((o) => ({ ...o, label: say(o.label), note: o.note && say(o.note) })).filter((o) => !taken.includes(o.value as Choice))} onValueChange={(v) => switchProvider(v as Choice)} />
       </div>}
 
       {spec && (
         <p className="st-prov-say">
-          {spec.say}{" "}
-          <a onClick={(e) => { if (host.visit) { e.preventDefault(); host.visit(spec.keysUrl); } }} href={spec.keysUrl} target="_blank" rel="noopener noreferrer">Get a key</a>
+          {say(spec.say)}{" "}
+          <a onClick={(e) => { if (host.visit) { e.preventDefault(); host.visit(spec.keysUrl); } }} href={spec.keysUrl} target="_blank" rel="noopener noreferrer">{say("Get a key")}</a>
         </p>
       )}
       {s.provider === "custom" && (
-        <label>
-          Address
-          <input type="url" value={s.base} placeholder="https://openrouter.ai/api/v1" spellCheck={false} autoCapitalize="off" onChange={(e) => {
+        <label>{say("Address")}<input type="url" value={s.base} placeholder="https://openrouter.ai/api/v1" spellCheck={false} autoCapitalize="off" onChange={(e) => {
             const next = { ...s, base: e.target.value.trim() };
             if (owner(next) !== owner(s)) (setKey(keyFor(next)), setKeep(!!host.keys || keyIsKept(next)));
             setSaid(null);
@@ -606,13 +606,12 @@ function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit
             setModels(modelCache.get(baseOf(next)) ?? []);
             setS(next);
           }} />
-          <small>Any OpenAI-compatible address: Ollama, LM Studio, vLLM or another provider.</small>
+          <small>{say("Any OpenAI-compatible address: Ollama, LM Studio, vLLM or another provider.")}</small>
         </label>
       )}
 
       <>
-          <label>
-            Key{s.provider === "custom" ? ", if the address needs one" : ""}
+          <label>{say("Key")}{s.provider === "custom" ? say(", if the address needs one") : ""}
             <input
               type="password" value={key} autoComplete="off" spellCheck={false} data-1p-ignore="" data-lpignore="true"
               onChange={(e) => (setKey(e.target.value), setSaid(null))}
@@ -623,73 +622,73 @@ function KeyForm({ setup, edit, done, back, remove, busy }: { setup: Setup; edit
               }}
             />
           </label>
-          <CheckField checked={keep} onCheckedChange={setKeep} label={host.keys ? "Keep the key on this computer" : "Keep the key in this tab until I close it"} />
-          <p className="st-where">{host.keys ? (keep ? "Kept in the password store of this computer." : "Forgotten when you close the app.") : keep ? "Kept in this tab until you close it." : "Forgotten when you reload or close this page."} Use a key with a spending limit.</p>
+          <CheckField checked={keep} onCheckedChange={setKeep} label={host.keys ? say("Keep the key on this computer") : say("Keep the key in this tab until I close it")} />
+          <p className="st-where">{host.keys ? (keep ? say("Kept in the password store of this computer.") : say("Forgotten when you close the app.")) : keep ? say("Kept in this tab until you close it.") : say("Forgotten when you reload or close this page.")}{say(" Use a key with a spending limit.")}</p>
       </>
 
       {s.provider === "claude" && (
         <div className="st-setup-field">
-          <label htmlFor={claudeId}>Default AI model</label>
+          <label htmlFor={claudeId}>{say("Default AI model")}</label>
           <SelectField
             id={claudeId}
-            aria-label="AI model"
+            aria-label={say("AI model")}
             value={currentModel}
-            options={CLAUDE_OPTIONS}
+            options={CLAUDE_OPTIONS.map((o) => ({ ...o, note: say(o.note ?? "") }))}
             onValueChange={setModel}
           />
-          <small>{CLAUDE.find((c) => c.id === currentModel)?.say}.{currentModel === CLAUDE[0].id ? " Your account must allow requests to be kept for 30 days." : ""}</small>
+          <small>{say(CLAUDE.find((c) => c.id === currentModel)?.say ?? "")}.{currentModel === CLAUDE[0].id ? say(" Your account must allow requests to be kept for 30 days.") : ""}</small>
         </div>
       )}
 
       {s.provider !== "claude" && (
         <div className="st-setup-field">
           <div className="st-model-row">
-            <label htmlFor={`${listId}-in`}>Default AI model</label>
+            <label htmlFor={`${listId}-in`}>{say("Default AI model")}</label>
             <button
               type="button" className="st-swap"
               disabled={loadingModels || (!!spec && !spec.publicModels && !key.trim()) || (s.provider === "custom" && !s.base.trim())}
               onClick={() => void loadList(s, key)}
             >
-              {loadingModels ? "Loading..." : models.length ? "Refresh models" : "Load models"}
+              {loadingModels ? say("Loading...") : models.length ? say("Refresh models") : say("Load models")}
             </button>
           </div>
           <ComboField
             id={`${listId}-in`}
-            aria-label="AI model"
+            aria-label={say("AI model")}
             value={currentModel}
             options={modelOptions}
-            placeholder={models.length ? "Search or choose a model" : "Type a model id, or load the list"}
-            empty="No model with this name. Press Enter to use it as typed"
+            placeholder={models.length ? say("Search or choose a model") : say("Type a model id, or load the list")}
+            empty={say("No model with this name. Press Enter to use it as typed")}
             onValueChange={setModel}
           />
-          <small className="st-model-note">{modelNote ?? (loadingModels ? "Loading models..." : "\u00a0")}</small>
+          <small className="st-model-note">{modelNote ?? (loadingModels ? say("Loading models...") : "\u00a0")}</small>
           <div className="st-vision-slot">
             <CheckField
               checked={matchedModel?.sees ?? currentSees}
               disabled={matchedModel?.sees !== undefined}
               onCheckedChange={setSees}
-              label="The AI model can look at pictures"
+              label={say("The AI model can look at pictures")}
             />
             <small className="st-vision-note">
               {matchedModel?.sees === true
-                ? "Picture support reported by the provider."
+                ? say("Picture support reported by the provider.")
                 : matchedModel?.sees === false
-                  ? "Text only. The assistant will use words instead of pictures."
-                  : "Turn off if this model rejects pictures."}
+                  ? say("Text only. The assistant will use words instead of pictures.")
+                  : say("Turn off if this model rejects pictures.")}
             </small>
           </div>
         </div>
       )}
 
       {levels.length > 0 && <div className="st-setup-field">
-        <label htmlFor={`${listId}-level`}>Default thinking level</label>
+        <label htmlFor={`${listId}-level`}>{say("Default thinking level")}</label>
         <SelectField id={`${listId}-level`} value={level ?? "auto"} disabled={busy} options={levelOptions(levels, level, s.provider)} onValueChange={(v) => setLevel(v === "auto" ? undefined : (v as Level))} />
       </div>}
       {said && <p className="st-bad" role="alert">{said}.</p>}
       <div className="st-agent-actions">
-        <button type="submit" disabled={busy} className="st-button st-main">{edit ? "Save" : "Add"}</button>
-        {back && <button type="button" className="st-swap" onClick={back}>Cancel</button>}
-        {remove && <button type="button" className="st-swap" disabled={busy} onClick={remove}>Remove</button>}
+        <button type="submit" disabled={busy} className="st-button st-main">{edit ? say("Save") : say("Add")}</button>
+        {back && <button type="button" className="st-swap" onClick={back}>{say("Cancel")}</button>}
+        {remove && <button type="button" className="st-swap" disabled={busy} onClick={remove}>{say("Remove")}</button>}
       </div>
     </form>
   );
@@ -702,34 +701,34 @@ const mcpTabs = (onNpm: boolean): { id: McpTab; name: string; say: string; code:
   ? [
       {
         id: "claude", name: "Claude Code",
-        say: "Run once in your project folder.",
+        say: say("Run once in your project folder."),
         code: "claude mcp add stemblocks -- npx -y @stemblocks/mcp --root . --write",
       },
       {
         id: "codex", name: "Codex",
-        say: "Run in your terminal, or add to ~/.codex/config.toml.",
+        say: say("Run in your terminal, or add to ~/.codex/config.toml."),
         code: `codex mcp add stemblocks -- npx -y @stemblocks/mcp --root . --write\n\n# ~/.codex/config.toml\n[mcp_servers.stemblocks]\ncommand = "npx"\nargs = ["-y", "@stemblocks/mcp", "--root", ".", "--write"]`,
       },
       {
         id: "antigravity", name: "Antigravity",
-        say: "Add to ~/.gemini/config/mcp_config.json (or Plugins > MCP Servers).",
+        say: say("Add to ~/.gemini/config/mcp_config.json (or Plugins > MCP Servers)."),
         code: JSON.stringify({ mcpServers: { stemblocks: { command: "npx", args: ["-y", "@stemblocks/mcp", "--root", ".", "--write"] } } }, null, 2),
       },
     ]
   : [
       {
         id: "claude", name: "Claude Code",
-        say: "Clone the repository first, then add the local server.",
+        say: say("Clone the repository first, then add the local server."),
         code: `git clone ${REPO}\ncd stemblocks && pnpm install\nclaude mcp add stemblocks -- node "$PWD/packages/mcp/src/cli.ts" --root "$PWD" --write`,
       },
       {
         id: "codex", name: "Codex",
-        say: "Clone the repository, then run codex mcp add or add to ~/.codex/config.toml.",
+        say: say("Clone the repository, then run codex mcp add or add to ~/.codex/config.toml."),
         code: `codex mcp add stemblocks -- node "/path/to/stemblocks/packages/mcp/src/cli.ts" --root . --write\n\n# ~/.codex/config.toml\n[mcp_servers.stemblocks]\ncommand = "node"\nargs = ["/path/to/stemblocks/packages/mcp/src/cli.ts", "--root", ".", "--write"]`,
       },
       {
         id: "antigravity", name: "Antigravity",
-        say: "Add to ~/.gemini/config/mcp_config.json (or Plugins > MCP Servers).",
+        say: say("Add to ~/.gemini/config/mcp_config.json (or Plugins > MCP Servers)."),
         code: JSON.stringify({ mcpServers: { stemblocks: { command: "node", args: ["/path/to/stemblocks/packages/mcp/src/cli.ts", "--root", ".", "--write"] } } }, null, 2),
       },
     ];
@@ -740,12 +739,12 @@ function Mcp() {
   const now = tabs.find((t) => t.id === tab)!;
   return (
     <div className="st-mcp">
-      <div className="st-mcp-tabs" role="group" aria-label="Assistant">
+      <div className="st-mcp-tabs" role="group" aria-label={say("Assistant")}>
         {tabs.map((t) => <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>{t.name}</button>)}
       </div>
       <p>{now.say}</p>
       <pre tabIndex={0}>{now.code}</pre>
-      <Copy text={now.code}>Copy setup</Copy>
+      <Copy text={now.code}>{say("Copy setup")}</Copy>
     </div>
   );
 }
@@ -776,13 +775,13 @@ function Terminal({ bridge, initial }: { bridge: AgentBridge; initial: AgentId }
     return () => { current = false; };
   }, [bridge, attempt]);
   return <div className="st-mcp">
-    <p>Run this in {windows() ? "PowerShell" : "your terminal"}. Keep the command private. It lets the assistant change this block until you close the app.</p>
-    <SelectField aria-label="Terminal assistant" value={id} options={choices} onValueChange={(v) => { choose(v as AgentId); show(false); }} />
-    {error && <><p role="alert">{error}</p><button className="st-swap" type="button" onClick={() => retry(attempt + 1)}>Check again</button></>}
+    <p>{say("Run this in ")}{windows() ? "PowerShell" : say("your terminal")}{say(". Keep the command private. It lets the assistant change this block until you close the app.")}</p>
+    <SelectField aria-label={say("Terminal assistant")} value={id} options={choices} onValueChange={(v) => { choose(v as AgentId); show(false); }} />
+    {error && <><p role="alert">{error}</p><button className="st-swap" type="button" onClick={() => retry(attempt + 1)}>{say("Check again")}</button></>}
     {address && <>
       <pre tabIndex={0}>{command(id, shown ? address : { ...address, token: "••••••" })}</pre>
-      <div className="st-agent-actions"><Copy text={() => command(id, address)}>Copy command</Copy>
-        <button type="button" className="st-swap" aria-pressed={shown} onClick={() => show(!shown)}>{shown ? "Hide" : "Show"}</button>
+      <div className="st-agent-actions"><Copy text={() => command(id, address)}>{say("Copy command")}</Copy>
+        <button type="button" className="st-swap" aria-pressed={shown} onClick={() => show(!shown)}>{shown ? say("Hide") : say("Show")}</button>
       </div>
     </>}
   </div>;

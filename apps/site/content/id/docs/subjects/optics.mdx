@@ -1,0 +1,53 @@
+---
+title: Optika
+description: Lensa, cermin, prisma, dan serat optik dengan sinar yang merambat menembus semuanya secara otomatis.
+order: 39.2
+group: By subject
+---
+
+Kamu cukup meletakkan komponen optik dan sumber cahayanya, lalu sinar otomatis ditelusuri melewati semua komponen yang ditemui.
+
+Bayangan di bawah dihasilkan oleh lensa tipis. Geser benda masuk ke dalam jarak fokus, dan lihat bayangannya berpindah sisi.
+
+```json live title="optics.json" wrap
+{
+  "stem": 1,
+  "id": "docs-optics",
+  "title": "Too close, and the image changes sides",
+  "about": "An arrow stands before a lens. Three rays that are easy to draw find its image.",
+  "params": {
+    "d": { "value": 3, "min": 0.8, "max": 5, "step": 0.1, "label": "Distance of the object" },
+    "f": { "value": 1.5, "min": 1, "max": 2.5, "step": 0.1, "label": "Focal length" }
+  },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 2, "center": [0, 0, 0], "width": 12},
+  "nodes": {
+    "obj": { "type": "object", "at": ["-d", 0], "height": 0.8, "label": "Object" },
+    "L": { "type": "lens", "at": [0, 0], "f": "f", "height": 3},
+    "rays": { "type": "ray", "from": "obj", "kind": "principal" }
+  },
+  "readouts": [{ "expr": "rays_imageDist()", "label": "Distance of the image", "unit": "1" }, { "expr": "rays_mag()", "label": "Size, against the object", "unit": "1" }]
+}
+```
+
+## Komponen
+
+- [`lens`](/elements/lens) menerima `f` untuk lensa tipis. Dengan `r1`, `r2`, `thick`, dan `n`, lensa menjadi lensa tebal yang membelokkan sinar di kedua permukaannya.
+- [`mirror`](/elements/mirror) bisa berupa `plane`, `concave`, atau `convex`. Lengkungan nyata memunculkan aberasi sferis, sedangkan `thin` menghilangkannya.
+- [`prism`](/elements/prism), [`slab`](/elements/slab), dan [`fibre`](/elements/fibre) mengikuti hukum Snellius lengkap dengan pemantulan sempurna. `abbe` menambahkan dispersi warna.
+- [`aperture`](/elements/aperture) bisa berupa diafragma, penghalang, celah, atau kisi difraksi.
+- [`screen`](/elements/screen) menangkap cahaya, dan [`splitter`](/elements/splitter) membelokkan sebagian cahaya ke arah lain.
+- [`eye`](/elements/eye) dan [`camera`](/elements/camera) memfokuskan cahaya pada permukaannya sendiri dan mengetahui seberapa kabur bayangan yang terbentuk.
+
+## Cahaya
+
+- [`ray`](/elements/ray) bisa berupa `single`, `bundle`, `fan`, atau `principal`. Sinar istimewa (`principal`) berawal dari [`object`](/elements/object) dan menggambar bayangannya dengan garis putus-putus jika maya. `spectrum` menguraikan cahaya putih, dan `fresnel` menunjukkan porsi cahaya yang dipantulkan.
+- [`wavefront`](/elements/wavefront) memperlihatkan panjang gelombang yang memendek saat masuk ke kaca.
+- [`polarization`](/elements/polarization) menggambar medan yang berputar dan bereaksi pada setiap [`polarizer`](/elements/polarizer) yang dilewatinya.
+
+## Membaca hasil
+
+Untuk sinar bernama `R`, kamu bisa memakai `R_angle()`, `R_hitY()`, `R_tir()`, atau `R_imageX()`. Lensa `L` menyediakan `L_imageDist()` dan `L_mag()`, sedangkan serat `F` menyediakan `F_critical()` dan `F_na()`. Bandingkan nilai-nilai ini dengan rumus buku teks di dalam `checks`.
+
+Indeks bias kaca tersedia di paket data: `stemblocks data optics/crown-glass`. Lihat [Paket data](/docs/reference/data).
+
+<Block id="total-internal-reflection-fibre" hide={["story"]} />

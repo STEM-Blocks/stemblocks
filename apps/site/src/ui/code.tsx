@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore, type CSSProperties, type ReactNode } fr
 import type { Pm, Snippet } from "../../build/code.ts";
 import { Copy } from "@stemblocks/studio/ui/copy";
 import { json } from "./json.ts";
+import { useSay } from "@stemblocks/studio/ui/words";
 
 export type { Snippet };
 const plain = (lang: string, code: string): Snippet => ({ lang, code, lines: code.split("\n").map((l) => l.replace(/&/g, "&amp;").replace(/</g, "&lt;")) });
@@ -47,6 +48,7 @@ export function CodeBlock({ code, lang = "text", data, ...props }: CodeBlockProp
 }
 
 function Lines({ s, file, wrap, lines, lit, onLine, tools, tabs, className = "", style }: Omit<CodeBlockProps, "code" | "lang" | "data"> & { s: Snippet; tabs?: ReactNode }) {
+  const say = useSay();
   const [open, setOpen] = useState(false);
   const fold = !!(lines && s.lines.length > lines + 4);
   const shown = fold ? s.lines.slice(0, lines) : s.lines;
@@ -60,7 +62,7 @@ function Lines({ s, file, wrap, lines, lit, onLine, tools, tabs, className = "",
   const body = (
     <>
       {head ? <figcaption>{tabs ?? <span className="file">{file}</span>}<span className="tools">{tools}<Copy text={s.code} /></span></figcaption> : <Copy text={s.code} />}
-      <pre tabIndex={0} role="group" aria-label={typeof file === "string" ? file : "Code"} onPointerLeave={onLine && (() => onLine(null))}>
+      <pre tabIndex={0} role="group" aria-label={typeof file === "string" ? file : say("Code")} onPointerLeave={onLine && (() => onLine(null))}>
         <code>
           {shown.map((h, i) => line(h, i))}
           {fold && (
@@ -75,7 +77,7 @@ function Lines({ s, file, wrap, lines, lit, onLine, tools, tabs, className = "",
           <svg className="fold-chevron" viewBox="0 0 16 16" aria-hidden="true">
             <path d="M6 3.5 11 8l-5 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          <span>{open ? "Show less" : `Show all ${s.lines.length} lines`}</span>
+          <span>{open ? say("Show less") : say("Show all {n} lines", { n: s.lines.length })}</span>
         </CollapsibleTrigger>
       )}
     </>
@@ -119,11 +121,12 @@ const choose = (v: string) => {
 /** All tabs on the page change together, and the next visit starts with the same one. */
 const useManager = () => useSyncExternalStore((f) => (others.add(f), () => void others.delete(f)), read, () => "pnpm");
 function Managers({ pm, ...props }: Omit<CodeBlockProps, "code" | "lang" | "data"> & { pm: Pm }) {
+  const say = useSay();
   const now = useManager() as keyof Pm;
   return (
     <Tabs value={now in pm ? now : "pnpm"} onValueChange={(v) => v && choose(String(v))}>
       <Lines s={pm[now] ?? pm.pnpm} {...props} tabs={(
-        <TabsList aria-label="Package manager" className="tabs">
+        <TabsList aria-label={say("Package manager")} className="tabs">
           {Object.keys(pm).map((k) => <TabsTab key={k} value={k}>{k}</TabsTab>)}
           <TabsIndicator />
         </TabsList>

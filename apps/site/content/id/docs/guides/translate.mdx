@@ -1,0 +1,89 @@
+---
+title: Menerjemahkan blok
+description: Tulis teks dalam beberapa bahasa, dan atur kata-kata antarmukanya.
+order: 24
+group: Guides
+---
+
+Setiap teks di dokumen bisa berupa satu string, atau satu string untuk tiap bahasa:
+
+```json wrap
+{
+  "title": { "en": "The spring always pulls to the middle", "es": "El resorte siempre tira hacia el centro" }
+}
+```
+
+Lalu pilih bahasanya dengan `locale`. Penulisan angka ikut menyesuaikan: `0,99 s` dalam bahasa Spanyol.
+
+<Spanish />
+
+```tsx
+import { StemBlock, type AnyDoc } from "@stemblocks/react";
+
+const words = {
+  play: "Reproducir",
+  pause: "Pausa",
+  reset: "Restablecer",
+  speed: "Velocidad",
+  restart: "Empezar de nuevo",
+  time: "Tiempo",
+  settings: "Ajustes",
+};
+
+export const Page = ({ doc }: { doc: AnyDoc }) => <StemBlock doc={doc} locale="es" strings={words} />;
+```
+
+## Teks di dalam dokumen
+
+Kamu bisa menerjemahkan `title`, `about`, teks cerita beserta pertanyaannya, serta setiap `label`, judul grafik, dan `key`. Di [Format dokumen](/docs/reference/document), kolom-kolom ini bertanda "text".
+
+Nilai dan tautan bekerja di setiap bahasa. Biarkan nama di dalam kurung seperti aslinya:
+
+```json wrap
+{
+  "id": "pull",
+  "title": { "en": "The force", "es": "La fuerza" },
+  "say": { "en": "The [spring](spring) pulls with {k*A:2|N}.", "es": "El [resorte](spring) tira con {k*A:2|N}." }
+}
+```
+
+Jika suatu bahasa tidak ada, blok memakai bahasa umumnya (`es` untuk `es-MX`), lalu `en`, lalu bahasa pertama yang ditemukan. Jadi, blok yang baru diterjemahkan sebagian tetap berfungsi.
+
+## Kata-kata antarmuka
+
+`strings` mengganti kata seperti "Play" dan "Take apart". Kata yang tidak kamu isi tetap berbahasa Inggris. Kode ini mencetak semuanya:
+
+```ts
+import { strings } from "@stemblocks/react";
+
+console.log(strings);
+```
+
+Terjemahkan juga `keys`. Teks itu memberi tahu pengguna pembaca layar tombol apa saja yang bisa ditekan.
+
+## Blok bawaan dalam bahasa Indonesia
+
+Setiap blok bawaan punya daftar kalimat dalam bahasa Indonesia. Kata-kata antarmukanya juga tersedia:
+
+```tsx
+import { StemBlock, translate, type AnyDoc } from "@stemblocks/react";
+import { indonesian, StemLocale } from "@stemblocks/react/locale";
+import doc from "@stemblocks/blocks/rc-circuit.json";
+import words from "@stemblocks/blocks/rc-circuit.id.json";
+
+export const Page = () => (
+  <StemLocale locale="id" strings={indonesian}>
+    <StemBlock doc={translate(doc as AnyDoc, words)} />
+  </StemLocale>
+);
+```
+
+`StemLocale` mengatur bahasa semua blok di dalamnya. `translate` juga menerima daftar buatanmu sendiri: setiap kalimat bahasa Inggris menjadi kunci, dan terjemahannya menjadi nilai. Kalimat yang tidak ada di daftar tetap berbahasa Inggris.
+
+## Yang tetap dalam satu bahasa
+
+- `topics`, dan `about` pada sebuah pemeriksaan. Pembaca tidak melihatnya.
+- `tex`. Jika sebuah simbol memuat kata, seperti `a_{top}`, pilih simbol tanpa kata.
+- Arah halaman. Blok belum diuji dalam bahasa yang ditulis dari kanan ke kiri.
+
+Bagian-bagian format dan pesan pemeriksa hanya tersedia dalam bahasa Inggris.

@@ -1,0 +1,78 @@
+---
+title: Biarkan pembaca memperkirakan
+description: Kapan menggambar lebih baik daripada pilihan ganda, cara menulis balasan, dan cara memeriksanya.
+order: 28
+group: Guides
+---
+
+Pembaca yang sudah menuliskan perkiraannya akan melihat jawabannya dengan cara pandang berbeda. Sebuah blok bisa menerima perkiraan lewat tiga cara: memilih opsi, menggambar di grafik, atau menaruh tanda di dalam scene.
+
+Di sini pembaca menggambar. Buka langkah terakhir:
+
+<Block id="rc-circuit" />
+
+## Jenis mana yang dipakai
+
+| Kekeliruan yang dibahas | Gunakan | Contoh |
+| --- | --- | --- |
+| sebuah alasan, atau apa yang terjadi | `options` | "Jembatan garam meloloskan elektron" |
+| bentuk perubahan: tetap, melandai, berbalik | `sketch` terhadap waktu | Tegangan kapasitor yang sedang terisi |
+| di mana nilainya besar atau kecil | `sketch` terhadap posisi | Kelenturan di sepanjang papan |
+| arah atau jarak | `place` | Ke mana keping bergerak setelah didorong |
+
+Pilihan ganda sudah menyebutkan gagasan-gagasannya untuk pembaca. Saat menggambar, pembaca harus menemukan bentuknya sendiri, lalu gambarnya berdampingan dengan kurva asli. Dampaknya lebih kuat, tetapi juga memakan waktu lebih lama. Pakai satu atau dua soal gambar saja dalam satu cerita.
+
+Pilih pilihan ganda jika kamu butuh lebih dari dua kalimat untuk menjelaskan apa yang harus digambar.
+
+## Menulis pertanyaan
+
+- Jelaskan apa yang harus digambar, dari mana ke mana, dan apa yang tetap sama.
+- Jelaskan arti garis putus-putus di grafik.
+- Jangan sebut bentuknya. "Gambar bagaimana kurvanya melandai" sudah membocorkan jawaban.
+
+Pertanyaan harus adil. Pembaca butuh cukup bekal untuk berpikir, baik dari scene maupun dari langkah sebelumnya.
+
+## Menulis balasan
+
+Mulailah dari anggapan keliru, bukan dari angkanya. Catat tiga atau empat bentuk gambar yang sungguh-sungguh akan dibuat siswa. Lalu cari satu besaran yang membedakan masing-masing gambar:
+
+| Gambar pembaca | `when` |
+| --- | --- |
+| Turun sampai nol | `my_end < 0.25*my_start` |
+| Tidak pernah berubah | `my_max - my_min < 0.1*my_max` |
+| Terlalu tinggi di tengah | `my_max > 1.2*true_end` |
+| Naik merata, padahal seharusnya cepat di awal | `my_mean < 0.55*my_end` |
+| Puncaknya di tempat yang salah | `abs(my_max_at - true_max_at) > 0.2*L` |
+
+Balasan pertama yang terpenuhi akan tampil. Jadi taruh kekeliruan yang paling jelas di atas, dan balasan tanpa `when` di paling bawah. [Balasan](/docs/concepts/stories#replies) memuat semua nama besaran yang tersedia.
+
+Balasan yang baik punya dua bagian: mengakui mengapa gagasan itu masuk akal, lalu menjelaskan apa yang sebenarnya ditunjukkan scene:
+
+```json wrap
+{
+  "when": "my_end < 0.85*V",
+  "text": "It seems that a larger resistor must keep a part of the voltage. But it has a voltage only while current flows. As the current dies away, the capacitor gets it all."
+}
+```
+
+- Jangan pernah memarahi dan jangan tulis "salah". Blok otomatis menulis "Benar." untuk jawaban tepat, dan tidak menambahkan label apa pun untuk balasan lain.
+- Beri ruang kelonggaran. Tidak ada orang yang menggambar dengan presisi sempurna, jadi beri batas yang longgar.
+- Satu balasan bisa menangkap banyak gambar. Tuliskan hanya hal yang berlaku untuk semuanya.
+- Ambil angka dari model, seperti `{true_end:2}`.
+
+## Memeriksanya
+
+```sh
+pnpm stem check block.json
+pnpm stem render block.json --beats -o story.png
+```
+
+Pemeriksa menguji jawaban eksak terhadap daftar balasanmu. Jika balasan yang cocok tidak bertanda `right`, pemeriksa melaporkannya sebagai kesalahan. Pemeriksa juga mendeteksi grafik yang sudah terlanjur muncul di langkah sebelumnya, serta tanda yang tidak bisa menjangkau targetnya.
+
+Pemeriksa tidak tahu kekeliruan apa saja yang biasa dibuat manusia. Jadi gambar sendiri tiap kekeliruan tersebut, lalu baca balasannya seolah kamu sungguh memercayainya. Setelah itu, gambar bentuk yang benar secara kurang rapi dan cek apakah tetap dihitung benar.
+
+Asisten AI bisa menguji hal yang sama lewat `stem_control`:
+
+```json wrap
+{ "beat": "slower", "answer": { "sketch": [[0, 0], [1, 0], [12, 6]] } }
+```

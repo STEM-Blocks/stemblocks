@@ -1,3 +1,4 @@
+import { say } from "./say.ts";
 import { StemControls, StemEquations, StemKeys, StemLegend, StemMeasure, StemMini, StemPin, StemPinned, StemPlayer, StemPlots, StemReadouts, StemReset, StemRoot, StemStage, StemStory, StemViews, useSnap, useStem } from "@stemblocks/react";
 import type { Stem } from "@stemblocks/core";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -50,11 +51,11 @@ export function Stage({ onStem, reader }: { onStem: (s: Stem | null) => void; re
     setTurn((n) => n + 1);
   }, [v.shown]);
   const heldText = v.partial
-    ? "Showing the scene as far as it compiles."
-    : empty ? "This version cannot be shown yet." : "Showing the last version without errors.";
+    ? say("Showing the scene as far as it compiles.")
+    : empty ? say("This version cannot be shown yet.") : say("Showing the last version without errors.");
   return (
-    <section className="st-stage" aria-label="Scene" data-state={v.state} data-turn={turn % 2} data-undo={v.motion ? `${v.motion.kind}-${v.motion.n % 2}` : undefined}>
-      <StemRoot key={v.session} stem={runs(desk, v)} doc={v.shown} onDocChange={(d) => desk.edit(d, "Edit from an agent of the browser")}>
+    <section className="st-stage" aria-label={say("Scene")} data-state={v.state} data-turn={turn % 2} data-undo={v.motion ? `${v.motion.kind}-${v.motion.n % 2}` : undefined}>
+      <StemRoot key={v.session} stem={runs(desk, v)} doc={v.shown} onDocChange={(d) => desk.edit(d, say("Edit from an agent of the browser"))}>
         <Sync onStem={onStem} />
         <div data-slot="stem" data-scheme={theme} className="st-scene">
           <div className="st-views"><StemViews /><StemMeasure /></div>
@@ -67,12 +68,12 @@ export function Stage({ onStem, reader }: { onStem: (s: Stem | null) => void; re
       </StemRoot>
       {empty && v.state !== "checking" && !errors && (
         <div className="st-empty">
-          <p>The scene is empty. Add a part, or write to the assistant what you want to build.</p>
-          <div><button type="button" className="st-button" onClick={add}><Icon name="plus" />Add a part</button><button type="button" className="st-button" onClick={() => {
+          <p>{say("The scene is empty. Add a part, or write to the assistant what you want to build.")}</p>
+          <div><button type="button" className="st-button" onClick={add}><Icon name="plus" />{say("Add a part")}</button><button type="button" className="st-button" onClick={() => {
             show("assistant");
             // The panel may be open already, so the message box shows where to go on
             setTimeout(() => document.querySelector<HTMLElement>(".st-composer textarea")?.focus(), 60);
-          }}>Ask the assistant</button></div>
+          }}>{say("Ask the assistant")}</button></div>
         </div>
       )}
       {/* The plain editor says it in its own words */}
@@ -81,8 +82,8 @@ export function Stage({ onStem, reader }: { onStem: (s: Stem | null) => void; re
           <>
             <Icon name="alert" />
             <span>{heldText}</span>
-            <button type="button" onClick={jumpToError}>Jump to problem</button>
-            {errors > 1 && <button type="button" onClick={() => show("problems")}>See all {errors}</button>}
+            <button type="button" onClick={jumpToError}>{say("Jump to problem")}</button>
+            {errors > 1 && <button type="button" onClick={() => show("problems")}>{say("See all {n}", { n: errors })}</button>}
           </>
         )}
       </div>}
@@ -138,7 +139,7 @@ function Reader({ theme, off, simple }: { theme: string; off: ReadonlySet<string
   const has = (o: object | undefined) => !!o && Object.keys(o).length > 0;
   const controls = Object.values(doc.params ?? {}).some((p) => !p.hidden);
   const [plots, readouts, equations] = [has(doc.plots) && !off.has("plots"), has(doc.readouts) && !off.has("readouts"), has(doc.equations) && !off.has("equations")];
-  if (!controls && !has(doc.story) && !plots && !equations && !readouts) return <p className="st-quiet">{simple ? "Students get settings, charts, values and the explanation here." : "Readers get controls, plots, values and a story here. Add parameters, plots or a story in the Block panel."}</p>;
+  if (!controls && !has(doc.story) && !plots && !equations && !readouts) return <p className="st-quiet">{simple ? say("Students get settings, charts, values and the explanation here.") : say("Readers get controls, plots, values and a story here. Add parameters, plots or a story in the Block panel.")}</p>;
   return (
     <div data-slot="stem" data-scheme={theme} className="st-reader">
       {has(doc.story) && <div><StemStory /></div>}

@@ -1,0 +1,179 @@
+---
+title: Waktu dan persamaan
+description: State, event, dan medan, serta cara memilih di antara ketiganya.
+order: 11
+group: Concepts
+---
+
+Ada empat cara untuk membuat sesuatu bergerak. Pilih cara pertama yang cocok.
+
+| Yang kamu tahu | Gunakan |
+| --- | --- |
+| Rumus nilai pada waktu `t` | `vars` |
+| Seberapa cepat nilainya berubah | `states` |
+| Sesuatu melonjak pada saat tertentu | `events` |
+| Cara nilai di sepanjang garis berubah | `fields` |
+
+Keempatnya memerlukan `time`:
+
+```json
+{ "time": { "duration": 4, "rate": 0.5 } }
+```
+
+`duration` adalah panjang simulasi dalam satuan `t`, yaitu detik kecuali kamu mengatur `unit`. `rate` menentukan berapa satuan `t` yang berlalu dalam satu detik nyata. Di sini blok berjalan dalam gerak lambat, sehingga simulasi berlangsung selama delapan detik nyata.
+
+## Rumus terhadap t
+
+Jika kamu sudah tahu jawabannya, tulis langsung sebagai rumus. Blok [engkol peluncur](/blocks/slider-crank) sama sekali tidak memakai persamaan diferensial: sudut engkol mengikuti `t`, dan bagian lain mengikuti sudut tersebut.
+
+## State
+
+Sebuah state memiliki nilai awal dan laju perubahan. Untuk persamaan orde dua seperti hukum Newton, gunakan dua state: posisi dan kecepatan.
+
+```json
+{
+  "states": {
+    "x": { "init": "A", "rate": "v", "unit": "m" },
+    "v": { "init": 0, "rate": "-k*x/m", "unit": "m/s" }
+  }
+}
+```
+
+- `rate` boleh memakai parameter, variabel, state apa pun, dan `t`.
+- `init` boleh memakai parameter, tetapi tidak boleh memakai `t` atau state.
+- Solver memilih ukuran langkahnya sendiri (Dormand-Prince 5(4), toleransi relatif 10⁻⁸). Kamu tidak perlu menentukan ukuran langkah.
+
+**Banyak elemen sejenis.** `count` membuat deretan nilai, misalnya massa-massa dalam sebuah rantai. Di dalam `init` dan `rate`, `i` adalah indeks nilai tersebut. Baca satu nilai dengan `T[3]`.
+
+**Aliran yang tidak pernah melompat.** Dengan `"live": true`, sebuah state terus bertambah selama blok diputar dan mempertahankan nilainya saat parameter berubah. Gunakan ini untuk posisi butiran dalam suatu aliran.
+
+## Event
+
+Event bekerja ketika sebuah rumus melintasi nol, lalu memberi nilai baru pada state. Bola ini kehilangan sebagian kelajuannya setiap kali menyentuh lantai:
+
+```json live title="ball.json" wrap
+{
+  "stem": 1,
+  "id": "docs-ball",
+  "title": "Each bounce is lower than the one before",
+  "about": "A ball falls on a floor and jumps up again. At each impact it loses a part of its speed.",
+  "params": {
+    "h": { "value": 1, "min": 0.4, "max": 1.4, "step": 0.1, "label": "Start height", "unit": "m" },
+    "e": { "value": 0.8, "min": 0.3, "max": 0.95, "step": 0.05, "label": "Speed that is left after an impact" },
+    "g": { "value": 9.81, "hidden": true, "unit": "m/s^2" }
+  },
+  "states": {
+    "y": { "init": "h", "rate": "v", "label": "Height", "unit": "m" },
+    "v": { "init": 0, "rate": "-g", "label": "Velocity", "unit": "m/s" }
+  },
+  "events": [{ "when": "y", "dir": "down", "set": { "v": "-e*v" }, "about": "The ball meets the floor" }],
+  "time": { "duration": 3, "rate": 0.7 },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 1.8 },
+  "nodes": {
+    "floor": { "type": "box", "at": [0, -0.03, 0], "size": [1.6, 0.06, 0.6], "material": "concrete", "about": "The floor." },
+    "ball": { "type": "sphere", "at": [0, "y + 0.08", 0], "r": 0.08, "material": "copper", "about": "The ball." }
+  },
+  "plots": { "height": { "title": "Height", "y": ["y"] } },
+  "checks": [
+    { "about": "The ball never has more energy than at the start", "expr": "v^2/2 + g*y <= 1.000001*g*h" },
+    { "about": "The first impact comes after the time of a free fall", "expr": "y", "equals": "0*h", "scale": "h", "at": 0.45152, "with": { "h": 1 } }
+  ]
+}
+```
+
+- `when` adalah rumus yang melintasi nol. Solver menemukan saat terjadinya secara tepat.
+- `dir` adalah arah perlintasan, baku di `down` jika tidak ditulis. Gunakan `up` untuk sesuatu yang mulai berlangsung, seperti `"when": "t - t0"`.
+- `set` hanya bisa mengubah state. Untuk menyalakan sesuatu, buat state dengan laju 0, seperti pada blok [rangkaian RC](/blocks/rc-circuit).
+- `label` memberi event nama singkat pada bilah waktu (tanpa `label`, kalimat pertama `about` yang dipakai). Pembaca bisa mengeklik nama itu, menekan tombol langkah, atau menekan `[` dan `]` untuk melompat antarperistiwa.
+
+### Gerak lambat dan peristiwa bernama
+
+Saat tumbukan, selip, atau patah terjadi dalam sepersekian detik, atur `time.slow` agar pemutaran melambat sejenak di sekitar peristiwa itu dan menampilkannya secara halus di samping kecepatan:
+
+```json
+{
+  "time": {
+    "duration": 1.4,
+    "rate": 0.4,
+    "slow": { "factor": 0.15, "before": 0.04, "after": 0.18 },
+    "moments": [{ "at": 0.7, "label": "Halfway", "slow": false }]
+  }
+}
+```
+
+- Tanpa `time.slow`, event bernama tetap muncul sebagai tanda di bilah waktu, dan pemutaran berjalan dengan kecepatan tetap.
+- `time.slow` bisa berupa `true` (0,2× di sekitar setiap event dan peristiwa bernama), angka seperti `0.15`, objek berisi `factor`, `span`, `before`, `after`, dan `events`, atau `false` untuk mematikan perlambatan.
+- Tiap event atau entri di `time.moments` dapat menimpanya dengan `"slow": false` atau faktor sendiri.
+- Menggeser bilah waktu dengan tangan dan mode kurangi gerak tidak pernah melambat. Rangkaian rapat dari event yang sama (seperti bola memantul) menipiskan tandanya dan membatasi seberapa sering pemutaran melambat.
+
+## Persamaan tertaut dan angka langsung
+
+Menunjuk, mengetuk, atau memfokuskan komponen di scene, kurva di `plots`, atau simbol di `equations` akan menyorot pasangannya di ketiga tampilan. Tautan ini diturunkan otomatis dari ketergantungan rumusmu, sehingga simbol tanpa komponen di scene tidak akan berpura-pura memilikinya.
+
+Untuk mengelompokkan suku majemuk dan mengaktifkan **Tampilkan angka** (nilai langsung beserta tanda dan batang arah kecil di bawah tiap suku), tandai dengan `\term{id}{...}` lalu daftarkan rumusnya di `terms`:
+
+```json
+{
+  "equations": {
+    "left": {
+      "tex": "\\sym{m}\\,\\ddot{x}_1 = \\term{outer}{-\\sym{k}\\,\\sym{x1}} \\term{link}{+\\sym{kc}\\,(\\sym{x2}-\\sym{x1})} \\term{drag}{-\\sym{c}\\,\\sym{v1}}",
+      "sum": "m*a1",
+      "terms": {
+        "outer": { "expr": "-k*x1", "label": "Left spring", "unit": "N", "nodes": ["springL"] },
+        "link": { "expr": "kc*(x2 - x1)", "label": "Middle spring", "unit": "N" },
+        "drag": { "expr": "-c*v1", "label": "Bearing friction", "unit": "N", "nodes": ["leftBearing", "vel1"] }
+      }
+    }
+  }
+}
+```
+
+- Tambahkan `nodes` atau `series` pada suatu suku hanya jika ketergantungan rumus saja belum cukup untuk menemukan komponen atau kurvanya.
+- `sum` memberi tahu pemeriksa nilai yang harus sama dengan jumlah suku-suku penjumlah di semua pengaturan, sehingga salah tanda pada persamaan tertulis langsung ketahuan.
+- Sebuah beat cerita bisa menyorot suatu suku di ketiga tampilan sekaligus dengan `"look": "left.link"`.
+
+## Medan
+
+Medan adalah nilai di setiap titik sepanjang sebuah garis: suhu di dalam dinding, bentuk tali, atau gelombang kuantum. Kamu cukup memberi sifat bahan, keadaan awal, dan kondisi ujung-ujungnya, lalu library yang menyelesaikannya.
+
+```json live title="bar.json" wrap
+{
+  "stem": 1,
+  "id": "docs-bar",
+  "title": "Heat fills a bar until its temperature is a straight line",
+  "about": "A cold bar is held hot at its left end and cold at its right end. The heat moves in from the left.",
+  "params": {
+    "a": { "value": 0.0001, "min": 0.00005, "max": 0.0002, "step": 0.00001, "label": "Diffusivity", "unit": "m^2/s" },
+    "hot": { "value": 80, "min": 40, "max": 100, "step": 5, "label": "Left end", "unit": "degC" },
+    "cold": { "value": 20, "hidden": true, "unit": "degC" },
+    "L": { "value": 0.2, "hidden": true, "unit": "m" }
+  },
+  "fields": {
+    "T": { "kind": "heat", "over": { "x": [0, "L"] }, "n": 80, "c": "a", "start": "cold", "left": { "value": "hot" }, "right": { "value": "cold" }, "label": "Temperature", "unit": "degC" }
+  },
+  "time": { "duration": 600, "rate": 60 },
+  "view": { "mode": "iso", "aspect": 2.4 },
+  "nodes": {
+    "bar": { "type": "sweep", "path": { "over": { "s": [0, "L", 60] }, "at": ["s", 0, 0] }, "rect": { "w": 0.02, "h": 0.02 }, "color": "T(s)", "map": "thermal", "range": ["cold", "hot"], "key": ["{cold}", "{hot}"], "about": "The bar. Its colour is its temperature." }
+  },
+  "plots": { "along": { "title": "Temperature along the bar", "over": { "s": [0, "L"] }, "xLabel": "Place", "xUnit": "m", "y": ["T(s)"], "range": [0, 100], "yUnit": "degC" } },
+  "checks": [{ "about": "In the end the temperature is a straight line", "expr": "T(L/4)", "equals": "hot - (hot - cold)/4", "at": 600, "tol": 0.01 }]
+}
+```
+
+| `kind` | Persamaan | Cara membacanya |
+| --- | --- | --- |
+| `heat` | `du/dt = d/dx(c du/dx) + v` | `T(x)`, dan kemiringannya `T_x(x)` |
+| `wave` | `d2u/dt2 = c^2 d2u/dx2 + v - damp du/dt` | `u(x)`, `u_x(x)`, dan lajunya `u_t(x)` |
+| `quantum` | `i dpsi/dt = -c/2 d2psi/dx2 + v psi` | `psi_re(x)`, `psi_im(x)`, serta peluang per satuan panjang `psi_p(x)` |
+
+Ujung yang tidak diatur ditahan pada nilai 0. Pilihan lainnya ada di [referensi](/docs/reference/document#fields). Satu dokumen dapat memuat hingga 8 medan.
+
+## Saat tidak berjalan semestinya
+
+| Pesan | Yang perlu dilakukan |
+| --- | --- |
+| `Runs away to infinity at t = ...` | Periksa tanda plus dan minus lebih dulu |
+| `Needs more than 40000 steps` | Simulasi terlalu panjang dibanding gerak tercepatnya. Perpendek `duration` |
+| Ada event yang terlewat | Event berlangsung kurang dari seperseribu panjang simulasi. Atur `time.maxStep` |
+| `A starting value cannot depend on t or on a state` | Gunakan parameter di dalam `init` |

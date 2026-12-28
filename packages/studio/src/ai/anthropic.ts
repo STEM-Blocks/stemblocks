@@ -1,3 +1,4 @@
+import { say } from "../say.ts";
 /** Claude, straight from the browser with the key of the person. This file loads with the first question. */
 import Anthropic from "@anthropic-ai/sdk";
 import { wordsFor } from "./openai.ts";
@@ -48,17 +49,17 @@ export function anthropic({ key, model, level = "medium", fetch }: { key: string
         const u = m.usage;
         return { text, calls: stop === "tools" ? calls : [], stop, raw: m.content, usage: { in: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), cached: u.cache_read_input_tokens ?? 0, out: u.output_tokens } };
       } catch (e) {
-        if (stopped(e, signal) || e instanceof Anthropic.APIUserAbortError) throw new DOMException("Stopped", "AbortError");
-        if (e instanceof Anthropic.APIConnectionError) throw new Cut("The connection was lost");
+        if (stopped(e, signal) || e instanceof Anthropic.APIUserAbortError) throw new DOMException(say("Stopped"), "AbortError");
+        if (e instanceof Anthropic.APIConnectionError) throw new Cut(say("The connection was lost"));
         if (e instanceof Anthropic.APIError) {
           // An error in the middle of a stream has no status
-          if (e.status === undefined) throw new Cut("The provider stopped with an error");
+          if (e.status === undefined) throw new Cut(say("The provider stopped with an error"));
           if (e.status === 400 && /credit/i.test(e.message)) throw new Plain(wordsFor(402, model));
           if (e.status === 400 && /too long|context/i.test(e.message)) throw new Plain(wordsFor(413, model));
-          if (e.status === 400 && /retention/i.test(e.message)) throw new Plain("This model needs an account that keeps requests for 30 days. Choose another model, or change this in the Claude Console");
+          if (e.status === 400 && /retention/i.test(e.message)) throw new Plain(say("This model needs an account that keeps requests for 30 days. Choose another model, or change this in the Claude Console"));
           throw new Plain(wordsFor(e.status, model));
         }
-        if (e instanceof Anthropic.AnthropicError) throw new Cut("The stream ended early");
+        if (e instanceof Anthropic.AnthropicError) throw new Cut(say("The stream ended early"));
         throw e;
       }
     },

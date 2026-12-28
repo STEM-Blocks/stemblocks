@@ -1,0 +1,66 @@
+---
+title: Perbandingan dengan alat lain
+description: Kapan alat lain lebih tepat dipilih, dan kapan sebuah blok lebih cocok.
+order: 82
+group: Project
+---
+
+StemBlocks fokus pada satu hal: model fisika di halaman web yang bisa diputar, diubah sudut pandangnya, dan dimodifikasi pembaca, semuanya ditulis sebagai data. Banyak alat lain yang lebih tua, lebih besar, dan lebih teruji. Catatan ini diperiksa pada Desember 2026. Jika ada yang keliru, tolong [beri tahu kami](https://github.com/STEM-Blocks/stemblocks/issues).
+
+| Kebutuhanmu | Lihat |
+| --- | --- |
+| Video dengan animasi yang presisi | [Manim](#manim) |
+| Geometri dan aljabar, beserta bahan ajar yang sudah dikenal pengajar | [GeoGebra](#geogebra) |
+| Simulasi siap pakai untuk kelas hari ini | [PhET](#phet) |
+| Grafik fungsi matematika | [Desmos](#desmos) |
+| Kendali penuh atas scene 3D | [three.js](#three-js-and-react-three-fiber) |
+| Model ringkas di dalam artikel, dengan fisika teruji, yang bisa ditulis dan disunting asisten AI | StemBlocks |
+
+## Manim
+
+[Manim Community](https://www.manim.community) adalah library Python untuk animasi matematika. Hasil akhirnya berupa video.
+
+**Lebih cocok** untuk membuat video: kamu mengatur setiap gerakan dan setiap rumus di layar, dan videonya bisa diputar di mana saja. Manim bisa menganimasikan apa pun yang bisa kamu program.
+
+**Blok lebih cocok** jika pembaca perlu mengubah sendiri nilainya dan melihat akibatnya. Di dalam video, semua nilai sudah ditentukan penulisnya.
+
+## GeoGebra
+
+[GeoGebra](https://www.geogebra.org) mencakup geometri, aljabar, spreadsheet, grafik, statistika, kalkulus, dan kalkulator 3D. Gratis untuk pemakaian nonkomersial, sedangkan [pemakaian komersial memerlukan perjanjian](https://www.geogebra.org/license).
+
+**Lebih cocok** untuk matematika, untuk siswa yang membangun konstruksi sendiri, dan untuk pengajar karena tersedia banyak materi siap pakai tanpa perlu menulis kode.
+
+**Blok lebih cocok** untuk mesin dan rangkaian yang menyerupai benda nyatanya, untuk persamaan terhadap waktu dengan satuan teruji, dan untuk dipasang di halaman web dengan desainmu sendiri. Lisensinya MIT, termasuk untuk pemakaian komersial.
+
+## PhET
+
+[PhET](https://phet.colorado.edu) membuat simulasi gratis di University of Colorado Boulder. Simulasinya dirancang berbasis riset cara belajar siswa dan diuji langsung bersama siswa. Banyak di antaranya sudah diterjemahkan ke berbagai bahasa.
+
+**Lebih cocok** untuk dipakai di kelas. Jika PhET punya simulasi untuk topikmu, mulailah dari sana. Blok di StemBlocks belum diuji di ruang kelas, dan saat ini baru tersedia dalam bahasa Inggris.
+
+**Blok lebih cocok** jika topikmu belum ada di sana, atau kamu hanya perlu sedikit penyesuaian: satu blok hanyalah satu file JSON yang mudah kamu sunting. PhET memang sumber terbuka juga, tetapi setiap simulasinya adalah satu program penuh.
+
+## Desmos
+
+[Desmos](https://www.desmos.com) menawarkan kalkulator grafik yang sangat cepat, termasuk 3D, yang bisa disematkan di situs lewat [API dengan kunci](https://www.desmos.com/api). Desmos juga sangat memperhatikan [aksesibilitas](https://www.desmos.com/accessibility), termasuk pembaca layar dan braille.
+
+**Lebih cocok** untuk menggambar grafik, untuk siswa yang mengetik fungsi mereka sendiri, dan untuk pembaca yang tidak dapat melihat gambar.
+
+**Blok lebih cocok** jika kurvanya terhubung langsung dengan benda yang bergerak, dan keduanya harus tampil berdampingan.
+
+## three.js dan react-three-fiber
+
+[three.js](https://threejs.org) adalah library umum untuk grafis 3D di browser. [react-three-fiber](https://r3f.docs.pmnd.rs) adalah renderer React untuknya.
+
+**Lebih cocok** untuk semua hal yang belum punya elemen bawaan di blok: memuat model 3D sendiri, tekstur, bayangan khusus, game, dan scene dengan shader buatan sendiri. Komunitasnya sangat besar.
+
+**Blok lebih cocok** jika kamu tidak ingin menulis sendiri solver, sistem satuan, pemutar simulasi, grafik, label, dan tampilan 2D-nya. Blok juga berupa data murni, jadi kamu bisa menerima blok dari orang lain atau model AI tanpa menjalankan kode mereka.
+
+Kamu tetap bisa memakai keduanya di halaman yang sama.
+
+## Yang tidak dilakukan StemBlocks
+
+- Simulasi teknik presisi tinggi. StemBlocks tidak menggantikan perangkat lunak elemen hingga atau dinamika fluida.
+- Tumbukan benda bebas dengan bentuk sembarang. Tumbukan semacam itu harus kamu tulis sendiri. Hanya [butiran](/elements/grains) bulat seperti pasir yang saling mendeteksi tumbukan secara otomatis.
+- Memuat model dari file CAD.
+- Akun siswa, penilaian, atau tugas kelas.

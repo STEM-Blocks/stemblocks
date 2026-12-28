@@ -3,17 +3,22 @@ import "../styles/live.css";
 import "../styles/pages.css";
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useHydrated } from "@stemblocks/studio/ui/hooks";
-import { Link, useSearchParams } from "react-router";
-import { entries, fields, fieldsOf } from "../blocks.ts";
+import { useSearchParams, type MetaArgs } from "react-router";
+import { useLang } from "../i18n/pack.ts";
+import { Link } from "../ui/link.tsx";
+import { Said, useSay } from "@stemblocks/studio/ui/words";
+import { entriesIn, fields, fieldsOf } from "../blocks.ts";
 import { head } from "../site.ts";
 import { Search } from "../ui/icons.tsx";
 import { Wake } from "../ui/wake.tsx";
 
-export const meta = () => head("/blocks", "Models", "Browse running models by subject, or search for a machine or a circuit. Each one opens in the browser, free and without an account.");
+export const meta = (at: MetaArgs) => head(at, "Models", "Browse running models by subject, or search for a machine or a circuit. Each one opens in the browser, free and without an account.");
 
 const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export default function Blocks() {
+  const say = useSay();
+  const entries = entriesIn(useLang());
   const [params, setParams] = useSearchParams();
   // The prerendered gallery always starts with all subjects.
   const requested = useHydrated() ? params.get("field") : null;
@@ -32,7 +37,7 @@ export default function Blocks() {
   const shown = useMemo(() => {
     const parts = words.toLowerCase().split(/\s+/).filter(Boolean);
     return entries.filter((e) => (!field || fieldsOf(e.id).includes(field)) && parts.every((w) => `${e.title} ${e.about} ${e.topics.join(" ")} ${e.id}`.toLowerCase().includes(w)));
-  }, [field, words]);
+  }, [entries, field, words]);
   useIso(() => {
     const el = topics.current;
     if (!el) return;
@@ -68,21 +73,21 @@ export default function Blocks() {
   return (
     <main id="main" className="page gallery" tabIndex={-1}>
       <div className="page-head">
-        <h1>Models</h1>
-        <p>Point at a model to see it run. Open it to change its numbers and compare what comes out.</p>
+        <h1>{say("Models")}</h1>
+        <p>{say("Point at a model to see it run. Open it to change its numbers and compare what comes out.")}</p>
       </div>
       <div className="sift">
-        <div ref={topics} role="group" aria-label="Topic">
-          {["", ...fields].map((f) => <button key={f} type="button" aria-pressed={field === f} onClick={() => pick(f)}>{f || "All"}<small>{f ? entries.filter((e) => fieldsOf(e.id).includes(f)).length : entries.length}</small></button>)}
+        <div ref={topics} role="group" aria-label={say("Topic")}>
+          {["", ...fields].map((f) => <button key={f} type="button" aria-pressed={field === f} onClick={() => pick(f)}>{f ? say(f) : say("All")}<small>{f ? entries.filter((e) => fieldsOf(e.id).includes(f)).length : entries.length}</small></button>)}
         </div>
-        <label><Search /><span className="said">Search the models</span><input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Search the models" /></label>
+        <label><Search /><span className="said">{say("Search the models")}</span><input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={say("Search the models")} /></label>
       </div>
-      <p className="said" role="status">{shown.length} {shown.length === 1 ? "model" : "models"}</p>
+      <p className="said" role="status">{shown.length === 1 ? say("1 model") : say("{n} models", { n: shown.length })}</p>
       <ul className="shelf">
         {shown.map((e, i) => (
           <li key={e.id} style={{ viewTransitionName: `at-${e.id}` }}>
             <Wake to={`/blocks/${e.id}`} name={e.id} block={e.id} aspect={1.6} now={i < 6}
-              head={<span className="wake-head"><strong>{e.title}</strong><small>{fieldsOf(e.id).join(", ")}</small></span>}>
+              head={<span className="wake-head"><strong>{e.title}</strong><small>{fieldsOf(e.id).map((x) => say(x)).join(", ")}</small></span>}>
               <span>{e.about}</span>
             </Wake>
           </li>
@@ -90,11 +95,11 @@ export default function Blocks() {
       </ul>
       {!shown.length && (
         <div className="none">
-          <p>No models match {text ? `“${text}”` : "this topic"}{field && text ? ` in ${field}` : ""}.</p>
-          <button type="button" className="button" onClick={() => { setText(""); setField(""); }}>Show all models</button>
+          <p>{!text ? say("No models match this topic.") : field ? say("No models match “{text}” in {field}.", { text, field: say(field) }) : say("No models match “{text}”.", { text })}</p>
+          <button type="button" className="button" onClick={() => { setText(""); setField(""); }}>{say("Show all models")}</button>
         </div>
       )}
-      <p className="after"><Link to="/docs/first-block" viewTransition>Write your first block</Link> or install the <Link to="/skills" viewTransition>Agent skill</Link> to help an AI assistant write the JSON.</p>
+      <p className="after"><Said of="<a>Write your first block</a> or install the <b>Agent skill</b> to help an AI assistant write the JSON." with={{ a: (t) => <Link to="/docs/first-block" viewTransition>{t}</Link>, b: (t) => <Link to="/skills" viewTransition>{t}</Link> }} /></p>
     </main>
   );
 }

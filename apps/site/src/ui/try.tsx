@@ -1,7 +1,8 @@
 import type { Stem } from "@stemblocks/core";
 import { useSnap, useStem } from "@stemblocks/react";
 import { useRef, useState } from "react";
-import { TRY } from "../blocks.ts";
+import { TRY } from "../try.ts";
+import { useSay } from "@stemblocks/studio/ui/words";
 import { Outcome, useEdit } from "../home/edit.tsx";
 import { useHydrated } from "@stemblocks/studio/ui/hooks";
 import { pretty } from "./json.ts";
@@ -20,6 +21,7 @@ const valuesOf = (patch: unknown): Record<string, number> | null => {
   return Object.fromEntries(all.map(([n, p]) => [n, p.value as number]));
 };
 function DareButtons({ id, stem }: { id: string; stem: Stem }) {
+  const say = useSay();
   const { answer, apply, undo, clear } = useEdit(stem);
   const values = valuesOf(TRY[id].patch);
   const [state, setState] = useState<"" | "busy" | "done">("");
@@ -57,11 +59,11 @@ function DareButtons({ id, stem }: { id: string; stem: Stem }) {
   return (
     <>
       <div className="actions">
-        <button type="button" className="button main" aria-disabled={state === "busy" || undefined} disabled={did} onClick={() => { if (state !== "busy") void go(); }}>Do it in the model</button>
-        <button ref={back} type="button" className="button" disabled={!did || state === "busy"} onClick={() => void takeBack()}>Undo</button>
+        <button type="button" className="button main" aria-disabled={state === "busy" || undefined} disabled={did} onClick={() => { if (state !== "busy") void go(); }}>{say("Do it in the model")}</button>
+        <button ref={back} type="button" className="button" disabled={!did || state === "busy"} onClick={() => void takeBack()}>{say("Undo")}</button>
       </div>
-      {!values && runs > 0 && !did && <p className="answer">This changes the model itself, so your saved runs are cleared. Copy the table first if you need it.</p>}
-      {answer && !answer.ok ? <Outcome answer={answer} /> : <p className="answer" role="status">{state === "busy" ? "Testing the change…" : did ? "Done. The model shows it now." : ""}</p>}
+      {!values && runs > 0 && !did && <p className="answer">{say("This changes the model itself, so your saved runs are cleared. Copy the table first if you need it.")}</p>}
+      {answer && !answer.ok ? <Outcome answer={answer} /> : <p className="answer" role="status">{state === "busy" ? say("Testing the change…") : did ? say("Done. The model shows it now.") : ""}</p>}
     </>
   );
 }
@@ -76,6 +78,7 @@ export function Try({ id }: { id: string }) {
   return stem && here ? <Desk key={id} id={id} stem={stem} /> : null;
 }
 function Desk({ id, stem }: { id: string; stem: Stem }) {
+  const say = useSay();
   const idea = TRY[id];
   const first = Object.entries(stem.snap.doc.params ?? {}).find(([, p]) => !p.hidden);
   const { answer, apply, undo, clear } = useEdit(stem);
@@ -91,7 +94,7 @@ function Desk({ id, stem }: { id: string; stem: Stem }) {
     try {
       patch = JSON.parse(box.current!.value);
     } catch (e) {
-      return setSlip(`This is not JSON yet: ${(e as Error).message}`);
+      return setSlip(say("This is not JSON yet: {error}", { error: (e as Error).message }));
     }
     setBusy(true);
     const a = await apply(patch);
@@ -100,10 +103,10 @@ function Desk({ id, stem }: { id: string; stem: Stem }) {
   };
   return (
     <div className="desk">
-      <textarea ref={box} aria-label="The edit, as JSON" defaultValue={start} spellCheck={false} rows={start.split("\n").length + 2} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void go(); }} />
+      <textarea ref={box} aria-label={say("The edit, as JSON")} defaultValue={start} spellCheck={false} rows={start.split("\n").length + 2} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void go(); }} />
       <div className="actions">
-        <button type="button" className="button main" disabled={busy} onClick={() => void go()}>Apply the edit</button>
-        <button type="button" className="button" disabled={!canUndo || busy} onClick={() => { clear(); void undo(); }}>Undo</button>
+        <button type="button" className="button main" disabled={busy} onClick={() => void go()}>{say("Apply the edit")}</button>
+        <button type="button" className="button" disabled={!canUndo || busy} onClick={() => { clear(); void undo(); }}>{say("Undo")}</button>
       </div>
       {slip ? <p className="answer" data-ok="false" role="alert">{slip}</p> : <Outcome answer={answer} />}
     </div>

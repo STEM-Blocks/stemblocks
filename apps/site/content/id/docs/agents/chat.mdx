@@ -1,0 +1,142 @@
+---
+title: Chat bersama model
+description: Contoh lengkap memakai AI SDK. Asisten menggerakkan blok sambil memberi penjelasan.
+order: 42
+group: AI agents
+---
+
+Contoh ini memasang chat di samping sebuah blok. Pembaca bertanya "Bagaimana jika hambatan diperbesar dua kali lipat?". Asisten menghitungnya, menggeser slider, dan menautkan langsung ke momen tersebut di dalam jawabannya.
+
+Contoh ini memakai [Next.js](/docs/next), [AI SDK](https://ai-sdk.dev) versi 7, dan Claude. AI SDK juga memiliki provider untuk model lain: cukup ganti import dan nama model di route.
+
+<Steps>
+<Step title="Instalasi">
+
+Pasang [StemBlocks](/docs/installation) terlebih dulu. Lalu jalankan:
+
+```sh pm
+pnpm add ai @ai-sdk/react @ai-sdk/anthropic react-markdown
+```
+
+Simpan API key milikmu di variabel lingkungan `ANTHROPIC_API_KEY` pada server. Nilai ini tidak boleh pernah sampai ke browser.
+
+</Step>
+<Step title="Mengirim pertanyaan ke model">
+
+Model berjalan di server, sedangkan blok berjalan di browser. Karena itu, route hanya **mendaftarkan nama** alat tanpa fungsi `execute`.
+
+```ts title="app/api/chat/route.ts" {15-17}
+import { anthropic } from "@ai-sdk/anthropic";
+import { stemTools } from "@stemblocks/core/agent";
+import { convertToModelMessages, createUIMessageStreamResponse, jsonSchema, streamText, tool, toUIMessageStream, type UIMessage } from "ai";
+
+const system = `You help a student with the physics block on this page.
+Read the moment first. Take every number from stem_compute.
+Show what you explain with stem_control. Keep answers under 100 words.
+Link to moments as the tools give them: [words](stem:block-id?t=2.4).`;
+
+export async function POST(request: Request) {
+  const { messages }: { messages: UIMessage[] } = await request.json();
+  const result = streamText({
+    model: anthropic("claude-opus-5-6"),
+    system,
+    tools: Object.fromEntries(
+      stemTools().map((t) => [t.name, tool({ description: t.description, inputSchema: jsonSchema<Record<string, unknown>>(t.inputSchema) })]),
+    ),
+    messages: await convertToModelMessages(messages),
+  });
+  return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream }) });
+}
+```
+
+</Step>
+<Step title="Menjalankan alat di browser">
+
+`onToolCall` menjalankan alat pada blok lalu mengirim hasilnya kembali. `sendAutomaticallyWhen` kemudian membiarkan model melanjutkan jawabannya.
+
+```tsx title="app/chat.tsx" {14-23}
+"use client";
+import { useChat } from "@ai-sdk/react";
+import { stemTools } from "@stemblocks/core/agent";
+import { StemLink } from "@stemblocks/react";
+import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls } from "ai";
+import { useState } from "react";
+import Markdown, { defaultUrlTransform } from "react-markdown";
+
+export function Chat() {
+  const [text, setText] = useState("");
+  const { messages, sendMessage, addToolOutput, status, error } = useChat({
+    transport: new DefaultChatTransport({ api: "/api/chat" }),
+    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
+    async onToolCall({ toolCall }) {
+      if (toolCall.dynamic) return;
+      const { toolName: tool, toolCallId, input } = toolCall;
+      try {
+        const output = await stemTools().find((t) => t.name === tool)!.execute(input as Record<string, unknown>);
+        void addToolOutput({ tool, toolCallId, output });
+      } catch (e) {
+        void addToolOutput({ tool, toolCallId, state: "output-error", errorText: String(e) });
+      }
+    },
+  });
+
+  return (
+    <section aria-label="Assistant">
+      <div aria-live="polite">
+        {messages.map((m) => (
+          <div key={m.id}>
+            <strong>{m.role === "user" ? "You" : "Assistant"}</strong>
+            {m.parts.map((p, i) =>
+              p.type === "text" ? (
+                <Markdown key={i} components={{ a: StemLink }} urlTransform={(u) => (u.startsWith("stem:") ? u : defaultUrlTransform(u))}>
+                  {p.text}
+                </Markdown>
+              ) : null,
+            )}
+          </div>
+        ))}
+      </div>
+      {error && <p role="alert">The assistant could not answer. Try again.</p>}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!text.trim()) return;
+          void sendMessage({ text });
+          setText("");
+        }}
+      >
+        <input aria-label="Your question" value={text} onChange={(e) => setText(e.target.value)} />
+        <button disabled={status !== "ready"}>Ask</button>
+      </form>
+    </section>
+  );
+}
+```
+
+</Step>
+<Step title="Memasang keduanya di halaman">
+
+```tsx title="app/page.tsx"
+import doc from "@stemblocks/blocks/rc-circuit.json";
+import { StemBlock } from "@stemblocks/react";
+import { Chat } from "./chat";
+
+export default function Page() {
+  return (
+    <main>
+      <StemBlock doc={doc} />
+      <Chat />
+    </main>
+  );
+}
+```
+
+</Step>
+</Steps>
+
+## Sebelum dipakai pembaca sungguhan
+
+- **Lindungi route-nya.** Siapa pun yang menemukan endpoint ini bisa menghabiskan saldo API milikmu. Wajibkan login dan batasi frekuensi permintaan per pengguna.
+- **Batasi jumlah langkah.** Model bisa memanggil alat berulang kali. Hitung jumlah pemanggilan alat di `sendAutomaticallyWhen`, lalu hentikan setelah sekitar sepuluh kali.
+- **Keluarkan `stem_patch`** jika asisten hanya boleh menjelaskan tanpa menyunting blok. Lakukan di route maupun di browser.
+- **Jangan percaya isi dokumen begitu saja** jika ditulis oleh orang lain. Teks di dalamnya ikut terbaca oleh model. Lihat [Keamanan dokumen tidak tepercaya](/docs/agents/untrusted).

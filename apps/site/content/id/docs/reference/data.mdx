@@ -1,0 +1,86 @@
+---
+title: Paket data
+description: Isi @stemblocks/data beserta fungsinya.
+order: 64.5
+group: Reference
+---
+
+`@stemblocks/data` menyimpan 490 entri: konstanta, faktor konversi, dan sifat material. Setiap nilai memiliki satuan, sumber, dan kondisi berlakunya. Paket ini tidak memiliki dependensi, dan suatu jenis entri baru dimuat saat kamu memintanya.
+
+[Konstanta dan data material](/docs/guides/data) menunjukkan cara memasukkan nilai ke dalam blok. Halaman ini mendaftar seluruh isinya.
+
+<Properties />
+
+## Jenis entri
+
+Cari berdasarkan jenisnya untuk melihat semua entrinya, misalnya `stemblocks data soil`.
+
+| Jenis | Entri | Isinya |
+| --- | --- | --- |
+| `constant` | 62 | `g`, `R`, `k_B`, `c`, `h`, `e`, `N_A`, `epsilon_0`, dan lainnya, sebagian besar dari CODATA 2022 |
+| `unit` | 67 | Faktor konversi ke SI, dari inci sampai barel |
+| `gas` | 22 | Massa jenis, viskositas, konduktivitas termal, kapasitas kalor, dan kelajuan bunyi terhadap suhu |
+| `liquid` | 21 | Hal yang sama untuk cairan |
+| `solid` | 91 | Logam, paduan, kayu, batuan, dan lainnya: kekakuan, kekuatan, massa jenis, serta nilai termal dan kelistrikan |
+| `soil` | 29 | Sudut gesek, kohesi, permeabilitas, dan kadar air |
+| `element` | 118 | Tabel periodik |
+| `friction` | 7 | Gesekan statis dan kinetis untuk pasangan permukaan |
+| `optics` | 8 | Indeks bias |
+| `dielectric` | 6 | Permitivitas relatif |
+| `semiconductor` | 8 | Celah pita |
+| `acid` | 6 | Konstanta asam |
+| `formation` | 6 | Entalpi pembentukan |
+| `reduction` | 7 | Potensial elektroda standar |
+| `phase` | 3 | Titik leleh dan titik didih beserta kalor latennya |
+| `pipe` | 4 | Kekasaran dinding |
+| `emissivity` | 3 | Emisivitas permukaan |
+| `atmosphere` | 12 | Suhu, tekanan, dan massa jenis terhadap ketinggian |
+| `planet` | 10 | Massa, jari-jari, dan gravitasi, termasuk Bulan dan Matahari |
+
+Sifat air, uap air, dan R134a pada tekanan berapa pun tidak ada di sini. Semuanya tersedia sebagai [fungsi bahasa rumus](/docs/reference/formulas#water-steam-and-refrigerant).
+
+## Fungsi
+
+```js
+import { data, lookup, search, sources } from "@stemblocks/data";
+```
+
+Semua fungsi kecuali `sources` mengembalikan promise.
+
+### `data(query, options)`
+
+Mengembalikan potongan dokumen atau daftar hasil yang ditemukan. Kueri yang menentukan hasilnya:
+
+| Yang kamu tulis | Yang kamu dapat |
+| --- | --- |
+| `data("g, R, k_B")` | `{ params }` berisi parameter tersembunyi |
+| `data("copper")` | Entri yang cocok beserta nama sifat-sifatnya |
+| `data("solid/copper")` | Entri lengkap dengan semua nilainya |
+| `data("gas/air", { kelvin: 300 })` | Nilai-nilai pada suhu tersebut |
+| `data("gas/air", { kelvin: 300, property: "mu", as: "air_mu" })` | `{ params }` berisi satu nilai |
+| `data("gas/air", { property: "mu", curve: "T", as: "air_mu" })` | `{ fns }` berisi tabel terhadap suhu |
+
+| Opsi | Kegunaan |
+| --- | --- |
+| `kelvin` | Suhu dalam K, untuk fluida |
+| `property` | Nama singkat sifat, misalnya `rho`, `mu`, `k`, `cp`, atau `E` |
+| `as` | Nama yang diberikan pada nilai tersebut di dokumenmu |
+| `curve` | Menulis sifat sebagai fungsi. Teksnya menjadi nama argumen |
+
+Hasilnya dimasukkan ke dokumen dengan `applyPatch(doc, piece)` dari `@stemblocks/core`. Isinya berupa angka biasa, jadi blok yang sudah jadi tidak memerlukan paket ini.
+
+### `search(query)`
+
+Mengembalikan semua entri yang memuat setiap kata dalam kueri, diurutkan dari yang paling cocok. Kata bisa berupa nama, nama lain, atau sifat. Jika tidak ada yang cocok, fungsi ini melempar galat yang menyebutkan kata-kata yang mirip.
+
+### `lookup(id, kelvin)`
+
+Mengembalikan satu entri beserta nilai dan sumbernya. Gas atau cairan membutuhkan suhu yang berada dalam rentang tabelnya. Pesan galatnya menyebutkan rentang yang tersedia.
+
+### `sources`
+
+Judul, penerbit, tahun, alamat, dan lisensi setiap sumber menurut kuncinya. [SOURCES.md](https://github.com/STEM-Blocks/stemblocks/blob/main/packages/data/SOURCES.md) menjelaskan cara penggunaan tiap sumber.
+
+## Dari terminal dan untuk asisten
+
+[`stemblocks data`](/docs/reference/cli) menerima kata-kata yang sama dan juga mengonversi satuan. Alat MCP [`stem_data`](/docs/agents/mcp) melakukan hal yang sama untuk asisten. `convert` untuk satuan tersedia di `@stemblocks/core`.

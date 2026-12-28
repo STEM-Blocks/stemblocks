@@ -1,3 +1,4 @@
+import { say } from "./say.ts";
 /** A right click on a part of the block, or on marked words, puts them into the message to the assistant. */
 import { createMenuController, Menu, MenuContent, MenuItem } from "@ui-sdk/react/menu";
 import { useState, type ComponentProps, type MouseEvent } from "react";
@@ -45,15 +46,15 @@ export function Pointing({ on, children, ...main }: ComponentProps<"main"> & { o
     show("assistant");
     setTimeout(() => document.querySelector<HTMLElement>(".st-composer [data-slot='trigger-menu-input']")?.focus(), 80);
   };
-  const what = part && split(part.path)[0] === "story" ? "this step" : part?.name;
+  const what = part && split(part.path)[0] === "story" ? say("this step") : part?.name;
   return (
     <main {...main} onContextMenu={on ? onContextMenu : undefined}>
       {children}
       <Menu controller={menu}>
-        <MenuContent className="menu st-menu" align="start" aria-label="Add to the message">
-          {words && <MenuItem value="words" onSelect={() => add(words)}>Ask about the marked words<Icon name="pen" /></MenuItem>}
-          {part && <MenuItem value="part" onSelect={() => add(part)}><span className="st-menu-name">Ask about {what}</span><Icon name="pen" /></MenuItem>}
-          {words && <MenuItem value="copy" onSelect={() => void navigator.clipboard.writeText(copy).then(undefined, () => tell("The browser did not let me copy."))}>Copy<Icon name="copy" /></MenuItem>}
+        <MenuContent className="menu st-menu" align="start" aria-label={say("Add to the message")}>
+          {words && <MenuItem value="words" onSelect={() => add(words)}>{say("Ask about the marked words")}<Icon name="pen" /></MenuItem>}
+          {part && <MenuItem value="part" onSelect={() => add(part)}><span className="st-menu-name">{say("Ask about ")}{what}</span><Icon name="pen" /></MenuItem>}
+          {words && <MenuItem value="copy" onSelect={() => void navigator.clipboard.writeText(copy).then(undefined, () => tell(say("The browser did not let me copy.")))}>{say("Copy")}<Icon name="copy" /></MenuItem>}
         </MenuContent>
       </Menu>
     </main>

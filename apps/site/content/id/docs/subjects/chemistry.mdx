@@ -1,0 +1,66 @@
+---
+title: Kimia dan material
+description: Molekul dengan sudut ikatan nyata, kristal, peralatan gelas laboratorium, sel elektrokimia, dan unit proses.
+order: 38
+group: By subject
+---
+
+Peralatan gelas mengenal bentuknya sendiri. Kamu cukup memberi volume, lalu tinggi cairan mengikuti bentuk wadahnya.
+
+Volume air yang sama dituangkan ke tiga wadah di bawah. Ketiganya memakai skala yang sama.
+
+```json live title="chemistry.json" wrap
+{
+  "stem": 1,
+  "id": "docs-chemistry",
+  "title": "The same water, three levels",
+  "about": "A beaker, a flask and a cylinder hold the same volume. Their shape decides how high it stands.",
+  "params": {
+    "V": { "value": 60, "min": 10, "max": 95, "step": 5, "label": "Water in each", "unit": "mL" }
+  },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 2},
+  "nodes": {
+    "beaker": { "type": "glassware", "kind": "beaker", "volume": "V", "capacity": 100, "at": [-2.2, 0, 0], "label": "Beaker" },
+    "flask": { "type": "glassware", "kind": "conical", "volume": "V", "capacity": 100, "at": [0, 0, 0], "label": "Flask" },
+    "tube": { "type": "glassware", "kind": "cylinder", "volume": "V", "capacity": 100, "at": [2.2, 0, 0], "label": "Cylinder" }
+  }
+}
+```
+
+## Laboratorium
+
+- [`glassware`](/elements/glassware) mendukung jenis `beaker`, `conical`, `round`, `volumetric`, `cylinder`, `tube`, dan `dish`. Beri `volume` dan `capacity` dalam satuan yang sama. Jika `size` tidak diisi, semua wadah memakai satu skala yang sama.
+- [`burette`](/elements/burette), [`pipette`](/elements/pipette), dan [`gasSyringe`](/elements/gasSyringe) memiliki garis skala. `to` pada buret menentukan tempat tetesan jatuh, misalnya `flask.surface`.
+- [`burner`](/elements/burner), [`balance`](/elements/balance), dan [`liebig`](/elements/liebig) melengkapi meja praktikum.
+- [`electrocell`](/elements/electrocell) adalah sel galvani atau elektrolisis utuh. Isi `moved` dengan integral arusnya, sehingga gerak elektron dan ion berhenti saat arus berhenti.
+
+## Molekul dan kristal
+
+- [`molecule`](/elements/molecule) mengenali rumus seperti `H2O`, `CO2`, dan `NH3`, lengkap dengan panjang dan sudut ikatan nyata. Setiap atom menjadi port, misalnya `water.O`. Untuk molekul lain, tuliskan daftar `atoms` dan `bonds`.
+- [`atom`](/elements/atom) berdiri sendiri dan bisa diberi `charge` jika berupa ion.
+- [`bond`](/elements/bond) menghubungkan dua atom. `order` bisa berupa rumus sehingga ikatan dapat terbentuk atau putus. `"kind": "hydrogen"` menggambar ikatan hidrogen.
+- [`shells`](/elements/shells) menampilkan model kulit atom Bohr untuk suatu unsur.
+- [`crystal`](/elements/crystal) menggambar struktur `sc`, `bcc`, `fcc`, `hcp`, `NaCl`, atau `diamond`, lengkap dengan bidang Miller (`plane`), bidang geser (`slip`), atau dislokasi (`dislocation`).
+
+<Element type="crystal" />
+
+## Unit proses
+
+Reaktor, kolom, dan filter memiliki port yang bisa dihubungkan dengan [`pipe`](/elements/pipe). Dalam 2D komponen ini tampil sebagai simbol standar, sedangkan dalam 3D tampil terbuka agar bagian dalamnya terlihat.
+
+| Unit | Port |
+| --- | --- |
+| [`reactor`](/elements/reactor), [`tubeReactor`](/elements/tubeReactor) | `in`, `out` |
+| [`distillation`](/elements/distillation) | `feed`, `top`, `bottom` |
+| [`absorber`](/elements/absorber) | `gasIn`, `gasOut`, `liquidIn`, `liquidOut` |
+| [`flash`](/elements/flash) | `feed`, `vapour`, `liquid` |
+| [`mixer`](/elements/mixer), [`divider`](/elements/divider) | `a`, `b`, `out` dan `in`, `a`, `b` |
+| [`membraneUnit`](/elements/membraneUnit) | `feed`, `retentate`, `permeate` |
+| [`crystalliser`](/elements/crystalliser) | `feed`, `liquid`, `vapour`, `crystals` |
+| [`filter`](/elements/filter) | `feed`, `filtrate`, `cake` |
+
+`mix` menentukan fraksi setiap zat, dari 0 sampai 1, dan menggambarnya sebagai titik-titik. Satu zat memakai satu warna yang sama di seluruh blok. Di dalam pipa atau kolom, `mix` boleh memakai `px`, yaitu posisi di sepanjang unit. [`shares`](/elements/shares) menjadi keterangan warna titik-titik itu.
+
+Persamaan neracanya tetap kamu yang menulis. Komponen-komponen ini menampilkan nilai yang kamu berikan.
+
+<Block id="cstr-vs-pfr-decay" hide={["story"]} />

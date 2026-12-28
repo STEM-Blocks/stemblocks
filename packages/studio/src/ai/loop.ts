@@ -1,3 +1,4 @@
+import { say } from "../say.ts";
 /**
  * The loop: ask the model, run the tools it calls, give the results back, until it has answered.
  * `history` only grows, and is always left in a state that the next question can follow.
@@ -66,21 +67,21 @@ export async function run({ provider, system, tools, history, text, images, sign
           turn = await provider.send({ system, tools: specs, messages: history, signal, onText: (s) => !signal.aborted && on({ t: "text", s }) });
           if (turn.usage) on({ t: "usage", usage: turn.usage });
           if (turn.stop === "again") {
-            if (tries) return { why: "error", message: "The model gave an answer that cannot be used, twice. Ask again in other words" };
+            if (tries) return { why: "error", message: say("The model gave an answer that cannot be used, twice. Ask again in other words") };
             turn = null;
             on({ t: "again" });
           }
         } catch (e) {
           if (stopped(e, signal) || !(e instanceof Cut)) throw e;
-          if (tries) return { why: "error", message: "The connection was lost twice in the middle of an answer. Changes that are already in the block stay. Ask again to go on" };
+          if (tries) return { why: "error", message: say("The connection was lost twice in the middle of an answer. Changes that are already in the block stay. Ask again to go on") };
           on({ t: "again" });
           await pause(wait, signal);
         }
       }
       signal.throwIfAborted();
       // A cut or a refused answer is not kept: the next question follows the last complete one
-      if (turn.stop === "length") return { why: "length", message: "The answer became too long and was cut. Ask for a smaller step" };
-      if (turn.stop === "refused") return { why: "refused", message: "The model declined to answer this. Ask in other words, or choose another model" };
+      if (turn.stop === "length") return { why: "length", message: say("The answer became too long and was cut. Ask for a smaller step") };
+      if (turn.stop === "refused") return { why: "refused", message: say("The model declined to answer this. Ask in other words, or choose another model") };
       history.push({ role: "assistant", turn });
       on({ t: "turn", turn });
       if (turn.stop === "pause") continue;
@@ -102,10 +103,10 @@ export async function run({ provider, system, tools, history, text, images, sign
         on({ t: "result", result });
       }
     }
-    return { why: "steps", message: `The assistant has taken ${steps} steps and stopped here. Say "go on" if it should continue` };
+    return { why: "steps", message: say("The assistant has taken {steps} steps and stopped here. Say \"go on\" if it should continue", { steps }) };
   } catch (e) {
     if (stopped(e, signal)) return { why: "stopped" };
-    return { why: "error", message: e instanceof Plain ? e.message : "Something went wrong in the page while the assistant worked. Ask again, or reload the page. Your block is saved" };
+    return { why: "error", message: e instanceof Plain ? e.message : say("Something went wrong in the page while the assistant worked. Ask again, or reload the page. Your block is saved") };
   }
 }
 export async function once(call: Call, tools: readonly Tool[], signal: AbortSignal): Promise<Result> {

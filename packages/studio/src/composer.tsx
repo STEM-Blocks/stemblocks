@@ -1,3 +1,4 @@
+import { say, word } from "./say.ts";
 /** Where a person writes to the assistant: words, files or speech, and the choice of who answers. */
 import "./styles/composer.css";
 import "./styles/proposals.css";
@@ -96,7 +97,7 @@ export function Composer({ text, setText, field, lack, onSend }: ComposerProps) 
     if (!all.length) return;
     setBad("");
     const room = Math.max(0, MOST_FILES - files.length - reading);
-    if (all.length > room) setBad(`Attach up to ${MOST_FILES} files.`);
+    if (all.length > room) setBad(say("Attach up to {a} files.", { a: MOST_FILES }));
     const some = all.slice(0, room);
     setReading((n) => n + some.length);
     for (const f of some) {
@@ -115,7 +116,7 @@ export function Composer({ text, setText, field, lack, onSend }: ComposerProps) 
   const send = (other = false) => {
     if (!ready) return;
     if (lack) return settings();
-    const s = text.trim() || (chat.several ? "Which blocks can I make from what I attached?" : "Use what I attached for this block.");
+    const s = text.trim() || (chat.several ? say("Which blocks can I make from what I attached?") : say("Use what I attached for this block."));
     setText("");
     setFiles([]);
     setBad("");
@@ -135,52 +136,52 @@ export function Composer({ text, setText, field, lack, onSend }: ComposerProps) 
         e.stopPropagation();
         void add(e.dataTransfer.files);
       }}>
-      {chat.terminal && <p className="st-note" role="status">Your terminal is using the block. Wait for it to finish, or press Stop.</p>}
+      {chat.terminal && <p className="st-note" role="status">{say("Your terminal is using the block. Wait for it to finish, or press Stop.")}</p>}
       {(bad || voice.bad) && <p className="st-bad" role="alert">{bad || voice.bad}</p>}
       {!speaks && (
         <div className="st-many">
-          <div role="radiogroup" aria-label="What the next message makes" onKeyDown={(e) => e.key.startsWith("Arrow") && !chat.busy && (e.preventDefault(), talk.setSeveral(!chat.several), (e.currentTarget.querySelector<HTMLElement>('[tabindex="-1"]'))?.focus())}>
-            {[false, true].map((on) => <button key={String(on)} type="button" role="radio" aria-checked={chat.several === on} tabIndex={chat.several === on ? 0 : -1} disabled={chat.busy} title={on ? "You get a list with sketches first, and choose what is made" : "The assistant works on the block in the scene, and makes no other"} onClick={() => (talk.setSeveral(on), field.current?.focus())}>{on ? "Several blocks" : "One block"}</button>)}
+          <div role="radiogroup" aria-label={say("What the next message makes")} onKeyDown={(e) => e.key.startsWith("Arrow") && !chat.busy && (e.preventDefault(), talk.setSeveral(!chat.several), (e.currentTarget.querySelector<HTMLElement>('[tabindex="-1"]'))?.focus())}>
+            {[false, true].map((on) => <button key={String(on)} type="button" role="radio" aria-checked={chat.several === on} tabIndex={chat.several === on ? 0 : -1} disabled={chat.busy} title={on ? say("You get a list with sketches first, and choose what is made") : say("The assistant works on the block in the scene, and makes no other")} onClick={() => (talk.setSeveral(on), field.current?.focus())}>{on ? say("Several blocks") : say("One block")}</button>)}
           </div>
           {((empty && steps) || chat.several) && <ForClass />}
         </div>
       )}
       <div className="st-composer-box">
         {(picked || marks.length > 0 || files.length > 0 || reading > 0) && (
-          <ul className="st-chips" aria-label="Goes with your message">
-            {picked && <li data-of="selected"><Icon name="pen" /><span title={`Selected: ${picked}`}>{picked}</span>
-              <button type="button" aria-label={`Remove ${picked}`} onClick={() => (desk.select(null), field.current?.focus())}><Icon name="cross" /></button></li>}
+          <ul className="st-chips" aria-label={say("Goes with your message")}>
+            {picked && <li data-of="selected"><Icon name="pen" /><span title={say("Selected: {a}", { a: picked })}>{picked}</span>
+              <button type="button" aria-label={say("Remove {a}", { a: picked })} onClick={() => (desk.select(null), field.current?.focus())}><Icon name="cross" /></button></li>}
             {marks.map((m) => <li key={`${m.path} ${m.text ?? ""}`}><MarkSign mark={m} />
-              <button type="button" aria-label={`Remove ${m.name}`} onClick={() => {
+              <button type="button" aria-label={say("Remove {a}", { a: m.name })} onClick={() => {
                 talk.unpoint(chat.marks.find((x) => x.text === m.text && x.name === m.name && still([x], doc)[0]?.path === m.path));
                 setText(text.replaceAll(`@${m.name} `, `${m.name} `));
                 field.current?.focus();
               }}><Icon name="cross" /></button></li>)}
             {files.map((f) => <li key={f.id}><FileMark file={f} /><span title={f.note ? `${f.name}. ${f.note}` : f.name}>{f.name}{f.note && <small>{f.note}</small>}</span>
-              <button type="button" aria-label={`Remove ${f.name}`} onClick={() => (setFiles(files.filter((x) => x !== f)), field.current?.focus())}><Icon name="cross" /></button></li>)}
-            {reading > 0 && <li role="status">Reading the file</li>}
+              <button type="button" aria-label={say("Remove {a}", { a: f.name })} onClick={() => (setFiles(files.filter((x) => x !== f)), field.current?.focus())}><Icon name="cross" /></button></li>)}
+            {reading > 0 && <li role="status">{say("Reading the file")}</li>}
           </ul>
         )}
         {speaks ? <Speaking voice={voice} host={host} /> : (
           <TriggerMenu triggers={AT} loop onOpenChange={(open) => void (choosesPart.current = open)} onSelect={(path) => talk.point(partMark(doc, path, nameOf(doc, path)))}>
-          <TriggerMenuInput ref={field} rows={1} value={text} aria-label="Message to the assistant" placeholder={over ? "Drop the file here" : chat.busy ? "Add something while it works" : chat.several ? "Attach your material, or name the topics" : chat.items.length ? "Ask for the next change" : "What should this block show?"} title="Type @ to point at a part of the block" onChange={(e) => setText(e.target.value)}
+          <TriggerMenuInput ref={field} rows={1} value={text} aria-label={say("Message to the assistant")} placeholder={over ? say("Drop the file here") : chat.busy ? say("Add something while it works") : chat.several ? say("Attach your material, or name the topics") : chat.items.length ? say("Ask for the next change") : say("What should this block show?")} title={say("Type @ to point at a part of the block")} onChange={(e) => setText(e.target.value)}
             onPaste={(e) => e.clipboardData.files.length && (e.preventDefault(), void add(e.clipboardData.files))}
             onKeyDown={(e) => e.key === "Enter" && !choosesPart.current && !e.shiftKey && !e.nativeEvent.isComposing && (e.preventDefault(), send(e.ctrlKey || e.metaKey))} />
-            <TriggerMenuContent className="menu st-mentions" side="top" align="start" sideOffset={14} aria-label="Parts of the block">
+            <TriggerMenuContent className="menu st-mentions" side="top" align="start" sideOffset={14} aria-label={say("Parts of the block")}>
               <TriggerMenuList><Mentions doc={doc} /></TriggerMenuList>
             </TriggerMenuContent>
           </TriggerMenu>
         )}
         <div className="st-composer-tools">
           <input ref={input} type="file" multiple hidden accept={ACCEPT} onChange={(e) => (void add(e.target.files ?? []), (e.target.value = ""))} />
-          <button type="button" className="st-tool" aria-label="Attach a file" title="Attach a picture, a PDF or a text file" onClick={() => input.current?.click()}><Icon name="clip" /></button>
+          <button type="button" className="st-tool" aria-label={say("Attach a file")} title={say("Attach a picture, a PDF or a text file")} onClick={() => input.current?.click()}><Icon name="clip" /></button>
           {voice.can && <>
-            <button type="button" className="st-tool" disabled={speaks} aria-label="Dictate" title="Dictate: speak, then check the text" onClick={() => void voice.start(false)}><Icon name="mic" /></button>
-            <button type="button" className="st-tool" disabled={(speaks && !voice.hands) || (chat.busy && !speaks)} aria-pressed={speaks && voice.hands} aria-label="Voice conversation" title="Voice conversation: speak, without the keyboard" onClick={() => (speaks ? voice.end() : lack ? settings() : void voice.start(true))}><Icon name="wave" /></button>
+            <button type="button" className="st-tool" disabled={speaks} aria-label={say("Dictate")} title={say("Dictate: speak, then check the text")} onClick={() => void voice.start(false)}><Icon name="mic" /></button>
+            <button type="button" className="st-tool" disabled={(speaks && !voice.hands) || (chat.busy && !speaks)} aria-pressed={speaks && voice.hands} aria-label={say("Voice conversation")} title={say("Voice conversation: speak, without the keyboard")} onClick={() => (speaks ? voice.end() : lack ? settings() : void voice.start(true))}><Icon name="wave" /></button>
           </>}
           <span className="st-pickers"><ModelPicker lack={lack} />{!lack && <LevelPicker />}</span>
-          {chat.busy && <button type="button" className="st-send" aria-label="Stop" title="Stop" onClick={() => (voice.end(), talk.stop())}><Icon name="stop" /></button>}
-          {(!chat.busy || ready) && <button type="submit" className="st-send" aria-label="Send" title={!chat.busy ? "Send (Enter)" : meanwhile === "steer" ? "Steer (Enter). Ctrl Enter puts it in the queue" : "Queue (Enter). Ctrl Enter steers"} disabled={!ready || speaks}><Icon name="send" /></button>}
+          {chat.busy && <button type="button" className="st-send" aria-label={say("Stop")} title={say("Stop")} onClick={() => (voice.end(), talk.stop())}><Icon name="stop" /></button>}
+          {(!chat.busy || ready) && <button type="submit" className="st-send" aria-label={say("Send")} title={!chat.busy ? say("Send (Enter)") : meanwhile === "steer" ? say("Steer (Enter). Ctrl Enter puts it in the queue") : say("Queue (Enter). Ctrl Enter steers")} disabled={!ready || speaks}><Icon name="send" /></button>}
         </div>
       </div>
     </form>
@@ -192,15 +193,15 @@ function ForClass() {
   const set = (x: Partial<typeof c>) => setPrefs({ class: { ...c, ...x } });
   return (
     <Popover>
-      <PopoverTrigger className="st-swap" title="What every new block has for your students">For my class</PopoverTrigger>
-      <PopoverContent className="menu st-class" side="top" align="end" sideOffset={8} aria-label="For my class">
-        <div><span id="st-class-l">Students</span><SelectField aria-labelledby="st-class-l" value={c.level} options={(Object.keys(LEVELS) as Study[]).map((l) => ({ value: l, label: LEVELS[l].label }))} onValueChange={(v) => set({ level: v as Study })} /></div>
-        <div><span id="st-class-g">Language</span><SelectField aria-labelledby="st-class-g" value={c.language || "same"} options={SPOKEN.map((l) => ({ value: l || "same", label: l || "Same as my message" }))} onValueChange={(v) => set({ language: v === "same" ? "" : v })} /></div>
+      <PopoverTrigger className="st-swap" title={say("What every new block has for your students")}>{say("For my class")}</PopoverTrigger>
+      <PopoverContent className="menu st-class" side="top" align="end" sideOffset={8} aria-label={say("For my class")}>
+        <div><span id="st-class-l">{say("Students")}</span><SelectField aria-labelledby="st-class-l" value={c.level} options={(Object.keys(LEVELS) as Study[]).map((l) => ({ value: l, label: say(LEVELS[l].label) }))} onValueChange={(v) => set({ level: v as Study })} /></div>
+        <div><span id="st-class-g">{say("Language")}</span><SelectField aria-labelledby="st-class-g" value={c.language || "same"} options={SPOKEN.map((l) => ({ value: l || "same", label: l || say("Same as my message") }))} onValueChange={(v) => set({ language: v === "same" ? "" : v })} /></div>
         <fieldset>
-          <legend>Each block also shows</legend>
-          {allGoals.map((g) => <CheckField key={g} checked={c.goals.includes(g)} label={<><b>{GOALS[g].label}</b><small>{GOALS[g].say}</small></>} onCheckedChange={(on) => set({ goals: on ? [...c.goals, g] : c.goals.filter((x) => x !== g) })} />)}
+          <legend>{say("Each block also shows")}</legend>
+          {allGoals.map((g) => <CheckField key={g} checked={c.goals.includes(g)} label={<><b>{say(GOALS[g].label)}</b><small>{say(GOALS[g].say)}</small></>} onCheckedChange={(on) => set({ goals: on ? [...c.goals, g] : c.goals.filter((x) => x !== g) })} />)}
         </fieldset>
-        <p>This holds for every new block until you change it.</p>
+        <p>{say("This holds for every new block until you change it.")}</p>
       </PopoverContent>
     </Popover>
   );
@@ -208,7 +209,7 @@ function ForClass() {
 const FileMark = ({ file }: { file: Attached }) => file.kind !== "text" && file.pictures[0] ? <img src={srcOf(file.pictures[0])} alt="" /> : <Icon name="page" />;
 const MarkSign = ({ mark: m }: { mark: Mark }) => <><Icon name={m.text ? "page" : "pen"} /><span title={m.text ?? m.path}>{m.name}</span></>;
 /** What a message that was sent is about */
-export const Marks = ({ marks }: { marks: readonly Mark[] }) => <ul className="st-chips" aria-label="About">{marks.map((m, i) => <li key={i}><MarkSign mark={m} /></li>)}</ul>;
+export const Marks = ({ marks }: { marks: readonly Mark[] }) => <ul className="st-chips" aria-label={say("About")}>{marks.map((m, i) => <li key={i}><MarkSign mark={m} /></li>)}</ul>;
 const AT = [{ char: "@", type: "part" }];
 /** What can stand after @, in the order in which people look for it */
 const POINTED = ["nodes", "params", "plots", "readouts", "equations", "story", "vars", "states", "fields", "events"] as const;
@@ -218,7 +219,7 @@ function Mentions({ doc }: { doc: StemDoc }) {
     const keys = all && typeof all === "object" ? Object.keys(all) : [];
     return keys.length > 0 && (
       <TriggerMenuGroup key={section}>
-        <TriggerMenuGroupLabel>{SECTION[section] ?? "Parts"}</TriggerMenuGroupLabel>
+        <TriggerMenuGroupLabel>{say(SECTION[section] ?? word("Parts"))}</TriggerMenuGroupLabel>
         {keys.map((k) => {
           const path = `${section}.${k}`;
           const name = nameOf(doc, path);
@@ -232,7 +233,7 @@ function Mentions({ doc }: { doc: StemDoc }) {
 }
 /** The files of a message that was sent */
 export function Files({ files }: { files: readonly Attached[] }) {
-  return <ul className="st-chips" aria-label="Attached">{files.map((f) => <li key={f.id}>{f.pictures.length ? <Picture className="st-chip" pictures={f.pictures} title={f.name} label={`Show ${f.name}`}><FileMark file={f} /><span>{f.name}</span></Picture> : <><FileMark file={f} /><span title={f.name}>{f.name}</span></>}</li>)}</ul>;
+  return <ul className="st-chips" aria-label={say("Attached")}>{files.map((f) => <li key={f.id}>{f.pictures.length ? <Picture className="st-chip" pictures={f.pictures} title={f.name} label={say("Show {a}", { a: f.name })}><FileMark file={f} /><span>{f.name}</span></Picture> : <><FileMark file={f} /><span title={f.name}>{f.name}</span></>}</li>)}</ul>;
 }
 
 // ------------------------------------------------------------------ who answers
@@ -257,7 +258,7 @@ export function useWho() {
   const agents = useSyncExternalStore(setups?.subscribe ?? never, () => setups?.view ?? null);
   const { models: shown } = useSyncExternalStore(watchPrefs, prefs);
   const given: Omit<Who, "entries">[] = [
-    ...(agents?.list ?? []).filter((a) => a.found && a.signedIn !== "no").map((a): Omit<Who, "entries"> => ({ provider: `agent:${a.id}`, name: nameOfChoice(`agent:${a.id}`), every: [{ model: "", label: AUTO }, ...a.models.map((m) => ({ model: m.id, label: modelName(m.id, m.name) }))], levels: (m) => agentLevels(a, m) })),
+    ...(agents?.list ?? []).filter((a) => a.found && a.signedIn !== "no").map((a): Omit<Who, "entries"> => ({ provider: `agent:${a.id}`, name: nameOfChoice(`agent:${a.id}`), every: [{ model: "", label: say(AUTO) }, ...a.models.map((m) => ({ model: m.id, label: modelName(m.id, m.name) }))], levels: (m) => agentLevels(a, m) })),
     ...(HOSTED ? [{ provider: "hosted" as const, name: nameOfChoice("hosted"), every: [], levels: () => [] }] : []),
     ...(setup.added ?? []).filter((provider) => !missing({ ...setup, provider, models: { ...setup.models, [provider]: "any" } })).map((provider): Omit<Who, "entries"> => {
       const own = modelOf({ ...setup, provider });
@@ -308,25 +309,25 @@ function ModelPicker({ lack }: { lack: string | null }) {
   };
   return (
     <Popover open={open} onOpenChange={(o) => (setOpen(o), setQ(""))}>
-      <PopoverTrigger className="st-picker" aria-label={lack ? "Choose the assistant and AI model" : `AI model: ${nameOfChoice(setup.provider)}${model ? `, ${model}` : ""}`} title="Assistant and AI model">
-        {!lack && <Logo name={modelLogo(setup.provider, now, model)} />}<span>{lack ? "Choose an assistant" : model || nameOfChoice(setup.provider)}</span><Icon name="down" />
+      <PopoverTrigger className="st-picker" aria-label={lack ? say("Choose the assistant and AI model") : say("AI model: {a}{b}", { a: nameOfChoice(setup.provider), b: model ? `, ${model}` : "" })} title={say("Assistant and AI model")}>
+        {!lack && <Logo name={modelLogo(setup.provider, now, model)} />}<span>{lack ? say("Choose an assistant") : model || nameOfChoice(setup.provider)}</span><Icon name="down" />
       </PopoverTrigger>
-      <PopoverContent className="ui-popup st-models" side="top" align="end" sideOffset={6} collisionPadding={8} aria-label="Assistant and AI model">
-        {all.length > 0 && <div className="st-models-who" role="group" aria-label="Assistant">
+      <PopoverContent className="ui-popup st-models" side="top" align="end" sideOffset={6} collisionPadding={8} aria-label={say("Assistant and AI model")}>
+        {all.length > 0 && <div className="st-models-who" role="group" aria-label={say("Assistant")}>
           {all.map((w) => <button key={w.provider} type="button" aria-pressed={w === who} onClick={() => (saveSetup(choosing(fresh(), w.provider)), setQ(""))}><Logo name={logoOf(w.provider)} />{w.name}</button>)}
         </div>}
         {who && who.entries.length > 0 && <Command filter={false} query={q} onQueryChange={setQ} onAction={(v) => choose(String(v))}>
-          {who.entries.length > 8 && <CommandInput placeholder="Find an AI model" aria-label="Find an AI model" />}
-          <CommandList aria-label={`AI models of ${who.name}`}>
-            <CommandEmpty>No AI model has this name.</CommandEmpty>
-            {found.slice(0, LONG).map((e) => <CommandItem key={e.model} value={`m ${e.model}`} label={e.label} data-now={e.model === now ? "" : undefined}><Logo name={modelLogo(who.provider, e.model, e.label)} /><span>{e.label}{e.model === first && <small>Default</small>}{e.model === now && <span className="said"> (in use)</span>}</span>{e.model === now && <Icon name="tick" />}</CommandItem>)}
-            {found.length > LONG && <p className="ui-more">Showing {LONG} of {found.length}. Type to narrow.</p>}
+          {who.entries.length > 8 && <CommandInput placeholder={say("Find an AI model")} aria-label={say("Find an AI model")} />}
+          <CommandList aria-label={say("AI models of {a}", { a: who.name })}>
+            <CommandEmpty>{say("No AI model has this name.")}</CommandEmpty>
+            {found.slice(0, LONG).map((e) => <CommandItem key={e.model} value={`m ${e.model}`} label={e.label} data-now={e.model === now ? "" : undefined}><Logo name={modelLogo(who.provider, e.model, e.label)} /><span>{e.label}{e.model === first && <small>{say("Default")}</small>}{e.model === now && <span className="said">{say(" (in use)")}</span>}</span>{e.model === now && <Icon name="tick" />}</CommandItem>)}
+            {found.length > LONG && <p className="ui-more">{say("Showing {n} of {total}. Type to narrow.", { n: LONG, total: found.length })}</p>}
           </CommandList>
         </Command>}
-        {agents?.loading && !agents.list.length ? <p className="st-note" role="status">Looking for assistants on this computer.</p>
-          : !all.length ? <p className="st-note">No assistant is ready. Set one up in Settings.</p> : !who && <p className="st-note">Choose who helps you.</p>}
+        {agents?.loading && !agents.list.length ? <p className="st-note" role="status">{say("Looking for assistants on this computer.")}</p>
+          : !all.length ? <p className="st-note">{say("No assistant is ready. Set one up in Settings.")}</p> : !who && <p className="st-note">{say("Choose who helps you.")}</p>}
         {agents?.error && <p className="st-bad" role="alert">{agents.error}</p>}
-        <button type="button" className="st-swap" onClick={() => (setOpen(false), settings())}><Icon name="gear" />Assistants and defaults</button>
+        <button type="button" className="st-swap" onClick={() => (setOpen(false), settings())}><Icon name="gear" />{say("Assistants and defaults")}</button>
       </PopoverContent>
     </Popover>
   );
@@ -340,7 +341,7 @@ function LevelPicker() {
     const s = savedSetup(!!host.agents) ?? FIRST;
     saveSetup({ ...s, levels: { ...s.levels, [s.provider]: v === "auto" ? undefined : (v as Level) } });
   };
-  return <SelectField bare side="top" className="st-picker st-level-picker" aria-label="Thinking level" value={now ?? "auto"} options={levelOptions(levels, now, setup.provider).map((o) => (o.value === "auto" ? { ...o, label: "Auto" } : o))} onOpen={look} onValueChange={set} />;
+  return <SelectField bare side="top" className="st-picker st-level-picker" aria-label={say("Thinking level")} value={now ?? "auto"} options={levelOptions(levels, now, setup.provider).map((o) => (o.value === "auto" ? { ...o, label: say("Auto") } : o))} onOpen={look} onValueChange={set} />;
 }
 const never = () => () => {};
 
@@ -399,7 +400,7 @@ function useVoice({ speech }: Host, onText: (s: string) => void, onSend: (s: str
         l.hearing = null;
         if (!byHand) {
           if (s) l.onText(s);
-          else setBad("I heard nothing. Check your microphone.");
+          else setBad(say("I heard nothing. Check your microphone."));
           return setState({ s: "off" });
         }
         if (!s) {
@@ -447,7 +448,7 @@ function useVoice({ speech }: Host, onText: (s: string) => void, onSend: (s: str
     } catch (e) {
       console.warn(e);
       if (live.current.run !== run) return;
-      setBad("The speech recognition did not load. Check your connection and try again.");
+      setBad(say("The speech recognition did not load. Check your connection and try again."));
       setState({ s: "off" });
     }
   };
@@ -469,7 +470,7 @@ function useVoice({ speech }: Host, onText: (s: string) => void, onSend: (s: str
   };
 }
 
-const SAY: Record<VoiceState["s"], string> = { off: "", ask: "", loading: "Loading the speech recognition", starting: "Turning on the microphone", listening: "Listening", writing: "Writing what you said", waiting: "The assistant is working", speaking: "Reading the answer" };
+const SAY: Record<VoiceState["s"], string> = { off: "", ask: "", loading: word("Loading the speech recognition"), starting: word("Turning on the microphone"), listening: word("Listening"), writing: word("Writing what you said"), waiting: word("The assistant is working"), speaking: word("Reading the answer") };
 function Speaking({ voice, host }: { voice: Voice; host: Host }) {
   const { state } = voice;
   const box = useRef<HTMLDivElement>(null);
@@ -478,17 +479,17 @@ function Speaking({ voice, host }: { voice: Voice; host: Host }) {
   return (
     <div ref={box} tabIndex={-1} className="st-speaking" onKeyDown={(e) => e.key === "Escape" && (e.preventDefault(), e.stopPropagation(), voice.end())}>
       {state.s === "ask" ? <>
-        <p>Speech recognition needs a download of {host.speech?.megabytes} MB, once. After that your voice stays on this computer.</p>
-        <span><button type="button" className="st-button st-main" onClick={() => void voice.load()}>Download</button><button type="button" className="st-swap" onClick={voice.end}>Cancel</button></span>
+        <p>{say("Speech recognition needs a download of {n} MB, once. After that your voice stays on this computer.", { n: host.speech?.megabytes ?? "" })}</p>
+        <span><button type="button" className="st-button st-main" onClick={() => void voice.load()}>{say("Download")}</button><button type="button" className="st-swap" onClick={voice.end}>{say("Cancel")}</button></span>
       </> : <>
-        <p role="status">{(state.s === "listening" || state.s === "speaking") && <span ref={voice.meter} className="st-level" data-s={state.s} aria-hidden="true"><i /><i /><i /><i /><i /></span>}{SAY[state.s]}</p>
-        {state.s === "loading" && <progress value={state.part} max={1} aria-label="Download" />}
-        {!host.speech && state.s === "listening" && <small>Your browser may send your voice to its maker.</small>}
+        <p role="status">{(state.s === "listening" || state.s === "speaking") && <span ref={voice.meter} className="st-level" data-s={state.s} aria-hidden="true"><i /><i /><i /><i /><i /></span>}{say(SAY[state.s])}</p>
+        {state.s === "loading" && <progress value={state.part} max={1} aria-label={say("Download")} />}
+        {!host.speech && state.s === "listening" && <small>{say("Your browser may send your voice to its maker.")}</small>}
         <span>
-          {state.s === "listening" && <button type="button" className="st-button" onClick={voice.next}>Done</button>}
-          {state.s === "speaking" && <button type="button" className="st-button" onClick={voice.next}>Skip</button>}
-          <button type="button" className="st-swap" onClick={voice.end}>{voice.hands ? "End" : "Cancel"}</button>
-          {state.s !== "loading" && <SelectField aria-label="Language you speak" value={voice.language} options={LANGUAGES} onValueChange={voice.speakIn} />}
+          {state.s === "listening" && <button type="button" className="st-button" onClick={voice.next}>{say("Done")}</button>}
+          {state.s === "speaking" && <button type="button" className="st-button" onClick={voice.next}>{say("Skip")}</button>}
+          <button type="button" className="st-swap" onClick={voice.end}>{voice.hands ? say("End") : say("Cancel")}</button>
+          {state.s !== "loading" && <SelectField aria-label={say("Language you speak")} value={voice.language} options={LANGUAGES} onValueChange={voice.speakIn} />}
         </span>
       </>}
     </div>

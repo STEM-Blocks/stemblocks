@@ -1,0 +1,307 @@
+---
+title: Blok pertama
+description: Dari file kosong sampai massa pada pegas, lengkap dengan pemeriksaan, scene, grafik, dan pertanyaan.
+order: 3
+group: Get started
+---
+
+Di tutorial ini kamu akan membuat blok tentang massa pada pegas. Kamu menambahkan satu bagian demi satu bagian dan melihat hasilnya di setiap langkah. Kamu perlu [repositori](/docs/installation) dan editor teks.
+
+Inilah hasil akhir yang akan kamu buat:
+
+<Tutorial step={5} />
+
+## 1. Menulis model
+
+Buat file `spring-mass.json` di dalam folder `stemblocks`:
+
+```json title="spring-mass.json" wrap
+{
+  "stem": 1,
+  "id": "spring-mass",
+  "title": "The spring always pulls to the middle",
+  "about": "A block slides on a smooth table. A spring pulls it back to the middle whenever it moves away.",
+  "params": {
+    "m": { "value": 1, "min": 0.5, "max": 4, "step": 0.1, "label": "Mass", "unit": "kg" },
+    "k": { "value": 40, "min": 10, "max": 100, "step": 5, "label": "Stiffness of the spring", "unit": "N/m" },
+    "A": { "value": 0.1, "min": 0.05, "max": 0.15, "step": 0.01, "label": "Start position", "unit": "m" }
+  },
+  "states": {
+    "x": { "init": "A", "rate": "v", "label": "Position", "unit": "m" },
+    "v": { "init": 0, "rate": "-k*x/m", "label": "Velocity", "unit": "m/s" }
+  },
+  "time": { "duration": 6 },
+  "nodes": {}
+}
+```
+
+- `params` adalah nilai yang bisa diubah pembaca. Setiap parameter mendapat slider dari `min` sampai `max`.
+- `states` mengikuti persamaan diferensial. `init` adalah nilai awal, dan `rate` adalah laju perubahannya. Di sini `rate` dari `v` adalah percepatan, yaitu gaya pegas dibagi massa.
+- `time` menentukan lama satu simulasi dalam detik.
+- `nodes` akan menampung isi scene. Bagian ini wajib ada, tetapi boleh kosong dulu.
+
+Periksa dokumennya:
+
+```sh
+pnpm stem check spring-mass.json
+```
+
+```txt wrap
+ok   spring-mass.json
+  warning checks: No physics is checked
+      State a law that must hold for every setting, such as conservation of energy or a balance of forces
+  warning nodes: The scene is empty, so only the physics was checked
+      Add nodes. `stemblocks format` lists the types
+```
+
+Persamaannya sudah bisa diselesaikan, tetapi belum ada yang memastikan kebenarannya.
+
+## 2. Menambahkan hukum yang harus terpenuhi
+
+Tambahkan `vars` dan `checks` ke `spring-mass.json` (baris yang disorot adalah baris baru):
+
+```json title="spring-mass.json" {17-24} wrap
+{
+  "stem": 1,
+  "id": "spring-mass",
+  "title": "The spring always pulls to the middle",
+  "about": "A block slides on a smooth table. A spring pulls it back to the middle whenever it moves away.",
+  "params": {
+    "m": { "value": 1, "min": 0.5, "max": 4, "step": 0.1, "label": "Mass", "unit": "kg" },
+    "k": { "value": 40, "min": 10, "max": 100, "step": 5, "label": "Stiffness of the spring", "unit": "N/m" },
+    "A": { "value": 0.1, "min": 0.05, "max": 0.15, "step": 0.01, "label": "Start position", "unit": "m" }
+  },
+  "states": {
+    "x": { "init": "A", "rate": "v", "label": "Position", "unit": "m" },
+    "v": { "init": 0, "rate": "-k*x/m", "label": "Velocity", "unit": "m/s" }
+  },
+  "time": { "duration": 6 },
+  "nodes": {},
+  "vars": {
+    "E": { "expr": "m*v^2/2 + k*x^2/2", "label": "Energy", "unit": "J" },
+    "T": { "expr": "tau*sqrt(m/k)", "label": "Time of one swing", "unit": "s" }
+  },
+  "checks": [
+    { "about": "No energy is lost", "expr": "E", "constant": true },
+    { "about": "The motion is a cosine", "expr": "x", "equals": "A*cos(tau*t/T)", "scale": "A" }
+  ]
+}
+```
+
+- `vars` adalah rumus yang diberi nama. `tau` adalah $2\pi$, satu putaran penuh dalam radian.
+- `checks` adalah hukum fisika yang diuji. Yang pertama memastikan energi tetap konstan selama simulasi. Yang kedua membandingkan hasil simulasi dengan solusi analitiknya.
+- `scale` menetapkan ukuran pembanding galat ketika suatu nilai melewati nol (di sini `A`), agar selisih kecil di dekat nol tidak terbaca sebagai galat relatif yang besar.
+
+Periksa lagi:
+
+```sh
+pnpm stem check spring-mass.json
+```
+
+```txt
+ok   spring-mass.json, 2 laws tested over 21 settings
+```
+
+Pemeriksa menguji nilai awal, kedua ujung setiap slider, dan beberapa pengaturan di antaranya.
+
+**Melihat pemeriksaan gagal.** Pemeriksaan baru berguna jika mampu menangkap kesalahan. Hapus tanda minus pada `rate` milik `v`, sehingga pegas mendorong balok menjauh, lalu periksa lagi:
+
+```txt wrap
+FAIL spring-mass.json, 2 laws tested over 21 settings
+  error checks.0: Does not hold: No energy is lost. At t = 0.25: 0.2 became 2.36667
+      With m = 1, k = 40, A = 0.1
+  error checks.1: Does not hold: The motion is a cosine. At t = 0.25: 0.253311 against -0.00103423
+      With m = 1, k = 40, A = 0.1
+```
+
+Kembalikan tanda minusnya.
+
+## 3. Menyusun scene
+
+Ganti `nodes` yang kosong dan tambahkan `view`:
+
+```json title="spring-mass.json" {16-23} wrap
+{
+  "stem": 1,
+  "id": "spring-mass",
+  "title": "The spring always pulls to the middle",
+  "about": "A block slides on a smooth table. A spring pulls it back to the middle whenever it moves away.",
+  "params": {
+    "m": { "value": 1, "min": 0.5, "max": 4, "step": 0.1, "label": "Mass", "unit": "kg" },
+    "k": { "value": 40, "min": 10, "max": 100, "step": 5, "label": "Stiffness of the spring", "unit": "N/m" },
+    "A": { "value": 0.1, "min": 0.05, "max": 0.15, "step": 0.01, "label": "Start position", "unit": "m" }
+  },
+  "states": {
+    "x": { "init": "A", "rate": "v", "label": "Position", "unit": "m" },
+    "v": { "init": 0, "rate": "-k*x/m", "label": "Velocity", "unit": "m/s" }
+  },
+  "time": { "duration": 6 },
+  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 2.2 },
+  "nodes": {
+    "table": { "type": "box", "at": [0, -0.02, 0], "size": [0.86, 0.04, 0.24], "material": "wood", "about": "The table. It is so smooth that friction does not matter." },
+    "wall": { "type": "box", "at": [-0.41, 0.07, 0], "size": [0.04, 0.14, 0.24], "material": "graphite", "about": "The wall holds one end of the spring." },
+    "block": { "type": "box", "at": ["x + 0.06", 0.05, 0], "size": [0.12, 0.1, 0.12], "material": "aluminium", "about": "The block. It moves without friction.", "drag": { "param": "A", "along": "x" } },
+    "spring": { "type": "spring", "from": [-0.39, 0.05, 0], "to": ["x", 0.05, 0], "r": 0.025, "material": "steel", "about": "The spring. It pulls when it is long and pushes when it is short." },
+    "force": { "type": "arrow", "at": ["x + 0.06", 0.13, 0], "vec": ["-k*x", 0], "len": 0.025, "tone": "force", "label": "force", "about": "The force of the spring on the block. It always points to the middle." }
+  },
+  "vars": {
+    "E": { "expr": "m*v^2/2 + k*x^2/2", "label": "Energy", "unit": "J" },
+    "T": { "expr": "tau*sqrt(m/k)", "label": "Time of one swing", "unit": "s" }
+  },
+  "checks": [
+    { "about": "No energy is lost", "expr": "E", "constant": true },
+    { "about": "The motion is a cosine", "expr": "x", "equals": "A*cos(tau*t/T)", "scale": "A" }
+  ]
+}
+```
+
+Di dalam scene, sumbu x mengarah ke kanan, y ke atas, dan z mengarah ke pembaca. Setiap angka juga bisa berupa rumus. Jadi `"x + 0.06"` membuat balok bergerak mengikuti model.
+
+- [`spring`](/elements/spring) menghubungkan dua titik dan meregang saat keduanya menjauh.
+- [`arrow`](/elements/arrow) menampilkan gaya. `len` mengatur panjang panah untuk setiap satu newton.
+- `drag` memungkinkan pembaca menyeret balok ke posisi awal yang baru.
+- `about` menjelaskan fungsi sebuah komponen. Pembaca melihatnya saat mengklik komponen itu, dan asisten juga membacanya.
+
+Kamu tidak perlu mengatur kamera. Library ini mengukur seluruh jalannya simulasi lalu membingkainya secara otomatis.
+
+<Tutorial step={3} />
+
+Tanpa membuka browser, kamu bisa melihat gambarnya lewat terminal:
+
+```sh
+pnpm stem render spring-mass.json --t 0.3 --view 2d -o spring.png
+```
+
+## 4. Menambahkan grafik dan nilai
+
+Tambahkan `plots` dan `readouts` sebelum kurung kurawal penutup:
+
+```json title="spring-mass.json" {32-35} wrap
+{
+  "stem": 1,
+  "id": "spring-mass",
+  "title": "The spring always pulls to the middle",
+  "about": "A block slides on a smooth table. A spring pulls it back to the middle whenever it moves away.",
+  "params": {
+    "m": { "value": 1, "min": 0.5, "max": 4, "step": 0.1, "label": "Mass", "unit": "kg" },
+    "k": { "value": 40, "min": 10, "max": 100, "step": 5, "label": "Stiffness of the spring", "unit": "N/m" },
+    "A": { "value": 0.1, "min": 0.05, "max": 0.15, "step": 0.01, "label": "Start position", "unit": "m" }
+  },
+  "states": {
+    "x": { "init": "A", "rate": "v", "label": "Position", "unit": "m" },
+    "v": { "init": 0, "rate": "-k*x/m", "label": "Velocity", "unit": "m/s" }
+  },
+  "time": { "duration": 6 },
+  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 2.2 },
+  "nodes": {
+    "table": { "type": "box", "at": [0, -0.02, 0], "size": [0.86, 0.04, 0.24], "material": "wood", "about": "The table. It is so smooth that friction does not matter." },
+    "wall": { "type": "box", "at": [-0.41, 0.07, 0], "size": [0.04, 0.14, 0.24], "material": "graphite", "about": "The wall holds one end of the spring." },
+    "block": { "type": "box", "at": ["x + 0.06", 0.05, 0], "size": [0.12, 0.1, 0.12], "material": "aluminium", "about": "The block. It moves without friction.", "drag": { "param": "A", "along": "x" } },
+    "spring": { "type": "spring", "from": [-0.39, 0.05, 0], "to": ["x", 0.05, 0], "r": 0.025, "material": "steel", "about": "The spring. It pulls when it is long and pushes when it is short." },
+    "force": { "type": "arrow", "at": ["x + 0.06", 0.13, 0], "vec": ["-k*x", 0], "len": 0.025, "tone": "force", "label": "force", "about": "The force of the spring on the block. It always points to the middle." }
+  },
+  "vars": {
+    "E": { "expr": "m*v^2/2 + k*x^2/2", "label": "Energy", "unit": "J" },
+    "T": { "expr": "tau*sqrt(m/k)", "label": "Time of one swing", "unit": "s" }
+  },
+  "checks": [
+    { "about": "No energy is lost", "expr": "E", "constant": true },
+    { "about": "The motion is a cosine", "expr": "x", "equals": "A*cos(tau*t/T)", "scale": "A" }
+  ],
+  "plots": {
+    "motion": { "title": "Position", "y": ["x"] }
+  },
+  "readouts": ["T"]
+}
+```
+
+Cukup tulis namanya saja. Label dan satuannya otomatis diambil dari model. Pembaca bisa membuka grafik dan nilai di balik tombol "Tampilkan nilai dan grafik".
+
+<Tutorial step={4} />
+
+## 5. Menyusun cerita
+
+Cerita adalah daftar langkah yang disebut beat. Biasanya ada empat sampai enam beat, tetapi dua saja sudah cukup untuk contoh ini:
+
+```json title="spring-mass.json" {36-39} wrap
+{
+  "stem": 1,
+  "id": "spring-mass",
+  "title": "The spring always pulls to the middle",
+  "about": "A block slides on a smooth table. A spring pulls it back to the middle whenever it moves away.",
+  "params": {
+    "m": { "value": 1, "min": 0.5, "max": 4, "step": 0.1, "label": "Mass", "unit": "kg" },
+    "k": { "value": 40, "min": 10, "max": 100, "step": 5, "label": "Stiffness of the spring", "unit": "N/m" },
+    "A": { "value": 0.1, "min": 0.05, "max": 0.15, "step": 0.01, "label": "Start position", "unit": "m" }
+  },
+  "states": {
+    "x": { "init": "A", "rate": "v", "label": "Position", "unit": "m" },
+    "v": { "init": 0, "rate": "-k*x/m", "label": "Velocity", "unit": "m/s" }
+  },
+  "time": { "duration": 6 },
+  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 2.2 },
+  "nodes": {
+    "table": { "type": "box", "at": [0, -0.02, 0], "size": [0.86, 0.04, 0.24], "material": "wood", "about": "The table. It is so smooth that friction does not matter." },
+    "wall": { "type": "box", "at": [-0.41, 0.07, 0], "size": [0.04, 0.14, 0.24], "material": "graphite", "about": "The wall holds one end of the spring." },
+    "block": { "type": "box", "at": ["x + 0.06", 0.05, 0], "size": [0.12, 0.1, 0.12], "material": "aluminium", "about": "The block. It moves without friction.", "drag": { "param": "A", "along": "x" } },
+    "spring": { "type": "spring", "from": [-0.39, 0.05, 0], "to": ["x", 0.05, 0], "r": 0.025, "material": "steel", "about": "The spring. It pulls when it is long and pushes when it is short." },
+    "force": { "type": "arrow", "at": ["x + 0.06", 0.13, 0], "vec": ["-k*x", 0], "len": 0.025, "tone": "force", "label": "force", "about": "The force of the spring on the block. It always points to the middle." }
+  },
+  "vars": {
+    "E": { "expr": "m*v^2/2 + k*x^2/2", "label": "Energy", "unit": "J" },
+    "T": { "expr": "tau*sqrt(m/k)", "label": "Time of one swing", "unit": "s" }
+  },
+  "checks": [
+    { "about": "No energy is lost", "expr": "E", "constant": true },
+    { "about": "The motion is a cosine", "expr": "x", "equals": "A*cos(tau*t/T)", "scale": "A" }
+  ],
+  "plots": {
+    "motion": { "title": "Position", "y": ["x"] }
+  },
+  "readouts": ["T"],
+  "story": [
+    { "id": "pull", "title": "The force points to the middle", "say": "The [spring](spring) pulls the [block](block) back. In the middle the force is zero, but the block is fast, so it goes on to the other side.", "set": { "m": 1 }, "at": 0, "until": 2, "show": ["motion"] },
+    { "id": "heavy", "title": "Four times the mass, twice the time", "ask": { "question": "One swing takes {T:2} now. We make the [block](block) four times as heavy. How long does one swing take then?", "options": [{ "text": "The same time", "reply": "The spring pulls with the same force. But the block is heavier, so it gains speed more slowly." }, { "text": "Twice as long", "right": true, "reply": "The time follows the square root of the mass, and the square root of four is two." }, { "text": "Four times as long", "reply": "The block gains speed four times as slowly. But the time follows the square root of the mass." }], "set": { "m": 1 } }, "say": "Now one swing takes {T:2}.", "set": { "m": 4 }, "at": 0, "until": 6, "show": ["motion", "T"] }
+  ]
+}
+```
+
+- `[spring](spring)` menunjuk ke salah satu komponen di scene.
+- `{T:2}` adalah nilai langsung dengan dua angka penting. Jangan pernah mengetik angka hasil perhitungan secara manual karena nilainya akan salah begitu pembaca menggeser slider.
+- `at` dan `until` memutar rentang waktu tertentu. `set` mengubah nilai parameter.
+- `ask` menaruh pertanyaan sebelum beat dimulai. Scene menunggu, dan judul beat tetap disembunyikan sampai pembaca memilih jawaban.
+- `show` menyebutkan bagian yang ditampilkan di samping scene pada beat tersebut.
+
+Lihat seluruh cerita dalam satu lembar gambar:
+
+```sh
+pnpm stem render spring-mass.json --beats -o story.png
+```
+
+```txt
+story.png, 3 beats of spring-mass
+```
+
+Ada tiga gambar karena pertanyaan mendapat gambar tersendiri.
+
+<Tutorial step={5} />
+
+## 6. Memasangnya di halaman
+
+Di proyek React 19 yang sudah terpasang `@stemblocks/core`, `@stemblocks/react`, dan `@ui-sdk/core` / `@ui-sdk/react` (lihat [Instalasi](/docs/installation)), impor `StemBlock`, stylesheet-nya, dan file JSON milikmu:
+
+```tsx
+import { StemBlock } from "@stemblocks/react";
+import "@stemblocks/react/styles.css";
+import doc from "./spring-mass.json";
+
+export default function Page() {
+  return <StemBlock doc={doc} />;
+}
+```
+
+## Langkah selanjutnya
+
+- Tambahkan gesekan: buat parameter baru `c`, lalu tambahkan suku `- c*v/m` pada `rate` milik `v`. Sekarang energinya tidak lagi konstan. Hukum apa yang berlaku sebagai gantinya? Jawabannya ada di [Pemeriksaan](/docs/concepts/checks).
+- Pelajari [waktu dan persamaan](/docs/concepts/time-and-equations) serta [rumus dan satuan](/docs/concepts/formulas-and-units).
+- Baca [cara menulis blok yang efektif mengajar](/docs/guides/teach).

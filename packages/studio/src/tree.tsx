@@ -1,3 +1,4 @@
+import { say } from "./say.ts";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ui-sdk/react/menu";
 import { Tree, TreeGroup, TreeItem, TreeItemIndicator, TreeItemLabel } from "@ui-sdk/react/tree";
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
@@ -53,7 +54,7 @@ export function Parts() {
   const row = (b: Branch): React.ReactNode => {
     const group = b.type === "group";
     const line = naming === b.id ? (
-      <Naming key="n" value={b.id} label={`New name for ${b.id}`} done={() => setNaming(null)} save={(to) => name(desk, `nodes.${b.id}`, to)} />
+      <Naming key="n" value={b.id} label={say("New name for {a}", { a: b.id })} done={() => setNaming(null)} save={(to) => name(desk, `nodes.${b.id}`, to)} />
     ) : (
       <TreeItemLabel className="st-row" data-id={b.id} data-path={`nodes.${b.id}`} data-selected={picked === b.id || undefined} data-drop={drop?.id === b.id ? drop.at : undefined} data-drag={drag === b.id || undefined} data-wrong={broken.has(b.id) || undefined}
         draggable={!v.slip} onDragStart={(e) => (e.dataTransfer.setData("text/plain", b.id), (e.dataTransfer.effectAllowed = "move"), setDrag(b.id))} onDragEnd={end}
@@ -74,28 +75,28 @@ export function Parts() {
   return (
     <div className="st-panel">
       <div className="st-head">
-        <button type="button" className="st-button" onClick={add} disabled={!!v.slip}><Icon name="plus" />Add a part</button>
+        <button type="button" className="st-button" onClick={add} disabled={!!v.slip}><Icon name="plus" />{say("Add a part")}</button>
         {picked !== null && v.doc.nodes[picked] && (
           <span className="st-tools">
-            <button type="button" className="st-tool" aria-label={`Duplicate ${picked}`} title="Duplicate" onClick={() => duplicate(desk, `nodes.${picked}`)}><Icon name="copy" /></button>
-            <button type="button" className="st-tool" aria-label={`Delete ${picked}`} title="Delete" onClick={() => tell(remove(desk, `nodes.${picked}`) ?? "")}><Icon name="bin" /></button>
+            <button type="button" className="st-tool" aria-label={say("Duplicate {a}", { a: picked })} title={say("Duplicate")} onClick={() => duplicate(desk, `nodes.${picked}`)}><Icon name="copy" /></button>
+            <button type="button" className="st-tool" aria-label={say("Delete {a}", { a: picked })} title={say("Delete")} onClick={() => tell(remove(desk, `nodes.${picked}`) ?? "")}><Icon name="bin" /></button>
             <Menu>
-              <MenuTrigger className="st-tool" aria-label={`More for ${picked}`}><Icon name="more" /></MenuTrigger>
-              <MenuContent className="menu st-menu" align="end" sideOffset={4} aria-label={`More for ${picked}`}>
-                <MenuItem value="name" shortcut="F2" onSelect={() => setTimeout(() => setNaming(picked), 60)}>Rename<kbd>F2</kbd></MenuItem>
-                <MenuItem value="up" onSelect={() => step(desk, `nodes.${picked}`, -1)}>Move up<kbd>Alt ↑</kbd></MenuItem>
-                <MenuItem value="down" onSelect={() => step(desk, `nodes.${picked}`, 1)}>Move down<kbd>Alt ↓</kbd></MenuItem>
+              <MenuTrigger className="st-tool" aria-label={say("More for {a}", { a: picked })}><Icon name="more" /></MenuTrigger>
+              <MenuContent className="menu st-menu" align="end" sideOffset={4} aria-label={say("More for {a}", { a: picked })}>
+                <MenuItem value="name" shortcut="F2" onSelect={() => setTimeout(() => setNaming(picked), 60)}>{say("Rename")}<kbd>F2</kbd></MenuItem>
+                <MenuItem value="up" onSelect={() => step(desk, `nodes.${picked}`, -1)}>{say("Move up")}<kbd>Alt ↑</kbd></MenuItem>
+                <MenuItem value="down" onSelect={() => step(desk, `nodes.${picked}`, 1)}>{say("Move down")}<kbd>Alt ↓</kbd></MenuItem>
                 <MenuSeparator className="st-rule" />
-                {parentOf(v.doc.nodes, picked) !== undefined && <MenuItem value="out" onSelect={() => move(desk, picked, { in: parentOf(v.doc.nodes, parentOf(v.doc.nodes, picked)!) })}>Take out of {parentOf(v.doc.nodes, picked)}</MenuItem>}
-                {groups.filter((g) => g !== parentOf(v.doc.nodes, picked) && !chain(v.doc.nodes, g).has(picked)).map((g) => <MenuItem key={g} value={`in:${g}`} onSelect={() => move(desk, picked, { in: g })}>Move into {g}</MenuItem>)}
-                {!groups.length && <MenuItem value="none" disabled>There is no group to move it into</MenuItem>}
+                {parentOf(v.doc.nodes, picked) !== undefined && <MenuItem value="out" onSelect={() => move(desk, picked, { in: parentOf(v.doc.nodes, parentOf(v.doc.nodes, picked)!) })}>{say("Take out of ")}{parentOf(v.doc.nodes, picked)}</MenuItem>}
+                {groups.filter((g) => g !== parentOf(v.doc.nodes, picked) && !chain(v.doc.nodes, g).has(picked)).map((g) => <MenuItem key={g} value={`in:${g}`} onSelect={() => move(desk, picked, { in: g })}>{say("Move into ")}{g}</MenuItem>)}
+                {!groups.length && <MenuItem value="none" disabled>{say("There is no group to move it into")}</MenuItem>}
               </MenuContent>
             </Menu>
           </span>
         )}
       </div>
       {tree.length ? (
-        <Tree className="st-tree" aria-label="Parts" value={picked} onValueChange={(id) => typeof id === "string" && go(`nodes.${id}`)}
+        <Tree className="st-tree" aria-label={say("Parts")} value={picked} onValueChange={(id) => typeof id === "string" && go(`nodes.${id}`)}
           expanded={groups.filter((g) => !closed.includes(g))} onPointerDownCapture={(e) => (named.current = !(e.target as Element).closest(".st-turn"))} onKeyDownCapture={() => (named.current = false)}
           onExpandedChange={(e) => !named.current && setClosed(groups.filter((g) => !(e as string[]).includes(g)))}
           onKeyDown={(e) => {
@@ -104,7 +105,7 @@ export function Parts() {
           }}>
           {tree.map(row)}
         </Tree>
-      ) : <p className="st-quiet">No parts yet.</p>}
+      ) : <p className="st-quiet">{say("No parts yet.")}</p>}
     </div>
   );
 }
@@ -143,10 +144,10 @@ export function Naming({ value, label, save, done }: { value: string; label: str
 const unit = (v: Record<string, unknown>) => (typeof v.unit === "string" && v.unit !== "1" ? ` ${v.unit}` : "");
 /** What stands at the end of a row: enough to know the entry again. */
 function sum(section: string, v: unknown): string {
-  if (Array.isArray(v)) return `${v.length} colours`;
+  if (Array.isArray(v)) return say("{a} colours", { a: v.length });
   if (!isObj(v)) return section === "readouts" ? "" : String(v);
   if (section === "params") return `${String(v.value)}${unit(v)}`;
-  if (section === "states") return `rate ${String(v.rate)}`;
+  if (section === "states") return say("rate {a}", { a: String(v.rate) });
   if (section === "lists") return `${String(v.count)} × ${String(v.expr)}`;
   if (section === "vars") return String(v.expr);
   if (section === "fns") return `(${Array.isArray(v.args) ? v.args.join(", ") : ""})`;
@@ -156,7 +157,7 @@ function sum(section: string, v: unknown): string {
   if (section === "styles") return Object.keys(v).filter((k) => k !== "about").join(", ");
   if (section === "tones") return String(v.light);
   if (section === "plots") return typeof v.title === "string" ? v.title : "";
-  return section === "story" && v.ask ? "asks first" : "";
+  return section === "story" && v.ask ? say("asks first") : "";
 }
 export function Model() {
   const { desk, go } = useStudio();
@@ -165,16 +166,16 @@ export function Model() {
   const wrong = useMemo(() => new Set(v.issues.filter((i) => i.level === "error").map((i) => split(i.path).slice(0, 2).join("."))), [v.issues]);
   return (
     <div className="st-panel st-model">
-      <button type="button" className="st-row" data-selected={v.selected === "block" || undefined} aria-current={v.selected === "block" || undefined} onClick={() => go("block")}><span className="st-name">About the block</span><span className="st-type">title, time, view</span></button>
+      <button type="button" className="st-row" data-selected={v.selected === "block" || undefined} aria-current={v.selected === "block" || undefined} onClick={() => go("block")}><span className="st-name">{say("About the block")}</span><span className="st-type">{say("title, time, view")}</span></button>
       {Object.entries(SECTION).filter(([s]) => Object.hasOwn(DOC, s)).map(([section, title]) => {
         const rows = Object.entries((all[section] as object | undefined) ?? {});
         return (
-          <section key={section} aria-label={title}>
+          <section key={section} aria-label={say(title)}>
             <header>
-              <h2>{title}</h2>
-              <button type="button" className="st-tool" disabled={!!v.slip} aria-label={`Add a ${ONE[section]}`} title={DOC[section].doc} onClick={() => {
+              <h2>{say(title)}</h2>
+              <button type="button" className="st-tool" disabled={!!v.slip} aria-label={say("Add a {a}", { a: say(ONE[section]) })} title={DOC[section].doc} onClick={() => {
                 const r = addEntry(v.doc, section);
-                desk.edit(r.doc, `Add a ${ONE[section]}`);
+                desk.edit(r.doc, say("Add a {a}", { a: say(ONE[section]) }));
                 go(r.at);
               }}><Icon name="plus" /></button>
             </header>

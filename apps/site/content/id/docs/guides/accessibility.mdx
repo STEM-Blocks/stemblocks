@@ -1,0 +1,73 @@
+---
+title: Aksesibilitas
+description: Dukungan blok untuk keyboard, pembaca layar, dan mode kurangi gerak, serta hal yang harus kamu tulis sendiri.
+order: 27
+group: Guides
+---
+
+## Keyboard
+
+Pindah ke scene dengan tombol Tab. Setelah itu:
+
+| Tombol | Fungsinya |
+| --- | --- |
+| Spasi | Memutar atau menjeda |
+| Panah kiri dan kanan | Melangkah maju atau mundur dalam waktu |
+| Shift bersama tombol panah | Memutar scene |
+| Ctrl bersama tombol panah | Menggeser scene |
+| Home | Kembali ke awal |
+| `+` dan `-` | Mendekat atau menjauh |
+| 0 | Kembali ke tampilan awal |
+| P | [Menyematkan](/docs/guides/compare) pengaturan ini, atau melepaskannya |
+| Escape | Melepas komponen yang sedang ditandai |
+
+## Mouse dan sentuhan
+
+| Gerakan | Fungsinya |
+| --- | --- |
+| Seret | Memutar scene |
+| Seret dengan tombol tengah, atau sambil menahan Shift | Menggeser scene |
+| Ctrl bersama roda mouse, atau cubit | Mendekat atau menjauh |
+| Dua jari | Menggeser scene sekaligus mendekat |
+| Klik dua kali di samping model, atau ketuk dua kali | Kembali ke tampilan awal |
+
+Roda mouse saja dan satu jari yang bergerak naik atau turun selalu menggulir halaman.
+
+## Titik fokus lain untuk tombol Tab
+
+Panah yang [bisa diseret](/docs/guides/drag-an-arrow) memiliki titik fokus tersendiri. Di sana, panah kiri dan kanan memutarnya, atas dan bawah memanjangkan atau memendekkannya, dan Shift melangkah lima kali lipat.
+
+Semua tombol, slider, dan pilihan juga dapat dipakai lewat keyboard. Saat pembaca menggambar kurva, tombol Tab berpindah ke lima titik garis: atas dan bawah menggeser titik, sedangkan kiri dan kanan berpindah ke titik berikutnya. Tanda di dalam scene, cincin lensa pembesar, tab potongan, serta penggaris dan busur derajat semuanya bergerak dengan tombol panah. Di dalam cerita, fokus tetap terjaga saat satu tombol berganti dengan tombol lain.
+
+## Pembaca layar
+
+Gambarnya sendiri disembunyikan dari pembaca layar. Sebagai gantinya, pembaca layar membacakan:
+
+- `title` blok sebagai nama scene, dan `about` sebagai deskripsinya
+- tombol keyboard yang bisa digunakan
+- setiap beat cerita saat terbuka: pertanyaan, balasan, dan teks penjelasan, lengkap dengan nilai pada saat tersebut
+- ukuran dan arah panah yang bisa diseret, beserta nilai parameter di baliknya
+- pengaturan yang disematkan ketika ada sematan aktif, lengkap dengan kata-kata untuk selisih di samping tiap nilai
+- pada soal menggambar, nilai setiap titik beserta waktu atau posisinya, lalu setelah dijawab, arah pergerakan garis pembaca
+
+Angka yang terus berubah selama pemutaran tidak dibacakan terus-menerus.
+
+## Kurangi gerak
+
+Jika sistem meminta pengurangan gerak, blok tidak langsung memutar sendiri dan tidak ada animasi meluncur. Beat yang berisi pertanyaan langsung menampilkan akhir simulasinya setelah pembaca memilih, karena kondisi akhir itulah yang menjawab pertanyaan. Pembaca tetap bisa menekan tombol putar.
+
+## Yang perlu kamu tulis
+
+Library tidak bisa mengarang deskripsi yang baik. Sebagai penulis, kamu perlu:
+
+- **Menulis `about` untuk orang yang tidak dapat melihat gambar.** Jelaskan apa yang ada di sana dan apa yang terjadi. Pemeriksa memberi peringatan jika isinya terlalu singkat.
+- **Memberi `about` pada setiap komponen penting.** Teks ini ditampilkan dan dibacakan saat komponen ditandai.
+- **Tidak mengandalkan warna saja.** Tambahkan label atau `key` untuk menjelaskan arti tiap warna.
+- **Menjelaskan apa yang terjadi di teks beat.** `The blue arrow is longer now` belum cukup. `The speed has doubled, to {v:2}` jauh lebih jelas.
+
+## Keterbatasan saat ini
+
+- Pembaca layar hanya membacakan judul grafik, bukan bentuk kurvanya. Letakkan nilai-nilai penting di `readouts` dan di dalam cerita.
+- Pegangan lain yang diseret pembaca di dalam scene belum berfungsi dengan keyboard. Biarkan kendali parameternya tetap terlihat agar tetap ada slider untuk mengubahnya.
+- Komponen baru bisa ditandai dengan pointer atau lewat tautan di dalam teks.
+- Kami belum menguji blok ini pada beragam pembaca layar. Hal ini sudah masuk ke [peta jalan](https://github.com/STEM-Blocks/stemblocks/blob/main/ROADMAP.md). Jika ada yang tidak berjalan dengan baik untukmu, [beri tahu kami](https://github.com/STEM-Blocks/stemblocks/issues).
