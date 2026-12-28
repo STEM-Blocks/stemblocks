@@ -53,6 +53,14 @@ const agents: AgentBridge = {
 export const native = (): Partial<Host> => ({
   files, agents, speech,
   keys: { get: (owner) => invoke("key_get", { owner }), set: (owner, value) => invoke("key_set", { owner, value }) },
+  update: {
+    load: (version, part) => {
+      const on = new Channel<number>();
+      on.onmessage = part;
+      return invoke("update_load", { version, on });
+    },
+    install: () => invoke("update_install"),
+  },
   onClose: (f) => hear<null>("closing", () => void f().catch(() => {}).then(() => invoke("close"))),
   visit: (url) => void invoke("open_url", { url }),
   fullscreen: (on) => invoke("set_fullscreen", { on }),
