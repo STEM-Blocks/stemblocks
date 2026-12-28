@@ -8,6 +8,7 @@ The document format can change in any 0.x version. Such a change is marked **Bre
 
 The first version. Not on npm yet.
 
+- The site lives at [stemblocks.org](https://stemblocks.org). The desktop app makes its links there. The old address still works, and links that were shared before still open. A browser keeps projects and lessons for each address apart, so save what you made at the old one as a file and open it at the new one.
 - Your own projects and lessons come first in the Studio, with a picture and larger than the finished blocks. A lesson has Edit, Rename, Duplicate and Delete, and can be deleted while it is open.
 - The site has a page with the installers of the desktop app. It shows the newest release for Windows, macOS and Linux, and says how to open the app the first time.
 - The Studio says plainly what lecturers tripped over. The values below the scene are marked as a preview that is not saved, the assistants are named after the plan a person has, a search on the first page also finds your own projects and lessons, and "New lesson" is always there. In a window the teaching bar stays in view. The web version can save a file from the menu.

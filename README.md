@@ -7,7 +7,7 @@
 
 StemBlocks is a React library for interactive physics models. Each model is a single JSON document.
 
-**[Try the blocks](https://stemblocks.pages.dev)** in your browser. There is nothing to install.
+**[Try the blocks](https://stemblocks.org)** in your browser. There is nothing to install.
 
 [![CI](https://github.com/STEM-Blocks/stemblocks/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/STEM-Blocks/stemblocks/actions/workflows/ci.yml)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-c4491b)](LICENSE)
