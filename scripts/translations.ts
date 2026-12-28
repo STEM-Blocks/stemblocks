@@ -13,7 +13,7 @@ import { firstBlock, STEPS } from "../apps/site/src/docs/first-block.ts";
 import { KITS } from "../apps/site/src/home/kit.ts";
 import { STARTER_DOC } from "../apps/site/src/home/starter-doc.ts";
 import { AFTER_DOC, BEFORE_DOC } from "../apps/site/src/ui/skill-docs.ts";
-import { common, docs, elements, PAGES, sections, type FieldRow } from "../apps/site/build/content.ts";
+import { common, docs, elements, names as topicNames, PAGES, sections, type FieldRow } from "../apps/site/build/content.ts";
 import { BINDERS, BUILTINS } from "../packages/core/src/expr.ts";
 import { categoriesIn } from "../packages/studio/src/catalog.ts";
 import { compileBlock } from "../packages/core/src/block.ts";
@@ -102,7 +102,11 @@ if (what === "todo" && (names[0] === "site" || names[0] === "elements" || names[
   const list = listOf(names[0]);
   console.log(JSON.stringify(Object.fromEntries(wanted(names[0]).filter((s) => !Object.hasOwn(list, s)).map((s) => [s, ""])), null, 2));
 } else {
-  for (const id of names.length ? names : ids) block(id);
+  const called = topicNames();
+  for (const id of names.length ? names : ids) {
+    block(id);
+    for (const lang of ["en", "id"] as const) if (!called[id]?.[lang]) bad.push(`${id}: has no name for search engines (${lang}) in apps/site/src/i18n/names.json`);
+  }
   if (what !== "blocks") {
     site();
     code("packages/studio/src", ["packages/studio/src/i18n/id.json"]);

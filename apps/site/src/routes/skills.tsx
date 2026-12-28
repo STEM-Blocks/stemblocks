@@ -13,7 +13,7 @@ import { CodeBlock, snippet } from "../ui/code.tsx";
 
 const SkillDemo = lazy(() => import("../ui/skill-demo.tsx").then((m) => ({ default: m.SkillDemo })));
 
-export const meta = (at: MetaArgs) => head(at, "Agent skill", "Teach Claude Code, Codex, Cursor and other coding agents to write physics models that are right, and to look at them before they say so.");
+export const meta = (at: MetaArgs) => head(at, "Agent skill for physics simulations", "Teach Claude Code, Codex, Cursor and other coding agents to write physics models that are right, and to look at them before they say so.");
 
 const TOOL = snippet("sh", `npx skills add STEM-Blocks/stemblocks`);
 const AGENTS = [

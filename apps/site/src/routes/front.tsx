@@ -48,7 +48,7 @@ export default function Front() {
         {ROLES.map((r) => <NavLink key={r.id} to={`/${r.id}`} prefetch="viewport"><strong>{say(r.name)}</strong><span>{say(r.say)}</span></NavLink>)}
       </nav>
       <div className="hero" ref={hero} data-room={use?.id === "hall" || undefined}>
-        {use ? <h1>{say(use.title)}</h1> : <h1>{say("What brings you here?")}<small>{say("Try {n} running models, from bridges and circuits to the heart.", { n: entries.length })}</small></h1>}
+        {use ? <h1>{say(use.title)}</h1> : <h1>{say("What brings you here?")}<small>{say("Try {n} interactive simulations, from bridges and circuits to the heart.", { n: entries.length })}</small></h1>}
         {use && (
           <ul className="uses">
             {uses.map((u, i) => (

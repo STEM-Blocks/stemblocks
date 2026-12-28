@@ -13,7 +13,7 @@ import { head } from "../site.ts";
 import { slug } from "../ui/slug.ts";
 import { Wake } from "../ui/wake.tsx";
 
-export const meta = (at: MetaArgs) => head(at, "Elements", sayAt(at)("The {n} parts that a scene is built from: machine parts, circuits, arrows, surfaces and fields. Each with a live example and all its fields.", { n: elements.length }));
+export const meta = (at: MetaArgs) => head(at, "3D elements for physics scenes in React", sayAt(at)("The {n} parts that a scene is built from: machine parts, circuits, arrows, surfaces and fields. Each with a live example and all its fields.", { n: elements.length }));
 
 export default function Elements() {
   const say = useSay();

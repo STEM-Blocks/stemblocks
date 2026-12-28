@@ -117,6 +117,6 @@ The reader sees the way from the one look to the other. By default the scene doe
 - Numbers that a reader sees come from the model. Do not type them into a text.
 - Reuse buffers in renderer and solver loops. Scene items still allocate each frame. Measure hot-path changes and avoid adding allocations per point, copy or solver stage.
 - The core has one dependency. Think twice before you add another.
-- A new block needs `checks` that would fail if the physics were wrong, a story, and a change worth trying in `apps/site/src/try.ts`.
+- A new block needs `checks` that would fail if the physics were wrong, a story, a change worth trying in `apps/site/src/try.ts`, and the name that people search for, in both languages, in `apps/site/src/i18n/names.json`.
 - The site and the blocks speak English and Indonesian. After a change of a text, update its Indonesian too: `pnpm check:words` names what is missing, and [docs/TRANSLATING.md](docs/TRANSLATING.md) says how.
 - Look at what you made. `pnpm stem render <file> --beat <id>` draws a beat, and the site shows the real thing.

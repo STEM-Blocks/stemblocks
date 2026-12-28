@@ -12,7 +12,7 @@ import { head } from "../site.ts";
 import { Search } from "../ui/icons.tsx";
 import { Wake } from "../ui/wake.tsx";
 
-export const meta = (at: MetaArgs) => head(at, "Models", "Browse running models by subject, or search for a machine or a circuit. Each one opens in the browser, free and without an account.");
+export const meta = (at: MetaArgs) => head(at, "Physics, engineering and maths simulations", "Browse interactive simulations by subject: mechanics, circuits, heat, chemistry, statistics and more. All run in the browser, free, no account.");
 
 const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -36,7 +36,7 @@ export default function Blocks() {
   const sortId = useRef(0);
   const shown = useMemo(() => {
     const parts = words.toLowerCase().split(/\s+/).filter(Boolean);
-    return entries.filter((e) => (!field || fieldsOf(e.id).includes(field)) && parts.every((w) => `${e.title} ${e.about} ${e.topics.join(" ")} ${e.id}`.toLowerCase().includes(w)));
+    return entries.filter((e) => (!field || fieldsOf(e.id).includes(field)) && parts.every((w) => `${e.name} ${e.title} ${e.about} ${e.topics.join(" ")} ${e.id}`.toLowerCase().includes(w)));
   }, [entries, field, words]);
   useIso(() => {
     const el = topics.current;

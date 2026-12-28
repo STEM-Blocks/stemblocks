@@ -7,7 +7,7 @@
   "sideEffects": ["*.css"],
   "repository": { "type": "git", "url": "git+https://github.com/STEM-Blocks/stemblocks.git", "directory": "packages/react" },
   "homepage": "https://github.com/STEM-Blocks/stemblocks/tree/main/packages/react#readme",
-  "keywords": ["stem", "physics", "simulation", "react", "react-component", "webgl", "education", "engineering", "interactive"],
+  "keywords": ["stem", "physics", "simulation", "physics-simulation", "3d", "visualization", "react", "react-component", "webgl", "education", "engineering", "interactive"],
   "bugs": "https://github.com/STEM-Blocks/stemblocks/issues",
   "exports": { ".": "./src/index.tsx", "./headless": "./src/headless.tsx", "./locale": "./src/locale.tsx", "./styles.css": "./src/styles.css" },
   "publishConfig": {
