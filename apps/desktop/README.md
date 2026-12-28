@@ -18,6 +18,18 @@ pnpm --filter @stemblocks/desktop build     # installers
 
 You need [Rust and the libraries of Tauri](https://tauri.app/start/prerequisites/).
 
+## How the app updates itself
+
+The app looks at the releases on GitHub when it starts and every six hours. A newer version is downloaded in the background, and its signature is checked against `plugins.updater.pubkey` in `tauri.conf.json`. Then "Restart to update" appears. Nothing closes before a person clicks it, and Settings has a switch for the download. If something goes wrong, Settings leads to the download as before.
+
+| Where | What |
+| --- | --- |
+| `packages/studio/src/model/updater.ts` | When to look, download and install |
+| `update_load`, `update_install` in `src-tauri/src/main.rs` | The same with `tauri-plugin-updater` |
+| `scripts/desktop-latest.mjs` | Writes `latest.json` of a release: the installers and their signatures |
+
+A tag needs the secret `TAURI_SIGNING_PRIVATE_KEY` in the repository: `gh secret set TAURI_SIGNING_PRIVATE_KEY < stemblocks-studio.key`. Keep that key in a second safe place. Without it no installed app takes an update any more, and people have to download the next version by hand. Versions before the updater came also need that once.
+
 ## How an assistant works here
 
 1. The page tells the MCP server which tools there are. They are in `packages/studio/src/ai/tools.ts`, and the assistant with a key uses the same ones.

@@ -28,6 +28,7 @@ import { prefs, watchPrefs } from "./model/prefs.ts";
 import { Projects } from "./model/projects.ts";
 import { fromHash, unpack } from "./model/share.ts";
 import { EMPTY, TEMPLATES } from "./model/templates.ts";
+import { Updater } from "./model/updater.ts";
 import { Workspace, type OnDisk } from "./model/workspace.ts";
 import { Palette } from "./palette.tsx";
 import { Problems } from "./problems.tsx";
@@ -86,7 +87,7 @@ function make(host: Host) {
       return by ? makeTitles(w, by, { bridge: host.agents, make: providerFor }) : {};
     },
     change: async (change, text, setup) => (await askPlan({ text, files: [], have: [], change }, setup, { bridge: host.agents, make: providerFor, signal: AbortSignal.timeout(180_000) })).blocks[0] });
-  return { lessons, engine, helper, ws };
+  return { lessons, engine, helper, ws, updater: new Updater(host.version, host.update) };
 }
 /** The address and the note that this app left in the history. */
 const place = () => `${location.pathname}${location.search}${location.hash}|${(history.state as { st?: string } | null)?.st ?? ""}`;
@@ -94,7 +95,7 @@ const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export type { Host } from "./host/host.ts";
 export default function Studio({ host }: { host: Host }) {
-  const [{ lessons, engine, helper, ws }] = useState(() => make(host));
+  const [{ lessons, engine, helper, ws, updater }] = useState(() => make(host));
   // Callbacks read `ws.desk` when they run, so that they stay the same while projects come and go
   const [{ desk, talk, file, full }, setFront] = useState(ws.view);
   /** The block that the person sees. For a moment after a click it is still the one before `ws.desk` */
@@ -488,6 +489,7 @@ export default function Studio({ host }: { host: Host }) {
   }, [ws, engine, helper]);
   // Agents in the terminal of the person work also when the assistant is not on the screen
   useEffect(() => ws.connect(host.agents), [ws, host.agents]);
+  useEffect(() => updater.follow(() => prefs().updates), [updater]);
   // The letters of the page are as large as the person wants them, as long as the Studio is open
   const size = useSyncExternalStore(watchPrefs, () => prefs().size);
   useEffect(() => {
@@ -501,7 +503,7 @@ export default function Studio({ host }: { host: Host }) {
     if (host.keys && s) void loadKeys(host.keys, s);
   }, [host]);
 
-  const context = useMemo<Context>(() => ({ host, ws, desk, engine, talk, lessons, stem, view: view ?? "home", home, enter, teach, openLesson, teachThis, simple, setSimple, show, go, goal, add, settings, tell }), [host, ws, desk, engine, talk, lessons, stem, view, home, enter, teach, openLesson, teachThis, simple, setSimple, show, go, goal, add, settings, tell]);
+  const context = useMemo<Context>(() => ({ host, ws, desk, engine, talk, lessons, updater, stem, view: view ?? "home", home, enter, teach, openLesson, teachThis, simple, setSimple, show, go, goal, add, settings, tell }), [host, ws, desk, engine, talk, lessons, updater, stem, view, home, enter, teach, openLesson, teachThis, simple, setSimple, show, go, goal, add, settings, tell]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {

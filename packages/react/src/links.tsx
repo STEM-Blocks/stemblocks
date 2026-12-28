@@ -93,6 +93,37 @@ function formatSymValue(stem: Stem, name: string, tops: Map<string, number>): st
   return withUnit(fmt(v, top || !Number.isFinite(v) ? (info.digits ?? 3) : 1, stem.locale, top), info.unit);
 }
 
+/** Builds a clean 1-line live numeric substitution summary for an equation's terms. */
+export function formatEquationSubstitution(
+  q: CEquation,
+  readings: readonly ReturnType<typeof termReadings>[number][],
+  env: Float64Array,
+  locale: string,
+  labelOf: (t: CTerm) => string,
+  hidden: boolean,
+): string {
+  if (!readings.length) return "";
+  if (hidden) return "–";
+  if (q.sum) {
+    const first = readings[0].term;
+    const total = q.sum.f(env);
+    const maxTop = Math.max(...readings.map((r) => r.top), Number.isFinite(total) ? Math.abs(total) : 0);
+    const parts = readings.map((r, idx) => {
+      const mag = withUnit(fmt(Math.abs(r.value), r.top || !Number.isFinite(r.value) ? r.term.digits : 1, locale, r.top), r.term.unit);
+      if (idx === 0) return r.value < 0 ? `−${mag}` : mag;
+      return r.value < 0 ? `− ${mag}` : `+ ${mag}`;
+    });
+    const sumText = withUnit(fmt(total, maxTop || !Number.isFinite(total) ? first.digits : 1, locale, maxTop), first.unit);
+    return `${parts.join(" ")} = ${sumText}`;
+  }
+  return readings
+    .map((r) => {
+      const val = withUnit(fmt(r.value, r.top || !Number.isFinite(r.value) ? r.term.digits : 1, locale, r.top), r.term.unit);
+      return `${labelOf(r.term)} = ${val}`;
+    })
+    .join(" · ");
+}
+
 /**
  * The equations. Point, focus or tap a symbol or term to highlight it across the equation,
  * scene and plots. "Show numbers" writes each term's live value and direction bar underneath.
@@ -204,6 +235,18 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
         const baseName = (r.term.label && said(stem, r.term.label)) || r.term.id;
         const aria = hidden ? baseName : `${baseName}: ${s}`;
         if (termEl.getAttribute("aria-label") !== aria) termEl.setAttribute("aria-label", aria);
+      }
+      const subEl = eqEl.querySelector<HTMLElement>('[data-slot="stem-eq-sub"]');
+      if (subEl) {
+        const subText = formatEquationSubstitution(
+          q,
+          readings,
+          stem.env,
+          stem.locale,
+          (t) => (t.label && said(stem, t.label)) || t.id,
+          hidden,
+        );
+        if (subEl.textContent !== subText) subEl.textContent = subText;
       }
     }
   }, [stem]);
@@ -382,6 +425,7 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
       {rendered.map(({ q, html }) => (
         <div key={q.id} data-slot="stem-equation" data-eq-id={q.id} data-path={`equations.${q.id}`}>
           <span data-slot="stem-tex" dangerouslySetInnerHTML={{ __html: html }} />
+          {q.terms.some((t) => !!t.f) && <p data-slot="stem-eq-sub" aria-live="polite" />}
           {q.raw.about && <p><Rich parts={inLocale(q.words, stem.locale)} /></p>}
         </div>
       ))}

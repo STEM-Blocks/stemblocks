@@ -16,6 +16,11 @@ const PATHS = {
   ruler: "M1.5 5.2h13v5.6h-13V5.2Zm1.3 1.3v3h10.4v-3h-1.8v1.6h-1.2V6.5H8.6v2.1H7.4V6.5H5.8v1.6H4.6V6.5H2.8Z",
   protractor: "M1.8 12.2a6.2 6.2 0 0 1 12.4 0v1H1.8v-1Zm1.5-.3h9.4a4.7 4.7 0 0 0-9.4 0Zm4.1-3.4h1.2v2.1H7.4V8.5Z",
   close: "m4.2 3.1 3.8 3.8 3.8-3.8 1.1 1.1L9.1 8l3.8 3.8-1.1 1.1L8 9.1l-3.8 3.8-1.1-1.1L6.9 8 3.1 4.2l1.1-1.1Z",
+  flat: "M2.5 2.5h11v11h-11v-11Zm1.4 1.4v8.2h8.2V3.9H3.9Z",
+  box: "M8 1.4 14 4.7v6.6L8 14.6 2 11.3V4.7L8 1.4Zm0 1.4L3.8 5.1 8 7.4l4.2-2.3L8 2.8Zm-4.7 3.5v4.2l4.1 2.3V8.6L3.3 6.3Zm9.4 0L8.6 8.6v4.2l4.1-2.3V6.3Z",
+  front: "M8 1.4 14 4.7v6.6L8 14.6 2 11.3V4.7L8 1.4Zm0 1.4L3.8 5.1 8 7.4l4.2-2.3L8 2.8Zm4.7 3.5L8.6 8.6v4.2l4.1-2.3V6.3Z",
+  top: "M8 1.4 14 4.7v6.6L8 14.6 2 11.3V4.7L8 1.4ZM3.3 6.3v4.2l4.1 2.3V8.6L3.3 6.3Zm9.4 0L8.6 8.6v4.2l4.1-2.3V6.3Z",
+  side: "M8 1.4 14 4.7v6.6L8 14.6 2 11.3V4.7L8 1.4Zm0 1.4L3.8 5.1 8 7.4l4.2-2.3L8 2.8Zm-4.7 3.5v4.2l4.1 2.3V8.6L3.3 6.3Z",
 } as const;
 export const Icon = ({ name }: { name: keyof typeof PATHS }) => (
   <svg data-slot="stem-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d={PATHS[name]} fill="currentColor" /></svg>

@@ -222,7 +222,10 @@
     "yaw": -14,
     "pitch": 7,
     "aspect": 1.6,
-    "phone": 1.15
+    "phone": 1.15,
+    "scale": {
+      "unit": "m"
+    }
   },
   "nodes": {
     "ground": {
@@ -538,6 +541,22 @@
       "about": "The shock absorber. Oil is pressed through small holes, and the motion ends up as heat."
     }
   },
+  "legend": [
+    {
+      "value": "k*(yw - y)",
+      "label": "Spring force",
+      "unit": "N",
+      "tone": "accent",
+      "sign": "arrow"
+    },
+    {
+      "value": "c*(uw - u)",
+      "label": "Damper force",
+      "unit": "N",
+      "tone": "ink",
+      "sign": "arrow"
+    }
+  ],
   "plots": {
     "motion": {
       "title": "Height above the smooth road",
@@ -587,11 +606,41 @@
   ],
   "equations": {
     "rhythm": {
-      "tex": "f = \\dfrac{1}{2\\pi}\\sqrt{\\dfrac{k}{m}}",
+      "tex": "\\term{freq}{\\sym{f}} = \\dfrac{1}{2\\pi}\\sqrt{\\dfrac{\\term{stiff}{\\sym{k}}}{\\sym{m}}}",
+      "terms": {
+        "freq": {
+          "expr": "f",
+          "label": "Natural frequency",
+          "unit": "Hz"
+        },
+        "stiff": {
+          "expr": "k",
+          "label": "Spring stiffness",
+          "unit": "N/m",
+          "nodes": [
+            "spring"
+          ]
+        }
+      },
       "about": "The rhythm in which the body swings by itself, for a soft suspension on stiff tyres."
     },
     "damp": {
-      "tex": "\\zeta = \\dfrac{c}{2\\sqrt{k\\,m}}",
+      "tex": "\\term{ratio}{\\sym{zeta}} = \\dfrac{\\term{shock}{\\sym{c}}}{2\\sqrt{\\sym{k}\\,\\sym{m}}}",
+      "terms": {
+        "ratio": {
+          "expr": "zeta",
+          "label": "Damping ratio",
+          "unit": "1"
+        },
+        "shock": {
+          "expr": "c",
+          "label": "Damping coefficient",
+          "unit": "N*s/m",
+          "nodes": [
+            "shock"
+          ]
+        }
+      },
       "about": "Below 1 the body swings on after a push. Near 0 it swings for a long time. Cars have about 0.2 to 0.4."
     }
   },

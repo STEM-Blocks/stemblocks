@@ -8,8 +8,10 @@ type Nodes = Record<string, SceneNode>;
 export type Made = { doc: StemDoc; at: string };
 
 export function freeName(taken: (n: string) => boolean, base: string): string {
-  const stem = base.replace(/\d+$/, "") || "x";
   if (!taken(base)) return base;
+  let end = base.length;
+  while (end > 0 && base[end - 1] >= "0" && base[end - 1] <= "9") end--;
+  const stem = base.slice(0, end) || "x";
   for (let i = 2; ; i++) if (!taken(`${stem}${i}`)) return `${stem}${i}`;
 }
 const has = (o: unknown, k: string) => isObj(o) && Object.hasOwn(o, k);

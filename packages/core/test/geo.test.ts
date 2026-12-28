@@ -123,3 +123,12 @@ test("a sharp box has few triangles, with the same corners and with normals that
     assert.ok(n[0] * own[0] + n[1] * own[1] + n[2] * own[2] > 0.99 && n[0] * p[0] + n[1] * p[1] + n[2] * p[2] > 0);
   }
 });
+test("wire guards 180-degree turns without producing NaN or collapsed frames", () => {
+  const hairpin = G.wire([[0, 0, 0], [1, 0, 0], [0, 0, 0]], 8, 0.1, false);
+  for (let i = 0; i < hairpin.c.length; i++) assert.ok(Number.isFinite(hairpin.c[i]), `non-finite vertex at ${i}`);
+  for (let i = 0; i < hairpin.n.length; i++) assert.ok(Number.isFinite(hairpin.n[i]), `non-finite normal at ${i}`);
+  for (let i = 0; i < hairpin.n.length; i += 3) {
+    const l = Math.hypot(hairpin.n[i], hairpin.n[i + 1], hairpin.n[i + 2]);
+    assert.ok(l > 0.9, `collapsed normal length ${l}`);
+  }
+});

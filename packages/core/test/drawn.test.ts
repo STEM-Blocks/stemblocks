@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { compileBlock, type Block } from "../src/block.ts";
+import { zigzag } from "../src/drawn.ts";
 import { light } from "../src/look.ts";
 import { Sim } from "../src/model.ts";
 import type { StemDoc } from "../src/types.ts";
@@ -56,4 +57,10 @@ test("a damper is a pot and a plate, and its ends stay", () => {
 test("tiles, and shapes that say so, have no edge", () => {
   assert.equal(draw({ a: { type: "box", repeat: { i: 30 }, at: ["i*0.2 - 3", 0, 0], size: [0.2, 1, 0.1] } }, 1).lines.length, 0);
   assert.equal(draw({ g: { type: "group", outline: false }, a: { type: "box", in: "g", size: [1, 1, 1] } }, 1).lines.length, 0);
+});
+test("zigzag guards degenerate zero-length springs without NaN", () => {
+  const pts = zigzag([1, 2, 3], [0, 0, 0], [0, 1, 0], 0.2, 5);
+  assert.ok(pts.length >= 2);
+  for (const p of pts) for (const v of p) assert.ok(Number.isFinite(v), `non-finite coordinate ${v}`);
+  assert.deepEqual(pts[0], [1, 2, 3]);
 });

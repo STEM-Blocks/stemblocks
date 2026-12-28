@@ -8,8 +8,7 @@
 import { bandOf } from "./loupe.ts";
 import { nearest } from "./expr.ts";
 import { expr, f, node as named, obj, one, type Field } from "./form.ts";
-import { circuitPlaces, PARTS } from "./circuit.ts";
-import { CHIPS, flowOf, TWO } from "./signal.ts";
+import { CHIPS, circuitPlaces, flowOf, PARTS, TWO } from "./routing.ts";
 import { loopPlaces } from "./place.ts";
 import type { SceneNode, StemDoc, View } from "./types.ts";
 import type { NodeType } from "./vocab.ts";

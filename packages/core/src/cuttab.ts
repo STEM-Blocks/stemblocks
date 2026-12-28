@@ -74,7 +74,7 @@ function make(b: Block): Plan {
 /** How far a value of the parameter opens the cut, 0 to 1. */
 export function openOf(tab: Tab, sim: Sim): (v: number) => number {
   const e = copyEnv(sim.e);
-  e.lists = sim.e.lists;
+  e.lists = new Map(sim.e.lists);
   e.work = 4e6;
   return (v) => {
     e[tab.grip.slot] = v;

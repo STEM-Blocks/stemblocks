@@ -93,7 +93,51 @@ export function scaleOf(s: Setup): { kn: number; dt: number; steps: number; high
   return { kn, dt, steps: Math.ceil(s.until / dt), high };
 }
 
-type Bed = { x: Float64Array; y: Float64Array; a: Float64Array; order: Int32Array; pairs: Map<number, number[]>; walls: Map<number, number[]> };
+type PairTable = { mask: number; keys: Int32Array; ts: Float64Array; rs: Float64Array; bond: Uint8Array; size: number };
+function makeTable(cap = 256): PairTable {
+  const keys = new Int32Array(cap);
+  keys.fill(-1);
+  return { mask: cap - 1, keys, ts: new Float64Array(cap), rs: new Float64Array(cap), bond: new Uint8Array(cap), size: 0 };
+}
+function cloneTable(t: PairTable): PairTable {
+  return { mask: t.mask, keys: t.keys.slice(), ts: t.ts.slice(), rs: t.rs.slice(), bond: t.bond.slice(), size: t.size };
+}
+function clearTable(t: PairTable, need: number): void {
+  const want = need * 2;
+  if (want > t.keys.length) {
+    let cap = t.keys.length || 256;
+    while (cap < want) cap <<= 1;
+    t.mask = cap - 1;
+    t.keys = new Int32Array(cap);
+    t.ts = new Float64Array(cap);
+    t.rs = new Float64Array(cap);
+    t.bond = new Uint8Array(cap);
+  }
+  t.keys.fill(-1);
+  t.size = 0;
+}
+function putTable(t: PairTable, key: number, ts: number, rs: number, bond: number): void {
+  const { mask, keys } = t;
+  let slot = (Math.imul(key, 2654435761) >>> 0) & mask;
+  while (keys[slot] !== -1 && keys[slot] !== key) slot = (slot + 1) & mask;
+  if (keys[slot] === -1) t.size++;
+  keys[slot] = key;
+  t.ts[slot] = ts;
+  t.rs[slot] = rs;
+  t.bond[slot] = bond;
+}
+function getTable(t: PairTable, key: number): number {
+  const { mask, keys } = t;
+  let slot = (Math.imul(key, 2654435761) >>> 0) & mask;
+  for (;;) {
+    const k = keys[slot];
+    if (k === key) return slot;
+    if (k === -1) return -1;
+    slot = (slot + 1) & mask;
+  }
+}
+
+type Bed = { x: Float64Array; y: Float64Array; a: Float64Array; order: Int32Array; pairs: PairTable; walls: PairTable };
 /** What is left of the speed after a bounce on a spring with this share of the critical damping. The contact ends when it no longer presses, so it never pulls. */
 const left = (z: number) => {
   const w = Math.sqrt(1 - z * z);
@@ -136,9 +180,19 @@ export class Grains {
   private np = 0; private pi = new Int32Array(0); private pj = new Int32Array(0);
   private ts = new Float64Array(0); private rs = new Float64Array(0); private bond = new Uint8Array(0);
   private nf = new Float64Array(0); private slips = new Uint8Array(0);
+  private pc = new Float64Array(0); private pr = new Float64Array(0); private proll = new Float64Array(0); private prollSoft = new Float64Array(0);
   private nq = 0; private qi = new Int32Array(0); private qs = new Int32Array(0);
   private qts = new Float64Array(0); private qrs = new Float64Array(0); private qbond = new Uint8Array(0);
   private qnf = new Float64Array(0); private qslips = new Uint8Array(0);
+  // Precomputed per-grain wall damping factors
+  private wc: Float64Array; private wroll: Float64Array; private wrollSoft: Float64Array;
+  // Reusable spatial hash grid & contact memory tables (zero per-rebuild allocations)
+  private readonly gridHead = new Int32Array(4096);
+  private readonly gridNext: Int32Array;
+  private readonly gridCx: Int32Array;
+  private readonly gridCy: Int32Array;
+  private readonly memP = makeTable(512);
+  private readonly memW = makeTable(256);
   // Pieces of walls: ends, their speeds, the wall that each is of, and whether the line goes on at its ends
   private seg = new Float64Array(0); private segV = new Float64Array(0); private segOf = new Int32Array(0); private segAt = new Uint8Array(0);
   private wallF = new Float64Array(0);
@@ -178,11 +232,27 @@ export class Grains {
     if (bed) this.r.set(bed.r.subarray(0, this.filled));
     this.m = this.r.map((r) => s.density * Math.PI * r * r);
     this.order = Int32Array.from({ length: n }, (_, i) => i);
+    this.gridNext = new Int32Array(n);
+    this.gridCx = new Int32Array(n);
+    this.gridCy = new Int32Array(n);
     this.skin = s.size * 0.25;
     this.walls = this.next = s.walls(0);
     this.lay();
     this.low = Math.min(...this.walls.map((q) => q.reduce((a, v, i) => (i % 2 ? Math.min(a, v) : a), Infinity)), s.pour?.at[1] ?? Infinity, s.ground(s.fill?.[0] ?? 0)) - 3 * high - 10 * s.size;
     if (s.fill && !bed) this.pack(s.fill);
+    this.wc = new Float64Array(n);
+    this.wroll = new Float64Array(n);
+    this.wrollSoft = new Float64Array(n);
+    const spinRun = 2.25 * this.kn * s.roll * s.roll;
+    const rollSoft = Math.max(s.roll, 0.3);
+    const spinSoft = 2.25 * this.kn * rollSoft * rollSoft;
+    for (let i = 0; i < n; i++) {
+      const R = this.r[i];
+      const R2 = R * R;
+      this.wc[i] = this.cn * Math.sqrt(this.kn * this.m[i]);
+      this.wroll[i] = 0.6 * Math.sqrt(spinRun * R2 * this.m[i] * R2);
+      this.wrollSoft[i] = 0.6 * Math.sqrt(spinSoft * R2 * this.m[i] * R2);
+    }
     this.live = this.filled;
     this.packed = bed?.packed ?? Float64Array.from({ length: 3 * this.filled }, (_, k) => (k % 3 === 2 ? 0 : (k % 3 ? this.y : this.x)[(k / 3) | 0]));
     // The same room was packed before, and has perhaps not settled yet
@@ -314,42 +384,88 @@ export class Grains {
       order[j + 1] = v;
     }
   }
-  private memory(): [Map<number, number[]>, Map<number, number[]>] {
-    const [a, b] = [new Map<number, number[]>(), new Map<number, number[]>()];
-    for (let k = 0; k < this.np; k++) if (this.nf[k] !== 0 || this.bond[k]) a.set(this.pi[k] * 65536 + this.pj[k], [this.ts[k], this.rs[k], this.bond[k]]);
-    for (let k = 0; k < this.nq; k++) if (this.qnf[k] !== 0 || this.qbond[k]) b.set(this.qi[k] * 65536 + this.qs[k], [this.qts[k], this.qrs[k], this.qbond[k]]);
-    return [a, b];
+  private saveMemory(): void {
+    const { memP, memW, np, nq, pi, pj, ts, rs, bond, nf, qi, qs, qts, qrs, qbond, qnf } = this;
+    clearTable(memP, np);
+    for (let k = 0; k < np; k++) if (nf[k] !== 0 || bond[k]) putTable(memP, (pi[k] << 16) | pj[k], ts[k], rs[k], bond[k]);
+    clearTable(memW, nq);
+    for (let k = 0; k < nq; k++) if (qnf[k] !== 0 || qbond[k]) putTable(memW, (qi[k] << 16) | qs[k], qts[k], qrs[k], qbond[k]);
   }
-  private recall(a: Map<number, number[]>, b: Map<number, number[]>): void {
-    if (a.size) for (let k = 0; k < this.np; k++) {
-      const q = a.get(this.pi[k] * 65536 + this.pj[k]);
-      if (q) [this.ts[k], this.rs[k], this.bond[k]] = q;
+  private recall(a: PairTable, b: PairTable): void {
+    if (a.size) {
+      const { np, pi, pj, ts, rs, bond } = this;
+      for (let k = 0; k < np; k++) {
+        const slot = getTable(a, (pi[k] << 16) | pj[k]);
+        if (slot >= 0) {
+          ts[k] = a.ts[slot];
+          rs[k] = a.rs[slot];
+          bond[k] = a.bond[slot];
+        }
+      }
     }
-    if (b.size) for (let k = 0; k < this.nq; k++) {
-      const q = b.get(this.qi[k] * 65536 + this.qs[k]);
-      if (q) [this.qts[k], this.qrs[k], this.qbond[k]] = q;
+    if (b.size) {
+      const { nq, qi, qs, qts, qrs, qbond } = this;
+      for (let k = 0; k < nq; k++) {
+        const slot = getTable(b, (qi[k] << 16) | qs[k]);
+        if (slot >= 0) {
+          qts[k] = b.ts[slot];
+          qrs[k] = b.rs[slot];
+          qbond[k] = b.bond[slot];
+        }
+      }
     }
   }
   /** Finds the pairs that may touch before this is called again. */
   private near(): void {
-    const { x, y, r, order, live, skin, out, seg } = this;
-    const [a, b] = this.memory();
-    this.sort();
-    const wide = this.s.size * (1 + this.s.spread) + skin;
-    let np = 0;
-    for (let p = 0; p < live; p++) {
-      const i = order[p];
+    const { x, y, r, m, live, skin, out, seg, gridHead, gridNext, gridCx, gridCy, kn, cn } = this;
+    this.saveMemory();
+    const cell = this.s.size * (1 + this.s.spread) + skin;
+    const invCell = cell > 0 ? 1 / cell : 1;
+    gridHead.fill(-1);
+    for (let i = 0; i < live; i++) {
       if (out[i]) continue;
-      for (let q = p + 1; q < live; q++) {
-        const j = order[q];
-        const dx = x[j] - x[i];
-        if (dx > wide) break;
-        const dy = y[j] - y[i];
-        const reach = r[i] + r[j] + skin;
-        if (dx * dx + dy * dy >= reach * reach || out[j]) continue;
-        if (np >= this.pi.length) this.grow();
-        this.pi[np] = i < j ? i : j;
-        this.pj[np++] = i < j ? j : i;
+      const cx = Math.floor(x[i] * invCell);
+      const cy = Math.floor(y[i] * invCell);
+      gridCx[i] = cx;
+      gridCy[i] = cy;
+      const h = (Math.imul(cx, 73856093) ^ Math.imul(cy, 19349663)) & 4095;
+      gridNext[i] = gridHead[h];
+      gridHead[h] = i;
+    }
+    let np = 0;
+    const spinRun = 2.25 * kn * this.s.roll * this.s.roll;
+    const rollSoft = Math.max(this.s.roll, 0.3);
+    const spinSoft = 2.25 * kn * rollSoft * rollSoft;
+    for (let i = 0; i < live; i++) {
+      if (out[i]) continue;
+      const xi = x[i], yi = y[i], ri = r[i], mi = m[i];
+      const cx = gridCx[i], cy = gridCy[i];
+      for (let oy = -1; oy <= 1; oy++) {
+        const ncy = cy + oy;
+        const hy = Math.imul(ncy, 19349663);
+        for (let ox = -1; ox <= 1; ox++) {
+          const ncx = cx + ox;
+          const h = (Math.imul(ncx, 73856093) ^ hy) & 4095;
+          for (let j = gridHead[h]; j !== -1; j = gridNext[j]) {
+            if (j <= i || gridCx[j] !== ncx || gridCy[j] !== ncy) continue;
+            const dx = x[j] - xi;
+            const dy = y[j] - yi;
+            const sum = ri + r[j];
+            const reach = sum + skin;
+            if (dx * dx + dy * dy >= reach * reach) continue;
+            if (np >= this.pi.length) this.grow();
+            this.pi[np] = i;
+            this.pj[np] = j;
+            const mass = (mi * m[j]) / (mi + m[j]);
+            const R = (ri * r[j]) / sum;
+            const R2 = R * R;
+            this.pc[np] = cn * Math.sqrt(kn * mass);
+            this.pr[np] = R;
+            this.proll[np] = 0.6 * Math.sqrt(spinRun * R2 * mass * R2);
+            this.prollSoft[np] = 0.6 * Math.sqrt(spinSoft * R2 * mass * R2);
+            np++;
+          }
+        }
       }
     }
     this.np = np;
@@ -359,15 +475,25 @@ export class Grains {
     this.nf.fill(0, 0, np);
     let nq = 0;
     for (let k = 0; k < this.segOf.length; k++) {
-      const [ax, ay, bx, by] = [seg[4 * k], seg[4 * k + 1], seg[4 * k + 2], seg[4 * k + 3]];
-      const [ux, uy] = [bx - ax, by - ay];
+      const o = 4 * k;
+      const ax = seg[o], ay = seg[o + 1], bx = seg[o + 2], by = seg[o + 3];
+      const ux = bx - ax, uy = by - ay;
       const L2 = ux * ux + uy * uy || 1e-300;
+      const invL2 = 1 / L2;
+      const minX = ax < bx ? ax : bx;
+      const maxX = ax > bx ? ax : bx;
+      const minY = ay < by ? ay : by;
+      const maxY = ay > by ? ay : by;
       for (let i = 0; i < live; i++) {
         if (out[i]) continue;
         const reach = r[i] + skin;
-        if (x[i] < Math.min(ax, bx) - reach || x[i] > Math.max(ax, bx) + reach) continue;
-        const s = Math.min(1, Math.max(0, ((x[i] - ax) * ux + (y[i] - ay) * uy) / L2));
-        const [dx, dy] = [ax + s * ux - x[i], ay + s * uy - y[i]];
+        const xi = x[i], yi = y[i];
+        if (xi < minX - reach || xi > maxX + reach || yi < minY - reach || yi > maxY + reach) continue;
+        let s = ((xi - ax) * ux + (yi - ay) * uy) * invL2;
+        if (s < 0) s = 0;
+        else if (s > 1) s = 1;
+        const dx = ax + s * ux - xi;
+        const dy = ay + s * uy - yi;
         if (dx * dx + dy * dy >= reach * reach) continue;
         if (nq >= this.qi.length) this.growWalls();
         this.qi[nq] = i;
@@ -379,13 +505,14 @@ export class Grains {
     this.qrs.fill(0, 0, nq);
     this.qbond.fill(0, 0, nq);
     this.qnf.fill(0, 0, nq);
-    this.recall(a, b);
+    this.recall(this.memP, this.memW);
     this.spare = skin / 2;
   }
   private grow(): void {
     const n = Math.max(256, this.pi.length * 2);
     const big = <T extends Int32Array | Float64Array | Uint8Array>(o: T, q: T): T => (q.set(o as never), q);
     [this.pi, this.pj, this.ts, this.rs, this.nf] = [big(this.pi, new Int32Array(n)), big(this.pj, new Int32Array(n)), big(this.ts, new Float64Array(n)), big(this.rs, new Float64Array(n)), big(this.nf, new Float64Array(n))];
+    [this.pc, this.pr, this.proll, this.prollSoft] = [big(this.pc, new Float64Array(n)), big(this.pr, new Float64Array(n)), big(this.proll, new Float64Array(n)), big(this.prollSoft, new Float64Array(n))];
     [this.bond, this.slips] = [big(this.bond, new Uint8Array(n)), big(this.slips, new Uint8Array(n))];
   }
   private growWalls(): void {
@@ -474,7 +601,9 @@ export class Grains {
 
   /** All forces at the places of now. `soft` while the bed settles: more friction, no bonds. */
   private forces(dt: number, soft: boolean): void {
-    const { x, y, vx, vy, w, r, m, fx, fy, tq, pi, pj, ts, rs, bond, nf, slips, kn, kt, s } = this;
+    const { x, y, vx, vy, w, r, fx, fy, tq, pi, pj, ts, rs, bond, nf, slips, pc, pr, wc, kn, kt, s } = this;
+    const proll = soft ? this.prollSoft : this.proll;
+    const wroll = soft ? this.wrollSoft : this.wroll;
     this.body();
     const mu = soft ? Math.max(s.friction, 0.9) : s.friction;
     const muW = soft ? Math.max(s.wallFriction, 0.9) : s.wallFriction;
@@ -494,8 +623,7 @@ export class Grains {
       const d = Math.sqrt(d2) || 1e-12;
       const nx = dx / d;
       const ny = dy / d;
-      const mass = (m[i] * m[j]) / (m[i] + m[j]);
-      const c = this.cn * Math.sqrt(kn * mass);
+      const c = pc[k];
       const ux = vx[j] - vx[i];
       const uy = vy[j] - vy[i];
       const ut = uy * nx - ux * ny - w[i] * r[i] - w[j] * r[j];
@@ -534,7 +662,7 @@ export class Grains {
       tq[i] -= r[i] * T;
       tq[j] -= r[j] * T;
       if (roll > 0) {
-        const R = (r[i] * r[j]) / sum;
+        const R = pr[k];
         const kr = spin * R * R;
         const turn = w[j] - w[i];
         rs[k] += turn * dt;
@@ -545,7 +673,7 @@ export class Grains {
           rs[k] = -M / kr;
         } else {
           // Damped only while it holds, as a joint that does not creak
-          M -= 0.6 * Math.sqrt(kr * mass * R * R) * turn;
+          M -= proll[k] * turn;
           M = Math.min(cap, Math.max(-cap, M));
         }
         tq[j] += M;
@@ -575,7 +703,7 @@ export class Grains {
       const d = Math.sqrt(d2) || 1e-12;
       const nx = dx / d;
       const ny = dy / d;
-      const c = this.cn * Math.sqrt(kn * m[i]);
+      const c = wc[i];
       const ux = segV[o] + (segV[o + 2] - segV[o]) * p - vx[i];
       const uy = segV[o + 1] + (segV[o + 3] - segV[o + 1]) * p - vy[i];
       const ut = uy * nx - ux * ny - w[i] * r[i];
@@ -624,7 +752,7 @@ export class Grains {
           M = M > 0 ? cap : -cap;
           qrs[q] = -M / kr;
         } else {
-          M -= 0.6 * Math.sqrt(kr * m[i] * R * R) * w[i];
+          M -= wroll[i] * w[i];
           M = Math.min(cap, Math.max(-cap, M));
         }
         tq[i] += M;
@@ -678,17 +806,21 @@ export class Grains {
     const { pour } = this.s;
     if (!pour) return;
     const { x, y, r } = this;
+    let released = false;
     while (this.live < this.n && (this.live - this.filled + 0.5) / pour.rate <= this.t + this.stepIn * this.dt) {
       const i = this.live;
       const px = pour.at[0] + (rand(this.tries++, this.s.seed + 9) - 0.5) * pour.width;
       // Nobody comes out while another one is in the way
-      for (let j = 0; j < i; j++) if (!this.out[j] && (x[j] - px) ** 2 + (y[j] - pour.at[1]) ** 2 < (r[i] + r[j]) ** 2) return;
+      let blocked = false;
+      for (let j = 0; j < i; j++) if (!this.out[j] && (x[j] - px) ** 2 + (y[j] - pour.at[1]) ** 2 < (r[i] + r[j]) ** 2) { blocked = true; break; }
+      if (blocked) break;
       [x[i], y[i], this.vy[i], this.a[i]] = [px, pour.at[1], -pour.speed, 6 * rand(i, this.s.seed + 10)];
       [this.from[2 * i], this.from[2 * i + 1]] = [px, pour.at[1]];
       this.order[i] = i;
       this.live++;
-      this.near();
+      released = true;
     }
+    if (released) this.near();
   }
   get done(): boolean {
     return this.frames.length > this.s.frames;
@@ -708,8 +840,8 @@ export class Grains {
         this.step(true);
         this.stepIn = 0;
         if (++this.rest % 32 === 0 && (this.rest > 5000 || (this.rest > 500 && this.quiet()))) {
-          const [pairs, walls] = this.memory();
-          this.resume({ x: this.x.slice(), y: this.y.slice(), a: this.a.slice(), order: this.order.slice(), pairs, walls });
+          this.saveMemory();
+          this.resume({ x: this.x.slice(), y: this.y.slice(), a: this.a.slice(), order: this.order.slice(), pairs: cloneTable(this.memP), walls: cloneTable(this.memW) });
         }
         continue;
       }

@@ -1,6 +1,5 @@
 "use client";
-import { inLocale, register, Stem, StemError, stemById, stems, onStems, plainMaths, rawPick, type Issue, type AnyDoc, type Snap, type StemDoc, type Text } from "@stemblocks/core";
-import { moment } from "@stemblocks/core/agent";
+import { inLocale, moment, register, Stem, StemError, stemById, stems, onStems, plainMaths, rawPick, type Issue, type AnyDoc, type Snap, type StemDoc, type Text } from "@stemblocks/core";
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 /** Everything an assistant needs to answer a question about this very moment. */

@@ -435,7 +435,7 @@ export function* checkGuesses(b: Block, out: Issue[]): Generator<void> {
       const now = e.at(beat.at ?? 0);
       if (Math.abs(g.plot.from(now) - from) + Math.abs(g.plot.to(now) - to) > 1e-6 * Math.abs(to - from)) out.push({ level: "error", path: `${path}.sketch.plot`, message: `The axis of "${g.plot.id}" has other ends after the answer, so the drawing would not fit`, hint: "Keep what `over` depends on the same in `ask.set` and `set`" });
       const last = (x: Beat) => x.until ?? x.at ?? 0;
-      const seen = b.say.findIndex((x, k) => k < i && x.show.plots.includes(g.plot.id) && JSON.stringify(settingsAt(b.doc, k)) === mine && (!g.plot.lively || last(x.beat) === last(beat)));
+      const seen = b.say.findIndex((x, k) => k < i && x.show.plots.includes(g.plot.id) && JSON.stringify(settingsAt(b.doc, k)) === mine && (!g.plot.lively || g.plot.kind === "param" || last(x.beat) === last(beat)));
       if (seen >= 0) out.push({ level: "error", path: `${path}.sketch.plot`, message: `The beat "${b.say[seen].beat.id}" has shown "${g.plot.id}" already`, hint: "Take the chart out of its `show`, or ask with other settings" });
       continue;
     }

@@ -7,11 +7,11 @@ import { expr, f, one, place, req, SHADE, side, TONES, type Fields } from "./for
 import * as G from "./geo.ts";
 import { materials, onDark, painted, rgb, type RGB, type Surface, type Theme, type Tone } from "./look.ts";
 import { v3 as v3At } from "./place.ts";
-import type { SceneNode } from "./types.ts";
+import { route } from "./routing.ts";
 import type { CNode, End, Vocab } from "./vocab.ts";
 import { along, clamp, cross, dot, len, mix, mul, scaled, sub, unit, type M4, type V3 } from "./math.ts";
 
-export const PARTS = new Set(["wire", "resistor", "capacitor", "inductor", "source", "switch", "lamp", "ground"]);
+export { circuitPlaces, PARTS, route } from "./routing.ts";
 
 /** What the scene lends to a part. */
 export type Kit = {
@@ -47,25 +47,6 @@ export function bandsOf(ohms: number): number[] {
   return [Math.floor(d / 10), d % 10, p < 0 ? 9 - p : p, 10];
 }
 
-/** The way through points with right angles: along x first, then y, then z. */
-export function route(points: readonly V3[]): V3[] {
-  const out: V3[] = [];
-  const add = (q: V3) => {
-    const [a, b] = [out.at(-2), out.at(-1)];
-    if (b && len(sub(q, b)) < 1e-9) return;
-    // A point on a straight piece is not a corner
-    if (a && b && dot(unit(sub(b, a)), unit(sub(q, b))) > 1 - 1e-9) out.pop();
-    out.push(q);
-  };
-  points.forEach((q, k) => {
-    if (k) for (const i of [0, 1]) {
-      const b = out.at(-1)!;
-      add(b.map((v, j) => (j <= i ? q[j] : v)) as V3);
-    }
-    add(q);
-  });
-  return out;
-}
 /** The same way with round bends, as a stiff wire has. */
 export function bent(p: readonly V3[], r: number, n: number): V3[] {
   const out: V3[] = [p[0]];
@@ -325,124 +306,6 @@ export function leadOf(n: CNode, port: string | undefined, e: Env): End | undefi
   if (!from || !to || (port !== "from" && port !== "to")) return undefined;
   const [a, b] = port === "from" ? [v3At(from, e), v3At(to, e)] : [v3At(to, e), v3At(from, e)];
   return { at: a, out: unit(sub(a, b)), loose: true };
-}
-/**
- * Places for parts with two ends, as the wires between them say. The first source stands on the left.
- * From its plus end the circuit runs along the top, and what leads back to its minus end stands between
- * top and bottom. One plain loop goes round a rectangle. `loose` are parts that no wire reaches.
- */
-export function circuitPlaces(parts: Record<string, SceneNode>, links: readonly { from: string; to: string }[], size?: readonly number[]): { spots: Record<string, { from: V3; to: V3 }>; loose: string[] } {
-  const net = new Map<string, string>();
-  const find = (q: string): string => (net.has(q) ? find(net.get(q)!) : q);
-  const touched = new Set(links.flatMap((l) => [l.from, l.to]));
-  for (const l of links) if (find(l.from) !== find(l.to)) net.set(find(l.from), find(l.to));
-  const ids = Object.keys(parts);
-  const loose = ids.filter((id) => !touched.has(`${id}.from`) && !touched.has(`${id}.to`));
-  const ends = (id: string): [string, string] => [find(`${id}.from`), find(`${id}.to`)];
-  const left = new Set(ids.filter((id) => parts[id].type !== "ground" && !loose.includes(id)));
-  const ring = ringOf([...left], parts, ends);
-  if (ring) {
-    const [first, ...rest] = ring;
-    const top = Math.ceil((rest.length - 1) / 2);
-    const [w, h] = size ?? [Math.max(1, top) * 1.6 + 0.8, clamp(top + 1, 1.9, 2.6)];
-    const long = Math.min((w / Math.max(1, top)) * 0.62, h * 0.55);
-    const spots: Record<string, { from: V3; to: V3 }> = {};
-    const put = ([id, turned]: Ringed, x: number, y: number, dx: number, dy: number) => {
-      const s = (turned ? -1 : 1) * long / 2;
-      spots[id] = { from: [x - dx * s, y - dy * s, 0], to: [x + dx * s, y + dy * s, 0] };
-    };
-    put(first, -w / 2, 0, 0, 1);
-    // Clockwise: the top, the right side, and back along the bottom
-    rest.slice(0, top).forEach((q, k) => put(q, w * ((k + 0.5) / top - 0.5), h / 2, 1, 0));
-    if (rest.length) put(rest[top], w / 2, 0, 0, -1);
-    const low = rest.slice(top + 1);
-    low.forEach((q, k) => put(q, w * (0.5 - (k + 0.5) / low.length), -h / 2, -1, 0));
-    earth(spots, () => [-w / 2, (low.length ? -h : -long) / 2 - long * 0.35], long);
-    return { spots, loose };
-  }
-  /** Earth hangs below the net that it belongs to */
-  function earth(spots: Record<string, { from: V3; to: V3 }>, at: (net: string) => [number, number], long: number) {
-    for (const id of ids) if (parts[id].type === "ground" && !loose.includes(id)) {
-      const [x, y] = at(ends(id)[0]);
-      spots[id] = { from: [x, y, 0], to: [x, y - long * 0.12, 0] };
-    }
-  }
-  // In units of the length of one part
-  const [step, beside, lift] = [1.7, 1.35, 0.95];
-  type Part = { id: string; x: number; y?: number; up: boolean };
-  const lay: Part[] = [];
-  const where = new Map<string, { x: number; low: boolean }>();
-  let edge = 0;
-  while (left.size) {
-    const head = [...left].find((id) => parts[id].type === "source") ?? [...left][0];
-    left.delete(head);
-    const [minus, plus] = ends(head);
-    lay.push({ id: head, x: edge, up: true });
-    where.set(minus, { x: edge, low: true });
-    // The other nets in the order in which the current meets them
-    const nets = [plus];
-    for (let k = 0; k < nets.length; k++) for (const id of left) {
-      const [a, b] = ends(id);
-      const next = a === nets[k] ? b : b === nets[k] ? a : undefined;
-      if (next !== undefined && next !== minus && !nets.includes(next)) nets.push(next);
-    }
-    /** Where each net starts and ends along the top, and how many parts lie above each stretch */
-    const span: [number, number][] = [];
-    const high: number[] = [];
-    nets.forEach((n, k) => {
-      const x = k ? span[k - 1][1] + step : edge;
-      const down = [...left].filter((id) => ends(id).includes(n) && ends(id).includes(minus));
-      down.forEach((id, i) => {
-        left.delete(id);
-        lay.push({ id, x: x + (k ? i : i + 1) * beside, up: ends(id)[0] === minus });
-      });
-      span.push([x, x + Math.max(0, down.length - (k ? 1 : 0)) * beside]);
-      where.set(n, { x, low: false });
-    });
-    const across = [...left].map((id) => ({ id, at: ends(id).map((n) => nets.indexOf(n)) as [number, number] })).filter((q) => q.at[0] >= 0 && q.at[1] >= 0)
-      .sort((a, b) => Math.abs(a.at[0] - a.at[1]) - Math.abs(b.at[0] - b.at[1]));
-    for (const { id, at } of across) {
-      left.delete(id);
-      const [a, b] = [Math.min(...at), Math.max(...at)];
-      const gaps = Array.from({ length: Math.max(1, b - a) }, (_, i) => a + i);
-      const y = Math.max(0, ...gaps.map((g) => high[g] ?? 0));
-      for (const g of gaps) high[g] = y + 1;
-      lay.push({ id, x: a === b ? span[a][1] + 0.5 : (span[a][1] + span[b][0]) / 2, y, up: at[0] <= at[1] });
-    }
-    edge = Math.max(edge, ...span.map((q) => q[1])) + step;
-  }
-  const wide = edge - step || 1;
-  const [w, h] = size ?? [wide, clamp(wide / 2.2, 1.6, 3)];
-  const k = w / wide;
-  const long = Math.min(k, h * 0.66);
-  const spots: Record<string, { from: V3; to: V3 }> = {};
-  for (const { id, x, y, up } of lay) {
-    const [cx, s] = [(x - wide / 2) * k, (up ? 1 : -1) * long / 2];
-    const cy = y === undefined ? 0 : h / 2 + y * lift * long;
-    spots[id] = y === undefined ? { from: [cx, -s, 0], to: [cx, s, 0] } : { from: [cx - s, cy, 0], to: [cx + s, cy, 0] };
-  }
-  earth(spots, (net) => {
-    const q = where.get(net) ?? { x: 0, low: true };
-    return [(q.x - wide / 2) * k - (q.low ? 0 : long * 0.6), -h / 2 - long * 0.2];
-  }, long);
-  return { spots, loose };
-}
-/** A part of a loop, and whether the way round enters it at `to`. */
-type Ringed = [id: string, turned: boolean];
-/** The parts in the order of one plain loop from the first source on, or nothing when the circuit has branches. */
-function ringOf(ids: readonly string[], parts: Record<string, SceneNode>, ends: (id: string) => [string, string]): Ringed[] | undefined {
-  const at = new Map<string, string[]>();
-  for (const id of ids) for (const n of ends(id)) at.set(n, [...(at.get(n) ?? []), id]);
-  if (ids.length < 2 || [...at.values()].some((q) => q.length !== 2 || q[0] === q[1])) return undefined;
-  const first = ids.find((id) => parts[id].type === "source") ?? ids[0];
-  const out: Ringed[] = [[first, false]];
-  for (let net = ends(first)[1]; ; ) {
-    const id = at.get(net)!.find((q) => q !== out.at(-1)![0])!;
-    if (id === first) return out.length === ids.length ? out : undefined;
-    const [a, b] = ends(id);
-    out.push([id, b === net]);
-    net = b === net ? a : b;
-  }
 }
 const END = (which: string) => place(`${which}. Leave out both ends to have the parts placed by the wires between them`);
 /** Where a new part stands before anybody has joined it to something */

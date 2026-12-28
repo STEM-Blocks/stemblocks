@@ -23,13 +23,17 @@ export type Program = {
   /** In an order in which each one only needs those before it */
   vars: (Slot & { f: Fn; deps: Set<number>; ast: Ast; moves: boolean })[];
   states: (Slot & { init: Fn; rate: Fn; live: boolean; of: string; deps: Set<number> })[];
-  events: { index: number; when: Fn; dir: "up" | "down" | "any"; set: { slot: number; f: Fn }[] }[];
+  events: { index: number; when: Fn; dir: "up" | "down" | "any"; set: { slot: number; stateIndex: number; f: Fn }[] }[];
   /** Named moments from time.moments, and the slots they read */
   moments: CMoment[];
   momentDeps: number[];
   /** Slots that shape the start of a run */
   starts: Set<number>;
-  /** Vars the rates need, so that solving does not touch the rest */
+  /** Slots that the solver reads for the states, and all behind them */
+  solves: Set<number>;
+  /** The same with the fields and the length of the run. A setting that is not here changes no solution */
+  drives: Set<number>;
+  /** Vars the rates need and that move, so that solving does not touch the rest */
   rateVars: Program["vars"];
   /** Those that only the changes at an event need */
   setVars: Program["vars"];
@@ -328,6 +332,9 @@ export function compileModel(doc: StemDoc): Program {
   };
   const want = into(need);
   states.filter((s) => !s.live).forEach((s) => s.deps.forEach(want));
+  const stateIndex = new Map<number, number>();
+  let liveIdx = 0;
+  for (const s of states) if (!s.live) stateIndex.set(s.slot, liveIdx++);
   const events = (doc.events ?? []).flatMap((ev, i) => {
     const when = tryCompile(ev.when, scope, `events.${i}.when`, issues);
     when?.deps.forEach(want);
@@ -344,13 +351,16 @@ export function compileModel(doc: StemDoc): Program {
       }
       const c = tryCompile(x, scope, `events.${i}.set.${name}`, issues);
       c?.deps.forEach(into(late));
-      return c ? [{ slot: stateSlots[at], f: c.f }] : [];
+      return c ? [{ slot: stateSlots[at], stateIndex: stateIndex.get(stateSlots[at]) ?? -1, f: c.f }] : [];
     });
     return when ? [{ index: i, when: when.f, dir: ev.dir ?? ("down" as const), set }] : [];
   });
   const moments = compileMoments(doc, scope, moving, (s) => !!bySlot.get(s)?.moves, tryCompile, issues);
   const momentDeps = [...new Set(moments.flatMap((m) => m.deps))];
-  return { doc, runs, scope, issues, t, params, vars, states, events, moments, momentDeps, starts, rateVars: vars.filter((v) => need.has(v.slot)), setVars: vars.filter((v) => late.has(v.slot) && !need.has(v.slot)), fields, fieldVars: vars.filter((v) => fieldNeeds.has(v.slot)), duration, length: (e) => span?.f(e) ?? 0 };
+  const solves = new Set([...need, ...late, ...starts]);
+  const drives = new Set(solves);
+  for (const d of [...(span?.deps ?? []), ...fields.flatMap((f) => [...f.deps]), ...fieldNeeds]) into(drives)(d);
+  return { doc, runs, scope, issues, t, params, vars, states, events, moments, momentDeps, starts, solves, drives, rateVars: vars.filter((v) => v.moves && need.has(v.slot)), setVars: vars.filter((v) => v.moves && late.has(v.slot) && !need.has(v.slot)), fields, fieldVars: vars.filter((v) => fieldNeeds.has(v.slot)), duration, length: (e) => span?.f(e) ?? 0 };
 }
 
 /** The longest list */
@@ -404,32 +414,73 @@ function listOf(f: Fn, at: number, slot: number, n: number, mark: number, deps: 
 /** A solved run: samples with their slopes, read back through cubic interpolation. */
 export class Run {
   readonly ts: number[] = [];
-  readonly ys: Float64Array[] = [];
-  readonly ds: Float64Array[] = [];
   /** Exact event crossings recorded while solving */
   readonly hits: EventHit[] = [];
   /** Why it ended early, if it did */
   trouble?: string;
+  private n = 0;
+  private count = 0;
+  private ySlab = new Float64Array(0);
+  private dSlab = new Float64Array(0);
   private i = 0;
   private most?: Map<number, number>;
+  /** Lazy views for compatibility with callers that inspect raw samples. */
+  get ys(): Float64Array[] {
+    return Array.from({ length: this.count }, (_, i) => this.ySlab.subarray(i * this.n, (i + 1) * this.n));
+  }
+  get ds(): Float64Array[] {
+    return Array.from({ length: this.count }, (_, i) => this.dSlab.subarray(i * this.n, (i + 1) * this.n));
+  }
   /** The largest size of each state, by slot */
   reach(slots: readonly number[]): ReadonlyMap<number, number> {
-    return (this.most ??= new Map(slots.map((s, k) => [s, this.ys.reduce((m, y) => Math.max(m, Math.abs(y[k])), 0)])));
+    if (this.most) return this.most;
+    const m = new Map<number, number>();
+    const { n, count, ySlab } = this;
+    for (let k = 0; k < slots.length; k++) {
+      let max = 0;
+      for (let i = 0; i < count; i++) {
+        const v = Math.abs(ySlab[i * n + k]);
+        if (v > max) max = v;
+      }
+      m.set(slots[k], max);
+    }
+    return (this.most = m);
   }
   push(t: number, y: Float64Array, d: Float64Array) {
+    const n = y.length;
+    if (this.count === 0) this.n = n;
+    const off = this.count * n;
+    if (off + n > this.ySlab.length) {
+      const cap = Math.max(64, this.count * 2) * n;
+      const ny = new Float64Array(cap);
+      const nd = new Float64Array(cap);
+      if (off > 0) {
+        ny.set(this.ySlab.subarray(0, off));
+        nd.set(this.dSlab.subarray(0, off));
+      }
+      this.ySlab = ny;
+      this.dSlab = nd;
+    }
     this.ts.push(t);
-    this.ys.push(y.slice());
-    this.ds.push(d.slice());
+    this.ySlab.set(y, off);
+    this.dSlab.set(d, off);
+    this.count++;
   }
   at(t: number, out: Float64Array): void {
-    const { ts, ys, ds } = this;
-    const n = ts.length;
-    if (n === 1 || t <= ts[0]) return void out.set(ys[0]);
-    if (t >= ts[n - 1]) return void out.set(ys[n - 1]);
+    const { ts, n, count, ySlab, dSlab } = this;
+    if (count === 1 || t <= ts[0]) {
+      for (let k = 0; k < n; k++) out[k] = ySlab[k];
+      return;
+    }
+    if (t >= ts[count - 1]) {
+      const o = (count - 1) * n;
+      for (let k = 0; k < n; k++) out[k] = ySlab[o + k];
+      return;
+    }
     // Usually the same step as last time, or the next one
     let i = this.i;
     if (!(ts[i] <= t && t < ts[i + 1])) {
-      let [lo, hi] = [0, n - 1];
+      let lo = 0, hi = count - 1;
       while (hi - lo > 1) {
         const m = (lo + hi) >> 1;
         if (ts[m] <= t) lo = m;
@@ -438,13 +489,30 @@ export class Run {
       i = this.i = lo;
     }
     const h = ts[i + 1] - ts[i];
-    if (h <= 0) return void out.set(ys[i + 1]);
-    hermite((t - ts[i]) / h, h, ys[i], ds[i], ys[i + 1], ds[i + 1], out);
+    if (h <= 0) {
+      const o = (i + 1) * n;
+      for (let k = 0; k < n; k++) out[k] = ySlab[o + k];
+      return;
+    }
+    hermiteSlab((t - ts[i]) / h, h, ySlab, dSlab, i * n, (i + 1) * n, n, out);
   }
 }
+function hermiteSlab(s: number, h: number, ySlab: Float64Array, dSlab: Float64Array, o0: number, o1: number, n: number, out: Float64Array) {
+  const s2 = s * s;
+  const s3 = s2 * s;
+  const a = 2 * s3 - 3 * s2 + 1;
+  const b = (s3 - 2 * s2 + s) * h;
+  const c = 3 * s2 - 2 * s3;
+  const d = (s3 - s2) * h;
+  for (let k = 0; k < n; k++) out[k] = a * ySlab[o0 + k] + b * dSlab[o0 + k] + c * ySlab[o1 + k] + d * dSlab[o1 + k];
+}
 function hermite(s: number, h: number, y0: Float64Array, d0: Float64Array, y1: Float64Array, d1: Float64Array, out: Float64Array) {
-  const [s2, s3] = [s * s, s * s * s];
-  const [a, b, c, d] = [2 * s3 - 3 * s2 + 1, (s3 - 2 * s2 + s) * h, 3 * s2 - 2 * s3, (s3 - s2) * h];
+  const s2 = s * s;
+  const s3 = s2 * s;
+  const a = 2 * s3 - 3 * s2 + 1;
+  const b = (s3 - 2 * s2 + s) * h;
+  const c = 3 * s2 - 2 * s3;
+  const d = (s3 - s2) * h;
   for (let k = 0; k < out.length; k++) out[k] = a * y0[k] + b * d0[k] + c * y1[k] + d * d1[k];
 }
 
@@ -483,31 +551,39 @@ function* solveSteps(p: Program, e: Env, duration: number, tol = 1e-8): Generato
   const k = Array.from({ length: 7 }, () => new Float64Array(n));
   const next = new Float64Array(n);
   const mid = new Float64Array(n);
+  const zeros = new Float64Array(n);
   rate(0, y, k[0]);
   run.push(0, y, k[0]);
-  const g = p.events.map((ev) => ev.when(e));
+  const nEv = p.events.length;
+  const g = new Float64Array(nEv);
+  for (let i = 0; i < nEv; i++) g[i] = p.events[i].when(e);
+  const here = new Float64Array(nEv);
+  let maxSet = 0;
+  for (let i = 0; i < nEv; i++) if (p.events[i].set.length > maxSet) maxSet = p.events[i].set.length;
+  const setBuf = new Float64Array(maxSet);
   // With a looser accuracy the steps may also be longer: 60 smooth pieces still make a smooth path
   const hmax = Math.min(duration / (tol > 1e-6 ? 60 : 240), p.doc.time?.maxStep ?? Infinity);
   let t = 0;
   let h = hmax / 8;
-  const hits = p.events.map(() => -Infinity);
+  const hits = new Float64Array(nEv).fill(-Infinity);
   // The first row is the current event values. Only the four probes change
   // during a step, and none of these rows escape the solver.
-  const seen = [g];
-  if (g.length) for (let i = 0; i < LOOKS; i++) seen.push(g.slice());
+  const seen: Float64Array[] = [g];
+  if (nEv) for (let i = 0; i < LOOKS; i++) seen.push(new Float64Array(nEv));
   let quick = 0;
   for (let steps = 0; t < duration * (1 - 1e-12); steps++) {
-    if (!(steps % 16)) yield;
-    spend(e, 6 * (n + p.rateVars.length + p.events.length));
+    if (!(steps & 63)) yield;
+    spend(e, 6 * (n + p.rateVars.length + nEv));
     if (steps > MAX_STEPS || !y.every(Number.isFinite)) {
       run.trouble = steps > MAX_STEPS ? `Needs more than ${MAX_STEPS} steps; it stopped at t = ${t.toPrecision(4)}` : `Runs away to infinity at t = ${t.toPrecision(4)}`;
       break;
     }
     h = Math.min(h, hmax, duration - t);
     for (let s = 0; s < 6; s++) {
+      const As = A[s];
       for (let i = 0; i < n; i++) {
         let v = y[i];
-        for (let j = 0; j <= s; j++) v += h * A[s][j] * k[j][i];
+        for (let j = 0; j <= s; j++) v += h * As[j] * k[j][i];
         next[i] = v;
       }
       rate(t + C[s] * h, next, k[s + 1]);
@@ -526,43 +602,96 @@ function* solveSteps(p: Program, e: Env, duration: number, tol = 1e-8): Generato
     let hit = -1;
     let when = Infinity;
     let short = false;
-    if (p.events.length) {
+    if (nEv) {
       // Looked at more than once a step, so that a brief touch is not stepped over
       for (let q = 1; q <= LOOKS; q++) {
         if (q < LOOKS) hermite(q / LOOKS, h, y, k[0], next, k[6], mid);
         put(t + (q / LOOKS) * h, q < LOOKS ? mid : next);
-        for (let i = 0; i < p.events.length; i++) seen[q][i] = p.events[i].when(e);
+        const row = seen[q];
+        for (let i = 0; i < nEv; i++) row[i] = p.events[i].when(e);
       }
-      p.events.forEach((ev, i) => {
+      for (let i = 0; i < nEv; i++) {
+        const ev = p.events[i];
         const fresh = t === hits[i];
         let at = -1;
         for (let q = 0; q < LOOKS && at < 0; q++) {
-          const [was, now] = [seen[q][i], seen[q + 1][i]];
+          const was = seen[q][i];
+          const now = seen[q + 1][i];
           // On the line already and going down: it happens now, unless it has just happened
           const falls = ev.dir !== "up" && ((was > 0 && now <= 0) || (q === 0 && was === 0 && now < -1e-12 && !fresh));
           if (falls || (ev.dir !== "down" && was < 0 && now >= 0)) at = q;
         }
         // A bounce so short that it went up and came down before the first look
-        if (fresh && g[i] === 0 && ev.dir !== "up" && seen[LOOKS][i] < -1e-12 && seen.every((s) => s[i] <= 0)) short = true;
-        if (at < 0) return;
+        if (fresh && g[i] === 0 && ev.dir !== "up" && seen[LOOKS][i] < -1e-12) {
+          let allLe = true;
+          for (let q = 0; q <= LOOKS; q++) if (!(seen[q][i] <= 0)) { allLe = false; break; }
+          if (allLe) short = true;
+        }
+        if (at < 0) continue;
         const from = Math.sign(seen[at][i]);
-        let [lo, hi] = [at / LOOKS, from === 0 ? at / LOOKS : (at + 1) / LOOKS];
-        for (let q = 0; q < 46 && hi - lo > 1e-14; q++) {
-          const m = (lo + hi) / 2;
-          hermite(m, h, y, k[0], next, k[6], mid);
-          put(t + m * h, mid);
-          if (Math.sign(ev.when(e)) === from) lo = m;
-          else hi = m;
+        let lo = at / LOOKS;
+        let hi = from === 0 ? lo : (at + 1) / LOOKS;
+        if (hi - lo > 1e-14) {
+          // Bracketed Illinois (modified regula falsi) with periodic bisection safeguard
+          let fLo = seen[at][i];
+          let fHi = seen[at + 1][i];
+          let wLo = fLo;
+          let wHi = fHi;
+          let side = 0;
+          for (let q = 0; q < 60 && hi - lo > 1e-14; q++) {
+            const span = hi - lo;
+            let m: number;
+            if ((q & 3) === 3 || wHi === wLo || !Number.isFinite(wLo) || !Number.isFinite(wHi)) {
+              m = 0.5 * (lo + hi);
+            } else {
+              m = (lo * wHi - hi * wLo) / (wHi - wLo);
+              if (!(m > lo + 1e-3 * span && m < hi - 1e-3 * span)) m = 0.5 * (lo + hi);
+            }
+            hermite(m, h, y, k[0], next, k[6], mid);
+            put(t + m * h, mid);
+            const fm = ev.when(e);
+            if (Math.sign(fm) === from) {
+              lo = m;
+              fLo = wLo = fm;
+              if (side === -1) wHi *= 0.5;
+              side = -1;
+              if (hi - lo > 1e-14 && Math.abs(fm) < 1e-12 * Math.max(1, Math.abs(fHi))) {
+                const probe = Math.min(hi, lo + 1e-14);
+                if (probe < hi) {
+                  hermite(probe, h, y, k[0], next, k[6], mid);
+                  put(t + probe * h, mid);
+                  const fp = ev.when(e);
+                  if (Math.sign(fp) !== from) { hi = probe; fHi = wHi = fp; }
+                  else { lo = probe; fLo = wLo = fp; }
+                }
+              }
+            } else {
+              hi = m;
+              fHi = wHi = fm;
+              if (side === 1) wLo *= 0.5;
+              side = 1;
+              if (hi - lo > 1e-14 && (fm === 0 || Math.abs(fm) < 1e-12 * Math.max(1, Math.abs(fLo)))) {
+                const probe = Math.max(lo, hi - 1e-14);
+                if (probe > lo) {
+                  hermite(probe, h, y, k[0], next, k[6], mid);
+                  put(t + probe * h, mid);
+                  const fp = ev.when(e);
+                  if (Math.sign(fp) === from) { lo = probe; fLo = wLo = fp; }
+                  else { hi = probe; fHi = wHi = fp; }
+                }
+              }
+            }
+          }
         }
         if (hi * h < when) [when, hit] = [hi * h, i];
-      });
+      }
     }
     if (short) {
       if (h > duration * 1e-7) {
         h *= 0.2;
         continue;
       }
-      run.push(duration, y, new Float64Array(n));
+      run.push(duration, y, zeros);
       break;
     }
     if (hit >= 0) {
@@ -574,35 +703,36 @@ function* solveSteps(p: Program, e: Env, duration: number, tol = 1e-8): Generato
       const ev = p.events[hit];
       run.hits.push({ event: ev.index, t });
       for (const v of p.setVars) e[v.slot] = v.f(e);
-      const now = ev.set.map((s) => s.f(e));
-      ev.set.forEach((s, i) => {
-        const at = S.findIndex((q) => q.slot === s.slot);
-        if (at >= 0) y[at] = now[i];
-      });
+      for (let i = 0; i < ev.set.length; i++) setBuf[i] = ev.set[i].f(e);
+      for (let i = 0; i < ev.set.length; i++) {
+        const at = ev.set[i].stateIndex;
+        if (at >= 0) y[at] = setBuf[i];
+      }
       rate(t, y, k[0]);
       run.push(t, y, k[0]);
       // Two at the same moment run one after the other: the second is on its line, not past it
-      p.events.forEach((q, i) => {
-        const v = q.when(e);
+      for (let i = 0; i < nEv; i++) {
+        const v = p.events[i].when(e);
         g[i] = i === hit || Math.abs(v) < 1e-9 ? 0 : v;
-      });
+        here[i] = v;
+      }
       // A switch goes on through its line, a bounce turns back from it. The same for one that ran
       // just before at this moment: else it looks like a ball that cannot leave the ground
-      const here = p.events.map((q) => q.when(e));
       const eps = duration * 1e-9;
       for (let i = 0; i < n; i++) mid[i] = y[i] + eps * k[0][i];
       put(t + eps, mid);
-      p.events.forEach((q, i) => {
-        if (i !== hit && (hits[i] !== t || g[i] !== 0)) return;
+      for (let i = 0; i < nEv; i++) {
+        if (i !== hit && (hits[i] !== t || g[i] !== 0)) continue;
+        const q = p.events[i];
         const side = Math.sign(q.when(e) - here[i]);
         if (side < 0 && q.dir !== "up") g[i] = -Number.MIN_VALUE;
         if (side > 0 && q.dir === "up") g[i] = Number.MIN_VALUE;
-      });
+      }
       // A ball that bounces ever faster has come to rest
       quick = t > hits[hit] && t - hits[hit] < duration * 1e-5 ? quick + 1 : 0;
       hits[hit] = t;
       if (quick > 4) {
-        run.push(duration, y, new Float64Array(n));
+        run.push(duration, y, zeros);
         break;
       }
       h = Math.min(h, hmax / 8);
@@ -612,7 +742,7 @@ function* solveSteps(p: Program, e: Env, duration: number, tol = 1e-8): Generato
     y.set(next);
     k[0].set(k[6]);
     put(t, y);
-    p.events.forEach((ev, i) => (g[i] = ev.when(e)));
+    for (let i = 0; i < nEv; i++) g[i] = p.events[i].when(e);
     run.push(t, y, k[0]);
     h *= Math.min(4, Math.max(0.2, 0.9 * Math.max(bad, 1e-10) ** -0.2));
   }
@@ -673,6 +803,7 @@ export class Sim {
   /** The moment that `e` holds, or NaN when something in it has changed since */
   private now = NaN;
   private readonly phases: boolean;
+  private readonly moving: Program["vars"];
   private readonly shown = new Map<string, Fn>();
   private readonly slow: NonNullable<Work["slow"]>[];
   /** `soon` is for a page and for measuring: see Env. */
@@ -680,6 +811,7 @@ export class Sim {
     this.p = p;
     this.slow = [...p.runs.values()].flatMap((r) => r.slow ?? []);
     this.phases = p.states.some((s) => s.live);
+    this.moving = p.vars.filter((v) => v.moves);
     this.e = new Float64Array(p.scope.size.n + 8);
     this.y = new Float64Array(p.states.filter((s) => !s.live).length);
     this.e.soon = soon;
@@ -703,7 +835,8 @@ export class Sim {
     const s = this.p.params.find((q) => q.name === name);
     if (!s || this.e[s.slot] === v) return;
     this.e[s.slot] = v;
-    this.dirty = this.stale = true;
+    this.stale = true;
+    if (this.p.drives.has(s.slot)) this.dirty = true;
   }
   /** Length of the run with these settings. */
   get duration(): number {
@@ -762,16 +895,18 @@ export class Sim {
     }
     e[p.t] = 0;
     e.fields = this.fields;
-    this.run = this.y.length ? yield* recall(p, p.params.map((s) => e[s.slot]).join(), () => solveSteps(p, e, this.duration, looseness(p.doc.time?.tol))) : null;
+    this.run = this.y.length ? yield* recall(p, `${this.duration}|${p.params.filter((s) => p.solves.has(s.slot)).map((s) => e[s.slot]).join()}`, () => solveSteps(p, e, this.duration, looseness(p.doc.time?.tol))) : null;
     e.reach = this.run?.reach(p.states.filter((s) => !s.live).map((s) => s.slot));
     this.dirty = false;
   }
   at(t: number): Env {
     this.ready();
+    this.settle();
     this.e.work = LIMIT;
     // The scene, the frame and each chart ask for the same moment
-    if (t === this.now && !this.stale && t === this.e[this.p.t]) return this.e;
-    this.fill(this.e, t);
+    if (t === this.now && t === this.e[this.p.t]) return this.e;
+    // What stands still is worked out already
+    this.fill(this.e, t, this.slow.length ? undefined : this.moving);
     if (!this.phases && !this.slow.length) this.now = t;
     return this.e;
   }

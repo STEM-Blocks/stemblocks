@@ -92,8 +92,8 @@ export function* fieldSteps(p: FieldProgram, e: Env, T: number, to: (t: number) 
   to(0);
   const [x0, x1] = [p.span[0](e), p.span[1](e)];
   const dx = (x1 - x0) / (n - 1);
-  const over = (f: Fn, half = 0) => {
-    const o = new Float64Array(n);
+  const over = (f: Fn, half = 0, out?: Float64Array) => {
+    const o = out ?? new Float64Array(n);
     for (let j = 0; j < n; j++) {
       e[p.at] = Math.min(x1, x0 + dx * (j + half));
       o[j] = f(e);
@@ -111,7 +111,7 @@ export function* fieldSteps(p: FieldProgram, e: Env, T: number, to: (t: number) 
   const go = { heat, wave, quantum }[p.kind];
   return yield* go({ p, e, T, n, dx, x0, over, to });
 }
-type Job = { p: FieldProgram; e: Env; T: number; n: number; dx: number; x0: number; over: (f: Fn, half?: number) => Float64Array; to: (t: number) => void };
+type Job = { p: FieldProgram; e: Env; T: number; n: number; dx: number; x0: number; over: (f: Fn, half?: number, out?: Float64Array) => Float64Array; to: (t: number) => void };
 
 /** Splits the run into steps of at most dt, and keeps some of them. */
 function plan(j: Job, dt: number, parts: number, bound = false) {
@@ -129,65 +129,88 @@ function* heat(job: Job): Generator<void, Solved> {
   const { p, e, n, dx, over, to } = job;
   const u = over(p.start[0]);
   const d = over(p.c, 0.5);
-  let q = p.v ? over(p.v) : new Float64Array(n);
+  const q = p.v ? over(p.v) : new Float64Array(n);
   const { s, steps, skip, dt } = plan(job, job.T / ROWS, 1);
   // One matrix for the whole run: half a step forwards on one side, half a step back on the other
-  const [lo, mid, up] = [new Float64Array(n), new Float64Array(n), new Float64Array(n)];
+  const lo = new Float64Array(n);
+  const mid = new Float64Array(n);
+  const up = new Float64Array(n);
   const k = dt / 2 / dx / dx;
   for (let j = 0; j < n; j++) {
     lo[j] = j ? -k * d[j - 1] : 0;
     up[j] = j < n - 1 ? -k * d[j] : 0;
     mid[j] = 1 - lo[j] - up[j];
   }
-  const flow = [d[0], d[n - 2]];
-  const near = [0, n - 1];
-  const by = p.ends.map((b) => (b.kind === "to" ? b.by(e) : 0));
-  p.ends.forEach((b, i) => {
-    const j = near[i];
-    if (b.kind === "value") [lo[j], mid[j], up[j]] = [0, 1, 0];
-    else {
-      // Half a cell at the end
-      lo[j] *= 2;
-      up[j] *= 2;
-      mid[j] = 1 - lo[j] - up[j] + 2 * k * dx * flow[i] * by[i];
-    }
-  });
+  const eL = p.ends[0];
+  const eR = p.ends[1];
+  const kL = eL.kind;
+  const kR = eR.kind;
+  const flowL = d[0];
+  const flowR = d[n - 2];
+  const byL = eL.kind === "to" ? eL.by(e) : 0;
+  const byR = eR.kind === "to" ? eR.by(e) : 0;
+  if (kL === "value") { lo[0] = 0; mid[0] = 1; up[0] = 0; }
+  else {
+    lo[0] *= 2;
+    up[0] *= 2;
+    mid[0] = 1 - lo[0] - up[0] + 2 * k * dx * flowL * byL;
+  }
+  if (kR === "value") { lo[n - 1] = 0; mid[n - 1] = 1; up[n - 1] = 0; }
+  else {
+    lo[n - 1] *= 2;
+    up[n - 1] *= 2;
+    mid[n - 1] = 1 - lo[n - 1] - up[n - 1] + 2 * k * dx * flowR * byR;
+  }
   const inv = new Float64Array(n);
   for (let j = 0; j < n; j++) inv[j] = 1 / (mid[j] - (j ? lo[j] * up[j - 1] * inv[j - 1] : 0));
   const r = new Float64Array(n);
-  const give = [0, 0];
-  const ends = () => p.ends.forEach((b, i) => (give[i] = b.f(e)));
+  const kdxL = 2 * k * dx * flowL;
+  const kdxR = 2 * k * dx * flowR;
+  const halfDt = dt * 0.5;
+  let giveL = 0;
+  let giveR = 0;
   /** One solve: from u, with the share w of the old state on the right */
   const step = (w: number) => {
-    for (let j = 0; j < n; j++) {
-      const a = w ? w * (lo[j] * (j ? u[j - 1] : 0) + (mid[j] - 1) * u[j] + up[j] * (j < n - 1 ? u[j + 1] : 0)) : 0;
-      r[j] = u[j] - a + (dt / 2) * (1 + w) * q[j];
+    const qScale = halfDt * (1 + w);
+    if (w) {
+      r[0] = u[0] - w * ((mid[0] - 1) * u[0] + up[0] * u[1]) + qScale * q[0];
+      for (let j = 1; j < n - 1; j++) {
+        r[j] = u[j] - w * (lo[j] * u[j - 1] + (mid[j] - 1) * u[j] + up[j] * u[j + 1]) + qScale * q[j];
+      }
+      r[n - 1] = u[n - 1] - w * (lo[n - 1] * u[n - 2] + (mid[n - 1] - 1) * u[n - 1]) + qScale * q[n - 1];
+    } else {
+      for (let j = 0; j < n; j++) r[j] = u[j] + qScale * q[j];
     }
-    p.ends.forEach((b, i) => {
-      const j = near[i];
-      if (b.kind === "value") r[j] = give[i];
-      else r[j] += (1 + w) * 2 * k * dx * flow[i] * (b.kind === "to" ? by[i] * give[i] : b.kind === "slope" ? (i ? give[i] : -give[i]) : 0);
-    });
+    if (kL === "value") r[0] = giveL;
+    else if (kL === "to") r[0] += (1 + w) * kdxL * byL * giveL;
+    else if (kL === "slope") r[0] -= (1 + w) * kdxL * giveL;
+    if (kR === "value") r[n - 1] = giveR;
+    else if (kR === "to") r[n - 1] += (1 + w) * kdxR * byR * giveR;
+    else if (kR === "slope") r[n - 1] += (1 + w) * kdxR * giveR;
     for (let j = 1; j < n; j++) r[j] -= lo[j] * inv[j - 1] * r[j - 1];
     u[n - 1] = r[n - 1] * inv[n - 1];
     for (let j = n - 2; j >= 0; j--) u[j] = (r[j] - up[j] * u[j + 1]) * inv[j];
   };
   s.data[0].set(u);
   for (let i = 1; i <= steps; i++) {
-    if (!(i % 32)) yield;
+    if (!(i & 63)) yield;
     to((i - 0.5) * dt);
-    if (p.busy) q = over(p.v!);
+    if (p.busy) over(p.v!, 0, q);
     // A sudden start rings with the exact method, so the first steps are two plain ones each
     if (i <= 2) {
-      ends();
+      giveL = eL.f(e);
+      giveR = eR.f(e);
       step(0);
       to(i * dt);
-      ends();
+      giveL = eL.f(e);
+      giveR = eR.f(e);
       step(0);
     } else {
-      p.ends.forEach((b, k) => (give[k] = b.kind === "value" ? 0 : b.f(e)));
+      giveL = kL === "value" ? 0 : eL.f(e);
+      giveR = kR === "value" ? 0 : eR.f(e);
       to(i * dt);
-      p.ends.forEach((b, k) => b.kind === "value" && (give[k] = b.f(e)));
+      if (kL === "value") giveL = eL.f(e);
+      if (kR === "value") giveR = eR.f(e);
       step(1);
     }
     if (i % skip === 0) s.data[0].set(u, (i / skip) * n);
@@ -202,52 +225,71 @@ function* wave(job: Job): Generator<void, Solved> {
   const { s, steps, skip, dt } = plan(job, (0.96 * dx) / (top || 1), 2, true);
   let u: Float64Array = over(p.start[0]);
   const v = p.start[1] ? over(p.start[1]) : new Float64Array(n);
-  let q = p.v ? over(p.v) : new Float64Array(n);
+  const q = p.v ? over(p.v) : new Float64Array(n);
   const b = p.damp ? over(p.damp) : new Float64Array(n);
   const g = c.map((x) => ((x * dt) / dx) ** 2);
   let old: Float64Array = new Float64Array(n);
   let next: Float64Array = new Float64Array(n);
-  const near = [0, n - 1];
-  /** What pulls at point j, times dt squared */
-  const pull = (j: number, i = -1) => {
-    if (j > 0 && j < n - 1) return g[j] * (u[j - 1] - 2 * u[j] + u[j + 1]) + dt * dt * q[j];
-    const end = p.ends[i];
-    const other = j ? u[n - 2] : u[1];
-    const out = end.kind === "slope" ? (j ? 1 : -1) * end.f(e) : end.kind === "to" ? end.by(e) * (end.f(e) - u[j]) : 0;
-    return g[j] * 2 * (other - u[j] + dx * out) + dt * dt * q[j];
-  };
+  const eL = p.ends[0];
+  const eR = p.ends[1];
+  const kL = eL.kind;
+  const kR = eR.kind;
+  const byL = eL.kind === "to" ? eL.by(e) : 0;
+  const byR = eR.kind === "to" ? eR.by(e) : 0;
+  const dt2 = dt * dt;
+  const halfDt = dt * 0.5;
+  const inv2Dt = 0.5 / dt;
+  const openL = (Math.abs(c[0]) * dt - dx) / (Math.abs(c[0]) * dt + dx);
+  const openR = (Math.abs(c[n - 1]) * dt - dx) / (Math.abs(c[n - 1]) * dt + dx);
+  const last = n - 1;
   // The step before the first one, from the speed at the start
-  for (let j = 0; j < n; j++) old[j] = u[j] - dt * v[j] + 0.5 * pull(j, j ? 1 : 0);
-  p.ends.forEach((end, i) => end.kind === "value" && (u[near[i]] = old[near[i]] = end.f(e)));
+  {
+    const outL = kL === "slope" ? -eL.f(e) : kL === "to" ? byL * (eL.f(e) - u[0]) : 0;
+    old[0] = u[0] - dt * v[0] + 0.5 * (g[0] * 2 * (u[1] - u[0] + dx * outL) + dt2 * q[0]);
+    for (let j = 1; j < last; j++) {
+      old[j] = u[j] - dt * v[j] + 0.5 * (g[j] * (u[j - 1] - 2 * u[j] + u[j + 1]) + dt2 * q[j]);
+    }
+    const outR = kR === "slope" ? eR.f(e) : kR === "to" ? byR * (eR.f(e) - u[last]) : 0;
+    old[last] = u[last] - dt * v[last] + 0.5 * (g[last] * 2 * (u[last - 1] - u[last] + dx * outR) + dt2 * q[last]);
+  }
+  if (kL === "value") u[0] = old[0] = eL.f(e);
+  if (kR === "value") u[last] = old[last] = eR.f(e);
   // One step past the end, because the speed is measured across two steps
   for (let i = 1; i <= steps + 1; i++) {
-    if (!(i % 32)) yield;
+    if (!(i & 63)) yield;
     to((i - 1) * dt);
-    if (p.busy) q = over(p.v!);
-    for (let j = 1; j < n - 1; j++) {
-      const h = (b[j] * dt) / 2;
-      next[j] = (2 * u[j] - (1 - h) * old[j] + g[j] * (u[j - 1] - 2 * u[j] + u[j + 1]) + dt * dt * q[j]) / (1 + h);
+    if (p.busy) over(p.v!, 0, q);
+    for (let j = 1; j < last; j++) {
+      const h = b[j] * halfDt;
+      next[j] = (2 * u[j] - (1 - h) * old[j] + g[j] * (u[j - 1] - 2 * u[j] + u[j + 1]) + dt2 * q[j]) / (1 + h);
     }
-    p.ends.forEach((end, k) => {
-      const j = near[k];
-      if (end.kind === "open") {
-        // Lets everything through that arrives with the speed of the wave
-        const m = k ? n - 2 : 1;
-        const a = Math.abs(c[j]) * dt;
-        next[j] = u[m] + ((a - dx) / (a + dx)) * (next[m] - u[j]);
-      } else if (end.kind !== "value") {
-        const h = (b[j] * dt) / 2;
-        next[j] = (2 * u[j] - (1 - h) * old[j] + pull(j, k)) / (1 + h);
-      }
-    });
+    if (kL === "open") {
+      next[0] = u[1] + openL * (next[1] - u[0]);
+    } else if (kL !== "value") {
+      const h = b[0] * halfDt;
+      const outL = kL === "slope" ? -eL.f(e) : kL === "to" ? byL * (eL.f(e) - u[0]) : 0;
+      next[0] = (2 * u[0] - (1 - h) * old[0] + g[0] * 2 * (u[1] - u[0] + dx * outL) + dt2 * q[0]) / (1 + h);
+    }
+    if (kR === "open") {
+      next[last] = u[last - 1] + openR * (next[last - 1] - u[last]);
+    } else if (kR !== "value") {
+      const h = b[last] * halfDt;
+      const outR = kR === "slope" ? eR.f(e) : kR === "to" ? byR * (eR.f(e) - u[last]) : 0;
+      next[last] = (2 * u[last] - (1 - h) * old[last] + g[last] * 2 * (u[last - 1] - u[last] + dx * outR) + dt2 * q[last]) / (1 + h);
+    }
     to(i * dt);
-    p.ends.forEach((end, k) => end.kind === "value" && (next[near[k]] = end.f(e)));
+    if (kL === "value") next[0] = eL.f(e);
+    if (kR === "value") next[last] = eR.f(e);
     if ((i - 1) % skip === 0) {
       const row = ((i - 1) / skip) * n;
       s.data[0].set(u, row);
-      for (let j = 0; j < n; j++) s.data[1][row + j] = (next[j] - old[j]) / dt / 2;
+      const d1 = s.data[1];
+      for (let j = 0; j < n; j++) d1[row + j] = (next[j] - old[j]) * inv2Dt;
     }
-    [old, u, next] = [u, next, old];
+    const tmp = old;
+    old = u;
+    u = next;
+    next = tmp;
   }
   return s;
 }

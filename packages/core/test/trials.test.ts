@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { moment } from "../src/agent.ts";
-import { compileBlock } from "../src/block.ts";
+import { compileBlock, compiled } from "../src/block.ts";
 import { check } from "../src/check.ts";
 import { applyPatch } from "../src/patch.ts";
 import { samplePlot } from "../src/plot.ts";
@@ -144,10 +144,11 @@ test("optional log chooses exact columns and validates formulas and units", () =
   assert.ok(badUnit.issues.some((i) => i.level === "error" && i.path === "log.0"));
 });
 
-test("at most 12 rows can be saved, one can be removed, and all can be cleared", () => {
+test("at most 50 rows can be saved, one can be removed, and all can be cleared", () => {
+  assert.equal(MAX_TRIALS, 50);
   const s = made();
   for (let i = 0; i < MAX_TRIALS + 3; i++) {
-    s.set({ k: 5 + i * 5 });
+    s.set({ k: 5 + (i % 15) * 5 });
     const saved = s.saveTrial();
     if (i < MAX_TRIALS) assert.ok(saved);
     else assert.equal(saved, null);
@@ -157,7 +158,7 @@ test("at most 12 rows can be saved, one can be removed, and all can be cleared",
   assert.equal(s.removeTrial(removedId), true);
   assert.equal(s.trials.length, MAX_TRIALS - 1);
   assert.equal(s.removeTrial(removedId), false);
-  // Can save again once below 12
+  // Can save again once below 50
   assert.ok(s.saveTrial());
   assert.equal(s.trials.length, MAX_TRIALS);
   s.clearTrials();
@@ -182,7 +183,7 @@ test("while a question waits, saved trials are hidden and cannot be saved or app
   s.answer(0);
   assert.equal(s.asking, null);
   assert.equal(s.trials.length, 1);
-  assert.match(moment(s), /Saved trials \(1 of 12\):[\s\S]*Trial 1: Stiffness = 40\sN\/m/);
+  assert.match(moment(s), /Saved trials \(1 of 50\):[\s\S]*Trial 1: Stiffness = 40\sN\/m/);
 });
 
 test("trials coexist cleanly with Pin: restoring a trial keeps the reader pin", () => {
@@ -367,4 +368,24 @@ test("time-axis plots capture pale curves once on save, deduplicate by settings,
   const small = samplePlot(wave, scaled.sim, new Float64Array(scaled.sim.e.length));
   const widened = withTrialRange(small, wave, [], trialTimeCurves(wave, scaled.trials));
   assert.ok(widened.y[1] > 4.5, "y axis expands for pale trial curve");
+});
+
+test("upgraded flagship blocks compile with live equation terms and legend rows", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const flagship = [
+    "projectile-independence.json",
+    "beam-deflection.json",
+    "isothermal-vs-adiabatic.json",
+    "faraday-lenz-induction.json",
+    "double-slit.json",
+    "car-suspension.json",
+  ];
+  for (const name of flagship) {
+    const raw = readFileSync(fileURLToPath(new URL(`../../../blocks/json/${name}`, import.meta.url)), "utf8");
+    const b = compileBlock(JSON.parse(raw) as StemDoc);
+    assert.ok(compiled(b), `${name} should compile without errors`);
+    assert.ok(b.equations.some((q) => q.terms.some((t) => !!t.f)), `${name} should have live equation terms`);
+    assert.ok(b.legend.length > 0, `${name} should have legend rows`);
+  }
 });

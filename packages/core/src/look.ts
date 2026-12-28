@@ -23,6 +23,7 @@ export const materials: Record<MaterialName, Material> = {
 /** Black metal is lost on a dark page, so there it is a little lighter. */
 export function onDark(c: RGB): RGB {
   const l = 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2];
+  if (l < 1e-9) return [0.08, 0.08, 0.08];
   return l < 0.1 ? (c.map((v) => (v * (0.08 + 0.2 * l)) / l) as RGB) : c;
 }
 export const painted: Surface = { rough: 0.48, metal: 0, glow: 0.3 };
@@ -78,41 +79,92 @@ function glowing(T: number): RGB {
   return c.map((v) => (v / top) * bright) as RGB;
 }
 
+/** Linear sRGB to perceptual Oklab (Ottosson). */
+function rgbToOklab(c: RGB): [number, number, number] {
+  const l = 0.4122214708 * c[0] + 0.5363325363 * c[1] + 0.0514459929 * c[2];
+  const m = 0.2119034982 * c[0] + 0.6806995451 * c[1] + 0.1073969566 * c[2];
+  const s = 0.0883024619 * c[0] + 0.2817188376 * c[1] + 0.6299787005 * c[2];
+  const l_ = Math.cbrt(Math.max(0, l));
+  const m_ = Math.cbrt(Math.max(0, m));
+  const s_ = Math.cbrt(Math.max(0, s));
+  return [
+    0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_,
+    1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_,
+    0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_,
+  ];
+}
+/** Perceptual Oklab to clamped linear sRGB. */
+function oklabToRgb(L: number, a: number, b: number): RGB {
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+  const l = l_ * l_ * l_;
+  const m = m_ * m_ * m_;
+  const s = s_ * s_ * s_;
+  return [
+    Math.min(1, Math.max(0, 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s)),
+    Math.min(1, Math.max(0, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s)),
+    Math.min(1, Math.max(0, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)),
+  ];
+}
+
 /** An own map as one word: "@0 #ffffff,0.2 #7fb4d8,1 #123a63". */
 export const mapText = (m: readonly (string | readonly [number, string])[]): string => `@${m.map((x, i) => (typeof x === "string" ? `${i / (m.length - 1)} ${x}` : `${x[0]} ${x[1]}`)).join()}`;
-/** How many steps an own map is cut into, when its colours do not stand at equal distances */
-const STEPS = 256;
-const own = new Map<string, RGB[]>();
-function stopsOf(map: string): RGB[] {
-  const had = Object.hasOwn(stops, map) ? stops[map as MapName] : own.get(map);
+/** Precomputed 256-step (257-entry) RGB lookup table interpolated in Oklab space. */
+const LUT_STEPS = 256;
+function buildLut(at: readonly { s: number; c: RGB }[]): Float32Array {
+  const labs = at.map((q) => ({ s: q.s, lab: rgbToOklab(q.c) }));
+  const lut = new Float32Array((LUT_STEPS + 1) * 3);
+  for (let i = 0; i <= LUT_STEPS; i++) {
+    const s = i / LUT_STEPS;
+    let k = 1;
+    while (k < labs.length - 1 && labs[k].s < s) k++;
+    const [a, b] = [labs[k - 1], labs[k]];
+    const span = b.s - a.s;
+    const f = span > 1e-12 ? Math.min(1, Math.max(0, (s - a.s) / span)) : 0;
+    const c = oklabToRgb(
+      a.lab[0] + (b.lab[0] - a.lab[0]) * f,
+      a.lab[1] + (b.lab[1] - a.lab[1]) * f,
+      a.lab[2] + (b.lab[2] - a.lab[2]) * f,
+    );
+    lut[i * 3] = c[0];
+    lut[i * 3 + 1] = c[1];
+    lut[i * 3 + 2] = c[2];
+  }
+  return lut;
+}
+const evenStops = (cs: readonly RGB[]) => cs.map((c, i) => ({ s: i / (cs.length - 1), c }));
+const luts: Record<MapName, Float32Array> = Object.fromEntries(
+  Object.entries(stops).map(([k, v]) => [k, buildLut(evenStops(v))]),
+) as Record<MapName, Float32Array>;
+
+const ownLut = new Map<string, Float32Array>();
+function lutOf(map: string): Float32Array {
+  const had = Object.hasOwn(luts, map) ? luts[map as MapName] : ownLut.get(map);
   if (had) return had;
   const at = map.startsWith("@") ? map.slice(1).split(",").map((q) => q.split(" ")).map(([s, c]) => ({ s: +s, c: rgb(c) })) : [];
-  if (at.length < 2) return stops.thermal;
-  const even = at.every((q, i) => Math.abs(q.s - i / (at.length - 1)) < 1e-9);
-  const out = even ? at.map((q) => q.c) : Array.from({ length: STEPS + 1 }, (_, i) => {
-    const s = i / STEPS;
-    const k = Math.max(1, at.findIndex((q) => q.s >= s));
-    const [a, b] = [at[k - 1], at[k]];
-    const f = (s - a.s) / (b.s - a.s);
-    return a.c.map((v, j) => v + (b.c[j] - v) * f) as RGB;
-  });
-  if (own.size > 200) own.clear();
-  own.set(map, out);
+  if (at.length < 2) return luts.thermal;
+  const out = buildLut(at);
+  if (ownLut.size > 200) ownLut.clear();
+  ownLut.set(map, out);
   return out;
 }
 
 /** The colour of s, from 0 to 1. */
 export function colorAt(map: MapName, s: number, out: Float32Array | number[] = [0, 0, 0], at = 0): RGB {
-  const c = stops[map] ?? stopsOf(map);
-  const x = Number.isFinite(s) ? (map === "phase" ? s - Math.floor(s) : Math.min(1, Math.max(0, s))) * (c.length - 1) : 0;
-  const i = Math.min(c.length - 2, Math.floor(x));
+  const lut = luts[map] ?? lutOf(map);
+  const x = Number.isFinite(s) ? (map === "phase" ? s - Math.floor(s) : Math.min(1, Math.max(0, s))) * LUT_STEPS : 0;
+  const i = Math.min(LUT_STEPS - 1, Math.floor(x));
   const f = x - i;
-  for (let k = 0; k < 3; k++) out[at + k] = c[i][k] + (c[i + 1][k] - c[i][k]) * f;
+  const o = i * 3;
+  out[at] = lut[o] + (lut[o + 3] - lut[o]) * f;
+  out[at + 1] = lut[o + 1] + (lut[o + 4] - lut[o + 1]) * f;
+  out[at + 2] = lut[o + 2] + (lut[o + 5] - lut[o + 2]) * f;
   return out as unknown as RGB;
 }
 /** The map as a CSS gradient, for keys. */
 export const gradientOf = (map: MapName): string => {
   // An own map has its colours at places of its own
-  const at = map.startsWith("@") ? map.slice(1).split(",").map((q) => q.split(" ")).map(([s, c]) => `${c} ${+(+s * 100).toFixed(2)}%`) : stopsOf(map).map(hex);
+  const at = map.startsWith("@") ? map.slice(1).split(",").map((q) => q.split(" ")).map(([s, c]) => `${c} ${+(+s * 100).toFixed(2)}%`) : (stops[map] ?? stops.thermal).map(hex);
   return `linear-gradient(90deg, ${at.join(", ")})`;
 };

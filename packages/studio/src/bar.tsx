@@ -9,6 +9,7 @@ import { titleOf } from "./model/desk.ts";
 import type { OnDisk } from "./model/workspace.ts";
 import { setTitle, titleWords } from "./model/simple.ts";
 import { useBlocks } from "./projects.tsx";
+import { UpdateButton } from "./update.tsx";
 import { ThemeSwitch } from "./ui/theme.tsx";
 
 /** What stands in the corner of the first page. The app on a computer has no header of a site, so the theme is here too. */
@@ -16,6 +17,7 @@ export function Corner({ onHelp }: { onHelp: () => void }) {
   const { host, settings } = useStudio();
   return (
     <>
+      <UpdateButton />
       <button type="button" className="st-tool" aria-label="Settings" title="Settings" onClick={settings}><Icon name="gear" /></button>
       {host.kind === "desktop" && <ThemeSwitch />}
       <button type="button" className="st-tool st-help" aria-label="Keyboard keys" title="Keyboard keys" onClick={onHelp}>?</button>
@@ -113,6 +115,7 @@ export function Bar({ panes, sides, said, file, full, onProjects, onHelp, onShar
       </span>
       <p className="st-state" role="status" data-bad={v.saving === "failed" || full || undefined} title={file?.path ?? said ?? state}><span key={said ?? state}>{said ?? state}</span></p>
       <span className="st-bar-more">
+        <UpdateButton />
         <button type="button" className="st-swap" onClick={() => setSimple(!simple)}>{simple ? "All tools" : "Simple view"}</button>
         <More panes={panes} sides={sides} onHelp={onHelp} onSave={onSave} onOpen={onOpen} />
         <button type="button" className="st-button" onClick={onShare}>Share</button>

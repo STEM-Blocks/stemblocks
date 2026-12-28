@@ -32,9 +32,11 @@ export type Prefs = {
   folder: string | null;
   /** A block that came from a file is written back to it while it changes */
   follow: boolean;
+  /** The app looks for newer versions and downloads them by itself */
+  updates: boolean;
 };
 export type Place = "below" | "above" | "left" | "right";
-export const PLAIN: Prefs = { size: "normal", projects: "left", panel: "right", below: "below", room: "normal", full: false, ink: 0, steps: true, class: CLASS, meanwhile: "steer", titles: "", models: {}, aloud: true, speed: 1, folder: null, follow: false };
+export const PLAIN: Prefs = { size: "normal", projects: "left", panel: "right", below: "below", room: "normal", full: false, ink: 0, steps: true, class: CLASS, meanwhile: "steer", titles: "", models: {}, aloud: true, speed: 1, folder: null, follow: false, updates: true };
 export const SPEEDS = [0.8, 1, 1.25, 1.5];
 /** How much larger the letters on the projector are */
 export const ROOM: Record<Prefs["room"], number> = { normal: 1, large: 1.15, largest: 1.3 };
@@ -48,7 +50,7 @@ export function readPrefs(s: string | null): Prefs {
   } catch {
     // Then all is as at the start
   }
-  const flag = (k: "full" | "steps" | "aloud" | "follow") => (typeof v[k] === "boolean" ? v[k] : PLAIN[k]);
+  const flag = (k: "full" | "steps" | "aloud" | "follow" | "updates") => (typeof v[k] === "boolean" ? v[k] : PLAIN[k]);
   return {
     size: v.size === "small" || v.size === "large" ? v.size : PLAIN.size,
     projects: v.projects === "right" ? "right" : "left",
@@ -62,7 +64,7 @@ export function readPrefs(s: string | null): Prefs {
     ink: [0, 1, 2].includes(v.ink as number) ? (v.ink as number) : PLAIN.ink,
     speed: SPEEDS.includes(v.speed as number) ? (v.speed as number) : PLAIN.speed,
     folder: typeof v.folder === "string" && v.folder ? v.folder : null,
-    full: flag("full"), steps: flag("steps"), aloud: flag("aloud"), follow: flag("follow"),
+    full: flag("full"), steps: flag("steps"), aloud: flag("aloud"), follow: flag("follow"), updates: flag("updates"),
   };
 }
 let now: Prefs | undefined;

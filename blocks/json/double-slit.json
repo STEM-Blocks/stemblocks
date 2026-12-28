@@ -78,14 +78,33 @@
     "halo": { "type": "line", "curve": { "over": { "q": [0, "tau", 40] }, "at": ["xp + R + 0.1", "high(one) + 0.19*cos(q)", "land(one) + 0.19*sin(q)"] }, "tone": "field", "width": 2.5, "show": "watch && one < came" }
   },
 
+  "legend": [
+    { "value": "lam", "label": "Wavelength", "tex": "\\lambda", "tone": "field", "sign": "line" },
+    { "value": "gap", "label": "Stripe spacing", "tex": "\\Delta z", "tone": "accent", "sign": "dot" }
+  ],
+
   "plots": {
     "land": { "title": "Chance to land, relative to the centre", "over": { "z": [-2.3, 2.3] }, "xLabel": "Place on the screen", "y": [{ "expr": "chance(z)/best", "label": "Chance", "tone": "accent", "fill": true }], "range": [0, 1.05] }
   },
   "readouts": ["lam", "gap"],
 
   "equations": {
-    "broglie": { "tex": "\\sym{lam} = \\frac{h}{m v} = \\frac{h}{\\sqrt{2 m \\sym{E}}}", "about": "Every electron has a wavelength. Faster electrons have shorter ones." },
-    "stripes": { "tex": "\\sym{gap} = \\frac{\\sym{lam} L}{\\sym{d}}", "about": "Slits that are closer together spread the stripes further apart." }
+    "broglie": {
+      "tex": "\\term{wave}{\\sym{lam}} = \\frac{h}{m v} = \\frac{h}{\\sqrt{2 m\\,\\term{en}{\\sym{E}}}}",
+      "terms": {
+        "wave": { "expr": "lam", "label": "De Broglie wavelength", "unit": "pm" },
+        "en": { "expr": "E", "label": "Electron energy", "unit": "eV" }
+      },
+      "about": "Every electron has a wavelength. Faster electrons have shorter ones."
+    },
+    "stripes": {
+      "tex": "\\term{spacing}{\\sym{gap}} = \\frac{\\sym{lam} L}{\\term{slits}{\\sym{d}}}",
+      "terms": {
+        "spacing": { "expr": "gap", "label": "Stripe spacing", "unit": "mm" },
+        "slits": { "expr": "d", "label": "Slit separation", "unit": "nm" }
+      },
+      "about": "Slits that are closer together spread the stripes further apart."
+    }
   },
 
   "story": [
