@@ -7,3 +7,5 @@ apps/desktop/src-tauri/target
 apps/desktop/src-tauri/gen
 apps/mobile/src-tauri/target
 apps/mobile/src-tauri/gen
+apps/mobile/src-tauri/app-update/permissions
+apps/mobile/src-tauri/app-update/android/.tauri

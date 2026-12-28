@@ -8,6 +8,7 @@ The document format can change in any 0.x version. Such a change is marked **Bre
 
 The first version. Not on npm yet.
 
+- An app for Android: search the finished blocks, play one over the whole screen, keep favourites, and open a block from a link or a QR code, also without a network. It can be tried as a beta from the [download page](https://stemblocks.org/download/), looks for a newer version by itself, and installs it after one tap.
 - The site lives at [stemblocks.org](https://stemblocks.org). The desktop app makes its links there. The old address still works, and links that were shared before still open. A browser keeps projects and lessons for each address apart, so save what you made at the old one as a file and open it at the new one.
 - Your own projects and lessons come first in the Studio, with a picture and larger than the finished blocks. A lesson has Edit, Rename, Duplicate and Delete, and can be deleted while it is open.
 - The site has a page with the installers of the desktop app. It shows the newest release for Windows, macOS and Linux, and says how to open the app the first time.
@@ -23,7 +24,6 @@ The first version. Not on npm yet.
 - Very long numbers in a formula or a unit conversion no longer slow the page down. The background colour of an SVG is escaped, so it cannot add markup.
 - The Studio is made for teachers. It starts with a search over the finished blocks, edits in plain words with all tools one click away, and shows a model to a class: large text, a clicker, a pen, a black screen, and questions that keep their answer until the teacher shows it. Models can be put into a lesson.
 - The Studio is also a desktop app, made with Tauri, with files on the disk. Its assistant uses the subscription a teacher already has, through Claude Code, Codex, Antigravity or OpenCode, and needs no key. Site and app share the package `packages/studio`. It can be tried as a beta, and "Check for updates" offers a beta only to those who have one.
-- An app for phones has begun, Android first: search the finished blocks, play one over the whole screen, keep favourites, and open a block from a link or a QR code, all without a network. It is not in a store yet.
 - The Studio keeps projects with several versions of a block and several conversations, and works on more than one at once. A message can go into the work of the assistant or wait for its end, and can point at parts of the block with `@` or a right click. Settings choose the assistant, the AI models in the list, the places of the panels, and more.
 - Symbols and short formulas in a text are drawn as maths without dollar signs, and a line of equations breaks between two of them.
 - The cards of the gallery show the question and not the answer: about 50 pictures were taken at a better moment, and ten titles ask what a student would ask. Two blocks are rebuilt under their old ids: a ball, a drum and a ring race down one ramp, and two glow sticks show what warmth does to a reaction. Thirteen more blocks ask first and have fewer steps.

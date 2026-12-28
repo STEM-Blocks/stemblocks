@@ -1,0 +1,6 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": { "namespace": "android_app", "package_name": "com.stemblocks.app", "sha256_cert_fingerprints": ["DB:A0:25:35:DA:0D:25:66:00:3D:DA:C3:05:0B:78:32:1B:F2:3D:9E:ED:54:5B:F0:CD:2E:E2:52:14:9B:7A:70"] }
+  }
+]

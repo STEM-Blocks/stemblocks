@@ -29,6 +29,7 @@
                 }
               ]
             },
+            "core:app:allow-version",
             "core:app:allow-register-listener",
             "core:app:allow-remove-listener",
             "core:event:allow-listen",
@@ -43,9 +44,23 @@
             "android",
             "iOS"
           ]
+        },
+        {
+          "identifier": "update",
+          "windows": [
+            "main"
+          ],
+          "permissions": [
+            "app-update:allow-metered",
+            "app-update:allow-load",
+            "app-update:allow-install"
+          ],
+          "platforms": [
+            "android"
+          ]
         }
       ],
-      "csp": "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; frame-src 'none'"
+      "csp": "default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' ipc: http://ipc.localhost https://api.github.com; object-src 'none'; base-uri 'none'; frame-src 'none'"
     }
   },
   "bundle": {
@@ -59,6 +74,9 @@
     ],
     "iOS": {
       "minimumSystemVersion": "17.5"
+    },
+    "android": {
+      "versionCode": 10001
     }
   },
   "plugins": {

@@ -33,6 +33,8 @@ export type Speech = {
 export type AppUpdate = {
   /** Downloads this version and checks who signed it. Tells how far it is, from 0 to 1 */
   load(version: string, part: (p: number) => void): Promise<void>;
+  /** Whether a download that nobody asked for should wait for a click */
+  wait?(): Promise<boolean>;
   /** Puts it in place. The app ends and opens again */
   install(): Promise<void>;
 };
