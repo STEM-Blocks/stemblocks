@@ -38,7 +38,7 @@ The app has a version of its own. People try it as a beta first, and then it bec
 
 A beta and the stable version are one app with the same files, so one replaces the other. On Debian and Ubuntu, remove a beta before you install the stable `.deb`: `0.2.0-beta.1` counts as newer than `0.2.0` there.
 
-The installers are not signed yet, so Windows and macOS warn before the first start. Signing needs a certificate for Windows and an Apple developer account.
+The installers have no certificate yet, so Windows and macOS warn before the first start. The page [`/download`](apps/site/src/routes/download.tsx) says how to go on, and takes its links from the newest published release by itself. The app for macOS gets an ad-hoc signature (`"signingIdentity": "-"`). Without it macOS calls a downloaded app damaged, and has no way on. Signing needs a certificate for Windows and an Apple developer account.
 
 ## Set up once
 

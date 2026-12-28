@@ -123,7 +123,7 @@ export default function Studio({ host }: { host: Host }) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [note, setNote] = useState<{ s: string; n: number } | null>(null);
   const [reader, setReader] = useState<HTMLElement | null>(null);
-  const memory = useRef<Memory>({ query: "", category: "", scroll: 0, focus: null });
+  const memory = useRef<Memory>({ query: "", category: "", whole: false, scroll: 0, focus: null });
   const big = useWide();
   const places = usePlaces();
   const panes = usePanes(`${view} ${simple} ${big} ${places.projects} ${places.panel} ${places.below}`);
@@ -140,7 +140,7 @@ export default function Studio({ host }: { host: Host }) {
   }, [note]);
   const setView = useCallback((v: ViewName) => {
     // Own work stands at the top of the first screen, so an old search must not hide it
-    if (v === "home" && (now.current.view === "lesson" || (now.current.view === "edit" && ws.desk.view.draft !== null))) memory.current = { query: "", category: "", scroll: 0, focus: null };
+    if (v === "home" && (now.current.view === "lesson" || (now.current.view === "edit" && ws.desk.view.draft !== null))) memory.current = { query: "", category: "", whole: false, scroll: 0, focus: null };
     if (v !== "edit") {
       // A project that is still being read must not take the person back
       now.current.turn++;
