@@ -51,6 +51,8 @@ export type Host = {
   skill(): Promise<string>;
   /** The page that opens links with a block in them */
   page(): string;
+  /** The page with the installers of the desktop app. The app itself has none */
+  app?: string;
   /** The packages are on npm, so commands may name them */
   onNpm: boolean;
   files?: Files;

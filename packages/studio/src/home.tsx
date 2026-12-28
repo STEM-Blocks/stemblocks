@@ -1,6 +1,6 @@
 /** The first screen: what a teacher looks for, what they were working on, and all the finished blocks. */
 import "./styles/home.css";
-import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { categoriesIn, categoriesOf, type Entry } from "./catalog.ts";
 import { Corner } from "./bar.tsx";
 import { useStudio } from "./context.tsx";
@@ -8,20 +8,25 @@ import { AddToLesson, ago, count, useLessons, Window } from "./dialogs.tsx";
 import { find, findMine } from "./model/find.ts";
 import { itemsOf } from "./model/lesson.ts";
 import { wordsOf } from "./model/simple.ts";
-import { Line, useProjects, useProjectWays } from "./projects.tsx";
+import { Line, useLessonWays, useProjects, useProjectWays } from "./projects.tsx";
 import { partsOf } from "./model/projects.ts";
 import { TEMPLATES } from "./model/templates.ts";
 import { plainMaths } from "@stemblocks/core";
 import { useTheme } from "./ui/theme.tsx";
 
+const LessonPicture = lazy(() => import("./pictures.tsx").then((m) => ({ default: m.LessonPicture })));
+const OwnPicture = lazy(() => import("./pictures.tsx").then((m) => ({ default: m.OwnPicture })));
+
 /** What the page keeps while another view is open, so that coming back is coming back. */
-export type Memory = { query: string; /** Only the blocks of this category */ category: string; scroll: number; /** The control that led away */ focus: string | null };
+export type Memory = { query: string; /** Only the blocks of this category */ category: string; /** All finished blocks, also beside work of the person */ whole: boolean; scroll: number; /** The control that led away */ focus: string | null };
 type HomeProps = {
   memory: Memory; said: string | null;
   onBlock: (id: string) => void; onLesson: (id: string) => void; onStarter: (id: string) => void;
   onNew: () => void; onFile: () => void; onPaste: () => void; /** An empty block with the assistant, and the first words for it */ onAsk: (words?: string) => void; onHelp: () => void;
 };
 const FEW = 3;
+/** How many finished blocks stand below the work of the person, until all are asked for */
+const FIRST = 12;
 
 export function Home({ memory, said, onBlock, onLesson, onStarter, onNew, onFile, onPaste, onAsk, onHelp }: HomeProps) {
   const { host, teach, lessons } = useStudio();
@@ -36,7 +41,11 @@ export function Home({ memory, said, onBlock, onLesson, onStarter, onNew, onFile
   const search = useDeferredValue(query);
   const found = useMemo(() => find(host.blocks, search).filter((e) => !category || categoriesOf(e).includes(category)), [host, search, category]);
   const starters = useMemo(() => (search.trim() ? find(TEMPLATES.map((t) => ({ id: t.id, title: t.name, topics: [] })), search) : []), [search]);
-  Object.assign(memory, { query, category });
+  const [whole, setWhole] = useState(memory.whole);
+  // Who has work of their own comes back for that. The finished blocks are one click away
+  const works = useProjects().length + useLessons(lessons).length > 0;
+  const part = works && !whole && !search.trim() && !category && found.length > FIRST;
+  Object.assign(memory, { query, category, whole });
 
   useLayoutEffect(() => {
     const el = box.current!;
@@ -73,22 +82,24 @@ export function Home({ memory, said, onBlock, onLesson, onStarter, onNew, onFile
             <button type="button" className="st-swap" data-key="new" onClick={onNew}>New block</button>
             <button type="button" className="st-swap" data-key="lesson new" onClick={() => onLesson(lessons.create().id)}>New lesson</button>
             <button type="button" className="st-swap" data-key="file" onClick={onFile}>Open a file</button>
+            {host.app && <a className="st-swap" href={host.app}>Get the app</a>}
             {host.files && <button type="button" className="st-swap" data-key="paste" onClick={onPaste}>Paste a block</button>}
           </span>
         </div>
+      </header>
+      <p className="st-home-said" role="status">{said}</p>
+      <Mine query={search} onLesson={onLesson} />
+      <section className="st-finished" aria-labelledby="st-blocks">
+        <div className="st-home-line"><h2 id="st-blocks">Finished blocks</h2><span className="st-note" role="status">{found.length} {found.length === 1 ? "block" : "blocks"}</span></div>
         <div className="st-home-fields" role="group" aria-label="Category">
           {["", ...all].map((c) => <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)}>{c || "All"}</button>)}
         </div>
-      </header>
-      <p className="st-home-said" role="status">{said}</p>
-      {(search.trim() || !category) && <Mine query={search} onLesson={onLesson} />}
-      <section aria-labelledby="st-blocks">
-        <div className="st-home-line"><h2 id="st-blocks">Finished blocks</h2><span className="st-note" role="status">{found.length} {found.length === 1 ? "block" : "blocks"}</span></div>
         {starters.length > 0 && <p className="st-home-starters"><span className="st-note">Start your own from</span>{starters.map((t) => <button key={t.id} type="button" className="st-button" data-key={`start ${t.id}`} onClick={() => onStarter(t.id)}>{t.title}</button>)}</p>}
         {found.length ? (
-          <ul className="st-shelf">
-            {found.map(card)}
-          </ul>
+          <>
+            <ul className="st-shelf">{(part ? found.slice(0, FIRST) : found).map(card)}</ul>
+            {part && <button type="button" className="st-button st-home-more" onClick={() => setWhole(true)}>Show all {found.length} finished blocks</button>}
+          </>
         ) : (
           <div className="st-home-none">
             <p>There is no finished block about "{search.trim()}"{category && ` in ${category}`}. Make your own from your material: the assistant builds it, and you check it.</p>
@@ -143,38 +154,56 @@ function Mine({ query, onLesson }: { query: string; onLesson: (id: string) => vo
   const mine = findMine(every, query, (p) => [p.title, ...partsOf(p).map((x) => x.title ?? ws.titleOf(x.versions.at(-1)!.id) ?? "")]);
   const { busy, news } = useSyncExternalStore(ws.subscribe, () => ws.view);
   const ways = useProjectWays();
+  const lessonWays = useLessonWays();
   const [all, setAll] = useState(false);
+  const [allLessons, setAllLessons] = useState(false);
   const own = findMine(useLessons(lessons), query, (l) => [l.title, ...l.items.map((x) => x.title)]);
-  if (!mine.length && !own.length) return null;
+  if (asks && !mine.length && !own.length) return null;
   const say = (n: number, one: string) => (n > 1 ? `, ${n} ${one}s` : "");
+  const more = (n: number, on: boolean, set: (o: boolean) => void) => !asks && n > FEW && <button type="button" className="st-swap" aria-expanded={on} onClick={() => set(!on)}>{on ? "Show fewer" : `Show all ${n}`}</button>;
   return (
     <div className="st-mine-all">
-      {mine.length > 0 && (
+      {(mine.length > 0 || !asks) && (
         <section aria-labelledby="st-continue">
-          <div className="st-home-line"><h2 id="st-continue">Your projects</h2>{!asks && mine.length > FEW && <button type="button" className="st-swap" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${mine.length}`}</button>}</div>
-          <ul className="st-drafts">
-            {(all || asks ? mine : mine.slice(0, FEW)).map((p) => (
-              <li key={p.id}>
-                <Line title={p.title} note={`Changed ${ago(p.at)}${say(partsOf(p).length, "block")}${say(p.chats.length, "conversation")}`} focus={`project ${p.id}`} open={() => void enter(p.id)}
-                  mark={p.chats.some((c) => busy.has(c.id)) ? "busy" : p.chats.some((c) => news.has(c.id)) ? "news" : null} {...ways(p)} />
-              </li>
-            ))}
-          </ul>
+          <div className="st-home-line"><h2 id="st-continue">Your projects</h2>{more(mine.length, all, setAll)}</div>
+          {mine.length ? (
+            <ul className="st-drafts">
+              {(all || asks ? mine : mine.slice(0, FEW)).map((p) => (
+                <li key={p.id}>
+                  <Line title={p.title} note={`Changed ${ago(p.at)}${say(partsOf(p).length, "block")}${say(p.chats.length, "conversation")}`} focus={`project ${p.id}`} open={() => void enter(p.id)}
+                    art={<Art><OwnPicture version={`${p.block} ${p.at}`} text={() => ws.textOf(p.block)} host={host} /></Art>}
+                    also={<button type="button" className="st-swap" data-key={`go ${p.id}`} aria-label={`Edit ${p.title}`} onClick={() => void enter(p.id)}>Edit</button>}
+                    mark={p.chats.some((c) => busy.has(c.id)) ? "busy" : p.chats.some((c) => news.has(c.id)) ? "news" : null} {...ways(p)} />
+                </li>
+              ))}
+            </ul>
+          ) : <p className="st-note">Your first change to a block makes a project. It waits here for you.</p>}
         </section>
       )}
-      {(own.length > 0 || !asks) && <section aria-labelledby="st-lessons">
-        <div className="st-home-line"><h2 id="st-lessons">Your lessons</h2></div>
-        {own.length ? (
-          <ul className="st-drafts">
-            {own.map((l) => (
-              <li key={l.id}>
-                <button type="button" data-key={`lesson ${l.id}`} onClick={() => onLesson(l.id)}><b>{l.title}</b><small>{count(l.items.length)}</small></button>
-                <button type="button" className="st-swap" data-key={`run ${l.id}`} disabled={!l.items.length} aria-label={`Teach: ${l.title}`} onClick={() => teach(itemsOf(l, host))}>Teach</button>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="st-note">A lesson shows several blocks in an order, with your notes.</p>}
-      </section>}
+      {(own.length > 0 || !asks) && (
+        <section aria-labelledby="st-lessons">
+          <div className="st-home-line"><h2 id="st-lessons">Your lessons</h2>{more(own.length, allLessons, setAllLessons)}</div>
+          {own.length ? (
+            <ul className="st-drafts">
+              {(allLessons || asks ? own : own.slice(0, FEW)).map((l) => {
+                const title = l.title.trim() || "Untitled lesson";
+                return (
+                  <li key={l.id}>
+                    <Line title={title} note={`${count(l.items.length)}, changed ${ago(l.at)}`} focus={`lesson ${l.id}`} open={() => onLesson(l.id)}
+                      art={<Art><LessonPicture lesson={l} host={host} /></Art>}
+                      also={<>
+                        <button type="button" className="st-swap" data-key={`change ${l.id}`} aria-label={`Edit ${title}`} onClick={() => onLesson(l.id)}>Edit</button>
+                        <button type="button" className="st-swap" data-key={`run ${l.id}`} disabled={!l.items.length} aria-label={`Teach: ${title}`} onClick={() => teach(itemsOf(l, host))}>Teach</button>
+                      </>} {...lessonWays({ id: l.id, title })} />
+                  </li>
+                );
+              })}
+            </ul>
+          ) : <p className="st-note">A lesson shows several blocks in an order, with your notes. Press New lesson to make one.</p>}
+        </section>
+      )}
     </div>
   );
 }
+/** The program that draws comes after the page. Its place is there from the start. */
+const Art = ({ children }: { children: ReactNode }) => <Suspense fallback={<span className="st-lesson-art" />}>{children}</Suspense>;

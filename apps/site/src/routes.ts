@@ -8,6 +8,7 @@ export default [
   route("elements", "routes/elements.tsx"),
   route("elements/:type", "routes/element.tsx"),
   route("studio", "routes/studio.tsx"),
+  route("download", "routes/download.tsx"),
   route("changelog", "routes/changelog.tsx"),
   route("skills", "routes/skills.tsx"),
   route("404", "routes/lost.tsx", { id: "lost" }),

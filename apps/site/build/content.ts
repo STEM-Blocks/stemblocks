@@ -90,7 +90,7 @@ export const skill = () => {
 
 const PAGES: [string, string, string][] = [
   ["/", "Home", "What StemBlocks is"], ["/docs", "Docs", "Install, write and publish a block"], ["/blocks", "Blocks", "Models that are ready to use"], ["/elements", "Elements", "Every part a scene can hold"],
-  ["/studio", "Studio", "Edit a block in the browser"], ["/skills", "Agent skill", "Teach a coding agent to write blocks"], ["/changelog", "Changelog", "What changed in each version"],
+  ["/studio", "Studio", "Edit a block in the browser"], ["/download", "Desktop app", "The Studio for Windows, macOS and Linux"], ["/skills", "Agent skill", "Teach a coding agent to write blocks"], ["/changelog", "Changelog", "What changed in each version"],
 ];
 export function search(): Entry[] {
   const at = (p: string) => `/docs${p ? `/${p}` : ""}`;
@@ -106,7 +106,7 @@ export function search(): Entry[] {
 }
 /** Each address of the site. All of them become files. */
 export const paths = (): string[] => [
-  "/", "/blocks", "/elements", "/studio", "/changelog", "/skills", "/404",
+  "/", "/blocks", "/elements", "/studio", "/download", "/changelog", "/skills", "/404",
   ...docs().map((d) => `/docs${d.path ? `/${d.path}` : ""}`),
   ...blocks().map((b) => `/blocks/${b.id}`),
   ...elements().map((e) => `/elements/${e.type}`),

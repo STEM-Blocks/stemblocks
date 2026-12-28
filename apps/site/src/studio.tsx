@@ -12,6 +12,7 @@ const host: Host = {
   still: (id, theme) => url(`/stills/${id}-${theme}.webp`),
   skill,
   page: () => location.href,
+  app: url("/download/"),
   onNpm: ON_NPM,
 };
 export default () => <Studio host={host} />;

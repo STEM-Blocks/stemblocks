@@ -229,7 +229,7 @@ function Helpers() {
   const keys = (
     <>
       <p className="st-note">{host.agents ? "For people who pay a provider for each use. The assistants above need no key."
-        : <>Use a key of a provider. With the <a href={REPO + "/releases"} target="_blank" rel="noopener noreferrer">desktop app</a> you can use your Claude, ChatGPT or Google plan instead.</>}</p>
+        : <>Use a key of a provider. With the <a href={host.app ?? REPO + "/releases"} target="_blank" rel="noopener noreferrer">desktop app</a> you can use your Claude, ChatGPT or Google plan instead.</>}</p>
       <ul className="st-who-list">
         {HOSTED && <Row name="Assistant of this site" say="No key needed" group={group} on={setup.provider === "hosted"} ready busy={busy} use={() => use("hosted")} />}
         {added.map((c) => {

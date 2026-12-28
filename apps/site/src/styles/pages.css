@@ -61,6 +61,17 @@
   .raw { font-size: 0.875rem; color: var(--muted-foreground); } .raw pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8125rem; }
   .more { margin-top: clamp(4rem, 8vw, 7rem); } .more h2 { margin-bottom: 1.5rem; font-size: clamp(1.625rem, 1.2rem + 1.2vw, 2.25rem); }
 
+  /* The desktop app */
+  .download-now { display: grid; justify-items: start; gap: 0.75rem; min-height: 5.5rem; margin-top: 1.5rem; }
+  .download-now > p { max-width: 56ch; color: var(--muted-foreground); }
+  .download-all { margin-top: clamp(2rem, 4vw, 3.5rem); }
+  .download-all > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 0.5rem var(--gap); padding: 1.5rem 0; border-top: 1px solid var(--border); }
+  .download-all dt { font-size: 1.5rem; letter-spacing: -0.02em; }
+  .download-all ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; margin-bottom: 0.75rem; padding: 0; }
+  .download-all p { max-width: 60ch; color: var(--muted-foreground); }
+  .download-all b { color: var(--foreground); }
+  @media (width < 46rem) { .download-all > div { grid-template-columns: minmax(0, 1fr); } }
+
   /* Elements */
   .elements > section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 1.5rem var(--gap); padding: clamp(2rem, 4vw, 3.5rem) 0; border-top: 1px solid var(--border); }
   .elements > section > div { position: sticky; top: calc(var(--bar) + 1.5rem); align-self: start; }

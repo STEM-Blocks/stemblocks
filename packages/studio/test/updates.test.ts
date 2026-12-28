@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Updater } from "../src/model/updater.ts";
-import { newer, newestApp } from "../src/model/updates.ts";
+import { installers, newer, newestApp, systemOf } from "../src/model/updates.ts";
 // @ts-expect-error A script of the workflow, without types
 import { latest } from "../../../scripts/desktop-latest.mjs";
 
@@ -81,4 +81,25 @@ test("the list of a release names each installer once, with its signature", () =
   assert.deepEqual(json.platforms["linux-x86_64-deb"], { url: "https://github.com/a/b/releases/download/desktop-v0.2.0/S_0.2.0_amd64.deb", signature: "sig of S_0.2.0_amd64.deb.sig" });
   assert.throws(() => latest(all.filter((f) => f !== "S.app.tar.gz.sig"), () => "", "desktop-v0.2.0", "a/b"), /not signed/);
   assert.throws(() => latest(all.filter((f) => !f.includes(".deb")), () => "", "desktop-v0.2.0", "a/b"), /found 0/);
+});
+
+test("somebody new gets the newest finished app, or a beta while there is no other", () => {
+  const release = (v: string, draft = false) => ({
+    tag_name: `desktop-v${v}`, draft, html_url: `https://example.org/${v}`,
+    assets: [`StemBlocks.Studio_${v}_x64-setup.exe`, `StemBlocks.Studio_${v}_universal.dmg`, `StemBlocks.Studio_${v}_amd64.deb`, `StemBlocks.Studio_${v}_amd64.AppImage`, `StemBlocks.Studio_${v}_amd64.AppImage.sig`, "SHA256SUMS.txt"].map((name) => ({ name, size: 5, browser_download_url: `https://example.org/${name}` })),
+  });
+  assert.equal(installers([release("0.1.0-beta.1", true)]), undefined);
+  assert.equal(installers([release("0.2.0-beta.1"), release("0.1.0")])?.version, "0.1.0");
+  const beta = installers([release("0.1.0-beta.1"), release("0.1.0-beta.2")])!;
+  assert.equal(beta.version, "0.1.0-beta.2");
+  assert.deepEqual(beta.files.map((f) => [f.system, f.kind]), [["windows", ".exe"], ["mac", ".dmg"], ["linux", ".AppImage"], ["linux", ".deb"]]);
+  assert.ok(beta.files.every((f) => f.url.endsWith(f.kind)));
+  assert.equal(installers([{ ...release("0.1.0"), assets: [{ name: "a.dmg", browser_download_url: "javascript:alert(1)" }] }]), undefined);
+});
+test("a phone and a tablet are offered no installer", () => {
+  assert.equal(systemOf("Mozilla/5.0 (Windows NT 10.0; Win64; x64)"), "windows");
+  assert.equal(systemOf("Mozilla/5.0 (X11; Linux x86_64)"), "linux");
+  assert.equal(systemOf("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"), "mac");
+  assert.equal(systemOf("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 5), undefined);
+  assert.equal(systemOf("Mozilla/5.0 (Linux; Android 15)"), undefined);
 });
