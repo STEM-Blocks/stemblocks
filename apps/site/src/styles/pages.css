@@ -32,6 +32,14 @@
   .sift input::placeholder { color: var(--muted-foreground); }
   .shelf { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(2rem, 3.5vw, 3rem) var(--gap); }
   .shelf > li { min-width: 0; }
+  .subject .page-head { margin-bottom: clamp(2rem, 4vw, 3rem); }
+  .subject .page-head > p { max-width: 68ch; }
+  .subject .wake h2 { font-size: 0.875rem; line-height: 1.4; letter-spacing: 0; color: var(--muted-foreground); }
+  .by-subject { margin-top: clamp(4rem, 8vw, 7rem); }
+  .by-subject h2 { margin-bottom: 1rem; font-size: clamp(1.625rem, 1.2rem + 1.2vw, 2.25rem); }
+  .by-subject ul { list-style: none; padding: 0; columns: 3 16rem; column-gap: var(--gap); }
+  .by-subject li { break-inside: avoid; padding: 0.375rem 0; }
+  .subjects-of { margin-top: 2rem; }
   .shelf strong { font-size: clamp(1.0625rem, 0.95rem + 0.35vw, 1.25rem); }
   .wake > span:not(.wake-show) { max-width: 52ch; font-size: 0.9375rem; color: var(--muted-foreground); }
   .none { display: grid; justify-items: start; gap: 1rem; padding: 3rem 0; font-size: 1.25rem; }

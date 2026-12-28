@@ -10,6 +10,7 @@ import { Said, useSay } from "@stemblocks/studio/ui/words";
 import { entriesIn, fields, fieldsOf } from "../blocks.ts";
 import { head } from "../site.ts";
 import { Search } from "../ui/icons.tsx";
+import { SubjectLinks } from "../ui/subjects.tsx";
 import { Wake } from "../ui/wake.tsx";
 
 export const meta = (at: MetaArgs) => head(at, "Physics, engineering and maths simulations", "Browse interactive simulations by subject: mechanics, circuits, heat, chemistry, statistics and more. All run in the browser, free, no account.");
@@ -99,6 +100,7 @@ export default function Blocks() {
           <button type="button" className="button" onClick={() => { setText(""); setField(""); }}>{say("Show all models")}</button>
         </div>
       )}
+      <SubjectLinks title={say("Simulations by subject")} />
       <p className="after"><Said of="<a>Write your first block</a> or install the <b>Agent skill</b> to help an AI assistant write the JSON." with={{ a: (t) => <Link to="/docs/first-block" viewTransition>{t}</Link>, b: (t) => <Link to="/skills" viewTransition>{t}</Link> }} /></p>
     </main>
   );

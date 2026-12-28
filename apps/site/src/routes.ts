@@ -14,6 +14,7 @@ const pages = (lang: string, own: { docs: (r: RouteConfigEntry[]) => RouteConfig
     ...own.docs([route("docs/*", "routes/docs.tsx", id("docs"))]),
     route("blocks", "routes/blocks.tsx", id("blocks")),
     route("blocks/:id", "routes/block.tsx", id("block")),
+    route("subjects/:slug", "routes/subject.tsx", id("subject")),
     ...own.elements([
       route("elements", "routes/elements.tsx", id("elements")),
       route("elements/:type", "routes/element.tsx", id("element")),

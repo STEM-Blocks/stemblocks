@@ -6,6 +6,7 @@
  *   node scripts/translations.ts blocks <id...>  checks these blocks only
  */
 import { existsSync, globSync, readdirSync, readFileSync } from "node:fs";
+import { SUBJECTS } from "../apps/site/src/subjects.ts";
 import { TRY } from "../apps/site/src/try.ts";
 import { DEMOS, demoOf } from "../apps/site/src/elements/demos.ts";
 import { GROUPS } from "../apps/site/src/elements/groups.ts";
@@ -108,6 +109,9 @@ if (what === "todo" && (names[0] === "site" || names[0] === "elements" || names[
     for (const lang of ["en", "id"] as const) if (!called[id]?.[lang]) bad.push(`${id}: has no name for search engines (${lang}) in apps/site/src/i18n/names.json`);
   }
   if (what !== "blocks") {
+    const fields = categoriesIn(ids.map((id) => ({ id, title: "", topics: docOf(id).topics ?? [] })));
+    for (const f of fields) if (f !== "Other" && !SUBJECTS.some((s) => s.field === f)) bad.push(`${f}: has no page in apps/site/src/subjects.ts`);
+    for (const s of SUBJECTS) if (!fields.includes(s.field)) bad.push(`subjects.ts: no block is in the category ${s.field}`);
     site();
     code("packages/studio/src", ["packages/studio/src/i18n/id.json"]);
   }
