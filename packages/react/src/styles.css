@@ -235,6 +235,8 @@
   [data-slot="stem"] [data-slot="button"][data-kind="tool"][aria-pressed="true"] { background: var(--stem-text); color: var(--stem-page); box-shadow: none; }
   [data-slot="stem"] [data-slot="button"][data-kind="run"] { padding: 0 0.75rem; background: var(--stem-fill); color: var(--stem-text); }
   [data-slot="stem"] [data-slot="button"][data-kind="run"]:hover:not(:disabled) { background: var(--stem-line); }
+  /* In a panel it stands under the button for all parameters, so both have one size and room between them */
+  [data-slot="stem"] [data-slot="stem-box"] [data-slot="button"][data-kind="run"] { min-height: 1.875rem; margin-top: 0.5rem; padding: 0 0.625rem; font-size: 0.8125rem; }
   [data-slot="stem-trials-table"] tr[data-groups] :is(th, td) { padding-bottom: 0; border-top: 0; }
   [data-slot="stem-trials-table"] tr[data-groups] th { font-size: 0.8125rem; color: var(--stem-text); }
   [data-slot="stem-trials-table"] tr[data-groups] th + th { border-left: 1px solid var(--stem-line); }
