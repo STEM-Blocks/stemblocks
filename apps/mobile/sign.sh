@@ -16,7 +16,12 @@ else
 fi
 tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)
 version=$(node -p 'require("./package.json").version')
+code=$(node -p 'require("./src-tauri/tauri.conf.json").bundle.android.versionCode')
 apk=$(find src-tauri/gen/android/app/build/outputs/apk -name '*release-unsigned.apk')
+# An installed app looks at these two numbers before it takes an update
+says=$("$tools/aapt2" dump badging "$apk" | grep '^package:')
+echo "$says"
+[[ $says == *"versionCode='$code' versionName='$version'"* ]] || { echo "The APK does not say $version and $code"; exit 1; }
 "$tools/zipalign" -f -P 16 4 "$apk" "$key/aligned.apk"
 export PASSWORD
 "$tools/apksigner" sign --ks "$key/key.p12" --ks-type PKCS12 --ks-key-alias stemblocks --ks-pass env:PASSWORD --v4-signing-enabled false --out "$out/StemBlocks_$version.apk" "$key/aligned.apk"

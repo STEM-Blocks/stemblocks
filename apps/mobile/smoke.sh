@@ -67,6 +67,11 @@ if [ "$way" = update ]; then
   look updated 15
   exit 0
 fi
+# The camera of the emulator shows a room without a QR code, so this only proves that the scanner starts and stops
+"$adb" shell pm grant "$app" android.permission.CAMERA
+tap "Scan a QR code"
+look scan 8
+tap Stop
 "$adb" shell am start -W -a android.intent.action.VIEW -d https://stemblocks.org/blocks/slider-crank -p "$app"
 look block 25
 "$adb" shell input keyevent BACK
@@ -76,5 +81,6 @@ look back 5
 "$adb" shell input keyevent BACK
 sleep 4
 if "$adb" shell dumpsys activity activities | grep -E "topResumedActivity.*$app"; then echo "Back does not leave the list"; exit 1; fi
+if "$adb" logcat -d | grep -A1 "Invalid component registrar"; then echo "The release build lost a part of the scanner"; exit 1; fi
 # The system writes "Uncaught" too, so only the page and the app itself count
 if "$adb" logcat -d | grep -E "Process: $app|(chromium|Tauri/Console).*Uncaught"; then exit 1; fi
