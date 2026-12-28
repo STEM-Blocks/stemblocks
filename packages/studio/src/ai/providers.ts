@@ -28,14 +28,14 @@ export const PROVIDERS: readonly ProviderSpec[] = [
   },
   {
     id: "openai", name: "OpenAI",
-    say: "Models used by Codex. Needs an API key; a ChatGPT subscription cannot be used on a web page.",
+    say: "The models of ChatGPT. Needs an API key; a ChatGPT subscription cannot be used on a web page.",
     base: "https://api.openai.com/v1", keysUrl: "https://platform.openai.com/api-keys",
     protocol: "responses",
     prefer: ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-5.2-codex", "gpt-5.1-codex", "gpt-5", "gpt-4.1", "gpt-4o"],
   },
   {
     id: "google", name: "Google Gemini",
-    say: "Models used by Antigravity. Needs an API key; a Google AI subscription cannot be used on a web page.",
+    say: "The models of the Gemini app. Needs an API key; a Google AI subscription cannot be used on a web page.",
     base: "https://generativelanguage.googleapis.com/v1beta/openai", keysUrl: "https://aistudio.google.com/apikey",
     protocol: "chat", dialect: "gemini",
     prefer: ["gemini-4-neon", "gemini-3-pro", "gemini-2.5-pro", "gemini-2.5-flash"],

@@ -8,6 +8,7 @@ The document format can change in any 0.x version. Such a change is marked **Bre
 
 The first version. Not on npm yet.
 
+- The Studio says plainly what lecturers tripped over. The values below the scene are marked as a preview that is not saved, the assistants are named after the plan a person has, a search on the first page also finds your own projects and lessons, and "New lesson" is always there. In a window the teaching bar stays in view. The web version can save a file from the menu.
 - The desktop app updates itself. A newer version is downloaded in the background, its signature is checked, and "Restart to update" waits for a click. Betas from before this need one download by hand.
 - A setting that no equation reads no longer solves the model again. A curve over a setting follows the time while the model runs, a list keeps the values of its own setting beside a chart, and a click on a very uneven shape can no longer hang the page. "Take apart" shows only when there is something to take apart.
 - `check` with several files uses all cores, up to eight, and still answers in the order of the files. A block whose sand has no room at all, because `top` is nowhere above the ground, is refused at once, where the checker worked on it for a quarter of a minute.

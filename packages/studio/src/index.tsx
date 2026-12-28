@@ -44,7 +44,7 @@ import { Model, Parts } from "./tree.tsx";
 const JsonEditor = lazy(() => import("./json-editor.tsx"));
 const Teach = lazy(() => import("./teach/teach.tsx").then((m) => ({ default: m.Teach })));
 const LessonEditor = lazy(() => import("./teach/lessons.tsx").then((m) => ({ default: m.LessonEditor })));
-const PANELS: [Panel, string][] = [["parts", "Parts"], ["model", "Model"], ["inspector", "Inspector"], ["assistant", "Assistant"], ["json", "JSON"], ["problems", "Problems"], ["reader", "Reader"]];
+const PANELS: [Panel, string][] = [["parts", "Parts"], ["model", "Block"], ["inspector", "Inspector"], ["assistant", "Assistant"], ["json", "JSON"], ["problems", "Problems"], ["reader", "Reader"]];
 const PLACES: Record<"left" | "right" | "below", Panel[]> = { left: ["parts", "model"], right: ["inspector", "assistant"], below: ["json", "problems", "reader"] };
 const placeOf = (p: Panel) => (Object.keys(PLACES) as (keyof typeof PLACES)[]).find((k) => PLACES[k].includes(p))!;
 
@@ -346,7 +346,8 @@ export default function Studio({ host }: { host: Host }) {
     const old = ws.fileOf(desk);
     desk.hold();
     const { text, doc } = desk.view;
-    if (!host.files) return tell(desk.view.saving === "failed" ? "The browser could not save this. Use Share to save a file" : "Saved in this browser");
+    if (!host.files && as) return download(fileName(doc), text);
+    if (!host.files) return tell(desk.view.saving === "failed" ? "The browser could not save this. Use Share to save a file" : "Saved in this browser only");
     try {
       const r = await host.files.save(as ? null : (old?.path ?? null), old?.name ?? fileName(doc), text, prefs().folder ?? undefined);
       if (!r) return;
