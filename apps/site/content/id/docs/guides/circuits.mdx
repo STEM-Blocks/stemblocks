@@ -1,0 +1,82 @@
+---
+title: Membuat rangkaian listrik
+description: Hubungkan baterai, sakelar, dan lampu, lalu alirkan muatan.
+order: 20
+group: Guides
+---
+
+Komponen rangkaian tampil sebagai benda padat dalam 3D dan simbol standar dalam 2D. Kamu memberi dua ujung pada setiap komponen, `from` dan `to`, lalu menyambungkannya dengan kabel.
+
+Rangkaian ini terdiri dari baterai, sakelar, dan lampu. Gunakan kendali untuk membuka sakelar, lalu ubah ke tampilan 2D.
+
+```json live title="lamp.json" wrap
+{
+  "stem": 1,
+  "id": "docs-lamp",
+  "title": "A lamp needs a closed loop",
+  "about": "A battery, a switch and a lamp in one loop. The lamp shines only while the switch is closed.",
+  "params": {
+    "V": { "value": 6, "min": 1, "max": 9, "step": 0.5, "label": "Battery voltage", "unit": "V" },
+    "R": { "value": 12, "min": 6, "max": 24, "step": 1, "label": "Resistance of the lamp", "unit": "ohm" },
+    "on": { "value": 1, "label": "Switch", "options": [{ "value": 0, "label": "Open" }, { "value": 1, "label": "Closed" }] },
+    "Pmax": { "value": 6, "hidden": true, "unit": "W" }
+  },
+  "vars": {
+    "I": { "expr": "on*V/R", "label": "Current", "unit": "A" },
+    "P": { "expr": "V*I", "label": "Power of the lamp", "unit": "W" }
+  },
+  "states": { "q": { "init": 0, "rate": "I", "live": true, "label": "Charge that has passed", "unit": "C" } },
+  "time": { "duration": 10 },
+  "view": { "modes": ["2d", "3d"], "yaw": -20, "pitch": 30, "aspect": 1.9 },
+  "nodes": {
+    "battery": { "type": "source", "from": [-2, -0.6, 0], "to": [-2, 0.6, 0], "label": "Battery", "about": "The battery. Its minus end is below." },
+    "switch": { "type": "switch", "from": [-0.7, 1.2, 0], "to": [0.7, 1.2, 0], "on": "on", "about": "The switch." },
+    "lamp": { "type": "lamp", "from": [2, 0.6, 0], "to": [2, -0.6, 0], "light": "P/Pmax", "label": "Lamp", "about": "The lamp. It is brighter with more power." },
+    "w1": { "type": "wire", "points": [[-2, 0.6, 0], [-2, 1.2, 0], [-0.7, 1.2, 0]] },
+    "w2": { "type": "wire", "points": [[0.7, 1.2, 0], [2, 1.2, 0], [2, 0.6, 0]] },
+    "w3": { "type": "wire", "points": [[2, -0.6, 0], [2, -1.2, 0], [-2, -1.2, 0], [-2, -0.6, 0]] },
+    "charge": { "type": "flow", "points": [[-2, -1.2, 0], [-2, 1.2, 0], [2, 1.2, 0], [2, -1.2, 0], [-2, -1.2, 0]], "closed": true, "moved": "1.5*q", "gap": 0.5, "show": "on", "about": "Charge that moves round the loop." }
+  },
+  "readouts": ["I", "P"],
+  "checks": [{ "about": "The power is also the current squared times the resistance", "expr": "P", "equals": "I^2*R" }]
+}
+```
+
+## Komponennya
+
+| Komponen | Kolom khususnya |
+| --- | --- |
+| [`source`](/elements/source) | `from` adalah kutub negatif, `to` adalah kutub positif. `kind` berisi `battery`, `dc`, atau `ac` |
+| [`resistor`](/elements/resistor) | `value` dalam ohm mewarnai gelang-gelangnya |
+| [`capacitor`](/elements/capacitor) | `charge` dari -1 sampai 1 menunjukkan seberapa penuh kepingnya |
+| [`inductor`](/elements/inductor) | `turns` |
+| [`switch`](/elements/switch) | `on`: 0 terbuka, 1 tertutup |
+| [`lamp`](/elements/lamp) | `light` dari 0 sampai 1 |
+| [`ground`](/elements/ground) | `to` adalah ujung yang mengarah ke tanah |
+
+[`wire`](/elements/wire) berjalan menyusuri sumbu x dulu, lalu y, lalu z. Kamu cukup menuliskan titik awal, titik belok, dan titik akhirnya. Tambahkan `"dots": "start"` atau `"end"` di tempat kabel bertemu kabel lain.
+
+## Komponen tidak menghitung sendiri
+
+Library menggambar rangkaiannya, tetapi tidak menghitung arusnya untukmu. Kamu menuliskan persamaannya: hukum Ohm, hukum Kirchhoff, dan satu state untuk tiap kapasitor atau induktor. Setelah itu, berikan nilai hasil perhitunganmu ke masing-masing komponen untuk ditampilkan.
+
+Untuk kapasitor, state-nya adalah muatan:
+
+```json
+{
+  "states": { "q": { "init": 0, "rate": "(V - q/C)/R", "unit": "C" } }
+}
+```
+
+## Alirkan muatan
+
+[`flow`](/elements/flow) menggerakkan butiran sepanjang lintasan. `moved` menyatakan seberapa jauh butiran berpindah, jadi berikan **integral** dari arus, bukan arusnya sendiri. Dengan begitu, butiran melambat saat arus mengecil dan berbalik arah saat arus berbalik.
+
+- State dengan `"live": true` menjaga posisi butiran tidak meloncat saat pembaca menggeser slider.
+- Muatan tidak menyeberangi celah kapasitor. Akhiri lintasan di keping-kepingnya dan jangan tulis `closed`.
+
+Blok [rangkaian RC](/blocks/rc-circuit) yang sudah jadi menerapkan semua ini, lengkap dengan sakelar yang menutup setelah satu detik.
+
+## Letakkan di atas meja
+
+Komponen digambar berdiri tegak pada bidang x dan y. Untuk merebahkan rangkaian di atas meja, masukkan semua komponen ke dalam grup dengan `"rot": ["-pi/2", 0, 0]`, lalu lihat dari atas pada tampilan 2D dengan `"flat": { "pitch": 90 }`.

@@ -2,17 +2,25 @@
 import Studio from "@stemblocks/studio";
 import type { Host } from "@stemblocks/studio/host";
 import { skill } from "@stemblocks/studio/skill";
-import { docOf, entries } from "./blocks.ts";
+import { docOf, entriesIn } from "./blocks.ts";
+import { useLang } from "./i18n/pack.ts";
+import { inLang, type Lang } from "./i18n/langs.ts";
 import { ON_NPM, url } from "./site.ts";
+import { useMemo } from "react";
 
-const host: Host = {
+const hostIn = (lang: Lang): Host => ({
   kind: "web",
-  blocks: entries,
-  block: docOf,
-  still: (id, theme) => url(`/stills/${id}-${theme}.webp`),
+  lang,
+  blocks: entriesIn(lang),
+  block: (id) => docOf(id, lang),
+  still: (id, theme) => url(`/stills/${lang === "en" ? "" : `${lang}-`}${id}-${theme}.webp`),
   skill,
   page: () => location.href,
-  app: url("/download/"),
+  app: url(`${inLang("/download", lang)}/`),
   onNpm: ON_NPM,
-};
-export default () => <Studio host={host} />;
+});
+export default function Page() {
+  const lang = useLang();
+  const host = useMemo(() => hostIn(lang), [lang]);
+  return <Studio key={lang} host={host} />;
+}

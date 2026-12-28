@@ -1,4 +1,5 @@
 /** A setting that is added by hand starts with a value that the format takes and that shows. What it needs beside it comes along. */
+import { say } from "../say.ts";
 import { NODES, typeIn, type Field, type SceneNode, type StemDoc } from "./core.ts";
 import { SHARED } from "./names.ts";
 import { addEntry, addNode, chain, freeName } from "./ops.ts";
@@ -110,7 +111,7 @@ export function added(doc: StemDoc, at: string, key: string, field: Field): Stem
       }
       if (node?.type === "probe" && (key === "stops" || key === "stop")) {
         const made = addEntry(out, "params");
-        out = put(made.doc, made.at, { value: 0, min: 0, max: 1, step: 1, label: "Place of the probe" });
+        out = put(made.doc, made.at, { value: 0, min: 0, max: 1, step: 1, label: say("Place of the probe") });
         if (key === "stop") {
           out = put(put(out, `${at}.at`, undefined), `${at}.stops`, good(NODES.probe.fields.stops, "stops"));
           return made.at.slice(7);
@@ -137,7 +138,7 @@ export function added(doc: StemDoc, at: string, key: string, field: Field): Stem
     }
     if (section === "params" && key === "options") {
       const now = Number(get(out, `${at}.value`)) || 0;
-      return [{ value: now, label: "First choice" }, { value: now + 1, label: "Second choice" }];
+      return [{ value: now, label: say("First choice") }, { value: now + 1, label: say("Second choice") }];
     }
     if (section === "fns" && key === "table") {
       out = put(out, `${at}.expr`, undefined);
@@ -153,7 +154,7 @@ export function added(doc: StemDoc, at: string, key: string, field: Field): Stem
       return { runs: 8, vary: { [p]: `${min} + ${+((max - min) / 7).toPrecision(6)}*k` } };
     }
     if (section === "story" && key === "ask") {
-      return { question: "What will happen?", options: [{ text: "First idea", reply: "Say why this happens.", right: true }, { text: "Second idea", reply: "Say what the scene shows instead." }] };
+      return { question: say("What will happen?"), options: [{ text: say("First idea"), reply: say("Say why this happens."), right: true }, { text: say("Second idea"), reply: say("Say what the scene shows instead.") }] };
     }
     if (section === "story" && key === "look") return symbol() ?? param();
     return good(field, key);

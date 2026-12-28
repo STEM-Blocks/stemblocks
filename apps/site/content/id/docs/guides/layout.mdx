@@ -1,0 +1,124 @@
+---
+title: Menempatkan dan mengatur ukuran antarmuka
+description: Letakkan kendali, keterangan, nilai, dan grafik di dalam gambar, di sampingnya, atau di tempat lain sesuai ukuran yang kamu mau.
+order: 24
+group: Guides
+---
+
+Setiap bagian blok punya tempat. `ui` menentukan di mana letaknya. Kamu bisa menuliskannya di dokumen atau memberikannya ke komponen. Pengaturan dari halaman selalu menang.
+
+## Di dalam gambar
+
+`"over"` membuat suatu bagian melayang di atas scene. Pembaca bisa menyeretnya lewat pegangannya dan melipatnya.
+
+<Block id="slider-crank" hide={["story"]} ui={{ controls: { at: "top-left", width: 210, size: "small" }, legend: { at: "bottom-right", size: "small" } }} />
+
+```json wrap
+{
+  "ui": {
+    "controls": { "at": "top-left", "width": 210, "size": "small" },
+    "legend": { "at": "bottom-right", "size": "small" }
+  }
+}
+```
+
+`x` dan `y` meletakkannya di titik mana saja: `{ "x": 0.62, "y": 0.1 }` berarti 62% dari kiri dan 10% dari atas. Di layar ponsel ruang tidak cukup untuk panel melayang, jadi bagian-bagian itu diletakkan di bawah scene.
+
+## Di samping gambar
+
+<Block id="gyroscope" hide={["story"]} ui={{ controls: "beside", legend: "beside", readouts: "beside", scene: { share: 0.7, side: "right" } }} />
+
+```tsx
+import doc from "@stemblocks/blocks/gyroscope.json";
+import { StemBlock } from "@stemblocks/react";
+
+export const Page = () => (
+  <StemBlock doc={doc} ui={{ controls: "beside", legend: "beside", readouts: "beside", story: "none", scene: { share: 0.7, side: "right" } }} />
+);
+```
+
+## Tempat
+
+| Tempat | Lokasinya |
+| --- | --- |
+| `box` | Di dalam kotak gambar, tepat di bawah scene. Kendali dan keterangan berada di sini secara baku |
+| `over` | Melayang di atas scene |
+| `beside` | Di samping gambar, atau di bawahnya pada halaman sempit |
+| `above`, `below` | Di atas atau di bawah seluruh blok |
+| `more` | Terlipat di bagian akhir |
+| `none` | Tidak ditampilkan |
+
+Bagian-bagiannya adalah `title`, `views`, `mini`, `keys`, `player`, `controls`, `legend`, `trials`, `story`, `readouts`, `plots`, `equations`, dan `units`. Menulis nama tempatnya saja sudah cukup: `"legend": "over"`.
+
+## Pengaturan setiap bagian
+
+| Pengaturan | Fungsinya |
+| --- | --- |
+| `at` | Sudut atau tepi scene, baku di `top-right` |
+| `x`, `y` | Titik bebas di scene, sebagai pecahan dari ukurannya |
+| `width`, `height` | Ukuran dalam piksel. Isi yang melebihi tinggi bisa digulir |
+| `size` | Ukuran teks: `small`, `medium`, atau `large` |
+| `columns` | Jumlah kolom |
+| `order` | Urutan di antara bagian pada tempat yang sama, angka kecil di depan |
+| `open` | `false` memulai dalam keadaan terlipat |
+| `fold` | `false` menghilangkan tombol lipat |
+| `move` | `false` mencegah pembaca menyeret panel |
+
+`scene` mengatur gambarnya sendiri: `share` untuk porsi lebar (0,3 sampai 0,85), `side`, `height` dalam piksel, dan `frame: false` untuk menghilangkan garis kotak. `full` dan `float` mengatur dua tombol di bawah ini.
+
+## Layar penuh, dan gambar yang tetap terlihat
+
+Dua tombol hadir di samping tombol tampilan pada setiap blok.
+
+**Layar penuh** memberi blok seluruh ruang jendela: scene besar, dengan pengaturan dan cerita di kolom sampingnya. Di ponsel, scene tetap di atas dan sisanya digulir di bawahnya. Tombol Escape atau tombol yang sama mengeluarkannya.
+
+**Biarkan gambar tetap terlihat** memindahkan scene, tombol putar, dan bilah waktu ke kotak kecil di sudut jendela. Bagian lainnya tetap di halaman dan masih mengendalikannya, sehingga pembaca bisa menggulir ke grafik atau pertanyaan sambil tetap melihat scene. Seret kotak lewat tepi atasnya untuk memindahkannya ke sudut lain, dan tarik tepi sampingnya untuk mengubah ukuran. Dengan keyboard, tombol panah melakukan keduanya. Hanya satu blok yang bisa mengambang dalam satu waktu.
+
+Waktu, pengaturan, jawaban, dan posisi kamera tetap terjaga di kedua mode. Blok bisa menyembunyikan salah satu atau kedua tombolnya:
+
+```json wrap
+{ "ui": { "scene": { "full": false, "float": false } } }
+```
+
+Kotak mengambang dan mode layar penuh tidak akan tertutup header tetap jika halaman mengatur tingginya pada `--stem-top`. Tata letak buatan sendiri yang disusun dari komponen terpisah tidak otomatis mendapat kedua tombol ini.
+
+Fitur ini berbeda dari gambar kecil kedua pada [`view.mini`](/docs/concepts/views), yang memperlihatkan saat yang sama dari sisi lain. Satu blok bisa memakai keduanya: saat scene sedang mengambang, gambar kecil kedua menunggu di halaman.
+
+## Keterangan
+
+Bagian ini menamai panah dan mesin di dalam scene, lengkap dengan nilainya saat ini. Keterangan terbentuk otomatis: panah yang punya satuan mendapat satu baris, begitu juga mesin yang punya `energy`. Arahkan kursor ke satu baris untuk menemukan panahnya.
+
+```json wrap
+{
+  "nodes": {
+    "axis": { "type": "arrow", "at": [0, 0, 0], "vec": ["L", 0, 0], "legend": "none" },
+    "disc": { "type": "cylinder", "r": "R", "h": 0.2, "legend": { "value": "omega", "label": "Spin", "sign": "dot" } }
+  },
+  "legend": ["P", { "value": "T * omega", "label": "Power of the shaft", "tone": "accent" }]
+}
+```
+
+`legend` pada sebuah node mengubah atau menambahkan barisnya, sedangkan `"none"` menghilangkannya. `legend` pada dokumen menambahkan baris untuk besaran yang tidak memiliki panah.
+
+## Slider dan kotak input
+
+Setiap parameter memiliki slider dan kotak untuk mengetik angka. `"control": "slider"` atau `"control": "field"` mempertahankan salah satunya saja.
+
+## Susunan buatan sendiri
+
+Setiap bagian juga tersedia sebagai komponen. `StemPanel` dapat diletakkan di mana saja di dalam `StemRoot`.
+
+```tsx
+import doc from "@stemblocks/blocks/gyroscope.json";
+import { StemPanel, StemPlayer, StemRoot, StemStage } from "@stemblocks/react";
+
+export const Page = () => (
+  <StemRoot doc={doc}>
+    <figure data-slot="stem">
+      <StemStage><StemPanel part="legend" place="over" x={0.05} y={0.05} width={220} /></StemStage>
+      <StemPlayer />
+    </figure>
+    <aside data-slot="stem"><StemPanel part="controls" fold={false} /></aside>
+  </StemRoot>
+);
+```

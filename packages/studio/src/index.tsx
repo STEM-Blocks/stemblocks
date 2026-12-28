@@ -1,9 +1,10 @@
+import { say, word } from "./say.ts";
 /** The Studio: one document, and every way to change it. The site and the desktop app give it a host. It runs in a browser only. */
 import "@stemblocks/react/styles.css";
 import "./styles/studio.css";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import type { Stem } from "@stemblocks/core";
-import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { lazy, startTransition, Suspense, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { duplicate, remove, step } from "./actions.ts";
 import { askPlan } from "./ai/plan.ts";
 import { loadKeys, providerFor, savedSetup } from "./ai/keys.ts";
@@ -36,6 +37,8 @@ import { ProjectList } from "./projects.tsx";
 import { SettingsWindow } from "./settings.tsx";
 import { Pointing } from "./pointing.tsx";
 import { Folder, Group, Scene, usePanes, usePlaces } from "./panes.tsx";
+import { speak, speaks, type Say } from "./say.ts";
+import { useSay, WordsProvider } from "./ui/words.tsx";
 import { Simple } from "./simple.tsx";
 import { Stage } from "./stage.tsx";
 import type { TeachItem } from "./teach/teach.tsx";
@@ -44,7 +47,7 @@ import { Model, Parts } from "./tree.tsx";
 const JsonEditor = lazy(() => import("./json-editor.tsx"));
 const Teach = lazy(() => import("./teach/teach.tsx").then((m) => ({ default: m.Teach })));
 const LessonEditor = lazy(() => import("./teach/lessons.tsx").then((m) => ({ default: m.LessonEditor })));
-const PANELS: [Panel, string][] = [["parts", "Parts"], ["model", "Block"], ["inspector", "Inspector"], ["assistant", "Assistant"], ["json", "JSON"], ["problems", "Problems"], ["reader", "Reader"]];
+const PANELS: [Panel, string][] = [["parts", word("Parts")], ["model", word("Block")], ["inspector", word("Inspector")], ["assistant", word("Assistant")], ["json", "JSON"], ["problems", word("Problems")], ["reader", word("Reader")]];
 const PLACES: Record<"left" | "right" | "below", Panel[]> = { left: ["parts", "model"], right: ["inspector", "assistant"], below: ["json", "problems", "reader"] };
 const placeOf = (p: Panel) => (Object.keys(PLACES) as (keyof typeof PLACES)[]).find((k) => PLACES[k].includes(p))!;
 
@@ -94,7 +97,19 @@ const place = () => `${location.pathname}${location.search}${location.hash}|${(h
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export type { Host } from "./host/host.ts";
-export default function Studio({ host }: { host: Host }) {
+export default function Studio(props: { host: Host }) {
+  // It waits for its language
+  return <Suspense><Speaking {...props} /></Suspense>;
+}
+function Speaking({ host }: { host: Host }) {
+  const own = use(speak(host.lang));
+  const around = useSay();
+  speaks(own);
+  // The parts it shares with the site ask the context. What the Studio does not know, the page around it may know
+  const both = useCallback<Say>((s, values) => (own(s) === s ? around(s, values) : own(s, values)), [own, around]);
+  return <WordsProvider say={both}><Whole host={host} /></WordsProvider>;
+}
+function Whole({ host }: { host: Host }) {
   const [{ lessons, engine, helper, ws, updater }] = useState(() => make(host));
   // Callbacks read `ws.desk` when they run, so that they stay the same while projects come and go
   const [{ desk, talk, file, full }, setFront] = useState(ws.view);
@@ -207,7 +222,7 @@ export default function Studio({ host }: { host: Host }) {
   /** Before another block comes: what is here is kept. */
   const leave = useCallback(() => {
     ws.desk.flush();
-    if (ws.desk.view.saving === "failed") tell("There was no room to save your last block. Open its project and save it as a file before you close this page");
+    if (ws.desk.view.saving === "failed") tell(say("There was no room to save your last block. Open its project and save it as a file before you close this page"));
   }, [tell, ws]);
   /** Puts a document on a desk of its own and shows it. */
   const put = useCallback((what: Parameters<Desk["open"]>[0], origin: Origin, o: Parameters<Desk["open"]>[2] & { /** Null leaves the address as it is */ query: string | null; file?: OnDisk }) => {
@@ -232,7 +247,7 @@ export default function Studio({ host }: { host: Host }) {
     const { turn } = now.current;
     const there = await ws.go(project, at);
     if (turn !== now.current.turn) return;
-    if (!there) return tell("The block of this project is not here any more");
+    if (!there) return tell(say("The block of this project is not here any more"));
     const { desk } = ws;
     const { draft } = desk.view;
     now.current.packed = null;
@@ -258,7 +273,7 @@ export default function Studio({ host }: { host: Host }) {
       if (turn === now.current.turn && view === now.current.view) put(doc, { kind: "block", name: id }, { trust: true, query });
       return true;
     } catch {
-      tell(host.blocks.some((b) => b.id === id) ? "This block could not be loaded. Check your connection and try again" : `There is no block "${id.slice(0, 40)}"`);
+      tell(host.blocks.some((b) => b.id === id) ? say("This block could not be loaded. Check your connection and try again") : say("There is no block \"{a}\"", { a: id.slice(0, 40) }));
       return false;
     }
   }, [host, put, tell]);
@@ -281,7 +296,7 @@ export default function Studio({ host }: { host: Host }) {
   }, [setView]);
   const teach = useCallback((items: TeachItem[], from = 0) => {
     const { view } = now.current;
-    if (!items.length) return tell("There is no block in this lesson yet. Add one first");
+    if (!items.length) return tell(say("There is no block in this lesson yet. Add one first"));
     ws.desk.flush();
     const web = host.kind === "web";
     if (web) mark(view === "home" && items.length === 1 && host.blocks.some((b) => b.id === items[0].id) ? `?teach=${items[0].id}` : location.search + location.hash, { st: "teach" });
@@ -289,9 +304,9 @@ export default function Studio({ host }: { host: Host }) {
   }, [ws, host, mark, start, tell]);
   const teachThis = useCallback(() => {
     const v = seen.current.view;
-    if (v.state === "held") tell("The last change has a mistake, so the class sees the version before it");
+    if (v.state === "held") tell(say("The last change has a mistake, so the class sees the version before it"));
     const doc = v.state === "held" ? v.shown : v.doc;
-    if (!Object.keys(doc.nodes ?? {}).length) return tell("The scene is empty. Add a part first");
+    if (!Object.keys(doc.nodes ?? {}).length) return tell(say("The scene is empty. Add a part first"));
     teach([{ id: String(doc.id ?? "block"), title: titleOf(doc), doc }]);
   }, [teach, tell]);
   const endTeach = useCallback(() => {
@@ -316,16 +331,16 @@ export default function Studio({ host }: { host: Host }) {
         return why(e);
       }
     }
-    if (text.length > LARGEST) return "This file is larger than a block can be, which is 1 MB";
+    if (text.length > LARGEST) return say("This file is larger than a block can be, which is 1 MB");
     const { value, slip } = readJson(text);
-    if (slip) return `This file cannot be read. There is a mistake in line ${slip.line}, column ${slip.column}. Ask for the file again`;
-    if (!isObj(value) || !isObj(value.nodes)) return "This is not a StemBlocks file. Choose a file that you saved in the Studio";
+    if (slip) return say("This file cannot be read. There is a mistake in line {a}, column {b}. Ask for the file again", { a: slip.line, b: slip.column });
+    if (!isObj(value) || !isObj(value.nodes)) return say("This is not a StemBlocks file. Choose a file that you saved in the Studio");
     put(value as unknown as Parameters<Desk["open"]>[0], { kind: "file", name }, { query: "", file: path === undefined ? undefined : { path, name, text: "" } });
     // The file and the desk write the same document in another way, so what is on the desk now counts as saved
     const { desk } = ws;
     if (path !== undefined) ws.setFile(desk, { path, name, text: desk.view.text });
     desk.hold();
-    if (desk.view.saving !== "failed") tell(`Opened ${name}`);
+    if (desk.view.saving !== "failed") tell(say("Opened {a}", { a: name }));
     return null;
   }, [ws, lessons, openLesson, put, tell]);
   const choose = useCallback(async () => {
@@ -347,12 +362,12 @@ export default function Studio({ host }: { host: Host }) {
     desk.hold();
     const { text, doc } = desk.view;
     if (!host.files && as) return download(fileName(doc), text);
-    if (!host.files) return tell(desk.view.saving === "failed" ? "The browser could not save this. Use Share to save a file" : "Saved in this browser only");
+    if (!host.files) return tell(desk.view.saving === "failed" ? say("The browser could not save this. Use Share to save a file") : say("Saved in this browser only"));
     try {
       const r = await host.files.save(as ? null : (old?.path ?? null), old?.name ?? fileName(doc), text, prefs().folder ?? undefined);
       if (!r) return;
       ws.setFile(desk, { ...r, text });
-      tell(`Saved in ${r.name}`);
+      tell(say("Saved in {a}", { a: r.name }));
     } catch (e) {
       tell(why(e));
     }
@@ -411,10 +426,10 @@ export default function Studio({ host }: { host: Host }) {
       }
     } else if (taught !== null) {
       const e = host.blocks.find((b) => b.id === taught);
-      if (!e) return lost(`There is no block "${taught.slice(0, 40)}"`);
+      if (!e) return lost(say("There is no block \"{a}\"", { a: taught.slice(0, 40) }));
       start({ items: [{ id: e.id, title: e.title, doc: () => host.block(e.id) }], start: 0, from: "home", pushed: false });
     } else if (listed !== null) {
-      if (!lessons.get(listed)) return lost("This lesson is not in this browser");
+      if (!lessons.get(listed)) return lost(say("This lesson is not in this browser"));
       setLesson(listed);
       setView("lesson");
     } else if (id !== null) {
@@ -426,7 +441,7 @@ export default function Studio({ host }: { host: Host }) {
       ws.projects.adopt();
       const p = ws.projects.of(mine);
       if (p) await enter(p.id, { block: mine, address: false });
-      else lost("This block is not saved here any more. Open its file, or choose another block");
+      else lost(say("This block is not saved here any more. Open its file, or choose another block"));
     } else if (fresh !== null) {
       if ((origin.kind === "empty" ? fresh === "empty" : origin.kind === "template" && origin.name === fresh) && now.current.turn) return same();
       openNew(fresh, null);
@@ -539,12 +554,12 @@ export default function Studio({ host }: { host: Host }) {
 
   const body: Record<Panel, ReactNode> = {
     parts: <Parts />, model: <Model />, inspector: <Inspector />, assistant: <Assistant key={talk.id} />, problems: <Problems />,
-    json: <Suspense fallback={<p className="st-quiet">Loading the editor.</p>}><JsonEditor /></Suspense>,
+    json: <Suspense fallback={<p className="st-quiet">{say("Loading the editor.")}</p>}><JsonEditor /></Suspense>,
     reader: <div ref={setReader} className="st-slot" />,
   };
   const tabs = (all: Panel[], now: Panel, set: (p: Panel) => void, label: string) => (
     <Tabs className="st-tabs" value={now} onValueChange={(p) => p && set(p as Panel)}>
-      <TabsList aria-label={label}>{all.map((p) => <TabsTab key={p} value={p} onClick={() => big && reveal(placeOf(p))}>{PANELS.find(([x]) => x === p)![1]}{p === "problems" && <Count />}</TabsTab>)}<TabsIndicator /></TabsList>
+      <TabsList aria-label={label}>{all.map((p) => <TabsTab key={p} value={p} onClick={() => big && reveal(placeOf(p))}>{say(PANELS.find(([x]) => x === p)![1])}{p === "problems" && <Count />}</TabsTab>)}<TabsIndicator /></TabsList>
       {big && all === PLACES.below && <Folder panes={panes} />}
       {/* The chat goes on while another panel is in front */}
       {all.map((p) => <TabsPanel key={p} value={p} keepMounted={p === "assistant" || p === "reader"}>{body[p]}</TabsPanel>)}
@@ -552,15 +567,15 @@ export default function Studio({ host }: { host: Host }) {
   );
   const stage = <Stage onStem={setStem} reader={reader} />;
   const over = (d: Dialog) => ({ open: dialog === d, onOpenChange: (o: boolean) => setDialog(o ? d : null) });
-  const wait = <p className="st-quiet" role="status">Loading.</p>;
+  const wait = <p className="st-quiet" role="status">{say("Loading.")}</p>;
   const work = simple ? <Simple panes={panes} big={big} stage={stage} slot={setReader} chat={chat} onChat={setChat} /> : big ? (
         <Group name="tools" by="cols" panes={panes} all={flip(places.panel === "left", [
-          { id: "left", size: 18, min: 12, grip: "Width of the lists", children: tabs(PLACES.left, open.left, show, "Contents of the block") },
-          { id: "middle", size: 54, min: 30, children: <Scene name="tools-scene" tabs panes={panes} stage={stage} size={38} grip="Size of the panel at the scene">{tabs(PLACES.below, open.below, show, "Text, problems and what readers get")}</Scene> },
-          { id: "right", size: 28, min: 20, grip: "Width of the inspector", children: tabs(PLACES.right, open.right, show, "Inspector and assistant") },
+          { id: "left", size: 18, min: 12, grip: say("Width of the lists"), children: tabs(PLACES.left, open.left, show, say("Contents of the block")) },
+          { id: "middle", size: 54, min: 30, children: <Scene name="tools-scene" tabs panes={panes} stage={stage} size={38} grip={say("Size of the panel at the scene")}>{tabs(PLACES.below, open.below, show, say("Text, problems and what readers get"))}</Scene> },
+          { id: "right", size: 28, min: 20, grip: say("Width of the inspector"), children: tabs(PLACES.right, open.right, show, say("Inspector and assistant")) },
         ])} />
       ) : (
-        <div className="st-small">{stage}{tabs(PANELS.map(([p]) => p), one, show, "Panels")}</div>
+        <div className="st-small">{stage}{tabs(PANELS.map(([p]) => p), one, show, say("Panels"))}</div>
   );
   return (
     <StudioContext value={context}>
@@ -579,11 +594,11 @@ export default function Studio({ host }: { host: Host }) {
         {view === "edit" && <Bar panes={panes} sides={simple ? (big ? ["below", "right"] : ["right"]) : big ? ["left", "below", "right"] : []} said={note?.s ?? null} file={file} full={full} onProjects={big ? undefined : () => setDialog("projects")} onHelp={() => setDialog("help")} onShare={() => setDialog("share")} onSave={(as) => void save(as)} onOpen={() => void choose()} />}
         {view === "edit" && (big ? (
           <Group name="projects" by="outer" panes={panes} all={flip(places.projects === "right", [
-            { id: "projects", size: 15, min: "12rem", max: 30, folded: true, grip: "Width of the projects", children: <nav className="st-aside" aria-label="Projects"><ProjectList onNew={() => setDialog("new")} /></nav> },
+            { id: "projects", size: 15, min: "12rem", max: 30, folded: true, grip: say("Width of the projects"), children: <nav className="st-aside" aria-label={say("Projects")}><ProjectList onNew={() => setDialog("new")} /></nav> },
             { id: "work", min: 40, children: work },
           ])} />
         ) : work)}
-        <Window title="Projects" {...over("projects")}><ProjectList onNew={() => setDialog("new")} onOpen={() => setDialog(null)} /></Window>
+        <Window title={say("Projects")} {...over("projects")}><ProjectList onNew={() => setDialog("new")} onOpen={() => setDialog(null)} /></Window>
         <Palette {...over("add")} />
         <NewBlock {...over("new")} onStart={(id) => (setDialog(null), openNew(id))} />
         <OpenFile {...over("file")} take={take} choose={host.files && (() => void choose())} />

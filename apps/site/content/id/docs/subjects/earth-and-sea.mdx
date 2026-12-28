@@ -1,0 +1,60 @@
+---
+title: Bumi, laut, dan tanah
+description: Lapisan tanah, sumur, gelombang dan lambung kapal, serta pasir dalam bentuk butiran dengan fisika terhitung.
+order: 39.1
+group: By subject
+---
+
+Lapisan tanah dapat ditumpuk satu sama lain dengan menyebut namanya. Lapisan baru dimulai tepat di tempat lapisan sebelumnya berakhir, bahkan saat batasnya melengkung.
+
+Laut dan dasar laut bekerja dengan cara yang sama. Di bawah ini, air bergerak melingkar di dekat permukaan dan membentuk elips pipih di dekat dasar.
+
+```json live title="earth-and-sea.json" wrap
+{
+  "stem": 1,
+  "id": "docs-earth-and-sea",
+  "title": "A wave moves on, and its water does not",
+  "about": "Marked bits of water go round while a wave passes. The motion gets smaller with depth.",
+  "params": {
+    "H": { "value": 2, "min": 1.5, "max": 4, "step": 0.25, "label": "Depth", "unit": "m" },
+    "A": { "value": 0.3, "min": 0.1, "max": 0.4, "step": 0.05, "label": "Height of the wave above rest", "unit": "m" },
+    "L": { "value": 10, "min": 4, "max": 14, "step": 0.5, "label": "Wavelength", "unit": "m" },
+    "g": { "value": 9.81, "unit": "m/s^2", "hidden": true }
+  },
+  "vars": {
+    "k": { "expr": "2*pi/L", "unit": "1/m" },
+    "w": { "expr": "sqrt(g*k*tanh(k*H))", "unit": "1/s" },
+    "T": { "expr": "2*pi/w", "label": "Period", "unit": "s" }
+  },
+  "time": { "duration": "3*T", "unit": "s" },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 2},
+  "nodes": {
+    "seabed": { "type": "stratum", "kind": "sand", "width": 12, "top": "-H", "thick": 0.8, "label": "Sand" },
+    "ocean": { "type": "water", "kind": "sea", "above": "seabed", "level": 0, "wave": "A*cos(k*x - w*t)" },
+    "paths": { "type": "orbit", "layer": "ocean", "rows": 4, "cols": 5, "rx": "A*cosh(k*(H - d))/sinh(k*H)", "ry": "A*sinh(k*(H - d))/sinh(k*H)", "phase": "k*x - w*t" }
+  },
+  "readouts": ["T"]
+}
+```
+
+## Tanah dan air
+
+- [`stratum`](/elements/stratum) adalah lapisan `sand`, `clay`, `rock`, `water`, `oil`, `gas`, atau `air`. Tumpuk lapisan dengan `under` atau `above`. `top`, `bottom`, dan `thick` bisa berupa rumus dari `x`, misalnya untuk lipatan dan patahan.
+- [`water`](/elements/water) bisa berupa laut (`sea`) bergelombang, muka air tanah (`table`), atau muka tekanan (`pressure`) lapisan tertekan.
+- [`well`](/elements/well) membentang `from` satu lapisan `to` lapisan lain, dan `reads` menampilkan muka air di dalamnya. [`piezometer`](/elements/piezometer) menunjukkan tekanan satu lapisan.
+- [`seepage`](/elements/seepage) mengalirkan tetesan menembus suatu lapisan.
+- [`slices`](/elements/slices) membagi tanah di atas bidang gelincir melingkar untuk perhitungan kestabilan lereng.
+- [`hull`](/elements/hull) mengapung di permukaan air lengkap dengan pusat berat dan pusat apungnya.
+
+## Pasir sebagai butiran
+
+[`grains`](/elements/grains) menghitung gerak setiap butiran satu per satu: kontak, gesekan, gerak menggelinding, berat, dan tekanan air pori. Kamu tentukan posisi awal butiran, lalu butiran mengendap terlebih dulu sebelum simulasi dimulai.
+
+<Element type="grains" />
+
+- Jumlah 200 sampai 400 butiran berjalan lancar di ponsel. Batas maksimumnya 1.200 butiran.
+- `friction` adalah gesekan antar dua butiran yang bersentuhan. Sudut timbunan yang terbentuk berbeda lagi karena ikut dipengaruhi oleh `roll`.
+- Untuk node bernama `soil`, rumus dapat membaca `soil_angle(t)`, `soil_moved(t)`, dan `soil_force(t)`. Selalu sertakan waktu `t`.
+- Satu simulasi menghasilkan satu susunan acak tertentu. Beri sedikit toleransi pada pemeriksaan (`checks`) untuk memperhitungkannya.
+
+<Block id="slope-stability-slices" hide={["story"]} />

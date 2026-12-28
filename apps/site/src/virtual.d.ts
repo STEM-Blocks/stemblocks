@@ -40,3 +40,15 @@ declare module "virtual:counts" {
   const counts: { laws: number; questions: number };
   export default counts;
 }
+declare module "virtual:docs.id" {
+  const list: import("../build/content.ts").DocMeta[];
+  export default list;
+}
+declare module "virtual:search.id" {
+  const list: import("../build/content.ts").Entry[];
+  export default list;
+}
+declare module "virtual:titles.id" {
+  const titles: import("./i18n/pack.ts").Titles;
+  export default titles;
+}

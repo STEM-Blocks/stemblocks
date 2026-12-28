@@ -1,3 +1,4 @@
+import { say, word } from "./say.ts";
 /** The panels beside and below the scene: which are folded away, and how they come back. Their sizes are kept by the groups themselves. */
 import { createResizableController, Resizable, ResizableHandle, ResizablePanel } from "@ui-sdk/react/resizable";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -5,8 +6,8 @@ import { Icon } from "./icons.tsx";
 import { prefs, watchPrefs, type Place } from "./model/prefs.ts";
 
 export type Side = "projects" | "left" | "below" | "right";
-const WHERE: Record<Place, string> = { below: "below", above: "above", left: "left of", right: "right of" };
-const NAMES: Record<Side, (place: Place) => string> = { projects: () => "projects", left: () => "lists", below: (p) => `panel ${WHERE[p]} the scene`, right: () => "side panel" };
+const WHERE: Record<Place, string> = { below: word("below"), above: word("above"), left: word("left of"), right: word("right of") };
+const NAMES: Record<Side, (place: Place) => string> = { projects: () => say("projects"), left: () => say("lists"), below: (p) => say("panel {a} the scene", { a: say(WHERE[p]) }), right: () => say("side panel") };
 export const usePlaces = () => useSyncExternalStore(watchPrefs, prefs);
 /** How large each panel was when it was last open */
 const sizes = new Map<string, number>();
@@ -95,7 +96,7 @@ export function usePanes(kind: string) {
   }, [of, unfold]);
   return useMemo(() => ({ cols, rows, outer, folded, read, open, later, toggle }), [cols, rows, outer, folded, read, open, later, toggle]);
 }
-export const Grip = ({ label }: { label: string }) => <ResizableHandle className="st-handle" aria-label={label} title="Drag to resize. Double-click to hide or show" />;
+export const Grip = ({ label }: { label: string }) => <ResizableHandle className="st-handle" aria-label={label} title={say("Drag to resize. Double-click to hide or show")} />;
 /** One panel of a group. The scene has no `grip`: the panels beside it are pulled at their edge */
 export type Pane = { id: string; size?: number; min?: number | `${number}rem`; max?: number; grip?: string; /** It starts folded, until the person opens it */ folded?: boolean; /** What stays of it when it is folded, such as its row of tabs */ strip?: `${number}rem`; children: ReactNode };
 /** Panels in a row or a column. Another order is another layout, with sizes of its own. */
@@ -105,7 +106,7 @@ export function Group({ name, by, panes, column = false, className = "", all }: 
     <Resizable key={order} className={`${column ? "st-rows" : "st-cols"} ${className}`} orientation={column ? "vertical" : "horizontal"} autoSaveId={`stemblocks-studio:${order}`} controller={panes[by]} onLayoutChange={panes.read}>
       {all.map((p, i) => (
         <Fragment key={p.id}>
-          {i > 0 && <Grip label={p.grip ?? all[i - 1].grip ?? "Size of the panel"} />}
+          {i > 0 && <Grip label={p.grip ?? all[i - 1].grip ?? say("Size of the panel")} />}
           <ResizablePanel id={p.id} data-pane={p.id} data-size={p.size} defaultSize={p.folded ? (p.strip ?? 0) : p.size} collapsedSize={p.strip} minSize={p.min} maxSize={p.max} collapsible={!!p.grip}>{p.children}</ResizablePanel>
         </Fragment>
       ))}
@@ -121,11 +122,11 @@ export function Scene({ name = "scene", panes, stage, size, grip, tabs = false, 
   return <Group name={name} by="rows" panes={panes} column={column} all={below === "above" || below === "left" ? [more, scene] : [scene, more]} />;
 }
 /** What a click does with a panel, in words */
-export const sayPane = (panes: Panes, side: Side, below: Place) => `${panes.folded[side] ? "Show" : "Hide"} the ${NAMES[side](below)}`;
+export const sayPane = (panes: Panes, side: Side, below: Place) => say("{a} the {b}", { a: panes.folded[side] ? say("Show") : say("Hide"), b: NAMES[side](below) });
 export const PANE_KEYS: Partial<Record<Side, string>> = { right: "Ctrl B", below: "Ctrl J" };
 /** Folds the panel at the scene down to its tabs, and opens it again */
 export function Folder({ panes }: { panes: Panes }) {
   const { below } = usePlaces();
-  const say = sayPane(panes, "below", below);
-  return <button type="button" className="st-tool st-folder" aria-label={say} aria-expanded={!panes.folded.below} title={`${say} (Ctrl J)`} onClick={() => panes.toggle("below")}><Icon name={panes.folded.below === (below === "above") ? "down" : "up"} /></button>;
+  const label = sayPane(panes, "below", below);
+  return <button type="button" className="st-tool st-folder" aria-label={label} aria-expanded={!panes.folded.below} title={`${label} (Ctrl J)`} onClick={() => panes.toggle("below")}><Icon name={panes.folded.below === (below === "above") ? "down" : "up"} /></button>;
 }

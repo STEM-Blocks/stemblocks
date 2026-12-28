@@ -1,0 +1,50 @@
+---
+title: Vite
+description: Menampilkan blok di aplikasi React yang dibuat dengan Vite.
+order: 5
+group: Get started
+---
+
+Pertama, [pasang paket-paketnya](/docs/installation). Kamu tidak memerlukan plugin lain selain plugin untuk React.
+
+```tsx title="src/main.tsx"
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { StemBlock } from "@stemblocks/react";
+import "@stemblocks/react/styles.css";
+import doc from "@stemblocks/blocks/coupled-carts.json";
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <StemBlock doc={doc} />
+  </StrictMode>,
+);
+```
+
+TypeScript bisa membaca file JSON jika `resolveJsonModule` aktif. Opsi ini aktif secara default saat `"moduleResolution": "bundler"`.
+
+## Memisahkan dokumen besar dari muatan awal
+
+Satu dokumen bawaan berukuran sekitar 17 kB JSON, dan yang terbesar 80 kB. Muat belakangan jika blok berada jauh di bagian bawah halaman:
+
+```tsx title="src/lesson.tsx"
+import { lazy, Suspense } from "react";
+import { StemBlock } from "@stemblocks/react";
+
+const Carts = lazy(async () => {
+  const { default: doc } = await import("@stemblocks/blocks/coupled-carts.json");
+  return { default: () => <StemBlock doc={doc} /> };
+});
+
+export function Lesson() {
+  return (
+    <Suspense fallback={<p>Loading the model</p>}>
+      <Carts />
+    </Suspense>
+  );
+}
+```
+
+## Yang pertama dilihat pembaca
+
+Halaman tanpa server tidak menampilkan gambar awal. Ruang untuk scene tetap kosong sampai script berjalan, tetapi tingginya sudah disiapkan sehingga tata letak tidak bergeser. Jika kamu ingin gambar langsung muncul sejak awal, lihat [Rendering di server](/docs/guides/server).

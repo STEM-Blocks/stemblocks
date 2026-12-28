@@ -1,0 +1,59 @@
+---
+title: Tubuh dan sel
+description: Wadah dan pertukaran, membran, jantung, sel beserta organelnya, saraf, dan darah di dalam pembuluh.
+order: 39
+group: By subject
+---
+
+Banyak model tubuh manusia berbentuk wadah yang saling bertukar zat. Sebuah wadah menampilkan jumlahnya lewat tinggi permukaan, titik-titik, atau keduanya, sementara panah menunjukkan laju perpindahannya.
+
+Satu dosis obat mulai berada di dalam darah. Sebagian berpindah ke jaringan lalu kembali lagi, dan sisanya dikeluarkan oleh tubuh.
+
+```json live title="body-and-cells.json" wrap
+{
+  "stem": 1,
+  "id": "docs-body-and-cells",
+  "title": "The tissue fills while the blood empties",
+  "about": "A drug starts in the blood, moves to the tissue and back, and leaves the body from the blood.",
+  "params": {
+    "k12": { "value": 0.6, "min": 0.1, "max": 1.5, "step": 0.1, "label": "Blood to tissue", "unit": "1/h" },
+    "k21": { "value": 0.3, "min": 0.1, "max": 1.5, "step": 0.1, "label": "Tissue to blood", "unit": "1/h" },
+    "ke": { "value": 0.3, "min": 0, "max": 1, "step": 0.05, "label": "Out of the body", "unit": "1/h" },
+    "D": { "value": 100, "unit": "mg", "hidden": true },
+    "r0": { "value": 60, "unit": "mg/h", "hidden": true, "label": "Rate that the longest arrow shows" }
+  },
+  "states": {
+    "A1": { "init": "D", "rate": "k21*A2 - (k12 + ke)*A1", "unit": "mg", "label": "In the blood" },
+    "A2": { "init": "0*D", "rate": "k12*A1 - k21*A2", "unit": "mg", "label": "In the tissue" },
+    "out": { "init": "0*D", "rate": "ke*A1", "unit": "mg", "label": "Gone" }
+  },
+  "time": { "duration": 12, "rate": 1.5, "unit": "h" },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 2},
+  "nodes": {
+    "blood": { "type": "compartment", "at": [-2.3, 0, 0], "size": [2.2, 1.8], "level": "A1/D", "count": "round(30*A1/D)", "tone": "cold", "label": "Blood" },
+    "tissue": { "type": "compartment", "at": [2.3, 0, 0], "size": [2.2, 1.8], "level": "A2/D", "count": "round(30*A2/D)", "tone": "reaction", "label": "Tissue" },
+    "into": { "type": "exchange", "from": "blood.right", "to": "tissue.left", "rate": "k12*A1", "max": "r0", "tone": "accent" },
+    "back": { "type": "exchange", "from": "tissue.left", "to": "blood.right", "rate": "k21*A2", "max": "r0", "tone": "reaction" }
+  },
+  "plots": { "a": { "title": "Amount", "y": ["A1", "A2", "out"] } },
+  "checks": [{ "about": "Nothing is lost", "expr": "A1 + A2 + out", "equals": "D" }]
+}
+```
+
+## Wadah dan pertukaran
+
+- [`compartment`](/elements/compartment) memiliki `level` dari 0 sampai 1 dan `count` hingga 200 titik.
+- [`exchange`](/elements/exchange) menggambar panah untuk laju perpindahan. Beri nilai `max` yang tetap. Jika tidak, panah akan selalu disesuaikan dengan laju terbesar pada saat itu, sehingga penurunan semua laju tidak akan terlihat.
+- [`membrane`](/elements/membrane) memiliki kanal dan pompa. Setiap kanal memiliki `open` dan `flux`.
+- [`heart`](/elements/heart) dan [`vessel`](/elements/vessel) mengikuti rumusmu untuk volume dan bukaan katup.
+
+## Sel dan saraf
+
+- [`livingCell`](/elements/livingCell) adalah sel `animal`, `plant`, atau `bacterium` yang dibelah. `names` menampilkan nama organelnya, dan `volume` membuatnya menyusut atau membengkak.
+- [`ions`](/elements/ions) dapat dihitung di kedua sisi membran.
+- [`neuron`](/elements/neuron) mengirimkan lonjakan sinyal di sepanjang aksonnya. Di bawah ambang batas, tidak ada sinyal yang merambat. `nerve_v(s, t)` membaca tegangan di suatu posisi. Bentuk lonjakannya tetap, sedangkan blok di bawah menyelesaikan persamaan Hodgkin dan Huxley.
+- [`blood`](/elements/blood) menjaga debit aliran tetap sama di mana-mana, sehingga sel darah bergerak lebih cepat saat melewati bagian yang sempit.
+
+<Element type="livingCell" />
+
+<Block id="hodgkin-huxley-action-potential" />

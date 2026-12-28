@@ -1,0 +1,40 @@
+---
+title: Mengukur di dalam scene
+description: Sediakan penggaris dan busur derajat yang tidak mengganggu pada gambar yang sesuai skala.
+order: 24
+group: Guides
+---
+
+Tekan tombol penggaris atau busur derajat di samping tombol tampilan, lalu seret cincin di dalam gambar:
+
+<Block id="collision" hide={["story", "equations"]} />
+
+Kedua alat tetap tersimpan sampai pembaca memintanya, dan hanya muncul apabila dokumen menyatakan skala fisis yang benar.
+
+## Cara mengaktifkannya
+
+```json wrap
+"view": {
+  "mode": "3d",
+  "modes": ["2d", "3d"],
+  "scale": { "unit": "m", "plane": "xz", "at": 0.006 }
+}
+```
+
+| Kolom | Fungsinya |
+| --- | --- |
+| `unit` | Satuan panjang scene, seperti `"m"`, `"cm"`, atau `"mm"`. Tanpa satuan panjang yang sah, alat ukur tidak ditawarkan |
+| `per` | Jumlah satuan fisis untuk satu satuan scene. Nilainya baku di `1` |
+| `plane` | Bidang pengukuran dalam 3D: `"xy"`, `"xz"`, atau `"yz"`. Baku di `"xz"` bila `view.flat` memandang dari atas, selain itu `"xy"` |
+| `at` | Posisi bidang pengukuran sepanjang garis normalnya. Nilainya baku di `0` |
+
+Pasang `view.scale` hanya jika kedua sumbu bidang digambar sesuai skala sebenarnya. Jika salah satu sumbu diregangkan (misalnya amplitudo gelombang diperbesar agar mudah dilihat), kosongkan `scale` supaya penggaris dan busur derajat tidak pernah menampilkan angka yang menyesatkan.
+
+## Yang didapat pembaca
+
+- **Pengukuran asli dalam 2D dan 3D.** Penggaris membaca panjang dalam satuan dokumen dan menampilkan komponen tegak lurusnya (`Δx`, `Δy`, atau `Δz`) saat diletakkan miring. Busur derajat membaca sudut dalam derajat dan menandai sudut siku-siku dengan kotak kecil. Dalam 3D, tampilannya menyebut bidang tempat pengukuran berlangsung; jika kamera memandang sejajar tepi bidang itu (seperti tombol Depan pada meja `xz`), bidang otomatis berpindah menghadap arah pandang.
+- **Menempel halus ke komponen.** Menyeret cincin mendekati bola, ujung, atau penanda membuatnya menempel lembut pada proyeksinya di bidang ukur. Tahan Shift sambil menyeret agar bisa bergerak bebas.
+- **Pointer, sentuhan, dan keyboard.** Pegangannya memakai cincin 44 piksel yang sama dengan panah seret dan tidak pernah menghalangi pemutaran scene 3D di luar cincin. Fokuskan satu pegangan lalu gunakan tombol panah untuk menggesernya (Shift mengambil lima langkah), atau tekan Escape untuk menyimpan kembali alatnya. Pembaca layar membacakan nilai, arah, bidang, dan komponen tempat pegangan menempel.
+- **Tidak membocorkan jawaban.** Saat sebuah beat cerita menunggu perkiraan pembaca, alat ukur disembunyikan.
+
+Di dalam kode, `stem.setMeasure("ruler")`, `stem.setMeasure("protractor")`, dan `stem.setMeasure(null)` mengendalikan alat yang aktif, sedangkan `StemMeasure` merender kedua tombol sakelarnya secara terpisah.

@@ -1,0 +1,93 @@
+---
+title: Menautkan teks ke suatu saat
+description: Buat kata-kata di artikelmu menggerakkan blok dengan StemLink.
+order: 22
+group: Guides
+---
+
+Setiap saat dalam blok punya alamat sendiri. Klik tautan pada kalimat ini: piston bergerak paling cepat <StemLink href="stem:slider-crank?t=0.207">di sini</StemLink>, dan dengan <StemLink href="stem:slider-crank?t=0.207&l=0.22">batang yang lebih panjang</StemLink> tampilannya seperti ini. Kecepatannya sekarang adalah <StemValue of="slider-crank" name="v" />.
+
+<Block id="slider-crank" hide={["story", "controls", "plots", "equations", "readouts"]} />
+
+```tsx
+import { StemBlock, StemLink, StemValue } from "@stemblocks/react";
+import doc from "@stemblocks/blocks/slider-crank.json";
+
+export function Article() {
+  return (
+    <>
+      <p>
+        The piston is fastest <StemLink href="stem:slider-crank?t=0.207">here</StemLink>. Its speed now is{" "}
+        <StemValue of="slider-crank" name="v" />.
+      </p>
+      <StemBlock doc={doc} />
+    </>
+  );
+}
+```
+
+Tautan menemukan blok berdasarkan `id`-nya di mana pun pada halaman. Jika blok berada di luar layar, halaman otomatis menggulir ke sana.
+
+## Alamatnya
+
+```txt
+stem:<block id>?t=2.4&k=300&view=2d&sel=spring&beat=trade
+```
+
+| Bagian | Artinya |
+| --- | --- |
+| `t` | Waktu. Blok dijeda pada saat itu |
+| `k=300` | Parameter apa saja menurut namanya. Parameter yang tidak disebutkan kembali ke nilai awal |
+| `view` | `2d`, `iso`, atau `3d` |
+| `from` | `front`, `top`, atau `side`: melihat scene 3D lurus dari sisi tersebut |
+| `sel` | Menandai sebuah komponen |
+| `beat` | Membuka satu langkah cerita |
+| `pin=k:150,m:2` | [Menyematkan](/docs/guides/compare) pengaturan lain di sampingnya. `pin=start` menyematkan nilai awal |
+
+Kamu tidak perlu mengetik alamat secara manual. `stem.cite()` menghasilkan alamat untuk saat yang sedang tampil:
+
+```tsx
+"use client";
+import { useStem } from "@stemblocks/react";
+
+/** Letakkan komponen ini di dalam StemRoot. */
+export function CopyMoment() {
+  const stem = useStem();
+  return <button onClick={() => navigator.clipboard.writeText(stem.cite())}>Copy this moment</button>;
+}
+```
+
+## Di Markdown
+
+Berikan `StemLink` ke renderer Markdown milikmu sebagai komponen untuk tautan. Alamat biasa tetap berfungsi sebagai tautan normal. Contoh berikut memakai `react-markdown`, yang perlu kamu pasang sendiri:
+
+```tsx
+import { StemLink } from "@stemblocks/react";
+import Markdown, { defaultUrlTransform } from "react-markdown";
+
+export function Answer({ text }: { text: string }) {
+  return (
+    <Markdown components={{ a: StemLink }} urlTransform={(url) => (url.startsWith("stem:") ? url : defaultUrlTransform(url))}>
+      {text}
+    </Markdown>
+  );
+}
+```
+
+`react-markdown` menghapus skema alamat yang tidak dikenalnya, jadi `urlTransform` harus meloloskan `stem:`. Sekarang `[two seconds later](stem:coupled-carts?t=2.24)` di dalam tulisan penulis maupun [asisten AI](/docs/agents) dapat menggerakkan blok.
+
+## Menunjuk sebuah komponen
+
+`StemRef` memudarkan komponen lain saat pembaca mengarahkan kursor ke kata-katanya. Mengekliknya akan menandai komponen tersebut.
+
+```tsx
+import { StemRef } from "@stemblocks/react";
+
+export const Hint = () => (
+  <p>
+    Look at the <StemRef of="slider-crank" to="beam">connecting rod</StemRef>.
+  </p>
+);
+```
+
+`to` adalah id sebuah node atau nama suatu besaran. Untuk besaran, semua komponen yang memakai besaran tersebut tetap menyala terang.

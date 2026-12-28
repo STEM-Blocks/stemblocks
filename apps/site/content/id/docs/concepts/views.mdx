@@ -1,0 +1,78 @@
+---
+title: Tampilan dan pembingkaian
+description: Tampilan datar, isometrik, dan 3D, serta cara scene mendapatkan posisinya di dalam gambar.
+order: 14
+group: Concepts
+---
+
+Sebuah blok dapat menyediakan hingga tiga tampilan untuk scene yang sama.
+
+| Tampilan | Pada tombol | Cocok untuk |
+| --- | --- | --- |
+| `2d` | 2D | Gambar datar dari depan dengan simbol lazim. Panjang dan sudut sesuai ukuran sebenarnya |
+| `iso` | 2,5D | Tampilan dari sudut tanpa perspektif |
+| `3d` | 3D | Bentuk nyata dengan perspektif. Pembaca bisa memutarnya |
+
+```json wrap
+{ "view": { "mode": "3d", "modes": ["2d", "3d"], "yaw": -34, "pitch": 14 } }
+```
+
+`mode` adalah tampilan awal, sedangkan `modes` adalah daftar pilihan yang tersedia. Jika hanya ada satu mode, tombolnya tidak ditampilkan.
+
+Coba tekan tombol pada rangkaian ini. Dalam 3D tampil papan dengan komponen nyata, sedangkan dalam 2D tampil diagram rangkaian.
+
+<Block id="rc-circuit" hide={["story", "controls"]} />
+
+Tampilan 2D adalah gambar diagram, bukan model 3D dilihat dari depan. Elemen yang memiliki simbol standar akan menampilkan simbolnya: garis zig-zag untuk pegas, dua garis sejajar untuk kapasitor. Elemen lainnya diberi warna rata dan garis tepi. `"outline": false` pada sebuah node menghilangkan garis tepinya.
+
+## Lihat lurus dari satu sisi
+
+Pada scene 3D, tersedia tiga tombol ringkas: **Depan**, **Atas**, dan **Samping**. Kamera bergerak ke sana dan memandang lurus sepanjang sumbu tanpa perspektif, sehingga panjang dan sudut yang tegak lurus arah pandang tampil apa adanya. Ikon rumah mengembalikan tampilan awal. Menyentuh dan menggeser scene akan melepaskan kunci sisi tersebut.
+
+Sisi depan mengikuti arah pandang tampilan 2D (`flat.yaw`). Sisi samping memilih sisi yang paling dekat dengan sudut pandangmu saat itu. Alamat juga menyimpannya: `stem:gyroscope?from=top`.
+
+### Gambar kecil kedua
+
+Beberapa scene memiliki dua sudut atau kedalaman yang terlihat mirip jika dilihat dari satu gambar saja. `mini` menambahkan gambar kecil pada saat yang sama dari satu sisi lain.
+
+```json wrap
+{ "view": { "mode": "3d", "mini": "top" } }
+```
+
+<Block id="vector-dot-projection-3d" hide={["story", "controls"]} />
+
+Ikon mata di gambar kecil menunjukkan arah pandang gambar besar, dan nama komponen yang muat dengan rapi tampil di samping komponennya. Menekan gambar kecil akan menukar posisi keduanya. Gambar kecil otomatis memilih sudut kosong di dalam scene, atau sudut yang kamu tentukan lewat `ui`, misalnya `"mini": { "at": "top-left" }`. Pembaca bisa menutupnya, dan di ponsel gambar ini tertutup sampai pembaca membukanya.
+
+Gunakan fitur ini hanya saat ia menjawab pertanyaan yang tidak terjawab oleh gambar besar. Kebanyakan scene tidak memerlukannya.
+
+## Kamu tidak perlu menempatkan kamera
+
+Biarkan `center` dan `width` kosong. Library mengukur seluruh scene sepanjang simulasi beserta teksnya, lalu memilih bingkai yang memuat semuanya. Saat suatu pengaturan membuat mesin membesar, kamera otomatis mundur.
+
+Hal yang mungkin ingin kamu atur:
+
+- `yaw` dan `pitch`: arah kamera dalam derajat. Putar scene sampai bagian terpenting menghadap ke depan.
+- `aspect`: perbandingan lebar terhadap tinggi, baku di 1,6. Pakai 2 atau lebih untuk benda yang panjang dan pipih.
+- `ground`: ketinggian lantai penangkap bayangan.
+- `flat`: arah pandang tampilan 2D. Papan yang diletakkan mendatar di atas meja membutuhkan `{ "pitch": 90 }`.
+
+## Elemen khusus untuk satu tampilan
+
+`"only": "3d"` mengeluarkan sebuah node dari tampilan 2D, seperti papan kayu di atas. `"only": "2d"` melakukan sebaliknya.
+
+## Mendekat di dalam cerita
+
+Sebuah [beat](/docs/concepts/stories) dapat memutar scene atau mendekati satu komponen. Arah pandang tetap bertahan untuk beat berikutnya, tetapi jarak dekat tidak.
+
+```json wrap
+{ "id": "back", "title": "Closer", "say": "Look at the plates.", "view": { "at": "capacitor", "zoom": 1.7, "yaw": -32, "pitch": 34 } }
+```
+
+## Periksa semua tampilan
+
+```sh
+pnpm stem render block.json --view 2d -o flat.png
+pnpm stem render block.json --view 3d --t 1.2 -o deep.png
+```
+
+Periksa setiap tampilan yang kamu sediakan pada saat awal, pertengahan, dan akhir. Perintah tersebut juga mencatat label yang tumpang tindih atau keluar dari gambar. Label penanda komponen sebaiknya diletakkan di dekatnya, dengan [`line`](/elements/line) tipis jika ruangnya sempit.

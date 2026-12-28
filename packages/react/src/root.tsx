@@ -1,6 +1,7 @@
 "use client";
 import { inLocale, moment, register, Stem, StemError, stemById, stems, onStems, plainMaths, rawPick, type Issue, type AnyDoc, type Snap, type StemDoc, type Text } from "@stemblocks/core";
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { LocaleContext } from "./locale.tsx";
 
 /** Everything an assistant needs to answer a question about this very moment. */
 export type Ask = { stem: Stem; /** A link back to this moment */ cite: string; /** The moment in words and numbers */ context: string; selected: string | null };
@@ -13,12 +14,12 @@ export const strings = {
   mark: "Your mark", markHow: "Drag the mark in the picture, or move it with the arrow keys.", markAt: "{x}% from the left, {y}% from the top",
   more: "Show", less: "Hide", values: "values", plots: "plots", equations: "equations", legend: "Legend", controls: "Controls", trials: "Saved runs", units: "Units", unitOf: "Show {unit} as", move: "Move with the arrow keys or by dragging",
   walk: "Explain step by step", next: "Next", back: "Back", close: "Close", of: "of", reset: "Reset", pin: "Pin", unpin: "Unpin", pinned: "Compared with", runs: "Other runs, pale", pinHint: "Compare this setting live with another", unpinHint: "Stop comparing", compare: "This setting is held. Move a control to compare with it.", stopCompare: "Stop comparing", compareRun: "Compare", compareRunHint: "Hold this run in the scene and the charts, and compare it with what you set now", crowded: "Shown in the charts and values only.", difference: "Difference from the pinned setting:",
-  saveTrial: "Save this run", clearTrials: "Clear all", removeTrial: "Remove run", goToTrial: "Go back to run", trialsChanged: "You changed", trialsCame: "Came out", copyTable: "Copy table", copyLatex: "Copy for LaTeX", downloadCsv: "Download CSV", copied: "Copied", trialsSame: "Same in all", trialsEmpty: "Set the controls, then save the run. Each run becomes a row that you can go back to, compare and copy into a report.", trialsFull: "All 12 runs are saved. Remove one or clear all to save another.", trialsAtStart: "Values are those at the start. Play or move the time bar to record a later moment.",
+  saveTrial: "Save this run", clearTrials: "Clear all", removeTrial: "Remove run", goToTrial: "Go back to run", trialsChanged: "You changed", trialsCame: "Came out", copyTable: "Copy table", copyLatex: "Copy for LaTeX", downloadCsv: "Download CSV", copied: "Copied", trialsSame: "Same in all", trialsEmpty: "Set the controls, then save the run. Each run becomes a row that you can go back to, compare and copy into a report.", trialsFull: "All 50 runs are saved. Remove one or clear all to save another.", trialsAtStart: "Values are those at the start. Play or move the time bar to record a later moment.",
   ask: "Ask about this moment", askPart: "Ask about this part", drag: "Drag to change", cut: "Cut", cutOpen: "{x}% open", lens: "Zoom lens",
   measure: "Measure", ruler: "Ruler", protractor: "Protractor", rulerStart: "Ruler start", rulerEnd: "Ruler end", protractorVertex: "Protractor vertex", protractorArmA: "First arm", protractorArmB: "Second arm", planeXY: "xy plane", planeXZ: "xz plane", planeYZ: "yz plane", snappedTo: "snapped to {part}",
   arrow: "Arrow", limit: "limit", arrowRight: "right", arrowLeft: "left", arrowUp: "up", arrowDown: "down", arrowNear: "towards you", arrowAway: "away from you", and: "and", above: "above level", below: "below level", long: "length",
   counting: "being calculated", countingAll: "The grains are still being calculated. Their numbers follow in a moment.",
-  settings: "Settings", broken: "This block has an error",
+  settings: "Settings", downloadSvg: "Download SVG", copyCsv: "Copy CSV", allParams: "Explore all parameters", lessParams: "Hide extra parameters", broken: "This block has an error",
   moments: "Moments", prevMoment: "Previous moment", nextMoment: "Next moment", slow: "Slow", showNumbers: "Show numbers",
   full: "Full screen", unfull: "Leave full screen", float: "Keep the picture in sight", floatBack: "Put the picture back", floatAway: "The picture is in a corner of the window. The settings here still drive it.",
   floatAt: "The picture is at the {corner} of the window.", topLeft: "top left", topRight: "top right", bottomLeft: "bottom left", bottomRight: "bottom right",
@@ -35,6 +36,7 @@ export type StemRootProps = {
   doc: AnyDoc;
   /** A block that already runs, to go on with its time, camera and settings. Without it the document makes a new one. Read once, at the first render */
   stem?: Stem;
+  /** The language of its texts and numbers. By default that of <StemLocale>, or "en" */
   locale?: string;
   strings?: Partial<Strings>;
   /** Shows the ask buttons. Send `context` to your assistant with the question */
@@ -49,8 +51,10 @@ export type StemRootProps = {
 };
 
 /** Makes a block out of a document and gives it to the parts inside. A new document morphs into place. */
-export function StemRoot({ doc: any, stem: running, locale = "en", strings: own, onAsk, onDocChange, renderTex, fallback, children }: StemRootProps) {
+export function StemRoot({ doc: any, stem: running, locale: chosen, strings: own, onAsk, onDocChange, renderTex, fallback, children }: StemRootProps) {
   const doc = any as StemDoc;
+  const around = use(LocaleContext);
+  const locale = chosen ?? around?.locale ?? "en";
   const [made] = useState(() => {
     if (running) return { stem: running, issues: [] as Issue[] };
     try {
@@ -95,7 +99,8 @@ export function StemRoot({ doc: any, stem: running, locale = "en", strings: own,
       stem.touch();
     }
   }, [stem, locale]);
-  const words = useMemo(() => ({ ...strings, ...own }), [own]);
+  const near = around?.locale === locale ? around.strings : undefined;
+  const words = useMemo(() => ({ ...strings, ...near, ...own }), [near, own]);
   const context = useMemo(() => stem && { stem, onAsk, tex: renderTex, words }, [stem, onAsk, renderTex, words]);
   if (!context) return fallback ? fallback(made.issues) : <StemIssues title={words.broken} issues={made.issues} />;
   return <StemContext value={context}>{children}</StemContext>;

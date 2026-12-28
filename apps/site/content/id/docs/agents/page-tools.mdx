@@ -1,0 +1,110 @@
+---
+title: Alat di halaman
+description: Empat alat yang dipakai asisten untuk membaca, menggerakkan, menghitung, dan menyunting sebuah blok.
+order: 41
+group: AI agents
+---
+
+`stemTools()` menyediakan empat alat untuk blok yang ada di halaman saat ini. Keempatnya bekerja dengan model apa pun yang mendukung pemanggilan alat.
+
+```ts title="tools.ts"
+import { stemTools } from "@stemblocks/core/agent";
+
+for (const tool of stemTools()) console.log(tool.name, tool.description, tool.inputSchema);
+```
+
+Masing-masing memiliki `name`, `description`, dan `inputSchema` (JSON Schema) untuk model, serta `execute(args)` yang mengembalikan teks. [Chat bersama model](/docs/agents/chat) menunjukkan cara merangkainya.
+
+Jika halaman memiliki lebih dari satu blok, pemanggilan alat juga memerlukan `block`, yaitu id bloknya.
+
+## stem_read
+
+`what` menentukan seberapa banyak yang dibaca:
+
+| `what` | Hasilnya |
+| --- | --- |
+| `moment` | Yang sedang dilihat pembaca saat ini, beserta semua nilainya dan nilai pengaturan yang disematkan |
+| `model` | Parameter, persamaan, komponen, dan cerita dalam bentuk teks |
+| `document` | Dokumen JSON lengkap, yang dibutuhkan asisten sebelum menyunting |
+
+## stem_control
+
+Memperlihatkan sesuatu kepada pembaca. Semua perubahan bergerak mulus ke nilai tujuan.
+
+```json
+{ "set": { "R": 15 }, "t": 3 }
+```
+
+```txt
+Done. The reader is on the way to stem:rc-circuit?t=3&R=15
+```
+
+| Kolom | Kegunaan |
+| --- | --- |
+| `set` | Mengubah nilai parameter |
+| `t`, `play`, `until`, `speed` | Melompat ke suatu waktu, memutar, berhenti di waktu tertentu, atau memperlambat |
+| `view`, `explode` | Mengubah tampilan ke `2d`, `iso`, atau `3d`; nilai 1 membongkar komponen model |
+| `focus`, `select` | Komponen yang tetap terang; komponen yang ditandai |
+| `beat` | Membuka salah satu langkah cerita |
+| `pin`, `unpin` | [Menyematkan pengaturan](/docs/guides/compare) sebagai pembanding. `{}` menyematkan pengaturan yang tampil di layar sebelum `set` mengubahnya |
+| `answer` | Menjawab pertanyaan: `option` mulai dari 0, `sketch` berupa `[[t, value], ...]`, `place` berupa `[x, y, z]`, atau `skip` |
+| `reset` | Kembali ke keadaan awal |
+
+## stem_compute
+
+Menghitung rumus tanpa terlihat oleh pembaca. `over` membuat tabel nilai.
+
+```json wrap
+{ "exprs": ["vC", "I"], "t": 3, "over": { "name": "R", "from": 5, "to": 20, "steps": 3 } }
+```
+
+```txt
+R [kohm] | vC [V] | I [mA]
+5 | 7.782 | 0.2436
+10 | 5.6891 | 0.33109
+15 | 4.3792 | 0.30805
+20 | 3.5412 | 0.27294
+```
+
+Instruksikan model untuk selalu memakai alat ini setiap kali menyebut angka dalam jawabannya.
+
+## stem_patch
+
+Menyunting blok memakai [JSON Merge Patch](https://www.rfc-editor.org/rfc/rfc7396): kirim bagian yang berubah saja, dan gunakan `null` untuk menghapus. Beat cerita dicocokkan berdasarkan id-nya.
+
+```json
+{ "patch": { "vars": { "I": { "expr": "q/R" } } } }
+```
+
+Nama, satuan, dan fisika diperiksa lebih dulu. Perubahan di bawah ini salah, sehingga blok tidak diubah:
+
+```txt wrap
+Nothing changed. Fix these first:
+error at vars.I.expr: "I" is in A, but the formula gives m^-2·kg^-1·s^4·A^3
+error at checks.1: Does not hold: The first current is V/R, as if the capacitor were a wire. At t = 1: 0 against 0.75. With V = 9, R = 12, C = 0.2
+...
+```
+
+`{ "undo": true }` mengurungkan perubahan terakhir. Agar perubahan tetap tersimpan setelah halaman ditutup, simpan dokumennya lewat `onDocChange` pada [`StemBlock`](/docs/reference/react#stemblock).
+
+Jika pembaca tidak boleh mengubah blok, keluarkan alat ini:
+
+```ts
+import { stemTools } from "@stemblocks/core/agent";
+
+const tools = stemTools().filter((t) => t.name !== "stem_patch");
+```
+
+## Tanpa halaman
+
+Berikan daftar blokmu sendiri ke `stemTools`. Contoh ini berjalan di Node:
+
+```ts title="node.ts"
+import { Stem, type StemDoc } from "@stemblocks/core";
+import { stemTools } from "@stemblocks/core/agent";
+import doc from "@stemblocks/blocks/rc-circuit.json" with { type: "json" };
+
+const stem = new Stem(doc as unknown as StemDoc, { calm: true });
+const compute = stemTools(() => [stem]).find((t) => t.name === "stem_compute")!;
+console.log(await compute.execute({ exprs: ["vC", "I"], t: 3 }));
+```

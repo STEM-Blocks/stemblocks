@@ -1,0 +1,63 @@
+---
+title: Sumbu dan fasor
+description: Sumbu Kartesius, polar, silinder, dan bola, titik di dalamnya, serta bilangan kompleks yang berputar.
+order: 35
+group: By subject
+---
+
+`axes` adalah sistem koordinat di dalam scene. Sebuah `point` atau `phasor` diletakkan dengan `on` pada sumbu tersebut, dan angkanya mengikuti sistem koordinat itu.
+
+Kedua tegangan di bawah berputar bersama. Panah ketiga adalah jumlahnya, dan pita di sebelah kanan menggambar ketiganya sebagai gelombang.
+
+```json live title="axes.json" wrap
+{
+  "stem": 1,
+  "id": "docs-axes",
+  "title": "Two waves make a third",
+  "about": "Two alternating voltages of the same frequency are added. The angle between them decides how large the sum is.",
+  "params": {
+    "f": { "value": 110, "min": -180, "max": 180, "step": 5, "label": "Angle between them", "unit": "deg" },
+    "V2": { "value": 0.8, "min": 0.2, "max": 1.2, "step": 0.05, "label": "Size of the second" }
+  },
+  "vars": {
+    "size": { "expr": "sqrt(1 + V2^2 + 2*V2*cos(f*pi/180))", "label": "Size of the sum", "unit": "1" }
+  },
+  "time": { "duration": 8, "unit": "s" },
+  "view": { "mode": "2d", "modes": ["2d"], "aspect": 2},
+  "nodes": {
+    "plane": { "type": "axes", "system": "complex", "r": 2.2, "turn": "pi/2*t", "wave": 5},
+    "a": { "type": "phasor", "on": "plane", "polar": [1, 0], "label": "$V_1$" },
+    "b": { "type": "phasor", "on": "plane", "polar": ["V2", "f*pi/180"], "tone": "field", "label": "$V_2$" },
+    "both": { "type": "phasor", "on": "plane", "sum": ["a", "b"], "label": "$V$" }
+  },
+  "readouts": ["size"]
+}
+```
+
+## Sistem koordinat
+
+| `system` | Bentuk titik |
+| --- | --- |
+| `cartesian` | `[x, y]` atau `[x, y, z]` |
+| `polar` | `[r, sudut]` |
+| `cylindrical` | `[r, sudut keliling, z]` |
+| `spherical` | `[r, sudut dari kutub, sudut keliling]` |
+| `complex` | Sebuah `phasor` dengan `at: [riil, imajiner]` atau `polar: [besar, sudut]` |
+
+Sudut memakai radian. Jika slider memakai derajat, tulis `"a*pi/180"`.
+
+Garis skala, angka, dan kisi muncul otomatis. `r`, `x`, `y`, dan `z` menentukan jangkauan sumbu, `size` mengatur panjangnya di scene, sedangkan `names` dan `unit` memberi label pada sumbu. `"up": "z"` memposisikan sumbu z tegak ke atas. Karena tiap buku memberi nama sudut yang berbeda, `angles` memungkinkanmu memilih konvensinya.
+
+## Titik
+
+[`point`](/elements/point) bisa menggambar proyeksinya lewat `drop` dan vektor satuannya lewat `basis`. Jika `at` diisi nama sebuah node, titik itu menampilkan koordinat dari node tersebut. Pembaca juga bisa menyeret titik yang koordinatnya berupa parameter.
+
+## Fasor
+
+[`phasor`](/elements/phasor) menerima nilai langsung atau menghitung nilai baru lewat `sum`, `product`, `conjugate`, atau `root`. `after` memulainya dari ujung fasor lain, yang berguna untuk menggambar segitiga tegangan. `turn` pada sumbu memutar semua fasor sekaligus, dan `wave` menggambar gelombangnya pada pita di sampingnya.
+
+## Dua sudut pada bola bumi
+
+Blok ini tidak memakai `axes`. Blok ini menunjukkan arti kedua sudut koordinat bola di permukaan Bumi: satu derajat mengelilingi sumbu menempuh jarak jauh di khatulistiwa, tetapi sangat pendek di dekat kutub.
+
+<Block id="spherical-coordinates" hide={["story"]} />

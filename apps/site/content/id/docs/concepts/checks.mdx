@@ -1,0 +1,76 @@
+---
+title: Pemeriksaan
+description: Tuliskan hukum yang harus berlaku, lalu biarkan pemeriksa mengujinya.
+order: 13
+group: Concepts
+---
+
+Pemeriksaan adalah hukum fisika yang kamu tulis di dalam dokumen. Pemeriksa akan mengujinya pada berbagai pengaturan parameter. Jika ada hukum yang gagal, dokumen dianggap memiliki kesalahan.
+
+```json wrap
+{
+  "checks": [
+    { "about": "No energy is lost", "expr": "E", "constant": true },
+    { "about": "The rod keeps its length", "expr": "hypot(cx, x - cy)", "equals": "l" },
+    { "about": "The current never turns back", "expr": "I >= 0" }
+  ]
+}
+```
+
+Ada tiga jenis pemeriksaan:
+
+- `constant`: nilainya tidak berubah selama simulasi berjalan.
+- `equals`: dua rumus menghasilkan nilai yang sama.
+- Tanpa keduanya: rumus harus bernilai benar.
+
+## Menjalankannya
+
+```sh
+pnpm stem check blocks/json/coupled-carts.json
+```
+
+```txt
+ok   blocks/json/coupled-carts.json, 6 laws tested over 27 settings
+```
+
+Pemeriksa menguji nilai awal, kedua ujung setiap slider, setiap opsi, setiap pengaturan yang dipakai cerita, serta 14 pengaturan campuran. Pada tiap pengaturan, pemeriksa menguji 25 titik waktu sepanjang simulasi.
+
+## Rincian
+
+| Kolom | Gunakan saat |
+| --- | --- |
+| `tol` | Galat boleh lebih besar. Nilainya relatif, baku di 0,001 |
+| `scale` | Nilainya melewati nol. Galat lalu dibandingkan dengan ukuran ini |
+| `at` | Hukum hanya berlaku pada satu saat tertentu |
+| `with` | Hukum memerlukan syarat tertentu, seperti `{ "c": 0 }` untuk tanpa gesekan |
+
+**Nilai yang melewati nol membutuhkan `scale`.** Posisi pegas menjadi nol dua kali di setiap ayunan. Saat itu, galat sekecil apa pun menjadi sangat besar jika dibandingkan dengan nol. Dengan `"scale": "A"`, galat dibandingkan terhadap besar amplitudo ayunan.
+
+## Cari hukum yang benar-benar membuktikan sesuatu
+
+Pemeriksaan yang sekadar mengulang rumusmu tidak membuktikan apa-apa. Bandingkan dua cara berbeda yang seharusnya memberi jawaban sama:
+
+- **Neraca kekekalan.** Energi, momentum, atau muatan. Jika ada gesekan, jumlahkan energi yang hilang ke dalam state tersendiri, lalu periksa agar jumlah totalnya tetap konstan: `"expr": "E + lost"`.
+- **Solusi yang sudah diketahui** pada kasus sederhana, memakai `with`.
+- **Laju perubahan terhadap integralnya.** Blok engkol peluncur menjumlahkan kecepatannya lalu membandingkan hasilnya dengan posisi.
+- **Keadaan batas.** Setelah waktu yang lama, tegangan kapasitor sama dengan tegangan baterai.
+
+Lalu uji pemeriksaanmu: rusak satu persamaan dengan sengaja. Jika dokumen masih lolos, cari hukum yang lebih kuat.
+
+## Apa lagi yang diperiksa
+
+`check` juga melaporkan:
+
+- nama yang tidak ada dan kolom yang tidak sesuai format
+- [satuan](/docs/concepts/formulas-and-units#units) yang tidak cocok
+- nilai yang bukan angka
+- komponen yang keluar dari gambar dan label yang saling menumpuk
+- scene dengan lebih dari 6000 komponen
+
+Kesalahan menghentikan dokumen. Peringatan tidak menghentikannya, tetapi perbaiki semua peringatan yang akan terlihat oleh pembaca.
+
+<Note title="Lolos pemeriksaan bukan berarti bukti mutlak">
+Pemeriksaan hanya menguji apa yang kamu tulis, pada pengaturan yang dicoba. Sebuah blok bisa saja lolos tetapi tetap mengajarkan hal yang keliru.
+</Note>
+
+Di halaman web, `StemBlock` membaca dan mengompilasi dokumen, tetapi tidak menguji hukum-hukumnya. Jalankan `check` sebelum kamu menerbitkan blok. [API Core](/docs/reference/core) menjelaskan cara memanggilnya dari kode.

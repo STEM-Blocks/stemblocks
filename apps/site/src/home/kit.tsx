@@ -2,7 +2,10 @@ import { merge, type StemDoc } from "@stemblocks/core";
 import { StemBlock, useStem } from "@stemblocks/react";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { use, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router";
+import { useLang, wordsIn } from "../i18n/pack.ts";
+import { Link } from "../ui/link.tsx";
+import { translate } from "../../../../packages/core/src/translate.ts";
+import { useSay } from "@stemblocks/studio/ui/words";
 import { docOf } from "../blocks.ts";
 import { needs } from "../needs.ts";
 import { json } from "../ui/json.ts";
@@ -12,6 +15,7 @@ const begun = Object.fromEntries(KITS.map((k) => [k.block, k.extras.filter((e) =
 
 /** One model, and what a document can put on it. Each switch is a patch, and the patch stands below. */
 export function Kit() {
+  const say = useSay();
   const [at, setAt] = useState(0);
   const [on, setOn] = useState<Record<string, string[]>>(begun);
   const [last, setLast] = useState<Record<string, string>>({});
@@ -25,19 +29,19 @@ export function Kit() {
   return (
     <section className="kit" aria-labelledby="kit">
       <div className="kit-head">
-        <h2 id="kit">Legends, controls and instruments</h2>
-        <p>Switch on the thermometer for the heat exchanger or the force arrows for the carts. Each switch shows the matching JSON below.</p>
+        <h2 id="kit">{say("Legends, controls and instruments")}</h2>
+        <p>{say("Switch on the thermometer for the heat exchanger or the force arrows for the carts. Each switch shows the matching JSON below.")}</p>
       </div>
       <Shown key={kit.block} kit={kit} active={active} />
       <div className="kit-side">
-        <div className="picks" role="group" aria-label="Model">
-          {KITS.map((k, i) => <button key={k.block} type="button" className="button" aria-pressed={i === at} onClick={() => setAt(i)}>{k.name}</button>)}
+        <div className="picks" role="group" aria-label={say("Model")}>
+          {KITS.map((k, i) => <button key={k.block} type="button" className="button" aria-pressed={i === at} onClick={() => setAt(i)}>{say(k.name)}</button>)}
         </div>
         <ul>
           {kit.extras.map((e) => (
             <li key={e.id}>
               <label>
-                <span>{e.name}<small>{e.what}</small></span>
+                <span>{say(e.name)}<small>{say(e.what)}</small></span>
                 <Switch className="kit-switch" checked={active.includes(e.id)} onCheckedChange={(yes) => flip(e.id, yes)}><SwitchThumb className="kit-thumb" /></Switch>
               </label>
             </li>
@@ -45,8 +49,8 @@ export function Kit() {
         </ul>
       </div>
       <figure className="code kit-code" data-wrap="">
-        <figcaption><span>{active.includes(now.id) ? "Added" : "Removed"}: {now.name}</span><Link to="/elements" viewTransition>Browse model elements</Link></figcaption>
-        <pre><code>{json(now.patch, 88).lines.map((l, i) => <span key={i} className="line" data-mark={active.includes(now.id) ? "add" : "del"} dangerouslySetInnerHTML={{ __html: l }} />)}</code></pre>
+        <figcaption><span>{active.includes(now.id) ? say("Added") : say("Removed")}: {say(now.name)}</span><Link to="/elements" viewTransition>{say("Browse model elements")}</Link></figcaption>
+        <pre><code>{json(translate(now.patch as unknown as StemDoc, wordsIn(useLang()) ?? {}), 88).lines.map((l, i) => <span key={i} className="line" data-mark={active.includes(now.id) ? "add" : "del"} dangerouslySetInnerHTML={{ __html: l }} />)}</code></pre>
       </figure>
     </section>
   );
@@ -54,12 +58,15 @@ export function Kit() {
 /** The switches beside the picture need it where it is */
 const STAYS = { scene: { full: false, float: false } };
 function Shown({ kit, active }: { kit: Model; active: string[] }) {
-  const own = use(docOf(kit.block));
+  const lang = useLang();
+  const own = use(docOf(kit.block, lang));
   use(needs(kit));
   const doc = useMemo(() => {
     const id = `kit-${kit.block}`;
-    return kit.extras.filter((e) => active.includes(e.id)).reduce((d, e) => merge(d, e.patch), merge({ ...own, id }, kit.base)) as StemDoc;
-  }, [own, kit, active]);
+    const words = wordsIn(lang) ?? {};
+    const said = (x: unknown) => translate(x as StemDoc, words);
+    return kit.extras.filter((e) => active.includes(e.id)).reduce((d, e) => merge(d, said(e.patch)), merge({ ...own, id }, said(kit.base))) as StemDoc;
+  }, [own, kit, active, lang]);
   return <div className="kit-show"><StemBlock doc={doc} ui={STAYS} /><Run id={doc.id} /></div>;
 }
 /** Starts the model when it comes into sight. */

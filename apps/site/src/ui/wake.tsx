@@ -1,8 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type FocusEvent, type PointerEvent, type ReactNode } from "react";
-import { Link, useViewTransitionState, type To } from "react-router";
+import type { To } from "react-router";
 import { docOf } from "../blocks.ts";
 import { keep } from "./keep.ts";
 import { Still } from "./still.tsx";
+import type { Lang } from "../i18n/langs.ts";
+import { useLang } from "../i18n/pack.ts";
+import { Link, useGoing } from "./link.tsx";
 
 let got: Promise<typeof import("./live.tsx")> | undefined;
 /** The part of the site that runs models. One promise for all, so what is loaded is there at once. */
@@ -10,7 +13,7 @@ export const live = () => (got ??= keep(import("./live.tsx")));
 const LiveScene = lazy(() => live().then((m) => ({ default: m.LiveScene })));
 const LiveElement = lazy(() => import("./live-element.tsx").then((m) => ({ default: m.LiveElement })));
 /** Loads what a page with a live block needs, so that it is there when the page opens. */
-export const ready = (id?: string) => void Promise.all([live(), import("./try.tsx"), id && docOf(id)]).catch(() => {});
+export const ready = (id: string | undefined, lang: Lang) => void Promise.all([live(), import("./try.tsx"), id && docOf(id, lang)]).catch(() => {});
 
 // One scene runs at a time on a page of pictures: the one that is pointed at
 let awake: string | null = null;
@@ -32,8 +35,9 @@ const useAwake = (id: string) => useSyncExternalStore((f) => (all.add(f), () => 
 
 /** A link with a picture that starts to move when it is pointed at. Without a mouse it is the one in the middle of the screen. */
 export function Wake({ to, name, block, element, aspect, className, head, children, now }: { to: To; /** Of the picture */ name: string; block?: string; element?: string; aspect: number; className?: string; head?: ReactNode; children?: ReactNode; now?: boolean }) {
+  const lang = useLang();
   const on = useAwake(name);
-  const going = useViewTransitionState(to);
+  const going = useGoing(to);
   const [calm, setCalm] = useState(true);
   const box = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
@@ -50,8 +54,8 @@ export function Wake({ to, name, block, element, aspect, className, head, childr
   const mouse = (e: PointerEvent) => e.pointerType === "mouse";
   return (
     <Link ref={box} to={to} viewTransition prefetch="intent" className={`wake ${className ?? ""}`} data-awake={on || undefined}
-      onPointerEnter={(e) => { if (mouse(e)) wake(name, 110); ready(block); }} onPointerLeave={(e) => mouse(e) && wake(null, 80)}
-      onFocus={(e: FocusEvent) => { if (e.currentTarget.matches(":focus-visible")) wake(name, 110); ready(block); }} onBlur={() => wake(null, 80)}>
+      onPointerEnter={(e) => { if (mouse(e)) wake(name, 110); ready(block, lang); }} onPointerLeave={(e) => mouse(e) && wake(null, 80)}
+      onFocus={(e: FocusEvent) => { if (e.currentTarget.matches(":focus-visible")) wake(name, 110); ready(block, lang); }} onBlur={() => wake(null, 80)}>
       {head}
       <span className="wake-show" style={going ? { viewTransitionName: "scene" } : undefined}>
         <Still name={name} aspect={aspect} now={now} />

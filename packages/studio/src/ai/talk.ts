@@ -1,3 +1,4 @@
+import { say } from "../say.ts";
 /** The conversation on the screen, and behind it the one that the model sees. */
 import type { Desk } from "../model/desk.ts";
 import type { Engine } from "../model/engine.ts";
@@ -393,7 +394,7 @@ export class Talk {
     const { open } = this;
     let end: End;
     try {
-      if (!skill) throw new Error("The instructions did not load");
+      if (!skill) throw new Error(say("The instructions did not load"));
       const work = { tools: this.steered(tools(this.bench(id, label, skill.guides, this.told), open), id, mark), signal, on: this.events(id) };
       const system = systemPrompt(skill, prefs().steps);
       const review = () => {
@@ -407,7 +408,7 @@ export class Talk {
         await this.offered;
         if (this.view.bridgeError) throw new Error(this.view.bridgeError);
         const program = this.agent;
-        if (!program || program.off) throw new Error("Open the desktop app to use this assistant.");
+        if (!program || program.off) throw new Error(say("Open the desktop app to use this assistant."));
         const q = { agent, model: modelOf(setup).trim() || undefined, effort: levelOf(setup), system, ...(images.length ? { images } : {}) };
         end = await program.answer({ ...q, prompt: said }, work, review);
         const mine = this.view.items.at(-1);
@@ -423,7 +424,7 @@ export class Talk {
         end = await run({ ...work, provider, system, history, text: said, images, review });
       }
     } catch (e) {
-      end = signal.aborted ? { why: "stopped" } : { why: "error", message: agent ? reason(e) : "The assistant could not start. Reload the page and ask again" };
+      end = signal.aborted ? { why: "stopped" } : { why: "error", message: agent ? reason(e) : say("The assistant could not start. Reload the page and ask again") };
     }
     this.answer(id, () => ({ end, took: Date.now() - began }));
     // "New conversation" may have been pressed while this one ended
@@ -459,16 +460,16 @@ const list = (v: unknown) => (Array.isArray(v) ? v.map(String).join(", ") : "");
 export function sayStep({ call, result, after }: Step): string {
   const a = (typeof call.input === "object" && call.input ? call.input : {}) as Record<string, unknown>;
   const done = !!result;
-  const why = typeof a.why === "string" && a.why ? a.why.slice(0, 120) : "Change the block";
-  if (result?.error && !/^(patch|write)_block$/.test(call.name)) return `Did not work: ${sayStep({ call }).replace(/^./, (c) => c.toLowerCase())}`;
+  const why = typeof a.why === "string" && a.why ? a.why.slice(0, 120) : say("Change the block");
+  if (result?.error && !/^(patch|write)_block$/.test(call.name)) return say("Did not work: {a}", { a: sayStep({ call }).replace(/^./, (c) => c.toLowerCase()) });
   switch (call.name) {
-    case "read_block": return done ? "Read the block" : "Reading the block";
-    case "format_guide": return `${done ? "Looked up" : "Looking up"} ${list(a.topics) || "the format"}`;
-    case "example": return a.id ? `${done ? "Read" : "Reading"} the block ${String(a.id).slice(0, 60)}` : a.find ? `${done ? "Looked" : "Looking"} for a finished block: ${String(a.find).slice(0, 60)}` : "Listed the finished blocks";
-    case "check_block": return done ? "Checked the block" : "Checking the block";
-    case "compute": return `${done ? "Calculated" : "Calculating"} ${list(a.exprs).slice(0, 120)}`;
-    case "look": return `${done ? "Looked at the scene" : "Looking at the scene"}${typeof a.beat === "string" ? `, step ${a.beat.slice(0, 40)}` : typeof a.t === "number" ? ` at t = ${a.t}` : ""}${typeof a.view === "string" ? ` in ${a.view === "iso" ? "2.5D" : a.view.toUpperCase()}` : ""}`;
-    case "patch_block": case "write_block": return !done ? `Checking: ${why}` : after !== undefined ? why : result.error || !result.text.startsWith("Done") ? `Tried, but it had errors: ${why}` : `No change needed: ${why}`;
-    default: return `Tried ${call.name.slice(0, 40)}`;
+    case "read_block": return done ? say("Read the block") : say("Reading the block");
+    case "format_guide": return `${done ? say("Looked up") : say("Looking up")} ${list(a.topics) || say("the format")}`;
+    case "example": return a.id ? say("{a} the block {b}", { a: done ? say("Read") : say("Reading"), b: String(a.id).slice(0, 60) }) : a.find ? say("{a} for a finished block: {b}", { a: done ? say("Looked") : say("Looking"), b: String(a.find).slice(0, 60) }) : say("Listed the finished blocks");
+    case "check_block": return done ? say("Checked the block") : say("Checking the block");
+    case "compute": return `${done ? say("Calculated") : say("Calculating")} ${list(a.exprs).slice(0, 120)}`;
+    case "look": return `${done ? say("Looked at the scene") : say("Looking at the scene")}${typeof a.beat === "string" ? say(", step {a}", { a: a.beat.slice(0, 40) }) : typeof a.t === "number" ? say(" at t = {a}", { a: a.t }) : ""}${typeof a.view === "string" ? say(" in {a}", { a: a.view === "iso" ? "2.5D" : a.view.toUpperCase() }) : ""}`;
+    case "patch_block": case "write_block": return !done ? say("Checking: {a}", { a: why }) : after !== undefined ? why : result.error || !result.text.startsWith("Done") ? say("Tried, but it had errors: {a}", { a: why }) : say("No change needed: {a}", { a: why });
+    default: return say("Tried {a}", { a: call.name.slice(0, 40) });
   }
 }

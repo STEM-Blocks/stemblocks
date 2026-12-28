@@ -1,3 +1,4 @@
+import { say, word } from "./say.ts";
 /** Inputs for one value, made from its entry in the format table. No type of part is known here. */
 import { useLive } from "@stemblocks/react";
 import { createContext, use, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -50,9 +51,9 @@ function otherOf(f: Field, v: unknown): Field | null {
   const now = shapeOf(f, v);
   return now.t === main.t && now.values === main.values ? { doc: f.doc, ...f.or } : main;
 }
-const KIND: Partial<Record<Field["t"], string>> = { expr: "one number", string: "a formula", vec: "three numbers", object: "more settings", list: "a list", map: "names", bool: "yes or no", enum: "one of the list", number: "one number", text: "words" };
+const KIND: Partial<Record<Field["t"], string>> = { expr: word("one number"), string: word("a formula"), vec: word("three numbers"), object: word("more settings"), list: word("a list"), map: word("names"), bool: word("yes or no"), enum: word("one of the list"), number: word("one number"), text: word("words") };
 /** A formula where a word of a list or yes and no would do as well is more than one number */
-const kindOf = (to: Field, from: Field) => (to.t === "expr" && (from.t === "enum" || from.t === "bool") ? (from.t === "enum" ? "a formula" : "a number") : KIND[to.t]);
+const kindOf = (to: Field, from: Field) => (to.t === "expr" && (from.t === "enum" || from.t === "bool") ? (from.t === "enum" ? say("a formula") : say("a number")) : KIND[to.t] && say(KIND[to.t]!));
 /** Goes from one shape to the other without losing what fits both. */
 function turned(to: Field, v: unknown): unknown {
   if (to.t === "bool") return v !== 0;
@@ -81,9 +82,9 @@ export function Formula({ path, value, label, number, req, words, bad, autoFocus
     setText(s);
     setGap(null);
     if (words) return put(path, s, label, path);
-    if (!s.trim()) return req ? setGap("This needs a value") : put(path, undefined, label, path);
+    if (!s.trim()) return req ? setGap(say("This needs a value")) : put(path, undefined, label, path);
     const v = typed(s);
-    if (number && typeof v !== "number") return setGap("Write a number");
+    if (number && typeof v !== "number") return setGap(say("Write a number"));
     put(path, v, label, path);
   };
   /** Arrow keys move a plain number by one unit of its last digit. */
@@ -155,7 +156,7 @@ function Raw({ path, value, label }: { path: string; value: unknown; label: stri
       setBad(true);
     }
   };
-  return <span className="st-value"><textarea rows={2} className="st-mono" value={text ?? JSON.stringify(value)} disabled={off} aria-label={label} aria-invalid={bad || undefined} data-path={path} onChange={(e) => set(e.target.value)} onBlur={() => !bad && setText(null)} />{bad && <span className="st-bad" role="alert">This is not JSON yet</span>}</span>;
+  return <span className="st-value"><textarea rows={2} className="st-mono" value={text ?? JSON.stringify(value)} disabled={off} aria-label={label} aria-invalid={bad || undefined} data-path={path} onChange={(e) => set(e.target.value)} onBlur={() => !bad && setText(null)} />{bad && <span className="st-bad" role="alert">{say("This is not JSON yet")}</span>}</span>;
 }
 function Pick({ path, value, label, options, req, bad, take }: { path: string; value: unknown; label: string; options: readonly string[]; req?: boolean; bad?: boolean; /** Does something else with the choice than putting it there */ take?: (v: string) => void }) {
   const { put, off } = useForm();
@@ -171,7 +172,7 @@ function Pick({ path, value, label, options, req, bad, take }: { path: string; v
       invalid={bad}
       aria-label={label}
       data-path={path}
-      placeholder={!req && !now ? "None" : undefined}
+      placeholder={!req && !now ? say("None") : undefined}
       options={items}
       onValueChange={(v) => (take ? take(v) : put(path, v, label))}
     />
@@ -183,7 +184,7 @@ function Colour({ path, value, label, bad }: { path: string; value: unknown; lab
   const now = shown(value);
   return (
     <span className="st-colour">
-      <input type="color" value={/^#[0-9a-f]{6}$/i.test(now) ? now.toLowerCase() : "#808080"} disabled={off} aria-label={`Pick ${label}`} onChange={(e) => put(path, e.target.value, label, path)} />
+      <input type="color" value={/^#[0-9a-f]{6}$/i.test(now) ? now.toLowerCase() : "#808080"} disabled={off} aria-label={say("Pick {a}", { a: label })} onChange={(e) => put(path, e.target.value, label, path)} />
       <Formula path={path} value={value} label={label} words bad={bad} />
     </span>
   );
@@ -214,10 +215,10 @@ export function Row({ path, name, field, value, onRemove, onName }: { path: stri
       <div className="st-label">
         {onName ? <KeyName id={id} value={name} onName={onName} /> : <span id={id}>{name}</span>}
         <span className="st-tools">
-          {other && !off && <button type="button" className="st-swap" onClick={() => put(path, turned(other, value), `Edit ${name}`)}>{`Use ${beside ? "a neighbour" : (kindOf(other, f) ?? "the other form")}`}</button>}
-          {mate && <button type="button" className="st-swap" title="It then follows that part" onClick={() => put(path, mate, `Edit ${name}`)}>Use a part</button>}
-          {f.place && typeof value === "string" && !off && <button type="button" className="st-swap" onClick={() => put(path, [0, 0, 0], `Edit ${name}`)}>Use three numbers</button>}
-          {onRemove && !off && <button type="button" className="st-tool" aria-label={`Remove ${name}`} title="Remove" onClick={onRemove}><Icon name="cross" /></button>}
+          {other && !off && <button type="button" className="st-swap" onClick={() => put(path, turned(other, value), say("Edit {a}", { a: name }))}>{say("Use {a}", { a: beside ? say("a neighbour") : (kindOf(other, f) ?? say("the other form")) })}</button>}
+          {mate && <button type="button" className="st-swap" title={say("It then follows that part")} onClick={() => put(path, mate, say("Edit {a}", { a: name }))}>{say("Use a part")}</button>}
+          {f.place && typeof value === "string" && !off && <button type="button" className="st-swap" onClick={() => put(path, [0, 0, 0], say("Edit {a}", { a: name }))}>{say("Use three numbers")}</button>}
+          {onRemove && !off && <button type="button" className="st-tool" aria-label={say("Remove {a}", { a: name })} title={say("Remove")} onClick={onRemove}><Icon name="cross" /></button>}
         </span>
       </div>
       <Value path={path} name={name} field={f} value={value} />
@@ -236,7 +237,7 @@ function KeyName({ id, value, onName }: { id: string; value: string; onName: (to
     setText(null);
     setBad(null);
   };
-  return <span className="st-key"><input id={id} disabled={off} aria-label="Name" value={text ?? value} spellCheck={false} aria-invalid={!!bad || undefined} onChange={(e) => (setText(e.target.value), setBad(null))} onBlur={keep} onKeyDown={(e) => e.key === "Enter" && keep()} />{bad && <span className="st-bad" role="alert">{bad}</span>}</span>;
+  return <span className="st-key"><input id={id} disabled={off} aria-label={say("Name")} value={text ?? value} spellCheck={false} aria-invalid={!!bad || undefined} onChange={(e) => (setText(e.target.value), setBad(null))} onBlur={keep} onKeyDown={(e) => e.key === "Enter" && keep()} />{bad && <span className="st-bad" role="alert">{bad}</span>}</span>;
 }
 
 function Value({ path, name, field: f, value }: { path: string; name: string; field: Field; value: unknown }): ReactNode {
@@ -249,7 +250,7 @@ function Value({ path, name, field: f, value }: { path: string; name: string; fi
   const nodes = ((isObj(def) ? def.nodes : doc.nodes) ?? {}) as Record<string, SceneNode>;
   const given = (kind: string) => (isObj(def) && isObj(def.inputs) ? Object.keys(def.inputs).filter((k) => inputKind((def.inputs as Obj)[k]) === kind) : []);
   const wrong = (at: string) => issues.some((i) => i.level === "error" && within(i.path, at));
-  const label = `Edit ${name}`;
+  const label = say("Edit {a}", { a: name });
   const axes = AXES[f.t] ?? (f.t === "list" && f.of?.t === "expr" && (f.max ?? 9) <= 3 ? ["1", "2", "3"].slice(0, Math.max(Array.isArray(value) ? value.length : 0, f.min ?? 0)) : null);
   // A place can be another part: "pump.out"
   if (f.place && typeof value === "string") return <Formula path={path} value={value} label={name} words bad={wrong(path)} />;
@@ -260,13 +261,13 @@ function Value({ path, name, field: f, value }: { path: string; name: string; fi
     return (
       <span className="st-axes">
         {used.map((a, i) => <span key={a} className="st-axis" data-word={a.length > 1 || undefined}><i aria-hidden="true">{f.t === "list" ? "" : a}</i><Formula path={`${path}.${i}`} value={v[i]} label={`${name}, ${a}`} req bad={wrong(`${path}.${i}`)} /></span>)}
-        {f.t === "vec" && v.length === 2 && !off && <button type="button" className="st-swap" onClick={() => put(path, [...v, 0], label)}>Add z</button>}
-        {f.t === "list" && v.length < (f.max ?? 0) && !off && <button type="button" className="st-tool" aria-label={`Add a value to ${name}`} onClick={() => put(path, [...v, 40], label)}><Icon name="plus" /></button>}
+        {f.t === "vec" && v.length === 2 && !off && <button type="button" className="st-swap" onClick={() => put(path, [...v, 0], label)}>{say("Add z")}</button>}
+        {f.t === "list" && v.length < (f.max ?? 0) && !off && <button type="button" className="st-tool" aria-label={say("Add a value to {a}", { a: name })} onClick={() => put(path, [...v, 40], label)}><Icon name="plus" /></button>}
       </span>
     );
   }
   if (f.t === "expr" || f.t === "number") return <Formula path={path} value={value} label={name} number={f.t === "number"} req={f.req} bad={wrong(path)} />;
-  if (f.t === "text" && isObj(value)) return <div className="st-in">{Object.entries(value).map(([l, s]) => <Row key={l} path={`${path}.${l}`} name={l} field={{ t: "text", doc: `The text in the language ${l}` }} value={s} />)}</div>;
+  if (f.t === "text" && isObj(value)) return <div className="st-in">{Object.entries(value).map(([l, s]) => <Row key={l} path={`${path}.${l}`} name={l} field={{ t: "text", doc: say("The text in the language {a}", { a: l }) }} value={s} />)}</div>;
   if (f.t === "text") return <Words path={path} value={value} label={name} bad={wrong(path)} />;
   if (f.t === "string") {
     if (f.hex) return <Colour path={path} value={value} label={name} bad={wrong(path)} />;
@@ -276,9 +277,9 @@ function Value({ path, name, field: f, value }: { path: string; name: string; fi
     if (/^story\.\d+\.focus\.\d+$/.test(path) || /^story\.\d+\.view\.at$/.test(path)) return <Pick path={path} value={value} label={name} options={Object.keys(nodes)} bad={wrong(path)} />;
     return <Formula path={path} value={value} label={name} words bad={wrong(path)} />;
   }
-  if (f.t === "enum" && top === "parts" && group === "nodes" && path.split(".").length === 5 && name === "type") return <Pick path={path} value={value} label={name} options={f.values!} req bad={wrong(path)} take={(t) => desk.edit(putIn(doc, path.slice(0, -5), retyped(doc, get(doc, path.slice(0, -5)) as SceneNode, t)), `Make it a ${t}`)} />;
+  if (f.t === "enum" && top === "parts" && group === "nodes" && path.split(".").length === 5 && name === "type") return <Pick path={path} value={value} label={name} options={f.values!} req bad={wrong(path)} take={(t) => desk.edit(putIn(doc, path.slice(0, -5), retyped(doc, get(doc, path.slice(0, -5)) as SceneNode, t)), say("Make it a {a}", { a: t }))} />;
   if (f.t === "enum") return <Pick path={path} value={value} label={name} options={[...given(f.values === TONES ? "tone" : f.values === MATERIALS ? "material" : ""), ...choices(doc, f)]} req={f.req} bad={wrong(path)} />;
-  if (f.t === "bool") return <CheckField checked={value === true} disabled={off} data-path={path} label={value === true ? "Yes" : "No"} onCheckedChange={(c) => put(path, c, label)} />;
+  if (f.t === "bool") return <CheckField checked={value === true} disabled={off} data-path={path} label={value === true ? say("Yes") : say("No")} onCheckedChange={(c) => put(path, c, label)} />;
   if (f.t === "object") return isObj(value) ? <div className="st-in"><Inside path={path} fields={f.fields!} value={value} /></div> : <Raw path={path} value={value} label={name} />;
   if (f.t === "map") {
     const v = isObj(value) ? value : {};
@@ -289,25 +290,25 @@ function Value({ path, name, field: f, value }: { path: string; name: string; fi
     // Where the names are those of the model, only those can be added
     const known = /\.(set|with)$/.test(path) ? (path.startsWith("events") ? Object.keys(doc.states ?? {}) : Object.keys(doc.params ?? {})) : null;
     const inner = isObj(def) && path === `parts.${part}.${group}` && ["inputs", "vars", "nodes", "ports"].includes(group) ? (group as Inner) : null;
-    const of = (x: unknown): Field => (inner === "nodes" && isObj(x) ? { t: "object", doc: typeIn(doc, x.type)?.doc, fields: { type: { t: "enum", values: [...Object.keys(doc.parts ?? {}).filter((t) => t !== part), ...Object.keys(NODES)], req: true, doc: "What it is" }, ...typeIn(doc, x.type)?.fields, ...COMMON } } : f.of!);
+    const of = (x: unknown): Field => (inner === "nodes" && isObj(x) ? { t: "object", doc: typeIn(doc, x.type)?.doc, fields: { type: { t: "enum", values: [...Object.keys(doc.parts ?? {}).filter((t) => t !== part), ...Object.keys(NODES)], req: true, doc: say("What it is") }, ...typeIn(doc, x.type)?.fields, ...COMMON } } : f.of!);
     const fresh = () => (inner === "nodes" ? starter("box") : inner === "inputs" ? { value: 1 } : inner === "ports" ? [0, 0, 0] : blank(f.of!));
     const left = known?.filter((n) => !Object.hasOwn(v, n));
     return (
       <div className="st-in">
         {Object.entries(v).map(([k, x]) => (
-          <Row key={k} path={`${path}.${k}`} name={k} field={of(x)} value={x} onRemove={() => put(`${path}.${k}`, undefined, `Remove ${k}`)}
+          <Row key={k} path={`${path}.${k}`} name={k} field={of(x)} value={x} onRemove={() => put(`${path}.${k}`, undefined, say("Remove {a}", { a: k }))}
             onName={known ? undefined : (to) => {
               if (inner) {
                 try {
-                  desk.edit(renameInner(doc, part, inner, k, to), `Rename ${k} to ${to}`);
+                  desk.edit(renameInner(doc, part, inner, k, to), say("Rename {a} to {b}", { a: k, b: to }));
                   return null;
                 } catch (e) {
                   return (e as Error).message;
                 }
               }
-              if (!f.units && !/^[A-Za-z_]\w*$/.test(to)) return "Use letters, digits and _";
-              if (Object.hasOwn(v, to)) return `"${to}" is already used`;
-              put(path, rekey(v, k, to), `Rename ${k} to ${to}`);
+              if (!f.units && !/^[A-Za-z_]\w*$/.test(to)) return say("Use letters, digits and _");
+              if (Object.hasOwn(v, to)) return say("\"{a}\" is already used", { a: to });
+              put(path, rekey(v, k, to), say("Rename {a} to {b}", { a: k, b: to }));
               return null;
             }} />
         ))}
@@ -315,14 +316,14 @@ function Value({ path, name, field: f, value }: { path: string; name: string; fi
           <SelectField
             action
             className="st-add"
-            aria-label={`Add to ${name}`}
-            placeholder="Add a name"
+            aria-label={say("Add to {a}", { a: name })}
+            placeholder={say("Add a name")}
             value=""
             options={left.map((n) => ({ value: n, label: n }))}
-            onValueChange={(n) => put(path, { ...v, [n]: (path.startsWith("events") ? 0 : doc.params?.[n]?.value) ?? 0 }, `Add ${n}`)}
+            onValueChange={(n) => put(path, { ...v, [n]: (path.startsWith("events") ? 0 : doc.params?.[n]?.value) ?? 0 }, say("Add {a}", { a: n }))}
           />
         )
-          : Object.keys(v).length < (f.max ?? 99) && <button type="button" className="st-swap" onClick={() => put(path, { ...v, [free()]: fresh() }, `Add to ${name}`)}><Icon name="plus" />Add a name</button>)}
+          : Object.keys(v).length < (f.max ?? 99) && <button type="button" className="st-swap" onClick={() => put(path, { ...v, [free()]: fresh() }, say("Add to {a}", { a: name }))}><Icon name="plus" />{say("Add a name")}</button>)}
       </div>
     );
   }
@@ -332,18 +333,18 @@ function Value({ path, name, field: f, value }: { path: string; name: string; fi
     const sway = (i: number, by: number) => {
       const next = [...v];
       [next[i], next[i + by]] = [next[i + by], next[i]];
-      put(path, next, `Move an entry of ${name}`);
+      put(path, next, say("Move an entry of {a}", { a: name }));
     };
     return (
       <div className="st-in">
         {v.map((x, i) => (
           // The place is the name of an entry in a list
           <div key={i} className="st-entry">
-            <Row path={`${path}.${i}`} name={String(i + 1)} field={of} value={x} onRemove={v.length > (f.min ?? 0) ? () => put(path, v.toSpliced(i, 1), `Remove from ${name}`) : undefined} />
-            {!off && v.length > 1 && <button type="button" className="st-tool" disabled={!i} aria-label={`Move ${i + 1} up`} onClick={() => sway(i, -1)}><Icon name="up" /></button>}
+            <Row path={`${path}.${i}`} name={String(i + 1)} field={of} value={x} onRemove={v.length > (f.min ?? 0) ? () => put(path, v.toSpliced(i, 1), say("Remove from {a}", { a: name })) : undefined} />
+            {!off && v.length > 1 && <button type="button" className="st-tool" disabled={!i} aria-label={say("Move {a} up", { a: i + 1 })} onClick={() => sway(i, -1)}><Icon name="up" /></button>}
           </div>
         ))}
-        {!off && v.length < (f.max ?? 999) && <button type="button" className="st-swap" onClick={() => put(path, [...v, v.length && of.t !== "object" ? structuredClone(v.at(-1)) : blank(of)], `Add to ${name}`)}><Icon name="plus" />Add to the list</button>}
+        {!off && v.length < (f.max ?? 999) && <button type="button" className="st-swap" onClick={() => put(path, [...v, v.length && of.t !== "object" ? structuredClone(v.at(-1)) : blank(of)], say("Add to {a}", { a: name }))}><Icon name="plus" />{say("Add to the list")}</button>}
       </div>
     );
   }
@@ -358,7 +359,7 @@ export function Inside({ path, fields, value, skip = [], first }: { path: string
   const { put } = useForm();
   const { desk } = useStudio();
   const at = (k: string) => (path ? `${path}.${k}` : k);
-  const row = (k: string, f: Field) => <Row key={k} path={at(k)} name={k} field={f} value={value[k]} onRemove={f.req ? undefined : () => put(at(k), undefined, `Remove ${k}`)} />;
+  const row = (k: string, f: Field) => <Row key={k} path={at(k)} name={k} field={f} value={value[k]} onRemove={f.req ? undefined : () => put(at(k), undefined, say("Remove {a}", { a: k }))} />;
   const parts = first ?? [{ fields, title: "" }];
   const strange = Object.keys(value).filter((k) => !Object.hasOwn(fields, k) && !skip.includes(k));
   return (
@@ -370,11 +371,11 @@ export function Inside({ path, fields, value, skip = [], first }: { path: string
           <div key={title} className="st-group">
             {title && <h3>{title}</h3>}
             {set.map(([k, f]) => row(k, f))}
-            {rest.length > 0 && <More rest={rest} add={(k, f) => desk.edit(added(desk.view.doc, path, k, f), `Add ${k}`)} path={path} />}
+            {rest.length > 0 && <More rest={rest} add={(k, f) => desk.edit(added(desk.view.doc, path, k, f), say("Add {a}", { a: k }))} path={path} />}
           </div>
         );
       })}
-      {strange.map((k) => <Row key={k} path={at(k)} name={k} field={{ t: "any", doc: "The format does not know this name" }} value={value[k]} onRemove={() => put(at(k), undefined, `Remove ${k}`)} />)}
+      {strange.map((k) => <Row key={k} path={at(k)} name={k} field={{ t: "any", doc: say("The format does not know this name") }} value={value[k]} onRemove={() => put(at(k), undefined, say("Remove {a}", { a: k }))} />)}
     </>
   );
 }
@@ -387,9 +388,9 @@ function More({ rest, add, path }: { rest: [string, Field][]; add: (k: string, f
   const hits = rest.filter(([k, f]) => !find || `${k} ${f.doc ?? ""}`.toLowerCase().includes(find.toLowerCase()));
   return (
     <div className="st-more" ref={box}>
-      <Fold open={open} onOpenChange={(o) => (setOpen(o), setFind(""))} summary={open ? "Close the list" : "Add a setting"} triggerClassName="st-swap">
+      <Fold open={open} onOpenChange={(o) => (setOpen(o), setFind(""))} summary={open ? say("Close the list") : say("Add a setting")} triggerClassName="st-swap">
         <div className="st-list">
-          {rest.length > 8 && <input autoFocus type="search" value={find} placeholder="Find a setting" aria-label="Find a setting" onChange={(e) => setFind(e.target.value)} />}
+          {rest.length > 8 && <input autoFocus type="search" value={find} placeholder={say("Find a setting")} aria-label={say("Find a setting")} onChange={(e) => setFind(e.target.value)} />}
           {hits.map(([k, f]) => (
             <button key={k} type="button" onClick={() => {
               add(k, f);
@@ -399,7 +400,7 @@ function More({ rest, add, path }: { rest: [string, Field][]; add: (k: string, f
               setTimeout(() => (here?.querySelector(`[data-path="${CSS.escape(to)}"], [data-path^="${CSS.escape(to)}."]`) as HTMLElement | null)?.focus(), 30);
             }}><b>{k}</b><small><Note text={f.doc} /></small></button>
           ))}
-          {!hits.length && <p className="st-quiet">No setting has this in its name or text.</p>}
+          {!hits.length && <p className="st-quiet">{say("No setting has this in its name or text.")}</p>}
         </div>
       </Fold>
     </div>

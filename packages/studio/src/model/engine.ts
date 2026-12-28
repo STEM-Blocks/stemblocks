@@ -1,3 +1,4 @@
+import { say } from "../say.ts";
 /** Heavy work on a document, done beside the page: the checker, numbers, words and pictures. */
 import type { Law, Question, Shot } from "../ai/tools.ts";
 import type { Issue, Report, StemDoc } from "./core.ts";
@@ -31,14 +32,14 @@ export class WorkerEngine implements Engine {
   run<J extends Job>(job: J, doc: StemDoc, arg: Jobs[J]["arg"], signal?: AbortSignal): Promise<Jobs[J]["out"]> {
     return new Promise((done, no) => {
       const w: Waiting = { job, doc, arg, signal, done: done as Waiting["done"], no };
-      if (signal?.aborted) return no(new DOMException("Stopped", "AbortError"));
+      if (signal?.aborted) return no(new DOMException(say("Stopped"), "AbortError"));
       signal?.addEventListener("abort", () => this.drop(w), { once: true });
       this.queue.push(w);
       this.next();
     });
   }
   private drop(w: Waiting) {
-    const e = new DOMException("Stopped", "AbortError");
+    const e = new DOMException(say("Stopped"), "AbortError");
     if (this.now === w) this.end(e);
     else if (this.queue.includes(w)) {
       this.queue = this.queue.filter((x) => x !== w);
@@ -68,10 +69,10 @@ export class WorkerEngine implements Engine {
       };
       this.worker.onerror = (e) => {
         e.preventDefault?.();
-        this.end(new Error("The checker could not run. Reload the page"));
+        this.end(new Error(say("The checker could not run. Reload the page")));
       };
     }
-    this.timer = setTimeout(() => this.end(new Error("This took longer than 20 seconds and was stopped. Use fewer copies, or fewer steps")), LONGEST);
+    this.timer = setTimeout(() => this.end(new Error(say("This took longer than 20 seconds and was stopped. Use fewer copies, or fewer steps"))), LONGEST);
     this.worker.postMessage({ job: w.job, doc: w.doc, arg: w.arg });
   }
   close() {

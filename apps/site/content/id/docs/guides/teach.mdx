@@ -1,0 +1,81 @@
+---
+title: Menulis blok yang mengajar
+description: Pilih satu anggapan yang keliru, bangun benda yang menunjukkannya, lalu tanya sebelum menjelaskan.
+order: 28
+group: Guides
+---
+
+Model yang benar belum tentu menjadi penjelasan yang baik. Halaman ini membahas bagian yang tidak bisa dilakukan oleh pemeriksa mana pun.
+
+## Sebelum mulai menulis
+
+Jawab empat pertanyaan berikut, cukup satu baris tiap jawaban. Begini contoh jawaban untuk blok [rangkaian RC](/blocks/rc-circuit):
+
+| Pertanyaan | Jawaban |
+| --- | --- |
+| Apa yang sering keliru dipahami siswa? | Mereka mengira hambatan yang lebih besar membuat tegangan akhir kapasitor lebih kecil |
+| Benda nyata apa yang menunjukkannya? | Baterai, sakelar, resistor, dan kapasitor di atas sebuah papan |
+| Besaran apa yang wajib terlihat? | Arus, sebagai muatan yang bergerak di dalam kabel |
+| Hukum apa yang gagal jika modelnya salah? | Usaha baterai sama dengan energi tersimpan ditambah kalor |
+
+Keempat jawaban ini akan membentuk judul, scene, panah, dan pemeriksaanmu.
+
+## Judul menyatakan apa yang akan dipahami pembaca
+
+| Topik | Lebih baik |
+| --- | --- |
+| Rangkaian RC | Arus paling besar justru pada saat pertama |
+| Mekanisme engkol peluncur | Di mana posisi piston setelah seperempat putaran? |
+| Osilator terkopel | Setiap gerak dua kereta terhubung adalah gabungan dari dua gerak dasar |
+
+Jika cerita mengajukan pertanyaan, pastikan judulnya tidak langsung membocorkan jawabannya.
+
+## Bangun mesinnya, bukan sekadar diagram
+
+Siswa sering kesulitan menghubungkan gambar diagram dengan benda aslinya. Tampilkan bendanya dulu, lengkap dengan bantalan, baut, dan tandanya. Setelah itu, biarkan mereka beralih ke tampilan 2D dan mengenali bagian yang sama di sana.
+
+Buang apa pun yang tidak membantu pemahaman. Warna tembaga menandai bagian yang paling penting. Jika lima komponen berwarna tembaga, tidak ada lagi yang menonjol.
+
+## Empat sampai enam beat
+
+Satu gagasan di tiap beat. Urutan yang bagus:
+
+1. **Apa ini?** Kenalkan komponennya, lalu jalankan.
+2. **Apa yang terjadi?** Arahkan perhatian ke satu hal.
+3. **Perkirakan.** Tanyakan hal yang sering disalahpahami.
+4. **Mengapa?** Tampilkan grafik atau persamaan yang menjelaskannya.
+5. **Bagaimana jika?** Ubah satu parameter.
+
+## Tanyakan kekeliruan yang nyata
+
+Setiap pilihan yang salah harus berupa alasan yang memang biasa diucapkan siswa. Balasannya lalu menjelaskan dari mana gagasan itu datang, dan apa yang sebenarnya ditunjukkan scene:
+
+```json wrap
+{
+  "text": "A lower one, because the resistor keeps a part",
+  "reply": "The resistor has a voltage only while current flows through it. As the current dies away, that part shrinks to nothing, and the capacitor gets it all."
+}
+```
+
+- Pembaca harus bisa menjawab dari gambar tanpa perlu menghitung.
+- Scene harus memperlihatkan jawabannya. Jika pembaca perlu membandingkan dua posisi, beri tanda di posisi lamanya.
+- Jangan memarahi. Tebakan yang keliru adalah awal yang baik.
+
+Jika anggapan kelirunya berupa bentuk kurva, biarkan pembaca [menggambarnya](/docs/concepts/stories#let-the-reader-draw): kelajuan yang turun ke nol, atau tegangan yang kembali dengan tanda sama. Jika berupa arah, biarkan mereka meletakkan tanda. Sebuah alasan membutuhkan pilihan ganda, karena tidak ada orang yang bisa menggambar alasan. [Biarkan pembaca memperkirakan](/docs/guides/predict) membahas caranya.
+
+## Tulis untuk pembaca bahasa kedua
+
+- Kalimat pendek, satu gagasan per kalimat.
+- Sebut langsung bendanya: "batang itu", bukan sekadar "itu".
+- Gunakan kata sehari-hari. Tulis "melambat", bukan "mengalami perlambatan", kecuali istilah tersebut memang sedang diajarkan.
+- Ambil angka dari model, seperti `{v:2}`.
+
+## Baca dengan kacamata siswa
+
+```sh
+pnpm stem render block.json --beats -o story.png
+```
+
+Amati tiap gambar dan tanyakan pada dirimu sendiri: apakah aku benar-benar melihat apa yang dikatakan teksnya? Lalu berikan blok itu kepada satu orang yang belum memahami topiknya, dan perhatikan tanpa membantunya.
+
+[Cerita dan pertanyaan](/docs/concepts/stories) memuat semua kolomnya, dan [Berkontribusi](/docs/project/contributing) menjelaskan cara menambahkan blokmu ke dalam library.

@@ -5,25 +5,30 @@ import { useHydrated } from "@stemblocks/studio/ui/hooks";
 import { json } from "../ui/json.ts";
 import { behind } from "../ui/still.tsx";
 import { toolOf } from "./edit.tsx";
+import { useLang } from "../i18n/pack.ts";
+import { word } from "../i18n/word.ts";
+import { Said, useSay } from "@stemblocks/studio/ui/words";
 
-type Turn = { ask: string } | { tool: string; args: Record<string, unknown>; rows: number } | { say: ReactNode };
+type Turn = { ask: string } | { tool: string; args: Record<string, unknown>; rows: number } | { say: () => ReactNode };
 const MARK_T = 2.24;
 const TURNS: Turn[] = [
-  { ask: "When does the right cart have nearly all the energy?" },
+  { ask: word("When does the right cart have nearly all the energy?") },
   { tool: "stem_compute", args: { exprs: ["E1", "E2"], over: { name: "t", from: 0, to: 4.48, steps: 4 } }, rows: 6 },
   { tool: "stem_control", args: { t: MARK_T }, rows: 1 },
-  { say: <><StemLink href="stem:coupled-carts?t=2.24">At about {MARK_T} seconds</StemLink>, the left cart barely moves. Energy then flows back to the left cart.</> },
-  { ask: "What if we make the middle spring four times as stiff?" },
+  { say: () => <Said of="<a>At about {t} seconds</a>, the left cart barely moves. Energy then flows back to the left cart." values={{ t: new Intl.NumberFormat(useLang()).format(MARK_T) }} with={{ a: (t) => <StemLink href="stem:coupled-carts?t=2.24">{t}</StemLink> }} /> },
+  { ask: word("What if we make the middle spring four times as stiff?") },
   { tool: "stem_patch", args: { patch: { params: { kc: { value: 120 } } } }, rows: 1 },
-  { say: <>With the stiffer spring, energy moves between the carts faster. The trip to the right cart and back takes <StemValue name="Tb" />.</> },
+  { say: () => <Said of="With the stiffer spring, energy moves between the carts faster. The trip to the right cart and back takes <v/>." with={{ v: () => <StemValue name="Tb" /> }} /> },
 ];
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** A conversation that was written down. Its calls are made now, on this block, by the tools an agent gets. */
 export function Agent() {
-  return <StemRoot doc={use(docOf("coupled-carts"))}><Talk /></StemRoot>;
+  return <StemRoot doc={use(docOf("coupled-carts", useLang()))}><Talk /></StemRoot>;
 }
 function Talk() {
+  const say = useSay();
+  const lang = useLang();
   const stem = useStem();
   const here = useHydrated();
   const edited = useSnap(stem, (s) => s.canUndo);
@@ -101,21 +106,22 @@ function Talk() {
   }, []);
 
   const marked = step >= 3;
+  const at = new Intl.NumberFormat(lang).format(MARK_T);
 
   return (
     <section className="agent" aria-labelledby="agent">
       <div className="agent-head">
-        <h2 id="agent">How an AI tutor uses the cart model</h2>
-        <p>We wrote the dialogue in advance. The tool calls run on the carts below. They calculate each cart’s energy, pause the model and change the stiffness of the middle spring.</p>
+        <h2 id="agent">{say("How an AI tutor uses the cart model")}</h2>
+        <p>{say("We wrote the dialogue in advance. The tool calls run on the carts below. They calculate each cart’s energy, pause the model and change the stiffness of the middle spring.")}</p>
       </div>
-      <figure data-slot="stem" data-stem={stem.id} style={behind("coupled-carts")}>
+      <figure data-slot="stem" data-stem={stem.id} style={behind("coupled-carts", lang)}>
         <StemStage />
         <div className="agent-player" ref={playerBox}>
           <StemPlayer />
           {markX !== null && (
-            <button type="button" className="timeline-mark" data-on={marked || undefined} style={{ transform: `translateX(${markX}px)` }} onClick={() => stem.seek(MARK_T)} aria-label={`Jump to ${MARK_T} s`}>
+            <button type="button" className="timeline-mark" data-on={marked || undefined} style={{ transform: `translateX(${markX}px)` }} onClick={() => stem.seek(MARK_T)} aria-label={say("Jump to {t} s", { t: at })}>
               <i aria-hidden="true" />
-              <span>{MARK_T} s</span>
+              <span>{at} s</span>
             </button>
           )}
         </div>
@@ -124,17 +130,17 @@ function Talk() {
         <ol>
           {TURNS.map((t, i) => (
             <li key={i} data-on={i < step || undefined} data-who={"ask" in t ? "reader" : "tool" in t ? "tool" : "agent"}>
-              {"ask" in t ? <p>{t.ask}</p> : "say" in t ? <p>{t.say}</p> : (
+              {"ask" in t ? <p>{say(t.ask)}</p> : "say" in t ? <p><t.say /></p> : (
                 <div className="call code">
                   <p><b>{t.tool}</b> <code dangerouslySetInnerHTML={{ __html: json(JSON.stringify(t.args).replace(/([:,])(?=\S)/g, "$1 ")).lines[0] }} /></p>
-                  <pre style={{ minHeight: `${t.rows * 1.5}em` }}><code>{here ? (out[i] ?? (i < step ? "Running…" : "")) : ""}</code></pre>
+                  <pre style={{ minHeight: `${t.rows * 1.5}em` }}><code>{here ? (out[i] ?? (i < step ? say("Running…") : "")) : ""}</code></pre>
                 </div>
               )}
             </li>
           ))}
         </ol>
-        <button type="button" className="button" disabled={busy} onClick={() => void play(!matchMedia("(prefers-reduced-motion: reduce)").matches)}>Play the conversation again</button>
-        <span className="said" role="status">{edited ? "The middle spring is now four times as stiff." : ""}</span>
+        <button type="button" className="button" disabled={busy} onClick={() => void play(!matchMedia("(prefers-reduced-motion: reduce)").matches)}>{say("Play the conversation again")}</button>
+        <span className="said" role="status">{edited ? say("The middle spring is now four times as stiff.") : ""}</span>
       </div>
     </section>
   );

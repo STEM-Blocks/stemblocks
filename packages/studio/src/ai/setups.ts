@@ -1,3 +1,4 @@
+import { say } from "../say.ts";
 /**
  * The programs of the assistants on this computer, and what is being done to them: installed, signed in to, signed out of.
  * It belongs to the app and not to the window that shows it, so a download goes on when Settings is closed.
@@ -68,8 +69,8 @@ export class Setups {
     if (good && q.act === "signOut") this.signed.delete(id);
     // The new state has to be there before the job is gone, or the old button comes back for a moment
     if (good) await this.look(true);
-    this.job(id, undefined, end.why === "error" ? { s: end.message ?? "This did not work. Try again.", bad: true }
-      : good ? { s: q.act === "install" ? "Installed." : q.act === "signIn" ? "Signed in." : "Signed out.", bad: false } : undefined);
+    this.job(id, undefined, end.why === "error" ? { s: end.message ?? say("This did not work. Try again."), bad: true }
+      : good ? { s: q.act === "install" ? say("Installed.") : q.act === "signIn" ? say("Signed in.") : say("Signed out."), bad: false } : undefined);
     return good;
   }
   enter(id: AgentId, text: string): void {

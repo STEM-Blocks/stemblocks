@@ -1,0 +1,44 @@
+---
+title: Banyak simulasi sekaligus
+description: Tampilkan sebaran hasil ketika satu lintasan saja akan tampak seperti aturan pasti.
+---
+
+Satu simulasi terlihat seperti hukum pasti. Padahal hari lain, pasien lain, atau keadaan awal yang sedikit bergeser menghasilkan lintasan berbeda. Ensemble menjalankan model yang sama berkali-kali dengan pengaturan sedikit berbeda, lalu menggambar semuanya bersamaan pada waktu t yang sama. Blok [meja layanan sibuk](/blocks/mm1-queue-utilization-explosion) memperlihatkan sepuluh sore lainnya, dan blok [dosis obat](/blocks/pharmacokinetics-two-compartment-dosing) menampilkan 12 pasien lain.
+
+## Cara membuatnya
+
+Tambahkan `ensemble` pada dokumen atau pada satu beat cerita. Jika ditulis di dalam beat, ensemble hanya berlaku untuk beat itu.
+
+```json wrap
+{
+  "ensemble": {
+    "runs": 12,
+    "vary": { "angle": "angle + 0.02*rnorm(k)" },
+    "nodes": ["path", "ball"],
+    "label": "12 throws"
+  }
+}
+```
+
+| Kolom | Artinya |
+| --- | --- |
+| `runs` | Jumlah simulasi, antara 2 sampai 24. Sekitar sepuluh sudah cukup menunjukkan sebaran |
+| `vary` | Parameter yang dibedakan. Masing-masing memakai rumus terhadap `k`, nomor simulasi mulai dari 0 |
+| `nodes` | Bagian scene yang digambar di tiap simulasi: biasanya jejak lintasan dan benda yang meninggalkannya |
+| `label` | Keterangan tentang simulasi-simulasi ini untuk baris teks di bawah scene |
+
+Rumus di dalam `vary` boleh membaca nilai parameter saat ini. Jadi saat pembaca menggeser slider, seluruh simulasi ikut menyesuaikan. `rand(k)` dan `rnorm(k)` selalu memberi angka acak yang sama setiap kali, dan `seed` yang bergantung pada `k` menghasilkan hari yang berbeda pada sebuah [antrean](/docs/subjects/algorithms-and-queues).
+
+## Yang dilihat pembaca
+
+- Grafik terhadap waktu menggambar setiap simulasi sebagai garis tipis yang pucat. Simulasi aktif tetap tegas.
+- Scene menggambar node yang disebutkan dengan warna pucat. Node lainnya hanya muncul sekali untuk simulasi aktif.
+- Saat pertanyaan menunggu jawaban atau slider digeser, simulasi pucat ini disembunyikan sementara.
+
+Tidak ada tombol khusus untuk fitur ini. Jelaskan di dalam cerita apa arti garis-garis pucat tersebut dan apa yang perlu diperhatikan pembaca.
+
+## Biayanya
+
+Setiap simulasi diselesaikan satu kali saat pengaturan berubah, beberapa simulasi di tiap frame. Setelah itu, grafik tidak menambah beban saat blok diputar. Di dalam scene, node yang disebutkan digambar ulang untuk tiap simulasi, jadi sebutkan satu atau dua saja. Blok dengan [butiran](/docs/subjects/earth-and-sea) terlalu berat untuk diselesaikan berkali-kali sehingga tidak bisa memakai ensemble.
+
+`stemblocks check` mendeteksi simulasi yang semuanya tampak sama, simulasi yang tidak terlihat oleh siapa pun, pengaturan yang melewati batas parameter, dan lintasan yang keluar dari gambar.

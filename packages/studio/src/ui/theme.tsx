@@ -1,6 +1,7 @@
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
+import { useSay } from "./words.tsx";
 
 export type Choice = "light" | "dark" | "system";
 /** When a picture is the dark one */
@@ -97,10 +98,11 @@ export function setTheme(c: Choice) {
 
 export function ThemeSwitch() {
   const theme = useTheme();
+  const say = useSay();
   return (
     <Switch
       className="theme-switch"
-      aria-label="Dark theme"
+      aria-label={say("Dark theme")}
       checked={theme === "dark"}
       onCheckedChange={() => setTheme((pending ?? theme) === "dark" ? "light" : "dark")}
     >

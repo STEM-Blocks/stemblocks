@@ -1,0 +1,115 @@
+---
+title: API Core
+description: Mesin StemBlocks tanpa React.
+order: 64
+group: Reference
+---
+
+`@stemblocks/core` tidak bergantung pada React. Gunakan paket ini untuk framework lain, server, atau skrip.
+
+| Titik masuk | Isinya |
+| --- | --- |
+| `@stemblocks/core` | Blok yang berjalan, patch, dan scene di browser |
+| `@stemblocks/core/agent` | [Alat untuk asisten](/docs/agents/page-tools) dan pemeriksa |
+| `@stemblocks/core/svg` | Satu momen sebagai SVG |
+| `@stemblocks/core/node` | Satu momen sebagai PNG, pemeriksa, dan penjelasan format dalam teks. Khusus untuk Node |
+| `@stemblocks/core/schema.json` | JSON Schema |
+
+`./still` dan `./webgl` dipakai secara internal oleh pustaka ini dan dapat berubah tanpa pemberitahuan.
+
+## Memasang scene di halaman
+
+```ts title="main.ts"
+import { mountStage, register, Stem, type StemDoc } from "@stemblocks/core";
+import doc from "@stemblocks/blocks/gyroscope.json";
+
+const stem = new Stem(doc as unknown as StemDoc);
+const remove = mountStage(stem, document.querySelector<HTMLElement>("#scene")!);
+const forget = register(stem); // links and tools can now find it
+stem.play();
+```
+
+Elemen wadahnya harus memiliki tinggi. `remove()` menghapus scene dari elemen, dan `forget()` mengeluarkan blok dari daftar terdaftar. Kamu mendapatkan scene beserta teksnya, tetapi tanpa pemutar, cerita, atau grafik: bagian-bagian itu ada di paket React.
+
+## Stem
+
+Satu blok yang sedang berjalan. `new Stem(doc, options)` melempar `StemError` dengan daftar `issues` jika dokumen tidak dapat dijalankan. Opsinya meliputi `locale`, dan `calm` agar perubahan terjadi seketika tanpa transisi mulus.
+
+### Membaca keadaan
+
+| Anggota | Artinya |
+| --- | --- |
+| `t`, `duration` | Waktu saat ini, dan total durasi simulasi |
+| `snap` | Keadaan yang berubah saat diklik: `params`, `playing`, `mode`, `beat`, `selected`, `doc`, dan lainnya |
+| `beats` | Daftar beat cerita |
+| `asking` | Pertanyaan yang sedang menunggu jawaban, atau `null` |
+| `ready` | Apakah gambar sketsa atau tanda sudah siap dikirimkan |
+| `cite()` | [Alamat](/docs/guides/links) dari momen saat ini |
+| `subscribe(f)` | Menjalankan `f` setiap kali `snap` berubah. Mengembalikan fungsi untuk berhenti berlangganan |
+| `onFrame(f)` | Menjalankan `f(t)` setiap kali sesuatu yang terlihat bergerak. Mengembalikan fungsi untuk berhenti berlangganan |
+
+### Menggerakkan blok
+
+| Metode | Kegunaan |
+| --- | --- |
+| `play(until?)`, `pause()`, `toggle()` | Mengendalikan pemutar |
+| `seek(t)`, `setSpeed(speed)` | Lompat ke suatu momen; 0,25 berarti gerak lambat |
+| `set(values, ms?)` | Mengubah parameter. Jika `ms` diisi, nilainya bergeser mulus |
+| `reset()` | Kembali ke nilai awal |
+| `pin(values?, label?)`, `unpin()` | Menahan satu pengaturan untuk [dibandingkan](/docs/guides/compare) |
+| `units()`, `showUnit(unit, to?)` | Daftar satuan pada blok, dan [satuan tampilan](/docs/guides/units) lain untuk salah satunya |
+| `look(mode, ms?)` | Mengubah tampilan ke `"2d"`, `"iso"`, atau `"3d"` |
+| `orbit(dx, dy)`, `zoom(k)` | Memutar kamera dalam radian; memperbesar tampilan |
+| `pan(dx, dy, k?)` | Menggeser gambar, dalam bagian dari lebar dan tingginya, sekaligus mendekat sebesar `k` |
+| `explode(k, ms?)` | 0 terpasang utuh, 1 terbongkar |
+| `focus(ids)`, `select(id)` | Komponen yang tetap terang; komponen yang ditandai |
+| `goto(beat)`, `next()`, `tour()` | Cerita: buka satu beat, beat berikutnya, atau putar seluruhnya |
+| `answer(choice)` | Indeks pilihan mulai dari 0, `{ sketch: [[t, value], ...] }`, `{ place: [x, y, z] }`, atau `"skipped"`. Mengembalikan `false` jika tidak sesuai dengan pertanyaannya |
+| `draw(draft)`, `again()` | Sketsa atau tanda yang belum dikirim; mengulang pertanyaan yang sama |
+| `go(cite)` | Berpindah ke suatu alamat momen |
+
+### Menyunting
+
+| Metode | Kegunaan |
+| --- | --- |
+| `patchChecked(patch)` | Menguji nama, satuan, dan hukum fisika lebih dulu. Mengembalikan promise berisi `{ ok, issues }` |
+| `patch(patch)` | Hanya menguji bentuk dokumen, nama, dan rumus |
+| `replace(doc)` | Sama seperti `patch`, tetapi untuk seluruh dokumen |
+| `undo()` | Mengurungkan suntingan terakhir |
+
+Jika `ok` bernilai `false`, tidak ada yang berubah.
+
+## Patch
+
+```ts
+import { applyPatch, diff, print, type StemDoc } from "@stemblocks/core";
+
+declare const before: StemDoc;
+const after = applyPatch(before, { params: { m: { value: 2 } } });
+console.log(diff(before, after)); // the patch that turns one into the other
+console.log(print(after)); // JSON in the layout of the repository
+```
+
+## Pemeriksaan
+
+```ts
+import { check, checkAsync } from "@stemblocks/core/agent";
+
+declare const doc: unknown;
+const { ok, issues, laws } = check(doc);
+const same = await checkAsync(doc); // leaves room for other work in between
+```
+
+Setiap item pada `issues` memiliki `level`, `path`, `message`, dan sering kali `hint`. `laws` berisi daftar hukum yang diuji, jumlah pengaturan yang dicoba, dan galat terbesarnya.
+
+## Gambar
+
+[Render di server](/docs/guides/server) memuat contoh penggunaan `toSvg`, `draw`, dan `png`.
+
+## Blok di halaman
+
+`stems()` mendaftar semua blok di halaman, `stemById(id)` mencari satu blok berdasarkan id, dan `onStems(f)` memberi tahu saat daftarnya berubah. Komponen React mendaftarkan dirinya secara otomatis.
+
+## Lainnya
+
+`compileBlock`, `validateDoc`, `parseCite`, `fmt`, `math`, `samplePlot`, dan beberapa fungsi kecil lainnya ikut diekspor karena dipakai oleh paket React. Definisi tipenya menjelaskan cara kerjanya. Selama versi masih 0.x, fungsi-fungsi ini dapat berubah.

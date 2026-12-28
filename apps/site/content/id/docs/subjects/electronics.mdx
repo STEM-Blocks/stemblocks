@@ -1,0 +1,76 @@
+---
+title: Elektronika, logika, dan kendali
+description: Komponen dengan ujung bernama, gerbang logika, diagram blok, dan kabel yang mencari jalurnya sendiri.
+order: 36
+group: By subject
+---
+
+[Membuat rangkaian](/docs/guides/circuits) membahas rangkaian tertutup sederhana dengan baterai dan resistor. Halaman ini membahas tahap berikutnya: transistor, gerbang logika, dan diagram blok.
+
+Kamu cukup menyebutkan kedua ujung kabel, lalu kabel itu mencari jalurnya sendiri menghindari komponen lain. Di bawah ini, pengendali mengatur kecepatan motor. Kecepatan yang dicapai motor masih sedikit di bawah target, dan penguatan yang lebih besar membawanya lebih dekat.
+
+```json live title="electronics.json" wrap
+{
+  "stem": 1,
+  "id": "docs-electronics",
+  "title": "A plain controller never quite gets there",
+  "about": "The controller pushes in proportion to the error. Without an error it would not push at all, so a part of the error stays.",
+  "params": {
+    "K": { "value": 4, "min": 0.5, "max": 20, "step": 0.5, "label": "Gain of the controller" },
+    "want": { "value": 1, "min": 0.2, "max": 1.5, "step": 0.1, "label": "Wanted speed" },
+    "T": { "value": 1, "unit": "s", "hidden": true, "label": "How slowly the motor reacts" }
+  },
+  "states": {
+    "y": { "init": 0, "rate": "(K*(want - y) - y)/T", "label": "Speed" },
+    "turned": { "init": 0, "rate": "4*y/T", "label": "Angle of the shaft" }
+  },
+  "vars": {
+    "e": { "expr": "want - y", "label": "Error" },
+    "left": { "expr": "want/(1 + K)", "label": "Error that stays" }
+  },
+  "time": { "duration": 5, "unit": "s" },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 2.4},
+  "nodes": {
+    "loop": { "type": "group", "layout": "flow" },
+    "in": { "type": "terminal", "in": "loop", "label": "Wanted" },
+    "diff": { "type": "sum", "in": "loop" },
+    "gain": { "type": "transfer", "in": "loop", "text": "$K$", "label": "Controller" },
+    "motor": { "type": "transfer", "in": "loop", "text": "$\\frac{1}{s+1}$", "label": "Motor" },
+    "split": { "type": "takeoff", "in": "loop" },
+    "out": { "type": "terminal", "in": "loop", "label": "Speed {y:2}" },
+    "s1": { "type": "signal", "in": "loop", "from": "in.out", "to": "diff.in" },
+    "s2": { "type": "signal", "in": "loop", "from": "diff.out", "to": "gain.in" },
+    "s3": { "type": "signal", "in": "loop", "from": "gain.out", "to": "motor.in" },
+    "s4": { "type": "signal", "in": "loop", "from": "motor.out", "to": "split.in" },
+    "s5": { "type": "signal", "in": "loop", "from": "split.out", "to": "out.in" },
+    "back": { "type": "signal", "in": "loop", "from": "split.bottom", "to": "diff.bottom" },
+    "shaft": { "type": "wheel", "at": [0, -2.6, 0], "r": 0.7, "angle": "-turned", "mark": true }
+  },
+  "plots": {
+    "y": { "title": "Speed", "y": ["y", { "expr": "want", "label": "Wanted", "tone": "muted" }] }
+  },
+  "readouts": ["e", "left"]
+}
+```
+
+## Diagram blok
+
+`"layout": "flow"` menyusun blok dari kiri ke kanan mengikuti sambungannya, dengan jalur umpan balik di bawah. Kamu tidak perlu menulis `at` dan `dir`. Komponen-komponen ini menggambar diagramnya, sementara persamaannya tetap kamu tulis di `states` dan `vars`.
+
+Di layar ponsel, satu blok hanya muat sekitar lima huruf. Tulis `$G$` di dalamnya, lalu cantumkan rumus lengkapnya di `equations`.
+
+## Logika
+
+[`gate`](/elements/gate) memiliki port `a`, `b`, dan `out`. Gerbang ini tidak menghitung sendiri. Tulis keluarannya di `vars`, misalnya `"carry": "a && b"`, lalu berikan ke kabel sebagai `bit`. Kabel tersebut akan menampilkan 0 atau 1.
+
+<Element type="gate" />
+
+## Rangkaian dengan lebih dari dua ujung
+
+- [`transistor`](/elements/transistor), [`opamp`](/elements/opamp), dan [`transformer`](/elements/transformer) diletakkan dengan `at`. Beri komponen di sekitarnya `from` dan `to` masing-masing, karena tata letak otomatis hanya berlaku untuk rangkaian tertutup sederhana.
+- [`diode`](/elements/diode) dan [`led`](/elements/led) memiliki dua ujung, seperti resistor. [`ammeter`](/elements/ammeter) dan [`voltmeter`](/elements/voltmeter) menampilkan angka bacaan yang kamu berikan.
+- Sebuah ujung boleh berupa port, misalnya `"from": "coils.s1"`.
+- [`flow`](/elements/flow) menggerakkan muatan di sepanjang komponen yang kamu daftarkan di `along`. Beri integral arus pada `moved`, maka aliran akan berputar sendiri.
+- Kabel yang berbagi port tersambung dengan titik sambungan. Kabel yang sekadar bersilangan tidak diberi titik.
+
+<Block id="rectifier" hide={["story"]} />

@@ -1,0 +1,90 @@
+---
+title: Konstanta dan data material
+description: Cari sifat bahan atau konstanta, konversi satuan, lalu pakai nilainya di dalam rumus.
+order: 29
+group: Guides
+---
+
+`@stemblocks/data` menyimpan konstanta fisika, faktor konversi, serta sifat logam, paduan, kayu, batuan, tanah, gas, cairan, dan unsur. Setiap nilai dilengkapi satuan, kondisi, dan sumbernya. Command line sudah memuat seluruh data ini. Pasang paketnya hanya jika kamu memakainya langsung di kodemu sendiri. [Paket data](/docs/reference/data) memuat daftar lengkap jenis data dan fungsinya.
+
+## Cari nilai
+
+<Properties />
+
+Fluida menampilkan nilainya di dekat 300 K. Command line menyediakan pencarian yang sama. `npx stemblocks` berjalan di proyek yang memasang `@stemblocks/core`. Di dalam repositori, ganti dengan `pnpm stem`:
+
+```sh
+npx stemblocks data copper conductivity
+npx stemblocks data solid/copper
+npx stemblocks data gas/air --kelvin 300
+```
+
+`aluminium` dan `aluminum` menemukan data yang sama. Nama sifat juga bisa dipakai, misalnya `yield`. Logam umum dan tipe paduan tertentu punya data terpisah, karena kekuatan paduan bisa mencapai sepuluh kali lipat logam murni.
+
+## Konstanta
+
+Panggil konstanta berdasarkan simbolnya, satu atau beberapa sekaligus:
+
+```sh
+npx stemblocks data "g, R, k_B, c, epsilon_0"
+npx stemblocks data "g, R" --into block.json --write
+```
+
+Kamu mendapatkan parameter tersembunyi dengan semua angka yang diketahui, satuan, dan sumbernya. Gabungkan ke dalam `params`, atau biarkan `--into` melakukannya untukmu. Rumus lalu bisa langsung memakai `m*g` atau `n*R*temp/V`. Huruf besar dan kecil dibedakan: `g` adalah percepatan gravitasi Bumi, sedangkan `G` adalah konstanta gravitasi. `ε₀` dan `\epsilon_0` juga dikenali.
+
+`npx stemblocks data constant` menampilkan semua konstanta, mulai dari `h`, `e`, `N_A`, dan `sigma` sampai massa Matahari. Nilainya mengacu pada CODATA 2022. Kolom kondisi menjelaskan apakah nilai tersebut eksak atau seberapa besar ketidakpastiannya.
+
+Jika sebuah nama sudah terpakai di blokmu, gunakan `--as`: `npx stemblocks data c --as c_light`.
+
+## Konversi
+
+```sh
+npx stemblocks data 100 psi in kPa
+npx stemblocks data 70 degF in degC
+npx stemblocks data "1 Btu/(h*ft^2*degF) in W/(m^2*K)"
+```
+
+Suhu yang berdiri sendiri diperlakukan sebagai pembacaan suhu, jadi 0 °C adalah 273,15 K. Di dalam satuan majemuk, suhu diperlakukan sebagai selisih. Dua satuan yang mengukur besaran berbeda menghasilkan kesalahan.
+
+`npx stemblocks data unit` mendaftar faktor konversi ke SI, dari inci sampai barel. Nilainya diturunkan dari definisi eksak dan diuji terhadap NIST SP 811. Rumus mengenali satuan yang sama, jadi parameter boleh memakai `psi`. [Daftar satuan](/docs/concepts/formulas-and-units/) memuat semuanya.
+
+## Pakai satu nilai
+
+```sh
+npx stemblocks data gas/air --kelvin 300 --property mu --as air_mu
+```
+
+Perintah ini mencetak parameter tersembunyi lengkap dengan sumbernya untuk kamu gabungkan ke `params`. Atau tambahkan `--into block.json --write`: nilainya langsung masuk ke file jika blok tetap lolos pemeriksaan. Setelah itu rumus bisa memakai `rho*speed*diameter/air_mu`.
+
+## Pakai kurva
+
+Nilai tetap tidak ikut berubah saat slider suhu digeser. Gunakan `--curve` untuk menulis fungsi terhadap suhu. Kata di belakangnya menjadi nama argumen fungsi:
+
+```sh
+npx stemblocks data gas/air --property mu --curve T --as air_mu --into block.json --write
+```
+
+Sekarang `air_mu(temp)` bisa dipakai di semua rumus. Blok menyimpan angkanya sendiri, jadi tidak butuh paket data saat dijalankan. Pemeriksa mengecek kedua satuannya dan melaporkan kesalahan jika slider meminta suhu di luar tabel, sehingga pembaca tidak pernah melihat hasil tebakan.
+
+Kurva diambil pada tekanan satu atmosfer. Sebagian besar gas mencakup rentang 200 sampai 1000 K, sedangkan cairan dari dekat titik beku hingga dekat titik didih. Nilai di antara dua titik mengikuti garis lurus, dalam batas 0,5% dari sumbernya.
+
+## Di JavaScript dan MCP
+
+```js
+import { convert } from "@stemblocks/core";
+import { data, lookup, search } from "@stemblocks/data";
+
+await data("g, R, k_B");
+convert(100, "psi", "kPa");
+await search("engine oil");
+await lookup("gas/air", 300);
+await data("gas/air", { property: "mu", curve: "T", as: "air_mu" });
+```
+
+Alat MCP `stem_data` menerima nama parameter yang sama: `query`, `kelvin`, `property`, `as`, dan `curve`. Kolom `query` juga mengenali simbol konstanta dan konversi satuan.
+
+## Sebelum kamu memercayai sebuah angka
+
+- Kekuatan paduan adalah batas minimum desain untuk satu bentuk, ketebalan, dan perlakuan panas tertentu. Baca kondisinya.
+- Nilai logam umum, kayu, atau tanah bersifat tipikal. Sampel lain bisa berbeda sekitar sepersepuluh, dan untuk tanah perbedaannya bisa jauh lebih besar.
+- Angka-angka ini ditujukan untuk pembelajaran. Untuk perancangan nyata, gunakan sertifikat material dan standar teknik yang berlaku.

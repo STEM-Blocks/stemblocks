@@ -14,7 +14,7 @@ Static pages, made with React Router in framework mode, Vite and MDX. Every addr
 
 | Address | File |
 | --- | --- |
-| `/` | `src/routes/home.tsx` |
+| `/`, `/students`, `/teachers`, `/developers` | `src/routes/front.tsx` with `ask.tsx`, `students.tsx`, `teachers.tsx` and `developers.tsx`. Their parts are in `src/front` |
 | `/docs`, `/docs/*` | `src/routes/docs.tsx`, with the pages from `content/docs/**/*.mdx` |
 | `/blocks`, `/blocks/:id` | `src/routes/blocks.tsx`, `block.tsx`, with the documents from `/blocks/json` |
 | `/elements`, `/elements/:type` | `src/routes/elements.tsx`, `element.tsx`, from `packages/core/src/spec.ts` |
@@ -112,4 +112,10 @@ The Studio is the package `packages/studio`, and the desktop app uses it too. `s
 | Changelog | `src/routes/changelog.tsx` | The `CHANGELOG.md` of each package, or the one in the root |
 | Skill | `src/routes/skills.tsx` | `skills/stemblocks/SKILL.md` |
 
-A new block needs nothing here: it gets a page, a still and a place in the search. Give it a moment for its still in `src/stills.ts`, and an edit worth trying in `src/blocks.ts`.
+A new block needs nothing here: it gets a page, a still and a place in the search. Give it a moment for its still in `src/stills.ts`, and an edit worth trying in `src/try.ts`.
+
+## Languages
+
+English stands at the root and Indonesian below `/id`, as real pages. `src/i18n/langs.ts` holds the list of languages and the script in the head: the choice of the reader comes first, then the language of the device. The switch shows only where a second language makes sense: on a device that speaks it, in its time zone, or on its pages. The footer always lists all.
+
+Texts are looked up by their English sentence with `say("...")`, in `src/i18n/id.json` and `id-elements.json`. The docs are in `content/id/docs`, the blocks in `blocks/id`. What is missing stays English, and `pnpm check:words` lists it.

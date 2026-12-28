@@ -1,3 +1,4 @@
+import { say } from "../say.ts";
 /** OpenAI Responses API (/v1/responses), streaming with stateless reasoning preservation. */
 import { badAddress, briefError, events, unseen, wordsFor } from "./openai.ts";
 import { Cut, Plain, stopped, type Call, type Message, type Provider, type Request, type Turn } from "./types.ts";
@@ -58,7 +59,7 @@ export function responses({ base, model, key, sees, level, fetch: get = fetch }:
         const bodyText = r.status === 400 ? await r.text().catch(() => "") : (await r.body?.cancel().catch(() => {}), "");
         if (r.status === 400) {
           const reason = briefError(bodyText, key);
-          throw new Plain(reason ? `The provider did not accept the request: ${reason}` : wordsFor(400, model));
+          throw new Plain(reason ? say("The provider did not accept the request: {reason}", { reason }) : wordsFor(400, model));
         }
         throw new Plain(wordsFor(r.status, model));
       }
@@ -83,10 +84,10 @@ export function responses({ base, model, key, sees, level, fetch: get = fetch }:
           try {
             ev = JSON.parse(data);
           } catch {
-            throw new Cut("A broken line in the stream");
+            throw new Cut(say("A broken line in the stream"));
           }
           if (ev.type === "error" || ev.type === "response.failed") {
-            throw new Cut("The provider stopped with an error");
+            throw new Cut(say("The provider stopped with an error"));
           }
           if (ev.type === "response.output_text.delta" && typeof ev.delta === "string" && ev.delta) {
             text += ev.delta;
@@ -103,9 +104,9 @@ export function responses({ base, model, key, sees, level, fetch: get = fetch }:
         }
       } catch (e) {
         if (stopped(e, signal) || e instanceof Cut) throw e;
-        throw new Cut("The connection was lost");
+        throw new Cut(say("The connection was lost"));
       }
-      if (!done) throw new Cut("The stream ended early");
+      if (!done) throw new Cut(say("The stream ended early"));
       const rawCalls = items.filter((i) => i.type === "function_call");
       const calls = rawCalls.map((c, idx): Call => {
         const id = c.call_id || c.id || `call_${messages.length}_${idx}`;

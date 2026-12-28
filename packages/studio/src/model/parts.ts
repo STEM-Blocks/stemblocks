@@ -1,13 +1,14 @@
+import { word } from "../say.ts";
 /** What a new part looks like before anybody has touched it. Sizes are for a scene about 1 wide. */
 import { NODES, typeIn, VOCABS, type Field, type SceneNode, type StemDoc } from "./core.ts";
 import type { Obj } from "./paths.ts";
 
 /** The basic shapes and marks, in groups. The vocabularies follow, each with the heading that it gives. */
 const GROUPS: [string, string[]][] = [
-  ["Solids", ["box", "sphere", "cylinder", "lathe", "extrude", "sweep", "tube", "surface"]],
-  ["Machine parts", ["spring", "damper"]],
-  ["Marks", ["arrow", "angle", "dimension", "label", "line"]],
-  ["Motion and fields", ["trail", "stream", "flow"]],
+  [word("Solids"), ["box", "sphere", "cylinder", "lathe", "extrude", "sweep", "tube", "surface"]],
+  [word("Machine parts"), ["spring", "damper"]],
+  [word("Marks"), ["arrow", "angle", "dimension", "label", "line"]],
+  [word("Motion and fields"), ["trail", "stream", "flow"]],
 ];
 for (const v of VOCABS) for (const [type, { group = v.name }] of Object.entries(v.types)) {
   const had = GROUPS.find(([name]) => name === group);
@@ -19,9 +20,9 @@ const known = new Set(GROUPS.flatMap(([, t]) => t));
 /** The parts of the document itself come first. */
 export const paletteOf = (doc: StemDoc): typeof PALETTE => {
   const own = Object.keys(doc.parts ?? {}).filter((t) => !Object.hasOwn(NODES, t));
-  return own.length ? [{ group: "Parts of this block", types: own }, ...PALETTE] : PALETTE;
+  return own.length ? [{ group: word("Parts of this block"), types: own }, ...PALETTE] : PALETTE;
 };
-export const PALETTE: { group: string; types: string[] }[] = [...GROUPS.map(([group, types]) => ({ group, types })), { group: "More", types: Object.keys(NODES).filter((t) => !known.has(t)) }].filter((g) => g.types.length);
+export const PALETTE: { group: string; types: string[] }[] = [...GROUPS.map(([group, types]) => ({ group, types })), { group: word("More"), types: Object.keys(NODES).filter((t) => !known.has(t)) }].filter((g) => g.types.length);
 
 const ENDS: Obj = { from: [-0.2, 0, 0], to: [0.2, 0, 0] };
 /** Only where the smallest valid part, made from the format, would not be a good start. A vocabulary has `start` for this. */

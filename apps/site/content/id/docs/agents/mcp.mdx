@@ -1,0 +1,139 @@
+---
+title: Server MCP
+description: Membantu asisten mana pun yang mendukung MCP untuk menulis, memeriksa, dan menggambar blok.
+order: 43
+group: AI agents
+---
+
+`@stemblocks/mcp` adalah server untuk [Model Context Protocol](https://modelcontextprotocol.io). Asisten mendapat alat untuk menulis dokumen, memeriksa fisikanya, melihat hasilnya, dan mengubahnya.
+
+<BeforeNpm>
+
+Versi pertamanya sudah ada di repositori. Paketnya **belum tersedia di npm**, jadi jalankan dari hasil klon. Kamu memerlukan Node 22.18 atau lebih baru serta pnpm.
+
+```sh
+git clone https://github.com/STEM-Blocks/stemblocks.git
+cd stemblocks
+pnpm install
+```
+
+</BeforeNpm>
+<OnNpm>
+
+Kamu membutuhkan Node 22.18 atau lebih baru. Tidak ada yang perlu dipasang: `npx` mengambil servernya secara otomatis saat asisten menjalankannya.
+
+</OnNpm>
+
+## Menambahkan ke asisten
+
+<BeforeNpm>
+
+Ganti `/path/to/stemblocks` dengan folder klon repositori, dan `/path/to/documents` dengan folder tempat menyimpan blokmu. Gunakan path lengkap.
+
+<TabGroup label="Asisten">
+<Tab name="Claude Code">
+
+```sh wrap
+claude mcp add stemblocks -- node /path/to/stemblocks/packages/mcp/src/cli.ts --root /path/to/documents
+```
+
+</Tab>
+<Tab name="Codex">
+
+```sh wrap
+codex mcp add stemblocks -- node /path/to/stemblocks/packages/mcp/src/cli.ts --root /path/to/documents
+```
+
+</Tab>
+<Tab name="VS Code">
+
+```json title=".mcp.json" wrap
+{
+  "mcpServers": {
+    "stemblocks": {
+      "command": "node",
+      "args": ["/path/to/stemblocks/packages/mcp/src/cli.ts", "--root", "/path/to/documents"]
+    }
+  }
+}
+```
+
+</Tab>
+</TabGroup>
+
+</BeforeNpm>
+<OnNpm>
+
+Ganti `/path/to/documents` dengan folder tempat menyimpan blokmu. Gunakan path lengkap.
+
+<TabGroup label="Asisten">
+<Tab name="Claude Code">
+
+```sh wrap
+claude mcp add stemblocks -- npx -y @stemblocks/mcp --root /path/to/documents
+```
+
+</Tab>
+<Tab name="Codex">
+
+```sh wrap
+codex mcp add stemblocks -- npx -y @stemblocks/mcp --root /path/to/documents
+```
+
+</Tab>
+<Tab name="VS Code">
+
+```json title=".mcp.json" wrap
+{
+  "mcpServers": {
+    "stemblocks": {
+      "command": "npx",
+      "args": ["-y", "@stemblocks/mcp", "--root", "/path/to/documents"]
+    }
+  }
+}
+```
+
+</Tab>
+</TabGroup>
+
+</OnNpm>
+
+Aplikasi lain tercantum di [README paket ini](https://github.com/STEM-Blocks/stemblocks/blob/main/packages/mcp/README.md). Setelah terpasang, coba berikan permintaan seperti ini:
+
+> Buat blok yang menunjukkan mengapa bola berat dan bola ringan jatuh sama cepat. Periksa bloknya, dan amati setiap beat ceritanya.
+
+## Daftar alat
+
+| Alat | Kegunaan |
+| --- | --- |
+| `stem_guide` | Menjelaskan format dokumen: suatu bagian, tipe node, rumus, dan panduan dari skill |
+| `stem_blocks` | Mencari blok bawaan menurut topik, lalu membaca seluruh atau sebagian isinya |
+| `stem_data` | Mencari konstanta dan sifat material, serta mengonversi satuan. Lihat [Paket data](/docs/reference/data) |
+| `stem_check` | Memeriksa nama, satuan, fisika, dan tata letak |
+| `stem_render` | Menggambar satu momen, satu beat, seluruh cerita, atau beberapa momen |
+| `stem_describe` | Menjelaskan isi dokumen dalam kata-kata |
+| `stem_compute` | Menghitung rumus untuk waktu dan parameter apa pun |
+| `stem_patch` | Mengubah dokumen jika hasilnya lolos pemeriksaan, dan bisa sekaligus merendernya dalam satu panggilan |
+| `stem_scaffold` | Mengembalikan dokumen awal minimal yang valid untuk suatu pola dasar (`ode-2d`, `ode-3d`, `circuit`, `pde-1d`, `statics`, `optics`, `granular`) |
+
+Setiap alat menerima dokumen sebagai `path`, JSON langsung (`document`), atau id blok bawaan (`block`).
+
+Tersedia dua prompt, yaitu `explain_phenomenon` dan `review_block`. Resource yang disediakan adalah `stemblocks://skill`, `stemblocks://schema`, dan `stemblocks://blocks/<id>`.
+
+## Opsi
+
+| Opsi | Kegunaan |
+| --- | --- |
+| `--root <folder>` | Server boleh membaca dokumen di dalam folder ini. Kamu bisa memberikannya lebih dari sekali. Tanpa opsi ini, yang dipakai adalah folder tempat server dijalankan |
+| `--write` | Mengizinkan `stem_patch` menulis file di dalam folder tersebut bila diminta oleh panggilan |
+| `--http <port>` | Menjalankan Streamable HTTP di `http://127.0.0.1:<port>/mcp` alih-alih stdio |
+| `--timeout <s>` | Batas waktu maksimum per dokumen dalam detik, default-nya 20 |
+
+Tanpa `--write`, asisten menerima dokumen baru sebagai teks, lalu agen coding yang menulis sendiri ke file.
+
+## Yang dapat dijangkaunya
+
+Server hanya membaca file `.json` di dalam folder yang kamu tentukan, dan tidak membuka koneksi ke internet. Melalui HTTP, server hanya mendengarkan di komputermu sendiri tanpa kata sandi, sehingga program lain di komputer yang sama bisa memakainya selama server berjalan.
+
+Berikan folder yang tidak berisi file pribadi.

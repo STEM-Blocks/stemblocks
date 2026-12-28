@@ -1,0 +1,63 @@
+---
+title: Algoritma dan antrean
+description: Graf, pengurutan, dan jalur terpendek yang berjalan otomatis, serta antrean yang dihitung dari satu peristiwa ke peristiwa berikutnya.
+order: 37
+group: By subject
+---
+
+Beri sebuah graf atau array kolom `run`, maka elemen itu akan menjalankan langkah-langkah algoritmanya sendiri. Beri antrean laju kedatangan dan layanannya, maka antrean akan mengalirkan pelanggan. Rumus bisa membaca nilai dari keduanya.
+
+Satu loket melayani rata-rata satu pelanggan per menit. Naikkan laju kedatangan dari 0,5 menjadi 0,9 lalu amati antreannya.
+
+```json live title="algorithms-and-queues.json" wrap
+{
+  "stem": 1,
+  "id": "docs-algorithms-and-queues",
+  "title": "Nearly busy means a long line",
+  "about": "Customers come at random to one desk. The desk has time for all of them, and still they wait.",
+  "params": {
+    "a": { "value": 0.8, "min": 0.2, "max": 0.95, "step": 0.05, "label": "Customers per minute", "unit": "1/min" },
+    "m": { "value": 1, "min": 0.5, "max": 2, "step": 0.1, "label": "Customers that one desk can serve", "unit": "1/min" },
+    "c": { "value": 1, "min": 1, "max": 3, "step": 1, "label": "Desks" }
+  },
+  "vars": {
+    "use": { "expr": "a/(c*m)", "label": "Share of the time that a desk is busy" }
+  },
+  "time": { "duration": 120, "rate": 6, "unit": "min" },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 2.4},
+  "nodes": {
+    "desk": { "type": "queue", "arrive": "a", "work": "m", "servers": "c", "label": "{desk_waiting(t):1} waiting" }
+  },
+  "plots": {
+    "line": { "title": "Waiting", "y": [{ "expr": "desk_waiting(t)", "label": "In the line" }, { "expr": "desk_mean_waiting(t)", "label": "Mean so far", "tone": "accent" }] }
+  },
+  "readouts": ["use"]
+}
+```
+
+## Antrean
+
+[`queue`](/elements/queue) tidak membutuhkan `states` maupun `events`. `arrive` dan `work` berupa laju, atau dua daftar waktu untuk setiap pelanggan. Untuk antrean bernama `desk`:
+
+| Rumus | Hasilnya |
+| --- | --- |
+| `desk_waiting(t)`, `desk_busy(t)`, `desk_served(t)` | Jumlah pada saat ini |
+| `desk_mean_waiting(t)`, `desk_use(t)` | Rata-rata sepanjang waktu hingga saat ini |
+| `desk_mean_wait(t)`, `desk_mean_stay(t)` | Rata-rata dari pelanggan yang sudah keluar |
+| `desk_wait(3)`, `desk_leave(3)` | Satu pelanggan tertentu. Pelanggan pertama bernomor 0 |
+
+Nilai `seed` yang sama mengirim urutan pelanggan yang sama, bahkan pada laju yang berbeda. Dengan begitu dua pengaturan bisa dibandingkan secara adil. Satu simulasi hanya mewakili satu hari, bukan rata-rata dari semua hari. Gambarlah kurva teoretisnya di sebelahnya sebagai pembanding.
+
+`room` menolak pelanggan saat kapasitas penuh, `order` menentukan siapa yang dilayani berikutnya, dan `slice` membagi waktu prosesor secara bergantian. [`schedule`](/elements/schedule) dengan `of` menggambar simulasi yang sama dalam bentuk batang sepanjang waktu.
+
+## Graf
+
+Sebuah [`vertex`](/elements/vertex) tidak membutuhkan koordinat. Masukkan ke dalam grup dengan `layout` berupa `tree`, `layered`, atau `circle`, lalu hubungkan dua simpul dengan [`edge`](/elements/edge). Sebuah [`token`](/elements/token) bergerak menyusuri jalurnya.
+
+Beri grup itu `"run": "dijkstra", "start": "A", "step": "t"`. Pilihan `run` lainnya adalah `bfs`, `dfs`, `prim`, dan `kruskal`. Untuk grup bernama `net`, `net_distance(2, t)` dan `net_comparisons(t)` membaca hasil jalannya algoritma.
+
+<Block id="dijkstra" hide={["story"]} />
+
+## Array
+
+[`array`](/elements/array) menyimpan daftar `values`. Pilihan `"run"` mencakup `bubble`, `insertion`, `selection`, `quick`, `merge`, atau `binary` untuk pencarian. `row_steps()` dan `row_comparisons(t)` menghitung banyaknya langkah kerja, dan grafik bisa menampilkan pertumbuhannya terhadap panjang data. [`grid`](/elements/grid) adalah tabel, misalnya untuk pemrograman dinamis.

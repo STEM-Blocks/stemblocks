@@ -68,6 +68,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `shown.ts` | Units on the screen: what each is made of, the others it can be shown in, readings against differences, and the change of a value on its way to the reader |
 | `check.ts`, `sight.ts` | The checker; whether play and each control change what a reader sees |
 | `repair.ts` | All errors of a document at once, also those that a first one hides |
+| `translate.ts` | A document in another language, from a list of its sentences. The lists are in `blocks/id` |
 | `patch.ts`, `format.ts` | Merge patches and parts of a document; the format in short, for agents |
 | `shots.ts`, `render.ts` | Pictures of moments and beats, for every host; the same as PNG files |
 | `saycheck.ts` | Numbers in the story that are named as an end while they still move |
@@ -116,5 +117,6 @@ The reader sees the way from the one look to the other. By default the scene doe
 - Numbers that a reader sees come from the model. Do not type them into a text.
 - Reuse buffers in renderer and solver loops. Scene items still allocate each frame. Measure hot-path changes and avoid adding allocations per point, copy or solver stage.
 - The core has one dependency. Think twice before you add another.
-- A new block needs `checks` that would fail if the physics were wrong, a story, and a change worth trying in `apps/site/src/blocks.ts`.
+- A new block needs `checks` that would fail if the physics were wrong, a story, and a change worth trying in `apps/site/src/try.ts`.
+- The site and the blocks speak English and Indonesian. After a change of a text, update its Indonesian too: `pnpm check:words` names what is missing, and [docs/TRANSLATING.md](docs/TRANSLATING.md) says how.
 - Look at what you made. `pnpm stem render <file> --beat <id>` draws a beat, and the site shows the real thing.

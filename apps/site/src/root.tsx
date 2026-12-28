@@ -10,19 +10,21 @@ import { FIRST_ROLE } from "./front/roles.ts";
 import { literal } from "./literal.ts";
 import { url } from "./site.ts";
 import { glide } from "./ui/glide.ts";
-import { Footer, Header } from "./ui/shell.tsx";
+import { first, langOf, SHOW } from "./i18n/langs.ts";
 import { FIRST_PAINT } from "@stemblocks/studio/ui/theme";
 
 /** Old addresses had the block in the query: /?b=gyroscope */
 const OLD_LINKS = `(function(){var b=new URLSearchParams(location.search).get("b");if(b&&/^[a-z0-9-]+$/.test(b))location.replace(${literal(url("/blocks/"))}+b+"/"+location.hash)})()`;
 
 export function Layout({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={langOf(pathname)} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <script dangerouslySetInnerHTML={{ __html: OLD_LINKS + ";" + FIRST_ROLE + ";" + FIRST_PAINT }} />
+        <script dangerouslySetInnerHTML={{ __html: OLD_LINKS + ";" + first(url("/")) + ";" + FIRST_ROLE + ";" + FIRST_PAINT }} />
+        <style dangerouslySetInnerHTML={{ __html: SHOW }} />
         <link rel="icon" type="image/svg+xml" href={url("/favicon.svg")} />
         <link rel="preload" as="font" type="font/woff2" href={regular} crossOrigin="anonymous" />
         <Meta />
@@ -48,13 +50,5 @@ export default function Root() {
   const go = useRef(navigate);
   useEffect(() => void (go.current = navigate));
   useEffect(() => glide((hash) => void go.current({ search: location.search, hash })), []);
-  const wide = /\/studio\/?$/.test(pathname);
-  return (
-    <>
-      <a className="skip" href="#main">Skip to the content</a>
-      <Header />
-      <Outlet />
-      {!wide && <Footer />}
-    </>
-  );
+  return <Outlet />;
 }

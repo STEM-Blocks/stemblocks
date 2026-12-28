@@ -40,6 +40,8 @@ export type AppUpdate = {
 };
 export type Host = {
   kind: "web" | "desktop";
+  /** The language of the Studio: "en" by default, or "id" */
+  lang?: string;
   /** The version of the app. The site has none, since it is always the newest */
   version?: string;
   /** Without this the Studio only says that there is a newer version, and where */

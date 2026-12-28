@@ -1,0 +1,60 @@
+---
+title: Fungsi rumus
+description: Operator, konstanta, dan fungsi dalam bahasa rumus.
+order: 61
+group: Reference
+---
+
+Rumus adalah teks seperti `"A*cos(w*t) + (x > 0 ? 1 : 0)"`. Rumus dapat memakai `t`, serta setiap nama di `params`, `vars`, `states`, `fns`, dan `fields`. [Rumus dan satuan](/docs/concepts/formulas-and-units) menjelaskan cara pemeriksa mengecek satuannya.
+
+## Operator
+
+| Operator | Arti |
+| --- | --- |
+| `+` `-` `*` `/` | Perkalian harus memakai `*`: tulis `2*x`, bukan `2x` |
+| `%` | Sisa bagi |
+| `^` | Pangkat |
+| `<` `>` `<=` `>=` `==` `!=` | Perbandingan. Hasilnya 1 atau 0 |
+| `&&` `\|\|` `!` | Dan, atau, bukan |
+| `c ? a : b` | `a` jika `c` benar, selain itu `b` |
+| `T[i]` | Satu nilai dari state yang memakai `count` |
+
+## Konstanta
+
+| Nama | Nilai |
+| --- | --- |
+| `pi` | 3,14159… |
+| `tau` | Satu putaran penuh, 2·pi |
+| `none` | Tanpa nilai: memutus garis grafik, atau menyembunyikan label |
+
+## Fungsi
+
+Sudut dinyatakan dalam radian. Untuk memakai derajat, tulis `a*pi/180`.
+
+<Functions />
+
+## Air, uap, dan refrigeran
+
+Fungsi-fungsi ini menghitung sifat fluida nyata, sehingga blok tentang uap tidak memerlukan tabel maupun angka hampiran. Tekanan bersatuan kPa, suhu dalam K, `h` dalam kJ/kg, `s` dalam kJ/kg/K, dan `v` dalam m³/kg. Pemeriksa mencocokkan satuannya. Di luar rentang persamaan, nilainya kosong.
+
+Setiap fungsi juga tersedia untuk refrigeran R134a: ganti `water_` dengan `r134a_`.
+
+<Fluids />
+
+Sifat air mengikuti IAPWS-IF97, sedangkan R134a mengikuti persamaan keadaan Tillner-Roth dan Baehr. Titik nol entalpi dan entropi berbeda antartabel, jadi bandingkan selisihnya, bukan nilai tunggalnya. [Membangun instalasi](/docs/guides/plants) memakai fungsi-fungsi ini.
+
+## Sepanjang rentang
+
+Argumen pertama adalah nama variabel yang berjalan.
+
+<Binders />
+
+Sebagai contoh, lima suku pertama dari gelombang persegi:
+
+```json wrap
+{
+  "fns": { "square": { "args": ["x"], "expr": "4/pi*sum(n, 1, 5, sin((2*n - 1)*x)/(2*n - 1))" } }
+}
+```
+
+`sum` dan `integral` dihitung ulang setiap kali rumusnya dievaluasi. Di dalam `rate`, evaluasi itu terjadi sangat sering. Lihat [Performa](/docs/guides/performance).

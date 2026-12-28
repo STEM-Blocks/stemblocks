@@ -1,3 +1,4 @@
+import { say } from "./say.ts";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SelectField } from "./ui/select.tsx";
 import { duplicate, name as rename, nameOf, ONE, remove, step } from "./actions.ts";
@@ -13,7 +14,7 @@ const TOP: Fields = Object.fromEntries(Object.entries(DOC).filter(([k]) => !(ENT
 
 /** The form of what is selected, made from the format table. */
 export function Inspector() {
-  const { desk, goal, tell: say } = useStudio();
+  const { desk, goal, tell: announce } = useStudio();
   const v = useDesk();
   const [about, tell] = useState<{ name: string; doc: string } | null>(null);
   const [naming, setNaming] = useState(false);
@@ -37,14 +38,14 @@ export function Inspector() {
     issues, tell, off: !!v.slip,
     put: (path: string, x: unknown, label: string, key?: string) => {
       const [section, k] = split(at ?? "");
-      desk.edit(putAt(desk.view.doc, path, x), at === "block" ? label : `${label} of ${/^\d+$/.test(k) ? `${ONE[section]} ${+k + 1}` : k}`, { key });
+      desk.edit(putAt(desk.view.doc, path, x), at === "block" ? label : say("{a} of {b}", { a: label, b: /^\d+$/.test(k) ? `${say(ONE[section])} ${+k + 1}` : k }), { key });
     },
   }), [issues, v.slip, desk, at]);
 
   if (at === null || value === undefined) {
     return (
       <div className="st-panel st-quiet">
-        <p>No part is selected. Pick a part in the scene, in Parts or in Block to edit its fields.</p>
+        <p>{say("No part is selected. Pick a part in the scene, in Parts or in Block to edit its fields.")}</p>
       </div>
     );
   }
@@ -60,28 +61,28 @@ export function Inspector() {
   return (
     <div className="st-panel st-form" ref={box}>
       <div className="st-title">
-        {naming ? <Naming value={key} label={`New name for ${key}`} save={(to) => rename(desk, at, to)} done={() => setNaming(false)} /> : <h2 data-mono={named || undefined}>{title}</h2>}
+        {naming ? <Naming value={key} label={say("New name for {a}", { a: key })} save={(to) => rename(desk, at, to)} done={() => setNaming(false)} /> : <h2 data-mono={named || undefined}>{title}</h2>}
         {at !== "block" && !naming && (
           <span className="st-tools">
-            {named && <button type="button" className="st-tool" aria-label={`Rename ${title}`} title="Rename (F2)" disabled={!!v.slip} onClick={() => setNaming(true)}><Icon name="pen" /></button>}
-            {section !== "nodes" && <><button type="button" className="st-tool" aria-label="Move up" title="Move up" disabled={!!v.slip} onClick={() => step(desk, at, -1)}><Icon name="up" /></button><button type="button" className="st-tool" aria-label="Move down" title="Move down" disabled={!!v.slip} onClick={() => step(desk, at, 1)}><Icon name="down" /></button></>}
-            <button type="button" className="st-tool" aria-label={`Duplicate ${title}`} title="Duplicate" disabled={!!v.slip} onClick={() => duplicate(desk, at)}><Icon name="copy" /></button>
-            <button type="button" className="st-tool" aria-label={`Delete ${title}`} title="Delete" disabled={!!v.slip} onClick={() => say(remove(desk, at) ?? "")}><Icon name="bin" /></button>
+            {named && <button type="button" className="st-tool" aria-label={say("Rename {a}", { a: title })} title={say("Rename (F2)")} disabled={!!v.slip} onClick={() => setNaming(true)}><Icon name="pen" /></button>}
+            {section !== "nodes" && <><button type="button" className="st-tool" aria-label={say("Move up")} title={say("Move up")} disabled={!!v.slip} onClick={() => step(desk, at, -1)}><Icon name="up" /></button><button type="button" className="st-tool" aria-label={say("Move down")} title={say("Move down")} disabled={!!v.slip} onClick={() => step(desk, at, 1)}><Icon name="down" /></button></>}
+            <button type="button" className="st-tool" aria-label={say("Duplicate {a}", { a: title })} title={say("Duplicate")} disabled={!!v.slip} onClick={() => duplicate(desk, at)}><Icon name="copy" /></button>
+            <button type="button" className="st-tool" aria-label={say("Delete {a}", { a: title })} title={say("Delete")} disabled={!!v.slip} onClick={() => announce(remove(desk, at) ?? "")}><Icon name="bin" /></button>
           </span>
         )}
       </div>
-      {v.slip && <p className="st-note">The JSON has a mistake in line {v.slip.line}. The forms wait until it is repaired.</p>}
+      {v.slip && <p className="st-note">{say("The JSON has a mistake in line {line}. The forms wait until it is repaired.", { line: v.slip.line })}</p>}
       {node && (
         <div className="st-kind">
           <SelectField
-            aria-label="Type of part"
+            aria-label={say("Type of part")}
             value={String(node.type)}
             disabled={!!v.slip}
-            options={[...(!type ? [{ value: String(node.type), label: String(node.type) }] : []), ...Object.keys(v.doc.parts ?? {}).map((t) => ({ value: t, label: `${t}, of this block` })), ...Object.keys(NODES).map((t) => ({ value: t, label: t }))]}
-            onValueChange={(t) => desk.edit(retype(v.doc, key, t), `Make ${key} a ${t}`)}
+            options={[...(!type ? [{ value: String(node.type), label: String(node.type) }] : []), ...Object.keys(v.doc.parts ?? {}).map((t) => ({ value: t, label: say("{a}, of this block", { a: t }) })), ...Object.keys(NODES).map((t) => ({ value: t, label: t }))]}
+            onValueChange={(t) => desk.edit(retype(v.doc, key, t), say("Make {a} a {b}", { a: key, b: t }))}
           />
           <p><Note text={type?.doc} /></p>
-          {ownType(v.doc, node.type) && <button type="button" className="st-swap" onClick={() => desk.select(`parts.${String(node.type)}`)}>{`Edit what a ${String(node.type)} is made of`}</button>}
+          {ownType(v.doc, node.type) && <button type="button" className="st-swap" onClick={() => desk.select(`parts.${String(node.type)}`)}>{say("Edit what a {a} is made of", { a: String(node.type) })}</button>}
         </div>
       )}
       {at !== "block" && !node && <div className="st-kind"><p><Note text={DOC[section].doc} /></p></div>}
@@ -91,11 +92,11 @@ export function Inspector() {
         <div className="st-body" key={at}>
           {isObj(value) && shape.t === "object" ? (
             <Inside path={at === "block" ? "" : at} fields={shape.fields!} value={value} skip={node ? ["type"] : at === "block" ? ["$schema", "stem", ...ENTRIES] : []}
-              first={type && node ? [...(Object.keys(type.fields).length ? [{ fields: type.fields, title: "Shape" }] : []), { fields: Object.fromEntries(Object.entries(COMMON).filter(([k]) => !Object.hasOwn(type.fields, k))), title: "Place and behaviour" }] : undefined} />
+              first={type && node ? [...(Object.keys(type.fields).length ? [{ fields: type.fields, title: say("Shape") }] : []), { fields: Object.fromEntries(Object.entries(COMMON).filter(([k]) => !Object.hasOwn(type.fields, k))), title: say("Place and behaviour") }] : undefined} />
           ) : <Row path={at} name={section === "readouts" ? "expr" : "formula"} field={of} value={value} />}
         </div>
       </FormContext>
-      <p className="st-about" aria-live="off">{about?.doc ? <><b>{about.name}</b> <Note text={about.doc} /></> : "Fields take a number or a formula. The arrow keys change a number."}</p>
+      <p className="st-about" aria-live="off">{about?.doc ? <><b>{about.name}</b> <Note text={about.doc} /></> : say("Fields take a number or a formula. The arrow keys change a number.")}</p>
     </div>
   );
 }

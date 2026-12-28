@@ -1,0 +1,49 @@
+---
+title: Pengantar
+description: Cara StemBlocks menampilkan model fisika dari dokumen JSON di React.
+order: 1
+group: Get started
+---
+
+StemBlocks adalah library React untuk model fisika interaktif. Setiap model disebut **blok**. Sebuah dokumen JSON menjelaskan komponen-komponennya dan persamaan yang menggerakkannya.
+
+Tekan putar untuk melihat cara engkol menggerakkan piston. Seret untuk memutar mesin, atau klik salah satu komponen untuk melihat namanya.
+
+<Block id="slider-crank" hide={["story"]} />
+
+## Isi sebuah dokumen
+
+Sebuah blok bisa memuat bagian-bagian berikut.
+
+- **Model.** Parameter, rumus, dan persamaan diferensial.
+- **Pemeriksaan.** Hukum yang harus selalu terpenuhi, misalnya "tidak ada energi yang hilang". Pemeriksa mengujinya pada banyak pengaturan.
+- **Scene.** Model menentukan posisi komponen, panah, dan label.
+- **Grafik, nilai, dan persamaan.**
+- **Cerita.** Langkah-langkah singkat yang menjelaskan model. Sebuah langkah bisa meminta pembaca menebak hasilnya terlebih dulu.
+
+Sebuah blok berisi data dan rumus. Kamu bisa menyunting JSON-nya sendiri atau meminta asisten AI mengubahnya. [Cara kerja blok](/docs/concepts/how-a-block-works) menjelaskan cara StemBlocks menggambar scene dari JSON tersebut.
+
+## Untuk siapa
+
+- **Pengembang situs pembelajaran.** Kamu cukup menambahkan satu komponen untuk memasang blok di halaman React.
+- **Pengajar dan penulis.** Ubah JSON di Studio untuk mencoba kekakuan pegas yang berbeda atau menambahkan pertanyaan ke dalam cerita.
+- **Pembuat tutor AI.** Asisten bisa menghitung kapan piston bergerak paling cepat, lalu menjeda mesin tepat di saat itu. Lihat [Agen AI](/docs/agents).
+
+Blok bawaan dibuat untuk mahasiswa teknik dan sains.
+
+## Batasan model
+
+- **Perhitungan teknik.** Pakai perangkat lunak khusus untuk analisis elemen hingga atau dinamika fluida komputasional. Model di StemBlocks dibuat sebagai contoh ajar.
+- **Menggambar.** Susun scene dari [elemen](/elements) yang tersedia. Kamu tidak bisa menambahkan shader atau script sendiri.
+- **Manajemen kelas.** StemBlocks tidak memiliki akun siswa, nilai, atau pelacakan belajar.
+- **Versi 0.1.** Format dokumen masih bisa berubah.<BeforeNpm> Paketnya belum tersedia di npm.</BeforeNpm>
+
+[Perbandingan dengan alat lain](/docs/project/compare) menjelaskan kapan alat lain lebih tepat dipakai.
+
+## Langkah berikutnya
+
+- [Pasang StemBlocks](/docs/installation) dan jalankan situsnya di komputermu.
+- [Tulis blok pertamamu](/docs/first-block), sebuah massa pada pegas.
+- [Lihat blok yang sudah jadi](/blocks).
+- Temukan komponen sesuai bidangmu, mulai dari [grafik](/docs/subjects/charts) dan [statistika](/docs/subjects/statistics) sampai [optika](/docs/subjects/optics).
+- [Cari konstanta dan data material](/docs/guides/data).

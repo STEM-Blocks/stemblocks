@@ -1,0 +1,69 @@
+---
+title: Benda sehari-hari
+description: Ember, pancaran air, roda, piston, aliran butiran, batang ukur, lampu, orang, dan kendaraan, masing-masing cukup satu node.
+order: 30
+group: By subject
+---
+
+Banyak scene membutuhkan wadah yang terisi, pancaran air yang jatuh, atau roda yang berputar. Setiap benda itu cukup satu node, tanpa perlu kamu susun dari kotak dan garis.
+
+Di sini air mengalir keluar dari lubang di ember. Hukum Torricelli menentukan kelajuannya, dan pancaran air jatuh sesuai kelajuan tersebut.
+
+```json live title="everyday-parts.json" wrap
+{
+  "stem": 1,
+  "id": "docs-everyday-parts",
+  "title": "A lower water level gives a shorter jet",
+  "about": "Water leaves a bucket through a small hole. The deeper the water above the hole, the faster it comes out.",
+  "params": {
+    "h0": { "value": 1.2, "min": 0.4, "max": 1.4, "step": 0.05, "label": "Water above the hole at the start", "unit": "m" },
+    "a": { "value": 0.02, "min": 0.005, "max": 0.04, "step": 0.005, "label": "Hole, as a share of the bucket" },
+    "g": { "value": 9.81, "unit": "m/s^2", "hidden": true }
+  },
+  "states": {
+    "h": { "init": "h0", "rate": "-a*sqrt(2*g*max(h, 0*h0))", "unit": "m", "label": "Water above the hole" }
+  },
+  "vars": {
+    "v": { "expr": "sqrt(2*g*max(h, 0*h0))", "label": "Speed of the jet", "unit": "m/s" }
+  },
+  "time": { "duration": 12, "unit": "s" },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 1.7},
+  "nodes": {
+    "tank": { "type": "bucket", "at": [0, 1.8, 0], "size": [1.2, 2], "level": "(h + 0.4)/2", "spout": "right", "spoutAt": 0.2, "tone": "cold" },
+    "stand": { "type": "box", "at": [0, 0.35, 0], "size": [1, 0.7, 0.8], "material": "wood" },
+    "leak": { "type": "jet", "from": "tank.spout", "floor": 0, "vx": "v", "g": "g", "r": "h > 0.002 ? 0.04 : 0", "tone": "cold" },
+    "ground": { "type": "box", "at": [1.6, -0.06, 0], "size": [5, 0.12, 1.2], "material": "concrete" }
+  },
+  "readouts": ["h", "v"]
+}
+```
+
+## Komponen dan kegunaannya
+
+| Komponen | Kegunaan |
+| --- | --- |
+| [`bucket`](/elements/bucket) | Wadah terbuka dengan tinggi cairan, lapisan, gelombang, tanda batas, atau keran |
+| [`jet`](/elements/jet) | Pancaran air yang jatuh dan mengecil saat kelajuannya bertambah |
+| [`wheel`](/elements/wheel) | Roda berjari-jari, baling-baling, roda gigi, cakram, atau ban |
+| [`piston`](/elements/piston) | Silinder berisi gas, lengkap dengan engkol jika diperlukan |
+| [`particles`](/elements/particles) | Hingga 1.200 titik dalam aliran, gelembung, gas, atau semburan |
+| [`bars`](/elements/bars) | Dua atau lebih batang nilai di samping benda yang diukurnya |
+| [`bulb`](/elements/bulb) | Lampu yang menyala sesuai `power`, dari 0 sampai 1 |
+| [`person`](/elements/person), [`vehicle`](/elements/vehicle) | Benda dengan ukuran yang akrab bagi pembaca sebagai pembanding skala |
+
+## Menghubungkan lewat port
+
+Sebuah ember memiliki port `spout` dan `surface`. Tulis `"from": "tank.spout", "to": "cup.surface"`, maka pancaran air akan selalu mengikuti keduanya saat permukaan air naik. Roda yang diletakkan di `engine.crank` otomatis menempel pada poros engkol piston tersebut.
+
+## Menjaga gerak tetap benar
+
+- Roda yang menggelinding ke kanan tanpa selip memiliki sudut `-x/r`.
+- `particles` membutuhkan `moved`, yaitu jarak tempuh sejauh ini, jika kelajuannya berubah terhadap waktu. Tanpa itu, posisi titik akan melompat-lompat.
+- Beri `bars` nilai `max` yang tetap agar skalanya tidak berubah-ubah saat pembaca membandingkannya.
+- Jari-jari `jet` sebanding dengan akar kuadrat debit alirannya.
+
+## Benda padat dan sambungan
+
+Untuk bentuk lainnya, tersedia benda padat dasar: [`box`](/elements/box), [`cylinder`](/elements/cylinder), [`sphere`](/elements/sphere), dan [`tube`](/elements/tube). [`lathe`](/elements/lathe) memutar sebuah kontur mengelilingi sumbu, [`extrude`](/elements/extrude) memberi ketebalan pada sebuah kontur, dan [`sweep`](/elements/sweep) menggerakkan kontur menyusuri suatu jalur. [`spring`](/elements/spring) dan [`damper`](/elements/damper) menghubungkan dua titik dan ikut bergerak bersamanya. [Membuat komponen sendiri](/docs/guides/own-parts) menggabungkan beberapa node di bawah satu nama.
+
+Peralatan gelas laboratorium ada di [Kimia dan material](/docs/subjects/chemistry), sedangkan mesin beserta pipanya ada di [Membuat instalasi](/docs/guides/plants).

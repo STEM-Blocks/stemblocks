@@ -1,0 +1,85 @@
+---
+title: Membongkar mesin
+description: Belah sebuah mesin agar isinya terlihat, dan biarkan pembaca memisahkan bagian-bagiannya.
+order: 21
+group: Guides
+---
+
+Tekan "Bongkar":
+
+```json live title="bearing.json" wrap
+{
+  "stem": 1,
+  "id": "docs-bearing",
+  "title": "What holds a shaft",
+  "about": "A shaft turns in a brass bush, which sits in a housing. The housing and the bush are cut open.",
+  "vars": { "a": { "expr": "tau*t/4", "about": "Angle of the shaft" } },
+  "time": { "duration": 4, "unit": "1" },
+  "view": { "yaw": -35, "pitch": 22, "aspect": 1.8 },
+  "nodes": {
+    "shaft": { "type": "group", "rot": ["a", 0, 0], "explode": [3.6, 0, 0] },
+    "rod": { "type": "cylinder", "in": "shaft", "axis": "x", "r": 0.3, "h": 2.4, "material": "steel", "about": "The shaft. It is the only part that turns." },
+    "key": { "type": "box", "in": "shaft", "at": [1.05, 0.3, 0], "size": [0.3, 0.12, 0.12], "material": "copper", "about": "The key. It passes the turning moment to a wheel." },
+    "bush": { "type": "cylinder", "axis": "x", "r": 0.42, "inner": 0.31, "h": 1.2, "material": "brass", "cut": { "at": [0, 0, 0], "normal": [0, 0, -1] }, "explode": [1.5, 0, 0], "about": "The bush. It is softer than the shaft, so it wears first." },
+    "housing": { "type": "cylinder", "axis": "x", "r": 0.75, "inner": 0.42, "h": 1, "material": "iron", "cut": { "at": [0, 0, 0], "normal": [0, 0, -1] }, "about": "The housing." }
+  },
+  "checks": [{ "about": "One turn in a run", "expr": "a", "equals": "tau", "at": 4 }]
+}
+```
+
+## Memisahkan komponen
+
+`explode` adalah sebuah vektor yang menentukan seberapa jauh komponen bergeser saat model dibongkar. Tombolnya langsung muncul begitu ada satu node yang memilikinya.
+
+- Berikan pada grup jika beberapa komponen keluar bersamaan, seperti poros dan pasaknya di atas.
+- Kosongkan pada bagian yang tetap diam, di sini rumah bantalannya.
+- Geser setiap bagian ke arah yang masuk akal seperti saat seseorang membongkarnya secara nyata.
+- Kamera otomatis mundur agar gambar yang lebih lebar tetap muat seluruhnya.
+
+Pada komponen salinan, `explode` boleh memakai indeks pengulangannya. Dengan begitu, dua belahan bisa bergeser ke arah berlawanan: `[0, 0, "(k - 0.5)*0.07"]`.
+
+## Membelahnya hingga terbuka
+
+`cut` adalah bidang potong. `at` adalah satu titik pada bidang tersebut, dan `normal` mengarah ke sisi yang **dipertahankan**. Potongan di atas membuang semua yang berada di depan titik tengah karena sumbu z mengarah ke pembaca.
+
+- Bidang potong tetap diam saat komponen bergerak menjauh. Karena itu, tarik komponen yang terpotong **sejajar** bidang potong, seperti bantalan kuningan di atas. Jika bergerak ke sisi yang dibuang, komponen itu akan lenyap.
+- Grup meneruskan bidang potongnya ke semua komponen di dalamnya.
+- Permukaan potong pada benda padat berwarna tembaga agar pembaca langsung melihat bagian padat bahannya.
+- Jangan potong komponen yang bergerak di dalam. Piston utuh di dalam silinder terbuka jauh lebih mudah dibaca.
+
+### Biarkan pembaca menarik potongannya
+
+Berikan `amount` yang mengikuti satu parameter dan tambahkan `drag` pada `cut`. Sebuah tab pada tepinya lalu muncul agar pembaca bisa menggeser bidang potong sepanjang garis normalnya, dengan tangan maupun tombol panah.
+
+```json wrap
+{ "cut": { "at": [0, 0, 0], "normal": [0, 0, -1], "amount": "open", "drag": true } }
+```
+
+Parameternya memerlukan `min` dan `max`. Slider-nya tetap ada untuk sudut pandang yang sejajar dengan normal bidang potong, saat tab tidak punya ruang untuk ditarik. Potongan `wedge` tidak memiliki tab. Pakai potongan tarik ini jika tampilan awal benda yang masih tertutup punya makna, seperti pada [penukar kalor](/blocks/heat-exchanger).
+
+## Di dalam cerita
+
+Beat dengan `"explode": 1` membongkar model. Hentikan waktu lebih dulu supaya tidak ada bagian yang berputar saat komponen memisah:
+
+```json wrap
+{
+  "id": "parts",
+  "title": "What is inside",
+  "say": "The [shaft](rod) turns in the [bush](bush). The [housing](housing) holds both.",
+  "at": 0,
+  "play": false,
+  "explode": 1,
+  "show": []
+}
+```
+
+Tautan di dalam teks seperti `[bush](bush)` membuat bagian lain memudar saat pembaca mengarahkan kursor ke kata itu.
+
+## Melihat susunan komponen
+
+```sh
+pnpm stem render bearing.json --explode 1 -o apart.png
+pnpm stem render bearing.json --marks -o marks.png
+```
+
+Perintah kedua menempelkan nomor pada setiap komponen dan mencetak daftarnya. Nomor-nomor ini membantu agen AI, maupun kamu sendiri, menemukan sebuah node di dalam gambar.

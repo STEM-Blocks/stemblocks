@@ -1,3 +1,4 @@
+import { say, word } from "../say.ts";
 /** Which model answers, and where its key is. The key is in memory unless the person asks for more. */
 import { badAddress } from "./openai.ts";
 import { providerByBase, providerById, type ProviderId } from "./providers.ts";
@@ -11,11 +12,11 @@ export const agentId = (choice: unknown): AgentId | undefined => {
 export type Choice = `agent:${AgentId}` | ProviderId | "custom" | "hosted";
 /** How long an AI model thinks before it answers. The names are those of the programs and the providers */
 export const LEVELS = [
-  { id: "low", name: "Low", say: "Quick answers" },
-  { id: "medium", name: "Medium", say: "Good for most blocks" },
-  { id: "high", name: "High", say: "For harder blocks" },
-  { id: "xhigh", name: "Extra high", say: "Slow, for the hardest" },
-  { id: "max", name: "Max", say: "Slowest, uses the most" },
+  { id: "low", name: word("Low"), say: word("Quick answers") },
+  { id: "medium", name: word("Medium"), say: word("Good for most blocks") },
+  { id: "high", name: word("High"), say: word("For harder blocks") },
+  { id: "xhigh", name: word("Extra high"), say: word("Slow, for the hardest") },
+  { id: "max", name: word("Max"), say: word("Slowest, uses the most") },
 ] as const;
 export type Level = (typeof LEVELS)[number]["id"];
 const isLevel = (x: unknown): x is Level => LEVELS.some((l) => l.id === x);
@@ -39,10 +40,10 @@ export type Setup = {
 };
 
 export const CLAUDE = [
-  { id: "claude-opus-5-6", name: "Claude Opus 5.6", say: "A good choice for most blocks" },
-  { id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6", say: "Costs about half as much" },
-  { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", say: "The cheapest. For small changes" },
-  { id: "claude-fable-5-2", name: "Claude Fable 5.2", say: "The most capable. Slower, and costs twice as much" },
+  { id: "claude-opus-5-6", name: "Claude Opus 5.6", say: word("A good choice for most blocks") },
+  { id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6", say: word("Costs about half as much") },
+  { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", say: word("The cheapest. For small changes") },
+  { id: "claude-fable-5-2", name: "Claude Fable 5.2", say: word("The most capable. Slower, and costs twice as much") },
 ] as const;
 
 const env = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
@@ -215,18 +216,18 @@ export async function loadKeys(from: NonNullable<Host["keys"]>, s: Setup): Promi
 /** What is still missing before a question can be sent, or null. */
 export function missing(s: Setup): string | null {
   if (agentId(s.provider)) return null;
-  if (s.provider === "hosted") return HOSTED ? null : "This site has no assistant of its own";
-  if (s.provider === "claude") return keyFor(s) ? null : "Add a key from the Claude Console";
+  if (s.provider === "hosted") return HOSTED ? null : say("This site has no assistant of its own");
+  if (s.provider === "claude") return keyFor(s) ? null : say("Add a key from the Claude Console");
   const b = baseOf(s);
   const bad = badAddress(b);
   if (bad) return bad;
   const spec = providerById(s.provider);
-  if (spec && !keyFor(s)) return `Add an API key for ${spec.name}`;
-  return modelOf(s).trim() ? null : "Choose or type the name of a model";
+  if (spec && !keyFor(s)) return say("Add an API key for {a}", { a: spec.name });
+  return modelOf(s).trim() ? null : say("Choose or type the name of a model");
 }
 /** Like `missing`, also when nobody has been chosen. The app has no provider that everyone starts with */
 export const lacking = (s: Setup | null, desktop: boolean): string | null =>
-  desktop && (!s || (byKey(s.provider) && !s.added?.includes(s.provider))) ? "Choose an assistant" : missing(s ?? FIRST);
+  desktop && (!s || (byKey(s.provider) && !s.added?.includes(s.provider))) ? say("Choose an assistant") : missing(s ?? FIRST);
 /** Another one of these means another conversation: a model cannot go on from the notes of another. */
 export const voice = (s: Setup): string => `${s.provider} ${baseOf(s)} ${modelOf(s).trim()}`;
 

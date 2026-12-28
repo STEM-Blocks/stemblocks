@@ -1,3 +1,4 @@
+import { say, word } from "../say.ts";
 /**
  * A document as a teacher sees it: a title, what students can change, the steps of the explanation,
  * what is on the screen, and one part. Reading never throws, whatever stands in the document.
@@ -33,7 +34,8 @@ export const spoken = (id: string): string => {
 };
 const number = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 /** A number for people to read, never rounded so far that it is another one. */
-export const say = (n: number): string => (Math.abs(n) >= 1e6 || (n !== 0 && Math.abs(n) < 1e-3) ? fmt(n, 4) : String(+n.toPrecision(10)));
+export { formatNumber as say };
+const formatNumber = (n: number): string => (Math.abs(n) >= 1e6 || (n !== 0 && Math.abs(n) < 1e-3) ? fmt(n, 4) : String(+n.toPrecision(10)));
 
 // ------------------------------------------------------------------ the title
 
@@ -63,7 +65,7 @@ export function paramRows(doc: StemDoc): ParamRow[] {
   return Object.entries(own(doc, "params")).map(([id, x]) => {
     const p = isObj(x) ? x : { value: x };
     const value = number(p.value);
-    const options = Array.isArray(p.options) ? p.options.filter(isObj).flatMap((o) => (number(o.value) === null ? [] : [{ value: o.value as number, label: line(o.label) || say(o.value as number) }])) : null;
+    const options = Array.isArray(p.options) ? p.options.filter(isObj).flatMap((o) => (number(o.value) === null ? [] : [{ value: o.value as number, label: line(o.label) || formatNumber(o.value as number) }])) : null;
     return {
       id, label: line(p.label) || line(p.about) || spoken(id), words: wordsOf(p.label), about: line(p.about, 200), unit: typeof p.unit === "string" && p.unit !== "1" ? unitText(p.unit) : "",
       value, formula: value === null ? (typeof p.value === "string" ? p.value : "") : null, min: number(p.min), max: number(p.max), step: number(p.step), options: options?.length ? options : null, shown: p.hidden !== true,
@@ -80,22 +82,22 @@ const usesOf = (doc: StemDoc, id: string): { n: number; i: number }[] =>
 /** Why a parameter cannot take this, in plain words. Null when it can. */
 export function badParam(doc: StemDoc, id: string, e: ParamEdit): string | null {
   const p = get(doc, `params.${id}`);
-  if (!isObj(p)) return "This setting is not there any more";
-  for (const k of ["value", "min", "max"] as const) if (e[k] !== undefined && !Number.isFinite(e[k])) return "Write a number";
-  if (e.value !== undefined && Array.isArray(p.options)) return p.options.some((o) => isObj(o) && o.value === e.value) ? null : "Choose one of the options";
+  if (!isObj(p)) return say("This setting is not there any more");
+  for (const k of ["value", "min", "max"] as const) if (e[k] !== undefined && !Number.isFinite(e[k])) return say("Write a number");
+  if (e.value !== undefined && Array.isArray(p.options)) return p.options.some((o) => isObj(o) && o.value === e.value) ? null : say("Choose one of the options");
   const min = e.min ?? number(p.min);
   const max = e.max ?? number(p.max);
   const value = e.value ?? number(p.value);
-  if (min !== null && max !== null && min >= max) return e.min !== undefined ? `Choose less than ${say(max)}, the largest value` : `Choose more than ${say(min)}, the smallest value`;
+  if (min !== null && max !== null && min >= max) return e.min !== undefined ? say("Choose less than {a}, the largest value", { a: formatNumber(max) }) : say("Choose more than {a}, the smallest value", { a: formatNumber(min) });
   if (value !== null && ((min !== null && value < min) || (max !== null && value > max))) {
-    if (e.value !== undefined) return min !== null && max !== null ? `Choose a value from ${say(min)} to ${say(max)}` : min !== null ? `Choose ${say(min)} or more` : `Choose ${say(max!)} or less`;
-    return e.min !== undefined ? `The start value is ${say(value)}. Choose that or less` : `The start value is ${say(value)}. Choose that or more`;
+    if (e.value !== undefined) return min !== null && max !== null ? say("Choose a value from {a} to {b}", { a: formatNumber(min), b: formatNumber(max) }) : min !== null ? say("Choose {a} or more", { a: formatNumber(min) }) : say("Choose {a} or less", { a: formatNumber(max!) });
+    return e.min !== undefined ? say("The start value is {a}. Choose that or less", { a: formatNumber(value) }) : say("The start value is {a}. Choose that or more", { a: formatNumber(value) });
   }
   // The steps of the explanation move the setting too
   if (e.min !== undefined || e.max !== undefined) {
     const used = usesOf(doc, id);
     const out = used.find(({ n }) => (e.min !== undefined && n < e.min) || (e.max !== undefined && n > e.max));
-    if (out) return `Step ${out.i + 1} of the explanation sets it to ${say(out.n)}. Choose ${say(out.n)} or ${e.min !== undefined ? "less" : "more"}`;
+    if (out) return say("Step {a} of the explanation sets it to {b}. Choose {c} or {d}", { a: out.i + 1, b: formatNumber(out.n), c: formatNumber(out.n), d: e.min !== undefined ? say("less") : say("more") });
   }
   return null;
 }
@@ -141,12 +143,12 @@ export function setBeat(doc: StemDoc, index: number, e: { title?: string; say?: 
 }
 export function addBeat(doc: StemDoc): { doc: StemDoc; at: string } {
   const made = addEntry(doc, "story");
-  return { ...made, doc: put(put(made.doc, `${made.at}.title`, "New step"), `${made.at}.say`, "Say what happens here, and why.") };
+  return { ...made, doc: put(put(made.doc, `${made.at}.title`, say("New step")), `${made.at}.say`, say("Say what happens here, and why.")) };
 }
 /** Steps for a block that has none, made of what it can do: what there is, one step for each of the first controls, and a try. A person puts them into better words. */
 export function draftSteps(doc: StemDoc): StemDoc {
   const shown = paramRows(doc).filter((p) => p.shown && p.value !== null);
-  const beats: Obj[] = [{ id: "look", title: "What you see", say: wordsOf(doc.about).trim() || "Look at the parts first. What does each of them do?" }];
+  const beats: Obj[] = [{ id: "look", title: say("What you see"), say: wordsOf(doc.about).trim() || say("Look at the parts first. What does each of them do?") }];
   for (const p of shown) {
     const to = p.options ? p.options.find((o) => o.value !== p.value)?.value : far(p);
     if (to === undefined || to === null || beats.length > 3) continue;
@@ -158,7 +160,7 @@ export function draftSteps(doc: StemDoc): StemDoc {
       set: { [p.id]: to }, pin: { set: { [p.id]: p.value }, label: "Before" },
     });
   }
-  if (shown.length) beats.push({ id: freeBeat(beats, "try"), title: "Now you", say: "Change one value at a time. Which of them matters most?", show: shown.slice(0, 3).map((p) => p.id) });
+  if (shown.length) beats.push({ id: freeBeat(beats, "try"), title: say("Now you"), say: say("Change one value at a time. Which of them matters most?"), show: shown.slice(0, 3).map((p) => p.id) });
   return ordered(put(doc, "story", beats));
 }
 const freeBeat = (all: readonly Obj[], id: string) => (all.some((b) => b.id === id) ? `${id}_${all.length}` : id);
@@ -193,8 +195,8 @@ export function insertValue(text: string, name: string, from: number, to = from)
 
 const SCREEN: { id: string; label: string; parts: UiPart[] }[] = [
   { id: "plots", label: "Charts", parts: ["plots"] },
-  { id: "readouts", label: "Values", parts: ["readouts"] },
-  { id: "legend", label: "What the colours mean", parts: ["legend", "keys"] },
+  { id: "readouts", label: word("Values"), parts: ["readouts"] },
+  { id: "legend", label: word("What the colours mean"), parts: ["legend", "keys"] },
   { id: "equations", label: "Equations", parts: ["equations"] },
 ];
 export type ScreenRow = { id: string; label: string; on: boolean };
@@ -210,7 +212,7 @@ export const hiddenUi = (doc: StemDoc): ReadonlySet<string> => new Set(isObj(doc
 /** `key`: the scene has a key. Only a running block knows this. */
 export function screenRows(doc: StemDoc, key = false): ScreenRow[] {
   const full = (k: string) => { const v = isObj(doc) ? (doc as unknown as Obj)[k] : undefined; return !!v && typeof v === "object" && Object.keys(v).length > 0; };
-  return SCREEN.filter((s) => (s.id === "legend" ? key : full(s.id))).map((s) => ({ id: s.id, label: s.label, on: !s.parts.every((p) => isOff(doc, p)) }));
+  return SCREEN.filter((s) => (s.id === "legend" ? key : full(s.id))).map((s) => ({ id: s.id, label: say(s.label), on: !s.parts.every((p) => isOff(doc, p)) }));
 }
 export function setScreen(doc: StemDoc, id: string, on: boolean): StemDoc {
   const ui: Obj = { ...own(doc, "ui") };
@@ -232,8 +234,8 @@ export function setScreen(doc: StemDoc, id: string, on: boolean): StemDoc {
 // ------------------------------------------------------------------ one part
 
 const COLOURS: Record<string, string> = {
-  ink: "Ink", muted: "Grey", accent: "Copper red", force: "Red, for forces", reaction: "Green blue, for reactions", velocity: "Blue, for velocity", acceleration: "Pink, for acceleration", moment: "Ochre, for moments",
-  field: "Light blue, for fields", current: "Amber, for current", hot: "Orange, for hot", cold: "Blue, for cold", ok: "Green", warn: "Yellow",
+  ink: word("Ink"), muted: word("Grey"), accent: word("Copper red"), force: word("Red, for forces"), reaction: word("Green blue, for reactions"), velocity: word("Blue, for velocity"), acceleration: word("Pink, for acceleration"), moment: word("Ochre, for moments"),
+  field: word("Light blue, for fields"), current: word("Amber, for current"), hot: word("Orange, for hot"), cold: word("Blue, for cold"), ok: word("Green"), warn: word("Yellow"),
 };
 export type Look = { value: string; options: { value: string; label: string }[] };
 export type PartSize = { path: string; label: string; value: number };
@@ -267,11 +269,11 @@ export function partRow(doc: StemDoc, id: string): PartRow | null {
   else if (has("material") || has("tone")) {
     const options = [
       ...(has("material") ? MATERIALS.map((m) => ({ value: `material:${m}`, label: spoken(m) })) : []),
-      ...(has("tone") ? tones.map((t) => ({ value: `tone:${t}`, label: COLOURS[t] ?? spoken(t) })) : []),
+      ...(has("tone") ? tones.map((t) => ({ value: `tone:${t}`, label: COLOURS[t] ? say(COLOURS[t]) : spoken(t) })) : []),
     ];
     // The material is what the scene shows when both are there
     const value = typeof n.material === "string" ? `material:${n.material}` : tone !== undefined ? `tone:${tone}` : "";
-    if (value && !options.some((o) => o.value === value)) options.unshift({ value, label: "Its own colour" });
+    if (value && !options.some((o) => o.value === value)) options.unshift({ value, label: say("Its own colour") });
     look = { value, options };
   }
   const sizes: PartSize[] = [];
@@ -281,11 +283,11 @@ export function partRow(doc: StemDoc, id: string): PartRow | null {
     else if (v !== undefined) formula = true;
   };
   if (has("size")) {
-    if (Array.isArray(n.size)) n.size.slice(0, 3).forEach((v, i) => size(`size.${i}`, ["Width", "Height", "Depth"][i], v));
-    else size("size", "Size", n.size);
+    if (Array.isArray(n.size)) n.size.slice(0, 3).forEach((v, i) => size(`size.${i}`, [say("Width"), say("Height"), say("Depth")][i], v));
+    else size("size", say("Size"), n.size);
   }
-  if (has("r")) size("r", "Radius", n.r);
-  if (has("h")) size("h", "Length", n.h);
+  if (has("r")) size("r", say("Radius"), n.r);
+  if (has("h")) size("h", say("Length"), n.h);
   return { id, name: spoken(id), about: line(n.about, 200), look, sizes, formula, label: has("label") ? wordsOf(n.label) : null, copies: !ALONE.has(String(n.type)) && moves(doc, id) ? !!ghostOf(doc, id) : null };
 }
 /** Kinds that the scene makes no copies of */
@@ -321,24 +323,24 @@ const nameFrom = (words: string) => words.normalize("NFD").replace(/\p{M}/gu, ""
 export function namePart(doc: StemDoc, id: string, words: string): { doc: StemDoc; id: string } {
   const to = nameFrom(words);
   if (to === nameFrom(spoken(id))) return { doc, id };
-  if (!to) throw new Error("Give it a name with letters");
-  if (!/^[a-z]/.test(to)) throw new Error("Start the name with a letter");
-  if (Object.hasOwn(own(doc, "nodes"), to)) throw new Error(`There is a part called "${spoken(to)}" already`);
+  if (!to) throw new Error(say("Give it a name with letters"));
+  if (!/^[a-z]/.test(to)) throw new Error(say("Start the name with a letter"));
+  if (Object.hasOwn(own(doc, "nodes"), to)) throw new Error(say("There is a part called \"{a}\" already", { a: spoken(to) }));
   return { doc: rename(doc, "nodes", id, to), id: to };
 }
 
 // ------------------------------------------------------------------ mistakes
 
-const KINDS: Record<string, string> = { params: "The setting", nodes: "The part", states: "The quantity", vars: "The value", plots: "The chart", equations: "The equation" };
+const KINDS: Record<string, string> = { params: word("The setting"), nodes: word("The part"), states: word("The quantity"), vars: word("The value"), plots: word("The chart"), equations: word("The equation") };
 /** What is wrong, for somebody who has not seen the text of a document. */
 export function plainIssue(doc: StemDoc, i: Pick<Issue, "path" | "message">): string {
   const [section, key] = split(i.path);
   const message = `${i.message.replace(/[.\s]+$/, "")}.`;
   const name = /^Unknown name "([^"]+)"/.exec(i.message)?.[1];
-  if (section === "story" && key !== undefined && name) return `Step ${+key + 1} of the explanation: there is no value called "${name}". Choose one from "Put in a value".`;
-  if (section === "story" && key !== undefined) return `Step ${+key + 1} of the explanation: ${message}`;
+  if (section === "story" && key !== undefined && name) return say("Step {a} of the explanation: there is no value called \"{b}\". Choose one from \"Put in a value\".", { a: +key + 1, b: name });
+  if (section === "story" && key !== undefined) return say("Step {a} of the explanation: {b}", { a: +key + 1, b: message });
   if (!KINDS[section] || key === undefined) return message;
   const x = get(doc, `${section}.${key}`);
   const words = isObj(x) ? line(x.label) || line(x.title) : "";
-  return `${KINDS[section]} "${words || spoken(key)}": ${message}`;
+  return `${say(KINDS[section])} "${words || spoken(key)}": ${message}`;
 }

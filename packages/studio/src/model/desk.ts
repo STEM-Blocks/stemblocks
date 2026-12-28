@@ -1,3 +1,4 @@
+import { say, word } from "../say.ts";
 /**
  * The document on the desk. The text is the truth: forms, tree, JSON and assistant all change it, and
  * everything else follows from it. The scene shows the last version that has no new errors.
@@ -42,10 +43,10 @@ export type View = {
   forked: boolean;
   origin: Origin;
 };
-const NO_OBJECT: Slip = { at: 0, line: 1, column: 1, message: "The document must start with { and end with }" };
+const NO_OBJECT: Slip = { at: 0, line: 1, column: 1, message: word("The document must start with { and end with }") };
 const key = (i: Issue) => `${i.path}\n${i.message}`;
 const errors = (all: readonly Issue[]) => all.filter((i) => i.level === "error");
-const titleOf = (d: StemDoc) => (typeof d.title === "string" ? d.title : isObj(d.title) ? String(Object.values(d.title)[0]) : "") || "Untitled block";
+const titleOf = (d: StemDoc) => (typeof d.title === "string" ? d.title : isObj(d.title) ? String(Object.values(d.title)[0]) : "") || say("Untitled block");
 const start = (doc: StemDoc) => ({ text: print(doc), doc });
 
 /** Counted over all desks, so that a scene or an editor that goes from one to another notices it */
@@ -94,7 +95,7 @@ export class Desk {
     this.opened++;
     const text = typeof what === "string" ? what : print(what);
     const { value, slip: broken, places } = readJson(text);
-    const slip = broken ?? (isObj(value) ? null : NO_OBJECT);
+    const slip = broken ?? (isObj(value) ? null : { ...NO_OBJECT, message: say(NO_OBJECT.message) });
     const doc = slip ? EMPTY : (value as unknown as StemDoc);
     this.history = new History(text);
     this.rev = o.rev ?? 0;
@@ -117,7 +118,7 @@ export class Desk {
   }
   /** A change of the text in the JSON editor. */
   type(text: string): void {
-    if (text !== this.view.text) this.push(text, "Edit JSON", "json", true);
+    if (text !== this.view.text) this.push(text, say("Edit JSON"), "json", true);
   }
   private push(text: string, label: string, key: string | undefined, typed: boolean, lasting = false) {
     this.history.push(text, label, { key, lasting });
@@ -127,7 +128,7 @@ export class Desk {
   private take(text: string, typed = false) {
     const { value, slip, places } = readJson(text);
     const doc = !slip && isObj(value) ? (value as unknown as StemDoc) : null;
-    const wrong = slip ?? (doc ? null : NO_OBJECT);
+    const wrong = slip ?? (doc ? null : { ...NO_OBJECT, message: say(NO_OBJECT.message) });
     const { selected } = this.view;
     this.round++;
     this.set({

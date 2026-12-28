@@ -1,3 +1,4 @@
+import { say } from "../say.ts";
 /** Speech to text and back. The app turns speech into text on the computer itself; a browser uses its own recognition. */
 import type { Speech } from "../host/host.ts";
 
@@ -57,7 +58,7 @@ export type Hearing = { stop: () => void; cancel: () => void; text: Promise<stri
 type How = { language: () => string; /** Ends by itself after a pause */ hands: boolean; onLevel: (level: number) => void; /** The microphone is off, and the text is made */ onWriting: () => void };
 const words = (e: unknown): Error => {
   const name = (e as Error)?.name ?? String(e);
-  return new Error(/NotAllowed|Security|not-allowed|service-not/.test(name) ? "The microphone is not allowed. Allow it in the settings of your computer or browser" : /NotFound|Overconstrained|audio-capture/.test(name) ? "There is no microphone" : /network/.test(name) ? "Speech recognition needs a connection" : "The microphone did not work. Try again");
+  return new Error(/NotAllowed|Security|not-allowed|service-not/.test(name) ? say("The microphone is not allowed. Allow it in the settings of your computer or browser") : /NotFound|Overconstrained|audio-capture/.test(name) ? say("There is no microphone") : /network/.test(name) ? say("Speech recognition needs a connection") : say("The microphone did not work. Try again"));
 };
 const LONGEST = 120_000;
 
@@ -103,7 +104,7 @@ async function here(speech: Speech, how: How): Promise<Hearing> {
           done(dropped ? "" : (await speech.text(sound.getChannelData(0).slice(), how.language())).trim());
         } catch (e) {
           console.warn(e);
-          no(new Error("The speech could not be turned into text. Try again"));
+          no(new Error(say("The speech could not be turned into text. Try again")));
         }
       };
     });

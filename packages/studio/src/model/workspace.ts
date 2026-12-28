@@ -1,3 +1,4 @@
+import { say } from "../say.ts";
 /**
  * All that is open. Each version of a block has its own desk and each conversation its own talk, and both stay alive for
  * a while when something else comes to the screen. So going back is quick, undo still works, and an answer goes on meanwhile.
@@ -416,7 +417,7 @@ export class Workspace {
     const asked = talk.plan(text, setup, files, [...new Set(have)]);
     const mine = project();
     const first = talk.id;
-    if (mine !== null) this.projects.update(mine, (now) => ({ chats: now.chats.map((c) => (c.id === first && !c.plan ? { ...c, plan: true, ...(!c.named && { title: "List of blocks", named: "ai" as const }) } : c)) }));
+    if (mine !== null) this.projects.update(mine, (now) => ({ chats: now.chats.map((c) => (c.id === first && !c.plan ? { ...c, plan: true, ...(!c.named && { title: say("List of blocks"), named: "ai" as const }) } : c)) }));
     const plan = await asked;
     if (!plan || mine === null) return false;
     // Another tab may have gone on with the conversation, and then this one has a new name
@@ -444,7 +445,7 @@ export class Workspace {
       const { title, learn, file, pages, sketch } = x;
       const next = await this.parts.change({ title, learn, file, pages, sketch }, words, setup);
       const now = this.projects.get(project)?.plan?.find((y) => y.id === id);
-      if (!now || !this.free(project, now)) throw new Error("The block was made in the meantime");
+      if (!now || !this.free(project, now)) throw new Error(say("The block was made in the meantime"));
       this.plan(project, (y) => (y.id === id ? { ...next, state: "new", why: undefined } : null));
     } finally {
       this.set({ changing: new Set([...this.view.changing].filter((y) => y !== id)) });
@@ -497,14 +498,14 @@ export class Workspace {
     const x = before.plan?.find((y) => y.id === first.id);
     if (x?.state !== "yes" || this.view.changing.has(x.id) || x.pages !== first.pages || x.file !== first.file) return true;
     if (!files) {
-      at({ state: "failed", why: `${x.pages ? `Pages ${x.pages} of ${x.file}` : x.file} cannot be found any more. Ask for a new list with the file attached` });
+      at({ state: "failed", why: say("{a} cannot be found any more. Ask for a new list with the file attached", { a: x.pages ? say("Pages {a} of {b}", { a: x.pages, b: String(x.file) }) : String(x.file) }) });
       return false;
     }
     const old = x.part === undefined ? undefined : partsOf(before).find((y) => y.id === x.part);
     const place = old ? { part: old.id, version: old.versions.at(-1)!.id } : (this.bare(project) ?? this.addPart(project, x.title));
     const desk = place && this.deskOf(project, place.version);
     if (!desk || [...this.talks.keys()].some((t) => t.on === desk && t.view.busy)) {
-      at({ state: "failed", why: desk ? "The assistant is still at work on this block. Wait for it, then try again" : "There is no place for this block. Try again" });
+      at({ state: "failed", why: desk ? say("The assistant is still at work on this block. Wait for it, then try again") : say("There is no place for this block. Try again") });
       return false;
     }
     // A block belongs to one proposal. One that failed here before gets a new place
@@ -527,7 +528,7 @@ export class Workspace {
       at({ state: "made", ...cost });
       return !run.stop;
     }
-    else at({ state: "failed", why: answer?.end?.message ?? "The assistant ended without a block", ...cost });
+    else at({ state: "failed", why: answer?.end?.message ?? say("The assistant ended without a block"), ...cost });
     // The next one would fail in the same way, and cost as much
     return false;
   }

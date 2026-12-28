@@ -1,0 +1,49 @@
+---
+title: Melihat lebih dekat dengan lensa pembesar
+description: Perlihatkan dunia kecil di satu titik benda besar dalam gambar bulat di sampingnya.
+---
+
+Warna pada sebuah balok struktur memberi tahu bahwa kayunya sedang tertarik, tetapi belum memperlihatkan apa yang terjadi pada serat kayunya. Lensa pembesar menampilkan keduanya sekaligus: sebuah cincin menandai satu titik pada benda, dan gambar bulat di sampingnya memperlihatkan apa yang terjadi di titik tersebut. Blok [papan lentur](/blocks/beam-deflection) dan [sel galvanik](/blocks/galvanic-cell) menggunakan fitur ini.
+
+## Cara membuatnya
+
+Beri `magnify` pada sebuah grup, lalu masukkan bagian-bagian dunia kecil itu ke dalam grup tersebut.
+
+```json wrap
+{
+  "nodes": {
+    "rod": { "type": "box", "size": [4, 0.3, 0.3], "material": "steel" },
+    "lens": { "type": "group", "magnify": { "on": ["x", 0, 0], "r": 0.15, "at": [0, 1.4, 0], "size": 0.8, "label": "Stretch drawn 100 times", "drag": "x" } },
+    "grain": { "type": "sphere", "in": "lens", "repeat": { "i": 5 }, "at": ["(i - 2)*0.4*(1 + 100*strain(x))", 0, 0], "r": 0.15 }
+  }
+}
+```
+
+| Kolom | Artinya |
+| --- | --- |
+| `on` | Titik pada benda di dalam scene |
+| `r` | Jari-jari cincin |
+| `at` | Pusat gambar bulat di dalam scene |
+| `size` | Jari-jari gambar bulat |
+| `label` | Teks di sampingnya |
+| `drag` | Parameter di balik `on`, agar cincin bisa digeser pembaca |
+
+Di dalam grup, titik tengah berada di `[0, 0, 0]` dengan jari-jari 1. Apa pun di luar lingkaran tidak digambar. Lensa memandang dari sisi yang sama dengan pembaca dan ikut berputar bersama scene dalam 3D.
+
+## Jaga agar tetap akurat
+
+- Buat setiap bagian mengikuti nilai model di titik itu. Pada papan lentur, panjang setiap serat berasal dari momen lentur tepat di bawah cincin.
+- Nyatakan seberapa besar perbesarannya. Pada papan lentur tertulis bahwa lengkungannya digambar 60 kali lebih kuat. Pada sel galvanik tertulis berapa atom nyata yang diwakili satu atom di gambar.
+- Gunakan hanya ketika tampilan mikroskopisnya menjelaskan sesuatu yang tidak bisa ditunjukkan benda besarnya.
+
+## Biarkan pembaca menggerakkannya
+
+Dengan `drag`, pembaca bisa menyeret cincin di sepanjang benda, atau menggesernya dengan tombol panah, Home, dan End. Parameternya membutuhkan `min` dan `max`, atau `options` jika hanya ada beberapa titik pilihan. Pembaca layar membacakan nilai dan keterangan lensanya.
+
+## Di ponsel
+
+Di layar ponsel, gambar bulat pindah ke bawah scene dengan kedua garis penghubung tetap mengarah kepadanya. Kamu tidak perlu menambah pengaturan apa pun. Bila scene punya ruang kosong di samping benda, `"below": false` menjaga gambar bulat tetap di sana agar lebih banyak teks muat di bawah scene yang lebih rendah.
+
+## Yang ditemukan pemeriksa
+
+Pemeriksa memperingatkan saat gambar bulat atau titiknya keluar dari bingkai, saat menutupi komponen atau teks di dekatnya, saat ukurannya terlalu kecil untuk dibaca, dan saat tidak ada satu pun bagian di dalamnya yang pernah berubah.

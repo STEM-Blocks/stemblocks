@@ -1,0 +1,97 @@
+---
+title: Rumus dan satuan
+description: Cara menulis rumus, dan cara satuan menemukan kesalahan di dalamnya.
+order: 12
+group: Concepts
+---
+
+Hampir setiap angka di dalam dokumen bisa berupa rumus. Rumus ditulis sebagai string:
+
+```json
+{ "vars": { "E": { "expr": "m*v^2/2 + k*x^2/2", "unit": "J" } } }
+```
+
+## Aturan
+
+- **Perkalian wajib memakai `*`.** Tulis `2*x`, bukan `2x`.
+- **Pangkat memakai `^`.** Pengelompokannya dari kanan: `2^3^2` berarti 2⁹.
+- **Sudut dinyatakan dalam radian.** Untuk parameter dalam derajat, tulis `sin(a*pi/180)`.
+- **Percabangan ditulis `c ? a : b`.** Bandingkan dengan `==`, `!=`, `<`, `<=`, `>`, `>=`, dan gabungkan dengan `&&` serta `||`.
+- **Sebagian nama sudah dipakai.** Kamu tidak boleh menamai sesuatu `t`, `pi`, `tau`, `none`, `px`, `py`, `pz`, atau memakai nama fungsi.
+- **`none` berarti nilai yang tidak ada.** Tampilan nilai akan menunjukkan tanda hubung, dan kurva grafik akan terputus.
+- **Urutan penulisan bebas.** Suatu variabel boleh memakai variabel lain yang muncul di bagian bawah file. Variabel yang saling merujuk membentuk lingkaran adalah kesalahan.
+
+[Fungsi rumus](/docs/reference/formulas) memuat daftar semua fungsi, termasuk `sum`, `integral`, dan `quantile`.
+
+Sebuah daftar bisa menyimpan tabel angka, baris demi baris. `svd_size(A, rows, k)`, `svd_left(A, rows, i, k)`, dan `svd_right(A, rows, j, k)` menguraikannya menjadi pola-pola, dimulai dari yang paling kuat. Ketiganya jika dikalikan dan dijumlahkan sepanjang `k` akan mengembalikan tabel semula. [Foto ini](/blocks/svd-photo-few-numbers) dibuat dengan cara tersebut.
+
+## Fungsi buatan sendiri
+
+`fns` menyimpan fungsi buatanmu. Bagian ini berguna untuk bentuk dan kurva:
+
+```json
+{
+  "fns": { "sag": { "args": ["x"], "expr": "F*x^2*(3*L - x)/(6*E*I)" } }
+}
+```
+
+Sekarang `sag(L)` bisa dipakai di semua rumus. Fungsi tidak boleh memanggil dirinya sendiri. Gunakan `sum` atau `integral` sebagai gantinya.
+
+Fungsi juga dapat membaca tabel titik hasil pengukuran, lalu menghubungkannya dengan garis lurus:
+
+```json
+{
+  "fns": { "strength": { "args": ["T"], "table": { "x": [300, 500, 700], "y": [250, 230, 150], "input": "K", "output": "MPa" } } }
+}
+```
+
+Nilai `x` harus selalu menaik. Di luar rentang tabel, fungsi tidak punya nilai dan pemeriksa akan melaporkan kesalahan. `stemblocks data` dapat membuatkan tabel seperti ini untuk [sifat fluida](/docs/guides/data#use-a-curve).
+
+## Satuan
+
+Beri `unit` pada setiap parameter, state, dan variabel. Pemeriksa kemudian menelusuri setiap rumus. Jika kamu lupa membagi dengan massa pada hukum Newton, pemeriksa akan langsung memberi tahu:
+
+```txt wrap
+error states.v.rate: The rate of "v" is in m·s^-2, but the formula gives N
+```
+
+Pemeriksa juga menangkap skala satuan yang meleset, misalnya milimeter di dalam rumus yang memakai meter:
+
+```txt wrap
+error vars.d.expr: The formula is off by a factor of 0.001: its units are scaled differently
+      Convert in the formula
+```
+
+**Cara menulisnya.** `N/m`, `kg*m^2`, `W/(m^2*K)`. Awalan dari `f` sampai `T` dikenali: `kN`, `mA`, `hPa`, `kohm`. Pembaca melihat `m/s^2` sebagai m/s².
+
+| Kelompok | Satuan |
+| --- | --- |
+| Pokok | `m` `g` `s` `A` `K` `mol` `cd` |
+| Turunan | `N` `Pa` `J` `W` `Hz` `C` `V` `F` `ohm` `S` `Wb` `T` `H` |
+| Lainnya | `L` `bar` `atm` `eV` `t` `min` `h` `d` `yr` `degC` `Wh` `Ah` `VA` `var` `ha` |
+| Kimia dan kedokteran | `M` `u` `Da` `cal` `mmHg` `Torr` `kat` `D` `Å` |
+| Cahaya dan radiasi | `lm` `lx` `Bq` `Ci` `Gy` `Sv` `barn` |
+| Inci dan pon | `in` `ft` `yd` `mi` `lb` `oz` `slug` `lbf` `kip` `psi` `ksi` `Btu` `hp` `degF` `gal` `gpm` `cfm` `mph` `acre` `lbmol` |
+| Bidang lain | `P` `St` `G` `dyn` `erg` `kgf` `darcy` `kn` `nmi` `bbl` `TR` `PS` `au` `ly` `pc` |
+| Tak berdimensi | `rad` `deg` `arcmin` `arcsec` `rev` `%` `ppm` `1` serta `rpm`, yaitu satu per waktu |
+
+**Hal yang tidak bisa dilihat pemeriksa:**
+
+- Angka polos cocok dengan satuan apa pun dalam penjumlahan. Jadi `x + 0.06` lolos, apa pun satuan `x`.
+- Angka polos sebagai pengali mematikan pemeriksaan skala, karena bisa jadi itu faktor konversimu seperti `w/1000`. Jadi `2*w` dalam milimeter akan lolos untuk meter, meski dimensi satuannya tetap dibandingkan.
+- `degC` dan `degF` diperiksa sebagai selisih suhu. Untuk hukum gas, tambahkan 273,15 sendiri.
+- Variabel tanpa `unit` mendapat satuan otomatis dari rumusnya. Parameter atau state tanpa `unit` tidak diperiksa.
+
+## Nilai di dalam teks
+
+Pada teks cerita, label, atau `about`, masukkan rumus di dalam kurung kurawal:
+
+| Kamu menulis | Pembaca melihat |
+| --- | --- |
+| `{v}` | Nilai dengan tiga angka penting beserta satuannya |
+| `{v:4}` | Empat angka penting |
+| `{60*f:4\|rpm}` | Rumus apa pun, dengan satuan yang kamu tentukan |
+| `$\omega^2 r$` | Rumus matematika |
+| `[the rod](rod)` | Kata yang menyorot node atau besaran `rod` |
+
+Nilai di dalam tanda kurung siku tidak diisi otomatis. Letakkan di luar kurung siku.

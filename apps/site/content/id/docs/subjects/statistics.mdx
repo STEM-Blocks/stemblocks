@@ -1,0 +1,58 @@
+---
+title: Peluang dan statistika
+description: Mengambil sampel, menjatuhkannya ke tumpukan, mengelompokkan orang ke dalam ruangan, dan membiarkan pegas menemukan garis terbaik.
+order: 32
+group: By subject
+---
+
+Statistika lebih mudah dipahami saat setiap nilai berwujud benda nyata. Satu sampel jatuh ke tumpukan, seorang pasien berpindah ke bangsal lain, dan garis regresi adalah batang yang ditarik pegas ke posisi terbaiknya.
+
+Setiap bola di bawah adalah rata-rata dari beberapa lemparan dadu. Tambah jumlah lemparan per bola, dan lihat tumpukannya menyempit.
+
+```json live title="statistics.json" wrap
+{
+  "stem": 1,
+  "id": "docs-statistics",
+  "title": "Means of many rolls crowd together",
+  "about": "Each ball is the mean of n rolls of a die. The curve is what the central limit theorem expects.",
+  "params": {
+    "n": { "value": 4, "min": 1, "max": 20, "step": 1, "label": "Rolls for each ball" }
+  },
+  "lists": {
+    "m": { "count": 200, "expr": "sum(k, 1, n, floor(1 + 6*hash01(i, k)))/n" }
+  },
+  "vars": {
+    "s": { "expr": "sqrt(35/12/n)", "label": "Expected spread of the means", "unit": "1" }
+  },
+  "time": { "duration": 8, "unit": "s" },
+  "view": { "mode": "2d", "modes": ["2d"], "aspect": 1.7},
+  "nodes": {
+    "bins": { "type": "pile", "values": "m[i]", "count": 200, "shown": "floor(200*min((t + 1)/8, 1))", "range": [0.5, 6.5], "step": 0.25, "density": "exp(-((px - 3.5)/s)^2/2)/(s*sqrt(2*pi))" }
+  },
+  "readouts": ["s", { "expr": "bins_sd()", "label": "Spread of the balls so far", "unit": "1" }]
+}
+```
+
+## Tiga cara menggambar data
+
+- [`pile`](/elements/pile) menjatuhkan nilai-nilai ke dalam kolom tumpukan. `cut` menggambar batas dan mewarnai bagian di atasnya, sedangkan `density` menaruh kurva kerapatan di atas bola-bola.
+- [`crowd`](/elements/crowd) mengelompokkan orang, titik, atau benda ke dalam ruangan. `where` mengirim masing-masing ke ruangannya, `kind` memberi kelasnya, dan `sort` memisahkan tiap kelas.
+- [`springFit`](/elements/springFit) menarik sebuah batang ke titik-titik data menggunakan pegas. Dalam keadaan setimbang, posisinya tepat menjadi garis kuadrat terkecil. `"loss": "l1"` menghasilkan garis median, dan `trolley` menemukan rata-rata.
+
+Ketiganya juga cocok untuk hal lain, seperti kerumunan molekul atau tumpukan komponen.
+
+## Membaca nilainya di rumus
+
+Setiap node memiliki fungsi dengan awalan namanya sendiri: `bins_mean()`, `bins_sd()`, dan `bins_above()` untuk tumpukan, `pop_in(room)` dan `pop_share(room, kind)` untuk kerumunan, serta `rig_slope()`, `rig_r2()`, dan `rig_leverage(i)` untuk pencocokan garis. Kamu bisa memakainya di `readouts`, grafik, dan `checks`.
+
+## Acak yang tetap sama
+
+`hash01(i, k)` menghasilkan bilangan antara 0 dan 1, sedangkan `rnorm(i, k)` berasal dari distribusi normal. Pasangan `i` dan `k` yang sama selalu menghasilkan bilangan yang sama. Jadi dua pengaturan berbeda karena pengaturannya, bukan karena kebetulan. Taruh pengambilan sampel di dalam `lists` yang hanya dihitung sekali untuk setiap pengaturan.
+
+`norm_cdf(z)` dan `norm_inv(p)` adalah fungsi distribusi normal dan inversnya. Fungsi lainnya ada di [Fungsi rumus](/docs/reference/formulas).
+
+Untuk selang kepercayaan, ekor distribusi, dan diagram kotak, lihat [Grafik](/docs/subjects/charts).
+
+<Block id="simpsons-paradox" hide={["story"]} />
+
+Keacakan yang sesungguhnya selalu membentuk gumpalan dan celah kosong, sehingga orang sering mengira pola buatan sebagai hasil acak. Blok [Mana dari keduanya yang merupakan hujan sungguhan?](/blocks/rain-random-clumps) menaruh keduanya berdampingan.

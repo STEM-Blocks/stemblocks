@@ -1,17 +1,19 @@
 /** The demos of all elements, for the pictures that wake up in the list of elements. */
 import { StemRoot, StemStage, useStem } from "@stemblocks/react";
-import { use, useEffect } from "react";
+import { use, useEffect, useMemo } from "react";
 import { demoOf } from "../elements/demos.ts";
 import { needs } from "../needs.ts";
 import { behind } from "./still.tsx";
+import { useLang, wordsIn } from "../i18n/pack.ts";
 
 /** The demo of an element without its controls. It turns once to show itself. */
 export function LiveElement({ type }: { type: string }) {
-  const doc = demoOf(type);
+  const lang = useLang();
+  const doc = useMemo(() => demoOf(type, wordsIn(lang)), [type, lang]);
   use(needs(doc));
   return doc && (
     <StemRoot doc={doc}>
-      <figure data-slot="stem" data-preview="" style={behind(`el-${type}`)}><StemStage /></figure>
+      <figure data-slot="stem" data-preview="" style={behind(`el-${type}`, lang)}><StemStage /></figure>
       <Sway />
     </StemRoot>
   );

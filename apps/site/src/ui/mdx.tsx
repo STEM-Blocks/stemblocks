@@ -3,7 +3,8 @@ import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react
 import elements from "virtual:elements";
 import fields from "virtual:fields";
 import { Children, isValidElement, lazy, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link } from "./link.tsx";
+import { useSay } from "@stemblocks/studio/ui/words";
 import { CodeBlock, type CodeBlockProps, type Snippet } from "./code.tsx";
 
 const LiveBlock = lazy(() => import("./live.tsx").then((m) => ({ default: m.LiveBlock })));
@@ -15,8 +16,12 @@ export function A({ href = "", ...props }: ComponentProps<"a">) {
   return href[0] === "/" && !/\.\w+$/.test(href.split("#")[0]) ? <Link to={href} viewTransition prefetch="intent" {...props} /> : <a href={href} {...props} />;
 }
 const heading = (Tag: "h2" | "h3") => function Heading({ id, children, ...props }: ComponentProps<"h2">) {
-  return <Tag id={id} {...props}>{children}{id && <a className="anchor" href={`#${id}`} aria-label="Link to this section"><span aria-hidden="true">#</span></a>}</Tag>;
+  const say = useSay();
+  return <Tag id={id} {...props}>{children}{id && <a className="anchor" href={`#${id}`} aria-label={say("Link to this section")}><span aria-hidden="true">#</span></a>}</Tag>;
 };
+function Table(p: ComponentProps<"table">) {
+  return <div className="table" tabIndex={0} role="region" aria-label={useSay()("Table")}><table {...p} /></div>;
+}
 /** Something to know before going on. `kind="care"` for what can go wrong. */
 export function Note({ title, kind, children }: { title?: string; kind?: "care"; children: ReactNode }) {
   return <aside className="note" data-kind={kind}>{title && <p className="note-title">{title}</p>}{children}</aside>;
@@ -86,6 +91,6 @@ const own = Object.assign({}, ...Object.values(import.meta.glob<Record<string, u
 
 export { FieldTable };
 export const mdx = {
-  a: A, h2: heading("h2"), h3: heading("h3"), table: (p: ComponentProps<"table">) => <div className="table" tabIndex={0} role="region" aria-label="Table"><table {...p} /></div>,
+  a: A, h2: heading("h2"), h3: heading("h3"), table: Table,
   CodeBlock, LiveCode, Note, Steps, Step, TabGroup, Tab, Fields, Block, Live: Block, Element, ...own,
 };

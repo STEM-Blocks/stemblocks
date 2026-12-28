@@ -1,0 +1,60 @@
+---
+title: Ringkasan
+description: Berbagai cara asisten dapat menulis, membaca, dan mengubah sebuah blok.
+order: 40
+group: AI agents
+---
+
+Blok adalah data yang dilengkapi pemeriksa. Karena itu, asisten bisa menulis satu blok, melihat kesalahannya, lalu memperbaikinya. Di sebuah halaman web, asisten juga bisa langsung memperagakan sesuatu kepada pembaca, bukan sekadar menjelaskannya dengan kata-kata.
+
+| Kebutuhanmu | Yang dipakai |
+| --- | --- |
+| Agen coding yang menulis blok di proyekmu | [Skill](/docs/agents/skills) bersama [CLI](/docs/reference/cli) |
+| Hal yang sama di aplikasi tanpa terminal | [Server MCP](/docs/agents/mcp) |
+| Chat di samping blok yang menggerakkan model dan menjawab dengan angkanya | [Alat di halaman](/docs/agents/page-tools), dan [contoh chat lengkap](/docs/agents/chat) |
+| Asisten bawaan di dalam browser | [WebMCP](/docs/agents/webmcp), masih eksperimental |
+
+## Mengapa ini berhasil
+
+**Pesan galat memberi tahu cara memperbaikinya.** Saat asisten menulis satuan yang keliru, pesannya berbunyi:
+
+```txt wrap
+error at vars.I.expr: "I" is in A, but the formula gives m^-2·kg^-1·s^4·A^3
+```
+
+**Fisikanya benar-benar diuji.** Tanda yang terbalik akan melanggar hukum yang ditulis penulisnya, lengkap dengan pengaturan tempat hukum itu gagal. Lihat [Pemeriksaan](/docs/concepts/checks).
+
+**Asisten bisa melihat hasilnya.** CLI dan server MCP menggambar suatu momen menjadi gambar, lengkap dengan nomor di tiap komponen jika perlu.
+
+**Perubahannya ringkas.** Sebuah patch hanya berisi bagian yang berubah. Pembaca melihat scene lama beralih mulus menjadi yang baru.
+
+**Angka selalu berasal dari model.** `stem_compute` menghitung angkanya langsung, sehingga asisten tidak perlu menebak.
+
+## Memberikan suatu momen ke asisten
+
+Dengan `onAsk`, sebuah blok menampilkan tombol "Tanyakan tentang saat ini":
+
+```tsx title="ask.tsx"
+"use client";
+import { StemBlock, type AnyDoc } from "@stemblocks/react";
+
+export const Lesson = ({ doc, send }: { doc: AnyDoc; send: (text: string) => void }) => (
+  <StemBlock doc={doc} onAsk={({ context, cite }) => send(`${context}\n\nMy question is about ${cite}: `)} />
+);
+```
+
+`context` merangkum momen saat ini dalam kata-kata beserta semua nilainya:
+
+```txt wrap
+The reader looks at "Does a capacitor fill up at a steady pace?" at stem:rc-circuit?t=0, paused, in the 3d view.
+t = 0 s
+V = 9 V (Battery voltage)
+R = 10 kohm (Resistance)
+...
+```
+
+`cite` adalah sebuah [alamat](/docs/guides/links). Jika jawaban asisten menautkan ke alamat tersebut, pembaca bisa mengkliknya dan blok langsung berpindah ke momen itu.
+
+## Hal yang tidak bisa dilakukan asisten
+
+Asisten tetap bisa menulis model yang lolos semua pemeriksaan tetapi menjelaskan hal yang keliru. Tetap baca ceritanya, periksa scenenya, dan minta masukan dari orang yang menguasai bidangnya.

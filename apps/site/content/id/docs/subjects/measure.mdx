@@ -1,0 +1,65 @@
+---
+title: Alat ukur dan peta medan
+description: Biarkan pembaca mengukur di titik pilihannya sendiri, dan tampilkan suatu besaran di seluruh daerah.
+order: 33
+group: By subject
+---
+
+Peta medan menampilkan suatu besaran di semua titik. Alat ukur membacanya di satu titik yang dipilih sendiri oleh pembaca.
+
+Seret tanda di atas peta. Potensialnya berubah tanda di antara kedua muatan.
+
+```json live title="measure.json" wrap
+{
+  "stem": 1,
+  "id": "docs-measure",
+  "title": "The voltage between two charges",
+  "about": "One positive and one negative charge lie on a table. The map shows the potential around them.",
+  "params": {
+    "a": { "value": 1.2, "min": 0.5, "max": 2, "step": 0.1, "label": "Half the distance of the charges" },
+    "qx": { "value": -0.5, "min": -2.8, "max": 2.8, "step": 0.05, "label": "Place of the probe, to the right" },
+    "qy": { "value": 0.8, "min": -1.8, "max": 1.8, "step": 0.05, "label": "Place of the probe, up" }
+  },
+  "fns": {
+    "V": { "args": ["x", "y"], "expr": "1/hypot(x + a, y) - 1/hypot(x - a, y)" }
+  },
+  "view": { "mode": "2d", "modes": ["2d", "3d"], "aspect": 1.7, "pitch": 38, "yaw": -24},
+  "nodes": {
+    "site": { "type": "group", "layout": "table" },
+    "map": { "type": "fieldmap", "in": "site", "x": [-3, 3], "y": [-2, 2], "value": "V(px, py)", "range": [-3, 3], "map": "signed", "height": 0.3, "unit": "V", "label": "Potential" },
+    "mark": { "type": "probe", "on": "map", "at": ["qx", "qy"] }
+  },
+  "readouts": [{ "expr": "mark_value()", "label": "At the probe", "unit": "1" }]
+}
+```
+
+## Alat ukur
+
+[`probe`](/elements/probe) perlu tahu nilai apa yang harus dibacanya:
+
+- `value` adalah rumus posisi yang memakai `px`, `py`, dan `pz`.
+- `on` adalah peta medan tempat alat ukur diletakkan.
+- `of` adalah node lain, misalnya panah yang besarnya ingin dibaca.
+
+`look` mengubah tampilannya menjadi `thermometer`, `gauge`, `voltmeter`, `ammeter`, `force`, `speed`, atau `scope`. Tanpa itu, tampilannya berupa cincin sederhana. Beri `range`, yaitu batas ujung skalanya, saat pembaca membandingkan beberapa pengaturan.
+
+Pembaca dapat menyeret alat ukur yang posisinya berupa parameter, misalnya `"at": ["x", 0.5, 0]`. `from` dan `to` membuat dua ujung ukur, sehingga alat ukur membaca selisih di antara keduanya. `minus` membandingkannya dengan alat ukur lain.
+
+Hasil bacaannya tersedia sebagai rumus: `gauge_value()`. Kamu bisa memakainya di cerita, grafik, maupun pemeriksaan. `"secret": true` menampilkan tanda ? selama pertanyaan menunggu jawaban.
+
+## Peta medan
+
+[`fieldmap`](/elements/fieldmap) menerima daerah `x` dan `y` beserta rumus `value`. Warna, garis kontur, dan skalanya dibuat otomatis.
+
+- `"map": "signed"` cocok untuk nilai positif dan negatif di kedua sisi nol, sedangkan `thermal` untuk besaran lainnya.
+- `where` melubangi sebagian daerah, misalnya `"hypot(px, py) > R"`.
+- `height` membuat peta menonjol dalam 3D. Masukkan ke dalam grup dengan `"layout": "table"`.
+- [`streamlines`](/elements/streamlines) dan [`vectors`](/elements/vectors) dengan `"on": "map"` menambahkan arah medan. Gunakan salah satunya saja dalam satu waktu.
+
+Tulis hukum fisikanya sebagai fungsi di `fns` agar peta medan, alat ukur, grafik, dan pemeriksaan semuanya memakai hukum yang sama.
+
+## Melihat bagian dalam
+
+Benda padat bisa dipotong terbuka dengan `cut`. [Membongkar mesin](/docs/guides/take-apart) menjelaskannya, lengkap dengan tab potongan yang bisa ditarik pembaca.
+
+<Block id="pipe-flow-probe" hide={["story"]} />

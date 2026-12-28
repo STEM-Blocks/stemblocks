@@ -1,0 +1,140 @@
+---
+title: Format dokumen
+description: Setiap bagian dan kolom dari sebuah dokumen, dibuat langsung dari kode validatornya.
+order: 60
+group: Reference
+---
+
+Sebuah dokumen adalah objek JSON. Hanya `stem`, `id`, `title`, `about`, dan `nodes` yang wajib ada. Kolom yang tidak dikenal dianggap kesalahan, sehingga salah ketik tidak akan tersembunyi.
+
+[Cara kerja sebuah blok](/docs/concepts/how-a-block-works) menjelaskan bagaimana tiap bagian saling terhubung. Daftar yang sama juga tersedia di terminal:
+
+```sh
+pnpm stem format           # sections and node types
+pnpm stem format states    # one section
+pnpm stem format spring    # one node type
+pnpm stem format cell battery.json    # a part that the document defines itself
+```
+
+## Cara membaca tabel
+
+- **number or formula**: angka, atau teks seperti `"A*cos(w*t)"`. Lihat [Fungsi rumus](/docs/reference/formulas).
+- **text**: string biasa, atau satu string untuk tiap bahasa: `{ "en": "Speed", "es": "Velocidad" }`. Teks bisa memuat nilai seperti `{v:2}`, rumus matematika di antara tanda `$`, dan tautan ke komponen seperti `[the rod](rod)`.
+- **[x, y, z]**: tiga angka atau rumus. Sumbu x ke kanan, y ke atas, dan z mengarah ke pembaca.
+
+## Bagian kepala dokumen
+
+| Kolom | Artinya |
+| --- | --- |
+| `$schema` | Alamat skema untuk editormu |
+| `stem` | Versi format: 1 |
+| `id` | Nama untuk tautan, huruf kecil dipisahkan tanda hubung |
+| `title` | Hal yang akan dipahami pembaca |
+| `about` | Ringkasan isi blok dalam satu atau dua kalimat. Dibacakan oleh pembaca layar |
+| `topics` | Kata kunci untuk pencarian |
+| `readouts` | Nama atau rumus yang nilainya tampil di samping scene |
+
+## parts, styles, tones, dan maps
+
+Komponen dan tampilan buatanmu sendiri. Lihat [Komponen dan gaya buatan sendiri](/docs/guides/own-parts).
+
+<Fields section="parts" />
+
+| Bagian | Isinya |
+| --- | --- |
+| `styles` | Tampilan bernama: kumpulan kolom yang dipakai bersama oleh banyak node |
+| `tones` | Warna bernama: `{ "light": "#7a2fd0", "dark": "#c79bff" }`, atau satu warna untuk kedua tema |
+| `maps` | Peta warna bernama: daftar warna dari nilai rendah ke tinggi, atau daftar `[place, colour]` |
+
+## params
+
+Nilai yang bisa diubah pembaca. Kuncinya menjadi nama variabel di dalam rumus.
+
+<Fields section="params" />
+
+## vars
+
+Rumus bernama. Urutan penulisannya tidak berpengaruh.
+
+<Fields section="vars" />
+
+## fns
+
+Fungsi buatanmu sendiri, untuk membentuk geometri maupun kurva. Berikan rumus di `expr`, atau titik hasil pengukuran di `table`.
+
+<Fields section="fns" />
+
+## states
+
+Besaran yang mengikuti persamaan diferensial. Lihat [Waktu dan persamaan](/docs/concepts/time-and-equations).
+
+<Fields section="states" />
+
+## events
+
+Tumbukan, sakelar, dan kondisi berhenti.
+
+<Fields section="events" />
+
+## fields
+
+Nilai di sepanjang garis yang berubah terhadap waktu: kalor, gelombang, dan gelombang kuantum.
+
+<Fields section="fields" />
+
+## time
+
+Tanpa `time`, blok tidak memiliki pemutar dan tetap diam.
+
+<Fields section="time" />
+
+## view
+
+Lihat [Tampilan dan pembingkaian](/docs/concepts/views).
+
+<Fields section="view" />
+
+## pin
+
+Pengaturan pembanding. Lihat [Membandingkan dua pengaturan](/docs/guides/compare).
+
+<Fields section="pin" />
+
+## nodes
+
+Komponen penyusun scene. Setiap tipe memiliki halaman sendiri di [Elemen](/elements) lengkap dengan contoh interaktif. Berikut kolom yang dimiliki bersama oleh semua tipe:
+
+<Fields common />
+
+## plots
+
+<Fields section="plots" />
+
+## equations
+
+<Fields section="equations" />
+
+## story
+
+Daftar beat cerita. Lihat [Cerita dan pertanyaan](/docs/concepts/stories).
+
+<Fields section="story" />
+
+## checks
+
+Hukum fisika yang harus selalu berlaku di setiap pengaturan. Lihat [Pemeriksaan](/docs/concepts/checks).
+
+<Fields section="checks" />
+
+## JSON Schema
+
+Skema tersedia di dalam paket sebagai `@stemblocks/core/schema.json`, dan di repositori sebagai [schema.json](https://github.com/STEM-Blocks/stemblocks/blob/main/packages/core/schema.json). Dengan skema ini, editor melengkapi nama kolom dan menandai kesalahan:
+
+```json wrap
+{
+  "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
+  "stem": 1
+}
+```
+
+Skema hanya memeriksa struktur dokumen. Nama, satuan, dan hukum fisika tetap memerlukan `pnpm stem check`.

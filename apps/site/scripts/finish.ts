@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { docs, elements, blocks, paths, skill } from "../build/content.ts";
 import { BASE, ORIGIN, REPO, ROOT } from "../build/site.ts";
 import { vocabulariesIn } from "../build/vocabularies.ts";
+import { bare, inLang, langOf, langs } from "../src/i18n/langs.ts";
 import { literal } from "../src/literal.ts";
 import { today } from "../src/release.ts";
 
@@ -90,8 +91,11 @@ const underlay = async (html: string, id: string) => {
   const scene = `[data-stem="${id}"] [data-slot="stem-scene"]:not([data-live])`;
   return `<style>${scene}{background-image:var(--still-light),${await small("light")}}[data-theme="dark"] ${scene}{background-image:var(--still-dark),${await small("dark")}}</style>`;
 };
-for (const path of pages) {
-  const file = new URL(path === "/" ? "index.html" : path.slice(1) + "/index.html", dist);
+for (const address of pages) {
+  // The same page in each language
+  const path = bare(address);
+  const lang = langOf(address);
+  const file = new URL(address === "/" ? "index.html" : address.slice(1) + "/index.html", dist);
   if (!existsSync(file)) continue;
   const html = readFileSync(file, "utf8");
   const ids = [...html.matchAll(/data-stem="([\w-]+)"/g)].map((m) => m[1]);
@@ -99,14 +103,14 @@ for (const path of pages) {
     if (path === "/blocks") writeFileSync(file, styled(html));
     continue;
   }
-  const docs = ids.flatMap((id) => scripts.filter((f) => f.startsWith(id + "-") && blockIds.has(id)));
+  const docs = ids.flatMap((id) => scripts.filter((f) => (f.startsWith(id + "-") || (lang !== "en" && f.startsWith(`${id}.${lang}-`))) && blockIds.has(id)));
   const hints = closure([FRONT.includes(path) ? front : live, ...docs, ...ids.filter((id) => blockIds.has(id)).flatMap(fieldsOf)]);
   const files = [...hints].filter((f) => !html.includes(f)).map((f) => `${BASE}assets/${f}`);
   const extra = await underlay(html, ids[0]);
   const whole = after(html, files).replace("</head>", () => `${extra}</head>`);
   writeFileSync(file, FRONT.includes(path) || path.startsWith("/blocks/") ? styled(whole) : whole);
 }
-writeFileSync(new URL("sitemap.xml", dist), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${full(p)}</loc></url>`).join("\n")}\n</urlset>\n`);
+writeFileSync(new URL("sitemap.xml", dist), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${pages.map((p) => `<url><loc>${full(p)}</loc>${langs.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${full(inLang(bare(p), l))}"/>`).join("")}</url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(new URL("robots.txt", dist), `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}${BASE}sitemap.xml\n`);
 writeFileSync(new URL(".nojekyll", dist), "");
 

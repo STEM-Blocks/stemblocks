@@ -1,0 +1,166 @@
+---
+title: Studio
+description: Siapkan blok untuk pelajaran, ubah sendiri atau bersama asisten, lalu tampilkan di depan kelas.
+order: 65
+group: Reference
+---
+
+[Studio](/studio) ditujukan bagi guru, dosen, dan penulis materi. Kamu bisa memilih blok yang sudah jadi atau membuat sendiri, mengubahnya, lalu menampilkannya di depan kelas. Studio berjalan di browser serta tersedia sebagai aplikasi untuk Windows, macOS, dan Linux. Keduanya adalah program yang sama. Studio masih baru dan terus berkembang.
+
+## Mencari blok
+
+Halaman pertama menanyakan apa yang ingin kamu ajarkan hari ini. Cari topik dalam bahasa Inggris atau Indonesia, atau pilih sebuah **kategori**. Setiap blok muncul di semua kategori yang mengajarkannya: balok yang melentur ada di Mekanika, Sipil dan kebumian, serta Material. Setiap [blok jadi](/blocks) punya dua pilihan: **Mengajar** langsung menampilkannya, dan **Edit salinan** membukanya untuk diubah. Proyek dan pelajaran milikmu tampil lebih besar di bagian atas, sedangkan blok-blok di bawahnya menampilkan dua belas blok pertama: tekan **Tampilkan semua** untuk melihat sisanya.
+
+## Membuat blok sendiri
+
+Tekan **Buat sendiri**. Sebuah blok kosong akan terbuka bersama asisten di sampingnya. Fitur ini memerlukan asisten yang cukup kamu pilih sekali: lihat [asisten di aplikasi](#the-assistant-in-the-app). Di atas kotak pesan, kamu memilih apa yang akan dibuat dari pesanmu berikutnya:
+
+- **Satu blok.** Asisten mengerjakan blok yang ada di scene dan tidak membuat blok lain. Ini selalu menjadi pilihan pertama.
+- **Beberapa blok.** Lampirkan materimu, misalnya PDF mata kuliah, lalu kirim. Kamu akan menerima daftarnya terlebih dahulu. Setiap usulan memuat judul, hal yang dipelajari siswa, halaman sumbernya, dan sketsa. Tekan **Setujui**, **Ubah**, atau **Lewati** untuk masing-masing usulan. Pesan yang kamu kirim saat daftar sedang disusun akan meminta tambahan usulan. Tidak ada yang dibuat sebelum kamu menekan **Buat**, dan hanya usulan yang kamu setujui yang dibuat. Pilihan kembali ke Satu blok setelah setiap daftar.
+
+Blok yang disetujui dibuat satu per satu, masing-masing dalam percakapan tersendiri yang hanya menerima halaman miliknya. Cara ini menghabiskan lebih sedikit token dibandingkan satu percakapan panjang. Tekan **Berhenti** kapan saja: yang sudah selesai tetap tersimpan, dan sisanya bisa dilanjutkan nanti. Jika ada satu blok yang gagal, prosesnya berhenti di situ.
+
+**Untuk kelasku** menyimpan ketentuan untuk setiap blok baru: tingkat siswa, bahasa, serta hal lain yang mereka pelajari selain hukumnya sendiri, misalnya cara menghitungnya atau kesalahan yang sering terjadi. Kamu cukup mengaturnya sekali.
+
+Studio memeriksa satuan serta hukum-hukum yang disebut dalam blok. Apakah blok itu sudah menyampaikan hal yang ingin kamu ajarkan tetap menjadi penilaianmu, jadi tinjau langkah-langkahnya sebelum masuk kelas.
+
+## Mengubah blok
+
+Tekan judul di bilah atas untuk mengubahnya. Panel di samping scene memuat hal lain yang paling sering dibutuhkan dalam pelajaran:
+
+- **Yang bisa siswa ubah**: satu baris untuk tiap kendali beserta nilai awalnya. Tekan namanya untuk mengubah nama dan batasnya, atau menyembunyikannya dari siswa.
+- **Langkah penjelasan**: teks tiap langkah, urutannya, dan langkah baru. Nilai blok dipilih dari daftar, sehingga angka di dalam teks selalu sama dengan angka di scene.
+- **Bagian terpilih**: nama, warna, dan ukurannya, selama berupa nilai biasa.
+- **Isi layar**: grafik, nilai, arti warna, dan persamaan.
+
+**Semua alat** membuka editor secara penuh: setiap komponen, [komponen dan gaya buatanmu sendiri](/docs/guides/own-parts), JSON, serta daftar masalah. JSON, Masalah, dan Pembaca tersedia sebagai deretan tab di bawah scene: tekan salah satunya untuk membukanya. Studio menjalankan pengujian yang sama seperti [`pnpm stem check`](/docs/reference/cli#check) sambil kamu bekerja.
+
+Seret garis di antara dua panel untuk mengubah ukurannya. **Lainnya**, ikon tiga titik di bilah atas, menyembunyikan dan memunculkan kembali panel. **Ctrl B** melakukan hal ini untuk panel samping, dan **Ctrl J** untuk panel di dekat scene. Menu Lainnya juga berisi pengaturan, pintasan papan ketik, dan khusus di aplikasi, menu file. Studio mengingat kedua ukuran panel. Pengaturan, di bagian Tampilan, mengatur di sisi mana tiap panel berada.
+
+## Proyek
+
+Perubahan pertamamu pada sebuah blok akan membuat **proyek**. Di dalamnya tersimpan semua hal yang saling terkait:
+
+- **Blok**, satu atau beberapa. Scene menampilkan satu blok pada satu waktu, dan panah di bilah atas berpindah ke blok berikutnya. Tanda tambah di samping Blok menambahkan blok kosong, dan **Ajarkan semua** menampilkannya di depan kelas secara berurutan.
+- **Versi** dari tiap blok. Tanda tambah di samping Versi menyalin versi yang sedang tampil di layar, jadi kamu bisa mencoba sesuatu tanpa kehilangan versi lamanya.
+- **Percakapan** dengan asisten. Tanda tambah di samping Percakapan memulai percakapan baru. Percakapan lama tetap ada setelah kamu menutup aplikasi, dan kamu bisa melanjutkannya di hari lain.
+
+Ikon folder di bilah atas menampilkan dan menyembunyikan daftar proyekmu. Titik pada ikon itu menandakan asisten telah selesai bekerja di proyek lain. Tekan sebuah proyek untuk menampilkan blok dan percakapannya ke layar. Asisten yang sedang bekerja tetap berjalan saat kamu membuka proyek lain, dan sebuah tanda di daftar menunjukkan bahwa pekerjaannya sudah selesai. **Lainnya**, di ujung baris, berisi Ganti nama, Gandakan, dan Hapus. Salinan duplikat menyertakan semua versi dan percakapan dari proyek asalnya, dan setelah itu perubahan pada salah satunya tidak memengaruhi yang lain.
+
+Asisten dapat melupakan isi percakapan setelah beberapa waktu. Jika itu terjadi, asisten menerima ringkasan delapan pertanyaan terakhir beserta kondisi blok saat ini.
+
+## Mengajar
+
+Kamu bisa langsung mengajar dengan blok mana pun, termasuk blok yang baru saja kamu buat. Langkah-langkah menjadikannya sebuah pelajaran. Asisten menambahkan empat hingga enam langkah ke setiap blok baru, kecuali kamu mematikannya di Pengaturan. Jika kamu menyusunnya sendiri, tekan **Sarankan langkah**: Studio membuatkan langkah untuk nilai-nilai utama blok, lalu kamu cukup mengubah kata-katanya.
+
+**Mengajar** memenuhi layar dengan blok, dalam ukuran yang terbaca dari barisan belakang kelas. Berikutnya memindahkan ke langkah selanjutnya. Saat suatu langkah memuat pertanyaan, kelas hanya melihat pertanyaannya. Tekan Berikutnya untuk menampilkan jawaban, lalu Berikutnya lagi untuk melanjutkan.
+
+| Tombol | Kegunaan |
+| --- | --- |
+| Page Down, → | Menampilkan jawaban pertanyaan, lalu langkah berikutnya. Sebagian besar clicker mengirim tombol ini |
+| Page Up, ← | Langkah sebelumnya |
+| Space | Putar atau jeda |
+| F | Layar penuh |
+| B atau titik, W | Layar hitam atau putih |
+| P, L | Pena, penunjuk |
+| E | Hapus coretan |
+| C, G | Kendali, grafik |
+| N | Catatanmu. Jika proyektor menampilkan layarmu, kelas juga akan melihatnya |
+| Escape | Menutup panel yang terbuka, lalu keluar |
+
+Sebuah **pelajaran** adalah daftar blok yang berurutan, masing-masing dengan catatannya sendiri. Berikutnya berpindah dari langkah terakhir satu blok ke blok berikutnya. **Bagikan** memasukkan blok yang sedang terbuka ke dalam sebuah pelajaran. Simpan pelajaran sebagai file untuk menyimpannya atau membagikannya ke rekan kerja. Halaman pertama menampilkan semua pelajaranmu. **Edit** membuka pelajaran, dan **Lainnya**, ikon tiga titik di ujung barisnya, berisi Ganti nama, Gandakan, dan Hapus.
+
+## Tempat penyimpanan
+
+Browser menyimpan proyek dan pelajaranmu di browser itu sendiri, sedangkan aplikasi menyimpannya di komputermu. Keduanya tidak disimpan di server. Menghapus data situs akan menghapusnya, jadi simpan file untuk karya yang penting.
+
+Tautan yang kamu bagikan menyimpan seluruh isi blok setelah tanda `#`. Browser tidak mengirim bagian tersebut ke server. Tautan yang panjang bisa terpotong oleh program email atau chat: kirim filenya saja jika itu terjadi.
+
+## Pengaturan
+
+| Bagian | Isinya |
+| --- | --- |
+| Asisten | Siapa yang membantumu, serta model AI dan tingkat penalaran bawaan masing-masing. Perilaku pesan saat asisten sedang bekerja, dan siapa yang memberi judul |
+| Tampilan | Tema, ukuran teks, serta apakah blok dibuka dalam tampilan sederhana atau dengan semua alat. Posisi panel-panel |
+| Mengajar | Langkah otomatis pada setiap blok baru, layar penuh sejak awal, ukuran teks di kelas, warna pena |
+| Suara | Bahasa yang kamu gunakan saat berbicara, apakah jawaban dibacakan dengan lantang, dan kecepatannya |
+| File | Khusus di aplikasi: folder untuk file milikmu, serta penyimpanan otomatis ke file yang dibuka saat kamu bekerja |
+| Tentang | Versi program, dan khusus di aplikasi, pemeriksaan versi terbaru |
+
+## Menulis, melampirkan, atau berbicara
+
+Kotak pesan bekerja dengan cara yang sama di aplikasi maupun di browser.
+
+- **Model AI.** Nama di samping tombol kirim adalah model AI yang menjawab. Tekan untuk memilih model lain dari asisten mana pun yang sudah kamu pasang. Asisten yang kamu pilih dimulai dengan model bawaannya sendiri. Di Pengaturan, pada bagian **Model AI**, kamu memilih model mana saja yang tampil di daftar ini: ikon bintang menaruhnya paling atas, panah memindahkan urutannya, dan kotak centang menyembunyikannya.
+- **Tingkat penalaran.** Kata di sampingnya menunjukkan seberapa lama model AI berpikir sebelum menjawab. Tingkat rendah lebih cepat, sedangkan tingkat tinggi membantu untuk blok yang rumit. Model AI tanpa pilihan tingkat tidak menampilkannya.
+- **Menunjuk sesuatu.** Ketik `@` lalu pilih komponen, nilai, grafik, persamaan, atau langkah cerita. Atau klik kanan item tersebut di scene, di daftar komponen, atau di samping scene, lalu pilih **Tanyakan tentang**. Kamu juga bisa menandai teks di blok atau di jawaban asisten, lalu klik kanan. Item yang kamu tunjuk muncul di atas pesanmu, dan asisten membatasi perubahannya pada item itu. Tanda silang menghapusnya lagi. Komponen yang sedang dipilih juga ikut disertakan.
+- **File.** Tekan ikon klip kertas, tempel gambar, atau seret file ke kotak pesan. Gambar, PDF, atau file teks didukung, hingga delapan file masing-masing berukuran maksimal 25 MB. Untuk satu blok, asisten menerima teks PDF hingga 60.000 karakter serta gambar empat halaman pertamanya. Untuk daftar beberapa blok, asisten menerima bagian awal tiap halaman hingga 300 halaman, lalu masing-masing blok menerima seluruh halamannya sendiri. Gambar pada halaman-halaman berikutnya tidak terlihat, jadi lampirkan gambar penting secara terpisah. Model AI yang tidak mendukung gambar hanya menerima teksnya. Simpan file Word atau PowerPoint sebagai PDF terlebih dahulu.
+- **Dikte.** Tekan ikon mikrofon lalu berbicara. Teksnya masuk ke kotak pesan, sehingga kamu bisa memperbaikinya sebelum mengirim.
+- **Percakapan suara.** Tekan ikon gelombang suara lalu berbicara. Pesan langsung terkirim saat kamu berhenti sejenak, dan jawabannya dibacakan dengan lantang. Setelah itu asisten kembali mendengarkan, sampai kamu menekan **Akhiri**.
+
+Aplikasi mengubah ucapan menjadi teks langsung di komputermu, setelah satu kali unduhan sebesar 80 MB. Di browser, prosesnya dilakukan oleh browser, yang mungkin mengirim suaramu ke pembuat browser tersebut. Browser tanpa pengenalan ucapan, seperti Firefox, tidak menampilkan kedua tombol ini.
+
+File yang dilampirkan dikirim ke perusahaan penyedia model AI, sama seperti pesanmu. Jangan melampirkan lembar yang berisi nama atau nilai siswa.
+
+### Saat asisten bekerja
+
+Baris di bawah langkah terakhirnya menunjukkan apa yang sedang dikerjakan saat ini dan sudah berapa lama: apa yang sedang dipikirkannya, jika programnya melaporkan hal itu, atau bagian blok yang sedang ditulisnya. Membuat blok baru memerlukan satu hingga lima menit. Versi pertama, berisi komponen utama, muncul setelah sekitar satu menit, lalu sisanya menyusul. Tingkat penalaran yang lebih rendah bekerja lebih cepat.
+
+Kamu tetap bisa menulis pesan saat asisten sedang bekerja. Ada dua cara, dan Pengaturan menentukan cara bawaannya:
+
+- **Arahkan.** Asisten membaca pesanmu pada langkah berikutnya lalu mengubah arah kerjanya.
+- **Antrekan.** Pesanmu menunggu sampai jawaban selesai, baru dikirim setelahnya.
+
+**Ctrl Enter** menjalankan cara yang satunya. Pesan dengan file selalu menunggu. Tanda silang menarik kembali pesan yang belum dibaca. Setelah kamu menekan Berhenti, pesan yang menunggu tidak dikirim sebelum kamu menekan **Kirim sekarang**.
+
+Garis-garis pendek di tepi kiri percakapan adalah pertanyaan-pertanyaanmu. Arahkan kursor ke salah satunya untuk membacanya, lalu tekan untuk melompat ke sana. Tekan gambar di percakapan untuk melihatnya dalam ukuran besar. Tombol kecil di samping pesanmu menyalin isinya.
+
+Setelah jawaban pertama, model AI memberi judul singkat untuk percakapan dan proyek dengan satu permintaan kecil. Di Pengaturan, kamu bisa memilih model AI lain untuk tugas ini atau mematikannya. Nama yang kamu tulis sendiri tidak akan diganti.
+
+## Asisten di aplikasi
+
+Aplikasi memakai langganan yang sudah kamu miliki. Aplikasi menjalankan program asisten langsung di komputermu. Buka **Pengaturan** untuk memilihnya. Jika belum terpasang, tekan **Pasang**, lalu **Masuk**. Browser akan membuka halaman perusahaan terkait, dan kamu kembali ke aplikasi setelah masuk. Kamu tidak perlu membuka terminal.
+
+| Pilihanmu | Program di baliknya |
+| --- | --- |
+| Paket Claude | [Claude Code](https://code.claude.com/docs/en/setup) |
+| Paket ChatGPT | [Codex](https://developers.openai.com/codex/cli/) |
+| Akun Google | [Antigravity](https://antigravity.google/docs/cli/) |
+| OpenCode | [OpenCode](https://opencode.ai/docs/), untuk layanan lain atau model AI gratis |
+
+**Pasang** menjalankan pemasang resmi dari perusahaan tersebut. Jika programnya sudah kamu pakai sebelumnya, aplikasi langsung menemukannya beserta akun yang sudah masuk. **Opsi** berisi model AI dan tingkat penalaran bawaan, pembaruan, **Ganti akun**, dan **Keluar**. Mengganti akun maupun keluar berlaku untuk seluruh komputer.
+
+Aplikasi tidak memerlukan kunci API, dan tidak membaca kata sandi atau token milikmu. Batas penggunaan langgananmu tetap berlaku. Apa yang kamu tulis beserta bloknya dikirim ke perusahaan penyedia asisten tersebut.
+
+Asisten mendapatkan alat-alat Studio melalui MCP, dari server yang hanya bisa diakses oleh komputermu sendiri. Di sini asisten tidak memiliki akses shell maupun file. Server MCP lain, hook, dan instruksi proyek milikmu tidak ikut terlibat. Kamu melihat setiap langkahnya, dan satu klik membatalkan seluruh jawaban.
+
+Jika kamu membayar penyedia sesuai pemakaian, buka **Pakai kunci** di Pengaturan. Penyimpan kata sandi di komputermu menyimpan kunci tersebut, kecuali kamu mematikannya.
+
+Asisten di terminalmu sendiri juga dapat menggunakan alat yang sama. Saat **Semua alat** aktif, Pengaturan menampilkan perintahnya.
+
+## Asisten di browser
+
+Halaman web tidak bisa memakai langganan. Di browser, asisten terhubung langsung ke Claude, OpenAI, Google Gemini, OpenRouter, xAI, DeepSeek, Mistral, Groq, Moonshot Kimi, Qwen, atau alamat lain yang kompatibel dengan OpenAI seperti Ollama.
+
+Cara ini memerlukan kunci API dari penyedia yang kamu pilih. Secara bawaan kunci disimpan di memori, atau di `sessionStorage` untuk tab saat ini jika kamu mengaktifkannya, dan hanya dikirim ke penyedia yang kamu pilih.
+
+Jika penyedia menghitung token, jumlahnya muncul di bawah jawaban beserta bagian yang berasal dari cache, yang biayanya lebih rendah. Setelah jawaban selesai, pertanyaan berikutnya dimulai dari blok saat ini dan ringkasan singkat delapan pertanyaan terakhir. Jadi percakapan panjang tidak banyak menambah biaya. Jawaban yang dihentikan atau terpotong dilanjutkan dengan semua hal yang sudah dibacanya, sehingga biayanya lebih besar. Pertanyaan yang ringkas dan jelas paling hemat biaya.
+
+Untuk mengerjakan file proyek menggunakan Claude Code, Codex, atau Antigravity, hubungkan [server MCP](/docs/agents/mcp) di sana.
+
+## Mendapatkan aplikasi
+
+Halaman [Unduh aplikasi](/download) menyediakan pemasang untuk Windows, macOS, dan Linux, serta menjelaskan cara membuka aplikasi pertama kalinya. Setelah itu aplikasi memperbarui dirinya sendiri.
+
+Kamu juga bisa membangunnya dari hasil klon. Untuk itu kamu memerlukan Node, pnpm, serta [Rust dan pustaka Tauri](https://tauri.app/start/prerequisites/):
+
+```sh
+pnpm install
+pnpm --filter @stemblocks/desktop build
+```
+
+Hasil pemasangnya berada di `apps/desktop/src-tauri/target/release/bundle`.
+
+## Memakai dokumen
+
+Simpan JSON di proyekmu lalu berikan ke [`StemBlock`](/docs/reference/react#stemblock). Untuk menambahkannya ke pustaka, lihat [Berkontribusi](/docs/project/contributing).

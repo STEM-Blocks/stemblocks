@@ -1,3 +1,4 @@
+import { say } from "./say.ts";
 import { useDesk, useStudio } from "./context.tsx";
 import { nameOf } from "./actions.ts";
 import { rangeOf, lineOf } from "./model/json.ts";
@@ -15,7 +16,7 @@ export function Problems() {
   };
   if (v.slip) {
     const { line, column, message, at } = v.slip;
-    return <div className="st-panel st-problems"><button type="button" onClick={() => (show("json"), go(`@${at}`))}><b>Line {line}, column {column}</b><span>{message}.</span></button></div>;
+    return <div className="st-panel st-problems"><button type="button" onClick={() => (show("json"), go(`@${at}`))}><b>{say("Line {line}, column {column}", { line, column })}</b><span>{message}.</span></button></div>;
   }
   const sorted = [...v.issues].sort((a, b) => +(a.level !== "error") - +(b.level !== "error"));
   return (
@@ -23,15 +24,15 @@ export function Problems() {
       {sorted.map((i, k) => {
         const entry = entryOf(i.path);
         const rest = split(i.path).slice(2).join(".");
-        const where = !i.path ? "The block" : entry === "block" || !entry || get(v.doc, entry) === undefined ? i.path : `${nameOf(v.doc, entry)}${rest ? `, ${rest}` : ""}`;
+        const where = !i.path ? say("The block") : entry === "block" || !entry || get(v.doc, entry) === undefined ? i.path : `${nameOf(v.doc, entry)}${rest ? `, ${rest}` : ""}`;
         return (
           <button key={k} type="button" data-level={i.level} onClick={() => jump(i.path)}>
-            <b>{where}</b><small>{i.level === "error" ? "Error" : `Warning, line ${lineOf(v.text, rangeOf(v.places, i.path)?.from ?? 0).line}`}</small><span>{i.message}.{i.hint ? ` ${i.hint}.` : ""}</span>
+            <b>{where}</b><small>{i.level === "error" ? say("Error") : say("Warning, line {a}", { a: lineOf(v.text, rangeOf(v.places, i.path)?.from ?? 0).line })}</small><span>{i.message}.{i.hint ? ` ${i.hint}.` : ""}</span>
           </button>
         );
       })}
-      {!sorted.length && <p className="st-quiet">{v.state === "checking" ? "The checker is at work." : "No errors and no warnings."}</p>}
-      {v.laws.length > 0 && <section><h3>Laws that were tested</h3><ul>{v.laws.map((l, i) => <li key={i}>{l.about}. <small>{l.settings} settings, largest error {(l.worst * 100).toPrecision(2)} %</small></li>)}</ul></section>}
+      {!sorted.length && <p className="st-quiet">{v.state === "checking" ? say("The checker is at work.") : say("No errors and no warnings.")}</p>}
+      {v.laws.length > 0 && <section><h3>{say("Laws that were tested")}</h3><ul>{v.laws.map((l, i) => <li key={i}>{l.about}. <small>{say("{n} settings, largest error {error} %", { n: l.settings, error: (l.worst * 100).toPrecision(2) })}</small></li>)}</ul></section>}
     </div>
   );
 }

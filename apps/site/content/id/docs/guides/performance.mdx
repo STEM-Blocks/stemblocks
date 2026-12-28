@@ -1,0 +1,47 @@
+---
+title: Performa
+description: Seberapa berat sebuah blok, apa yang otomatis dilakukan library, dan apa yang bisa kamu lakukan.
+order: 26
+group: Guides
+---
+
+## Yang berjalan otomatis
+
+- **Di luar layar, blok beristirahat.** Blok baru diselesaikan dan digambar ketika pembaca mendekat dalam jarak setengah layar.
+- **Scene diam tidak digambar ulang.** Gambar baru hanya dibuat ketika ada sesuatu yang berubah.
+- **Maksimal 60 gambar per detik,** meskipun layar lebih cepat.
+- **Menurunkan ketajaman sebelum kelancaran.** Jika perangkat tidak kuat mengejar, jumlah piksel scene diturunkan dalam dua tahap, dan di tahap terendah bayangan dimatikan. Perangkat yang sangat lambat langsung menuju tahap tersebut dalam beberapa frame, lalu naik kembali saat perangkat kembali longgar. Hal yang sama berlaku saat pembaca menggeser slider atau memutar scene. Ketika scene kembali diam, gambar dirender ulang secara penuh. Perangkat yang lambat diingat selama kunjungan di `sessionStorage` dengan kunci `stemblocks-pace`, sehingga scene berikutnya langsung mulus sejak frame pertama.
+- **Tetap tampil tanpa kartu grafis.** Saat WebGL2 tidak tersedia atau browser melepas akses kartu grafis, scene digambar sebagai SVG lengkap dengan nama, kendali, dan cerita yang sama. Begitu kartu grafis kembali siap, scene berpindah lagi ke WebGL2.
+- **Tidak membuang kerja untuk detail yang tak terlihat.** Sudut melengkung yang kurang dari sepertiga piksel digambar tajam, dan ratusan bola kecil memakai lebih sedikit sisi dibanding satu bola besar.
+- **Penjumlahan tidak dihitung dua kali.** Setiap batang histogram bisa meminta `sum(j, 0, N - 1, round(walk(j)) == i)`. Perjalanan acak dihitung sekali untuk semuanya, dan dihitung ulang hanya saat isinya berubah.
+- **Satu solusi untuk tiap pengaturan.** Scene, bingkai kamera, dan grafik berbagi hasil yang sama. Tiga solusi terakhir disimpan di memori.
+
+Karena itu, satu artikel panjang bisa memuat banyak blok sekaligus.
+
+## Yang memakan waktu
+
+**Menggeser slider** menyelesaikan ulang persamaan. Ini cepat untuk beberapa state, tetapi menjadi lebih lama bila ada:
+
+- simulasi panjang dengan gerak yang sangat cepat. Solver membutuhkan banyak langkah kecil. Jika simulasi hanya untuk dilihat, `time.tol` sebesar 0,0001 bisa membuatnya beberapa kali lebih cepat.
+- `count` dengan ratusan state
+- medan dengan banyak titik `n`. Coba bagi dua `n` dan lihat apakah gambarnya berubah.
+- `sum` dan `integral` di dalam `rate`. `integral` mengambil 64 sampel setiap kali dipanggil.
+
+**Setiap frame gambar** menjadi lebih berat jika komponennya terlalu banyak:
+
+- `repeat` dengan ratusan salinan. Pemeriksa memberi peringatan di atas 6000 komponen tergambar, karena ponsel mulai melambat di angka tersebut.
+- `surface`, `sweep`, dan `stream` dengan terlalu banyak langkah. Beberapa puluh langkah biasanya sudah cukup untuk kurva yang mulus.
+- bentuk yang berubah tiap saat. `lathe` dengan angka tetap dibuat satu kali saja. Jika profilnya memuat rumus terhadap `t`, bentuknya dibuat ulang di setiap frame. Pindahkan atau putar bentuk tetap menggunakan `group` sebisa mungkin.
+
+## Membuatnya lebih ringan
+
+1. Hitung jumlah komponen. `pnpm stem check` memperingatkan jika jumlahnya terlalu banyak.
+2. Perpendek `time.duration` seperlunya saja. Satu periode sering kali sudah cukup karena simulasi berulang.
+3. Jangan atur `time.maxStep` kecuali ada event yang terlewat.
+4. Muat dokumen besar [hanya saat dibutuhkan](/docs/vite#keep-a-large-document-out-of-the-first-load).
+
+## Batas
+
+Dokumen yang meminta perhitungan terlalu besar akan ditolak dengan pesan agar halaman tidak macet. Angka-angkanya tercantum di [Keamanan dokumen tak tepercaya](/docs/agents/untrusted#limits).
+
+Kami belum mengukur kecepatan di banyak jenis ponsel lambat. Jika sebuah blok tersendat di ponselmu, [beri tahu kami](https://github.com/STEM-Blocks/stemblocks/issues).

@@ -18,6 +18,7 @@
     "lint:fix": "oxlint --fix",
     "build": "pnpm --filter \"./packages/*\" build",
     "build:site": "pnpm --filter @stemblocks/site build",
+    "check:words": "node scripts/translations.ts",
     "check:docs": "node scripts/check-docs.mjs",
     "smoke": "node scripts/smoke-browsers.mjs",
     "check:weight": "node scripts/check-weight.mjs",

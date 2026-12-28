@@ -1,4 +1,5 @@
 /** Edits of a document. Each one takes a document and gives a new one; nothing is changed in place. */
+import { say } from "../say.ts";
 import { DOC, typeIn, type SceneNode, type StemDoc } from "./core.ts";
 import { SHARED } from "./names.ts";
 import { blank, starter } from "./parts.ts";
@@ -245,7 +246,7 @@ export function addEntry(doc: StemDoc, section: string): Made {
     const states = Object.keys(doc.states ?? {});
     const any = states[0] ?? Object.keys(doc.params ?? {})[0] ?? Object.keys(doc.vars ?? {})[0] ?? "t";
     const made: Record<string, unknown> = {
-      story: { id, title: "What to look at", say: "Say what happens here, and why." },
+      story: { id, title: say("What to look at"), say: say("Say what happens here, and why.") },
       checks: { about: "A law that must hold", expr: `${any} == ${any}` },
       events: { when: states[0] ?? "t - 1", dir: "down", set: states[0] ? { [states[0]]: 0 } : {} },
       readouts: any,
@@ -260,13 +261,13 @@ export function addEntry(doc: StemDoc, section: string): Made {
   const y = Object.keys(doc.states ?? {})[0] ?? "t";
   const along = freeName((n) => SHARED.some((s) => has(all[s], n)), "x");
   const made: Record<string, unknown> = {
-    params: { value: 1, min: 0.1, max: 2, step: 0.1, label: "New setting" },
-    states: { init: 0, rate: 0, label: "New quantity" },
+    params: { value: 1, min: 0.1, max: 2, step: 0.1, label: say("New setting") },
+    states: { init: 0, rate: 0, label: say("New quantity") },
     lists: { count: 100, expr: "rand(i)" },
     vars: { expr: 0 },
     fns: { args: ["s"], expr: "s" },
     fields: { kind: "heat", over: { [along]: [0, 1] }, c: 0.01, start: `sin(pi*${along})` },
-    plots: { title: "New plot", y: [y] },
+    plots: { title: say("New plot"), y: [y] },
     equations: { tex: "y = 0" },
     parts: { inputs: { r: { value: 0.1, unit: "m" } }, nodes: { body: { type: "sphere", r: "r", material: "steel" } } },
     styles: { opacity: 0.4 },
