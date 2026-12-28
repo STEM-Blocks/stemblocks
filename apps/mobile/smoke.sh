@@ -41,4 +41,5 @@ look back 5
 "$adb" shell input keyevent BACK
 sleep 4
 if "$adb" shell dumpsys activity activities | grep -E "topResumedActivity.*$app"; then echo "Back does not leave the list"; exit 1; fi
-if "$adb" logcat -d | grep -E "FATAL EXCEPTION|Uncaught" ; then exit 1; fi
+# The system writes "Uncaught" too, so only the page and the app itself count
+if "$adb" logcat -d | grep -E "Process: $app|(chromium|Tauri/Console).*Uncaught"; then exit 1; fi
