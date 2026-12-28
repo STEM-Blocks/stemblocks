@@ -47,3 +47,8 @@ export function docOf(id: string, lang: Lang = "en"): Promise<StemDoc> {
   got.set(key, p);
   return keep(p);
 }
+/** After a failure, so that the next docOf() asks again. Not done by docOf() itself: use() would then ask without end. */
+export function forget(id: string, lang: Lang): void {
+  got.delete(`${lang}/${id}`);
+  words.delete(`${lang}/${id}`);
+}
