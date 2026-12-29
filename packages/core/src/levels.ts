@@ -3,7 +3,7 @@
  * changes what a reader of that age meets: words, controls, numbers, curves, the story, the pace. The physics stays one model.
  */
 import { applyPatch, type Patch } from "./patch.ts";
-import type { StemDoc } from "./types.ts";
+import type { AnyDoc, StemDoc } from "./types.ts";
 
 /** Indonesian names of the levels, youngest first: ages 6 to 12, 12 to 15, 15 to 18, bachelor, master. */
 export const LEVELS = ["sd", "smp", "sma", "s1", "s2"] as const;
@@ -22,7 +22,7 @@ export const isLevel = (s: unknown): s is Level => LEVELS.includes(s as Level);
 /** The levels that a block has, youngest first. */
 export const levelsIn = (file: LevelFile): Level[] => LEVELS.filter((l) => file.levels[l]);
 /** The document as this level sees it. A level that the block does not have gives the document itself. */
-export function atLevel(doc: StemDoc, file: LevelFile, level: Level): StemDoc {
+export function atLevel(doc: AnyDoc, file: LevelFile, level: Level): StemDoc {
   const patch = file.levels[level]?.patch;
-  return patch ? applyPatch(doc, patch) : doc;
+  return patch ? applyPatch(doc as StemDoc, patch) : (doc as StemDoc);
 }

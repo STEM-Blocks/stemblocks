@@ -11,5 +11,5 @@ export const LEVEL_NAMES: Record<Level, { name: string; /** Who that is */ who: 
 };
 /** The picture of a block at a level. scripts/stills.ts draws it */
 export const stillAt = (e: { id: string; own: Level }, level?: string | null): string => (level && level !== e.own ? `at-${level}-${e.id}` : e.id);
-/** The address of a block, at a level when it is not the block's own. */
-export const blockAt = (e: { id: string; own: Level }, level?: string | null): string => `/blocks/${e.id}${level && level !== e.own ? `?level=${level}` : ""}`;
+/** The address of a block. A level that the reader chose stays in it, also the block's own, so that it goes on to the next page. */
+export const blockAt = (e: { id: string }, level?: string | null): string => `/blocks/${e.id}${level ? `?level=${level}` : ""}`;

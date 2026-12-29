@@ -16,7 +16,7 @@ export type Heading = { id: string; text: string; level: number };
 export type DocMeta = { path: string; file: string; title: string; description: string; order: number; group: string; toc: Heading[]; /** There is a page in this language, and not only the English one */ own?: boolean };
 export type FieldRow = { name: string; type: string; doc: string; req: boolean; values?: string[]; fields?: FieldRow[] };
 export type ElementMeta = { type: string; doc: string; group: string; fields: FieldRow[] };
-export type BlockMeta = { id: string; /** What people call the topic and search for. The title asks a question instead */ name: string; title: string; about: string; topics: string[]; aspect: number; nodes: string[]; /** The school levels it is made for, youngest first, and the one that its document is written for */ levels: Level[]; own: Level };
+export type BlockMeta = { id: string; /** What people call the topic and search for. The title says what is explained */ name: string; title: string; about: string; topics: string[]; aspect: number; nodes: string[]; /** The school levels it is made for, youngest first, and the one that its document is written for */ levels: Level[]; own: Level };
 /** What the levels of the blocks call them, besides their own level */
 export type LevelTitles = Record<string, Partial<Record<Level, { title: string; about: string }>>>;
 export type Entry = { kind: "Page" | "Docs" | "Section" | "Block" | "Element"; title: string; note: string; url: string; words: string };

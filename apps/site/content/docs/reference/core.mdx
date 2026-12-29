@@ -96,13 +96,13 @@ console.log(print(after)); // JSON in the layout of the repository
 Many bundled blocks have versions for several levels: `sd` (primary school), `smp` and `sma` (lower and upper secondary), `s1` (bachelor) and `s2` (master). `atLevel` gives the document for one of them:
 
 ```ts
-import { atLevel, levelsIn, type LevelFile, type StemDoc } from "@stemblocks/core";
+import { atLevel, levelsIn, type LevelFile } from "@stemblocks/core";
 import doc from "@stemblocks/blocks/static-friction.json";
 import file from "@stemblocks/blocks/static-friction.levels.json";
 
 const levels = file as LevelFile;
 console.log(levelsIn(levels)); // the levels that this block has
-const forGrade8 = atLevel(doc as unknown as StemDoc, levels, "smp");
+const forGrade8 = atLevel(doc, levels, "smp");
 ```
 
 A level that the block does not have gives the document itself. `LEVELS` lists all five, and `isLevel` tests a word from an address.

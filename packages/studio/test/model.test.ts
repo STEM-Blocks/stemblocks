@@ -250,3 +250,11 @@ test("Studio form for view.scale starts with a valid length unit", () => {
   const doc = put(EMPTY, "view.scale", scale);
   assert.deepEqual(check(doc).issues.filter((i) => i.path.startsWith("view.scale")), []);
 });
+test("a term of an equation that names a curve by its formula follows a new name, also with a decimal point in it", () => {
+  const doc = {
+    stem: 1, id: "a", title: "A", about: "A.", params: { k: { value: 1 } }, nodes: { b: { type: "sphere", r: "k" } },
+    plots: { p: { over: { x: [0, 1] }, y: ["k*x", "0.5*k"] } },
+    equations: { e: { tex: "a", terms: { a: { series: ["0.5*k", "p.k*x", "p.0.5*k", "p"] } } } },
+  } as unknown as StemDoc;
+  assert.deepEqual(rename(doc, "params", "k", "stiff").equations!.e.terms!.a.series, ["0.5*stiff", "p.stiff*x", "p.0.5*stiff", "p"]);
+});

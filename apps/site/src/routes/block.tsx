@@ -67,8 +67,9 @@ function Page({ id }: { id: string }) {
   const subjects = fieldsOf(id).flatMap((f) => subjectOf(f) ?? []);
   // The page is written once, at the level of the document. Another one comes with the address
   const [params] = useSearchParams();
-  const asked = useHydrated() ? params.get("level") : null;
-  const level = levelOf(id, asked);
+  const wanted = useHydrated() ? params.get("level") : null;
+  const level = levelOf(id, wanted);
+  const asked = wanted === level;
   const own = level === e.own;
   // Who came for one level goes on in it
   const row = asked ? entries.filter((x) => x.levels.includes(level)) : entries;
@@ -77,7 +78,7 @@ function Page({ id }: { id: string }) {
   return (
     <main id="main" className="page block-page" tabIndex={-1}>
       <nav className="trail" aria-label={say("Where you are")}>
-        <span><Link to="/blocks" viewTransition>{say("Models")}</Link> / <span aria-current="page">{capital(e.name)}</span></span>
+        <span><Link to={asked ? `/blocks?level=${level}` : "/blocks"} viewTransition>{say("Models")}</Link> / <span aria-current="page">{capital(e.name)}</span></span>
         <Link className="button" to={`/studio?block=${id}${own ? "" : `&level=${level}`}`}>{say("Open in Studio")}</Link>
       </nav>
       <Suspense fallback={<div className="levels" />}><Levels id={id} level={level} /></Suspense>
@@ -86,7 +87,7 @@ function Page({ id }: { id: string }) {
       <section className="more" aria-labelledby="more">
         <h2 id="more">{say("Go on with")}</h2>
         <ul className="shelf">
-          {next.map((n) => <li key={n.id}><Wake to={blockAt(n, asked && level)} name={stillAt(n, asked && level)} block={n.id} level={asked ? level : undefined} aspect={1.6}><strong>{asked && level !== n.own ? <Suspense fallback={n.title}><Title id={n.id} level={level} /></Suspense> : n.title}</strong></Wake></li>)}
+          {next.map((n) => <li key={n.id}><Wake to={blockAt(n, asked ? level : null)} name={stillAt(n, asked ? level : null)} block={n.id} level={asked ? level : undefined} aspect={1.6}><strong>{asked && level !== n.own ? <Suspense fallback={n.title}><Title id={n.id} level={level} /></Suspense> : n.title}</strong></Wake></li>)}
         </ul>
         {subjects.length > 0 && <p className="subjects-of">{say("More simulations in")} {subjects.map((s, k) => <span key={s.slug}>{k ? ", " : ""}<Link to={`/subjects/${s.slug}`} viewTransition>{say(s.field)}</Link></span>)}.</p>}
       </section>
@@ -132,7 +133,8 @@ function Levels({ id, level }: { id: string; level: Level }) {
 }
 /** What another block is called at this level */
 function Title({ id, level }: { id: string; level: Level }) {
-  return use(titlesOf(useLang()))[id]?.[level]?.title ?? entryOf(id)!.title;
+  const lang = useLang();
+  return use(titlesOf(lang))[id]?.[level]?.title ?? entriesIn(lang).find((x) => x.id === id)!.title;
 }
 type Idea = { say: string; patch: unknown };
 function LevelIdeas({ id, level }: { id: string; level: Level }) {

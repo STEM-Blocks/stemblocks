@@ -232,7 +232,7 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
       const dot = s.indexOf(".");
       const plot = d.plots?.[s.slice(0, dot)];
       // The curve is named by its formula, and the formula has been renamed. What the plot binds itself stays
-      return dot > 0 && plot ? `${s.slice(0, dot + 1)}${formula(s.slice(dot + 1), new Set(Object.keys(plot.over ?? {})))}` : dot < 0 && !d.plots?.[s] ? formula(s, new Set()) : s;
+      return dot > 0 && plot ? `${s.slice(0, dot + 1)}${formula(s.slice(dot + 1), new Set(Object.keys(plot.over ?? {})))}` : !d.plots?.[s] ? formula(s, new Set()) : s;
     };
     d = { ...d, equations: Object.fromEntries(Object.entries(d.equations).map(([id, eq]) => [id, eq.terms ? { ...eq, terms: Object.fromEntries(Object.entries(eq.terms).map(([k, t]) => [k, t.series ? { ...t, series: t.series.map(reSeries) } : t])) } : eq])) };
   }
