@@ -63,7 +63,7 @@
             "y": [
               {
                 "expr": "qOverK",
-                "label": "Q / K",
+                "label": "Ratio",
                 "tone": "accent"
               },
               {
@@ -85,7 +85,7 @@
             "y": [
               {
                 "expr": "dG",
-                "label": "ΔG",
+                "label": "Gibbs energy",
                 "tone": "hot"
               }
             ]

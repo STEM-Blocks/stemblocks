@@ -11,7 +11,7 @@
         "Advanced soil mechanics: radial consolidation and vertical drains"
       ],
       "patch": {
-        "title": "Creep and thickness in the settlement of clay",
+        "title": "Vertical drains and sideways flow in the settlement of clay",
         "about": "Clay settles only as fast as its water can leave, and that depends mostly on how far the water has to go. Vertical drains shorten the way: the water flows sideways to the nearest drain and up through it. Both beds have sand on top, and the right one also has drains, each for a cylinder of clay around it. The plate is stiff (Barron's equal strain), and movement is enlarged {enlarge:2} times.",
         "params": {
           "H": {

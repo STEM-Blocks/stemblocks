@@ -191,7 +191,7 @@
               "slope",
               "arrhenius"
             ],
-            "say": "Take the logarithm of the Arrhenius equation and plot $\\ln k$ against $1000/T$: the curve becomes a straight line. Its slope is $-E_a/R = {slope:0}$. So two measured rate constants are enough to find $E_a$, even without the factor $A$ in front of the exponential."
+            "say": "Take the logarithm of the Arrhenius equation and plot $\\ln k$ against $1/T$: the curve becomes a straight line. Its slope is $-E_a/R = {slope:0}$. The axis shows $1000/T$, to keep its numbers handy. So two measured rate constants are enough to find $E_a$, even without the factor $A$ in front of the exponential."
           },
           {
             "id": "catalyst",

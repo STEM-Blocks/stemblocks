@@ -144,7 +144,7 @@
       "set": { "c1": 50, "c2": 10, "paint": 6, "wood": 8, "edgeMark": 0, "mapOn": 1 },
       "ask": {
         "question": "The prices change. A table now earns 50 coins and a chair only 10. Work out the profit at the corners of the [green part](can). Which plan is the best one now?",
-        "set": { "c1": 30, "c2": 20, "paint": 6, "wood": 8, "edgeMark": 0, "mapOn": 1 },
+        "set": { "c1": 50, "c2": 10, "paint": 6, "wood": 8, "edgeMark": 0, "mapOn": 1 },
         "options": [
           { "text": "2 tables and 4 chairs, where both shelves are empty", "reply": "This was the best corner before. Now it earns only $2 \\cdot 50 + 4 \\cdot 10 = 140$ coins." },
           { "text": "4 tables and no chairs", "right": true, "reply": "This corner earns $4 \\cdot 50 = 200$ coins. The others earn 140 and 60." },
