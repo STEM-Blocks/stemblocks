@@ -79,7 +79,7 @@
   "Move the wall 2 cm out. It is as thick as before, but the left tube needs much more clay.": "Geser dinding 2 cm ke luar. Tebalnya tetap sama, tetapi tabung kiri membutuhkan tanah liat jauh lebih banyak.",
   "A thin slice of a hollow body is a washer: a full disc with a hole in it. Its area is that of the outer circle minus that of the inner one, and the integral adds up all slices. A clay printer builds the bowl between the curves √(Hy) and y in this way. The wall can also be moved outward by c from the axis.": "Irisan tipis dari benda berongga berbentuk seperti ring: cakram penuh dengan lubang di tengahnya. Luasnya adalah luas lingkaran luar dikurangi luas lingkaran dalam, dan integral menjumlahkan semua irisan. Pencetak tanah liat membuat mangkuk di antara kurva √(Hy) dan y dengan cara ini. Dindingnya juga bisa digeser keluar sejauh c dari sumbu.",
   "Axis shift": "Pergeseran sumbu",
-  "Slice height y": "Tinggi irisan y",
+  "Slice height": "Tinggi irisan",
   "Wall cross-section area": "Luas penampang dinding",
   "Inner radius": "Jari-jari dalam",
   "Outer radius": "Jari-jari luar",

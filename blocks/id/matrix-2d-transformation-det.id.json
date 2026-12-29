@@ -57,7 +57,7 @@
   "Entry (1,2)": "Entri (1,2)",
   "Entry (2,1)": "Entri (2,1)",
   "Entry (2,2)": "Entri (2,2)",
-  "Determinant det(M)": "Determinan det(M)",
+  "Determinant": "Determinan",
   "The origin, fixed by every linear map.": "Titik asal yang selalu tetap pada setiap transformasi linear.",
   "Col 1": "Kolom 1",
   "Image of the first basis vector (1, 0): the first column of M.": "Bayangan vektor basis pertama (1, 0): kolom pertama dari M.",

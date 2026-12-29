@@ -74,7 +74,7 @@
           },
           "pAtMost2": {
             "expr": "exp(-lam)*(1 + lam + lam^2/2)",
-            "label": "Poisson P(X <= 2)",
+            "label": "Poisson",
             "tex": "P(X \\le 2)"
           }
         },

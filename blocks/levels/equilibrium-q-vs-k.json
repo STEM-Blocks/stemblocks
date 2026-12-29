@@ -16,29 +16,29 @@
         "vars": {
           "qOverK": {
             "expr": "Q/K",
-            "label": "Quotient ratio Q/K",
+            "label": "Quotient ratio",
             "tex": "Q_c/K_c"
           },
           "dG": {
             "expr": "Rg*Tnow*ln(Q/K)",
             "unit": "J/mol",
-            "label": "Reaction Gibbs energy ΔG",
+            "label": "Reaction Gibbs energy",
             "tex": "\\Delta_r G"
           },
           "cN2O4": {
             "expr": "(1 - x)*c0/room",
             "unit": "mol/L",
-            "label": "[N2O4], lower syringe",
+            "label": "Paired gas, lower syringe",
             "tex": "[\\mathrm{N_2O_4}]"
           },
           "alphaEnd": {
             "expr": "still(c0/v, Kc(T1))",
-            "label": "Equilibrium dissociation α",
+            "label": "Equilibrium dissociation",
             "tex": "\\alpha_{\\mathrm{eq}}"
           },
           "kRatio": {
             "expr": "Kc(T1)/Kc(T0)",
-            "label": "Ratio K(T1)/K(T0)",
+            "label": "Ratio of the constants",
             "tex": "K_1/K_0"
           }
         },

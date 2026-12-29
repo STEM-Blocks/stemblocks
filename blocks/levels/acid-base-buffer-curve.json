@@ -34,7 +34,7 @@
           },
           "betaBuf": {
             "expr": "ln(10)*mass*share(pB)*(1 - share(pB))",
-            "label": "Buffer capacity β, mmol per pH",
+            "label": "Buffer capacity, mmol per pH",
             "tex": "\\beta"
           }
         },

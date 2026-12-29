@@ -122,6 +122,6 @@
   "Chemistry, grade 11: buffer solutions and pH": "Kimia kelas 11: larutan penyangga dan pH",
   "General chemistry: buffers, Henderson-Hasselbalch, and titration curves": "Kimia Dasar: larutan penyangga, Henderson-Hasselbalch, dan kurva titrasi",
   "Cut buffer concentration to 0.04 mol/L and watch both peak capacity β and equivalence volume drop proportionally.": "Turunkan konsentrasi penyangga ke 0,04 mol/L dan lihat puncak kapasitas β serta volume ekuivalen turun sebanding.",
-  "Buffer capacity β, mmol per pH": "Kapasitas penyangga β, mmol per pH",
+  "Buffer capacity, mmol per pH": "Kapasitas bufer, mmol per pH",
   "mmol per pH unit": "mmol per satuan pH"
 }

@@ -23,7 +23,8 @@
           },
           "x": {
             "hidden": false,
-            "label": "Slice height y"
+            "label": "Slice height",
+            "tex": "y"
           },
           "open": {
             "value": 1,

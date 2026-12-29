@@ -33,13 +33,13 @@
           "rePart": {
             "expr": "abs(x) < 0.005*km ? 0*km : x",
             "unit": "km",
-            "label": "Real part x",
+            "label": "Real part",
             "tex": "\\text{Re}(z)"
           },
           "imPart": {
             "expr": "abs(y) < 0.005*km ? 0*km : y",
             "unit": "km",
-            "label": "Imaginary part y",
+            "label": "Imaginary part",
             "tex": "\\text{Im}(z)"
           }
         },
@@ -145,11 +145,11 @@
             "y": [
               {
                 "expr": "x",
-                "label": "Real part x"
+                "label": "Real part"
               },
               {
                 "expr": "y",
-                "label": "Imaginary part y",
+                "label": "Imaginary part",
                 "tone": "accent"
               }
             ]

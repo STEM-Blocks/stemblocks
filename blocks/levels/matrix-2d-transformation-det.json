@@ -36,7 +36,7 @@
           },
           "detM": {
             "expr": "m11*m22 - m12*m21",
-            "label": "Determinant det(M)",
+            "label": "Determinant",
             "tex": "\\det M"
           }
         },

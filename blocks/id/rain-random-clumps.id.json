@@ -80,7 +80,6 @@
   "Dispersion index (A)": "Indeks dispersi (A)",
   "Dispersion index (B)": "Indeks dispersi (B)",
   "Poisson": "Poisson",
-  "Poisson P(X <= 2)": "Poisson P(X <= 2)",
   "Poisson probability P(X = 0) = exp(-L).": "Peluang Poisson P(X = 0) = exp(-L).",
   "Cumulative Poisson probability P(X <= 2).": "Peluang kumulatif Poisson P(X <= 2).",
   "A: Poisson, var {varA:2}": "A: Poisson, var {varA:2}",
