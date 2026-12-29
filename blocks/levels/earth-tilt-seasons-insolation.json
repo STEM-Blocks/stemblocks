@@ -50,6 +50,11 @@
             "step": null,
             "tex": null,
             "about": null
+          },
+          "bar": {
+            "value": 1,
+            "hidden": true,
+            "about": "1 shows the bar of daylight, 0 hides it while a question waits"
           }
         },
         "plots": null,
@@ -76,7 +81,17 @@
           "alt": null,
           "altL": null,
           "barL": {
-            "text": "{hours:0} of light"
+            "text": "{hours:0} of light",
+            "show": "scene < 0.5 && bar > 0.5"
+          },
+          "barD": {
+            "show": "scene < 0.5 && H > 0.01 && bar > 0.5"
+          },
+          "bar": {
+            "show": "scene < 0.5 && bar > 0.5"
+          },
+          "barT": {
+            "show": "scene < 0.5 && bar > 0.5"
           }
         },
         "story": [
@@ -89,7 +104,8 @@
               "lat": 45,
               "tilt": 23.4,
               "far": 0,
-              "scene": 0
+              "scene": 0,
+              "bar": 1
             },
             "view": {
               "mode": "3d",
@@ -113,7 +129,14 @@
                   "text": "Half day and half night",
                   "reply": "That happens at the middle of Earth, not when the north leans in."
                 }
-              ]
+              ],
+              "set": {
+                "lat": 45,
+                "tilt": 23.4,
+                "far": 0,
+                "scene": 0,
+                "bar": 0
+              }
             },
             "say": "The north leans towards the Sun in June. The [orange bar](barD) shows {dayJ:0} of light. The night is short."
           },
@@ -126,7 +149,8 @@
               "lat": 45,
               "tilt": 23.4,
               "far": 0,
-              "scene": 0
+              "scene": 0,
+              "bar": 1
             },
             "view": {
               "mode": "3d",
@@ -163,7 +187,8 @@
               "lat": 45,
               "tilt": 0,
               "far": 0,
-              "scene": 0
+              "scene": 0,
+              "bar": 1
             },
             "view": {
               "mode": "3d",

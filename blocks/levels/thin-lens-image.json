@@ -73,17 +73,17 @@
               ]
             },
             "now": "s",
-            "xLabel": "Object distance, s [cm]",
+            "xLabel": "Object distance",
             "y": [
               {
                 "expr": "sharp",
-                "label": "Image distance, s'",
+                "label": "Image distance",
                 "unit": "cm",
                 "tone": "accent"
               },
               {
                 "expr": "s",
-                "label": "s' = s (at 2F)",
+                "label": "As far as the object",
                 "unit": "cm",
                 "tone": "muted",
                 "dash": true

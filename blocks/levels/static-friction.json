@@ -77,7 +77,7 @@
             "title": "A rough mat",
             "say": "Watch the [boxes](crate2) as the truck lifts its bed. Both stay put.",
             "at": 0,
-            "until": 4.6,
+            "until": 5.3,
             "set": {
               "mu": 0.6,
               "m2": 90
@@ -89,7 +89,7 @@
             "title": "Take off the mat",
             "say": "The boxes slide sooner on the smooth bed. The rough mat helps hold them.",
             "at": 0,
-            "until": 4.6,
+            "until": 5.3,
             "set": {
               "mu": 0.3,
               "m2": 90

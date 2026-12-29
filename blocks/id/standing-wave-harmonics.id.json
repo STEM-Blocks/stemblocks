@@ -1,7 +1,7 @@
 {
   "How standing waves form in a microwave oven": "Cara gelombang stasioner terbentuk di oven microwave",
   "Standing-wave modes between two walls": "Mode gelombang stasioner di antara dua dinding",
-  "The two metal walls of a microwave oven throw waves back, so waves run both ways and add up. At some places they always cancel, at others they strengthen each other. The pattern stays where it is: this is a standing wave. Chocolate drops on the plate melt where the wave swings strongly. Here the waves run only between the left and the right wall.": "Kedua dinding logam oven microwave memantulkan gelombang, jadi gelombang berjalan ke dua arah dan saling menjumlah. Di beberapa tempat keduanya selalu saling meniadakan, di tempat lain saling menguatkan. Polanya tetap di tempat: inilah gelombang berdiri. Butiran cokelat di piring meleleh di tempat gelombang berayun kuat. Di sini gelombang hanya berjalan di antara dinding kiri dan kanan.",
+  "The two metal walls of a microwave oven throw waves back, so waves run both ways and add up. At some places they always cancel, at others they strengthen each other. The pattern stays where it is: this is a standing wave. Chocolate drops on the plate melt where the wave swings strongly. Here the waves run only between the left and the right wall.": "Kedua dinding logam oven microwave memantulkan gelombang, jadi gelombang berjalan ke dua arah dan saling menjumlah. Di beberapa tempat keduanya selalu saling meniadakan, di tempat lain saling menguatkan. Polanya tetap di tempat: inilah gelombang stasioner. Butiran cokelat di piring meleleh di tempat gelombang berayun kuat. Di sini gelombang hanya berjalan di antara dinding kiri dan kanan.",
   "Plate": "Piring",
   "Stands still": "Diam",
   "Turns": "Berputar",
@@ -82,8 +82,8 @@
   "Fundamental frequency": "Frekuensi dasar",
   "Node spacing": "Jarak antarsimpul",
   "$\\lambda/2 = {5*lam/dm:2}$ cm": "$\\lambda/2 = {5*lam/dm:2}$ cm",
-  "Upper standing-wave amplitude envelope.": "Selubung amplitudo atas gelombang berdiri.",
-  "Lower standing-wave amplitude envelope.": "Selubung amplitudo bawah gelombang berdiri.",
+  "Upper standing-wave amplitude envelope.": "Selubung amplitudo atas gelombang stasioner.",
+  "Lower standing-wave amplitude envelope.": "Selubung amplitudo bawah gelombang stasioner.",
   "Nodes where the electric field is always zero.": "Simpul tempat medan listrik selalu bernilai nol.",
   "Cavity width between the two conducting walls.": "Lebar rongga di antara kedua dinding konduktor.",
   "Conducting walls force the tangential electric field to vanish at both ends, quantising the wavenumber.": "Dinding konduktor memaksa medan listrik tangensial bernilai nol di kedua ujung sehingga bilangan gelombangnya terkuantisasi.",
@@ -108,7 +108,7 @@
   "Compare the [dashed envelope](envTop) $\\pm|E(x)|$ with the melted rows below. Every antinode melts a row, while every [node](nodesDot) leaves a cold strip.": "Bandingkan [selubung putus-putus](envTop) $\\pm|E(x)|$ dengan baris cokelat yang meleleh di bawahnya. Setiap perut melelehkan satu baris, sedangkan setiap [simpul](nodesDot) menyisakan jalur dingin.",
   "Even and odd modes flip the centre": "Mode genap dan ganjil membalik keadaan di pusat",
   "With odd $n = {n:0}$, symmetry places an antinode at the cavity centre ($x = 0$), so the middle melts first. Switch $n$ between even and odd modes to see the centre flip between node and antinode while $f_n = n f_1$ scales linearly.": "Pada bilangan ganjil $n = {n:0}$, kesimetrian menempatkan perut di pusat rongga ($x = 0$) sehingga bagian tengah meleleh lebih dulu. Ganti $n$ antara genap dan ganjil untuk melihat pusat berganti antara simpul dan perut sementara $f_n = n f_1$ naik secara linear.",
-  "Physics, grade 11: standing waves and harmonics": "Fisika kelas 11: gelombang berdiri dan harmonik",
-  "Waves and optics: standing-wave eigenmodes": "Gelombang dan Optika: mode eigen gelombang berdiri",
+  "Physics, grade 11: standing waves and harmonics": "Fisika kelas 11: gelombang stasioner dan harmonik",
+  "Waves and optics: standing-wave eigenmodes": "Gelombang dan Optika: mode eigen gelombang stasioner",
   "Electromagnetism: 1D conducting cavity resonances": "Elektromagnetika: resonansi rongga konduktor 1D"
 }

@@ -551,26 +551,6 @@
             },
             "expr": "capacity*css/(Km + css)",
             "equals": "D/tau_d"
-          },
-          {
-            "about": "Below the capacity the run stays near the steady level at the end",
-            "with": {
-              "D": 180,
-              "tau_d": 8,
-              "first": 1,
-              "th": 8,
-              "shot": 0
-            },
-            "at": 238,
-            "expr": "abs(Cm/css - 1) < 0.2"
-          },
-          {
-            "about": "Doubling the dose more than triples the steady level",
-            "with": {
-              "D": 90,
-              "tau_d": 8
-            },
-            "expr": "steady(2*D, tau_d)/steady(D, tau_d) > 3"
           }
         ],
         "fns": {

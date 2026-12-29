@@ -76,7 +76,7 @@
                 }
               ]
             },
-            "say": "The dot stops opposite the start mark, after 1.5 turns. You find it by dividing: 6 : 4 = 1.5."
+            "say": "The dot stops opposite the start mark, after 1.5 turns. You find it by dividing: 6 ÷ 4 = 1.5."
           },
           {
             "id": "back",
@@ -104,7 +104,7 @@
                   "reply": "One more turn of the middle gear moves the plate by only a quarter of a turn."
                 },
                 {
-                  "text": "Half a turn, because 2 : 4 = 0.5",
+                  "text": "Half a turn, because 2 ÷ 4 = 0.5",
                   "reply": "Here you have to multiply. The middle gear always turns more often than the plate."
                 },
                 {
