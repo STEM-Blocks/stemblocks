@@ -40,8 +40,9 @@ function form(id: string): string[] {
     if (!isLevel(level)) { bad.push(`${at}: is no level. The levels are ${LEVELS.join(", ")}`); continue; }
     for (const k of Object.keys(e)) if (!["courses", "patch", "try"].includes(k)) bad.push(`${at}: unknown field "${k}"`);
     if (!e.courses?.length || e.courses.some((c) => typeof c !== "string" || !c.trim())) bad.push(`${at}: "courses" has to say where it is taught`);
-    if (e.try && (typeof e.try.say !== "string" || !e.try.say.trim() || !e.try.patch || typeof e.try.patch !== "object" || Array.isArray(e.try.patch))) bad.push(`${at}: "try" needs a sentence in "say" and a "patch"`);
+    if ("try" in e && (!e.try || typeof e.try.say !== "string" || !e.try.say.trim() || !e.try.patch || typeof e.try.patch !== "object" || Array.isArray(e.try.patch))) bad.push(`${at}: "try" needs a sentence in "say" and a "patch"`);
     if (level === file.own) {
+      if (e.try) bad.push(`${at}: the change worth trying at this level stands in apps/site/src/try.ts`);
       if (e.patch) bad.push(`${at}: the document is written for this level, so change the document and not a patch`);
       continue;
     }

@@ -69,7 +69,7 @@
   "At $\\varphi = 2\\pi/3$, Euler's formula gives $\\text{Re}(z) = {x:2}$ at the [-1 km mark](negOne) and $\\text{Im}(z) = {y:3}$ north. Lower the angle to watch both waves damp as the ship spirals inward.": "Pada $\\varphi = 2\\pi/3$, rumus Euler memberi $\\text{Re}(z) = {x:2}$ di [tanda -1 km](negOne) dan $\\text{Im}(z) = {y:3}$ ke utara. Perkecil sudutnya untuk melihat kedua gelombang teredam saat kapal berputar masuk.",
   "Keep the lighthouse at 85 degrees, only 5 less than a right angle. The ship still ends on the rocks.": "Jaga mercusuar di sudut 85 derajat, hanya kurang 5 derajat dari siku-siku. Kapal tetap kandas di karang.",
   "A complex number $z = x + iy$ is a point on a map: $x$ says how far east it lies, $y$ how far north. You can find the same point by its distance $r$ from the middle (the modulus) and its angle $\\varphi$ (the argument). When the point turns, only the angle grows. Here the point is a ship that sails round a lighthouse.": "Bilangan kompleks $z = x + iy$ adalah sebuah titik di peta: $x$ menyatakan seberapa jauh ke timur, $y$ seberapa jauh ke utara. Titik yang sama bisa kamu tentukan lewat jaraknya $r$ dari pusat (modulus) dan sudutnya $\\varphi$ (argumen). Saat titik itu berputar, hanya sudutnya yang bertambah. Di sini titik itu adalah kapal yang mengelilingi mercusuar.",
-  "Modulus r": "Modulus r",
+  "Modulus": "Modulus",
   "Argument": "Argumen",
   "The real axis (east-west).": "Sumbu real (timur-barat).",
   "The imaginary axis (north-south).": "Sumbu imajiner (utara-selatan).",

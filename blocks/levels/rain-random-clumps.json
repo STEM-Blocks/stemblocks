@@ -15,7 +15,7 @@
         "about": "When events happen independently of each other, at a steady average rate, some places get several and others none. The Poisson distribution says how often each count turns up, and its variance equals its mean. You see two grids of 100 tiles with the same number of drops. On terrace A each drop lands independently, on terrace B a rule spreads them evenly.",
         "params": {
           "n": {
-            "label": "Total drops n",
+            "label": "Total drops",
             "tex": "n"
           },
           "day": {
@@ -69,7 +69,7 @@
           },
           "pZero": {
             "expr": "exp(-lam)",
-            "label": "Poisson P(X = 0)",
+            "label": "Poisson",
             "tex": "P(X = 0)"
           },
           "pAtMost2": {

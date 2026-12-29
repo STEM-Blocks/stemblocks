@@ -95,7 +95,7 @@
   "Pseudo-random": "Acak semu",
   "Single rabbit (max at start)": "Satu elemen cepat (maks di awal)",
   "Input size": "Ukuran masukan",
-  "Inversions, I": "Inversi, I",
+  "Inversions": "Inversi",
   "Bubble sort (early-exit)": "Bubble sort (henti-awal)",
   "Comp {looksB:1}, swaps {swapsB:1}": "Banding {looksB:1}, tukar {swapsB:1}",
   "Comp {looksI:1}, swaps {swapsI:1}": "Banding {looksI:1}, tukar {swapsI:1}",

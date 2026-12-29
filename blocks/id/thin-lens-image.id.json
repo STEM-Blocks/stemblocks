@@ -79,9 +79,7 @@
   "Sharp image distance s' vs object distance s": "Jarak bayangan tajam s' terhadap jarak benda s",
   "As far as the object": "Sejauh benda",
   "A lens brings the rays from one object point together in one point, at the image distance $s'$. If the screen stands at another distance $d$, it cuts the cone of rays where it is still wide, and the point becomes a blur spot. The spot grows with the distance from focus and with the width of the open lens. Here you move the screen and close part of the lens.": "Lensa mengumpulkan sinar dari satu titik benda di satu titik, pada jarak bayangan $s'$. Kalau layar berada pada jarak lain $d$, layar memotong kerucut sinar di bagian yang masih lebar, dan titik itu menjadi bercak kabur. Bercaknya membesar menurut jarak dari fokus dan lebar lensa yang terbuka. Di sini kamu menggeser layar dan menutup sebagian lensa.",
-  "Object distance, s": "Jarak benda, s",
-  "Screen distance, d": "Jarak layar, d",
-  "Aperture stop, c": "Penutup bukaan, c",
+  "Aperture stop": "Penutup bukaan",
   "Gaussian focus": "Fokus Gauss",
   "Blur width, open aperture": "Lebar kabur, bukaan penuh",
   "Transmitted flux": "Fluks cahaya lolos",
@@ -110,5 +108,6 @@
   "Science, grade 8: lenses and image formation": "IPA kelas 8: lensa dan pembentukan bayangan",
   "Physics, grade 11: geometric optics and thin lenses": "Fisika kelas 11: optika geometri dan lensa tipis",
   "Move the object to 23 cm and set the screen to 43 cm to see nearly 2x magnification.": "Geser benda ke 23 cm dan atur layar ke 43 cm untuk melihat perbesaran hampir 2 kali.",
-  "Introductory Physics / Optics: thin lens, Newton's form and depth of field": "Fisika Dasar / Optika: lensa tipis, bentuk Newton, dan kedalaman ruang"
+  "Introductory Physics / Optics: thin lens, Newton's form and depth of field": "Fisika Dasar / Optika: lensa tipis, bentuk Newton, dan kedalaman ruang",
+  "Screen distance, d": "Jarak layar, d"
 }

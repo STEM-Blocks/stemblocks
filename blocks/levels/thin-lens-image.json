@@ -226,13 +226,15 @@
         "about": "A lens brings the rays from one object point together in one point, at the image distance $s'$. If the screen stands at another distance $d$, it cuts the cone of rays where it is still wide, and the point becomes a blur spot. The spot grows with the distance from focus and with the width of the open lens. Here you move the screen and close part of the lens.",
         "params": {
           "s": {
-            "label": "Object distance, s"
+            "label": "Object distance"
           },
           "place": {
-            "label": "Screen distance, d"
+            "label": "Screen distance",
+            "tex": "d"
           },
           "down": {
-            "label": "Aperture stop, c"
+            "label": "Aperture stop",
+            "tex": "c"
           }
         },
         "vars": {

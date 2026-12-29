@@ -78,11 +78,11 @@
   "Here the bowl has only {n:1} thick rings, and it is cut open. The upper ones do not even touch. They take {need:4}. A smooth bowl takes {exact:4}. More and thinner rings follow the curves better, and their sum comes closer to the integral.": "Di sini mangkuk hanya tersusun dari {n:1} cincin tebal dalam potongan belah. Cincin-cincin atas bahkan tidak saling menyentuh. Total bahannya {need:4}, sedangkan mangkuk yang mulus butuh {exact:4}. Cincin yang lebih banyak dan tipis lebih mengikuti kurva, dan jumlahnya makin mendekati nilai integral.",
   "Move the wall 2 cm out. It is as thick as before, but the left tube needs much more clay.": "Geser dinding 2 cm ke luar. Tebalnya tetap sama, tetapi tabung kiri membutuhkan tanah liat jauh lebih banyak.",
   "A thin slice of a hollow body is a washer: a full disc with a hole in it. Its area is that of the outer circle minus that of the inner one, and the integral adds up all slices. A clay printer builds the bowl between the curves √(Hy) and y in this way. The wall can also be moved outward by c from the axis.": "Irisan tipis dari benda berongga berbentuk seperti ring: cakram penuh dengan lubang di tengahnya. Luasnya adalah luas lingkaran luar dikurangi luas lingkaran dalam, dan integral menjumlahkan semua irisan. Pencetak tanah liat membuat mangkuk di antara kurva √(Hy) dan y dengan cara ini. Dindingnya juga bisa digeser keluar sejauh c dari sumbu.",
-  "Axis shift c": "Pergeseran sumbu c",
+  "Axis shift": "Pergeseran sumbu",
   "Slice height y": "Tinggi irisan y",
   "Wall cross-section area": "Luas penampang dinding",
-  "Inner radius r(y)": "Jari-jari dalam r(y)",
-  "Outer radius R(y)": "Jari-jari luar R(y)",
+  "Inner radius": "Jari-jari dalam",
+  "Outer radius": "Jari-jari luar",
   "The vertical axis of revolution.": "Sumbu putar vertikal.",
   "Outer radius R(y) + c from the rotation axis.": "Jari-jari luar R(y) + c dari sumbu putar.",
   "Inner radius r(y) + c from the rotation axis.": "Jari-jari dalam r(y) + c dari sumbu putar.",
@@ -115,5 +115,6 @@
   "Compare radii, axis shift and the Riemann sum": "Bandingkan jari-jari, pergeseran sumbu, dan jumlah Riemann",
   "Move the slice height $y$ to inspect $R(y)$ and $r(y)$ on the cutaway, shift the axis with $c$, or vary $n$ to compare the washer sum ({need:4}) with the exact integral ({exact:4}).": "Ubah tinggi irisan $y$ untuk mengamati $R(y)$ dan $r(y)$ pada potongan belah, geser sumbu dengan $c$, atau ubah $n$ untuk membandingkan jumlah cincin ({need:4}) dengan integral eksaknya ({exact:4}).",
   "Mathematics, grade 12: solids of revolution and the washer method": "Matematika kelas 12: benda putar dan metode cincin",
-  "Calculus I: washer integrals, shifted axes and Pappus's theorem": "Kalkulus I: integral cincin, pergeseran sumbu, dan teorema Pappus"
+  "Calculus I: washer integrals, shifted axes and Pappus's theorem": "Kalkulus I: integral cincin, pergeseran sumbu, dan teorema Pappus",
+  "Axis shift c": "Pergeseran sumbu c"
 }

@@ -5,17 +5,7 @@
       "courses": [
         "Dynamic meteorology: geostrophic balance",
         "Physical geography: atmosphere and climate"
-      ],
-      "try": {
-        "say": "Move the map to 15 degrees north. The Coriolis force is weaker there, so see how far the air swings before it follows the lines.",
-        "patch": {
-          "params": {
-            "lat": {
-              "value": 15
-            }
-          }
-        }
-      }
+      ]
     },
     "sma": {
       "courses": [

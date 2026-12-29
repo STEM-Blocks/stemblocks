@@ -14,7 +14,7 @@
             "hidden": true
           },
           "R": {
-            "label": "Modulus r",
+            "label": "Modulus",
             "tex": "r",
             "value": 2,
             "min": 1,

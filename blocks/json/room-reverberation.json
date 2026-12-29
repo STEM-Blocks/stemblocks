@@ -558,7 +558,7 @@
           {
             "text": "It drops much less, to about 1 second",
             "right": true,
-            "reply": "Going from 25% to 50% panels raises total absorption $A$ by less than a factor of two, so the ring time falls from 1.85 s to about 1.05 s."
+            "reply": "Going from 25% to 50% panels raises total absorption $A$ by less than a factor of two, so the ring time falls from 1.85 s to {T60:2}."
           },
           {
             "text": "It stays the same, because the hall volume did not change",

@@ -16,7 +16,7 @@
         "params": {
           "c": {
             "hidden": false,
-            "label": "Axis shift c"
+            "label": "Axis shift"
           },
           "n": {
             "hidden": false
@@ -40,13 +40,13 @@
           "rAt": {
             "expr": "r(x)",
             "unit": "cm",
-            "label": "Inner radius r(y)",
+            "label": "Inner radius",
             "tex": "r(y)"
           },
           "RAt": {
             "expr": "R(x)",
             "unit": "cm",
-            "label": "Outer radius R(y)",
+            "label": "Outer radius",
             "tex": "R(y)"
           }
         },

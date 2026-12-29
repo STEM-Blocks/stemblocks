@@ -204,7 +204,7 @@
         },
         "vars": {
           "wrong": {
-            "label": "Inversions, I",
+            "label": "Inversions",
             "tex": "I"
           }
         },

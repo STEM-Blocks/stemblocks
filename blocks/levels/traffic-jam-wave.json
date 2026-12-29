@@ -5,20 +5,7 @@
       "courses": [
         "Traffic engineering: flow, density and speed",
         "Transport planning: road capacity"
-      ],
-      "try": {
-        "say": "Let everybody keep 1.8 seconds to the car ahead. See whether the brake still makes a jam with 14 cars, and what the flow is.",
-        "patch": {
-          "params": {
-            "N": {
-              "value": 14
-            },
-            "T": {
-              "value": 1.8
-            }
-          }
-        }
-      }
+      ]
     },
     "smp": {
       "courses": [

@@ -137,7 +137,7 @@
             "y": [
               { "expr": "tcrit(zCrit, k - 1)*sigma/sqrt(k)", "label": "Student t margin", "tone": "netHit" },
               { "expr": "zCrit*sigma/sqrt(k)", "label": "Normal z margin", "tone": "muted", "dash": true },
-              { "expr": "targetE", "label": "Target E", "tone": "fish", "dash": true, "mark": false }
+              { "expr": "targetE", "label": "Target", "tone": "fish", "dash": true, "mark": false }
             ]
           }
         },

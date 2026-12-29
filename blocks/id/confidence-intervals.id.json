@@ -121,7 +121,7 @@
   "Sample size n": "Ukuran sampel n",
   "Student t margin": "Batas galat t Student",
   "Normal z margin": "Batas galat z normal",
-  "Target E": "Target E",
+  "Target": "Target",
   "Minimum sample size needed to achieve target margin of error E at the chosen confidence level.": "Ukuran sampel minimum untuk mencapai target batas galat E pada tingkat kepercayaan yang dipilih.",
   "Using z instead of t under-covers at small n": "Memakai z alih-alih t menurunkan cakupan pada n kecil",
   "With only $n = 4$ soundings and unknown $\\sigma$, each net estimates spread from $s$. Suppose you replace Student's $t_3 = 3.18$ with the normal quantile $z^* = 1.96$. What happens to the 95 % capture rate?": "Dengan hanya $n = 4$ sinyal dan $\\sigma$ tak diketahui, tiap jala menaksir sebaran dari $s$. Andaikan kamu mengganti $t_3 = 3.18$ Student dengan kuantil normal $z^* = 1.96$. Apa yang terjadi pada tingkat tangkapan 95 %?",
