@@ -1734,7 +1734,7 @@
     {
       "id": "limit",
       "title": "The weaker stream sets the limit",
-      "at": 8,
+      "at": 0,
       "until": 8,
       "set": {
         "flow": 1,
@@ -1758,7 +1758,7 @@
           "UA": 2500,
           "real": 0,
           "open": 1,
-          "seen": 1
+          "seen": 0
         },
         "question": "Two showers now drain into the pipe: {mh:2} of used water, but only {mc:2} of fresh water. How much heat could cross at most, in an endlessly long pipe with the streams against each other?",
         "options": [

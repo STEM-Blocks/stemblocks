@@ -428,6 +428,7 @@
           "bend": null,
           "n2": {
             "value": 1.46,
+            "hidden": false,
             "min": 1.44,
             "max": 1.476,
             "step": 0.002,

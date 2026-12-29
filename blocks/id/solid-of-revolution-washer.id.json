@@ -116,5 +116,6 @@
   "Move the slice height $y$ to inspect $R(y)$ and $r(y)$ on the cutaway, shift the axis with $c$, or vary $n$ to compare the washer sum ({need:4}) with the exact integral ({exact:4}).": "Ubah tinggi irisan $y$ untuk mengamati $R(y)$ dan $r(y)$ pada potongan belah, geser sumbu dengan $c$, atau ubah $n$ untuk membandingkan jumlah cincin ({need:4}) dengan integral eksaknya ({exact:4}).",
   "Mathematics, grade 12: solids of revolution and the washer method": "Matematika kelas 12: benda putar dan metode cincin",
   "Calculus I: washer integrals, shifted axes and Pappus's theorem": "Kalkulus I: integral cincin, pergeseran sumbu, dan teorema Pappus",
-  "Axis shift c": "Pergeseran sumbu c"
+  "Axis shift c": "Pergeseran sumbu c",
+  "1 shows how much clay each sum gives, 0 hides it while a question waits": "1 menampilkan banyaknya tanah liat dari tiap jumlahan, 0 menyembunyikannya selama pertanyaan menunggu"
 }
