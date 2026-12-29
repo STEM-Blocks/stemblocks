@@ -2,13 +2,15 @@ import "@stemblocks/react/styles.css";
 import "../styles/live.css";
 import "../styles/front.css";
 import { lazy, startTransition, Suspense, useEffect, useRef, useState } from "react";
-import { Outlet, useLocation, useNavigationType } from "react-router";
+import { Form, Outlet, useLocation, useNavigationType } from "react-router";
 import { docOf, entries } from "../blocks.ts";
 import { arrive, Morph } from "../front/morph.tsx";
 import { FIRST, remember, roleOf, ROLES, USES } from "../front/roles.ts";
-import { langOf } from "../i18n/langs.ts";
+import { inLang, langOf } from "../i18n/langs.ts";
+import { useLang } from "../i18n/pack.ts";
 import { startOf } from "../stills.ts";
-import { NavLink } from "../ui/link.tsx";
+import { Search } from "../ui/icons.tsx";
+import { Link, NavLink } from "../ui/link.tsx";
 import { Still } from "../ui/still.tsx";
 import { useSay } from "@stemblocks/studio/ui/words";
 
@@ -21,7 +23,7 @@ if (typeof document !== "undefined") {
 const Hero = lazy(() => live().then((m) => ({ default: m.Hero })));
 
 /**
- * The question "What brings you here?" and the front page for each answer. This part stays while the address changes, so the machine
+ * The first page, with a machine to try at once, and the front page for each kind of reader. This part stays while the address changes, so the machine
  * runs on and only moves to its new place. What stands below the first screen is the page of the answer.
  */
 export default function Front() {
@@ -32,7 +34,7 @@ export default function Front() {
   const at = open[who] ?? 0;
   const uses = who ? USES[who] : [];
   const use = uses[at];
-  useEffect(() => remember(who), [who]);
+  useEffect(() => { if (who) remember(who); }, [who]);
   const hero = useRef<HTMLDivElement>(null);
   const shown = useRef(use);
   useEffect(() => {
@@ -42,13 +44,17 @@ export default function Front() {
     if (shown.current && use && shown.current !== use && hero.current!.getBoundingClientRect().top < 0 && matchMedia("(width < 60rem)").matches) scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     shown.current = use;
   }, [use, uses]);
+  // In the header on a front page, and below the first things to try on the first page. The keyboard meets them in the same order
+  const answers = (
+    <nav className="who" aria-label={say("What brings you here?")}>
+      {ROLES.map((r) => <NavLink key={r.id} to={`/${r.id}`} prefetch="viewport"><strong>{say(r.name)}</strong><span>{say(r.say)}</span></NavLink>)}
+    </nav>
+  );
   return (
     <Morph who={who} back={back}>
-      <nav className="who" aria-label={say("What brings you here?")}>
-        {ROLES.map((r) => <NavLink key={r.id} to={`/${r.id}`} prefetch="viewport"><strong>{say(r.name)}</strong><span>{say(r.say)}</span></NavLink>)}
-      </nav>
+      {who && answers}
       <div className="hero" ref={hero} data-room={use?.id === "hall" || undefined}>
-        {use ? <h1>{say(use.title)}</h1> : <h1>{say("What brings you here?")}<small>{say("Try {n} interactive simulations, from bridges and circuits to the heart.", { n: entries.length })}</small></h1>}
+        {use ? <h1>{say(use.title)}</h1> : <h1>{say("Interactive simulations for learning and teaching science and engineering")}<small>{say("Move a slider and see what changes. Free, in the browser, no account.")}</small></h1>}
         {use && (
           <ul className="uses">
             {uses.map((u, i) => (
@@ -59,9 +65,25 @@ export default function Front() {
             ))}
           </ul>
         )}
-        <Suspense fallback={<div className="front-stage"><Still name={startOf(use?.block ?? FIRST)} aspect={1.75} now /></div>}><Hero use={use?.id} block={use?.block ?? FIRST} /></Suspense>
+        <Suspense fallback={<><div className="front-stage"><Still name={startOf(use?.block ?? FIRST)} aspect={1.75} now /></div>{!use && <div className="front-panel" />}</>}><Hero use={use?.id ?? "first"} block={use?.block ?? FIRST} /></Suspense>
+        {!use && <Find />}
       </div>
+      {!who && answers}
       <Outlet />
     </Morph>
+  );
+}
+/** The two ways to a model: its topic in words, or all of them. The form also works before the page is awake. */
+function Find() {
+  const say = useSay();
+  const lang = useLang();
+  return (
+    <div className="find-model">
+      <Form action={inLang("/blocks", lang)} role="search">
+        <label><Search /><span className="said">{say("Search the models")}</span><input type="search" name="q" placeholder={say("Search a topic, such as capacitor")} /></label>
+        <button type="submit" className="button">{say("Search")}</button>
+      </Form>
+      <Link className="button main" to="/blocks" viewTransition>{say("Browse {n} models", { n: entries.length })}</Link>
+    </div>
   );
 }

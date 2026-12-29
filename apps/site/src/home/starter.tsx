@@ -97,7 +97,7 @@ export function Starter() {
   const edited = text !== initial;
 
   return (
-    <section className="starter" aria-labelledby="starter">
+    <section className="sec starter" aria-labelledby="starter">
       <div className="starter-head">
         <h2 id="starter">{say("This is the whole program")}</h2>
         <p>{say("Data and formulas, no code. Increase the mass in spring.json and press play: the block takes longer to move back and forth. The solver, the sliders and the picture follow the text.")}</p>

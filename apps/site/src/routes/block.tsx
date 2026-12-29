@@ -3,8 +3,9 @@ import "../styles/live.css";
 import "../styles/docs.css";
 import "../styles/pages.css";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
+import type { Ui } from "@stemblocks/core";
 import { levelsIn, type Level } from "../../../../packages/core/src/levels.ts";
-import { lazy, Suspense, use, useMemo } from "react";
+import { lazy, Suspense, use, useMemo, type MouseEvent } from "react";
 import { useHydrated } from "@stemblocks/studio/ui/hooks";
 import { useParams, useSearchParams, type MetaArgs } from "react-router";
 import { Fold } from "@stemblocks/studio/ui/fold";
@@ -16,7 +17,7 @@ import { Link } from "../ui/link.tsx";
 import { useSay } from "@stemblocks/studio/ui/words";
 import { docOf, entriesIn, entryOf, fieldsOf, levelOf, levelsOf, titlesOf, wordsOf } from "../blocks.ts";
 import { blockAt, LEVEL_NAMES, stillAt } from "../levels.ts";
-import { TRY } from "../try.ts";
+import { leadOf, TRY } from "../try.ts";
 import { facts, full, head, REPO, sayAt, trail } from "../site.ts";
 import { CodeBlock, snippet } from "../ui/code.tsx";
 import { startOf } from "../stills.ts";
@@ -27,10 +28,28 @@ import { Still } from "../ui/still.tsx";
 import { live, Wake } from "../ui/wake.tsx";
 import Lost from "./lost.tsx";
 
+/** The model. Its first line says what to do first: it runs by itself, so the line names a setting, and that one is the first of all. */
 function LiveBlock({ id, level }: { id: string; level: Level }) {
+  const say = useSay();
   const { LiveBlock: Live } = use(live());
-  return <Live key={level} id={id} level={level} heading={1} />;
+  const doc = use(docOf(id, useLang(), level));
+  const lead = leadOf(id, doc);
+  const name = lead && doc.params![lead].label;
+  return <Live key={level} id={id} level={level} heading={1} ui={BESIDE} lead={lead} hint={typeof name === "string" ? <Hint lead={lead!} name={name} /> : undefined} />;
 }
+/** The name leads to its setting. On a phone that stands below a tall picture, which stays in sight. */
+function Hint({ lead, name }: { lead: string; name: string }) {
+  const [before, after] = useSay()("Change “{name}” and see what happens.").split("{name}");
+  const go = (e: MouseEvent<HTMLElement>) => {
+    const setting = e.currentTarget.closest("[data-slot=stem]")?.querySelector(`[data-slot=stem-control][data-path="params.${lead}"]`);
+    if (!setting) return;
+    setting.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    setting.querySelector<HTMLElement>("input[type=range], [role=slider], button")?.focus({ preventScroll: true });
+  };
+  return <>{before}<button type="button" className="to-setting" onClick={go}>{name}</button>{after}</>;
+}
+/** The settings stand beside the picture, so that they are in the first screen of a laptop */
+const BESIDE: Ui = { controls: { place: "beside", order: 1 } };
 const Dare = lazy(() => import("../ui/try.tsx").then((m) => ({ default: m.Dare })));
 const Try = lazy(() => import("../ui/try.tsx").then((m) => ({ default: m.Try })));
 
@@ -77,17 +96,25 @@ function Page({ id }: { id: string }) {
   const next = [1, 2, 3].map((n) => row[(at + n) % row.length]).filter((n, k, all) => n !== e && all.indexOf(n) === k);
   return (
     <main id="main" className="page block-page" tabIndex={-1}>
+      <div className="block-head">
       <nav className="trail" aria-label={say("Where you are")}>
         <span><Link to={asked ? `/blocks?level=${level}` : "/blocks"} viewTransition>{say("Models")}</Link> / <span aria-current="page">{capital(e.name)}</span></span>
-        <Link className="button" to={`/studio?block=${id}${own ? "" : `&level=${level}`}`}>{say("Open in Studio")}</Link>
       </nav>
       <Suspense fallback={<div className="levels" />}><Levels id={id} level={level} /></Suspense>
+      </div>
       <Suspense fallback={<div className="block-wait">{own && <><h1>{e.title}</h1><Still name={startOf(id)} aspect={e.aspect || 1.6} now /></>}</div>}><LiveBlock id={id} level={level} /></Suspense>
-      {own ? TRY[id] && <Ideas key={level} id={id} idea={TRY[id]} /> : <Suspense><LevelIdeas key={level} id={id} level={level} /></Suspense>}
+      <div className="then">
+        {own ? TRY[id] && <Ideas key={level} id={id} idea={TRY[id]} /> : <Suspense><LevelIdeas key={level} id={id} level={level} /></Suspense>}
+        <section aria-labelledby="own">
+          <h2 id="own">{say("Make it your own")}</h2>
+          <p>{say("Change the text, the numbers and the picture in a copy, or show the model in class.")}</p>
+          <Link className="button" to={`/studio?block=${id}${own ? "" : `&level=${level}`}`}>{say("Edit or teach this model")}</Link>
+        </section>
+      </div>
       <section className="more" aria-labelledby="more">
         <h2 id="more">{say("Go on with")}</h2>
         <ul className="shelf">
-          {next.map((n) => <li key={n.id}><Wake to={blockAt(n, asked ? level : null)} name={stillAt(n, asked ? level : null)} block={n.id} level={asked ? level : undefined} aspect={1.6}><strong>{asked && level !== n.own ? <Suspense fallback={n.title}><Title id={n.id} level={level} /></Suspense> : n.title}</strong></Wake></li>)}
+          {next.map((n) => <li key={n.id}><Wake className="card" to={blockAt(n, asked ? level : null)} name={stillAt(n, asked ? level : null)} block={n.id} level={asked ? level : undefined} aspect={1.6}><span className="card-words"><strong>{asked && level !== n.own ? <Suspense fallback={n.title}><Title id={n.id} level={level} /></Suspense> : n.title}</strong></span></Wake></li>)}
         </ul>
         {subjects.length > 0 && <p className="subjects-of">{say("More simulations in")} {subjects.map((s, k) => <span key={s.slug}>{k ? ", " : ""}<Link to={`/subjects/${s.slug}`} viewTransition>{say(s.field)}</Link></span>)}.</p>}
       </section>
@@ -124,7 +151,8 @@ function Levels({ id, level }: { id: string; level: Level }) {
   const courses = file?.levels[level]?.courses ?? [];
   return (
     <div className="levels">
-      <nav aria-label={say("Level")}>
+      <span aria-hidden="true">{say("School level")}</span>
+      <nav aria-label={say("School level")}>
         {(file ? levelsIn(file) : e.levels).map((l) => <Link key={l} to={`/blocks/${id}?level=${l}`} replace preventScrollReset title={say(LEVEL_NAMES[l].who)} aria-current={l === level ? "true" : undefined}>{say(LEVEL_NAMES[l].name)}</Link>)}
       </nav>
       {courses.length > 0 && <p>{courses.map((c) => words[c] ?? c).join(" · ")}</p>}
@@ -144,7 +172,7 @@ function LevelIdeas({ id, level }: { id: string; level: Level }) {
 function Ideas({ id, idea }: { id: string; idea: Idea }) {
   const say = useSay();
   return (
-    <section className="dare" aria-labelledby="dare">
+    <section aria-labelledby="dare">
       <h2 id="dare">{say("Try this")}</h2>
       <Suspense fallback={<p>{idea.say}</p>}><Said id={id} text={idea.say} /></Suspense>
       <Suspense fallback={<div className="actions" />}><Dare id={id} idea={idea} /></Suspense>

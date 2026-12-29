@@ -1,3 +1,5 @@
+import type { StemDoc } from "@stemblocks/core";
+
 /** One change worth trying in each block, without giving away the block's own question. */
 export const TRY: Record<string, { say: string; patch: unknown }> = {
   "planetary-gear-ratios": { say: "Put in a middle gear with 12 teeth. How often must the engine turn now for one turn at the wheels?", patch: { params: { Ns: { value: 12 } } } },
@@ -126,3 +128,10 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "tcp-congestion": { say: "Let both computers take away 8 packets after a loss instead of half, and see whether the gap between them ever closes.", patch: { params: { rule: { value: 1 } } } },
   "profit-versus-cash": { say: "Cut customer payment time from 75 days to 30 days at 10 % monthly growth. Profit stays 318 coins over ten months, while the till stays above zero.", patch: { params: { g: { value: 10 }, dso: { value: 30 } } } },
 };
+
+/** The setting to change first: the one that the idea is about, or else the first that a reader sees. */
+export function leadOf(id: string, doc: StemDoc): string | undefined {
+  const seen = Object.entries(doc.params ?? {}).filter(([, p]) => !p.hidden && p.label).map(([name]) => name);
+  const tried = Object.keys((TRY[id]?.patch as { params?: object } | undefined)?.params ?? {});
+  return seen.find((name) => tried.includes(name)) ?? seen[0];
+}

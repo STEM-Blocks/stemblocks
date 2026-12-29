@@ -12,22 +12,20 @@ import { Mark } from "../mark.tsx";
 import { Bars, Cross, GitHub, Search } from "./icons.tsx";
 import { ThemeSwitch } from "@stemblocks/studio/ui/theme";
 
-/** Who gets a page in the menu, by first letters: s, t and d. Without an answer it stands there for everybody, and the footer always has all of them. */
-const NAV = [["/docs", word("Docs"), "d"], ["/blocks", word("Models"), "std"], ["/elements", word("Elements"), "d"], ["/studio", "Studio", "std"], ["/download", word("Get the app"), "t"], ["/changelog", word("Changelog"), "d"]] as const;
+/** Who gets a page in the menu, by first letters: s, t and d, and ? for somebody who has not answered yet. The footer always has all of them. */
+const NAV = [["/blocks", word("Models"), "std?"], ["/studio", word("Make and teach"), "std?"], ["/download", word("Get the app"), "t"], ["/docs", word("Docs"), "d"], ["/elements", word("Elements"), "d"]] as const;
 const Palette = lazy(() => import("./search.tsx"));
 
 export function Header() {
   const { pathname } = useLocation();
   const say = useSay();
-  const role = useRole();
-  // On a front page the name leads back to the question. The way there is a movement of its own (front/morph.tsx)
+  // On a front page the name leads back to the first page. The way there is a movement of its own (front/morph.tsx)
   const asks = bare(pathname) === "/", front = asks || !!roleOf(pathname);
   return (
     <header className="bar" data-front={asks ? "ask" : front ? "role" : undefined}>
-      <Link className="mark" to={front || !role ? "/" : `/${role}`} viewTransition={!front} title={front && !asks ? say("Back to the question") : undefined}><Mark />StemBlocks</Link>
+      <Link className="mark" to="/" viewTransition={!front} title={front && !asks ? say("Back to the first page") : undefined}><Mark />StemBlocks</Link>
       <Nav />
       <div className="end">
-        {asks && <Link className="just" to="/blocks" viewTransition><span>{say("Just show me the models")}</span><span>{say("Models")}</span></Link>}
         <SearchButton />
         <Stars />
         <Languages />
@@ -139,11 +137,11 @@ function Stars() {
   return <a className="tool" href={REPO} aria-label={!n ? say("StemBlocks on GitHub") : say("StemBlocks on GitHub, {n} stars", { n })}><GitHub />{!!n && <span className="stars">{short(n)}</span>}</a>;
 }
 
+/** The first group has no name: it is what most people look for. What belongs to the project stands in the footer only. */
 const MOBILE_GROUPS: [string, [string, string][]][] = [
-  [word("Models"), [[word("All models"), "/blocks"], ["Studio", "/studio"], [word("Get the app"), "/download"]]],
+  ["", [[word("All models"), "/blocks"], [word("Make and teach"), "/studio"], [word("Get the app"), "/download"]]],
   [word("Start pages"), [[word("I’m studying"), "/students"], [word("I teach"), "/teachers"], [word("I’m a developer"), "/developers"]]],
   [word("For developers"), [[word("Docs"), "/docs"], [word("Elements"), "/elements"], [word("Agent skill"), "/skills"], [word("Changelog"), "/changelog"]]],
-  [word("Project"), [["GitHub", REPO], [word("Report a problem"), `${REPO}/issues`], [word("Sponsor"), SPONSOR], [word("Licence"), `${REPO}/blob/main/LICENSE`]]],
 ];
 function Small() {
   const say = useSay();
@@ -158,8 +156,8 @@ function Small() {
         <div className="sheet-head"><DrawerTitle>{say("Menu")}</DrawerTitle><DrawerClose className="tool" aria-label={say("Close")}><Cross /></DrawerClose></div>
         <div className="sheet-groups">
           {MOBILE_GROUPS.map(([group, links]) => (
-            <nav key={group} aria-label={say(group)}>
-              <h3>{say(group)}</h3>
+            <nav key={group} aria-label={say(group || "Models")}>
+              {group && <h3>{say(group)}</h3>}
               <ul>
                 {links.map(([name, to]) => (
                   <li key={to}>{to[0] === "/" ? <NavLink to={to}>{say(name)}</NavLink> : <a href={to}>{say(name)}</a>}</li>
@@ -168,13 +166,14 @@ function Small() {
             </nav>
           ))}
         </div>
+        <div className="sheet-set"><Languages /><ThemeSwitch /></div>
       </DrawerContent>
     </Drawer>
   );
 }
 
 const FOOT: [string, [string, string][]][] = [
-  [word("Models"), [[word("All models"), "/blocks"], ["Studio", "/studio"], [word("Get the app"), "/download"], [word("For students"), "/students"], [word("For teachers"), "/teachers"]]],
+  [word("Models"), [[word("All models"), "/blocks"], [word("Make and teach"), "/studio"], [word("Get the app"), "/download"], [word("For students"), "/students"], [word("For teachers"), "/teachers"]]],
   [word("For developers"), [[word("Start here"), "/developers"], [word("Docs"), "/docs"], [word("Elements"), "/elements"], [word("Agent skill"), "/skills"], [word("Changelog"), "/changelog"]]],
   [word("Project"), [["GitHub", REPO], [word("Report a problem"), `${REPO}/issues`], [word("Sponsor"), SPONSOR], [word("Licence"), `${REPO}/blob/main/LICENSE`]]],
 ];

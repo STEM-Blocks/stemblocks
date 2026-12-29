@@ -14,7 +14,8 @@ A block is a machine on a workbench with its drawing beside it. The model is the
 4. **Size makes the order, not weight.** Headings are regular weight. Bold is for measured values, names in the scene and the short titles above a paragraph.
 5. **Names and measuring lines are cased.** A crisp outline in the colour of the page keeps them readable on metal, as on a map.
 6. **Motion shows a change.** The model moves because time runs, a setting changed or a part came off. Around a block nothing else moves. The site has more freedom: see [Motion on the site](#motion-on-the-site).
-7. **No cards.** Space and a hairline separate things. A filled box holds something to operate or code, nothing else.
+7. **An edge says what belongs together.** On the site each part of a page has a ground of its own from edge to edge, page and band in turns. A thing that opens a page is a card: hairline, picture, name, and the whole card is the link. A filled box holds something to operate, code, or one next step. Inside a block there are no cards: space and a hairline are enough.
+8. **One main action in a view.** Only one button is copper. What is needed now and then stands in a menu, on the page behind the card, or in the footer.
 
 ## One thing at a time
 
@@ -30,6 +31,19 @@ The reader has weak basics and finds pictures in space hard. So the screen holds
 - **The picture has three seats:** in the page, over the whole window, and in a small box in a corner. It is always the same picture, and only a reader moves it. The place it leaves in the page stays open, says where the picture went and has the way back. The box is the ground with a line in quiet ink, without a shadow.
 - New things appear below or beside what is there. Nothing that the reader is using moves.
 
+## Finding the way on the site
+
+Somebody who has never used such a tool must see at once what to press. So a page shows a few large things, and the text about each stands one step further.
+
+- **The first page shows before it asks.** It says what the site is, has one machine that already runs with one slider, a search and the way to all models. Who the reader is comes after that. It is the first page for everyone, also for somebody who has been here before.
+- **The page of a model says what to do first,** in one line under the title. The setting that it names is the first one, and the name leads to it. The settings stand beside the picture, in the first screen of a laptop. The model runs by itself, and only its play button has a triangle.
+- **A name in the menu says what you do there.** The Studio is called "Make and teach".
+- **A list has pictures and names, no paragraphs.** What a model is about stands on its page. On a phone cards stand in two columns.
+- **The gallery starts with a row for each subject,** four models and the way to all of them. One flat list comes only after a search or with a topic.
+- **To look for something there is one box:** the words first, then level and topic in the menus of the device, because everybody knows those. They have their names beside them.
+- **A front page has at most four parts below the first screen.** Things to try share one part with tabs, and one is open at a time.
+- **The header has what this reader needs.** On a phone it is the name, the search and the menu. Language and theme wait in the menu.
+
 ## Values
 
 | | Light | Dark |
@@ -38,6 +52,8 @@ The reader has weak basics and finds pictures in space hard. So the screen holds
 | Ink | `#1c1c1e` | `#f1f1f1` |
 | Second text | `#5a5a5e` | `#b0b0b4` |
 | Hairline | `#d2d2d4` | `#464649` |
+| Band | `#e9e9eb` | `#29292b` |
+| Card | `#ffffff` | `#242425` |
 | Filled box | `#e8e8e9` | `#2d2d2f` |
 | Main button | `#b93f17` | `#ff9361` |
 | Copper underline | `#c4491b` | `#ff9361` |

@@ -20,6 +20,8 @@
     --muted-foreground: light-dark(#5a5a5e, #b0b0b4);
     --border: light-dark(#d2d2d4, #464649);
     --muted: light-dark(#e8e8e9, #2d2d2f);
+    /* The ground of every second part of a page, so that its edges are seen */
+    --band: light-dark(#e9e9eb, #29292b);
     --raised: light-dark(#ffffff, #242425);
     --primary: light-dark(#b93f17, #ff9361);
     --primary-foreground: light-dark(#ffffff, #201007);

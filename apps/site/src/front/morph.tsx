@@ -2,7 +2,7 @@ import { Component, createRef, type ReactNode } from "react";
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 type Was = { stays: DOMRect[]; title: DOMRect | null; copy: HTMLElement | null };
-const staysIn = (box: HTMLElement) => [...box.querySelectorAll<HTMLElement>(".front-stage, .who strong")];
+const staysIn = (box: HTMLElement) => [".front-stage", ".who strong"].flatMap((s) => [...box.querySelectorAll<HTMLElement>(s)]);
 
 /** What is new comes up from a little below, one after the other. */
 export function arrive(els: (Element | null)[], wait = 0) {
@@ -29,6 +29,8 @@ export class Morph extends Component<{ who: string; /** The browser goes back or
     const { who, back } = this.props;
     if (before.who === who) return;
     if (!back) scrollTo(0, 0);
+    // The answers have a new place in the page, so the pressed one may have lost the focus
+    if (document.activeElement === document.body) this.box.current?.focus({ preventScroll: true });
     if (!was) return;
     const box = this.box.current!, asked = !before.who;
     staysIn(box).forEach((el, i) => {

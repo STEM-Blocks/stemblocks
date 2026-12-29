@@ -131,9 +131,9 @@ export function StemDock({ parts, only, page, runs = parts.includes("trials"), .
   );
 }
 
-type LayoutProps = { ui?: Ui; hide: readonly UiPart[]; heading?: 1 | 2 | 3 | 4 | 5 | 6 } & ComponentProps<"figure">;
+type LayoutProps = { ui?: Ui; hide: readonly UiPart[]; heading?: 1 | 2 | 3 | 4 | 5 | 6; hint?: ReactNode } & ComponentProps<"figure">;
 /** The whole block, with each part at its place. */
-export function Layout({ ui, hide, heading, style, ...props }: LayoutProps) {
+export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps) {
   const { stem } = useBlock();
   const doc = useSnap(stem, (s) => s.doc);
   const beat = useSnap(stem, (s) => s.beat);
@@ -189,6 +189,7 @@ export function Layout({ ui, hide, heading, style, ...props }: LayoutProps) {
           {!top.includes("views") && <Tools><StemMeasure />{seat.buttons}</Tools>}
         </div>
       )}
+      {hint && beat === null && <p data-slot="stem-hint">{hint}</p>}
       {above.filter(folds).map(put)}
       <div data-slot="stem-body" data-story={now ? "" : undefined} data-turned={scene?.side === "right" || undefined}>
         <div data-slot="stem-show" data-frame={scene?.frame === false ? "none" : undefined}>

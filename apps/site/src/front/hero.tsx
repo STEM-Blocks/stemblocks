@@ -25,7 +25,8 @@ export function Hero({ use: id, block }: { use?: string; block: string }) {
   const shown = id === "lesson" ? lesson : block;
   const own = use(docOf(shown, useLang()));
   const phone = usePhone();
-  const doc = useMemo(() => (phone && shown === "galvanic-cell" ? withoutLens(own) : own), [own, phone, shown]);
+  const swings = id === "first" || id === "formula";
+  const doc = useMemo(() => (phone && shown === "galvanic-cell" ? withoutLens(own) : swings ? seenBack(own) : own), [own, phone, shown, swings]);
   return (
     <StemRoot key={shown} doc={doc}>
       <Stage doc={doc} waits={id === "ask"} hall={id === "hall"} />
@@ -33,6 +34,8 @@ export function Hero({ use: id, block }: { use?: string; block: string }) {
     </StemRoot>
   );
 }
+/** A softer spring than this gives the motion back only after the run has ended */
+const seenBack = (doc: StemDoc): StemDoc => ({ ...doc, params: { ...doc.params, kc: { ...doc.params!.kc, min: 15 } } });
 /** On a phone the lens would cover the cell */
 const withoutLens = (doc: StemDoc): StemDoc => {
   const { magnify: _, ...lens } = doc.nodes.lens as unknown as Record<string, unknown>;
@@ -61,9 +64,22 @@ function Panel({ id, ...props }: Omit<PanelProps, "stem"> & { id: string }) {
 }
 const Say = ({ children }: { children: ReactNode }) => <p className="note" role="status">{children}</p>;
 
+const ONLY_SPRING = ["kc"];
+/** The first thing that a new visitor can do: one slider, and one number that follows it. */
+function First({ stem, doc }: PanelProps) {
+  const say = useSay();
+  useEffect(() => begin(stem, doc), [stem, doc]);
+  return (
+    <>
+      <p><strong>{say("Try it: drag the slider.")}</strong> {say("A stiff middle spring passes the motion on sooner.")}</p>
+      <figure data-slot="stem"><StemControls only={ONLY_SPRING} /></figure>
+      <p className="note">{say("All the motion is back in cart 1 after")} <StemValue name="Tb" /></p>
+    </>
+  );
+}
+
 // ------------------------------------------------------------------ students
 
-const ONLY_SPRING = ["kc"];
 function Formula({ stem, doc }: PanelProps) {
   const say = useSay();
   useEffect(() => begin(stem, doc), [stem, doc]);
@@ -232,4 +248,4 @@ function Patch({ stem, doc }: PanelProps) {
     </>
   );
 }
-const PANELS: Record<string, (p: PanelProps) => ReactNode> = { formula: Formula, answer: Answer, data: Data, ask: Question, hall: Hall, lesson: Lesson, react: InReact, code: Code, patch: Patch };
+const PANELS: Record<string, (p: PanelProps) => ReactNode> = { first: First, formula: Formula, answer: Answer, data: Data, ask: Question, hall: Hall, lesson: Lesson, react: InReact, code: Code, patch: Patch };

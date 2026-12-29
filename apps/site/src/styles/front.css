@@ -19,18 +19,37 @@
   .front-stage > figure, .front-stage [data-slot="stem-stage"] { height: 100%; }
   .front-stage [data-slot="stem-scene"] { height: 100%; aspect-ratio: auto; max-height: none; }
 
-  /* ---- before an answer: the whole window */
-  .front:not([data-who]) { display: grid; grid-template-rows: auto minmax(13rem, 1fr) auto; gap: clamp(0.75rem, 2.5svh, 1.75rem); min-height: calc(100svh - var(--bar)); padding: clamp(0.75rem, 3svh, 2rem) var(--edge) clamp(1rem, 4svh, 2.5rem); }
-  .front:not([data-who]) .hero { display: contents; }
-  .front:not([data-who]) h1 { order: 1; }
-  .front:not([data-who]) h1 small { display: block; margin-top: 0.75rem; font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem); line-height: 1.4; letter-spacing: 0; color: var(--muted-foreground); }
-  .front:not([data-who]) .front-stage { order: 2; justify-self: center; height: 100%; max-width: 100%; }
-  .front:not([data-who]) .who { order: 3; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--gap); }
-  .front:not([data-who]) .who a { padding: 0.875rem 0 0.5rem; border-top: 1.5px solid var(--foreground); }
-  .front:not([data-who]) .who strong { margin-bottom: 0.375rem; font-size: clamp(1.375rem, 1rem + 1.25vw, 2.0625rem); line-height: 1.25; letter-spacing: -0.02em; background: linear-gradient(var(--primary), var(--primary)) 0 100% / 0 3px no-repeat; transition: background-size var(--step) var(--out); }
-  .front:not([data-who]) .who a:is(:hover, :focus-visible) strong { background-size: 100% 3px; }
-  .front:not([data-who]) .who strong::after { content: ""; display: inline-block; width: 0.32em; height: 0.32em; margin: 0 0.25em 0.12em 0.5em; border: solid; border-width: 0 2px 2px 0; rotate: -45deg; transition: translate var(--quick); }
-  .front:not([data-who]) .who a:hover strong::after { translate: 5px; }
+  /* ---- the first page: the words and the ways in on the left, a machine to try on the right. Who the reader is comes after that */
+  .front:not([data-who]) { display: flex; flex-direction: column; }
+  .front:not([data-who]) .who { order: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(0.625rem, 1.2vw, 1rem); padding: 0 var(--edge) clamp(2rem, 4vw, 3.5rem); }
+  .front:not([data-who]) > .sec { order: 2; }
+  .front:not([data-who]) .hero { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); grid-template-rows: auto 1fr; gap: 0 var(--gap); align-items: start; padding: clamp(1rem, 4svh, 2.5rem) var(--edge) clamp(1.5rem, 3svh, 2.5rem); }
+  .front:not([data-who]) h1 { font-size: clamp(2rem, 1.1rem + 2vw, 3.25rem); }
+  .front:not([data-who]) h1 small { display: block; margin-top: 1rem; font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem); line-height: 1.4; letter-spacing: 0; color: var(--muted-foreground); }
+  .front:not([data-who]) .front-stage { grid-column: 2; grid-row: 1 / span 2; }
+  .front:not([data-who]) .front-panel { min-height: 9rem; }
+  .find-model { display: grid; justify-items: start; gap: 0.75rem; margin-top: clamp(1.25rem, 3svh, 2rem); }
+  .find-model form { display: flex; gap: 0.5rem; width: 100%; max-width: 30rem; }
+  .find-model label { position: relative; flex: 1; min-width: 0; }
+  .find-model .icon { position: absolute; left: 0.875rem; top: 50%; translate: 0 -50%; pointer-events: none; color: var(--muted-foreground); }
+  .find-model input { width: 100%; min-height: 3rem; padding: 0 0.75rem 0 2.5rem; border: 1px solid var(--muted-foreground); border-radius: var(--radius); background: var(--raised); color: inherit; font: inherit; }
+  .find-model .button { min-height: 3rem; }
+  .front:not([data-who]) .who a { padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.5); background: var(--raised); transition: border-color var(--quick); }
+  .front:not([data-who]) .who a:is(:hover, :focus-visible) { border-color: var(--foreground); }
+  .front:not([data-who]) .who strong { font-size: 1.125rem; }
+  .front:not([data-who]) .who span { display: block; margin-top: 0.125rem; font-size: 0.9375rem; line-height: 1.4; }
+  /* On a wide window the answers stand below the search, beside the slider, so that all of it is in the first screen */
+  @media (width >= 60rem) {
+    .front:not([data-who]) { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); grid-template-rows: auto 1fr auto; gap: 0 var(--gap); align-items: start; padding: clamp(1rem, 3svh, 2.5rem) var(--edge) 0; }
+    .front:not([data-who]) .hero { display: contents; }
+    .front:not([data-who]) h1 { grid-column: 1; grid-row: 1; }
+    .find-model { grid-column: 1; grid-row: 2; }
+    .front:not([data-who]) .front-panel { grid-row: 3; padding-bottom: clamp(1.5rem, 4svh, 3rem); }
+    .front:not([data-who]) .who { grid-column: 1; grid-row: 3; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; margin-top: 1rem; padding: 0 0 clamp(1.5rem, 4svh, 3rem); }
+    .front:not([data-who]) .who a { display: grid; grid-template-columns: 9.25rem minmax(0, 1fr); align-items: center; padding: 0.5rem 1rem; }
+    .front:not([data-who]) .who span { margin: 0; font-size: 0.875rem; }
+    .front:not([data-who]) > .sec { grid-column: 1 / -1; margin-inline: calc(var(--edge) * -1); }
+  }
 
   /* ---- after it: the switch in the header, which keeps its place free (shell.css) */
   .front[data-who] .who { position: fixed; z-index: 31; top: calc((var(--bar) - 2.5rem) / 2); left: calc(var(--edge) + 9.25rem); padding: 0.1875rem; border-radius: var(--radius); background: var(--muted); }
@@ -82,8 +101,10 @@
   .front pre { margin: 0; padding: 1rem 1.125rem; border-radius: var(--radius); background: var(--muted); font-size: 0.875rem; line-height: 1.65; overflow-x: auto; }
 
   /* ---- the sections below */
-  .sec { margin: 0 var(--edge); padding: clamp(3rem, 6.4vw, 6rem) 0; border-top: 1px solid var(--line); }
-  .sec-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 1rem var(--gap); align-items: end; margin-bottom: 2.25rem; }
+  /* Each part has a ground of its own, from edge to edge. Boxes on the darker one are light */
+  .sec { padding: clamp(2.25rem, 5vw, 4.5rem) var(--edge); }
+  .sec:nth-of-type(odd) { --background: var(--band); --muted: light-dark(#f8f8f9, #37373a); --border: light-dark(#cbcbce, #4d4d51); background: var(--band); }
+  .sec-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 1rem var(--gap); align-items: end; margin-bottom: clamp(1.25rem, 2.5vw, 2rem); }
   .sec-head p { max-width: 56ch; font-size: 1.0625rem; color: var(--muted-foreground); }
   .sec-head .row { grid-column: 1 / -1; }
   .split, .duo { display: grid; gap: 1.75rem var(--gap); align-items: center; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
@@ -96,18 +117,28 @@
   .words .note { min-height: 3em; }
   .verdict { min-height: 4.5em; padding-top: 0.75rem; border-top: 2px solid var(--foreground); }
 
-  .subjects { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 2rem var(--gap); }
-  .subjects ul { list-style: none; padding: 0; }
-  .subjects li button { display: flex; justify-content: space-between; gap: 0.5rem; width: 100%; padding: 0.4375rem 0; border: 0; border-bottom: 1px solid var(--line); background: none; font-size: 1.125rem; text-align: left; cursor: pointer; }
-  .subjects li span { text-decoration: underline 3px transparent; text-underline-offset: 0.3em; }
-  .subjects li button:hover span { text-decoration-color: var(--border); }
-  .subjects li [aria-pressed="true"] span { text-decoration-color: var(--primary) !important; }
-  .subjects small { font-size: 0.9375rem; color: var(--muted-foreground); }
-  .four { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.625rem 2rem; align-content: start; }
-  .four a { text-decoration: none; }
-  .four strong { display: block; margin-top: 0.625rem; font-size: 1.125rem; font-weight: 400; line-height: 1.35; }
-  .four a:hover strong, .four .four-all { text-decoration: underline; text-underline-offset: 0.25em; }
-  .four .four-all { grid-column: 1 / -1; justify-self: start; }
+  /* The subjects as targets with a picture */
+  .topics { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: clamp(0.625rem, 1.2vw, 1rem); margin-bottom: 1.5rem; padding: 0; }
+  .topic { display: grid; grid-template-rows: auto 1fr; height: 100%; overflow: hidden; border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.5); background: var(--raised); text-decoration: none; transition: border-color var(--quick); }
+  .topic:is(:hover, :focus-visible) { border-color: var(--foreground); }
+  .topic > span + span { display: grid; align-content: start; padding: 0.625rem 0.875rem 0.75rem; border-top: 1px solid var(--border); }
+  .topic > .still { background: light-dark(#f6f6f6, #1b1b1c); }
+  .topic strong { font-weight: 400; font-size: 1.0625rem; line-height: 1.3; }
+  .topic small { color: var(--muted-foreground); font-size: 0.8125rem; }
+
+  /* Several things to try, one at a time */
+  .tour-names { display: flex; gap: 0.25rem; width: fit-content; max-width: 100%; margin-bottom: clamp(1rem, 2.5vw, 2rem); padding: 0.1875rem; border-radius: var(--radius); background: var(--muted); overflow-x: auto; scrollbar-width: none; }
+  .tour-names [role="tab"] { flex: none; min-height: 2.5rem; padding: 0 1rem; border: 0; border-radius: 4px; background: none; color: var(--muted-foreground); font-size: 0.9375rem; white-space: nowrap; cursor: pointer; }
+  .tour-names [role="tab"]:hover { color: var(--foreground); }
+  .tour-names [role="tab"][data-selected] { background: var(--foreground); color: var(--background); }
+  .tour :is(.words, .lead, .kit-head, .agent-head) h3 { font-size: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem); font-weight: 400; line-height: 1.2; letter-spacing: -0.02em; }
+  .tour .front-stage, .tour .split [data-slot="stem-stage"] { max-height: 32rem; }
+  .lead { display: grid; gap: 0.5rem; margin-bottom: 1.5rem; }
+  .lead p { max-width: 68ch; color: var(--muted-foreground); }
+  .lead .row { margin-top: 0.5rem; }
+  .tour .agent { padding: clamp(1.25rem, 3vw, 2.5rem); border-radius: calc(var(--radius) * 1.5); overflow: clip; }
+  .tour .agent > figure { margin-left: 0; }
+  .tour .kit { padding: 0; }
 
   .facts { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.5rem var(--gap); }
   .facts dl > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1.25rem; padding: 0.9375rem 0; border-top: 1px solid var(--line); }
@@ -125,36 +156,41 @@
   .ways-in strong { display: block; font-size: 1.3125rem; font-weight: 400; }
   .ways-in span { color: var(--muted-foreground); }
   .ways-in a:hover strong { text-decoration: underline; text-underline-offset: 0.25em; }
-  .end.sec { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 1.25rem; margin-left: var(--edge); }
-  .front .starter { padding-top: clamp(1.5rem, 4vw, 4rem); }
-  .front .kit { padding-bottom: var(--rest); }
+  .end.sec { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 1.25rem; }
 
   @media (width < 60rem) {
-    .front[data-who] .who { position: static; grid-template-columns: repeat(3, 1fr); margin: 0.5rem var(--edge) 0; }
+    .front[data-who] .who { position: static; grid-template-columns: repeat(3, auto); margin: 0.5rem var(--edge) 0; }
     .front[data-who] .who a { justify-content: center; min-height: 2.5rem; padding: 0 0.25rem; font-size: 0.875rem; }
     .front[data-who] .hero { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 1rem; padding-top: 1rem; }
     .front[data-who] .hero h1 { margin: 0; font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.5rem); }
+    .front:not([data-who]) .hero { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 1rem; padding-top: 0.75rem; }
+    .front:not([data-who]) .front-stage { grid-column: 1; grid-row: auto; }
+    .front:not([data-who]) .front-panel { min-height: 8rem; }
+    .find-model { justify-items: stretch; margin-top: 0; }
+    .find-model form { max-width: none; }
     .front[data-who] .front-stage, .front-panel { grid-column: 1; grid-row: auto; margin: 0; }
     .front-panel { min-height: 0; }
     .uses { order: 5; margin-top: 0.5rem; }
-    .sec-head, .split, .split.flip, .duo, .subjects, .facts, .shots { grid-template-columns: minmax(0, 1fr); }
+    .sec-head, .split, .split.flip, .duo, .facts, .shots { grid-template-columns: minmax(0, 1fr); }
     .split.flip > .words { order: 1; }
     .shots img { order: -1; }
-    .subjects ul { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-    .subjects li button { padding: 0.625rem 0.75rem; border: 0; border-radius: var(--radius); background: var(--muted); font-size: 0.9375rem; }
   }
   @media (width < 40rem) {
-    .front:not([data-who]) { grid-template-rows: auto auto auto; align-content: space-between; }
-    .front:not([data-who]) h1 { font-size: min(2.25rem, 8.6vw); }
-    .front:not([data-who]) .front-stage { width: 100%; height: auto; }
-    .front:not([data-who]) .who { grid-template-columns: minmax(0, 1fr); }
-    .front:not([data-who]) .who a { padding: 0.625rem 0; border-top: 1px solid var(--line); }
-    .front:not([data-who]) .who strong { margin-bottom: 0.125rem; }
-    .front:not([data-who]) .who span { display: block; font-size: 0.9375rem; line-height: 1.35; }
+    .front:not([data-who]) h1 { font-size: min(1.875rem, 7.4vw); }
+    .front:not([data-who]) h1 small { margin-top: 0.5rem; }
+    .front:not([data-who]) .who { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
     .facts dl > div { grid-template-columns: minmax(0, 1fr); gap: 0.125rem; }
     .ways-in { grid-template-columns: minmax(0, 1fr); }
-    .four { gap: 1.375rem 1rem; }
-    .four strong { font-size: 1rem; }
+    .topics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .topic > .still { aspect-ratio: 2.1 !important; }
+    .topic > span + span { padding: 0.5rem 0.625rem 0.625rem; }
+    .topic strong { font-size: 0.9375rem; }
+    /* All names are in sight, in two rows */
+    .tour-names { flex-wrap: wrap; width: 100%; }
+    .tour-names [role="tab"] { flex: 1 1 40%; padding: 0 0.5rem; }
+    .uses button { padding: 0.75rem 0; font-size: 1.0625rem; }
+    .uses small { display: none; }
+    .uses button::after { margin-left: auto; }
     .skin[data-own] { padding: 1rem; }
   }
   @media (prefers-reduced-motion: reduce) { .shots img { animation: none; } }

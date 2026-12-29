@@ -6,16 +6,13 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useHydrated } from "@stemblocks/studio/ui/hooks";
 import { useSearchParams, type MetaArgs } from "react-router";
 import { useLang } from "../i18n/pack.ts";
-import { Link } from "../ui/link.tsx";
-import { Said, useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@stemblocks/studio/ui/words";
 import type { LevelTitles } from "../../build/content.ts";
 import { entriesIn, fields, fieldsOf, titlesOf } from "../blocks.ts";
-import { blockAt, LEVEL_NAMES, stillAt } from "../levels.ts";
+import { LEVEL_NAMES } from "../levels.ts";
 import { head } from "../site.ts";
-import { Search } from "../ui/icons.tsx";
-import { SiftRow } from "../ui/sift.tsx";
-import { SubjectLinks } from "../ui/subjects.tsx";
-import { Wake } from "../ui/wake.tsx";
+import { ModelCard, Shelves } from "../ui/shelves.tsx";
+import { Pick, Sift } from "../ui/sift.tsx";
 
 export const meta = (at: MetaArgs) => head(at, "Physics, engineering and maths simulations", "Browse interactive simulations by subject: mechanics, circuits, heat, chemistry, statistics and more. All run in the browser, free, no account.");
 
@@ -48,7 +45,26 @@ export default function Blocks() {
     else query.delete(key);
     setParams(query, { preventScrollReset: true, flushSync: true });
   };
-  const [text, setText] = useState("");
+  // The words also stand in the address: the first page sends them there, and a link or a reload keeps them
+  const q = here ? (params.get("q") ?? "") : "";
+  const [text, setText] = useState(q);
+  const told = useRef(q);
+  useEffect(() => {
+    if (q === told.current) return;
+    told.current = q;
+    setText(q);
+  }, [q]);
+  useEffect(() => {
+    if (text === told.current) return;
+    // At once, or a model that is opened quickly would leave the old words behind for the way back
+    told.current = text;
+    setParams((now) => {
+      const next = new URLSearchParams(now);
+      if (text) next.set("q", text);
+      else next.delete("q");
+      return next;
+    }, { replace: true, preventScrollReset: true });
+  }, [text, setParams]);
   const words = useDeferredValue(text);
   const active = useRef<ViewTransition | null>(null);
   const sortId = useRef(0);
@@ -73,40 +89,36 @@ export default function Blocks() {
     });
   };
   const levels = useMemo(() => ["", ...LEVELS].map((l) => ({
-    value: l, name: l ? say(LEVEL_NAMES[l as keyof typeof LEVEL_NAMES].name) : say("All levels"), title: l ? say(LEVEL_NAMES[l as keyof typeof LEVEL_NAMES].who) : undefined,
+    value: l, name: l ? say(LEVEL_NAMES[l as keyof typeof LEVEL_NAMES].name) : say("All levels"),
     count: all.filter((e) => (!l || (e.levels as string[]).includes(l)) && (!field || fieldsOf(e.id).includes(field))).length,
   })), [all, field, say]);
-  const topics = useMemo(() => ["", ...fields].map((f) => ({ value: f, name: f ? say(f) : say("All"), count: f ? entries.filter((e) => fieldsOf(e.id).includes(f)).length : entries.length })).filter((t) => t.count || !t.value || t.value === field), [entries, field, say]);
+  const topics = useMemo(() => ["", ...fields].map((f) => ({ value: f, name: f ? say(f) : say("All topics"), count: f ? entries.filter((e) => fieldsOf(e.id).includes(f)).length : entries.length })).filter((t) => t.count || !t.value || t.value === field), [entries, field, say]);
+  // Without a question the gallery is a row for each subject, and not all models under each other
+  const rows = !field && !words.trim();
+  const reset = () => { setText(""); setParams({}, { preventScrollReset: true }); };
   return (
     <main id="main" className="page gallery" tabIndex={-1}>
       <div className="page-head">
         <h1>{say("Models")}</h1>
-        <p>{say("Point at a model to see it run. Open it to change its numbers and compare what comes out.")}</p>
+        <p>{say("Search for a topic, or look through the subjects. Every model runs, and you can change its numbers.")}</p>
       </div>
-      <div className="sift">
-        <SiftRow label={say("Level")} now={level} pick={(l) => pick("level", l)} all={levels} />
-        <label><Search /><span className="said">{say("Search the models")}</span><input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={say("Search the models")} /></label>
-        <SiftRow label={say("Topic")} now={field} pick={(f) => pick("field", f)} all={topics} />
-      </div>
+      <Sift label={say("Search the models")} text={text} onText={setText}>
+        <Pick label={say("School level")} now={level} pick={(l) => pick("level", l)} all={levels} />
+        <Pick label={say("Topic")} now={field} pick={(f) => pick("field", f)} all={topics} />
+      </Sift>
       <p className="said" role="status">{shown.length === 1 ? say("1 model") : say("{n} models", { n: shown.length })}</p>
-      <ul className="shelf">
-        {shown.map((e, i) => (
-          <li key={e.id} style={{ viewTransitionName: `at-${e.id}` }}>
-            <Wake to={blockAt(e, level)} name={stillAt(e, level)} block={e.id} level={level || undefined} aspect={1.6} now={i < 6}
-              head={<span className="wake-head"><strong>{e.title}</strong><small>{fieldsOf(e.id).map((x) => say(x)).join(", ")}</small></span>}>
-              <span>{e.about}</span>
-            </Wake>
-          </li>
-        ))}
-      </ul>
-      {!shown.length && (
+      {rows ? <Shelves entries={entries} level={level} /> : shown.length > 0 && (
+        <>
+          <div className="found"><p aria-hidden="true">{shown.length === 1 ? say("1 model") : say("{n} models", { n: shown.length })}</p><button type="button" className="button" onClick={reset}>{say("Back to all subjects")}</button></div>
+          <ul className="shelf">{shown.map((e, i) => <li key={e.id} style={{ viewTransitionName: `at-${e.id}` }}><ModelCard e={e} level={level} now={i < 6} note={field ? undefined : fieldsOf(e.id).map((x) => say(x)).join(", ")} /></li>)}</ul>
+        </>
+      )}
+      {!rows && !shown.length && (
         <div className="none">
           <p>{!text ? (level ? say("No models for this level in this topic yet.") : say("No models match this topic.")) : field ? say("No models match “{text}” in {field}.", { text, field: say(field) }) : say("No models match “{text}”.", { text })}</p>
-          <button type="button" className="button" onClick={() => { setText(""); setParams({}, { preventScrollReset: true }); }}>{say("Show all models")}</button>
+          <button type="button" className="button" onClick={reset}>{say("Back to all subjects")}</button>
         </div>
       )}
-      <SubjectLinks title={say("Simulations by subject")} />
-      <p className="after"><Said of="<a>Write your first block</a> or install the <b>Agent skill</b> to help an AI assistant write the JSON." with={{ a: (t) => <Link to="/docs/first-block" viewTransition>{t}</Link>, b: (t) => <Link to="/skills" viewTransition>{t}</Link> }} /></p>
     </main>
   );
 }

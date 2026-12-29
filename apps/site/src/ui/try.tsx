@@ -1,6 +1,6 @@
 import type { Stem } from "@stemblocks/core";
 import { useSnap, useStem } from "@stemblocks/react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSay } from "@stemblocks/studio/ui/words";
 import { Outcome, useEdit } from "../home/edit.tsx";
 import { useHydrated } from "@stemblocks/studio/ui/hooks";
@@ -32,6 +32,15 @@ function DareButtons({ id, idea, stem }: { id: string; idea: Idea; stem: Stem })
   // Whoever moves the control on can do it again
   const holds = useSnap(stem, (s) => !!values && Object.entries(values).every(([n, v]) => s.params[n] === v));
   const did = values ? state === "done" && holds : canUndo;
+  const first = useRef<HTMLButtonElement>(null);
+  const was = useRef(did);
+  // Only one of the two buttons works at a time, so the keyboard goes on from that one
+  useEffect(() => {
+    if (was.current === did) return;
+    was.current = did;
+    // A hand that moves a slider to the same value keeps its place
+    if ([document.body, first.current, back.current].includes(document.activeElement as HTMLButtonElement)) (did ? back : first).current?.focus({ preventScroll: true });
+  }, [did]);
   const go = async () => {
     before.current = { ...stem.snap.params };
     if (values) stem.set(values, 400);
@@ -43,8 +52,6 @@ function DareButtons({ id, idea, stem }: { id: string; idea: Idea; stem: Stem })
     setState("done");
     stem.seek(0);
     if (!stem.calm) stem.play();
-    // The first button is off now, so the keyboard goes on from the second
-    requestAnimationFrame(() => back.current?.focus({ preventScroll: true }));
     toModel(stem, id);
   };
   const takeBack = async () => {
@@ -59,8 +66,8 @@ function DareButtons({ id, idea, stem }: { id: string; idea: Idea; stem: Stem })
   return (
     <>
       <div className="actions">
-        <button type="button" className="button main" aria-disabled={state === "busy" || undefined} disabled={did} onClick={() => { if (state !== "busy") void go(); }}>{say("Do it in the model")}</button>
-        <button ref={back} type="button" className="button" disabled={!did || state === "busy"} onClick={() => void takeBack()}>{say("Undo")}</button>
+        <button ref={first} type="button" className="button" aria-disabled={state === "busy" || undefined} disabled={did} onClick={() => { if (state !== "busy") void go(); }}>{say("Do it in the model")}</button>
+        {did && <button ref={back} type="button" className="button quiet" disabled={state === "busy"} onClick={() => void takeBack()}>{say("Undo")}</button>}
       </div>
       {!values && runs > 0 && !did && <p className="answer">{say("This changes the model itself, so your saved runs are cleared. Copy the table first if you need it.")}</p>}
       {answer && !answer.ok ? <Outcome answer={answer} /> : <p className="answer" role="status">{state === "busy" ? say("Testing the change…") : did ? say("Done. The model shows it now.") : ""}</p>}

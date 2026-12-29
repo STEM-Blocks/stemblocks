@@ -111,7 +111,7 @@ function Talk() {
   return (
     <section className="agent" aria-labelledby="agent">
       <div className="agent-head">
-        <h2 id="agent">{say("How an AI tutor uses the cart model")}</h2>
+        <h3 id="agent">{say("How an AI tutor uses the cart model")}</h3>
         <p>{say("We wrote the dialogue in advance. The tool calls run on the carts below. They calculate each cart’s energy, pause the model and change the stiffness of the middle spring.")}</p>
       </div>
       <figure data-slot="stem" data-stem={stem.id} style={behind("coupled-carts", lang)}>

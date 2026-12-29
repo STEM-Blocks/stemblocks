@@ -1,11 +1,12 @@
 /** What the sections of the front pages share. */
 import type { Snap, Stem, StemDoc } from "@stemblocks/core";
 import { StemHome, StemRoot, StemStage, useSnap, useStem } from "@stemblocks/react";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { Suspense, use, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import type { To } from "react-router";
 import { translate } from "../../../../packages/core/src/translate.ts";
-import { docOf, entriesIn, fields, fieldsOf } from "../blocks.ts";
-import { subjectOf } from "../subjects.ts";
+import { docOf, entries, fieldsOf } from "../blocks.ts";
+import { SUBJECTS } from "../subjects.ts";
 import type { Lang } from "../i18n/langs.ts";
 import { useLang, wordsIn } from "../i18n/pack.ts";
 import { startOf } from "../stills.ts";
@@ -108,38 +109,46 @@ function Awake({ box, start, waits }: { box: RefObject<HTMLDivElement | null>; s
 }
 const Rest = ({ children }: { children: (stem: Stem | null) => ReactNode }) => children(useStem());
 
+/** Several things to try, one at a time: the page stays short, and each has the whole width. A model is only made for the open one. */
+export function Tour({ id, title, children, items }: { id: string; title: string; children?: ReactNode; items: { id: string; name: string; show: () => ReactNode }[] }) {
+  return (
+    <section className="sec" aria-labelledby={id}>
+      <Head id={id} title={title}>{children}</Head>
+      <Tabs defaultValue={items[0].id} className="tour">
+        <TabsList className="tour-names" aria-label={title}>{items.map((x) => <TabsTab key={x.id} value={x.id}>{x.name}</TabsTab>)}</TabsList>
+        {items.map((x) => <TabsPanel key={x.id} value={x.id}><x.show /></TabsPanel>)}
+      </Tabs>
+    </section>
+  );
+}
 export const Head = ({ id, title, children }: { id: string; title: string; children?: ReactNode }) => <div className="sec-head"><h2 id={id}>{title}</h2>{children && <p>{children}</p>}</div>;
+/** The words above a wide thing in a tour */
+export const Lead = ({ title, children }: { title: string; children: ReactNode }) => <div className="lead"><h3>{title}</h3><p>{children}</p></div>;
 export const Facts = ({ title, rows }: { title: string; rows: [string, ReactNode][] }) => (
   <section className="sec facts" aria-labelledby="facts"><h2 id="facts">{title}</h2><dl>{rows.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></section>
 );
 export const End = ({ title, main, other }: { title: string; main: [string, To]; other: [string, To] }) => (
   <section className="sec end"><h2>{title}</h2><div className="row"><Link className="button main" to={main[1]} viewTransition>{main[0]}</Link><Link className="button" to={other[1]} viewTransition>{other[0]}</Link></div></section>
 );
-/** All subjects, and a few models of the one that is chosen. No model stands under two of them. */
-export function Subjects({ title, children }: { title: string; children: ReactNode }) {
+/** The way to a model: every subject as one large target with a picture. */
+export function Subjects({ title, children }: { title: string; children?: ReactNode }) {
   const say = useSay();
-  const lang = useLang();
-  const [at, setAt] = useState(0);
   const list = useMemo(() => {
     const seen = new Set<string>();
-    return fields.map((name) => {
-      const own = entriesIn(lang).filter((e) => fieldsOf(e.id).includes(name));
-      const top = [...own.filter((e) => !seen.has(e.id)), ...own.filter((e) => seen.has(e.id))].slice(0, 4);
-      top.forEach((e) => seen.add(e.id));
-      return { name, n: own.length, top };
+    return SUBJECTS.map((s) => {
+      const own = entries.filter((e) => fieldsOf(e.id).includes(s.field));
+      const face = own.find((e) => !seen.has(e.id)) ?? own[0];
+      seen.add(face.id);
+      return { ...s, n: own.length, face: face.id };
     });
-  }, [lang]);
-  const s = list[at];
+  }, []);
   return (
     <section className="sec" id="subjects" aria-labelledby="subjects-title">
       <Head id="subjects-title" title={title}>{children}</Head>
-      <div className="subjects">
-        <ul>{list.map((x, i) => <li key={x.name}><button type="button" aria-pressed={i === at} onClick={() => setAt(i)}><span>{say(x.name)}</span><small>{x.n}</small></button></li>)}</ul>
-        <div className="four">
-          {s.top.map((x) => <Link to={`/blocks/${x.id}`} key={x.id} viewTransition prefetch="intent"><Still name={x.id} aspect={1.75} /><strong>{x.title}</strong></Link>)}
-          <Link to={subjectOf(s.name) ? `/subjects/${subjectOf(s.name)!.slug}` : `/blocks?field=${encodeURIComponent(s.name)}`} className="four-all" viewTransition>{s.n === 1 ? say("The model in {field}", { field: say(s.name) }) : say("All {n} models in {field}", { n: s.n, field: say(s.name) })}</Link>
-        </div>
-      </div>
+      <ul className="topics">
+        {list.map((s) => <li key={s.slug}><Link className="topic" to={`/subjects/${s.slug}`} viewTransition prefetch="intent"><Still name={s.face} aspect={1.6} /><span><strong>{say(s.field)}</strong><small>{s.n === 1 ? say("1 model") : say("{n} models", { n: s.n })}</small></span></Link></li>)}
+      </ul>
+      <Link className="button main" to="/blocks" viewTransition>{say("Browse {n} models", { n: entries.length })}</Link>
     </section>
   );
 }

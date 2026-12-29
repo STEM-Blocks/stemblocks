@@ -321,13 +321,10 @@
   "Add a setting": "Tambahkan pengaturan",
   "Find a setting": "Cari pengaturan",
   "No setting has this in its name or text.": "Tidak ada pengaturan dengan nama atau teks ini.",
-  "Look at {a}": "Lihat {a}",
   "Teach: {a}": "Ajarkan: {a}",
-  "Edit a copy of {a}": "Edit salinan {a}",
   "Edit a copy": "Edit salinan",
   "What do you teach today?": "Apa yang kamu ajarkan hari ini?",
   "Search, for example: resonance, getaran, heat exchanger": "Cari, misalnya resonansi, getaran, penukar kalor",
-  "Make your own": "Buat sendiri",
   "Get the app": "Dapatkan aplikasi",
   "Paste a block": "Tempel blok",
   "Finished blocks": "Blok siap pakai",
@@ -347,11 +344,9 @@
   "Your projects": "Proyek",
   "Changed {a}{b}{c}": "Diubah {a}{b}{c}",
   "Edit": "Edit",
-  "Your first change to a block makes a project. It waits here for you.": "Perubahan pertamamu pada blok akan membuat proyek. Kamu bisa menemukannya di sini.",
   "Your lessons": "Pelajaran",
   "Untitled lesson": "Pelajaran tanpa judul",
   "{a}, changed {b}": "{a}, diubah {b}",
-  "A lesson shows several blocks in an order, with your notes. Press New lesson to make one.": "Pelajaran menampilkan beberapa blok secara berurutan beserta catatanmu. Tekan Pelajaran baru untuk membuatnya.",
   "Block": "Blok",
   "Inspector": "Pemeriksa",
   "Problems": "Masalah",
@@ -1128,5 +1123,6 @@
   "Say why this happens.": "Jelaskan mengapa ini terjadi.",
   "Second idea": "Dugaan kedua",
   "Say what the scene shows instead.": "Jelaskan apa yang sebenarnya terlihat.",
-  "1 block": "1 blok"
+  "1 block": "1 blok",
+  "Make one with AI": "Buat dengan AI"
 }
