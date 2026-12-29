@@ -1,6 +1,6 @@
 "use client";
 import type { Ui, UiPart } from "@stemblocks/core";
-import { Suspense, type ComponentProps } from "react";
+import { Suspense, type ComponentProps, type ReactNode } from "react";
 import { Layout } from "./layout.tsx";
 import { StemRoot, type StemRootProps } from "./root.tsx";
 
@@ -12,15 +12,17 @@ export type StemBlockProps = Omit<StemRootProps, "children"> & {
   hide?: readonly StemPart[];
   /** Makes the title a heading of this level, for a page or a section that is about this block */
   heading?: 1 | 2 | 3 | 4 | 5 | 6;
+  /** One line under the title that says what to do first. It goes while the story runs */
+  hint?: ReactNode;
 } & Omit<ComponentProps<"figure">, "children">;
 
 /** A whole block: scene, player, story, controls, plots and equations, from one document. */
-export function StemBlock({ doc, locale, strings, onAsk, onDocChange, renderTex, fallback, ui, hide = [], heading, ...props }: StemBlockProps) {
+export function StemBlock({ doc, locale, strings, onAsk, onDocChange, renderTex, fallback, ui, hide = [], heading, hint, ...props }: StemBlockProps) {
   return (
     // A boundary of its own: on a page from a server each block wakes up by itself, the one that is touched first
     <Suspense>
       <StemRoot {...{ doc, locale, strings, onAsk, onDocChange, renderTex, fallback }}>
-        <Layout ui={ui} hide={hide} heading={heading} {...props} />
+        <Layout ui={ui} hide={hide} heading={heading} hint={hint} {...props} />
       </StemRoot>
     </Suspense>
   );

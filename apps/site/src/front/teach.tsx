@@ -8,7 +8,7 @@ import { word } from "../i18n/word.ts";
 import { REPO, url } from "../site.ts";
 import { Link } from "../ui/link.tsx";
 import { Said, useSay } from "@stemblocks/studio/ui/words";
-import { End, Facts, FrontStage, Head, Live, Subjects } from "./parts.tsx";
+import { End, Facts, FrontStage, Lead, Live, Subjects, Tour } from "./parts.tsx";
 
 /** Pictures of the Studio as it is. Take them again when its teaching view changes. */
 const SHOTS = [
@@ -21,13 +21,13 @@ function Room() {
   const [at, setAt] = useState(0);
   const s = SHOTS[at];
   return (
-    <section className="sec" aria-labelledby="room">
-      <Head id="room" title={say("Made for the front of the room")}><Said of="This is the <a>Studio</a>. It runs in the browser, and a <b>desktop app</b>, now in beta, keeps your files on your own computer." with={{ a: (t) => <Link to="/studio">{t}</Link>, b: (t) => <Link to="/download">{t}</Link> }} /></Head>
+    <>
+      <Lead title={say("Made for the front of the room")}><Said of="This is the <a>Studio</a>. It runs in the browser, and a <b>desktop app</b>, now in beta, keeps your files on your own computer." with={{ a: (t) => <Link to="/studio">{t}</Link>, b: (t) => <Link to="/download">{t}</Link> }} /></Lead>
       <div className="shots">
         <ul className="uses">{SHOTS.map((x, i) => <li key={x.id}><button type="button" aria-pressed={i === at} onClick={() => setAt(i)}><strong>{say(x.name)}</strong></button>{i === at && <p>{say(x.say)}</p>}</li>)}</ul>
         <img key={s.id} src={url(`/front/${s.id}.webp`)} alt={say(s.alt)} width="1280" height="800" loading="lazy" decoding="async" />
       </div>
-    </section>
+    </>
   );
 }
 const EDITS = [
@@ -38,9 +38,7 @@ const EDITS = [
 const from = (stem: Stem) => { while (stem.undo()); };
 function Own() {
   return (
-    <section className="sec" aria-labelledby="own">
-      <Live id="front-truss" className="split flip" ratio={1.7} scene={<FrontStage />}>{(stem) => <OwnWords stem={stem} />}</Live>
-    </section>
+    <Live id="front-truss" className="split" ratio={1.7} scene={<FrontStage />}>{(stem) => <OwnWords stem={stem} />}</Live>
   );
 }
 /** A law that the wrong sign breaks. The checks of a block are in English, for authors and agents */
@@ -57,7 +55,7 @@ function OwnWords({ stem }: { stem: Stem | null }) {
   };
   return (
     <div className="words">
-      <h2 id="own">{say("Bring your own exercise sheet")}</h2>
+      <h3>{say("Bring your own exercise sheet")}</h3>
       <p>{say("Give the AI assistant in the Studio a PDF, a picture or one sentence. It proposes models, you approve them, and it builds them. Then you change the result in plain words. Try it here, with three sentences that we wrote down:")}</p>
       <div className="opts">{EDITS.map((x, i) => <button key={x.say} type="button" disabled={!stem} aria-pressed={at === i} onClick={() => edit(i)}>“{say(x.say)}”</button>)}</div>
       <p className="note" role="status">{at === null ? say("The desktop app can use the Claude or ChatGPT plan you already pay for. In the browser the assistant needs an API key. Look at each result before you teach with it.") : say(EDITS[at].reply)}</p>
@@ -66,9 +64,7 @@ function OwnWords({ stem }: { stem: Stem | null }) {
 }
 function Trust() {
   return (
-    <section className="sec" aria-labelledby="trust">
-      <Live id="front-carts" className="split" ratio={1.9} scene={<FrontStage />}>{(stem) => <TrustWords stem={stem} />}</Live>
-    </section>
+    <Live id="front-carts" className="split" ratio={1.9} scene={<FrontStage />}>{(stem) => <TrustWords stem={stem} />}</Live>
   );
 }
 function TrustWords({ stem }: { stem: Stem | null }) {
@@ -92,7 +88,7 @@ function TrustWords({ stem }: { stem: Stem | null }) {
   };
   return (
     <div className="words">
-      <h2 id="trust">{say("Try to break the physics")}</h2>
+      <h3>{say("Try to break the physics")}</h3>
       <p>{say("Each model carries laws that must stay true, such as “energy is only traded or turned into heat”. The assistant cannot apply a change that breaks one.")}</p>
       <div className="row">
         <button type="button" className="button" disabled={!stem || busy} onClick={() => void run({ params: { m: { value: 3.5 } } }, say("Accepted. The carts are heavier now, and all the laws still hold."))}>{say("Make the carts heavier")}</button>
@@ -107,14 +103,14 @@ export default function Teach() {
   const say = useSay();
   return (
     <>
-      <Room />
-      <Own />
       <Subjects title={say("Open with a question from your subject")}>{say("{n} questions are ready, and each answer has its own reply, also the wrong ones.", { n: counts.questions })}</Subjects>
-      <Trust />
+      <Tour id="ways" title={say("What you can do in class")} items={[
+        { id: "room", name: say("In front of the class"), show: Room },
+        { id: "own", name: say("Your own exercises"), show: Own },
+        { id: "trust", name: say("Can I trust it?"), show: Trust },
+      ]} />
       <Facts title={say("Afterwards, give it to the class")} rows={[
         [say("Send a link"), say("Share in the Studio makes one. Whoever opens it gets a copy of your model as it is now.")],
-        [say("Put it on your course page"), say("The link works there too, next to your slides and exercises.")],
-        [say("Keep it as a file"), say("Save a model or a whole lesson, and give it to a colleague.")],
         [say("Free for teaching"), say("MIT licence. Change it, copy it, share it.")],
         [say("No student data"), say("No accounts and no tracking in the models.")],
       ]} />

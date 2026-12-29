@@ -35,23 +35,19 @@ export const FIRST = "coupled-carts";
 export const roleOf = (pathname: string): Role | "" => ROLES.find((r) => bare(pathname).replace(/\/$/, "") === `/${r.id}`)?.id ?? "";
 
 /**
- * Before the first paint. Who answered before does not get the question again: `/` leads to their page. Links to a model or to the
- * docs are left alone. The answer also stands on the page itself, where the menu reads it (shell.css). The script before this one
- * (`first` in i18n/langs.ts) has put the language on the page, so there is one way to go and not two.
+ * Before the first paint: puts the answer on the page, where the menu reads it (shell.css). It never sends a reader elsewhere: the
+ * first page is worth seeing again, and somebody else may use the same device.
  */
-export const FIRST_ROLE = `(function(d){var b=${literal(url("/"))},p=location.pathname.slice(b.length).replace(/^(?:${others.join("|")})(?:\\/|$)/,""),m=/^(students|teachers|developers)\\/?$/.exec(p),r=m&&m[1];try{r=r||localStorage.getItem("for")}catch(e){}if(!/^(students|teachers|developers)$/.test(r))return;d.dataset.for=r;if(!p&&!/[?&]b=/.test(location.search))location.replace(b+(d.lang==="en"?"":d.lang+"/")+r+"/")})(document.documentElement)`;
+export const FIRST_ROLE = `(function(d){var b=${literal(url("/"))},p=location.pathname.slice(b.length).replace(/^(?:${others.join("|")})(?:\\/|$)/,""),m=/^(students|teachers|developers)\\/?$/.exec(p),r=m&&m[1];try{r=r||localStorage.getItem("for")}catch(e){}if(/^(students|teachers|developers)$/.test(r))d.dataset.for=r})(document.documentElement)`;
 
 const all = new Set<() => void>();
-/** Keeps the answer. An empty one means: ask again. */
-export function remember(role: Role | "") {
-  const d = document.documentElement;
-  if (role) d.dataset.for = role;
-  else delete d.dataset.for;
+/** Keeps the answer until there is another one. */
+export function remember(role: Role) {
+  document.documentElement.dataset.for = role;
   try {
-    if (role) localStorage.setItem("for", role);
-    else localStorage.removeItem("for");
+    localStorage.setItem("for", role);
   } catch {
-    // Asked again next time
+    // Forgotten on the next visit
   }
   all.forEach((f) => f());
 }

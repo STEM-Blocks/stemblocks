@@ -14,6 +14,8 @@ import { partsOf } from "./model/projects.ts";
 import { TEMPLATES } from "./model/templates.ts";
 import { plainMaths } from "@stemblocks/core";
 import { useTheme } from "./ui/theme.tsx";
+import { Icon } from "./icons.tsx";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
 
 const LessonPicture = lazy(() => import("./pictures.tsx").then((m) => ({ default: m.LessonPicture })));
 const OwnPicture = lazy(() => import("./pictures.tsx").then((m) => ({ default: m.OwnPicture })));
@@ -60,13 +62,10 @@ export function Home({ memory, said, onBlock, onLesson, onStarter, onNew, onFile
   const open = (e: Entry) => (setLook(e), setSeen(true));
   const card = (e: Entry) => (
     <li key={e.id}>
-      <button type="button" className="st-shelf-art" data-key={`look ${e.id}`} aria-label={say("Look at {a}", { a: e.title })} onClick={() => open(e)}><img src={host.still(e.id, theme)} width={960} height={768} alt="" loading="lazy" decoding="async" onError={(x) => (x.currentTarget.style.visibility = "hidden")} /></button>
-      <h3>{e.title}</h3>
-      <p>{categoriesOf(e).map((c) => say(c)).join(", ")}</p>
-      <span className="st-shelf-ways">
-        <button type="button" data-key={`teach ${e.id}`} aria-label={say("Teach: {a}", { a: e.title })} onClick={() => show(e)}>{say("Teach")}</button>
-        <button type="button" data-key={`edit ${e.id}`} aria-label={say("Edit a copy of {a}", { a: e.title })} onClick={() => onBlock(e.id)}>{say("Edit a copy")}</button>
-      </span>
+      <button type="button" className="st-shelf-open" data-key={`look ${e.id}`} onClick={() => open(e)}>
+        <img src={host.still(e.id, theme)} width={960} height={768} alt="" loading="lazy" decoding="async" onError={(x) => (x.currentTarget.style.visibility = "hidden")} />
+        <span>{e.title}</span>
+      </button>
     </li>
   );
   return (
@@ -79,12 +78,18 @@ export function Home({ memory, said, onBlock, onLesson, onStarter, onNew, onFile
         <div className="st-home-ask">
           <input id="st-search" type="search" value={query} placeholder={say("Search, for example: resonance, getaran, heat exchanger")} autoComplete="off" onChange={(e) => setQuery(e.target.value)} />
           <span className="st-home-ways">
-            <button type="button" className="st-button st-main" data-key="ask" onClick={() => onAsk()}>{say("Make your own")}</button>
-            <button type="button" className="st-swap" data-key="new" onClick={onNew}>{say("New block")}</button>
-            <button type="button" className="st-swap" data-key="lesson new" onClick={() => onLesson(lessons.create().id)}>{say("New lesson")}</button>
-            <button type="button" className="st-swap" data-key="file" onClick={onFile}>{say("Open a file")}</button>
-            {host.app && <a className="st-swap" href={host.app}>{say("Get the app")}</a>}
-            {host.files && <button type="button" className="st-swap" data-key="paste" onClick={onPaste}>{say("Paste a block")}</button>}
+            <button type="button" className="st-button st-main" data-key="ask" onClick={() => onAsk()}>{say("Make one with AI")}</button>
+            <button type="button" className="st-button" data-key="lesson new" onClick={() => onLesson(lessons.create().id)}>{say("New lesson")}</button>
+            <Menu>
+              <MenuTrigger className="st-button" data-key="more ways">{say("More")}<Icon name="more" /></MenuTrigger>
+              <MenuContent className="menu st-menu" align="end" sideOffset={4} aria-label={say("More")}>
+                {/* A window takes the keyboard after the menu has given it back */}
+                <MenuItem value="new" onSelect={() => void setTimeout(onNew, 60)}>{say("New block")}</MenuItem>
+                <MenuItem value="file" onSelect={() => void setTimeout(onFile, 60)}>{say("Open a file")}</MenuItem>
+                {host.files && <MenuItem value="paste" onSelect={() => void setTimeout(onPaste, 60)}>{say("Paste a block")}</MenuItem>}
+                {host.app && <MenuItem value="app" onSelect={() => location.assign(host.app!)}>{say("Get the app")}</MenuItem>}
+              </MenuContent>
+            </Menu>
           </span>
         </div>
       </header>
@@ -159,16 +164,16 @@ function Mine({ query, onLesson }: { query: string; onLesson: (id: string) => vo
   const [all, setAll] = useState(false);
   const [allLessons, setAllLessons] = useState(false);
   const own = findMine(useLessons(lessons), query, (l) => [l.title, ...l.items.map((x) => x.title)]);
-  if (asks && !mine.length && !own.length) return null;
+  // Before there is anything, the first screen belongs to the finished blocks
+  if (!mine.length && !own.length) return null;
   const countNote = (n: number, one: string) => (n > 1 ? one === "block" ? say(", {n} blocks", { n }) : say(", {n} conversations", { n }) : "");
   const more = (n: number, on: boolean, set: (o: boolean) => void) => !asks && n > FEW && <button type="button" className="st-swap" aria-expanded={on} onClick={() => set(!on)}>{on ? say("Show fewer") : say("Show all {a}", { a: n })}</button>;
   return (
     <div className="st-mine-all">
-      {(mine.length > 0 || !asks) && (
+      {mine.length > 0 && (
         <section aria-labelledby="st-continue">
           <div className="st-home-line"><h2 id="st-continue">{say("Your projects")}</h2>{more(mine.length, all, setAll)}</div>
-          {mine.length ? (
-            <ul className="st-drafts">
+          <ul className="st-drafts">
               {(all || asks ? mine : mine.slice(0, FEW)).map((p) => (
                 <li key={p.id}>
                   <Line title={p.title} note={say("Changed {a}{b}{c}", { a: ago(p.at), b: countNote(partsOf(p).length, "block"), c: countNote(p.chats.length, "conversation") })} focus={`project ${p.id}`} open={() => void enter(p.id)}
@@ -177,15 +182,13 @@ function Mine({ query, onLesson }: { query: string; onLesson: (id: string) => vo
                     mark={p.chats.some((c) => busy.has(c.id)) ? "busy" : p.chats.some((c) => news.has(c.id)) ? "news" : null} {...ways(p)} />
                 </li>
               ))}
-            </ul>
-          ) : <p className="st-note">{say("Your first change to a block makes a project. It waits here for you.")}</p>}
+          </ul>
         </section>
       )}
-      {(own.length > 0 || !asks) && (
+      {own.length > 0 && (
         <section aria-labelledby="st-lessons">
           <div className="st-home-line"><h2 id="st-lessons">{say("Your lessons")}</h2>{more(own.length, allLessons, setAllLessons)}</div>
-          {own.length ? (
-            <ul className="st-drafts">
+          <ul className="st-drafts">
               {(allLessons || asks ? own : own.slice(0, FEW)).map((l) => {
                 const title = l.title.trim() || say("Untitled lesson");
                 return (
@@ -199,8 +202,7 @@ function Mine({ query, onLesson }: { query: string; onLesson: (id: string) => vo
                   </li>
                 );
               })}
-            </ul>
-          ) : <p className="st-note">{say("A lesson shows several blocks in an order, with your notes. Press New lesson to make one.")}</p>}
+          </ul>
         </section>
       )}
     </div>

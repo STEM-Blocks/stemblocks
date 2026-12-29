@@ -48,7 +48,7 @@ export function Kit() {
   return (
     <section className="kit" aria-labelledby="kit">
       <div className="kit-head">
-        <h2 id="kit">{say("Legends, controls and instruments")}</h2>
+        <h3 id="kit">{say("Legends, controls and instruments")}</h3>
         <p>{say("Switch on the thermometer for the heat exchanger or the force arrows for the carts. Each switch shows the matching JSON below.")}</p>
       </div>
       <Shown key={kit.block} kit={kit} active={active} />

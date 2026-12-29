@@ -2,7 +2,7 @@
 import "@stemblocks/react/styles.css";
 import "../styles/live.css";
 import { StemBlock, StemDock, StemPlayer, StemPlots, StemReadouts, StemRoot, StemStage, StemUnits, StemViews, useStem, type StemBlockProps, type StemDoc } from "@stemblocks/react";
-import { use, useEffect } from "react";
+import { use, useEffect, useMemo } from "react";
 import { docOf, entryOf, levelOf } from "../blocks.ts";
 import { stillAt } from "../levels.ts";
 import { needs } from "../needs.ts";
@@ -11,17 +11,19 @@ import { behind } from "./still.tsx";
 import { useLang } from "../i18n/pack.ts";
 
 /** One of the blocks of the library, with all its parts or without some of them. */
-export function LiveBlock({ id, level, doc, still, ...props }: { id?: string; /** A school level. Its own by default */ level?: string; doc?: StemDoc; /** The picture of a document that is not in the library */ still?: string } & Omit<StemBlockProps, "doc" | "id">) {
+export function LiveBlock({ id, level, lead, doc, still, ...props }: { id?: string; /** The setting that stands before the others */ lead?: string; /** A school level. Its own by default */ level?: string; doc?: StemDoc; /** The picture of a document that is not in the library */ still?: string } & Omit<StemBlockProps, "doc" | "id">) {
   const lang = useLang();
-  if (id) return <Named id={id} level={level} {...props} />;
+  if (id) return <Named id={id} level={level} lead={lead} {...props} />;
   use(needs(doc));
   return <StemBlock doc={doc!} style={still ? behind(still, lang) : undefined} {...props} />;
 }
-function Named({ id, level, style, ...props }: { id: string; level?: string } & Omit<StemBlockProps, "doc" | "id">) {
+function Named({ id, level, lead, style, ...props }: { id: string; level?: string; lead?: string } & Omit<StemBlockProps, "doc" | "id">) {
   const lang = useLang();
+  const plain = use(docOf(id, lang, level));
+  const doc = useMemo(() => (lead && plain.params?.[lead] ? { ...plain, params: { [lead]: plain.params[lead], ...plain.params } } : plain), [plain, lead]);
   // Another level may show other parts, and has no picture of its start
   const own = levelOf(id, level) === entryOf(id)?.own;
-  return <StemBlock doc={use(docOf(id, lang, level))} style={{ ...(own && behind(startOf(id), lang)), ...style }} {...props} />;
+  return <StemBlock doc={doc} style={{ ...(own && behind(startOf(id), lang)), ...style }} {...props} />;
 }
 /** Only the scene, playing from the moment that its picture shows. */
 export function LiveScene({ id, level }: { id: string; level?: string }) {

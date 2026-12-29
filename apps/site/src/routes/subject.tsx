@@ -11,7 +11,7 @@ import { SUBJECTS } from "../subjects.ts";
 import { capital } from "../ui/capital.ts";
 import { Link } from "../ui/link.tsx";
 import { SubjectLinks } from "../ui/subjects.tsx";
-import { Wake } from "../ui/wake.tsx";
+import { ModelCard } from "../ui/shelves.tsx";
 import Lost from "./lost.tsx";
 
 const find = (slug = "") => SUBJECTS.find((s) => s.slug === slug);
@@ -35,23 +35,23 @@ export default function Subject() {
   const lang = useLang();
   const s = find(useParams().slug);
   if (!s) return <Lost />;
+  // One sentence before the models, the rest after them
+  const [lead, ...rest] = say(s.about).split(/(?<=\.) /);
   return (
     <main id="main" className="page gallery subject" tabIndex={-1} key={s.slug}>
       <nav className="trail" aria-label={say("Where you are")}><span><Link to="/blocks" viewTransition>{say("Models")}</Link> / <span aria-current="page">{say(s.field)}</span></span></nav>
       <div className="page-head">
         <h1>{say(s.title)}</h1>
-        <p>{say(s.about)}</p>
+        <p>{lead}</p>
       </div>
       <ul className="shelf">
         {modelsOf(s.field, lang).map((e, i) => (
           <li key={e.id}>
-            <Wake to={`/blocks/${e.id}`} name={e.id} block={e.id} aspect={1.6} now={i < 6} head={<h2>{capital(e.name)}</h2>}>
-              <strong>{e.title}</strong>
-              <span>{e.about}</span>
-            </Wake>
+            <ModelCard e={e} now={i < 6} note={capital(e.name)} />
           </li>
         ))}
       </ul>
+      {rest.length > 0 && <p className="after">{rest.join(" ")}</p>}
       <SubjectLinks title={say("Other subjects")} not={s.slug} />
     </main>
   );

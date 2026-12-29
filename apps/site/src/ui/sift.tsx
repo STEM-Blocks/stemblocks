@@ -1,28 +1,23 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import type { ReactNode } from "react";
+import { Search } from "./icons.tsx";
 
-const useIso = typeof window === "undefined" ? useEffect : useLayoutEffect;
-export type Choice = { value: string; name: string; count: number; title?: string };
+export type Choice = { value: string; name: string; count: number };
 
-/** One row of choices with a line below the one that is on. It scrolls to it where the row is wider than the screen. */
-export function SiftRow({ label, now, all, pick }: { label: string; now: string; all: Choice[]; pick: (value: string) => void }) {
-  const row = useRef<HTMLDivElement>(null);
-  useIso(() => {
-    const el = row.current;
-    if (!el) return;
-    const place = () => {
-      const b = el.querySelector<HTMLElement>('[aria-pressed="true"]');
-      if (b && (b.offsetLeft < el.scrollLeft || b.offsetLeft + b.offsetWidth > el.scrollLeft + el.clientWidth)) el.scrollLeft = b.offsetLeft;
-      el.style.setProperty("--x", `${b?.offsetLeft ?? 0}px`);
-      el.style.setProperty("--w", b ? String(b.offsetWidth) : "0");
-    };
-    place();
-    void document.fonts?.ready.then(place);
-    addEventListener("resize", place);
-    return () => removeEventListener("resize", place);
-  }, [now, all]);
+/** What a reader looks for, in one box: words first, then the choices. */
+export function Sift({ label, text, onText, children }: { /** What is searched */ label: string; text: string; onText: (text: string) => void; children?: ReactNode }) {
   return (
-    <div ref={row} role="group" aria-label={label}>
-      {all.map((c) => <button key={c.value} type="button" title={c.title} aria-pressed={now === c.value} onClick={() => pick(c.value)}>{c.name}<small>{c.count}</small></button>)}
-    </div>
+    <search className="sift">
+      <label className="sift-find"><Search /><span className="said">{label}</span><input type="search" value={text} onChange={(e) => onText(e.target.value)} placeholder={label} /></label>
+      {children}
+    </search>
+  );
+}
+/** One choice of many. The menu of the device itself: every reader knows it, and it takes one line on a phone. */
+export function Pick({ label, now, all, pick }: { label: string; now: string; all: Choice[]; pick: (value: string) => void }) {
+  return (
+    <label className="sift-pick">
+      <span>{label}</span>
+      <select value={now} onChange={(e) => pick(e.target.value)}>{all.map((c) => <option key={c.value} value={c.value}>{c.value ? `${c.name} (${c.count})` : c.name}</option>)}</select>
+    </label>
   );
 }

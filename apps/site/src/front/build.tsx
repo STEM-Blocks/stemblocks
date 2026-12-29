@@ -9,7 +9,7 @@ import { GitHub } from "../ui/icons.tsx";
 import { Link } from "../ui/link.tsx";
 import { useSay } from "@stemblocks/studio/ui/words";
 import { ON_NPM, REPO } from "../site.ts";
-import { Facts, Live } from "./parts.tsx";
+import { Facts, Live, Tour } from "./parts.tsx";
 
 const SKINS: { name: string; colours: Record<string, string>; scheme?: "light" | "dark" }[] = [
   { name: word("Ours"), colours: {} },
@@ -22,16 +22,16 @@ function Skin() {
   const [at, setAt] = useState(0);
   const s = SKINS[at];
   return (
-    <section className="sec" aria-labelledby="skin">
-      <div className="sec-head">
-        <h2 id="skin">{say("It looks like your site")}</h2>
+    <>
+      <div className="lead">
+        <h3>{say("It looks like your site")}</h3>
         <p>{say("The interface takes its colours from the names shadcn/ui uses. Use the whole block, or place the scene, the player and the sliders yourself.")}</p>
         <div className="row" role="group" aria-label={say("Colours")}>{SKINS.map((x, i) => <button key={x.name} type="button" className="button" aria-pressed={i === at} onClick={() => setAt(i)}>{say(x.name)}</button>)}</div>
       </div>
       <div className="skin" data-own={s.scheme} style={{ ...s.colours, colorScheme: s.scheme } as CSSProperties}>
         <Live key={at} id="front-car" className="duo" ratio={1.6} scene={<><StemStage /><StemPlayer /></>}>{(stem) => <figure data-slot="stem" className="side">{stem && <><StemPlots only={ONLY.curve} /><StemControls only={ONLY.damping} /></>}</figure>}</Live>
       </div>
-    </section>
+    </>
   );
 }
 const TERM = `$ pnpm stem check blocks/json/coupled-carts.json
@@ -43,10 +43,10 @@ $ pnpm stem data "g, R, k_B"`;
 const Term = () => {
   const say = useSay();
   return (
-  <section className="sec duo" aria-labelledby="term">
-    <div className="words"><h2 id="term">{say("Test a model like you test code")}</h2><p>{say("The command line checks names, units, laws and the layout without a browser, so it runs in CI. It draws pictures too.")}</p></div>
+  <div className="duo">
+    <div className="words"><h3>{say("Test a model like you test code")}</h3><p>{say("The command line checks names, units, laws and the layout without a browser, so it runs in CI. It draws pictures too.")}</p></div>
     <pre tabIndex={0} role="group" aria-label={say("Commands")}><code>{TERM}</code></pre>
-  </section>
+  </div>
   );
 };
 const INDEX: [string, string, string][] = [
@@ -63,10 +63,12 @@ export default function Build() {
   return (
     <>
       <Suspense><Starter /></Suspense>
-      <Suspense><Agent /></Suspense>
-      <Suspense><Kit /></Suspense>
-      <Skin />
-      <Term />
+      <Tour id="ways" title={say("What else it can do")} items={[
+        { id: "agent", name: say("AI tutor"), show: Agent },
+        { id: "kit", name: say("Controls"), show: Kit },
+        { id: "skin", name: say("Your colours"), show: Skin },
+        { id: "term", name: say("Command line"), show: Term },
+      ]} />
       <Facts title={say("What you do not have to write")} rows={[
         [say("The solver"), say("Adaptive, order 5(4), with events such as an impact.")],
         [say("Units"), say("Each formula is checked for its units before it runs.")],
