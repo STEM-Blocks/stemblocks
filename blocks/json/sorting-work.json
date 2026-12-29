@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "sorting-work",
-  "title": "Two helpers sort a line of children. Who is done first?",
-  "about": "Children stand in a line for a photo, and the line must go from short to tall. Two helpers sort the same line in two ways, on the same clock. Each look at two neighbours takes one step, and each swap takes one step. Both helpers only ever swap neighbours.",
+  "title": "Two ways to sort a line of children",
+  "about": "You can sort a line by swapping only neighbours: look at two, and swap them if they stand the wrong way round. The first helper walks along the whole line again and again. The second takes one child after another and brings each back to its place. Each look and each swap takes one step, and both start with the same line.",
   "topics": [
     "informatics",
     "sorting",

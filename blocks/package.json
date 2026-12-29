@@ -8,7 +8,7 @@
   "homepage": "https://github.com/STEM-Blocks/stemblocks/tree/main/blocks#readme",
   "keywords": ["stem", "physics", "engineering", "simulation", "education", "json"],
   "bugs": "https://github.com/STEM-Blocks/stemblocks/issues",
-  "exports": { "./*.id.json": "./id/*.id.json", "./*.json": "./json/*.json" },
-  "files": ["json", "id"],
+  "exports": { "./*.id.json": "./id/*.id.json", "./*.levels.json": "./levels/*.json", "./*.json": "./json/*.json" },
+  "files": ["json", "id", "levels"],
   "publishConfig": { "access": "public" }
 }

@@ -1,0 +1,340 @@
+{
+  "own": "sma",
+  "levels": {
+    "sd": {
+      "courses": [
+        "Science, grades 4 to 6: day, night and seasons"
+      ],
+      "patch": {
+        "title": "How day length changes over the year",
+        "about": "The Earth leans to one side. For half of the year its north leans towards the Sun. For the other half it leans away, and that changes the days.",
+        "params": {
+          "lat": {
+            "label": "Where the town is",
+            "value": 45,
+            "options": [
+              {
+                "value": 0,
+                "label": "Middle of Earth"
+              },
+              {
+                "value": 45,
+                "label": "Far north"
+              },
+              {
+                "value": 75,
+                "label": "Near the North Pole"
+              }
+            ],
+            "min": null,
+            "max": null,
+            "step": null,
+            "tex": null,
+            "about": null
+          },
+          "tilt": {
+            "label": "How the Earth stands",
+            "value": 23.4,
+            "options": [
+              {
+                "value": 23.4,
+                "label": "Leaning (real Earth)"
+              },
+              {
+                "value": 0,
+                "label": "Standing straight"
+              }
+            ],
+            "min": null,
+            "max": null,
+            "step": null,
+            "tex": null,
+            "about": null
+          }
+        },
+        "plots": null,
+        "equations": null,
+        "readouts": null,
+        "time": {
+          "rate": 16
+        },
+        "tones": {
+          "soil": null
+        },
+        "maps": {
+          "warm": null
+        },
+        "nodes": {
+          "dist": null,
+          "near": null,
+          "ground": null,
+          "beam": null,
+          "drops": null,
+          "spot": null,
+          "dim": null,
+          "one": null,
+          "alt": null,
+          "altL": null,
+          "barL": {
+            "text": "{hours:0} of light"
+          }
+        },
+        "story": [
+          {
+            "id": "june",
+            "title": "Long days in June",
+            "at": 172,
+            "until": 208,
+            "set": {
+              "lat": 45,
+              "tilt": 23.4,
+              "far": 0,
+              "scene": 0
+            },
+            "view": {
+              "mode": "3d",
+              "yaw": 0,
+              "pitch": 20
+            },
+            "show": [],
+            "ask": {
+              "question": "In June the north leans towards the [Sun](sun). Is the day there long or short?",
+              "options": [
+                {
+                  "text": "Long, more than half the day",
+                  "right": true,
+                  "reply": "The [town](town) stays in the bright side for most of its turn."
+                },
+                {
+                  "text": "Short, less than half the day",
+                  "reply": "Look at the bright [ring](ringD). Most of it lies in the sunlight."
+                },
+                {
+                  "text": "Half day and half night",
+                  "reply": "That happens at the middle of Earth, not when the north leans in."
+                }
+              ]
+            },
+            "say": "The north leans towards the Sun in June. The [orange bar](barD) shows {dayJ:0} of light. The night is short."
+          },
+          {
+            "id": "dec",
+            "title": "Short days in December",
+            "at": 172,
+            "until": 355,
+            "set": {
+              "lat": 45,
+              "tilt": 23.4,
+              "far": 0,
+              "scene": 0
+            },
+            "view": {
+              "mode": "3d",
+              "yaw": 0,
+              "pitch": 20
+            },
+            "show": [],
+            "ask": {
+              "question": "Half a year later, the north leans away from the Sun. What happens to the day?",
+              "options": [
+                {
+                  "text": "The day gets much shorter",
+                  "right": true,
+                  "reply": "Now most of the [ring](ringN) sits in the dark shadow."
+                },
+                {
+                  "text": "The day stays just as long",
+                  "reply": "The lean points the same way, so now the north faces away."
+                },
+                {
+                  "text": "It stays dark all day",
+                  "reply": "Only near the North Pole does it stay dark all day."
+                }
+              ]
+            },
+            "say": "In December the north leans away. Now the [town](town) gets only {dayD:0} of light. That is why winter days feel short."
+          },
+          {
+            "id": "straight",
+            "title": "What if the Earth stood straight?",
+            "at": 0,
+            "until": 365,
+            "set": {
+              "lat": 45,
+              "tilt": 0,
+              "far": 0,
+              "scene": 0
+            },
+            "view": {
+              "mode": "3d",
+              "yaw": 0,
+              "pitch": 20
+            },
+            "show": [
+              "tilt",
+              "lat"
+            ],
+            "say": "Stand the [Earth](globe) straight up. Now day and night stay {hours:0} long all year. Try a different place or lean."
+          }
+        ]
+      }
+    },
+    "smp": {
+      "courses": [
+        "Science, grade 7: Earth's orbit and seasons"
+      ],
+      "patch": {
+        "title": "How the height of the Sun changes its warmth",
+        "about": "How much the Sun warms the ground depends on how steeply its light comes down. The Earth's axis is tilted, so the noon sun stands high in summer and low in winter. Here the same beam of sunlight falls on one town in June and in December.",
+        "params": {
+          "lat": {
+            "label": "Place north of equator",
+            "tex": null
+          },
+          "tilt": {
+            "label": "Tilt of the axis",
+            "tex": null
+          }
+        },
+        "plots": {
+          "sun": null
+        },
+        "equations": null,
+        "readouts": null,
+        "time": {
+          "rate": 18
+        },
+        "nodes": {
+          "dist": null,
+          "near": null,
+          "one": {
+            "text": "Same sunbeam"
+          },
+          "spot": {
+            "key": [
+              "Spread out (cooler)",
+              "Concentrated (warmer)"
+            ]
+          }
+        },
+        "story": [
+          {
+            "id": "beam",
+            "title": "A lower sun spreads its light wider",
+            "at": 172,
+            "until": 355,
+            "set": {
+              "lat": 45,
+              "tilt": 23.4,
+              "far": 0,
+              "scene": 1
+            },
+            "view": {
+              "mode": "3d",
+              "yaw": 0,
+              "pitch": 4
+            },
+            "show": [],
+            "ask": {
+              "question": "In June the noon [sunbeam](beam) hits the ground steeply. By December the sun is much lower. What happens to the lit patch?",
+              "options": [
+                {
+                  "text": "It spreads wider, so each spot gets less light",
+                  "right": true,
+                  "reply": "The same light now has to cover a much wider patch of [ground](spot)."
+                },
+                {
+                  "text": "It gets smaller and hotter",
+                  "reply": "A slanted beam stretches along the ground, like a torch held low."
+                },
+                {
+                  "text": "It stays the same size",
+                  "reply": "Only the width of the beam stays the same. On flat ground a slanted beam covers more area."
+                }
+              ]
+            },
+            "say": "The beam keeps the same width and light. In June it lights {1/sin(hJ):3|m²} of [ground](spot). In December it must cover {1/sin(hD):3|m²}, so each square metre gets less energy."
+          },
+          {
+            "id": "lean",
+            "title": "The tilted axis causes the seasons",
+            "at": 172,
+            "until": 355,
+            "set": {
+              "lat": 45,
+              "tilt": 23.4,
+              "far": 0,
+              "scene": 0
+            },
+            "view": {
+              "mode": "3d",
+              "yaw": 0,
+              "pitch": 20
+            },
+            "show": [],
+            "say": "Why is the sun high in June and low in December? Because Earth's [axis](axis) tilts by {tilt:3|deg} and points the same way all year. In June the north leans towards the [Sun](sun); in December the south does."
+          },
+          {
+            "id": "days",
+            "title": "Higher sun also brings longer days",
+            "at": 0,
+            "until": 365,
+            "set": {
+              "lat": 45,
+              "tilt": 23.4,
+              "far": 0,
+              "scene": 0
+            },
+            "view": {
+              "mode": "3d",
+              "yaw": 0,
+              "pitch": 20
+            },
+            "show": [
+              "lat",
+              "hours"
+            ],
+            "say": "At {lat:2|deg} north, June has {dayJ:3} of daylight while December has only {dayD:3}. Move the [town](town) to the equator at 0°. There every day stays 12 hours long all year."
+          },
+          {
+            "id": "notilt",
+            "title": "No tilt means no seasons",
+            "at": 0,
+            "until": 365,
+            "set": {
+              "lat": 45,
+              "tilt": 0,
+              "far": 0,
+              "scene": 0
+            },
+            "view": {
+              "mode": "3d",
+              "yaw": 0,
+              "pitch": 20
+            },
+            "show": [
+              "tilt",
+              "hours"
+            ],
+            "say": "Set the tilt to zero. Now the [town](town) gets {hours:3} of daylight every day of the year. The seasons disappear because neither half leans towards the Sun."
+          }
+        ]
+      },
+      "try": {
+        "say": "Move the town near the North Pole at 75° and watch June and December daylight.",
+        "patch": {
+          "params": {
+            "lat": {
+              "value": 75
+            }
+          }
+        }
+      }
+    },
+    "sma": {
+      "courses": [
+        "Geography, grade 10: Earth's tilt and seasons"
+      ]
+    }
+  }
+}

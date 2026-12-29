@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "tampering-control-limits",
-  "title": "When is a machine really broken?",
-  "about": "Two factory lines each fill 40 bottles of about 500 mL, with exactly the same random luck. The top line leaves the adjustment screw alone and waits for the alarm at 3 sigma, three times the usual spread. On the bottom line a worker turns the screw after every bottle to cancel the last miss. Watch what happens to the bottle levels when the machine is healthy, and when a valve really starts to drift. The differences in level are drawn much too large.",
+  "title": "How a control chart tells a fault from chance",
+  "about": "Every machine varies a little by chance, even when nothing is wrong with it. A control chart draws limits round this usual spread: a value inside counts as chance, a value outside as a sign of a fault. Two lines fill bottles, and chance changes both in exactly the same way. On the top line the screw is left alone until a value passes the limit, on the bottom line a worker turns it after every bottle.",
   "topics": [
     "probability and statistics",
     "statistical process control",
@@ -104,7 +104,7 @@
       "count": 40,
       "unit": "mL",
       "expr": "sigma*rnorm(i, seed*41 + 964) - drift*max(0, i - 7)",
-      "about": "Natural machine luck plus any valve drift starting after Bottle 8."
+      "about": "Chance differences of the machine plus any valve drift starting after Bottle 8."
     },
     "yOff": {
       "count": 40,
@@ -127,12 +127,12 @@
     "breachOff": {
       "count": 40,
       "expr": "abs(yOff[i] - mu) > kLim*sigma ? 1 : 0",
-      "about": "1 if bottle i breaches the alarm band on the top line."
+      "about": "1 if bottle i lies outside the limits on the top line."
     },
     "breachAdj": {
       "count": 40,
       "expr": "abs(yAdj[i] - mu) > kLim*sigma ? 1 : 0",
-      "about": "1 if bottle i breaches the alarm band on the bottom line."
+      "about": "1 if bottle i lies outside the limits on the bottom line."
     },
     "poolE": {
       "count": 2000,
@@ -252,7 +252,7 @@
     },
     "alarmsAdj": {
       "expr": "sum(i, 0, 39, breachAdj[i])",
-      "label": "Worker-line breaches (40 bottles)"
+      "label": "Bottles outside on the worker's line (of 40)"
     },
     "alarmsOffNow": {
       "expr": "sum(i, 0, cur, breachOff[i])"
@@ -679,7 +679,7 @@
   },
   "plots": {
     "memory": {
-      "title": "Memory of the line: fill of each bottle",
+      "title": "Fill of each bottle",
       "over": { "b": [1, 40, 39] },
       "now": "nDone",
       "xLabel": "Bottle number",
@@ -734,17 +734,31 @@
   "equations": {
     "varEq": {
       "tex": "\\text{Var}(\\text{fill}) = \\frac{2}{2 - \\sym{gain}/100\\,\\%}\\,\\sigma^2",
-      "about": "Turning the screw by share g of the last miss adds past random noise onto fresh noise. At 100 % correction the variance is exactly 2 sigma squared (spread times 1.41). Only 0 % leaves the machine at 1 sigma squared."
+      "about": "$\\sigma$ is the spread of a healthy machine, and $\\sigma^2$ its variance. Turning the screw by the share $g$ of the last miss adds old chance differences to the new one. At 100 % the variance doubles, so the spread is 1.41 times as large. Only at 0 % does it stay at $\\sigma^2$."
     }
   },
   "story": [
     {
+      "id": "chance",
+      "title": "A healthy machine never fills two bottles alike",
+      "at": 0,
+      "until": 6,
+      "set": {
+        "gain": 0,
+        "drift": 0,
+        "kLim": 3,
+        "seed": 1
+      },
+      "show": ["memory"],
+      "say": "Each bottle should get {mu:3}. One gets a little more, the next a little less, by chance alone: nobody touches the [screw](screwTop) and nothing is broken. The typical distance from the target is the spread, here {sigma:1}. It is called the standard deviation, SD or σ for short. The two dashed lines are the limits, 3 σ above and 3 σ below the target. A healthy machine almost never passes them."
+    },
+    {
       "id": "tamper",
-      "title": "Turning the screw every time makes the bottles wilder",
+      "title": "Turning the screw after every bottle makes the spread larger",
       "at": 0,
       "until": 14,
       "ask": {
-        "question": "Bottle 1 came out {abs(err1):2|mL} short on both lines. The top line leaves the screw alone. On the bottom line, the worker turns the screw up by {abs(err1):2|mL} and keeps correcting every bottle's miss the same way. Both lines face the exact same luck. Which line fills bottles more evenly?",
+        "question": "Bottle 1 came out {abs(err1):2|mL} short on both lines. On the top line nobody touches the screw. On the bottom line a worker turns it up by {abs(err1):2|mL}, and corrects the miss of every later bottle in the same way. Chance changes both lines in exactly the same way. Which line fills its bottles more evenly?",
         "set": {
           "gain": 100,
           "drift": 0,
@@ -754,16 +768,16 @@
         "options": [
           {
             "text": "The bottom line, because every mistake is corrected straight away",
-            "reply": "That is the tempting instinct on every factory floor. Watch the bottom bottles now: the worker's fix lands on top of fresh random luck, pushing bottles right past the dashed limits."
+            "reply": "Most people would do that. But look at the bottom bottles: the next one misses by chance too, and in a new way. The correction comes on top of that and pushes some bottles past the dashed limits."
           },
           {
             "text": "Both lines end up with the same spread",
-            "reply": "The worker's adjustments do not cancel out. They add the random miss of the last bottle to the fresh miss of this one, making the bottom bottles swing noticeably wider."
+            "reply": "The corrections do not cancel out. Each one adds the miss of the last bottle to the new miss of this one, so the bottom bottles vary more."
           },
           {
             "text": "The top line; turning the screw every time makes the spread wider",
             "right": true,
-            "reply": "Chasing plain luck adds the last bottle's noise onto the next bottle's noise. Leaving the healthy screw alone keeps nearly every bottle inside the band."
+            "reply": "The miss of one bottle says nothing about the next. A correction for it only adds a second miss. With the screw left alone, nearly every bottle stays between the limits."
           }
         ]
       },
@@ -773,8 +787,8 @@
         "kLim": 3,
         "seed": 1
       },
-      "show": ["sdOff", "sdAdj", "varRatio"],
-      "say": "Over 40 bottles of the exact same luck, the [hands-off line](beltTop) keeps a spread of {sdOff:3} with {alarmsOff:0} alarms. On the [bottom line](beltBot), the brass [screw](screwBot) twists back and forth after every bottle, pushing the spread up to {sdAdj:3} (variance ratio {varRatio:3}) and tripping {alarmsAdj:0} breaches."
+      "show": ["sdOff", "sdAdj"],
+      "say": "On the [top line](beltTop) the 40 bottles have a spread of {sdOff:3}, and {alarmsOff:0} of them pass a limit. On the [bottom line](beltBot) the [screw](screwBot) turns back and forth after every bottle. There the spread grows to {sdAdj:3}, and {alarmsAdj:0} bottles pass a limit, although nothing is wrong with the machine."
     },
     {
       "id": "factor-two",
@@ -787,12 +801,50 @@
         "kLim": 3,
         "seed": 1
       },
-      "show": ["memory", "varEq", "gain"],
-      "say": "Look at the memory of the line. Bottle 1 was {abs(err1):2|mL} short by plain luck, which was gone by Bottle 2. So turning the screw up by {abs(err1):2|mL} launched Bottle 2 to {bottle2Adj:4}. The luck of a bottle and the luck of the one before it are independent, so their variances add: exactly a factor of 2. Even a 50 % correction still widens the spread; slide the screw correction down to 0 % to match the top line."
+      "show": ["memory", "varRatio", "gain"],
+      "say": "Bottle 1 was {abs(err1):2|mL} short by chance, and that said nothing about bottle 2. So turning the screw up by {abs(err1):2|mL} sent bottle 2 to {bottle2Adj:4}. Each bottle at the bottom now carries two misses: its own and the one before. The square of the spread is called the variance. For misses that do not depend on each other the variances add up, so in the long run it doubles. In this shift it is {varRatio:3} times as large."
+    },
+    {
+      "id": "half-gain",
+      "title": "Half a correction still makes the variance larger",
+      "at": 0,
+      "until": 14,
+      "ask": {
+        "question": "Now the worker turns back only a share $g$ of each miss. The variance then becomes $\\text{Var}(\\text{fill}) = \\frac{2}{2 - g}\\,\\sigma^2$, where $\\sigma^2$ is the variance with the screw left alone. With half a correction, $g = 0.5$, how many times as large is it?",
+        "set": {
+          "gain": 50,
+          "drift": 0,
+          "kLim": 3,
+          "seed": 1
+        },
+        "options": [
+          {
+            "text": "$1.00$ (half correction cancels the over-adjustment)",
+            "reply": "Even a small correction carries part of the old misses into the next bottle. Only $g = 0$ gives a ratio of $1$."
+          },
+          {
+            "text": "$4/3 \\approx 1.33$ (still $33\\,\\%$ more variance than hands off)",
+            "right": true,
+            "reply": "With $g = 0.5$ the formula gives $2/1.5 = 4/3 \\approx 1.33$. The spread is the square root of that, so it still grows $\\sqrt{4/3} \\approx 1.15$ times."
+          },
+          {
+            "text": "$1.50$ (halfway between $1$ and $2$)",
+            "reply": "The factor $2/(2 - g)$ does not grow evenly with $g$. At $g = 0.5$ it is $2/1.5 \\approx 1.33$, less than halfway."
+          }
+        ]
+      },
+      "set": {
+        "gain": 50,
+        "drift": 0,
+        "kLim": 3,
+        "seed": 1
+      },
+      "show": ["varEq", "varRatio", "sdOff", "sdAdj", "gain"],
+      "say": "With a correction of {gain:0} the formula gives {varTheory:3} times the variance. That is the long-run value. In this shift of 40 bottles the ratio is {varRatio:3}, with a spread of {sdAdj:3} at the bottom and {sdOff:3} at the top. Move the correction down to 0 %, and both lines become the same."
     },
     {
       "id": "three-sigma",
-      "title": "Tight limits cry wolf; 3 sigma stays quiet",
+      "title": "Limits that are too tight give false alarms",
       "at": 14,
       "until": 14,
       "set": {
@@ -811,11 +863,11 @@
         "label": "3 sigma limits"
       },
       "show": ["kLim", "falseTheory", "alarmsOff"],
-      "say": "If you leave the screw alone, how far off must a bottle be before you stop the line? At 2 sigma limits, a healthy machine still triggers false alarms {falseTheory:2} of the time ({alarmsOff:0} false alarms here), lighting the [alarm lamp](lampTop) for nothing. At 3 sigma (the pinned limits) false alarms drop to {false3:2}, about 1 bottle in 370."
+      "say": "How far off may a bottle be before you stop the line? With limits at 2 σ, twice the usual spread, a healthy machine passes them with {falseTheory:2} of its bottles. In this shift that lights the [alarm lamp](lampTop) for {alarmsOff:0} good bottles. At 3 σ, the pinned limits, it is only {false3:2}, about 1 bottle in 370. So a bottle outside 3 σ is worth a look at the machine."
     },
     {
       "id": "real-drift",
-      "title": "When a valve really wears out, 3 sigma catches it",
+      "title": "When a valve really wears out, the limit shows it",
       "at": 0,
       "until": 14,
       "set": {
@@ -825,7 +877,7 @@
         "seed": 1
       },
       "show": ["memory", "firstAlarm", "drift", "gain", "kLim", "seed"],
-      "say": "Now a worn valve drops the fill by {drift:2} after every bottle from Bottle 9 onward. The [hands-off line](lampTop) stays quiet until Bottle {firstAlarm:0} sinks past the lower 3 sigma wire and lights the alarm lamp so you can repair the valve once. Meanwhile the [bottom worker](worker) keeps winding the screw up to hide the leak, and those bottles scatter with about twice the variance of a healthy machine."
+      "say": "Now something really is wrong: a valve wears out, and from bottle 9 on each bottle gets {drift:2} less than the one before. The [lamp](lampTop) of the top line stays dark until bottle {firstAlarm:0} falls below the lower limit. Then you stop and mend the valve once. The [worker](worker) below keeps turning the screw up. That makes up for most of the drop, so the worn valve stays hidden, and the bottles still have about twice the variance."
     }
   ],
   "checks": [

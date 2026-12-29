@@ -1,0 +1,636 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Heat transfer: the boiling curve"
+      ]
+    },
+    "s2": {
+      "courses": [
+        "Advanced heat transfer: critical heat flux"
+      ],
+      "patch": {
+        "title": "Critical heat flux, pressure and gravity",
+        "about": "Above a certain heat flux, steam covers the strip, water no longer reaches it, and the strip burns out. This limit is the critical heat flux. It depends on how fast the steam gets away, so on the density of the steam and on gravity. Here you can set both the pressure and the gravity. All is 40 times slower than it is.",
+        "params": {
+          "P": {
+            "value": 2500,
+            "max": 4500,
+            "step": 100
+          },
+          "bars": {
+            "value": 70,
+            "min": 1,
+            "max": 200,
+            "step": 1,
+            "unit": "bar",
+            "label": "Pressure in the vessel",
+            "tex": "p"
+          },
+          "g": {
+            "value": 9.81,
+            "unit": "m/s^2",
+            "label": "Gravity",
+            "tex": "g",
+            "options": [
+              {
+                "value": 9.81,
+                "label": "Earth"
+              },
+              {
+                "value": 3.72,
+                "label": "Mars"
+              },
+              {
+                "value": 1.62,
+                "label": "Moon"
+              }
+            ],
+            "hidden": true
+          },
+          "pb": {
+            "value": 100,
+            "unit": "kPa/bar",
+            "hidden": true
+          },
+          "A1": {
+            "value": 0.140784,
+            "unit": "kW/m^2/K^3",
+            "hidden": true,
+            "about": "Heat over superheat cubed at one atmosphere, on polished steel"
+          },
+          "A3": null,
+          "peak": null,
+          "low": null,
+          "Tb": null,
+          "f": null,
+          "up": null,
+          "Zu": {
+            "value": 0.1309,
+            "hidden": true,
+            "about": "Zuber's number, pi/24"
+          },
+          "low1": {
+            "value": 19.09138,
+            "unit": "kW/m^2",
+            "hidden": true,
+            "about": "Heat through a film at 120 K of superheat at one atmosphere"
+          },
+          "f1": {
+            "value": 0.037,
+            "unit": "1/ms",
+            "hidden": true
+          },
+          "up1": {
+            "value": 0.044,
+            "unit": "1/ms",
+            "hidden": true
+          },
+          "Tc": {
+            "value": 647.096,
+            "unit": "K",
+            "hidden": true,
+            "about": "Critical temperature of water"
+          },
+          "Pc": {
+            "value": 22064,
+            "unit": "kPa",
+            "hidden": true,
+            "about": "Critical pressure of water"
+          },
+          "P1": {
+            "value": 101.325,
+            "unit": "kPa",
+            "hidden": true
+          },
+          "g1": {
+            "value": 9.81,
+            "unit": "m/s^2",
+            "hidden": true
+          },
+          "s0": {
+            "value": 0.2358,
+            "unit": "N/m",
+            "hidden": true
+          },
+          "mm1": {
+            "value": 1,
+            "unit": "mm",
+            "hidden": true
+          },
+          "m1": {
+            "value": 1,
+            "unit": "m",
+            "hidden": true
+          }
+        },
+        "fns": {
+          "hfg": {
+            "args": [
+              "x"
+            ],
+            "expr": "water_h_px(x, 1) - water_h_px(x, 0)",
+            "about": "Heat that turns one kilogram into steam"
+          },
+          "rv": {
+            "args": [
+              "x"
+            ],
+            "expr": "1/water_v_px(x, 1)",
+            "about": "Density of the steam"
+          },
+          "rl": {
+            "args": [
+              "x"
+            ],
+            "expr": "1/water_v_px(x, 0)",
+            "about": "Density of the water"
+          },
+          "ten": {
+            "args": [
+              "x"
+            ],
+            "expr": "s0*(1 - water_Tsat(x)/Tc)^1.256*(1 - 0.625*(1 - water_Tsat(x)/Tc))",
+            "about": "Surface tension of water, the international formula"
+          },
+          "chf": {
+            "args": [
+              "x",
+              "a"
+            ],
+            "expr": "Zu*hfg(x)*sqrt(rv(x))*(ten(x)*a*(rl(x) - rv(x)))^0.25",
+            "about": "Zuber: the most heat that boiling water takes, at the pressure x and the gravity a"
+          },
+          "wide": {
+            "args": [
+              "x",
+              "a"
+            ],
+            "expr": "sqrt(ten(x)/(a*(rl(x) - rv(x))))",
+            "about": "Capillary length, which sets the size of bubbles and the distance of the jets"
+          },
+          "quick": {
+            "args": [
+              "x",
+              "a"
+            ],
+            "expr": "(ten(x)*a*(rl(x) - rv(x))/rl(x)^2)^0.25",
+            "about": "Speed of rising bubbles"
+          },
+          "cooper": {
+            "args": [
+              "x"
+            ],
+            "expr": "(x/Pc)^0.12*(-log10(x/Pc))^(-0.55)",
+            "about": "How the pressure helps bubbles to form, by Cooper"
+          }
+        },
+        "vars": {
+          "Pk": {
+            "expr": "bars*pb",
+            "unit": "kPa",
+            "label": "Pressure"
+          },
+          "Tb": {
+            "expr": "water_Tsat(Pk)",
+            "unit": "K",
+            "label": "Boiling point"
+          },
+          "peak": {
+            "expr": "chf(Pk, g)",
+            "unit": "kW/m^2",
+            "label": "The most that this water can take",
+            "tex": "q_{max}"
+          },
+          "A3": {
+            "expr": "A1*(cooper(Pk)/cooper(P1))^3",
+            "unit": "kW/m^2/K^3"
+          },
+          "big": {
+            "expr": "wide(Pk, g)/wide(P1, g1)",
+            "about": "Size of bubbles against one atmosphere on earth"
+          },
+          "fast": {
+            "expr": "quick(Pk, g)/quick(P1, g1)"
+          },
+          "f": {
+            "expr": "f1*fast/big",
+            "unit": "1/ms"
+          },
+          "up": {
+            "expr": "up1*fast/big",
+            "unit": "1/ms"
+          },
+          "low": {
+            "expr": "low1*(rv(Pk)*hfg(Pk)*g*(rl(Pk) - rv(Pk))/(rv(P1)*hfg(P1)*g1*(rl(P1) - rv(P1)))/big)^0.25",
+            "unit": "kW/m^2",
+            "about": "Berenson's film, with the conduction and the viscosity of the steam kept as at one atmosphere"
+          },
+          "T": {
+            "expr": "sup + TbC",
+            "unit": "degC"
+          },
+          "TbC": {
+            "expr": "Tb - 273.15*K1",
+            "unit": "degC",
+            "label": "Boiling point"
+          },
+          "high": {
+            "expr": "thick*222/big"
+          },
+          "bub": {
+            "expr": "2.4*mm1*big",
+            "unit": "mm",
+            "label": "Width of a bubble"
+          },
+          "jets": {
+            "expr": "2*pi*sqrt(3)*wide(Pk, g)*1000*mm1/m1",
+            "unit": "mm",
+            "label": "Distance between jets of steam"
+          }
+        },
+        "nodes": {
+          "water": {
+            "about": "Water at its boiling point. The higher the pressure, the hotter it is."
+          },
+          "name": {
+            "text": "Steel strip {T:3}, {sup:2|K} above the water"
+          },
+          "waterName": {
+            "text": "Water {TbC:3} at {bars:2}"
+          },
+          "melts": {
+            "type": "label",
+            "at": [
+              0,
+              2.2,
+              0.6
+            ],
+            "text": "Steel melts here",
+            "tone": "warn",
+            "show": "T > 1450*K1",
+            "labelSize": 1.2
+          },
+          "ruler": {
+            "type": "line",
+            "points": [
+              [
+                5,
+                5.6,
+                0.6
+              ],
+              [
+                6.11,
+                5.6,
+                0.6
+              ]
+            ],
+            "width": 4,
+            "tone": "ink",
+            "about": "Length bar: five millimetres at one atmosphere on earth."
+          },
+          "rulerL": {
+            "type": "label",
+            "at": [
+              4.9,
+              5.6,
+              0.6
+            ],
+            "side": "left",
+            "text": "{5*mm1*big:2|mm}",
+            "tone": "ink"
+          },
+          "grow": {
+            "about": "A bubble that grows on the steel."
+          }
+        },
+        "plots": {
+          "curve": {
+            "points": null,
+            "range": [
+              1,
+              10000
+            ],
+            "title": "Heat that the water takes at this pressure"
+          },
+          "press": {
+            "title": "The most heat, at each pressure",
+            "over": {
+              "x": [
+                1,
+                210,
+                160
+              ]
+            },
+            "now": "bars",
+            "high": 200,
+            "xLabel": "Pressure",
+            "xUnit": "bar",
+            "yUnit": "kW/m^2",
+            "range": [
+              0,
+              5000
+            ],
+            "y": [
+              {
+                "expr": "chf(x*pb, g)",
+                "label": "Zuber's limit",
+                "unit": "kW/m^2",
+                "tone": "accent"
+              },
+              {
+                "expr": "P",
+                "label": "Power",
+                "unit": "kW/m^2",
+                "tone": "hot",
+                "dash": true,
+                "mark": false
+              }
+            ]
+          },
+          "why": {
+            "title": "Three factors of the limit, against one bar",
+            "over": {
+              "x": [
+                1,
+                210,
+                160
+              ]
+            },
+            "now": "bars",
+            "log": "y",
+            "xLabel": "Pressure",
+            "xUnit": "bar",
+            "range": [
+              0.1,
+              20
+            ],
+            "y": [
+              {
+                "expr": "sqrt(rv(x*pb)/rv(P1))",
+                "label": "$\\rho_v^{1/2}$",
+                "tone": "accent"
+              },
+              {
+                "expr": "hfg(x*pb)/hfg(P1)",
+                "label": "$h_{fg}$",
+                "tone": "cold"
+              },
+              {
+                "expr": "(ten(x*pb)*(rl(x*pb) - rv(x*pb))/(ten(P1)*(rl(P1) - rv(P1))))^0.25",
+                "label": "$[\\sigma(\\rho_l-\\rho_v)]^{1/4}$",
+                "tone": "ink"
+              }
+            ]
+          }
+        },
+        "readouts": [
+          "peak",
+          "sup",
+          "bub",
+          "jets",
+          {
+            "expr": "now",
+            "digits": 3
+          },
+          {
+            "expr": "q",
+            "digits": 3
+          }
+        ],
+        "equations": {
+          "rohsenow": null,
+          "zuber": {
+            "tex": "\\sym{peak} = \\frac{\\pi}{24}\\,h_{fg}\\,\\rho_v^{1/2}\\left[\\sigma \\sym{g}\\,(\\rho_l - \\rho_v)\\right]^{1/4}",
+            "about": "Zuber. Jets of steam rise and water comes down between them. When the steam gets too fast, waves tear the jets apart and the water no longer arrives."
+          }
+        },
+        "story": [
+          {
+            "id": "press",
+            "title": "Under pressure the water takes more than twice as much",
+            "at": 0,
+            "until": 450,
+            "play": true,
+            "set": {
+              "P": 2500,
+              "from": 900,
+              "bars": 70,
+              "g": 9.81
+            },
+            "show": [
+              "press",
+              "peak"
+            ],
+            "ask": {
+              "set": {
+                "P": 900,
+                "bars": 1.01325
+              },
+              "question": "In an open vessel this strip burns out near {chf(P1, g1):2|kW/m^2}. Now we close the vessel, let it reach 70 bar, and give 2500 kW/m². What does the strip do?",
+              "options": [
+                {
+                  "text": "It burns out even sooner, since the water is hotter",
+                  "reply": "The water is hotter, but its limit does not hang on that. It hangs on how well steam gets away."
+                },
+                {
+                  "text": "It holds, only some degrees above the boiling point",
+                  "right": true,
+                  "reply": "Dense steam takes little room, so more of it gets away before the jets break up."
+                },
+                {
+                  "text": "It holds, but far hotter above the boiling point",
+                  "reply": "Under pressure bubbles form more readily, so less superheat is needed, not more."
+                }
+              ]
+            },
+            "say": "The strip rests {sup:2|K} above water of {TbC:3}. The limit is now {peak:2}. Steam at 70 bar is about 60 times as dense as at 1 bar, and the limit grows with the root of that density. This is one reason why power plants boil water under pressure."
+          },
+          {
+            "id": "fall",
+            "title": "Too much pressure lowers the limit again",
+            "at": 0,
+            "until": 320,
+            "play": true,
+            "set": {
+              "P": 2500,
+              "from": 900,
+              "bars": 200,
+              "g": 9.81
+            },
+            "show": [
+              "why",
+              "press"
+            ],
+            "ask": {
+              "set": {
+                "bars": 70
+              },
+              "question": "We raise the pressure further, from 70 to 200 bar, and keep the 2500 kW/m². The steam gets denser still. What happens?",
+              "options": [
+                {
+                  "text": "The strip is even safer, since denser steam gets away better",
+                  "reply": "The root of the density does grow. But near the critical point water and steam become alike, and other factors go to zero."
+                },
+                {
+                  "text": "The strip burns out",
+                  "right": true,
+                  "reply": "At 221 bar water and steam are one. The latent heat, the surface tension and the difference in density all vanish on the way there."
+                },
+                {
+                  "text": "Nothing changes, the limit has levelled off",
+                  "reply": "It is flat only near its top. Farther on it falls faster and faster."
+                }
+              ]
+            },
+            "say": "At 200 bar the limit is only {peak:2}, below the power, and the strip is lost. The second chart shows why. Denser steam pushes the limit up. But the latent heat, the surface tension and the difference in density between water and steam all shrink, and that pulls it down. The best place in between is near 70 bar, about a third of the critical pressure."
+          },
+          {
+            "id": "moon",
+            "title": "On the moon the limit falls, but not to a sixth",
+            "at": 0,
+            "until": 450,
+            "play": true,
+            "set": {
+              "P": 900,
+              "from": 300,
+              "bars": 1.01325,
+              "g": 1.62
+            },
+            "show": [
+              "g",
+              "peak",
+              "zuber",
+              "jets"
+            ],
+            "ask": {
+              "set": {
+                "P": 300,
+                "g": 9.81
+              },
+              "question": "Back at one atmosphere, but in a base on the moon, where gravity is a sixth of ours. On earth the limit was {chf(P1, g1):3|kW/m^2}. What is it there?",
+              "options": [
+                {
+                  "text": "A sixth, about 180",
+                  "reply": "That would be so if the push on the bubbles alone set the limit. In Zuber's law gravity stands under a fourth root."
+                },
+                {
+                  "text": "About two thirds, 700",
+                  "right": true,
+                  "reply": "$(1/6)^{1/4} = 0.64$."
+                },
+                {
+                  "text": "The same, since gravity does not heat",
+                  "reply": "Gravity is what lifts the steam away and brings water down."
+                }
+              ]
+            },
+            "say": "The limit is {peak:3}, so 900 kW/m² are already too much there. Near the limit the steam rises in jets. The bubbles are {bub:2} wide and the jets stand {jets:2} apart. A heater smaller than this distance does not follow the formula: Zuber counted on many jets beside each other."
+          },
+          {
+            "id": "design",
+            "title": "How low may the pressure fall before the strip is lost?",
+            "at": 0,
+            "until": 450,
+            "play": true,
+            "set": {
+              "P": 3000,
+              "from": 900,
+              "bars": 60,
+              "g": 9.81
+            },
+            "show": [
+              "bars",
+              "P",
+              "press",
+              "peak"
+            ],
+            "say": "The strip works at 3000 kW/m² and {bars:2}, with a limit of {peak:2}. Now a leak lets the pressure fall. Find the pressure at which the limit reaches the power, and play it. Designers keep a margin, often a third, because the real limit scatters around the formula."
+          }
+        ],
+        "checks": [
+          {
+            "about": "At one atmosphere on earth Zuber gives 1.11 MW/m²",
+            "expr": "chf(P1, g1)",
+            "equals": 1110.7,
+            "tol": 0.02
+          },
+          {
+            "about": "Surface tension of water at 100 °C is 58.9 mN/m, from the table",
+            "expr": "ten(P1)",
+            "equals": 0.0589,
+            "tol": 0.005
+          },
+          {
+            "about": "The limit is highest between 50 and 85 bar",
+            "expr": "chf(66*P1, g) > chf(50*P1, g) && chf(66*P1, g) > chf(85*P1, g)"
+          },
+          {
+            "about": "A sixth of gravity gives the fourth root",
+            "expr": "chf(P1, 1.62*g1/9.81)/chf(P1, g1)",
+            "equals": 0.6375,
+            "tol": 0.001
+          },
+          {
+            "about": "The top of the boiling curve in the picture is Zuber's limit",
+            "expr": "flux((peak*exp(1)/A3)^(1/3))",
+            "equals": "peak",
+            "tol": 0.05,
+            "with": {
+              "g": 9.81
+            }
+          },
+          {
+            "about": "At rest the water takes all the power",
+            "expr": "q",
+            "equals": 2500,
+            "at": 450,
+            "with": {
+              "P": 2500,
+              "from": 900,
+              "bars": 70,
+              "g": 9.81
+            },
+            "tol": 0.01
+          },
+          {
+            "about": "At 200 bar the same power is too much",
+            "expr": "sup > 300*K1",
+            "at": 450,
+            "with": {
+              "P": 2500,
+              "from": 900,
+              "bars": 200,
+              "g": 9.81
+            }
+          },
+          {
+            "about": "On the moon 900 is too much",
+            "expr": "sup > 100*K1",
+            "at": 450,
+            "with": {
+              "P": 900,
+              "from": 300,
+              "bars": 1.01325,
+              "g": 1.62
+            }
+          }
+        ]
+      },
+      "try": {
+        "say": "Set 20 bar with 3000 kW/m². The strip that was safe at 70 bar burns out.",
+        "patch": {
+          "params": {
+            "bars": {
+              "value": 20
+            },
+            "P": {
+              "value": 3000
+            }
+          }
+        }
+      }
+    }
+  }
+}

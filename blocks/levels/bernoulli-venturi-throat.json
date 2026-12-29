@@ -1,0 +1,520 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Physics, grade 11: fluids in motion"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Fluid mechanics: Bernoulli's equation and flow meters"
+      ],
+      "patch": {
+        "title": "How a Venturi meter measures flow",
+        "about": "In the narrow throat of a Venturi meter water runs faster, and it pays for this speed with pressure. The larger the flow, the larger the drop in pressure, so two water levels are enough to work out the flow. The open tubes show the pressure head. The orange energy line lies higher by the velocity head. Heights are drawn 2.7 times too tall.",
+        "params": {
+          "speed": {
+            "value": 1.4,
+            "min": 0.6,
+            "max": 1.6,
+            "label": "Inlet speed",
+            "about": "What the meter should find out"
+          },
+          "ratio": {
+            "value": 0.7,
+            "min": 0.5,
+            "max": 0.9,
+            "step": 0.02,
+            "tex": "\\beta"
+          },
+          "Cd": {
+            "value": 1,
+            "min": 0.9,
+            "max": 1,
+            "step": 0.01,
+            "label": "Discharge coefficient",
+            "tex": "C_d",
+            "about": "True flow divided by the flow of the formula without losses. A smooth Venturi has about 0.98"
+          },
+          "Kd": {
+            "value": 0,
+            "min": 0,
+            "max": 1,
+            "step": 0.05,
+            "label": "Loss in the widening part",
+            "tex": "K",
+            "about": "As a share of $(v_2-v_1)^2/2g$. About 0.15 for a gentle cone, 1 for a sudden step"
+          },
+          "g": {
+            "tex": "g"
+          }
+        },
+        "vars": {
+          "A2": {
+            "expr": "pi/4*q*unitLength^2",
+            "unit": "m^2",
+            "label": "Area of the throat",
+            "tex": "A_2"
+          },
+          "dh": {
+            "expr": "(fast^2 - speed^2)/(2*g*Cd^2)",
+            "unit": "m",
+            "label": "Reading: difference of the two levels",
+            "tex": "\\Delta h"
+          },
+          "low": {
+            "expr": "head - dh"
+          },
+          "down": {
+            "expr": "up - rho*g*dh"
+          },
+          "Q": {
+            "expr": "pi/4*unitLength^2*speed",
+            "unit": "m^3/s",
+            "label": "True flow",
+            "tex": "Q"
+          },
+          "Qid": {
+            "expr": "A2*sqrt(2*g*dh/(1 - ratio^4))",
+            "unit": "m^3/s",
+            "label": "Flow by the formula without losses",
+            "tex": "Q_{ideal}"
+          },
+          "hc": {
+            "expr": "dh - (fast^2 - speed^2)/(2*g)",
+            "unit": "m",
+            "label": "Head lost before the throat"
+          },
+          "hd": {
+            "expr": "Kd*(fast - speed)^2/(2*g)",
+            "unit": "m",
+            "label": "Head lost behind the throat"
+          },
+          "lost": {
+            "expr": "hc + hd",
+            "unit": "m",
+            "label": "Head that does not come back",
+            "tex": "h_L"
+          },
+          "power": {
+            "expr": "rho*g*Q*lost/1000",
+            "unit": "kW",
+            "label": "Power lost"
+          }
+        },
+        "fns": {
+          "energy": {
+            "args": [
+              "x"
+            ],
+            "expr": "head + speed^2/(2*g) - hc*clamp((x + 3.2)/1.9, 0, 1) - hd*clamp((x - 1.3)/1.9, 0, 1)",
+            "about": "Total head along the pipe. The losses are spread evenly over the two cones"
+          },
+          "press": {
+            "args": [
+              "x"
+            ],
+            "expr": "energy(x) - (speed/area(x))^2/(2*g)",
+            "about": "Pressure head along the pipe"
+          }
+        },
+        "nodes": {
+          "height": null,
+          "ref": null,
+          "throatname": null,
+          "throat": {
+            "show": "low > 0.19*ratio"
+          },
+          "throatsurface": {
+            "show": "low > 0.19*ratio"
+          },
+          "outlet": {
+            "at": [
+              3.65,
+              "(2.7*(head - lost) + 0.5)/2",
+              -0.1
+            ],
+            "size": [
+              0.28,
+              "2.7*(head - lost) - 0.5",
+              0.03
+            ]
+          },
+          "outletsurface": {
+            "points": [
+              [
+                3.49,
+                "2.7*(head - lost)",
+                0
+              ],
+              [
+                3.81,
+                "2.7*(head - lost)",
+                0
+              ]
+            ]
+          },
+          "inletspeed": {
+            "text": "$v_1$ = {speed:3}",
+            "show": "told > 0.5"
+          },
+          "throatspeed": {
+            "text": "$v_2$ = {fast:3}",
+            "show": "told > 0.5"
+          },
+          "egl": {
+            "type": "line",
+            "curve": {
+              "over": {
+                "x": [
+                  -4.4,
+                  4.4,
+                  120
+                ]
+              },
+              "at": [
+                "x",
+                "2.7*energy(x)",
+                0.3
+              ]
+            },
+            "width": 3,
+            "tone": "accent",
+            "about": "Energy line: pressure head plus velocity head. Without losses it is level."
+          },
+          "hgl": {
+            "type": "line",
+            "curve": {
+              "over": {
+                "x": [
+                  -4.4,
+                  4.4,
+                  120
+                ]
+              },
+              "at": [
+                "x",
+                "2.7*press(x)",
+                0.25
+              ]
+            },
+            "width": 2,
+            "dash": true,
+            "tone": "cold",
+            "about": "Pressure line: how high the water would stand in a tube at each place."
+          },
+          "eglName": {
+            "type": "label",
+            "at": [
+              2.0,
+              "2.7*(head + speed^2/(2*g)) + 0.32",
+              0.4
+            ],
+            "side": "center",
+            "text": "Energy line",
+            "tone": "accent"
+          },
+          "read": {
+            "type": "dimension",
+            "from": [
+              1.0,
+              "2.7*low",
+              0.3
+            ],
+            "to": [
+              1.0,
+              "2.7*head",
+              0.3
+            ],
+            "tone": "force",
+            "label": "$\\Delta h$ = {dh:3}",
+            "about": "The reading of the meter."
+          },
+          "vel2": {
+            "type": "dimension",
+            "from": [
+              -0.95,
+              "2.7*low",
+              0.3
+            ],
+            "to": [
+              -0.95,
+              "2.7*energy(0)",
+              0.3
+            ],
+            "tone": "velocity",
+            "show": "told > 0.5",
+            "about": "Velocity head in the throat."
+          },
+          "vel2Name": {
+            "type": "label",
+            "at": [
+              -1.05,
+              "2.7*(low + energy(0))/2",
+              0.4
+            ],
+            "side": "left",
+            "text": "$v_2^2/2g$",
+            "tone": "velocity",
+            "show": "told > 0.5"
+          },
+          "lossDim": {
+            "type": "dimension",
+            "from": [
+              4.15,
+              "2.7*(head - lost)",
+              0.3
+            ],
+            "to": [
+              4.15,
+              "2.7*head",
+              0.3
+            ],
+            "tone": "hot",
+            "show": "lost > 0.025",
+            "about": "Head that does not come back behind the meter."
+          },
+          "lossName": {
+            "type": "label",
+            "at": [
+              3.4,
+              "2.7*(head - lost) - 0.45",
+              0.4
+            ],
+            "side": "left",
+            "text": "{100*lost:2|cm} lost",
+            "tone": "hot",
+            "show": "lost > 0.025"
+          },
+          "airin": {
+            "type": "label",
+            "at": [
+              0,
+              0.95,
+              0.5
+            ],
+            "side": "center",
+            "text": "Air gets in",
+            "tone": "hot",
+            "show": "low < 0",
+            "about": "Below the axis of the pipe the pressure is lower than that of the air outside."
+          }
+        },
+        "readouts": [
+          "dh",
+          "Q",
+          "Qid",
+          "lost",
+          "power"
+        ],
+        "equations": {
+          "same": null,
+          "bern": null,
+          "energyEq": {
+            "tex": "\\frac{p_1}{\\rho g} + \\frac{\\sym{speed}^2}{2g} = \\frac{p_2}{\\rho g} + \\frac{\\sym{fast}^2}{2g} \\qquad \\sym{speed}\\,A_1 = \\sym{fast}\\,\\sym{A2}",
+            "about": "Bernoulli along a line from the inlet to the throat, and continuity. It holds for steady flow without friction and for constant density."
+          },
+          "meter": {
+            "tex": "\\sym{Q} = \\sym{Cd}\\,\\sym{A2}\\sqrt{\\frac{2g\\,\\sym{dh}}{1-\\sym{ratio}^4}}",
+            "about": "Both together. $\\beta^4$ is there because the water already moves at the inlet."
+          }
+        },
+        "story": [
+          {
+            "id": "meter",
+            "title": "Two levels and two diameters give the flow",
+            "at": 0,
+            "until": 3,
+            "set": {
+              "speed": 1.4,
+              "ratio": 0.7,
+              "Cd": 1,
+              "Kd": 0,
+              "told": 1
+            },
+            "show": [
+              "energyEq",
+              "meter",
+              "Q"
+            ],
+            "ask": {
+              "set": {
+                "speed": 1.4,
+                "ratio": 0.7,
+                "Cd": 1,
+                "Kd": 0,
+                "told": 0
+              },
+              "question": "The throat is {ratio:2} times as wide as the 1 m pipe. The [reading](read) is {dh:3}. Friction is left out. How much water passes every second?",
+              "options": [
+                {
+                  "text": "{A2*sqrt(2*g*dh):3|m^3/s}",
+                  "reply": "This is $A_2\\sqrt{2g\\,\\Delta h}$, as for a hole in a tank. There the water starts from rest. Here it already moves at the inlet, so $1-\\beta^4$ has to stand below."
+                },
+                {
+                  "text": "{Q:3}",
+                  "right": true,
+                  "reply": "Continuity gives $v_1 = \\beta^2 v_2$. Put into Bernoulli, it leaves $v_2$ as the only unknown."
+                },
+                {
+                  "text": "{pi/4*unitLength^2*sqrt(2*g*dh):3|m^3/s}",
+                  "reply": "This takes the high speed of the throat times the area of the wide pipe. Speed and area have to belong to the same place."
+                }
+              ]
+            },
+            "say": "The water runs at {fast:3} in the throat and at {speed:3} in the pipe, so $Q$ is {Q:3}. Each metre of the [energy line](egl) is split between pressure and speed. In the throat more of it is speed, and the tube shows only the rest."
+          },
+          {
+            "id": "loss",
+            "title": "A real meter reads too much",
+            "at": 0,
+            "until": 3,
+            "set": {
+              "speed": 1.2,
+              "ratio": 0.6,
+              "Cd": 0.95,
+              "Kd": 0.4,
+              "told": 1
+            },
+            "show": [
+              "meter",
+              "Q",
+              "Qid",
+              "lost"
+            ],
+            "ask": {
+              "set": {
+                "speed": 1.2,
+                "ratio": 0.6,
+                "Cd": 0.95,
+                "Kd": 0.4,
+                "told": 0
+              },
+              "question": "Now there is friction, and eddies form behind the throat. The outlet level [stays lower](lossDim). You put the reading into the formula without losses. What do you get?",
+              "options": [
+                {
+                  "text": "Too little water, because friction slows the flow",
+                  "reply": "The flow is what it is. Friction changes the reading that belongs to it: the throat level falls further."
+                },
+                {
+                  "text": "Exactly the flow, because continuity still holds",
+                  "reply": "Continuity does hold. But the formula also uses Bernoulli between inlet and throat, and that leaves out the loss there."
+                },
+                {
+                  "text": "Too much water",
+                  "right": true,
+                  "reply": "A part of the reading pays for friction before the throat. The formula takes all of it for speed."
+                }
+              ]
+            },
+            "say": "The formula gives {Qid:3}, but only {Q:3} passes. Their ratio is $C_d$, here {Cd:2}. It covers the loss before the throat. Behind the throat even more is lost, so {100*lost:2|cm} of head never comes back. The pump that drives this main has to make up for it with {power:2}."
+          },
+          {
+            "id": "narrow",
+            "title": "A larger reading has its limit",
+            "at": 0,
+            "until": 3,
+            "set": {
+              "speed": 1.3,
+              "ratio": 0.5,
+              "Cd": 0.98,
+              "Kd": 0.15,
+              "told": 1
+            },
+            "show": [
+              "ratio",
+              "speed",
+              "dh"
+            ],
+            "ask": {
+              "set": {
+                "speed": 1.3,
+                "ratio": 0.6,
+                "Cd": 0.98,
+                "Kd": 0.15,
+                "told": 1
+              },
+              "question": "The reading is {dh:2}. A narrower throat would make it larger and easier to read. The same flow now goes through a throat of 0.5 m, not 0.6 m. What does the middle tube do?",
+              "options": [
+                {
+                  "text": "The level falls by a little more, to about 0.5 m",
+                  "reply": "The velocity head goes with $1/\\beta^4$. From 0.6 to 0.5 it doubles."
+                },
+                {
+                  "text": "The level ends at the wall of the throat, since pressure cannot fall below zero",
+                  "reply": "Gauge pressure can. It is counted from the air outside, and there is nearly 10 m of water head below that."
+                },
+                {
+                  "text": "The water leaves the tube, and air gets into the pipe",
+                  "right": true,
+                  "reply": "The reading would have to be larger than the 1.3 m that the inlet has. The pressure falls below that of the air."
+                }
+              ]
+            },
+            "say": "The level would have to fall by {dh:3}, but the inlet stands only {head:2} above the axis. So the gauge pressure is {down/1000:2|kPa}, and the tube sucks in air. In a closed pipe it could fall on until the water boils, which is called cavitation. Find the narrowest throat that still reads at 1.6 m/s."
+          }
+        ],
+        "checks": [
+          {
+            "about": "The meter formula with its coefficient gives back the true flow",
+            "expr": "Cd*Qid",
+            "equals": "Q",
+            "tol": 1e-06
+          },
+          {
+            "about": "Continuity between inlet and throat",
+            "expr": "A2*fast",
+            "equals": "Q"
+          },
+          {
+            "about": "Energy from inlet to outlet: what the pressure loses is what the losses take",
+            "expr": "press(-4)",
+            "equals": "press(4) + lost"
+          },
+          {
+            "about": "The pressure line meets the level of the throat tube",
+            "expr": "press(0)",
+            "equals": "low",
+            "scale": "head"
+          },
+          {
+            "about": "Without losses the outlet level is that of the inlet",
+            "with": {
+              "Cd": 1,
+              "Kd": 0
+            },
+            "expr": "press(4)",
+            "equals": "head"
+          },
+          {
+            "about": "The energy line never rises along the flow",
+            "expr": "energy(-4) >= energy(0) && energy(0) >= energy(4)"
+          },
+          {
+            "about": "A sudden step loses as momentum says (Borda and Carnot)",
+            "with": {
+              "Kd": 1
+            },
+            "expr": "hd",
+            "equals": "speed*(speed - fast)/g + (fast^2 - speed^2)/(2*g)",
+            "tol": 0.0001
+          }
+        ]
+      },
+      "try": {
+        "say": "Take a throat of 0.8 at 0.6 m/s. The reading shrinks to about 2.6 cm, too little to read well.",
+        "patch": {
+          "params": {
+            "ratio": {
+              "value": 0.8
+            },
+            "speed": {
+              "value": 0.6
+            }
+          }
+        }
+      }
+    }
+  }
+}

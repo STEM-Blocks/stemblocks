@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "influence-line-moving-load",
-  "title": "Where does a truck bend a bridge hardest at one spot?",
-  "about": "A two-axle truck crosses a plank bridge. The sag follows beam theory, shown 10 times larger. A gauge at the marked spot reads the bending moment and draws its trace below the heavy rear axle.",
+  "title": "How a moving truck bends a bridge: influence lines",
+  "about": "How hard a wheel bends a bridge at one spot depends on where the wheel stands. An influence line shows this: for each place of the wheel, it gives the bending moment at that one spot. Here a truck with two axles crosses a plank bridge. The gauge at the marked spot reads the moment and draws it below the heavy rear axle.",
   "topics": [
     "structural analysis",
     "influence lines",
@@ -99,6 +99,20 @@
     }
   },
   "fns": {
+    "inflV": {
+      "args": [
+        "s"
+      ],
+      "expr": "onSpan(s) > 0.5 ? (s < a ? -s/L : (L - s)/L) : 0*s/L",
+      "about": "Shear force at the gauge per unit load placed at s"
+    },
+    "vAt": {
+      "args": [
+        "xFront"
+      ],
+      "expr": "F*inflV(xFront) + P*inflV(xFront - d)",
+      "about": "Shear force at the gauge when the front axle is at xFront"
+    },
     "onSpan": {
       "args": ["s"],
       "expr": "s >= 0*u1 && s <= L ? 1 : 0",
@@ -126,6 +140,12 @@
     }
   },
   "vars": {
+    "V": {
+      "expr": "vAt(xf)",
+      "unit": "kN",
+      "tex": "V",
+      "label": "Shear force at gauge"
+    },
     "xf": {
       "expr": "v*t",
       "unit": "m",
@@ -484,6 +504,28 @@
     }
   },
   "plots": {
+    "shear": {
+      "title": "Shear force at the gauge",
+      "over": {
+        "s": [
+          0,
+          12,
+          480
+        ]
+      },
+      "now": "xr/u1",
+      "xLabel": "Rear axle on bridge",
+      "xUnit": "m",
+      "yUnit": "kN",
+      "y": [
+        {
+          "expr": "vAt(s*u1 + d)",
+          "label": "Shear force",
+          "tone": "force",
+          "unit": "kN"
+        }
+      ]
+    },
     "influence": {
       "title": "Unit-load influence line at the gauge",
       "over": { "s": [0, 12] },
@@ -506,7 +548,7 @@
       }
     }
   },
-  "readouts": ["M", "Mpeak", "Mmid", "sag", "left", "right"],
+  "readouts": ["V", "M", "Mpeak", "Mmid", "sag", "left", "right"],
   "equations": {
     "eqM": {
       "tex": "\\sym{M} = \\term{front}{\\sym{F}\\,I(x_f)} + \\term{rear}{\\sym{P}\\,I(x_r)}",
@@ -526,7 +568,10 @@
       "until": 6.5,
       "ask": {
         "question": "The [gauge](clamp) sits at {a:2}, well left of the middle. The rear axle is twice as heavy as the front. When does the gauge reach its peak?",
-        "set": { "a": 3.5, "d": 3 },
+        "set": {
+          "a": 3.5,
+          "d": 3
+        },
         "options": [
           {
             "text": "When the truck is centred on the middle of the bridge",
@@ -543,26 +588,96 @@
           }
         ]
       },
-      "set": { "a": 3.5, "d": 3 },
-      "show": ["M", "Mpeak", "Mmid"],
+      "set": {
+        "a": 3.5,
+        "d": 3
+      },
+      "show": [
+        "M",
+        "Mpeak",
+        "Mmid"
+      ],
       "say": "The [trace](trace) peaks at {Mpeak:3} right under the [gauge](clamp). The heavy [rear axle](wheelR) is standing on the mark at {a:2}. Centred on the middle, the truck gives only {Mmid:3}. Press play to see the rest of the crossing."
     },
     {
       "id": "triangle",
-      "title": "One triangle explains both axles",
+      "title": "Each axle times the height of the line",
       "at": 0,
-      "until": 9.5,
-      "set": { "a": 3.5, "d": 3 },
-      "show": ["influence", "eqM"],
-      "say": "A 1 kN wheel bends the mark in a triangle that peaks at {a:2}. Multiply each axle load by its height on that triangle and add them. The moment is now {M:3}. Past the peak it drops."
+      "until": 9,
+      "set": {
+        "a": 6,
+        "d": 3
+      },
+      "show": [
+        "influence",
+        "eqM"
+      ],
+      "say": "A wheel of 1 kN that rolls over the bridge gives the influence line of the [gauge](clamp). Its top is $a(L-a)/L$ = {a*(L - a)/L:2|m}. Under the [front axle](wheelF) the line is only {(L/2 - d)/2:2|m} high. Each load times its height gives {M:3} in all.",
+      "ask": {
+        "question": "Now the [gauge](clamp) sits at midspan, {a:2} from the left end of the {L:2} bridge. The rear axle of {P:2} stops on it. The front axle of {F:2} stands {d:2} further on. How large is the moment at the gauge?",
+        "options": [
+          {
+            "text": "{P*L/4:3|kN*m}",
+            "reply": "That is the rear axle alone, {P:2} times $L/4$. The front axle is on the bridge too and bends the same spot."
+          },
+          {
+            "text": "{P*L/4 + F*(L/2 - d)/2:3|kN*m}",
+            "right": true,
+            "reply": "The triangle is $L/4$ = {L/4:2|m} high at the gauge and {(L/2 - d)/2:2|m} high under the front axle. Each load takes its own height."
+          },
+          {
+            "text": "{(P + F)*L/4:3|kN*m}",
+            "reply": "That counts both axles at the top of the triangle. The front axle stands beside the gauge, where the line is lower."
+          }
+        ]
+      }
+    },
+    {
+      "id": "shear",
+      "title": "The shear force jumps by one axle load",
+      "at": 0,
+      "until": 9.15,
+      "set": {
+        "a": 6,
+        "d": 3
+      },
+      "ask": {
+        "question": "The moment at the [gauge](clamp) peaks when the rear axle stands on it. What does the shear force at the gauge do while that axle rolls over it?",
+        "options": [
+          {
+            "text": "It passes smoothly through zero",
+            "reply": "At the peak of the moment the shear force changes its sign. But a wheel is a load at one point, so the change is not smooth."
+          },
+          {
+            "text": "It jumps by {P:2}",
+            "right": true,
+            "reply": "Before the gauge the axle counts with $-s/L$, and just after it with $1 - s/L$. The step is one whole axle load."
+          },
+          {
+            "text": "It stays the same",
+            "reply": "The support forces hardly change in that moment. But the axle moves from the left of the cut to the right, and that counts."
+          }
+        ]
+      },
+      "show": [
+        "shear"
+      ],
+      "say": "Just before the gauge the shear force is {vAt(a + d - 0.001*u1):2|kN}, and just after it is {vAt(a + d + 0.001*u1):2|kN}. So for the largest shear force, put the [rear axle](wheelR) just past the gauge, with the front axle ahead of it on the same side."
     },
     {
       "id": "move",
       "title": "Near the far end, the peak sits beside the gauge",
       "at": 0,
       "until": 9,
-      "set": { "a": 9, "d": 3 },
-      "show": ["a", "M", "Mpeak"],
+      "set": {
+        "a": 9,
+        "d": 3
+      },
+      "show": [
+        "a",
+        "M",
+        "Mpeak"
+      ],
       "say": "Move the [gauge](clamp) to {a:2}. Now the peak of {Mpeak:3} sits beside the gauge, at 6 m. If the rear axle rolled to the mark, the front axle would stand on the far support and bend nothing. So the front axle on the mark wins while the rear axle stays on the span."
     },
     {
@@ -570,12 +685,44 @@
       "title": "Wider axles soften the peak",
       "at": 0,
       "until": 10.5,
-      "set": { "a": 6, "d": 4.5 },
-      "show": ["d", "Mpeak", "sag"],
-      "say": "With the gauge at midspan and the axles {d:2} apart, the front axle sits low on the triangle when the heavy axle hits the middle. That holds the peak to {Mpeak:3}. Slide axle spacing down to 1.5 m to see it jump."
+      "set": {
+        "a": 6,
+        "d": 4.5
+      },
+      "show": [
+        "d",
+        "Mpeak"
+      ],
+      "say": "With the axles {d:2} apart, the front axle sits low on the triangle when the heavy axle is at midspan. The peak is then {Mpeak:3}. A shorter truck of the same weight is worse for the bridge. Find the smallest spacing that keeps the peak at 290 kN·m or less."
     }
   ],
   "checks": [
+    {
+      "about": "The shear force from the influence line is what the left piece needs for balance",
+      "expr": "V",
+      "equals": "left - P*(onSpan(xr) > 0.5 && xr < a ? 1 : 0) - F*(onSpan(xf) > 0.5 && xf < a ? 1 : 0)",
+      "at": 5,
+      "scale": "P"
+    },
+    {
+      "about": "The shear force jumps by the rear axle load at the gauge",
+      "expr": "vAt(a + d + 0.000001*u1) - vAt(a + d - 0.000001*u1)",
+      "equals": "P",
+      "with": {
+        "a": 6,
+        "d": 3
+      },
+      "tol": 0.0001
+    },
+    {
+      "about": "With the rear axle at midspan both axles count with their own height",
+      "expr": "mAt(L/2 + d)",
+      "equals": "P*L/4 + F*(L/2 - d)/2",
+      "with": {
+        "a": 6,
+        "d": 3
+      }
+    },
     {
       "about": "Midspan unit influence equals L/4",
       "expr": "infl(L/2)",

@@ -1,0 +1,352 @@
+{
+  "own": "sma",
+  "levels": {
+    "sd": {
+      "courses": [
+        "Science, grades 4 to 6: things that float and sink"
+      ],
+      "patch": {
+        "title": "How things float and sink",
+        "about": "Water pushes up on everything you put into it. If the push is strong enough, the thing floats. Choose which block the crane lowers into the full tank.",
+        "params": {
+          "rhoO": {
+            "label": "The block is made of",
+            "value": 917,
+            "unit": "kg/m^3",
+            "options": [
+              {
+                "value": 600,
+                "label": "Wood"
+              },
+              {
+                "value": 917,
+                "label": "Ice"
+              },
+              {
+                "value": 2400,
+                "label": "Stone"
+              }
+            ],
+            "min": null,
+            "max": null,
+            "step": null,
+            "about": null
+          },
+          "rhoF": {
+            "hidden": true
+          },
+          "L": {
+            "hidden": true
+          },
+          "showTarget": null
+        },
+        "legend": null,
+        "readouts": null,
+        "equations": null,
+        "time": {
+          "rate": 0.09,
+          "label": "Lowering the block"
+        },
+        "nodes": {
+          "pTopArrows": null,
+          "pBotArrows": null,
+          "catchLbl": null,
+          "scaleRead": null,
+          "targetLine": null,
+          "targetLbl": null,
+          "block": {
+            "material": "concrete",
+            "about": "The stone."
+          },
+          "blockLight": {
+            "show": "rhoO > 800 && rhoO < rhoF",
+            "about": "The ice."
+          },
+          "wood": {
+            "type": "box",
+            "at": [
+              -0.15,
+              "midY",
+              0.01
+            ],
+            "size": [
+              "L",
+              "L",
+              "L"
+            ],
+            "round": 0.008,
+            "material": "wood",
+            "about": "The wood.",
+            "show": "rhoO < 800"
+          }
+        },
+        "story": [
+          {
+            "id": "guess",
+            "title": "Ice stays at the top",
+            "at": 0,
+            "until": 0.3,
+            "set": {
+              "rhoO": 917,
+              "rhoF": 1000,
+              "L": 0.2
+            },
+            "show": [],
+            "ask": {
+              "question": "The crane lowers a big block of ice into the water. What will the ice do?",
+              "options": [
+                {
+                  "text": "It sinks to the bottom",
+                  "reply": "The ice is heavy, but the water pushes it up. Watch where it stops."
+                },
+                {
+                  "text": "It floats, and most of it is under water",
+                  "right": true,
+                  "reply": "Only a small part looks out of the water."
+                },
+                {
+                  "text": "It floats on top, like a leaf",
+                  "reply": "It does float. But look how much of it is under water."
+                }
+              ]
+            },
+            "say": "The [ice](blockLight) stops sinking, and the [cable](cable) goes loose. Now the water carries the ice. Only a small part looks out."
+          },
+          {
+            "id": "stone",
+            "title": "Stone goes down",
+            "at": 0,
+            "until": 0.6,
+            "set": {
+              "rhoO": 2400,
+              "rhoF": 1000,
+              "L": 0.2
+            },
+            "show": [],
+            "ask": {
+              "question": "Now the block is stone. It is as big as the ice. What will happen?",
+              "options": [
+                {
+                  "text": "It floats too, because it is as big as the ice",
+                  "reply": "They are the same size. But the stone is much heavier."
+                },
+                {
+                  "text": "It goes under, and the cable has to hold it",
+                  "right": true,
+                  "reply": "The stone is too heavy for the water to carry."
+                }
+              ]
+            },
+            "say": "The [stone](block) goes all the way under. The [cable](cable) stays tight, because the water cannot carry the stone alone."
+          },
+          {
+            "id": "own",
+            "title": "Same size, not the same weight",
+            "at": 0,
+            "until": 0.3,
+            "set": {
+              "rhoO": 600,
+              "rhoF": 1000,
+              "L": 0.2
+            },
+            "show": [
+              "rhoO"
+            ],
+            "say": "This is [wood](wood). It floats higher than the ice. A block floats when it is lighter than the same amount of water. Try all three."
+          }
+        ]
+      }
+    },
+    "smp": {
+      "courses": [
+        "Science, grade 8: pressure in liquids and floating"
+      ],
+      "patch": {
+        "title": "How water lifts a block: the buoyant force",
+        "about": "Water presses harder on the bottom of a block than on its top, so it pushes the block upwards. This push is called the buoyant force. Here a block hangs from a spring scale and goes down into a full tank. The water that it pushes aside runs into a beaker.",
+        "params": {
+          "rhoO": {
+            "label": "Density of the block",
+            "about": "How many kilograms one cubic metre of it has. Ice has about 917, stone about 2400."
+          },
+          "rhoF": {
+            "hidden": true
+          },
+          "L": {
+            "label": "Side of the block"
+          }
+        },
+        "legend": null,
+        "readouts": [
+          "W",
+          "T",
+          "Fb",
+          "subPct"
+        ],
+        "vars": {
+          "W": {
+            "label": "Weight in air"
+          },
+          "T": {
+            "label": "Scale in water"
+          },
+          "Fb": {
+            "label": "Lift of the water"
+          }
+        },
+        "equations": {
+          "press": null,
+          "arch": null,
+          "lost": {
+            "tex": "\\sym{Fb} = \\sym{W} - \\sym{T}",
+            "about": "What the scale loses is what the water lifts."
+          }
+        },
+        "nodes": {
+          "pTopArrows": null,
+          "pBotArrows": null,
+          "block": {
+            "material": "concrete"
+          },
+          "lift": {
+            "type": "arrow",
+            "at": [
+              -0.15,
+              "botY - 0.01",
+              0.12
+            ],
+            "vec": [
+              0,
+              "Fb",
+              0
+            ],
+            "len": 0.0016,
+            "head": true,
+            "r": 0.013,
+            "tone": "force",
+            "label": "Lift",
+            "labelAt": "tail",
+            "show": "Fb > 0.02*W",
+            "about": "The push of the water, upwards."
+          },
+          "catchLbl": {
+            "text": "Spilled {FbArch:0}"
+          },
+          "scaleRead": {
+            "text": "Scale {T:0}"
+          }
+        },
+        "story": [
+          {
+            "id": "dip",
+            "title": "The water carries a part of it",
+            "at": 0,
+            "until": 0.28,
+            "set": {
+              "rhoO": 2400,
+              "rhoF": 1000,
+              "L": 0.2,
+              "showTarget": 0
+            },
+            "show": [
+              "W",
+              "T"
+            ],
+            "ask": {
+              "question": "In air the [scale](scaleRead) shows {W:0}. Now the stone goes under water. What will the scale show?",
+              "options": [
+                {
+                  "text": "Still {W:0}, because the stone stays the same",
+                  "reply": "The stone does stay the same. But now the water pushes it up as well."
+                },
+                {
+                  "text": "Less than {W:0}",
+                  "right": true,
+                  "reply": "The water carries a part of the stone, so the scale has less to hold."
+                },
+                {
+                  "text": "More than {W:0}, because water lies on top of it",
+                  "reply": "Water does press on the top. It presses harder on the bottom, so the stone is lifted."
+                }
+              ]
+            },
+            "say": "The scale shows {T:0} now. The water carries the rest, {Fb:0}. We call this lift the buoyant force."
+          },
+          {
+            "id": "spill",
+            "title": "The lift is the weight of the spilled water",
+            "at": 0,
+            "until": 0.28,
+            "set": {
+              "rhoO": 2400,
+              "rhoF": 1000,
+              "L": 0.24,
+              "showTarget": 0
+            },
+            "show": [
+              "Fb",
+              "lost"
+            ],
+            "say": "This stone is bigger and pushes more water into the [beaker](catchWater). The spilled water weighs {FbArch:0}. The scale has lost just as much."
+          },
+          {
+            "id": "deeper",
+            "title": "Deeper down the lift stays the same",
+            "at": 0.28,
+            "until": 0.64,
+            "set": {
+              "rhoO": 2400,
+              "rhoF": 1000,
+              "L": 0.2,
+              "showTarget": 1
+            },
+            "show": [
+              "T"
+            ],
+            "ask": {
+              "question": "The stone is all under water. We lower it to the [target](targetLine). What does the lift do?",
+              "options": [
+                {
+                  "text": "It grows, because the water is deeper",
+                  "reply": "The pressure grows on the bottom, but just as much on the top."
+                },
+                {
+                  "text": "It stays the same",
+                  "right": true,
+                  "reply": "No more water runs over, so the lift does not change."
+                },
+                {
+                  "text": "It gets smaller",
+                  "reply": "The water above the stone presses harder. The water below it does too."
+                }
+              ]
+            },
+            "say": "Look at the [beaker](catchWater): not one more drop. The stone pushes aside the same amount of water, so the lift stays at {Fb:0}."
+          },
+          {
+            "id": "float",
+            "title": "Floating: the lift is as big as the weight",
+            "at": 0,
+            "until": 0.4,
+            "set": {
+              "rhoO": 917,
+              "rhoF": 1000,
+              "L": 0.2,
+              "showTarget": 0
+            },
+            "show": [
+              "rhoO",
+              "subPct"
+            ],
+            "say": "This is [ice](blockLight). It weighs {W:0}, and the water lifts it with {Fb:0}. So it floats, with {subPct:0} of it under water. Which density makes it sink?"
+          }
+        ]
+      }
+    },
+    "sma": {
+      "courses": [
+        "Physics, grade 11: static fluids"
+      ]
+    }
+  }
+}

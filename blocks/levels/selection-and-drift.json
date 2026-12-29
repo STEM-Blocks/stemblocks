@@ -1,0 +1,153 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Genetics and Evolution, Year 1: Hardy-Weinberg equilibrium, natural selection and genetic drift"
+      ]
+    },
+    "sma": {
+      "courses": [
+        "Biology, grade 12: evolution, natural selection and genetic drift"
+      ],
+      "try": {
+        "say": "Switch to a small meadow (15 beetles) with zero selection and try several new draws. Watch how often one colour takes over by pure luck.",
+        "patch": {
+          "params": {
+            "Ne": { "value": 15 },
+            "s": { "value": 0 },
+            "seed": { "value": 9 }
+          }
+        }
+      },
+      "patch": {
+        "title": "How beetle colours shift by chance and selection",
+        "about": "Every beetle draws its two colour-gene copies at random from the last generation, and predators can remove pale beetles before they breed. On the meadow sit dark beetles, golden beetles and spotted dark carriers across 40 generations.",
+        "params": {
+          "Ne": {
+            "value": 15,
+            "min": null,
+            "max": null,
+            "step": null,
+            "label": "Meadow size",
+            "options": [
+              { "value": 15, "label": "Small (15)" },
+              { "value": 40, "label": "Medium (40)" },
+              { "value": 150, "label": "Large (150)" }
+            ]
+          },
+          "s": {
+            "label": "Survival loss of pale beetles"
+          },
+          "q0": {
+            "hidden": true
+          }
+        },
+        "equations": {
+          "het": null,
+          "selEq": null
+        },
+        "nodes": {
+          "lblGen": {
+            "text": "Generation {gen:0} ({nDark:0} dark, {nCarry:0} carriers, {nPale:0} pale)"
+          }
+        },
+        "story": [
+          {
+            "id": "setup",
+            "title": "Three kinds of beetles in one meadow",
+            "at": 0,
+            "until": 0,
+            "set": { "Ne": 15, "s": 0, "q0": 0.5, "seed": 2 },
+            "show": [],
+            "say": "This [meadow](meadow) holds {nShow:0} beetles. Each beetle has two copies of a colour gene, dark or pale. Plain dark beetles have two dark copies, golden beetles have two pale copies, and spotted dark beetles carry one of each."
+          },
+          {
+            "id": "luck",
+            "title": "In a small meadow, luck alone can make a colour take over or vanish",
+            "at": 0,
+            "until": 40,
+            "set": { "Ne": 15, "s": 0, "q0": 0.5, "seed": 2 },
+            "ensemble": {
+              "runs": 10,
+              "vary": {
+                "seed": "((seed + k) % 30) + 1"
+              },
+              "label": "10 small meadows"
+            },
+            "show": ["freq"],
+            "ask": {
+              "question": "Here dark and pale beetles survive equally often. Only 15 beetles live in the meadow, starting with half pale gene copies. Over 40 generations, what happens to the pale share?",
+              "options": [
+                {
+                  "text": "It stays near half because survival is equal",
+                  "reply": "That holds in a huge meadow. With only 15 beetles, drawing 30 gene copies at random rarely lands half and half."
+                },
+                {
+                  "text": "It drifts by luck and can hit 0 or 1",
+                  "right": true,
+                  "reply": "Random sampling from a small group (genetic drift) can wipe out a colour or make it take over completely."
+                },
+                {
+                  "text": "The dark gene always wins because it is dominant",
+                  "reply": "Dominant only means it hides the pale copy in carriers, not that it spreads on its own."
+                }
+              ]
+            },
+            "say": "Each new beetle draws one gene copy at random from two parents, like tickets from a box. With 15 beetles there are only 30 tickets, and 30 draws rarely come out half and half. The next generation draws from that new mix, so each pale line takes a random step each time."
+          },
+          {
+            "id": "hiding",
+            "title": "Hidden copies survive inside dark carriers",
+            "at": 0,
+            "until": 15,
+            "set": { "Ne": 150, "s": 1, "q0": 0.5, "seed": 2 },
+            "ensemble": {
+              "runs": 10,
+              "vary": {
+                "seed": "((seed + k) % 30) + 1"
+              },
+              "label": "10 large meadows"
+            },
+            "show": ["freq"],
+            "ask": {
+              "question": "Now move to a large meadow where predators eat every golden pale beetle before it breeds. Dark carriers still survive. What happens to the pale gene after 15 generations?",
+              "options": [
+                {
+                  "text": "It is gone in one generation",
+                  "reply": "All pale beetles are eaten, yet spotted dark carriers still pass the hidden pale gene to the next generation."
+                },
+                {
+                  "text": "It drops fast at first, then hangs on in carriers",
+                  "right": true,
+                  "reply": "Once the pale gene is rare, almost every copy hides inside a dark carrier where predators cannot see it."
+                },
+                {
+                  "text": "It stays at half because carriers are safe",
+                  "reply": "Every eaten pale beetle removes two pale copies, so the share drops, just more and more slowly."
+                }
+              ]
+            },
+            "say": "Even when no pale beetle ever breeds, spotted dark carriers keep the hidden pale gene alive in the meadow for dozens of generations."
+          },
+          {
+            "id": "try",
+            "title": "Change meadow size and survival",
+            "at": 0,
+            "until": 40,
+            "set": { "Ne": 40, "s": 0.25, "q0": 0.5, "seed": 2 },
+            "ensemble": {
+              "runs": 10,
+              "vary": {
+                "seed": "((seed + k) % 30) + 1"
+              },
+              "label": "10 meadows"
+            },
+            "show": ["Ne", "s", "seed", "freq"],
+            "say": "Switch the meadow size, adjust survival loss of pale beetles, and press new draw. Notice how much more smoothly a large meadow follows the dashed line."
+          }
+        ]
+      }
+    }
+  }
+}

@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "wave-orbits",
-  "title": "How does the water move under a wave?",
-  "about": "Watch water particles and a floating hull as a progressive surface wave passes from left to right. Change the water depth and wavelength and see how the paths of the water change. This is the theory of small waves. In a real wave the water also drifts a little forward.",
+  "title": "How water moves under a wave",
+  "about": "A wave travels on, but the water does not travel with it. Each bit of water only goes round in a small path of its own and comes back, while the shape of the surface moves along. How large the paths are, and what shape they have, depends on the depth. In a real wave the water also drifts a little forward, which is left out here.",
   "topics": [
     "ocean engineering",
     "coastal engineering",
@@ -379,7 +379,25 @@
     {
       "id": "slow",
       "title": "Shallow water slows the wave",
-      "say": "When depth falls below half a wavelength ({ratio} here), the [seabed](seabed) begins to limit the motion of the water, and the wave slows down to {c:2}. Slide the water depth and follow the curve to see where the wave begins to feel the bottom.",
+      "ask": {
+        "question": "This wave is 10 m long and the water is 2.2 m deep. In the formulas $k = 2\\pi/L$ stands for the wavelength and $H$ for the depth. How fast do the crests travel?",
+        "options": [
+          {
+            "text": "At {sqrt(g*H):3|m/s}, from $\\sqrt{gH}$",
+            "reply": "This formula holds when the water is shallower than about a twentieth of the wavelength. Here the depth is {ratio:2} of it, so the result is too high."
+          },
+          {
+            "text": "At {sqrt(g/k):3|m/s}, from $\\sqrt{g/k}$",
+            "reply": "This is the speed in deep water, deeper than half a wavelength. Here the bottom is closer, and it slows the wave."
+          },
+          {
+            "text": "At {c:3}, from $\\sqrt{g\\tanh(kH)/k}$",
+            "right": true,
+            "reply": "The depth lies between the two limits, so the full formula is needed. It always gives less than both short ones."
+          }
+        ]
+      },
+      "say": "The short formulas are limits of one law: $\\sqrt{g/k}$ holds for depths above half a wavelength, and $\\sqrt{gH}$ below about a twentieth. Here the depth is {ratio:2} wavelengths, and the crests move at {c:3}. Slide the water depth and find on the curve where the wave begins to feel the [seabed](seabed).",
       "at": 0,
       "until": 3.0,
       "set": {

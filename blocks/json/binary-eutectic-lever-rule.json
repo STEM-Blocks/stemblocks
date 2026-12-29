@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "binary-eutectic-lever-rule",
-  "title": "Does a drop of solder freeze all at once?",
-  "about": "Solder is a mixture of two metals, lead and tin. A hot drop cools on a circuit board, and you look at it through a microscope. Real grains are branched like snowflakes. Here they are plain, so that you can compare areas. Lead is heavier than tin, but here an area stands for a share of the weight.",
+  "title": "How an alloy freezes: the eutectic phase diagram",
+  "about": "When a mixture of two metals freezes, the solid grains take up the metals in another ratio than the melt around them. So the melt changes while the grains grow, and with it the temperature at which it freezes. The phase diagram is the map of this. Here a drop of solder cools under a microscope. The area of the grains shows their share of the weight.",
   "topics": ["materials science", "phase diagram", "eutectic", "lever rule"],
   "params": {
     "C0": { "value": 40, "min": 22, "max": 84, "step": 1, "unit": "%", "label": "Tin in the alloy", "tex": "C_0", "about": "The rest is lead." },
@@ -145,8 +145,8 @@
     "wtR1": { "type": "extrude", "in": "map", "at": ["0.054*(cr)", "0.014*(T - 50) + 0.04 + 0.42*sqrt(1 - wl)", 0.12], "rect": { "w": "max(0.01, 0.84*sqrt(1 - wl))", "h": "max(0.01, 0.84*sqrt(1 - wl))" }, "depth": 0.05, "tone": "melt", "show": "see > 0.5 && quiz < 0.5 && after < 0.5 && C0 < CE", "about": "Weight of this part of the alloy. The area is its share." },
     "pcR2": { "type": "label", "at": ["0.054*(cr) + 0.1", "0.014*(T - 50) + 0.3 + 0.84*sqrt(1 - wl)", 0.2], "side": "center", "text": "Tin-rich {100*(1 - wl):2|%}", "show": "see > 0.5 && quiz < 0.5 && after > 0.5", "in": "map" },
     "wtR2": { "type": "extrude", "in": "map", "at": ["0.054*(cr)", "0.014*(T - 50) + 0.04 + 0.42*sqrt(1 - wl)", 0.12], "rect": { "w": "max(0.01, 0.84*sqrt(1 - wl))", "h": "max(0.01, 0.84*sqrt(1 - wl))" }, "depth": 0.05, "tone": "tin", "show": "see > 0.5 && quiz < 0.5 && after > 0.5", "about": "Weight of this part of the alloy. The area is its share." },
-    "endL": { "type": "label", "at": ["0.054*(cl) - 0.1", "0.014*(T - 50) - 0.3", 0.2], "side": "center", "text": "Grains", "show": "see*quiz", "in": "map" },
-    "endR": { "type": "label", "at": ["0.054*(cr) + 0.1", "0.014*(T - 50) - 0.3", 0.2], "side": "center", "text": "Melt", "show": "see*quiz", "in": "map" },
+    "endL": { "type": "label", "at": ["0.054*(cl) - 0.1", "0.014*(T - 50) - 0.3", 0.2], "side": "center", "text": "Grains", "show": "see*quiz*(1 - after)", "in": "map" },
+    "endR": { "type": "label", "at": ["0.054*(cr) + 0.1", "0.014*(T - 50) - 0.3", 0.2], "side": "center", "text": "Melt", "show": "see*quiz*(1 - after)", "in": "map" },
     "dot": { "type": "sphere", "in": "map", "at": ["0.054*(C0)", "0.014*(T - 50)", 0.2], "r": 0.09, "tone": "accent", "show": "1 - real", "about": "The alloy now: its tin, and its temperature." }
   },
   "plots": {
@@ -213,6 +213,24 @@
       "set": { "C0": 40, "real": 0, "quiz": 0, "full": 1 },
       "show": [],
       "say": "At {TE:3} the grains are {100*grown:2|%}. The melt between them now holds {CE:3} tin, with every mixture that you can set here. It freezes at this one temperature into [stripes](stripes) of both metals. This is called the eutectic. Real stripes are far finer."
+    },
+    {
+      "id": "total",
+      "title": "Two questions, two levers",
+      "at": 6.825,
+      "until": 6.825,
+      "set": { "C0": 40, "real": 0, "quiz": 0, "full": 1 },
+      "show": ["tin"],
+      "ask": {
+        "question": "The drop is solid now, at {T:3}. The [bar](bar) reaches from the lead-rich solid with {cl:2} tin to the tin-rich solid with {cr:2}. How much of the weight is lead-rich solid, in grains and stripes together?",
+        "set": { "C0": 40, "real": 0, "quiz": 1, "full": 1 },
+        "options": [
+          { "text": "{100*share(TE):2|%}", "reply": "This is the share of the first grains, just above {TE:3}. The stripes hold lead-rich solid too." },
+          { "text": "{100*wl:2|%}", "right": true, "reply": "The arm on the far side counts: from {C0:2} to the tin-rich end, divided by the whole bar." },
+          { "text": "{100*(1 - wl):2|%}", "reply": "This takes the arm on the side of the lead-rich end. It gives the share of the other solid." }
+        ]
+      },
+      "say": "All lead-rich solid is {100*wl:2|%} of the weight. The first grains are {100*share(TE):2|%} of the weight, and the rest of it is in the stripes. So first ask what is meant. For a phase, use the bar at this temperature. For grains against stripes, use the bar just above {TE:3}, with its end at {CE:3}."
     },
     {
       "id": "best",

@@ -1,0 +1,247 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Physics, grade 10 to 11: projectile motion"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Introductory mechanics: elevated projectile kinematics",
+        "Engineering dynamics: planar particle motion"
+      ],
+      "patch": {
+        "title": "The best angle for a throw from a height",
+        "about": "How far a throw goes depends on two things: its speed sideways and its time in the air. A steeper throw stays up longer but moves sideways more slowly, so the best angle is a compromise. Throwing from a height adds time in the air, and that shifts the compromise. You see one throw from a platform beside a pinned, pale one to compare.",
+        "vars": {
+          "vyLand": {
+            "expr": "-sqrt(vy0^2 + 2 * g * h0)",
+            "unit": "m/s",
+            "label": "Vertical velocity at impact",
+            "tex": "v_{y,\\text{imp}}"
+          },
+          "vImpact": {
+            "expr": "sqrt(v0^2 + 2 * g * h0)",
+            "unit": "m/s",
+            "label": "Impact speed",
+            "tex": "v_{\\text{imp}}"
+          },
+          "impactDeg": {
+            "expr": "atan2(-vyLand, vx0) * 180 / pi",
+            "unit": "deg",
+            "label": "Impact angle below horizontal",
+            "tex": "\\alpha"
+          },
+          "thetaOpt": {
+            "expr": "asin(v0 / sqrt(2 * (v0^2 + g * h0))) * 180 / pi",
+            "unit": "deg",
+            "label": "Optimal launch angle",
+            "tex": "\\theta_{\\text{opt}}"
+          }
+        },
+        "readouts": [
+          "xFlight",
+          "tFlight",
+          "vImpact",
+          "impactDeg",
+          "thetaOpt"
+        ],
+        "equations": {
+          "impSpeed": {
+            "tex": "\\sym{vImpact} = \\sqrt{\\sym{v0}^2 + 2\\sym{g}\\sym{h0}}",
+            "about": "Impact speed depends only on launch speed and drop height, not on launch angle."
+          },
+          "impAng": {
+            "tex": "\\tan\\alpha = \\frac{\\sqrt{(\\sym{v0}\\sin\\sym{theta})^2 + 2\\sym{g}\\sym{h0}}}{\\sym{v0}\\cos\\sym{theta}}",
+            "about": "The impact angle below horizontal follows from the ratio of vertical to horizontal velocity at landing."
+          }
+        },
+        "nodes": {
+          "steelBall": null,
+          "steelStrobe": null,
+          "strobeRungs": null,
+          "steelLabelDrop": null,
+          "steelLabelUp": null,
+          "levelLine": null,
+          "vySteelArrow": null,
+          "guideTrack": null,
+          "arc": {
+            "future": false
+          },
+          "vLandArrow": {
+            "type": "arrow",
+            "at": [
+              "xFlight",
+              0.56,
+              0
+            ],
+            "vec": [
+              "vx0",
+              "vyLand",
+              0
+            ],
+            "len": 0.22,
+            "r": 0.11,
+            "tone": "force",
+            "label": "$\\vec{v}_{\\text{imp}}$",
+            "show": "flying < 0.5",
+            "about": "Velocity vector at the instant of impact."
+          },
+          "impHoriz": {
+            "type": "line",
+            "points": [
+              [
+                "xFlight",
+                0.56,
+                0
+              ],
+              [
+                "xFlight + 3.0",
+                0.56,
+                0
+              ]
+            ],
+            "dash": true,
+            "width": 1.4,
+            "tone": "muted",
+            "show": "flying < 0.5",
+            "legend": "none"
+          },
+          "impLabel": {
+            "type": "label",
+            "at": [
+              "xFlight + 0.8",
+              1.6,
+              0
+            ],
+            "text": "$\\alpha = {impactDeg:2}$",
+            "side": "right",
+            "tone": "force",
+            "show": "flying < 0.5"
+          }
+        },
+        "story": [
+          {
+            "id": "elevated",
+            "title": "Height shifts the best angle below 45 degrees",
+            "at": 0,
+            "until": 2.35,
+            "set": {
+              "v0": 12,
+              "theta": 30,
+              "h0": 10,
+              "showComp": 1
+            },
+            "pin": {
+              "set": {
+                "theta": 45
+              },
+              "label": "45° launch"
+            },
+            "ask": {
+              "set": {
+                "v0": 12,
+                "theta": 30,
+                "h0": 10,
+                "showComp": 0
+              },
+              "question": "The ball leaves the {h0:2} platform at {v0:2}. Compared with a 45° launch, how far does a {theta:2} launch travel?",
+              "options": [
+                {
+                  "text": "Shorter, because 45° always gives the longest range",
+                  "reply": "That holds only when launch and landing share the same height, where $R = v_0^2\\sin(2\\theta)/g$."
+                },
+                {
+                  "text": "Farther, because the extra height already buys flight time",
+                  "right": true,
+                  "reply": "Starting above the ground lets a flatter angle put more speed into $v_x$ while still falling for {tFlight:3}."
+                },
+                {
+                  "text": "The same distance, because 30° and 45° balance climb and speed",
+                  "reply": "Even on flat ground 30° and 45° differ, and platform height breaks the symmetry further."
+                }
+              ]
+            },
+            "show": [
+              "xFlight",
+              "thetaOpt",
+              "horiz",
+              "vert"
+            ],
+            "say": "At {theta:2} the ball reaches {xFlight:3}, past the pinned 45° arc. From {h0:2} at {v0:2}, the optimal launch angle drops from 45° to {thetaOpt:3}."
+          },
+          {
+            "id": "impact",
+            "title": "Impact speed does not depend on launch angle",
+            "at": 0,
+            "until": 2.75,
+            "set": {
+              "v0": 12,
+              "theta": 45,
+              "h0": 10,
+              "showComp": 1
+            },
+            "pin": {
+              "set": {
+                "theta": 0
+              },
+              "label": "0° launch"
+            },
+            "ask": {
+              "set": {
+                "v0": 12,
+                "theta": 45,
+                "h0": 10,
+                "showComp": 0
+              },
+              "question": "Compare launching upward at {theta:2} with launching flat at 0°, both at {v0:2} from {h0:2}. Which launch hits the ground with a larger total speed?",
+              "options": [
+                {
+                  "text": "The 45° launch, because it falls from a higher peak",
+                  "reply": "It gains a larger vertical speed on the way down, yet it started with a smaller horizontal speed."
+                },
+                {
+                  "text": "The 0° launch, because none of its speed is spent climbing",
+                  "reply": "It keeps a larger horizontal speed, yet it lands with a smaller vertical speed."
+                },
+                {
+                  "text": "Both hit at the exact same speed",
+                  "right": true,
+                  "reply": "Both start with the same kinetic and potential energy, so both strike the ground at {vImpact:3}."
+                }
+              ]
+            },
+            "show": [
+              "vImpact",
+              "impactDeg",
+              "impSpeed",
+              "impAng"
+            ],
+            "say": "By energy or $v_x^2 + v_y^2$, both land at {vImpact:3}. Only the direction changes: the 45° launch strikes steeper, at {impactDeg:3} below horizontal, shown by the [impact arrow](vLandArrow)."
+          },
+          {
+            "id": "explore",
+            "title": "Test where the flat-ground formula fails",
+            "at": 0,
+            "until": 2.2,
+            "set": {
+              "v0": 12,
+              "theta": 33,
+              "h0": 10,
+              "showComp": 1
+            },
+            "show": [
+              "v0",
+              "theta",
+              "h0",
+              "vImpact",
+              "impactDeg"
+            ],
+            "say": "Lower the platform height towards 2 m and watch the optimal angle climb back towards 45°. Raise the platform or lower the launch speed to see how much elevation shifts the range and impact angle."
+          }
+        ]
+      }
+    }
+  }
+}

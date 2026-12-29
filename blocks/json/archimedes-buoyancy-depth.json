@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "archimedes-buoyancy-depth",
-  "title": "Does deeper water push a sunken block up harder?",
-  "about": "A block hangs from a spring scale into a full tank. What it pushes aside runs over into a beaker. The scale loses exactly what the spilled liquid weighs. The arrows show the pressure on the top and the bottom. The pressure on the sides cancels and is not drawn.",
+  "title": "Archimedes' principle: buoyant force and depth",
+  "about": "Deeper liquid presses harder, so a block is pushed up at the bottom more than down at the top. The difference is the buoyant force, and it equals the weight of the liquid that the block pushes aside. Here the block hangs from a spring scale, and that liquid runs into a beaker. The pressure on the sides cancels and is not drawn.",
   "topics": [ "fluid statics", "Archimedes' principle", "buoyancy", "hydrostatic pressure" ],
   "params": {
     "rhoO": {

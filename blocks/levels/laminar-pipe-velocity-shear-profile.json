@@ -1,0 +1,10 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Fluid mechanics: laminar flow in pipes"
+      ]
+    }
+  }
+}

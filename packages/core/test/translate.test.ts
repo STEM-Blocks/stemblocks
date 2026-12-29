@@ -53,6 +53,14 @@ test("formulas, names and choices stay, whatever they are called", () => {
   // An empty translation is a missing one
   assert.equal(translate(doc, { Name: "" }).title, "Name");
 });
+test("words that a node gives to an own part are translated", () => {
+  const doc = {
+    stem: 1, title: "Gears", parts: { sign: { inputs: { word: { kind: "text" }, of: { kind: "place" } }, nodes: { it: { type: "label", at: "of", text: "{word}" } } } },
+    nodes: { a: { type: "sign", word: "Engine: {n} turns", of: "Engine" }, b: { type: "sphere", r: 1, word: "Engine" } },
+  } as unknown as StemDoc;
+  assert.deepEqual(sentences(doc), ["Gears", "Engine: {n} turns"]);
+  assert.deepEqual(translate(doc, { "Engine: {n} turns": "Mesin: {n} putaran", Engine: "Mesin" }).nodes, { a: { type: "sign", word: "Mesin: {n} putaran", of: "Engine" }, b: { type: "sphere", r: 1, word: "Engine" } });
+});
 test("the lists of the blocks keep every value and link", () => {
   const fixed = (s: string) => [...s.matchAll(/\{[^}]*\}|\]\([^)]*\)/g)].map((m) => m[0]).sort().join();
   const text = (s: string) => fixed(s.replace(/\\text\{[^}]*\}/g, ""));

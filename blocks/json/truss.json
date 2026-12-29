@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "truss",
-  "title": "Can one cable replace the brace of a bridge?",
-  "about": "A truck crosses a bridge of steel bars. The brace in the middle panel is pulled while the truck is on one side and pushed when it is on the other. A cable can pull, but it cannot push. The bars are over a hundred times softer than steel, the bridge has no weight of its own, and its mass sits in the joints.",
+  "title": "How a truss bridge carries a load",
+  "about": "A truss is made of bars in triangles, joined at their ends, so each bar is only pulled or pushed along its length. A triangle keeps its shape, while a square without a diagonal leans over. As a truck crosses, the force in each bar changes. The diagonal bar in the middle panel is called the brace.",
   "topics": [ "civil engineering", "trusses", "statics" ],
   "time": { "duration": "kind > 0.5 && kind < 1.5 ? 8.2*sec : 12*sec", "rate": 1.2, "unit": "s" },
   "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.7 },
@@ -14,6 +14,8 @@
       "options": [ { "value": 0, "label": "Steel bar" }, { "value": 1, "label": "One cable" }, { "value": 2, "label": "Two cables" } ]
     },
     "load": { "value": 60, "min": 30, "max": 90, "step": 10, "unit": "kN", "label": "Weight of the truck" },
+    "area": { "value": 3, "min": 2, "max": 6, "step": 0.5, "unit": "cm^2", "label": "Section of the brace", "tex": "A" },
+    "split": { "value": 0, "hidden": true, "about": "1 shows where we cut the bridge in thought, and the push of the left support." },
     "stiff": { "value": 1500, "unit": "kN/m", "hidden": true, "label": "Stiffness of each bar" },
     "damp": { "value": 20, "unit": "kN s/m", "hidden": true, "label": "Damping in the bars" },
     "drag": { "value": 1.2, "unit": "kN s/m", "hidden": true },
@@ -67,6 +69,24 @@
     "wF": { "init": "0*vel", "rate": "(nEF*(yE - yF)/LEF + nFD*(0*met - yF)/LFD + nCF*(yC - yF)/LCF + nBF*(yB - yF)/LBF - drag*wF)/knot", "unit": "m/s" }
   },
   "vars": {
+    "RA": {
+      "expr": "load*(1 - s/(12*met))",
+      "unit": "kN",
+      "label": "Push of the left support",
+      "tex": "R_A"
+    },
+    "stress": {
+      "expr": "10*nEC/area",
+      "unit": "MPa",
+      "label": "Stress in the brace",
+      "tex": "\\sigma"
+    },
+    "most": {
+      "expr": "sqrt(2)*load/3",
+      "unit": "kN",
+      "label": "Largest force in the brace",
+      "about": "With the truck over a lower joint of the middle panel."
+    },
     "partB": "clamp(1 - abs(s - 4*met)/(4*met), 0, 1)",
     "partC": "clamp(1 - abs(s - 8*met)/(4*met), 0, 1)",
     "LAE": { "expr": "hypot(xE - 0*met, yE - 0*met)", "unit": "m" },
@@ -109,6 +129,48 @@
     "tilt": "s < 4*met ? atan2(yB, xB) : s < 8*met ? atan2(yC - yB, xC - xB) : atan2(-yC, xD - xC)"
   },
   "nodes": {
+    "section": {
+      "type": "line",
+      "points": [
+        [
+          6,
+          -0.9,
+          0.35
+        ],
+        [
+          6,
+          4.9,
+          0.35
+        ]
+      ],
+      "dash": true,
+      "tone": "ink",
+      "width": 2.5,
+      "show": "split > 0.5",
+      "about": "Here we cut the bridge in thought. All forces on the left part must balance."
+    },
+    "push": {
+      "type": "arrow",
+      "at": [
+        0,
+        -0.75,
+        0.4
+      ],
+      "head": true,
+      "vec": [
+        0,
+        "0.05*RA/kN1",
+        0
+      ],
+      "r": 0.07,
+      "tone": "reaction",
+      "label": "$R_A$",
+      "side": "left",
+      "labelAt": "tail",
+      "show": "split > 0.5 && RA > 1*kN1",
+      "legend": "none",
+      "about": "The left support pushes the bridge up."
+    },
     "bank1": { "type": "box", "at": [ 0.1, -1.6, -0.3 ], "size": [ 4.6, 2.6, 0.5 ], "material": "concrete", "about": "The bank." },
     "bank2": { "type": "box", "at": [ 12, -1.6, -0.3 ], "size": [ 4.8, 2.6, 0.5 ], "material": "concrete" },
     "barAE": {
@@ -218,7 +280,7 @@
     "sup1": { "type": "support", "kind": "pin", "at": [ 0, 0, 0 ], "size": 0.5 },
     "sup2": { "type": "support", "kind": "roller", "at": [ "xD/met", 0, 0 ], "size": 0.5 },
     "truck": { "type": "vehicle", "at": ["tx", "ty + 0.12", 0.4], "rot": [0, 0, "tilt"], "kind": "truck", "length": 2.6, "dir": "left", "moved": "-tx", "tone": "velocity", "about": "The truck. It drives to the left at walking pace." },
-    "said": { "type": "label", "at": [ 6, 5.5, 0.3 ], "side": "top", "text": "Brace: {nEC:2}", "show": "kind < 1.5" }
+    "said": { "type": "label", "at": [ 6, 5.5, 0.3 ], "side": "top", "text": "Brace: {nEC:2}, {stress:2}", "show": "kind < 1.5" }
   },
   "plots": {
     "force": {
@@ -232,8 +294,12 @@
       ]
     }
   },
-  "readouts": [ "nEC", "nBF", "s" ],
+  "readouts": [ "stress", "nEC", "nBF", "s" ],
   "equations": {
+    "normal": {
+      "tex": "\\sigma = \\frac{\\sym{nEC}}{\\sym{area}}",
+      "about": "The force in a bar, spread evenly over its section. It holds for the pull, and for the push as long as the bar does not buckle."
+    },
     "cut": {
       "tex": "\\frac{\\sym{nEC}}{\\sqrt 2} = \\term{support}{R_A} \\term{truck}{- P_B}",
       "sum": "theory/sqrt(2)",
@@ -246,29 +312,90 @@
   },
   "story": [
     {
+      "id": "cut",
+      "title": "One cut, one equation",
+      "at": 0,
+      "until": 4.44,
+      "set": {
+        "kind": 0,
+        "load": 60,
+        "area": 3,
+        "split": 1
+      },
+      "ask": {
+        "question": "The truck of {load:2} drives until it stands over the third joint of the road, 8 m from the left end. We cut through the middle panel. How large is the pull in the [brace](brace) then?",
+        "options": [
+          {
+            "text": "{load/3:2|kN}",
+            "reply": "That is the push of the left support. The brace slants at 45°, and only the upright part of its force holds against that push."
+          },
+          {
+            "text": "{sqrt(2)*load/3:2|kN}",
+            "right": true,
+            "reply": "The left support pushes with a third of the load. The upright part of the brace force, $N/\\sqrt 2$, must balance it."
+          },
+          {
+            "text": "{sqrt(2)*load:2|kN}",
+            "reply": "That takes the whole truck as a load on the left part. But the truck stands to the right of the cut."
+          }
+        ]
+      },
+      "look": "cut.support",
+      "show": [
+        "cut"
+      ],
+      "say": "The left part feels the support pushing up with {load/3:2|kN}, and no load. The bars above and below the cut lie flat, so only the [brace](brace) can hold against that push. It is pulled with {most:2}."
+    },
+    {
       "id": "cross",
       "title": "The brace changes its job",
-      "at": 0,
+      "at": 4.44,
       "until": 8.1,
-      "set": { "kind": 0, "load": 60 },
-      "show": [ "force" ],
-      "say": "The truck comes from the right. First the [brace](brace) in the middle is pulled. As the truck passes the centre, the pull fades and turns into a push. A bar can do both."
+      "set": {
+        "kind": 0,
+        "load": 60,
+        "area": 3,
+        "split": 1
+      },
+      "show": [
+        "force",
+        "cut"
+      ],
+      "say": "The truck moves on and now stands left of the cut. The load is larger than the push of the support, so the sum changes its sign. The [brace](brace) is now pushed with {most:2}. A bar can do both.",
+      "look": "cut.truck"
     },
     {
       "id": "one",
       "title": "A cable instead?",
       "at": 0,
       "until": 8.2,
-      "set": { "kind": 1, "load": 60 },
+      "set": {
+        "kind": 1,
+        "load": 60,
+        "area": 3,
+        "split": 0
+      },
       "ask": {
         "question": "The brace was pulled hard at first. A steel cable is great at pulling and much lighter. You put one in its place. How far does the truck get?",
         "options": [
-          { "text": "All the way across", "reply": "That would need a cable that can push in the second half." },
-          { "text": "About to the middle", "right": true, "reply": "There the pull ends. A push is needed next, and a cable just goes slack." },
-          { "text": "Not even past the first joint", "reply": "There the brace is pulled, and the cable does that well." }
+          {
+            "text": "All the way across",
+            "reply": "That would need a cable that can push in the second half."
+          },
+          {
+            "text": "About to the middle",
+            "right": true,
+            "reply": "There the pull ends. A push is needed next, and a cable just goes slack."
+          },
+          {
+            "text": "Not even past the first joint",
+            "reply": "There the brace is pulled, and the cable does that well."
+          }
         ]
       },
-      "show": [ "force" ],
+      "show": [
+        "force"
+      ],
       "say": "Up to the centre all is well. Then the [cable](cable1) goes slack. Nothing keeps the middle panel square any more: it leans over, and the bridge folds. Every bar and joint is still whole. The shape failed, not the steel."
     },
     {
@@ -276,22 +403,49 @@
       "title": "Two cables take turns",
       "at": 0,
       "until": 8.1,
-      "set": { "kind": 2, "load": 60 },
-      "show": [ "force" ],
+      "set": {
+        "kind": 2,
+        "load": 60,
+        "area": 3,
+        "split": 0
+      },
+      "show": [
+        "force"
+      ],
       "say": "Add a second cable the other way. When the panel leans to one side the first gets tight, and when it leans to the other the second does. At least one always pulls. That is why light bridges, towers and scaffolds have crosses."
     },
     {
       "id": "try",
-      "title": "Heavier or lighter",
+      "title": "How thick must the brace be?",
       "at": 0,
       "until": 8.1,
-      "set": { "kind": 0, "load": 90 },
-      "look": "cut.truck",
-      "show": [ "kind", "load", "force", "cut" ],
-      "say": "A heavier truck makes every force larger, but the brace still changes sign at the same place. So a lighter truck does not save the single cable. The place depends only on the shape."
+      "set": {
+        "kind": 0,
+        "load": 90,
+        "area": 3,
+        "split": 0
+      },
+      "show": [
+        "area",
+        "load",
+        "stress",
+        "normal"
+      ],
+      "say": "With a truck of {load:2} the brace gets up to {most:2}. This steel may carry 125 MPa. With {area:2} the stress reaches {10*most/area:3|MPa}. Find the smallest section that will do. This covers the pull. A slender bar can buckle under the push at a lower stress, so that needs a check of its own."
     }
   ],
   "checks": [
+    {
+      "about": "With the truck 8 m from the left end, the support carries a third of it and the brace is pulled with that times the root of 2",
+      "expr": "nEC",
+      "equals": "most",
+      "at": 4.44,
+      "scale": "load",
+      "tol": 0.05,
+      "with": {
+        "kind": 0
+      }
+    },
     {
       "about": "While the truck rolls slowly, the swinging bridge has the force that balance asks for",
       "expr": "nEC",

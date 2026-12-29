@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "regression-leverage",
-  "title": "Which point turns the line the most?",
-  "about": "Ten clustered points and one copper point pull on a stiff rod with vertical coil springs. The springs settle on the exact least-squares line. Move the copper point sideways and see how much the rod turns.",
+  "title": "Leverage and influence in regression",
+  "about": "Think of the regression line as a stiff rod, and let every point pull on it with a vertical spring. The rod comes to rest exactly at the least-squares line. It turns about the middle of the points, so how much a point can turn it depends on where the point sits along the rod: that is its leverage. You see ten clustered points and one copper point that you can move.",
   "topics": [
     "probability and statistics",
     "regression",
@@ -87,9 +87,35 @@
     "sxy": {
       "expr": "sum(i, 0, nPts - 1, (xc[i] - xMean)*(yc[i] - yMean))"
     },
+    "syy": {
+      "expr": "sum(i, 0, nPts - 1, (yc[i] - yMean)^2)"
+    },
+    "rCorr": {
+      "expr": "sxy/sqrt(max(1e-9, sxx*syy))",
+      "label": "Correlation",
+      "tex": "r"
+    },
+    "r2": {
+      "expr": "rCorr^2",
+      "label": "Coefficient of determination",
+      "tex": "R^2"
+    },
     "slopeExact": {
       "expr": "sxy/sxx",
       "label": "Exact least-squares slope"
+    },
+    "sseExact": {
+      "expr": "sum(i, 0, nPts - 1, (yc[i] - (yMean + slopeExact*(xc[i] - xMean)))^2)",
+      "label": "Sum of squared residuals",
+      "tex": "\\text{SSE}"
+    },
+    "resOutExact": {
+      "expr": "askMode > 0.5 ? 0 : yc[10] - (yMean + slopeExact*(xc[10] - xMean))"
+    },
+    "cooksD": {
+      "expr": "askMode > 0.5 ? 0 : (resOutExact^2/(2*max(1e-9, sseExact/(nPts - 2))))*(levOut/max(1e-9, (1 - levOut)^2))",
+      "label": "Cook's distance",
+      "tex": "D_{\\text{out}}"
     },
     "slopeNow": {
       "expr": "rig_slope()",
@@ -241,11 +267,15 @@
       ]
     }
   },
-  "readouts": ["slopeNow", "slopeBase", "levOut", "energyNow"],
+  "readouts": ["slopeNow", "slopeBase", "levOut", "cooksD", "r2"],
   "equations": {
     "ols": {
       "tex": "\\sum_i (y_i - \\hat{y}_i) = 0, \\qquad \\sum_i (x_i - \\bar{x})(y_i - \\hat{y}_i) = 0",
       "about": "Vertical Hooke springs stop moving when total vertical force and total torque about the fulcrum both equal zero. Those two balances are the exact least-squares normal equations."
+    },
+    "levEq": {
+      "tex": "\\sym{levOut} = \\frac{1}{n} + \\frac{(x_{\\text{out}} - \\bar{x})^2}{\\sum_i (x_i - \\bar{x})^2}",
+      "about": "Hat-matrix leverage depends only on horizontal position x, never on y. A high-leverage point becomes influential (large Cook's distance) only when it also misses the trend."
     }
   },
   "story": [
@@ -255,7 +285,7 @@
       "at": 0,
       "until": 4,
       "ask": {
-        "question": "Which of these two points can turn the line more? Both sit about equally far, up or down, from the dashed line of the ten clustered points.",
+        "question": "Two points are marked, A and B. Both sit about equally far, up or down, from the dashed line, which fits the ten clustered points alone. Which one can turn the rod more?",
         "set": {
           "xOut": 9.5,
           "yOut": 5,
@@ -283,7 +313,7 @@
         "askMode": 0
       },
       "show": ["slopeNow", "slopeBase", "levOut"],
-      "say": "With Point B attached, the rod tilts from slope {slopeBase:2} down to {slopeExact:2}. Its leverage is {levOut:2}, far larger than any point inside the cluster."
+      "say": "The rod turns about the middle of the points, the fulcrum. Point B hangs far from it, so it tilts the rod from slope {slopeBase:2} down to {slopeExact:2}. Its leverage is {levOut:2}, far larger than that of any point inside the cluster."
     },
     {
       "id": "middle",
@@ -308,8 +338,44 @@
         "yOut": 0,
         "askMode": 0
       },
-      "show": ["ols", "lev"],
-      "say": "Back at the right edge and pulled low, one copper spring tilts a rising cloud of ten points the other way. The slope drops from {slopeBase:2} to {slopeExact:2}. Vertical springs settle where total force and total torque both vanish, which is the exact least-squares line."
+      "show": ["ols", "lev", "cooksD"],
+      "say": "Back at the right edge and pulled low, one copper spring tilts a rising cloud of ten points the other way. The slope drops from {slopeBase:2} to {slopeExact:2}. Cook's distance, which measures how much one point changes the whole line, jumps to {cooksD:2}. The rod rests where all pulls and all their torques cancel, and that is exactly the least-squares line."
+    },
+    {
+      "id": "in-line",
+      "title": "High leverage alone does not tilt the line",
+      "at": 0,
+      "until": 4,
+      "ask": {
+        "question": "Move the copper point to $(7.5, 7.0)$, far to the right yet almost on the dashed trend line. What happens to its leverage $h_{\\text{out}}$ and Cook's distance $D_{\\text{out}}$?",
+        "set": {
+          "xOut": 9.5,
+          "yOut": 0,
+          "askMode": 0
+        },
+        "options": [
+          {
+            "text": "Both leverage and Cook's distance drop near zero",
+            "reply": "Leverage $h_{ii}$ depends only on $x$, never on $y$. Standing far to the right keeps $h_{\\text{out}} = 0.64$ high."
+          },
+          {
+            "text": "Leverage stays high, while Cook's distance drops near zero",
+            "right": true,
+            "reply": "Leverage measures potential to turn the line, while Cook's distance combines leverage with the residual. With almost no residual, the point barely moves the line."
+          },
+          {
+            "text": "Both leverage and Cook's distance stay large",
+            "reply": "A far point lying on the trend barely stretches its spring, so it exerts almost no torque and Cook's distance falls near zero."
+          }
+        ]
+      },
+      "set": {
+        "xOut": 7.5,
+        "yOut": 7.0,
+        "askMode": 0
+      },
+      "show": ["levEq", "levOut", "cooksD", "r2"],
+      "say": "At $(7.5, 7.0)$ the leverage stays high at {levOut:2}, yet Cook's distance drops to {cooksD:2} and $R^2$ rises to {r2:2}. Leverage is potential influence; it turns into actual influence only when the point departs from the trend."
     },
     {
       "id": "drag",
@@ -395,6 +461,16 @@
       "with": { "xOut": 2.5, "yOut": 7, "askMode": 0 },
       "at": 4,
       "expr": "rig_leverage(10) < 0.12 && abs(rig_slope() - rig_ghostSlope()) < 0.03"
+    },
+    {
+      "about": "High-leverage point on the trend has tiny Cook's distance, while far off-trend has large Cook's distance",
+      "with": { "xOut": 7.5, "yOut": 7.0, "askMode": 0 },
+      "expr": "levOut > 0.6 && cooksD < 0.05"
+    },
+    {
+      "about": "Far off-trend outlier has large Cook's distance",
+      "with": { "xOut": 9.5, "yOut": 0, "askMode": 0 },
+      "expr": "cooksD > 5"
     }
   ]
 }

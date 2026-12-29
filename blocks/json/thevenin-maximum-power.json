@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "thevenin-maximum-power",
-  "title": "Which wire heats the water best?",
-  "about": "Three equal batteries of 12 V heat three equal cups of water for ten minutes. Only the heating wires differ. A battery has a resistance inside, so it heats itself too. No heat is lost to the air, and all runs 50 times faster than it is.",
+  "title": "How to draw the most power from a source",
+  "about": "A battery has a resistance inside, so part of its energy heats the battery itself. The wire you connect decides two things at once: how much current flows, and which share of the energy reaches the wire. Three equal 12 V batteries heat three equal cups of water, each through a different wire. All runs 50 times faster, and no heat is lost to the air.",
   "topics": [
     "electric circuits",
     "Thevenin equivalent",
@@ -11,6 +11,29 @@
     "efficiency"
   ],
   "params": {
+    "net": {
+      "value": 0,
+      "hidden": true,
+      "about": "1: a network stands in place of the left battery"
+    },
+    "E": {
+      "value": 24,
+      "unit": "V",
+      "hidden": true,
+      "about": "Source in the network"
+    },
+    "Rs": {
+      "value": 12,
+      "unit": "ohm",
+      "hidden": true,
+      "about": "Resistor in series in the network"
+    },
+    "Rx": {
+      "value": 12,
+      "unit": "ohm",
+      "hidden": true,
+      "about": "Resistor across the terminals of the network"
+    },
     "Ra": {
       "label": "Left heating wire",
       "unit": "ohm",
@@ -138,8 +161,18 @@
     }
   },
   "vars": {
+    "vt": {
+      "expr": "E/Rs/(1/Rs + 1/Rx + 1/Ra)",
+      "unit": "V",
+      "about": "Voltage between the terminals of the network, from the current law at its upper node"
+    },
+    "Pn": {
+      "expr": "(E - vt)^2/Rs + vt^2/Rx",
+      "unit": "W",
+      "about": "Heat in the two resistors of the network"
+    },
     "Ia": {
-      "expr": "V/(Rin + Ra)",
+      "expr": "net > 0.5 ? vt/Ra : V/(Rin + Ra)",
       "unit": "A",
       "label": "Current of circuit a"
     },
@@ -200,6 +233,117 @@
     ]
   },
   "nodes": {
+    "netWire": {
+      "type": "line",
+      "points": [
+        [
+          -5.15,
+          -1.9,
+          0.1
+        ],
+        [
+          -5.15,
+          -3.1,
+          0.1
+        ],
+        [
+          -3.45,
+          -3.1,
+          0.1
+        ],
+        [
+          -3.45,
+          -1.9,
+          0.1
+        ]
+      ],
+      "tone": "muted",
+      "width": 4,
+      "show": "net"
+    },
+    "netAcross": {
+      "type": "resistor",
+      "from": [
+        -5.15,
+        -1.9,
+        0.15
+      ],
+      "to": [
+        -3.45,
+        -1.9,
+        0.15
+      ],
+      "size": 0.36,
+      "value": "Rx",
+      "show": "net",
+      "about": "A resistor across the terminals. It takes a part of the current even without a cup."
+    },
+    "netSource": {
+      "type": "source",
+      "from": [
+        -5.1,
+        -3.1,
+        0.15
+      ],
+      "to": [
+        -4.45,
+        -3.1,
+        0.15
+      ],
+      "size": 0.55,
+      "show": "net",
+      "about": "The source inside the network."
+    },
+    "netSeries": {
+      "type": "resistor",
+      "from": [
+        -4.3,
+        -3.1,
+        0.15
+      ],
+      "to": [
+        -3.5,
+        -3.1,
+        0.15
+      ],
+      "size": 0.36,
+      "value": "Rs",
+      "show": "net",
+      "about": "A resistor in series with the source."
+    },
+    "netX": {
+      "type": "label",
+      "at": [
+        -4.3,
+        -1.38,
+        0.5
+      ],
+      "text": "{Rx:2}",
+      "side": "center",
+      "show": "net"
+    },
+    "netE": {
+      "type": "label",
+      "at": [
+        -4.8,
+        -3.75,
+        0.5
+      ],
+      "text": "{E:2}",
+      "side": "center",
+      "show": "net"
+    },
+    "netS": {
+      "type": "label",
+      "at": [
+        -3.8,
+        -3.75,
+        0.5
+      ],
+      "text": "{Rs:2}",
+      "side": "center",
+      "show": "net"
+    },
     "watera": {
       "type": "box",
       "at": [
@@ -329,7 +473,7 @@
       "about": "Heating wire in the water. It is the load of the battery."
     },
     "bata": {
-      "type": "box",
+      "type": "box", "show": "net < 0.5",
       "at": [
         -4.3,
         -1.9,
@@ -350,7 +494,7 @@
       "about": "The battery. Its inside has a resistance too, so part of the energy heats the battery itself."
     },
     "capa": {
-      "type": "box",
+      "type": "box", "show": "net < 0.5",
       "at": [
         -3.33,
         -1.9,
@@ -364,7 +508,7 @@
       "material": "brass"
     },
     "beadsa": {
-      "type": "flow",
+      "type": "flow", "size": "net > 0.5 && py < -1.8 && abs(px + 4.3) < 0.9 ? 0 : 1",
       "points": [
         [
           -3.4499999999999997,
@@ -1010,6 +1154,14 @@
     }
   ],
   "equations": {
+    "eff": {
+      "tex": "\\eta = \\frac{R}{R_{\\text{in}} + R}",
+      "about": "The share of the energy that reaches the water. It grows with the wire and is one half at the largest heat."
+    },
+    "pair": {
+      "tex": "R\\,R' = R_{\\text{in}}^2",
+      "about": "Two wires on both sides of the best one get the same power if their product is the square of the inner resistance."
+    },
     "p": {
       "tex": "P = \\left(\\frac{V}{R_{\\text{in}} + R}\\right)^2 R",
       "about": "Heat in the water each second. It is largest when the wire has the same resistance as the inside of the battery."
@@ -1024,7 +1176,7 @@
         "Ra": 8,
         "Rb": 12,
         "Rc": 24,
-        "Rin": 6
+        "Rin": 6, "net": 0
       },
       "at": 0,
       "until": 600,
@@ -1038,7 +1190,7 @@
         "Ra": 2,
         "Rb": 6,
         "Rc": 24,
-        "Rin": 6
+        "Rin": 6, "net": 0
       },
       "at": 0,
       "until": 600,
@@ -1070,13 +1222,96 @@
         "Ra": 2,
         "Rb": 6,
         "Rc": 24,
-        "Rin": 6
+        "Rin": 6, "net": 0
       },
       "at": 600,
       "play": false,
       "show": [
         "power"
       ]
+    },
+    {
+      "id": "pair",
+      "title": "Two wires, the same power",
+      "at": 0,
+      "until": 600,
+      "set": {
+        "Ra": 2,
+        "Rb": 6,
+        "Rc": 18,
+        "Rin": 6,
+        "net": 0
+      },
+      "show": [
+        "pair",
+        "eff"
+      ],
+      "ask": {
+        "question": "The left wire has 2 Ω and gets 4.5 W from its battery of 12 V and 6 Ω. We look for a larger wire that gets just as much. Which one is it?",
+        "set": {
+          "Ra": 2,
+          "Rb": 6,
+          "Rc": 24,
+          "Rin": 6,
+          "net": 0
+        },
+        "options": [
+          {
+            "text": "10 Ω, as far above 6 Ω as 2 Ω is below",
+            "reply": "The curve of the power is not symmetric. It falls more slowly on the side of the large wires, and 10 Ω still gets 5.6 W."
+          },
+          {
+            "text": "18 Ω",
+            "right": true,
+            "reply": "Put $P = V^2 R/(R_{\\text{in}} + R)^2$ equal for both wires: then $R\\,R' = R_{\\text{in}}^2$."
+          },
+          {
+            "text": "There is none, each wire gets another power",
+            "reply": "The power is zero for a short circuit and zero for an open one. So on its way over the top it passes each value twice."
+          }
+        ]
+      },
+      "say": "The [left](watera) and the [right](waterc) cup stay equally warm: 2 Ω times 18 Ω is the square of 6 Ω. But on the left only {shareA:2} % of the energy reaches the water, on the right {shareC:2} %. With the same power to choose from, take the larger wire."
+    },
+    {
+      "id": "net",
+      "title": "Outside the same, inside not",
+      "at": 0,
+      "until": 600,
+      "set": {
+        "Ra": 6,
+        "Rb": 6,
+        "Rc": 24,
+        "Rin": 6,
+        "net": 1
+      },
+      "show": [],
+      "ask": {
+        "question": "The left battery is gone. A [source](netSource) of 24 V feeds the cup through [12 Ω](netSeries), and [another 12 Ω](netAcross) lies across the terminals. Left and middle wire both have 6 Ω. Which water gets warmer?",
+        "set": {
+          "Ra": 6,
+          "Rb": 6,
+          "Rc": 24,
+          "Rin": 6,
+          "net": 1
+        },
+        "options": [
+          {
+            "text": "The left one, its source has 24 V",
+            "reply": "Without a cup the two resistors halve these 24 V. Only 12 V are at the open terminals."
+          },
+          {
+            "text": "The middle one, its battery has only 6 Ω in the way",
+            "reply": "With the source set to zero, the two 12 Ω are in parallel when seen from the terminals. That is 6 Ω too."
+          },
+          {
+            "text": "Both get equally warm",
+            "right": true,
+            "reply": "The network has an open voltage of 12 V and an inner resistance of 6 Ω, just as the battery."
+          }
+        ]
+      },
+      "say": "Open terminals: 24 V is halved, so $V_{\\text{Th}}$ = 12 V. Source set to zero: 12 Ω parallel to 12 Ω, so $R_{\\text{Th}}$ = 6 Ω. The cup cannot tell the network from the battery. This holds only for the outside: the network heats itself with {Pn:2}, the middle battery with {Ib^2*Rin:2|W}."
     },
     {
       "id": "try",
@@ -1086,7 +1321,7 @@
         "Ra": 3,
         "Rb": 6,
         "Rc": 24,
-        "Rin": 10
+        "Rin": 10, "net": 0
       },
       "at": 0,
       "until": 600,
@@ -1099,7 +1334,32 @@
   ],
   "checks": [
     {
-      "about": "All energy of the battery is in the water or in the battery",
+      "about": "What the source of the network gives is heat in its two resistors and in the wire",
+      "expr": "E*(E - vt)/Rs",
+      "equals": "Pn + vt^2/Ra",
+      "tol": 1e-06
+    },
+    {
+      "about": "The network gives every wire the current of its Thevenin equivalent",
+      "with": {
+        "net": 1,
+        "Rin": 6
+      },
+      "expr": "Ia",
+      "equals": "V/(Rin + Ra)",
+      "tol": 1e-06
+    },
+    {
+      "about": "2 Ω and 18 Ω get the same power",
+      "with": {
+        "Rin": 6
+      },
+      "expr": "P(2*ohm1)",
+      "equals": "P(18*ohm1)",
+      "tol": 1e-06
+    },
+    {
+      "about": "All energy of the battery is in the water or in the battery", "with": { "net": 0 },
       "at": 600,
       "expr": "Cw*(Ta - 20*K1) + Cb*(Ba - 20*K1)",
       "equals": "V*qa",
@@ -1113,7 +1373,7 @@
       "about": "Equal to the inside: V²/4R, and half of the energy",
       "with": {
         "Rb": 6,
-        "Rin": 6
+        "Rin": 6, "net": 0
       },
       "expr": "Pb",
       "equals": 6
@@ -1124,7 +1384,7 @@
         "Ra": 2,
         "Rb": 6,
         "Rc": 24,
-        "Rin": 6
+        "Rin": 6, "net": 0
       },
       "at": 600,
       "expr": "Tb > Ta && Tb > Tc"

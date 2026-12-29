@@ -1,0 +1,276 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Advanced Mathematics, grade 12: Poisson distribution"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Probability and Statistics: Poisson processes and dispersion"
+      ],
+      "patch": {
+        "title": "Counting random events: the Poisson distribution",
+        "about": "When events happen independently of each other, at a steady average rate, some places get several and others none. The Poisson distribution says how often each count turns up, and its variance equals its mean. You see two grids of 100 tiles with the same number of drops. On terrace A each drop lands independently, on terrace B a rule spreads them evenly.",
+        "params": {
+          "n": {
+            "label": "Total drops n",
+            "tex": "n"
+          },
+          "day": {
+            "label": "Sample seed"
+          },
+          "look": {
+            "label": "Grid view"
+          }
+        },
+        "fns": {
+          "poisZero": {
+            "args": [
+              "L"
+            ],
+            "expr": "exp(-L)",
+            "about": "Poisson probability P(X = 0) = exp(-L)."
+          },
+          "poisLe2": {
+            "args": [
+              "L"
+            ],
+            "expr": "exp(-L)*(1 + L + L^2/2)",
+            "about": "Cumulative Poisson probability P(X <= 2)."
+          }
+        },
+        "vars": {
+          "lam": {
+            "expr": "n/100",
+            "label": "Mean per tile",
+            "tex": "\\lambda"
+          },
+          "varA": {
+            "expr": "sum(j, 0, 99, (cA[j] - lam)^2)/99",
+            "label": "Sample variance (A)",
+            "tex": "s_A^2"
+          },
+          "varB": {
+            "expr": "sum(j, 0, 99, (cB[j] - lam)^2)/99",
+            "label": "Sample variance (B)",
+            "tex": "s_B^2"
+          },
+          "dispA": {
+            "expr": "varA/max(1e-9, lam)",
+            "label": "Dispersion index (A)",
+            "tex": "s_A^2/\\lambda"
+          },
+          "dispB": {
+            "expr": "varB/max(1e-9, lam)",
+            "label": "Dispersion index (B)",
+            "tex": "s_B^2/\\lambda"
+          },
+          "pZero": {
+            "expr": "exp(-lam)",
+            "label": "Poisson P(X = 0)",
+            "tex": "P(X = 0)"
+          },
+          "pAtMost2": {
+            "expr": "exp(-lam)*(1 + lam + lam^2/2)",
+            "label": "Poisson P(X <= 2)",
+            "tex": "P(X \\le 2)"
+          }
+        },
+        "nodes": {
+          "toldA": {
+            "text": "A: Poisson, var {varA:2}"
+          },
+          "toldB": {
+            "text": "B: regular, var {varB:2}"
+          },
+          "dryA": {
+            "text": "Mean {lam:2}, var/mean {dispA:2}"
+          },
+          "dryB": {
+            "text": "Mean {lam:2}, var/mean {dispB:2}"
+          }
+        },
+        "plots": {
+          "pois": {
+            "title": "Poisson probabilities against mean rate",
+            "over": {
+              "L": [
+                0.2,
+                4
+              ]
+            },
+            "now": "lam",
+            "xLabel": "Mean rate per tile",
+            "yLabel": "Probability",
+            "range": [
+              0,
+              1
+            ],
+            "y": [
+              {
+                "expr": "poisZero(L)",
+                "label": "P(X = 0)",
+                "tone": "accent"
+              },
+              {
+                "expr": "poisLe2(L)",
+                "label": "P(X <= 2)",
+                "tone": "velocity"
+              }
+            ]
+          }
+        },
+        "readouts": [
+          "lam",
+          "varA",
+          "dispA",
+          "varB",
+          "pZero",
+          "pAtMost2"
+        ],
+        "equations": {
+          "dry": null,
+          "pmf": {
+            "tex": "P(X = k) = \\frac{\\sym{lam}^k\\,e^{-\\sym{lam}}}{k!}, \\qquad \\mathbb{E}[X] = \\mathrm{Var}(X) = \\sym{lam}",
+            "about": "For independent arrivals at mean rate lambda per cell, the cell count X is Poisson with equal mean and variance."
+          }
+        },
+        "story": [
+          {
+            "id": "dispersion",
+            "title": "Mean equals variance for a Poisson process",
+            "at": 15,
+            "until": 15,
+            "set": {
+              "n": 100,
+              "day": 3,
+              "look": 1,
+              "early": 1
+            },
+            "show": [
+              "pmf",
+              "lam",
+              "varA",
+              "dispA",
+              "varB"
+            ],
+            "say": "Both terraces got the same number of drops, on average $\\lambda = {lam:2}$ per tile. But how far do single tiles lie from that average? The sample variance $s^2$ measures it. On [terrace A](tilesA) the drops land independently, and $s_A^2 = {varA:2}$ is about as large as the average. Their ratio, the dispersion index, is $s_A^2/\\lambda = {dispA:2}$, close to 1. On [terrace B](tilesB) the rule leaves only $s_B^2 = {varB:2}$, far too even for a Poisson model."
+          },
+          {
+            "id": "calc-p0",
+            "title": "Compute cumulative Poisson probabilities",
+            "at": 9.4,
+            "until": 15,
+            "set": {
+              "n": 200,
+              "day": 3,
+              "look": 2,
+              "early": 0
+            },
+            "show": [
+              "pmf",
+              "pZero",
+              "pAtMost2"
+            ],
+            "ask": {
+              "set": {
+                "n": 200,
+                "day": 3,
+                "look": 0,
+                "early": 0
+              },
+              "question": "Now $n = 200$ drops fall on 100 tiles, so the mean rate is $\\lambda = 2$ per tile. Under $X \\sim \\mathrm{Poisson}(2)$, what is $P(X \\le 2) = e^{-2}(1 + 2 + 2^2/2)$?",
+              "options": [
+                {
+                  "text": "0.135, using only the k = 0 term",
+                  "reply": "$e^{-2} \\approx 0.135$ is $P(X = 0)$, the empty-tile share. Add $P(X = 1) = 2e^{-2}$ and $P(X = 2) = 2e^{-2}$ to get $5e^{-2} = 0.677$."
+                },
+                {
+                  "text": "0.677, summing $k = 0, 1, 2$ to get $5 e^{-2}$",
+                  "right": true,
+                  "reply": "With $\\lambda = 2$, $P(X = 0) = e^{-2}$, $P(X = 1) = 2e^{-2}$, and $P(X = 2) = 2e^{-2}$, so $P(X \\le 2) = 5e^{-2} \\approx 0.677$."
+                },
+                {
+                  "text": "0.500, because the distribution is symmetric around 2",
+                  "reply": "At small $\\lambda$ the Poisson distribution is right-skewed, so more than half of all tiles carry two drops or fewer."
+                }
+              ]
+            },
+            "say": "Now the tiles are sorted into piles by their number of drops $k$. [Terrace A](tilesA) comes close to the [lines that Poisson predicts](levelA): $P(X = 0) = {pZero:3}$ and $P(X \\le 2) = {pAtMost2:3}$. On [terrace B](tilesB) every tile sits in the pile $k = 2$. It varies far less than chance would, which is called underdispersion."
+          },
+          {
+            "id": "judge-rule",
+            "title": "When does the Poisson assumption fail?",
+            "at": 15,
+            "until": 15,
+            "set": {
+              "n": 100,
+              "day": 3,
+              "look": 1,
+              "early": 1
+            },
+            "show": [
+              "lam",
+              "varA",
+              "dispA",
+              "varB"
+            ],
+            "ask": {
+              "set": {
+                "n": 100,
+                "day": 3,
+                "look": 2,
+                "early": 0
+              },
+              "question": "A factory logs 100 packet errors across 100 equal intervals and finds sample mean $\\bar{x} = 1.00$ and sample variance $s^2 = 0.04$. Should you model the counts with $\\mathrm{Poisson}(1)$?",
+              "options": [
+                {
+                  "text": "Yes, because any count with mean 1 follows Poisson(1)",
+                  "reply": "A Poisson distribution requires variance equal to mean ($s^2/\\bar{x} \\approx 1$). A ratio of $0.04$ is far too regular for independent arrivals."
+                },
+                {
+                  "text": "No, the dispersion ratio 0.04 shows strong underdispersion like terrace B",
+                  "right": true,
+                  "reply": "Because $s^2 \\ll \\bar{x}$, events are spaced more evenly than independent arrivals, violating the Poisson independence assumption."
+                },
+                {
+                  "text": "No, because Poisson counts require a mean above 10",
+                  "reply": "The Poisson distribution applies for any $\\lambda > 0$, especially small rates. The failure here is the mismatch between variance and mean."
+                }
+              ]
+            },
+            "say": "The dispersion index $s^2/\\bar{x}$ is a quick diagnostic: independent arrivals on [terrace A](tilesA) keep $s_A^2/\\lambda = {dispA:2}$ near 1, whereas scheduled arrivals on [terrace B](tilesB) collapse it to {dispB:2}."
+          },
+          {
+            "id": "rate-sweep",
+            "title": "Watch probabilities decay as the rate grows",
+            "at": 15,
+            "until": 15,
+            "set": {
+              "n": 100,
+              "day": 3,
+              "look": 2,
+              "early": 0
+            },
+            "show": [
+              "n",
+              "day",
+              "look",
+              "pois"
+            ],
+            "say": "Raise the total drops $n$ until $P(X \\le 2)$ drops below $0.50$ on the chart, then switch samples to see how $s_A^2$ fluctuates around $\\lambda = {lam:2}$ while $s_B^2$ stays at {varB:2}."
+          }
+        ]
+      },
+      "try": {
+        "say": "Set total drops to 300 (lambda = 3) and check that sample variance on terrace A stays close to 3 while P(X <= 2) falls to 0.423.",
+        "patch": {
+          "n": 300,
+          "look": 2
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,270 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Chemistry, grade 11: reaction rates, activation energy, and catalysts"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Physical chemistry: Arrhenius kinetics and Maxwell-Boltzmann tail"
+      ],
+      "patch": {
+        "title": "Activation energy and the Arrhenius equation",
+        "about": "A collision leads to a reaction only if it brings at least the activation energy. The share of molecules beyond that barrier is a thin tail of the Maxwell-Boltzmann distribution, and it grows very fast with temperature. The rate constant grows with it: this is the Arrhenius equation. You see the same reaction in a cold and a warm bath, each with its energy distribution, and the Arrhenius plot of both.",
+        "params": {
+          "T": {
+            "label": "Warm bath temperature",
+            "tex": "T_2"
+          },
+          "Ea": {
+            "label": "Activation energy"
+          }
+        },
+        "vars": {
+          "lnkRatio": {
+            "expr": "ln(kh/kc)",
+            "label": "Log rate-constant ratio",
+            "tex": "\\ln(k_2/k_1)"
+          },
+          "slope": {
+            "expr": "-Ea/Rg",
+            "unit": "K",
+            "label": "Arrhenius slope",
+            "tex": "-E_a/R"
+          }
+        },
+        "nodes": {
+          "coldName": {
+            "text": "{Kc:3}"
+          },
+          "warmName": {
+            "text": "{Kh:3}"
+          },
+          "wallName": {
+            "text": "$E_a$ = {Ea:2}"
+          },
+          "bill": {
+            "text": "Tail (per $10^9$):"
+          },
+          "xName": {
+            "text": "Molecular energy $E$ (kJ/mol)"
+          }
+        },
+        "readouts": [
+          {
+            "expr": "faster",
+            "digits": 2
+          },
+          {
+            "expr": "lnkRatio",
+            "digits": 2
+          },
+          {
+            "expr": "slope",
+            "digits": 0
+          },
+          {
+            "expr": "kc",
+            "digits": 3
+          },
+          {
+            "expr": "kh",
+            "digits": 3
+          }
+        ],
+        "plots": {
+          "arrheniusPlot": {
+            "title": "Arrhenius plot",
+            "over": {
+              "Tr": [
+                0,
+                60,
+                60
+              ]
+            },
+            "x": "1000/(Tr + 273.15)",
+            "xLabel": "1000 / T (1/K)",
+            "yLabel": "ln k",
+            "y": [
+              {
+                "expr": "ln(pace((Tr + 273.15)*K1, Ea)*h1)",
+                "label": "ln k",
+                "tone": "accent"
+              }
+            ],
+            "points": {
+              "cold": {
+                "x": "1000/(Kc/K1)",
+                "y": "ln(kc*h1)",
+                "label": "T1"
+              },
+              "warm": {
+                "x": "1000/(Kh/K1)",
+                "y": "ln(kh*h1)",
+                "label": "T2"
+              }
+            }
+          }
+        },
+        "equations": {
+          "ratio": {
+            "tex": "\\sym{lnkRatio} = -\\frac{\\sym{Ea}}{\\sym{Rg}}\\left(\\frac{1}{T_2} - \\frac{1}{T_1}\\right)",
+            "about": "Two-point Arrhenius form in kelvin; the pre-exponential factor $A$ cancels."
+          }
+        },
+        "story": [
+          {
+            "id": "tail",
+            "title": "Only the tail beyond the barrier reacts",
+            "at": 0.5,
+            "until": 4,
+            "set": {
+              "T": 5,
+              "Tc": 5,
+              "Ea": 50,
+              "map": 1
+            },
+            "show": [],
+            "say": "Both baths are equally cold here. The curve shows how the energy is spread over the molecules: most have a little, very few have a lot. Only those beyond [the barrier](wall) can react, and that is {nc:0} in a billion. The rate constant $k$ in the Arrhenius equation $k = A\\,e^{-E_a/(RT)}$ follows this tiny share."
+          },
+          {
+            "id": "ratio",
+            "title": "Exponential sensitivity beats the 13% rise in T",
+            "at": 0.5,
+            "until": 4,
+            "set": {
+              "T": 40,
+              "Tc": 5,
+              "Ea": 50,
+              "map": 1
+            },
+            "show": [
+              "ratio",
+              "faster",
+              "lnkRatio"
+            ],
+            "ask": {
+              "set": {
+                "T": 5,
+                "Tc": 5,
+                "Ea": 50,
+                "map": 1
+              },
+              "question": "Both baths start at $T_1 = 278\\text{ K}$ with $E_a = 50\\text{ kJ/mol}$. Raising the right bath to $T_2 = 313\\text{ K}$ increases $T$ by $12.6\\%$. Using $\\ln(k_2/k_1) = -(E_a/R)(1/T_2 - 1/T_1)$ with $R = 8.314\\text{ J/(mol}\\cdot\\text{K)}$, what is $k_2/k_1$?",
+              "options": [
+                {
+                  "text": "About $1.13$ (proportional to $T_2/T_1$)",
+                  "reply": "Mean kinetic energy scales with $T$, but $k$ depends exponentially on $-E_a/(RT)$."
+                },
+                {
+                  "text": "About $1.002$ (barely changed)",
+                  "reply": "That mixes $E_a$ in kJ/mol with $R$ in J/(mol·K). Converting $E_a = 50000\\text{ J/mol}$ gives an exponent of $2.42$, not $0.0024$."
+                },
+                {
+                  "text": "About $11$ ($e^{2.42}$)",
+                  "right": true,
+                  "reply": "With $E_a/R = 6014\\text{ K}$ and $1/278.15 - 1/313.15 = 4.02\\times 10^{-4}\\text{ K}^{-1}$, $\\ln(k_2/k_1) = 2.42$, so $k_2/k_1 \\approx 11.2$."
+                },
+                {
+                  "text": "About $0.09$ ($e^{-2.42}$)",
+                  "reply": "Check the sign: $T_2 > T_1$ makes $1/T_2 - 1/T_1$ negative, and the leading minus sign makes $\\ln(k_2/k_1)$ positive."
+                }
+              ]
+            },
+            "say": "With $E_a/R = {Ea/Rg:0|K}$, the exponent is {lnkRatio:2}, giving $k_2/k_1 = {faster:2}$. The [active tail](hFew) beyond [the barrier](wall) jumps from {nc:0} to {nh:0} per billion."
+          },
+          {
+            "id": "slope",
+            "title": "The Arrhenius plot slope gives Ea directly",
+            "at": 1,
+            "until": 4,
+            "set": {
+              "T": 40,
+              "Tc": 5,
+              "Ea": 50,
+              "map": 1
+            },
+            "show": [
+              "arrheniusPlot",
+              "slope",
+              "arrhenius"
+            ],
+            "say": "Take the logarithm of the Arrhenius equation and plot $\\ln k$ against $1000/T$: the curve becomes a straight line. Its slope is $-E_a/R = {slope:0}$. So two measured rate constants are enough to find $E_a$, even without the factor $A$ in front of the exponential."
+          },
+          {
+            "id": "catalyst",
+            "title": "Lowering Ea by 6 kJ/mol multiplies k by 12",
+            "at": 0.5,
+            "until": 4,
+            "set": {
+              "T": 20,
+              "Tc": 5,
+              "Ea": 44,
+              "map": 1
+            },
+            "show": [
+              "arrheniusPlot",
+              "Ea",
+              "slope"
+            ],
+            "ask": {
+              "set": {
+                "T": 20,
+                "Tc": 5,
+                "Ea": 50,
+                "map": 1
+              },
+              "question": "A catalyst lowers $E_a$ from $50$ to $44\\text{ kJ/mol}$ at $T = 293\\text{ K}$, where $RT = 2.44\\text{ kJ/mol}$. By what factor does the rate constant $k$ increase?",
+              "options": [
+                {
+                  "text": "About $1.14$ ($50/44$)",
+                  "reply": "Activation energy sits in the exponent, not in a linear denominator."
+                },
+                {
+                  "text": "About $2.5$ ($\\Delta E_a / RT$)",
+                  "reply": "That is the change in $\\ln k$. Exponentiating gives $e^{2.46} \\approx 12$."
+                },
+                {
+                  "text": "About $12$ ($e^{2.46}$)",
+                  "right": true,
+                  "reply": "Reducing $E_a$ by $6\\text{ kJ/mol}$ increases the exponent by $6/2.44 = 2.46$, multiplying $k$ by $e^{2.46} \\approx 11.7$."
+                }
+              ]
+            },
+            "say": "Lowering [the barrier](wall) to {Ea:2} multiplies $k$ at $293\\text{ K}$ by {pace(kelvin(20*K1), 44*kj)/pace(kelvin(20*K1), 50*kj):2} and flattens the Arrhenius slope to {slope:0}."
+          },
+          {
+            "id": "decay",
+            "title": "Faster kinetics exhaust the reactant sooner",
+            "at": 0,
+            "until": 12,
+            "set": {
+              "T": 40,
+              "Tc": 5,
+              "Ea": 50,
+              "map": 1
+            },
+            "show": [
+              "light",
+              "T",
+              "Ea"
+            ],
+            "say": "In a first-order reaction the share that is left falls as $N(t) = e^{-kt}$. The light follows the rate, which is $k e^{-kt}$: bright at first if $k$ is large, but soon gone. At {Kh:3} the reaction starts {faster:2} times faster than at {Kc:3}, and after $12\\text{ h}$ only {100*exp(-kh*12*h1):2} % of the reactant is left."
+          }
+        ]
+      },
+      "try": {
+        "say": "Lower the activation energy to 44 kJ/mol and watch the Arrhenius plot slope flatten while both tail counts surge.",
+        "patch": {
+          "params": {
+            "Ea": {
+              "value": 44
+            }
+          }
+        }
+      }
+    }
+  }
+}

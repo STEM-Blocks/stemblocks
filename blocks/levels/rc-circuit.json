@@ -1,0 +1,798 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Physics, grade 12: capacitors and direct current circuits"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Electric Circuits: first-order switched circuits"
+      ],
+      "patch": {
+        "title": "Time constants of charging and discharging",
+        "about": "A capacitor charges and discharges through whatever resistors its charge can flow through. The time constant is that resistance times the capacitance. Here a second resistor lies across the capacitor, so opening the switch changes the way for the charge, and with it the time constant. The switch closes, the circuit settles, and then the switch opens again.",
+        "params": {
+          "V": {
+            "label": "Source voltage"
+          },
+          "R": {
+            "label": "Series resistor",
+            "tex": "R_1"
+          },
+          "R2": {
+            "value": 20,
+            "min": 10,
+            "max": 40,
+            "step": 1,
+            "label": "Resistor across the capacitor",
+            "tex": "R_2",
+            "unit": "kohm"
+          },
+          "t1": {
+            "value": 8,
+            "hidden": true,
+            "label": "The switch opens",
+            "tex": "t_1",
+            "unit": "s"
+          }
+        },
+        "states": {
+          "q": {
+            "rate": "Ic"
+          },
+          "heat": {
+            "rate": "I^2*R + I2^2*R2",
+            "label": "Heat in both resistors"
+          },
+          "qs": {
+            "init": 0,
+            "rate": "I",
+            "label": "Charge from the source",
+            "unit": "mC"
+          },
+          "qr": {
+            "init": 0,
+            "rate": "I2",
+            "label": "Charge through the second resistor",
+            "unit": "mC"
+          }
+        },
+        "events": [
+          {
+            "when": "t - t0",
+            "dir": "up",
+            "set": {
+              "closed": 1
+            },
+            "about": "The switch closes"
+          },
+          {
+            "when": "t - t1",
+            "dir": "up",
+            "set": {
+              "closed": 0
+            },
+            "about": "The switch opens"
+          }
+        ],
+        "vars": {
+          "vR": {
+            "label": "Series resistor",
+            "tex": "v_1",
+            "about": "Voltage across the series resistor. It is zero while the switch is open"
+          },
+          "I": {
+            "label": "Current from the source",
+            "tex": "i_1"
+          },
+          "I2": {
+            "expr": "vC/R2",
+            "label": "Current through the second resistor",
+            "tex": "i_2",
+            "unit": "mA"
+          },
+          "Ic": {
+            "expr": "I - I2",
+            "label": "Current into the capacitor",
+            "tex": "i_C",
+            "unit": "mA"
+          },
+          "Rp": {
+            "expr": "R*R2/(R + R2)",
+            "unit": "kohm",
+            "about": "Both resistors in parallel"
+          },
+          "vOn": {
+            "expr": "V*R2/(R + R2)",
+            "unit": "V",
+            "about": "Voltage that the closed circuit settles at"
+          },
+          "vEnd": {
+            "expr": "closed*vOn",
+            "label": "Settles at",
+            "tex": "v_\\infty",
+            "unit": "V"
+          },
+          "tc": {
+            "expr": "(closed > 0.5 ? Rp : R2)*C",
+            "about": "Resistance that the capacitor sees, times its capacitance"
+          }
+        },
+        "time": {
+          "duration": 20,
+          "rate": 1.6,
+          "loop": false
+        },
+        "view": {
+          "mode": "2d"
+        },
+        "nodes": {
+          "switch": {
+            "from": [
+              -2.3,
+              1.4,
+              0
+            ],
+            "to": [
+              -1.1,
+              1.4,
+              0
+            ],
+            "on": "t < 4.5*t0 ? clamp((t - t0)/(0.25*t0) + 1, 0, 1) : clamp((t1 - t)/(0.25*t0) + 1, 0, 1)",
+            "about": "The switch. When it opens, the source and the first resistor are cut off"
+          },
+          "resistor": {
+            "from": [
+              -0.6,
+              1.4,
+              0
+            ],
+            "to": [
+              0.6,
+              1.4,
+              0
+            ],
+            "about": "The series resistor. It carries current only while the switch is closed"
+          },
+          "resistor2": {
+            "type": "resistor",
+            "in": "bench",
+            "from": [
+              1,
+              0.6,
+              0
+            ],
+            "to": [
+              1,
+              -0.6,
+              0
+            ],
+            "size": 0.46,
+            "value": "1000*R2",
+            "about": "The second resistor. It lies across the capacitor, so both have the same voltage"
+          },
+          "capacitor": {
+            "from": [
+              2.8,
+              0.7,
+              0
+            ],
+            "to": [
+              2.8,
+              -0.7,
+              0
+            ]
+          },
+          "wires": {
+            "points": [
+              [
+                -2.8,
+                0.75,
+                0
+              ],
+              [
+                -2.8,
+                1.4,
+                0
+              ],
+              [
+                -2.3,
+                1.4,
+                0
+              ]
+            ]
+          },
+          "wire2": {
+            "points": [
+              [
+                -1.1,
+                1.4,
+                0
+              ],
+              [
+                -0.6,
+                1.4,
+                0
+              ]
+            ]
+          },
+          "wire3": {
+            "points": [
+              [
+                0.6,
+                1.4,
+                0
+              ],
+              [
+                2.8,
+                1.4,
+                0
+              ],
+              [
+                2.8,
+                0.7,
+                0
+              ]
+            ],
+            "about": "Wire from the first resistor to the capacitor"
+          },
+          "wire4": {
+            "points": [
+              [
+                2.8,
+                -0.7,
+                0
+              ],
+              [
+                2.8,
+                -1.4,
+                0
+              ],
+              [
+                -2.8,
+                -1.4,
+                0
+              ],
+              [
+                -2.8,
+                -0.75,
+                0
+              ]
+            ]
+          },
+          "wire5": {
+            "type": "wire",
+            "in": "bench",
+            "points": [
+              [
+                1,
+                1.4,
+                0
+              ],
+              [
+                1,
+                0.6,
+                0
+              ]
+            ],
+            "about": "Wire down to the second resistor"
+          },
+          "wire6": {
+            "type": "wire",
+            "in": "bench",
+            "points": [
+              [
+                1,
+                -0.6,
+                0
+              ],
+              [
+                1,
+                -1.4,
+                0
+              ]
+            ],
+            "about": "Wire from the second resistor back to the source"
+          },
+          "charge": {
+            "points": [
+              [
+                1,
+                -1.4,
+                0
+              ],
+              [
+                -2.8,
+                -1.4,
+                0
+              ],
+              [
+                -2.8,
+                1.4,
+                0
+              ],
+              [
+                1,
+                1.4,
+                0
+              ]
+            ],
+            "moved": "0.1 + 2.2*qs",
+            "size": "py > 1 && abs(px + 1.7) < 0.5 ? closed : 1",
+            "about": "Charge that the source moves. It stops when the switch opens"
+          },
+          "charge2": {
+            "type": "flow",
+            "in": "bench",
+            "points": [
+              [
+                1,
+                1.4,
+                0
+              ],
+              [
+                1,
+                -1.4,
+                0
+              ]
+            ],
+            "moved": "0.1 + 2.2*qr",
+            "gap": 0.52,
+            "r": 0.085,
+            "about": "Charge that runs through the second resistor"
+          },
+          "charge3": {
+            "type": "flow",
+            "in": "bench",
+            "points": [
+              [
+                1,
+                1.4,
+                0
+              ],
+              [
+                2.8,
+                1.4,
+                0
+              ],
+              [
+                2.8,
+                0.32,
+                0
+              ]
+            ],
+            "moved": "0.1 + 2.2*q",
+            "gap": 0.52,
+            "r": 0.085,
+            "about": "Charge that runs onto the upper plate, and off it again after the switch opens"
+          },
+          "charge4": {
+            "type": "flow",
+            "in": "bench",
+            "points": [
+              [
+                2.8,
+                -0.32,
+                0
+              ],
+              [
+                2.8,
+                -1.4,
+                0
+              ],
+              [
+                1,
+                -1.4,
+                0
+              ]
+            ],
+            "moved": "0.1 + 2.2*q",
+            "gap": 0.52,
+            "r": 0.085,
+            "about": "As much charge leaves the lower plate as arrives on the upper one"
+          },
+          "current": {
+            "at": [
+              -0.5,
+              -1.72,
+              0
+            ],
+            "about": "Current from the source"
+          },
+          "current2": {
+            "type": "arrow",
+            "in": "bench",
+            "at": [
+              0.58,
+              0.35,
+              0
+            ],
+            "vec": [
+              0,
+              "-I2",
+              0
+            ],
+            "len": 1.1,
+            "r": 0.045,
+            "tone": "current",
+            "about": "Current through the second resistor"
+          },
+          "currentC": {
+            "type": "arrow",
+            "in": "bench",
+            "at": [
+              1.9,
+              1.72,
+              0
+            ],
+            "vec": [
+              "Ic",
+              0,
+              0
+            ],
+            "len": 1.1,
+            "r": 0.045,
+            "tone": "accent",
+            "about": "Current into the capacitor. It turns round when the switch opens"
+          },
+          "batteryName": {
+            "text": "{V:2}"
+          },
+          "resistorName": {
+            "at": [
+              0,
+              0.98,
+              0
+            ],
+            "side": "bottom",
+            "text": "$R_1$"
+          },
+          "resistor2Name": {
+            "type": "label",
+            "in": "bench",
+            "at": [
+              1.4,
+              0,
+              0
+            ],
+            "side": "right",
+            "text": "$R_2$",
+            "about": "The resistor across the capacitor"
+          },
+          "capacitorName": {
+            "at": [
+              2.8,
+              -1.75,
+              0
+            ],
+            "side": "bottom",
+            "text": "$v_C$ = {vC:2}"
+          },
+          "currentName": {
+            "at": [
+              -1,
+              -1.86,
+              0
+            ],
+            "text": "$i_1$ = {I:2}"
+          },
+          "currentCName": {
+            "type": "label",
+            "in": "bench",
+            "at": [
+              1.95,
+              1.86,
+              0
+            ],
+            "side": "top",
+            "tone": "accent",
+            "text": "$i_C$ = {Ic:2}",
+            "about": "Current into the capacitor. Below zero it runs out"
+          }
+        },
+        "plots": {
+          "voltage": {
+            "title": "Two time constants",
+            "y": [
+              {
+                "expr": "vC",
+                "tone": "field"
+              },
+              {
+                "expr": "vEnd",
+                "tone": "ink",
+                "dash": true,
+                "label": "Settles at"
+              }
+            ],
+            "points": {
+              "on": {
+                "x": "t0 + Rp*C",
+                "y": "vOn*(1 - exp(-1))",
+                "label": "63 %",
+                "side": "right"
+              },
+              "off": {
+                "x": "t1 + R2*C",
+                "y": "vOn*exp(-1)",
+                "label": "37 %",
+                "side": "right"
+              }
+            },
+            "about": "The voltage rises with one time constant and falls with another. Each mark stands one time constant after the switch moved"
+          },
+          "current": {
+            "title": "The capacitor current jumps, its voltage does not",
+            "y": [
+              {
+                "expr": "Ic",
+                "tone": "accent"
+              }
+            ],
+            "range": [
+              "-0.6*V/R",
+              "1.12*V/R"
+            ],
+            "about": "The current into the capacitor jumps each time the switch moves, and changes its sign when the switch opens"
+          }
+        },
+        "readouts": [
+          "vC",
+          "Ic",
+          "I2",
+          "tc"
+        ],
+        "equations": {
+          "loop": {
+            "tex": "\\sym{I} = \\term{second}{\\frac{\\sym{vC}}{\\sym{R2}}} + \\term{into}{\\sym{C}\\,\\frac{dv_C}{dt}}",
+            "sum": "I",
+            "terms": {
+              "resistor": null,
+              "capacitor": null,
+              "second": {
+                "expr": "vC/R2",
+                "label": "Through the second resistor",
+                "unit": "mA",
+                "nodes": [
+                  "resistor2",
+                  "current2"
+                ]
+              },
+              "into": {
+                "expr": "Ic",
+                "label": "Into the capacitor",
+                "unit": "mA",
+                "nodes": [
+                  "capacitor",
+                  "currentC"
+                ]
+              }
+            },
+            "about": "The current law at the upper node. With the switch open the left side is zero."
+          },
+          "current": {
+            "tex": "v_C(t) = \\sym{vEnd} + \\left(v_{0^+} - \\sym{vEnd}\\right) e^{-t'/\\tau}",
+            "about": "The solution for any switched circuit with one capacitor. Here $t'$ counts from the last move of the switch, and $v_{0^+}$ is the voltage just after it."
+          },
+          "tau": {
+            "tex": "\\sym{tc} = R_{\\text{seen}}\\,\\sym{C}",
+            "about": "Set the source to zero and look into the circuit from the capacitor. With the switch closed it sees both resistors in parallel, with the switch open only the second one."
+          }
+        },
+        "story": [
+          {
+            "id": "final",
+            "title": "The two resistors divide the source",
+            "at": 0,
+            "until": 7.8,
+            "set": {
+              "V": 9,
+              "R": 10,
+              "R2": 20,
+              "C": 0.2
+            },
+            "show": [
+              "voltage"
+            ],
+            "ask": {
+              "question": "The capacitor is empty and the [switch](switch) closes. The source has {V:2}, $R_1$ = {R:2} and $R_2$ = {R2:2}. At what voltage does the [capacitor](capacitor) settle?",
+              "options": [
+                {
+                  "text": "9 V",
+                  "reply": "That holds without the second resistor. Here a current goes on through $R_1$ and $R_2$, so $R_1$ keeps a part of the voltage."
+                },
+                {
+                  "text": "6 V",
+                  "right": true,
+                  "reply": "In the end the capacitor takes no current, so $R_1$ and $R_2$ are a voltage divider."
+                },
+                {
+                  "text": "3 V",
+                  "reply": "That is the share of $R_1$. The capacitor lies across $R_2$."
+                }
+              ]
+            },
+            "say": "In the steady state no current flows into the [capacitor](capacitor), so treat it as a gap. The same current runs through $R_1$ and $R_2$. The capacitor has the voltage of $R_2$: $V R_2/(R_1 + R_2)$ = {vOn:2|V}."
+          },
+          {
+            "id": "tau",
+            "title": "Look from the capacitor into the circuit",
+            "at": 0.8,
+            "until": 4.5,
+            "set": {
+              "V": 9,
+              "R": 10,
+              "R2": 20,
+              "C": 0.2
+            },
+            "show": [
+              "voltage",
+              "tau"
+            ],
+            "ask": {
+              "question": "Now find the time constant while the [switch](switch) is closed. $R_1$ = {R:2}, $R_2$ = {R2:2} and $C$ = {C:2}. Which one is it?",
+              "options": [
+                {
+                  "text": "2.0 s, from $R_1 C$",
+                  "reply": "Only $R_1$ lies between source and capacitor, that is true. But $R_2$ takes a part of the current and lowers the final voltage, so it counts too."
+                },
+                {
+                  "text": "6.0 s, from $(R_1 + R_2)\\,C$",
+                  "reply": "The two are in series for the source. The capacitor sees them another way: from its upper plate there are two ways back."
+                },
+                {
+                  "text": "1.3 s, from the two in parallel",
+                  "right": true,
+                  "reply": "With the source set to zero, both resistors join the same two nodes as the capacitor."
+                }
+              ]
+            },
+            "say": "Set the source to zero: a wire takes its place. From the [capacitor](capacitor), charge can now go back through $R_1$ or $R_2$. They are in parallel, {Rp:2|kohm}, and $\\tau$ = {Rp*C:2|s}. The mark at 63 % of the final voltage stands just there."
+          },
+          {
+            "id": "open",
+            "title": "The voltage stays, the current turns round",
+            "at": 7,
+            "until": 9.2,
+            "set": {
+              "V": 9,
+              "R": 10,
+              "R2": 20,
+              "C": 0.2
+            },
+            "show": [
+              "current",
+              "loop"
+            ],
+            "ask": {
+              "question": "The capacitor has settled at 6 V. At {t1:1} the [switch](switch) opens. What is the current of the capacitor just after that?",
+              "options": [
+                {
+                  "text": "Zero, because the circuit is open",
+                  "reply": "The loop with the source is open. The loop of the capacitor and $R_2$ is still closed."
+                },
+                {
+                  "text": "0.30 mA, out of the upper plate",
+                  "right": true,
+                  "reply": "The voltage cannot jump, so $R_2$ still has 6 V across it. Only the capacitor can feed it."
+                },
+                {
+                  "text": "0.90 mA, into the upper plate",
+                  "reply": "That was the current of the empty capacitor when the switch closed. Now the source is cut off."
+                }
+              ]
+            },
+            "say": "A jump of $v_C$ would need an endless current. So $v_C(0^+) = v_C(0^-)$, and $R_2$ takes {vOn/R2:2|mA} from the [capacitor](capacitor). Its [current](currentC) has turned round, while the current of the source is zero at once."
+          },
+          {
+            "id": "half",
+            "title": "Half of it takes 0.69 time constants",
+            "at": 8,
+            "until": 10.7726,
+            "set": {
+              "V": 9,
+              "R": 10,
+              "R2": 20,
+              "C": 0.2
+            },
+            "show": [
+              "voltage",
+              "current"
+            ],
+            "ask": {
+              "question": "The switch opens at {t1:1} with 6 V on the capacitor. Now only $R_2$ = {R2:2} is left, with $C$ = {C:2}. How long does it take until $v_C$ is 3 V?",
+              "options": [
+                {
+                  "text": "2.0 s",
+                  "reply": "That is a straight line with the first slope. But the current drops with the voltage, so it takes longer."
+                },
+                {
+                  "text": "2.8 s",
+                  "right": true,
+                  "reply": "$3 = 6\\,e^{-t'/\\tau}$ gives $t' = \\tau \\ln 2$ with $\\tau = R_2 C$."
+                },
+                {
+                  "text": "4.0 s",
+                  "reply": "That is one time constant. By then only 37 % is left, which is 2.2 V."
+                }
+              ]
+            },
+            "say": "Now $\\tau = R_2 C$ = {R2*C:2|s}, three times as long as before. From $v_C = 6\\,e^{-t'/\\tau}$ the half is reached after $\\tau \\ln 2$ = {R2*C*ln(2):2|s}. The three steps always work: start value, final value, time constant."
+          },
+          {
+            "id": "own",
+            "title": "Which one can you change without changing the fall?",
+            "at": 0,
+            "until": 20,
+            "set": {
+              "V": 9,
+              "R": 5,
+              "R2": 20,
+              "C": 0.2
+            },
+            "show": [
+              "R",
+              "R2",
+              "voltage"
+            ],
+            "pin": {
+              "set": {
+                "R": 10
+              },
+              "label": "With 10 kΩ"
+            },
+            "say": "With $R_1$ = {R:2} the rise is faster and ends higher. The fall starts higher, but it keeps its time constant of {R2*C:2|s}. Change $R_2$ next: which marks move now?"
+          }
+        ],
+        "checks": [
+          {
+            "about": "Closed: the voltage goes to the divider value with both resistors in parallel",
+            "expr": "vC",
+            "equals": "vOn*(1 - exp(-(t - t0)/(Rp*C)))",
+            "at": 3,
+            "scale": "V"
+          },
+          {
+            "about": "Open: it falls with the second resistor alone",
+            "expr": "vC",
+            "equals": "vOn*(1 - exp(-(t1 - t0)/(Rp*C)))*exp(-(t - t1)/(R2*C))",
+            "at": 13,
+            "scale": "V"
+          },
+          {
+            "about": "The first current into the capacitor is V/R1, as if it were a wire",
+            "expr": "Ic",
+            "equals": "V/R",
+            "at": 1.0001,
+            "tol": 0.002
+          },
+          {
+            "about": "The voltage does not jump when the switch opens",
+            "expr": "vC",
+            "equals": "vOn*(1 - exp(-(t1 - t0)/(Rp*C)))",
+            "at": 8.0001,
+            "tol": 0.001
+          },
+          {
+            "about": "The work of the source is the energy in the capacitor and the heat in both resistors",
+            "expr": "V*qs",
+            "equals": "q^2/(2*C) + heat",
+            "scale": "C*V^2"
+          }
+        ]
+      },
+      "try": {
+        "say": "Take 0.3 mF: the rise and the fall both get slower, but the voltage it settles at stays.",
+        "patch": {
+          "params": {
+            "C": {
+              "value": 0.3
+            }
+          }
+        }
+      }
+    }
+  }
+}

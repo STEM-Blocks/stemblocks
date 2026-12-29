@@ -1,0 +1,277 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Chemistry, grade 12: galvanic cells and electrode potentials"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "General chemistry: electrochemistry and the Nernst equation"
+      ],
+      "patch": {
+        "title": "Cell voltage and concentration: the Nernst equation",
+        "about": "The voltage of a cell says how strongly its reaction drives the electrons. While the cell runs, copper ions are used up and zinc ions are added, so the reaction quotient $Q$ grows and the voltage falls. The Nernst equation says by how much. $\\Delta G = -nFE$ says the same as an energy. Here you can use up copper ions or take out the salt bridge.",
+        "params": {
+          "T": {
+            "hidden": null,
+            "min": 273.15,
+            "max": 373.15,
+            "step": 5,
+            "label": "Temperature",
+            "tex": "T"
+          },
+          "used": {
+            "label": "Fraction of Cu2+ reduced",
+            "about": "Fraction $x$ of initial $\\mathrm{Cu}^{2+}$ reduced, giving $Q = (1+x)/(1-x)$."
+          }
+        },
+        "vars": {
+          "E0": {
+            "expr": "ECu - EZn",
+            "unit": "V",
+            "label": "Standard cell potential",
+            "tex": "E^\\circ_{\\text{cell}}"
+          },
+          "Q": {
+            "expr": "(1 + used)/(1 - used)",
+            "label": "Reaction quotient",
+            "tex": "Q"
+          },
+          "dG": {
+            "expr": "-2*F*E/1000",
+            "unit": "kJ/mol",
+            "label": "Gibbs free energy",
+            "tex": "\\Delta G"
+          }
+        },
+        "nodes": {
+          "cell": {
+            "anodeLabel": "Anode: Zn",
+            "cathodeLabel": "Cathode: Cu"
+          },
+          "lens": {
+            "magnify": {
+              "label": "Electrode interface"
+            }
+          },
+          "dropLbl": {
+            "text": "E = {bridge > 0.5 ? E : Enet:3|V}"
+          },
+          "qLbl": {
+            "type": "label",
+            "at": [
+              0,
+              3.85,
+              0
+            ],
+            "side": "center",
+            "text": "Q = {Q:2}",
+            "tone": "muted",
+            "show": "hill > 0.5"
+          }
+        },
+        "readouts": [
+          {
+            "expr": "E0",
+            "digits": 3
+          },
+          {
+            "expr": "Q",
+            "digits": 2
+          },
+          {
+            "expr": "E",
+            "digits": 3
+          },
+          {
+            "expr": "dG",
+            "digits": 1
+          },
+          {
+            "expr": "Enet",
+            "digits": 3
+          },
+          {
+            "expr": "I",
+            "digits": 3
+          }
+        ],
+        "equations": {
+          "nernst": {
+            "tex": "\\sym{E} = \\term{base}{\\sym{ECu} - \\sym{EZn}} \\term{shift}{- \\frac{\\sym{Rg}\\sym{T}}{2\\sym{F}}\\ln \\sym{Q}}",
+            "terms": {
+              "base": {
+                "nodes": [
+                  "dropArrow",
+                  "dropLbl"
+                ]
+              },
+              "shift": {
+                "nodes": [
+                  "qLbl",
+                  "dropArrow"
+                ]
+              }
+            },
+            "about": "Nernst equation for $n = 2$ electrons transferred per mole of reaction."
+          },
+          "gibbs": {
+            "tex": "\\sym{dG} = -2\\sym{F}\\sym{E}",
+            "about": "Spontaneous forward reaction requires $E > 0$ and $\\Delta G < 0$."
+          }
+        },
+        "story": [
+          {
+            "id": "standard",
+            "title": "Standard potential is intensive: cathode minus anode",
+            "at": 0,
+            "until": 4,
+            "set": {
+              "bridge": 1,
+              "used": 0,
+              "R": 10,
+              "T": 298.15,
+              "where": 0,
+              "hill": 1
+            },
+            "show": [
+              "E0",
+              "zinc",
+              "copper"
+            ],
+            "ask": {
+              "set": {
+                "bridge": 1,
+                "used": 0,
+                "R": 10,
+                "T": 298.15,
+                "where": 0,
+                "hill": 0
+              },
+              "question": "At standard concentrations ($Q = 1$), $E^\\circ(\\mathrm{Cu}^{2+}/\\mathrm{Cu}) = +0.342\\text{ V}$ and $E^\\circ(\\mathrm{Zn}^{2+}/\\mathrm{Zn}) = -0.762\\text{ V}$ with $n = 2$. What is $E^\\circ_{\\text{cell}}$?",
+              "options": [
+                {
+                  "text": "$-0.420\\text{ V}$",
+                  "reply": "That adds the two reduction potentials. Oxidation runs at the zinc anode, so its potential is reversed: $E^\\circ_{\\text{cathode}} - E^\\circ_{\\text{anode}}$."
+                },
+                {
+                  "text": "$+1.104\\text{ V}$",
+                  "right": true,
+                  "reply": "Subtracting the anode reduction potential from the cathode gives $+0.342 - (-0.762) = +1.104\\text{ V}$."
+                },
+                {
+                  "text": "$+2.208\\text{ V}$",
+                  "reply": "Electrode potential is intensive (joules per coulomb). Multiplying the reaction by $n = 2$ doubles $\\Delta G^\\circ$, not $E^\\circ$."
+                }
+              ]
+            },
+            "say": "The [potential drop](dropArrow) between the [zinc anode](znShelf) and [copper cathode](cuShelf) is {E0:3}. Because $E^\\circ_{\\text{cell}} > 0$, electrons flow spontaneously from zinc to copper."
+          },
+          {
+            "id": "nernst",
+            "title": "A 39-fold jump in Q shifts E by only 47 mV",
+            "at": 0,
+            "until": 4,
+            "set": {
+              "bridge": 1,
+              "used": 0.95,
+              "R": 10,
+              "T": 298.15,
+              "where": 0,
+              "hill": 1
+            },
+            "show": [
+              "used",
+              "Q",
+              "E",
+              "nernst"
+            ],
+            "ask": {
+              "set": {
+                "bridge": 1,
+                "used": 0,
+                "R": 10,
+                "T": 298.15,
+                "where": 0,
+                "hill": 1
+              },
+              "question": "Suppose 95% of the $\\mathrm{Cu}^{2+}$ is reduced so $Q = [\\mathrm{Zn}^{2+}]/[\\mathrm{Cu}^{2+}]$ rises from $1$ to $39$ at $298\\text{ K}$. With $RT/(2F) = 0.0128\\text{ V}$ and $\\ln 39 \\approx 3.66$, where does $E$ land?",
+              "options": [
+                {
+                  "text": "Near $0.06\\text{ V}$ (5% of $1.104\\text{ V}$)",
+                  "reply": "The Nernst shift is logarithmic in $Q$, not linear in $[\\mathrm{Cu}^{2+}]$. The drop is much smaller."
+                },
+                {
+                  "text": "Near $1.01\\text{ V}$ (a $94\\text{ mV}$ drop)",
+                  "reply": "That omits $n = 2$ in the denominator of $RT/(nF)$. Two electrons are transferred per mole, halving the shift."
+                },
+                {
+                  "text": "Near $1.06\\text{ V}$ (a $47\\text{ mV}$ drop)",
+                  "right": true,
+                  "reply": "The logarithmic term subtracts $(0.0128\\text{ V})(3.66) \\approx 0.047\\text{ V}$, leaving $E \\approx 1.057\\text{ V}$."
+                }
+              ]
+            },
+            "say": "At [the reaction quotient](qLbl) $Q = {Q:2}$, the Nernst equation gives $E = {E:3}$. The [potential drop](dropArrow) barely shrinks until $[\\mathrm{Cu}^{2+}]$ approaches zero."
+          },
+          {
+            "id": "gibbs",
+            "title": "Free energy tracks the voltage directly",
+            "at": 0,
+            "until": 4,
+            "set": {
+              "bridge": 1,
+              "used": 0.95,
+              "R": 10,
+              "T": 298.15,
+              "where": 1,
+              "hill": 1
+            },
+            "show": [
+              "gibbs",
+              "dG",
+              "E",
+              "T"
+            ],
+            "say": "Each mole of reaction transfers $2F$ of charge across {E:3}, so $\\Delta G = -2FE = {dG:1}$. Because $\\Delta G < 0$, copper ions still plate out at the [cathode interface](lens). Raise $T$ to see the Nernst shift grow."
+          },
+          {
+            "id": "bridge",
+            "title": "Without ion migration, opposing charge cancels E",
+            "at": 0,
+            "until": 6,
+            "set": {
+              "bridge": 0,
+              "used": 0,
+              "R": 10,
+              "T": 298.15,
+              "where": 0,
+              "hill": 1
+            },
+            "show": [
+              "current",
+              "Enet",
+              "bridge"
+            ],
+            "say": "Without the salt bridge, $\\mathrm{Zn}^{2+}$ stays trapped on the left, and too many anions are left on the right. This piled-up charge $P$ makes a voltage of its own, $P/C$, as in a capacitor. It lifts the [copper ledge](cuShelf), so only $E_{\\text{net}} = E - P/C$ is left to drive the electrons. Now it is {Enet:3}, and the current dies out."
+          }
+        ]
+      },
+      "try": {
+        "say": "Raise the temperature to 373 K at 95% depletion and check how much more the Nernst term lowers the cell voltage.",
+        "patch": {
+          "params": {
+            "used": {
+              "value": 0.95
+            },
+            "T": {
+              "value": 373.15
+            }
+          }
+        }
+      }
+    }
+  }
+}

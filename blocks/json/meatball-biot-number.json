@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "meatball-biot-number",
-  "title": "The skin is hot. Is the middle of the meatball done?",
-  "about": "A ball of minced meat from the fridge, cut open to show its temperature, in broth just below boiling. After it leaves the pot it is wrapped in foil. The heat inside is calculated shell by shell. The meat only conducts: juice that moves, shrinking and the heat of cooking itself are left out.",
+  "title": "Heating a solid from outside: the Biot number",
+  "about": "Heat has to do two things to warm a solid: get from the broth into the surface, and then get through the solid itself. The Biot number compares the two. If the inside is the harder part, the middle lags far behind the skin. You see a cold ball of minced meat, cut open, first in hot broth and later wrapped in foil.",
   "topics": [
     "heat transfer",
     "transient conduction",
@@ -738,7 +738,7 @@
         "biot",
         "h"
       ],
-      "say": "Same pot, same size. The aluminium is almost as hot as the broth, and just as hot in its middle. Here the step from the broth into the skin is the brake. The Biot number tells the two apart: {bi:2} for the meat, {ba:1} for the metal. Change the heat from the broth: now it matters, but only for the metal."
+      "say": "Same pot, same size. The aluminium is almost as hot as the broth, and just as hot in its middle. Here the step from the broth into the skin is the brake. The Biot number tells the two apart: {bi:2} for the meat, {ba:1} for the metal. Change the heat from the broth: now it matters, but only for the metal. A body may be treated as equally warm all through, or lumped, when its Biot number is below about a tenth. For that test the length is volume over area, a third of the radius. It gives {bi/3:2} for meat and {ba/3:3} for aluminium. Which one passes?"
     }
   ],
   "checks": [

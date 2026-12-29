@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "induction-motor",
-  "title": "A magnet runs round a copper drum. Does the drum follow?",
-  "about": "Copper is not magnetic, and no wire leads to the drum. The iron between the bars is round, so the magnet cannot drag it along either. The most common motor in industry works like this, and so do many washing machines, pumps and lifts. The magnet makes 50 turns a second here, and you see it in slow motion. The torque is the one of steady running at each speed.",
+  "title": "How an induction motor turns",
+  "about": "No wire leads to the drum, and copper is not magnetic. But a magnet that sweeps past a copper bar drives a current in it, and then the magnet can push on that bar. So the turning magnet takes the drum along without touching it. Many washing machines, pumps and lifts work like this. The magnet makes 50 turns a second, and you see it in slow motion.",
   "topics": [
     "electric machines",
     "induction motor",
@@ -139,7 +139,7 @@
       "about": "Strength of the currents, as a share of the largest possible"
     },
     "Pg": {
-      "expr": "T*ws",
+      "expr": "T*ws", "tex": "P_g",
       "unit": "W",
       "label": "Power that crosses the gap"
     },
@@ -590,7 +590,7 @@
           "label": "Pull",
           "tone": "accent",
           "unit": "N*m"
-        }
+        }, { "expr": "load", "label": "Load", "tone": "ink", "unit": "N*m", "dash": true }
       ],
       "now": "s",
       "about": "The pull is zero when the drum is as fast as the magnet."
@@ -607,6 +607,33 @@
     "T"
   ],
   "equations": {
+    "sync": {
+      "tex": "\\sym{ns} = \\frac{60\\,f}{p}",
+      "about": "Speed of the field in rounds per minute, for $f$ in hertz and $p$ pairs of poles. One pair at 50 Hz gives 3000 rpm, two pairs 1500 rpm."
+    },
+    "power": {
+      "tex": "\\sym{Pg} = \\term{mech}{(1 - \\sym{s})\\,\\sym{Pg}} + \\term{heat}{\\sym{s}\\,\\sym{Pg}}",
+      "sum": "Pg",
+      "terms": {
+        "mech": {
+          "expr": "Pm",
+          "label": "Turns the shaft",
+          "unit": "W",
+          "nodes": [
+            "shaft"
+          ]
+        },
+        "heat": {
+          "expr": "Pc",
+          "label": "Heats the bars",
+          "unit": "W",
+          "nodes": [
+            "bars"
+          ]
+        }
+      },
+      "about": "The slip is also the share of the power in the gap that is lost in the bars."
+    },
     "slip": {
       "tex": "\\sym{s} = \\frac{\\sym{ns} - \\sym{nr}}{\\sym{ns}}",
       "about": "The slip: how much slower the drum is than the field, as a share of the speed of the field."
@@ -704,6 +731,44 @@
         ]
       },
       "say": "The drum falls back from {100*s0:2|%} to {100*s:2|%} behind the magnet. The magnet passes the bars faster, so the pushes grow until they hold the saw: {T:2}. The motor helps itself, without any control."
+    },
+    {
+      "id": "power",
+      "title": "The slip is also the loss",
+      "at": 0.2,
+      "until": 0.3,
+      "set": {
+        "load": 22,
+        "Rr": 0.8,
+        "warm": 1,
+        "light": 4,
+        "pushes": 1,
+        "real": 0
+      },
+      "show": [
+        "power",
+        "slip",
+        "sync"
+      ],
+      "ask": {
+        "question": "The [drum](core) now holds the saw with 22 N·m and runs 17 % slower than the field. The field hands the drum a power $P_g = T\\omega_s$. How much of it ends as heat in the [bars](bars)?",
+        "options": [
+          {
+            "text": "Nothing, the drum turns steadily",
+            "reply": "Steady means that the torques are equal. There are currents in the bars all the time, and they heat them."
+          },
+          {
+            "text": "17 % of it",
+            "right": true,
+            "reply": "The same torque $T$ acts on field and drum, but the drum is slower. $T(\\omega_s - \\omega)$ is what is missing at the shaft."
+          },
+          {
+            "text": "83 % of it",
+            "reply": "That is the part $(1 - s)$ that turns the shaft."
+          }
+        ]
+      },
+      "say": "The torque $T$ is the same for both, only the speeds differ. The field turns at $\\omega_s$ and gives $T\\omega_s$ = {Pg:3}. The [shaft](shaft) turns more slowly, at $\\omega$, and gets $T\\omega$ = {Pm:3}. The share by which it lags is the slip $s$, and the difference $s P_g$ = {Pc:3} heats the bars. That is why a good motor runs with a small slip."
     },
     {
       "id": "try",

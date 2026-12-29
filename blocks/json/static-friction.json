@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "static-friction",
-  "title": "Which crate slides first off a tipping truck?",
-  "about": "A truck tips its bed slowly with a small and a big crate on it. Friction gives each crate exactly what it needs to stay, up to a limit.",
+  "title": "How static friction holds a crate on a slope",
+  "about": "Static friction is not a fixed force. It pushes back exactly as hard as the crate is pulled, so the crate stays where it is. But it has a limit, which depends on how rough the bed is and how hard the crate presses on it. Past that limit, the crate slides. Here a truck slowly tips its bed with a small and a big crate on it.",
   "topics": [ "statics", "friction", "mechanical engineering" ],
   "time": { "duration": "steep/w + sqrt(2*room1/acc) + 1.2", "rate": 1, "slow": { "factor": 0.2, "before": 0.25, "after": 0.75 } },
   "view": { "mode": "2d", "modes": [ "2d", "3d" ], "aspect": 1.5, "yaw": -24, "pitch": 14 },
@@ -273,7 +273,7 @@
           }
         ]
       },
-      "say": "Both let go at {steep*180/pi:2|deg}. Three times the mass means three times the pull, and also three times the grip. Only the surface decides the angle."
+      "say": "Just before the slip, the pull down the slope, $mg\\sin\\theta$, is as large as the greatest friction, $\\mu mg\\cos\\theta$. The weight stands on both sides and cancels, so only $\\tan\\theta = \\mu$ is left. Both crates slip at {steep*180/pi:2|deg}."
     },
     {
       "id": "drop",

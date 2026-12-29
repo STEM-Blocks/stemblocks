@@ -1,0 +1,791 @@
+{
+  "own": "sma",
+  "levels": {
+    "smp": {
+      "courses": [
+        "Science, grade 9: magnetism and electromagnetic induction"
+      ],
+      "patch": {
+        "title": "How a moving magnet makes electricity",
+        "about": "A magnet has an invisible field around it. When this field changes in a piece of metal, an electric current starts to run there. Here a strong magnet hangs inside a copper pipe and is then let go. The glow on the pipe shows where a current runs.",
+        "params": {
+          "w": {
+            "hidden": true
+          },
+          "B": {
+            "label": "Magnet",
+            "min": null,
+            "max": null,
+            "step": null,
+            "options": [
+              {
+                "value": 0.6,
+                "label": "Weak"
+              },
+              {
+                "value": 1.2,
+                "label": "Strong"
+              }
+            ]
+          },
+          "y0": {
+            "value": 0,
+            "unit": "m",
+            "hidden": true,
+            "about": "How deep the magnets hang at the start"
+          },
+          "wait": {
+            "value": 0,
+            "unit": "s",
+            "hidden": true,
+            "about": "When the threads are cut"
+          },
+          "dark": {
+            "value": 0,
+            "hidden": true,
+            "about": "1 hides whether there is a current"
+          }
+        },
+        "vars": {
+          "tp": {
+            "expr": "wait + sqrt(2*(len + L - y0)/g)"
+          },
+          "tc": {
+            "expr": "wait + (len + L - y0)/vend + mass/drag"
+          },
+          "p": {
+            "expr": "min(y0 + g*max(t - wait, 0*s1)^2/2, len + L + 0.5*L)"
+          },
+          "vend": {
+            "label": "Speed in the copper pipe"
+          }
+        },
+        "states": {
+          "y": {
+            "init": "y0"
+          },
+          "v": {
+            "rate": "(g - drag*v/mass)*free"
+          },
+          "free": {
+            "init": "wait > 0*s1 ? 0 : 1",
+            "rate": "0/s1",
+            "about": "1 once the thread is cut"
+          }
+        },
+        "events": [
+          {
+            "when": "t - wait",
+            "dir": "up",
+            "set": {
+              "free": "1"
+            },
+            "label": "",
+            "slow": false
+          }
+        ],
+        "legend": null,
+        "equations": null,
+        "readouts": [
+          "tc"
+        ],
+        "plots": null,
+        "nodes": {
+          "flowA": null,
+          "thread0": {
+            "type": "line",
+            "points": [
+              [
+                -1.05,
+                "sy*(len + 0.5*L - y0) + 0.5*sy*L",
+                0
+              ],
+              [
+                -1.05,
+                "sy*len + 0.45",
+                0
+              ]
+            ],
+            "width": 2,
+            "tone": "ink",
+            "show": "free < 0.5",
+            "legend": "none",
+            "about": "The thread that holds the magnet."
+          },
+          "thread1": {
+            "type": "line",
+            "points": [
+              [
+                1.05,
+                "sy*(len + 0.5*L - y0) + 0.5*sy*L",
+                0
+              ],
+              [
+                1.05,
+                "sy*len + 0.45",
+                0
+              ]
+            ],
+            "width": 2,
+            "tone": "ink",
+            "show": "free < 0.5",
+            "legend": "none",
+            "about": "The thread that holds the magnet."
+          },
+          "nameP": {
+            "at": [
+              -1.05,
+              "sy*(len + L) + 0.32",
+              0
+            ],
+            "show": null
+          },
+          "nameC": {
+            "at": [
+              1.05,
+              "sy*(len + L) + 0.32",
+              0
+            ],
+            "show": null
+          },
+          "nameNear": null,
+          "glow": {
+            "color": "(dark > 0.5 ? 0 : 1)*cur(len*z - (len + 0.5*L - y))/top",
+            "about": "The current in the wall of the pipe. Red and blue run in opposite directions."
+          },
+          "timeP": {
+            "text": "Out after {(tp - wait)/s1:2} s"
+          },
+          "timeC": {
+            "text": "Out after {(tc - wait)/s1:2} s"
+          },
+          "fast": {
+            "text": "Current",
+            "show": "dark < 0.5 && v > 0.01*m1/s1 && !outC"
+          },
+          "none": {
+            "type": "label",
+            "at": [
+              1.67,
+              "sy*(len + 0.5*L - y)",
+              0.2
+            ],
+            "side": "right",
+            "text": "No current",
+            "show": "dark < 0.5 && free < 0.5"
+          }
+        },
+        "checks": [
+          {
+            "about": "The speed rises to its end value as an exponential.",
+            "expr": "v",
+            "equals": "vend*(1 - exp(-drag*max(t - wait, 0*s1)/mass))",
+            "scale": "vend",
+            "tol": 0.002
+          },
+          {
+            "about": "A magnet that hangs still drives no current.",
+            "expr": "cur(0.5*L)",
+            "equals": 0,
+            "scale": "A1",
+            "at": 1,
+            "with": {
+              "wait": 2,
+              "y0": 0.1
+            }
+          },
+          {
+            "about": "Once it falls evenly, the currents carry the whole weight.",
+            "expr": "drag*v/(mass*g)",
+            "equals": 1,
+            "at": 3,
+            "tol": 0.002,
+            "with": {
+              "wait": 1.5,
+              "y0": 0.1,
+              "B": 1.2
+            }
+          },
+          {
+            "about": "The magnet in plastic falls freely.",
+            "expr": "g*(tp - wait)^2/2",
+            "equals": "len + L - y0"
+          }
+        ],
+        "story": [
+          {
+            "id": "still",
+            "title": "A still magnet makes no current",
+            "at": 0,
+            "until": 1.2,
+            "set": {
+              "w": 1.5,
+              "B": 1.2,
+              "y0": 0.1,
+              "wait": 1.5,
+              "dark": 0
+            },
+            "show": [],
+            "ask": {
+              "set": {
+                "dark": 1
+              },
+              "question": "A strong [magnet](magCN) hangs still inside the [copper pipe](copper). Does an electric current run in the copper?",
+              "options": [
+                {
+                  "text": "Yes, because the magnet is strong and close",
+                  "reply": "Strong and close is not enough. The copper stays dark as long as the magnet hangs still."
+                },
+                {
+                  "text": "Yes, but only a weak one, because the magnet does not touch the copper",
+                  "reply": "Touching makes no difference. A magnet that hangs still makes no current at all, not even a weak one."
+                },
+                {
+                  "text": "No",
+                  "right": true,
+                  "reply": "The magnet hangs still, so nothing changes for the copper."
+                }
+              ]
+            },
+            "say": "No glow, no current. The magnetic field is there, but it does not change."
+          },
+          {
+            "id": "fall",
+            "title": "A moving magnet does",
+            "at": 1.2,
+            "until": 4.5,
+            "set": {
+              "w": 1.5,
+              "B": 1.2,
+              "y0": 0.1,
+              "wait": 1.5,
+              "dark": 0
+            },
+            "show": [],
+            "say": "The threads are cut. Now the [copper](glow) lights up around the magnet: a current runs there. The current is itself a magnet and holds the falling magnet back. In [plastic](plastic) no current can run, so that magnet has long fallen out."
+          },
+          {
+            "id": "weak",
+            "title": "A weaker magnet falls faster",
+            "at": 0,
+            "until": 2.4,
+            "set": {
+              "w": 1.5,
+              "B": 0.6,
+              "y0": 0,
+              "wait": 0,
+              "dark": 0
+            },
+            "show": [
+              "B",
+              "tc"
+            ],
+            "ask": {
+              "set": {
+                "B": 1.2
+              },
+              "question": "The strong magnet needs {tc/s1:2} seconds for the whole copper pipe. Now we take a weak magnet with the same mass. How long does it need?",
+              "options": [
+                {
+                  "text": "Longer",
+                  "reply": "The magnet is not pulled down by its own strength. Its weight does that, and the weight is the same."
+                },
+                {
+                  "text": "Just as long",
+                  "reply": "The weight is the same. But the current that holds the magnet back is smaller."
+                },
+                {
+                  "text": "Less long",
+                  "right": true,
+                  "reply": "A weak magnet makes a weaker current, and that holds it back less."
+                }
+              ]
+            },
+            "say": "The weak magnet is out after {tc/s1:2} seconds. A generator uses the same effect: something keeps a magnet or a coil turning, and a current runs."
+          }
+        ]
+      }
+    },
+    "sma": {
+      "courses": [
+        "Physics, grade 12: electromagnetic induction"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Physics 2: electromagnetic induction",
+        "Electromagnetics: Faraday's law and eddy currents"
+      ],
+      "patch": {
+        "title": "The voltage of a magnet falling through a coil",
+        "about": "A magnet that falls through a coil changes the flux through it: the faster the change, the higher the voltage, called emf. If the ring is closed, the emf also drives a current, and the current brakes the magnet. On the left the coil is open. On the right each ring of a copper pipe is a closed coil.",
+        "params": {
+          "w": {
+            "label": "Thickness of the wall"
+          },
+          "B": {
+            "label": "Remanence of the magnet",
+            "tex": "B_r"
+          },
+          "sigma": {
+            "hidden": false,
+            "label": "Pipe on the right",
+            "options": [
+              {
+                "value": 59000000,
+                "label": "Copper"
+              },
+              {
+                "value": 37700000,
+                "label": "Aluminium"
+              }
+            ],
+            "about": null
+          },
+          "N": {
+            "value": 100,
+            "hidden": true,
+            "tex": "N",
+            "label": "Turns of the coil"
+          },
+          "hc": {
+            "value": 0.27,
+            "hidden": true,
+            "unit": "m",
+            "about": "Height of the coil above the lower end"
+          },
+          "c": {
+            "value": 0.0105,
+            "hidden": true,
+            "unit": "m",
+            "about": "Radius of the coil"
+          },
+          "coil": {
+            "value": 0,
+            "hidden": true,
+            "about": "1 for the run with the coil: it ends when the left magnet is out"
+          }
+        },
+        "fns": {
+          "dfl": {
+            "args": [
+              "s"
+            ],
+            "expr": "B*pi/2*(ring(sqrt((c + b)^2 + (s - L/2)^2), sqrt((c - b)^2 + (s - L/2)^2)) - ring(sqrt((c + b)^2 + (s + L/2)^2), sqrt((c - b)^2 + (s + L/2)^2)))",
+            "about": "The same for one turn of the coil"
+          },
+          "emfAt": {
+            "args": [
+              "u"
+            ],
+            "expr": "N*g*u*dfl(g*u^2/2 - (len + 0.5*L - hc))",
+            "about": "The emf at time u"
+          },
+          "flux": {
+            "args": [
+              "s"
+            ],
+            "expr": "integral(u, abs(s), 0.12*m1, dfl(u))",
+            "about": "Flux through one turn that lies s above the magnet"
+          }
+        },
+        "vars": {
+          "vp": {
+            "expr": "p < len + 1.49*L ? g*t : 0*g*t",
+            "unit": "m/s",
+            "label": "Speed of the left magnet"
+          },
+          "sc": {
+            "expr": "p - (len + 0.5*L - hc)",
+            "unit": "m",
+            "about": "How far the coil lies above the left magnet"
+          },
+          "link": {
+            "expr": "N*flux(sc)",
+            "unit": "Wb",
+            "label": "Flux linkage",
+            "tex": "N\\Phi"
+          },
+          "emf": {
+            "expr": "N*vp*dfl(sc)",
+            "unit": "V",
+            "label": "Induced emf",
+            "tex": "\\mathcal{E}"
+          },
+          "tcoil": {
+            "expr": "sqrt(2*(len + 0.5*L - hc)/g)",
+            "unit": "s",
+            "about": "When the magnet is level with the coil"
+          },
+          "most": {
+            "expr": "N*flux(0*m1)",
+            "unit": "Wb",
+            "label": "Largest flux linkage"
+          },
+          "mg": {
+            "expr": "mass*g",
+            "unit": "N",
+            "label": "Weight of a magnet"
+          },
+          "Pg": {
+            "expr": "mass*g*v",
+            "unit": "W",
+            "label": "Power of gravity"
+          },
+          "Pj": {
+            "expr": "2*integral(s, 0*m1, 0.07*m1, cur(s)^2*2*pi*a/(sigma*wall))",
+            "unit": "W",
+            "label": "Heat in the wall"
+          }
+        },
+        "states": {
+          "area": {
+            "init": 0,
+            "rate": "emf",
+            "unit": "Wb",
+            "label": "Area under the emf so far"
+          }
+        },
+        "time": {
+          "duration": "coil > 0.5 ? 0.3*s1 : tc + 0.8*s1",
+          "slow": {
+            "factor": 0.05,
+            "events": false
+          },
+          "moments": [
+            {
+              "at": "tcoil",
+              "label": "Magnet at the coil",
+              "slow": 0.05,
+              "span": 0.2
+            }
+          ]
+        },
+        "legend": null,
+        "nodes": {
+          "nameP": {
+            "text": "Coil on plastic"
+          },
+          "nameC": {
+            "text": "Conducting pipe"
+          },
+          "nameNear": null,
+          "turns": {
+            "type": "tube",
+            "repeat": {
+              "i": 4
+            },
+            "curve": {
+              "over": {
+                "q": [
+                  0,
+                  "2*pi",
+                  40
+                ]
+              },
+              "at": [
+                "-1.05 + sx*c*sin(q)",
+                "sy*hc + 0.045*(i - 1.5)",
+                "sx*c*cos(q)"
+              ]
+            },
+            "r": 0.018,
+            "material": "copper",
+            "legend": "none",
+            "about": "A coil of {N:3} turns, drawn with only a few."
+          },
+          "volt": {
+            "type": "label",
+            "at": [
+              -1.55,
+              "sy*hc",
+              0.2
+            ],
+            "side": "left",
+            "text": "{emf:2}",
+            "tone": "accent",
+            "show": "coil > 0.5 && abs(emf) > 0.02*N*B*pi*b^2/s1 && !outP"
+          }
+        },
+        "readouts": [
+          "vend",
+          "Pj"
+        ],
+        "plots": {
+          "speed": null,
+          "pulse": {
+            "title": "Flux linkage and emf of the coil",
+            "high": 200,
+            "over": {
+              "u": [
+                "0.04*s1",
+                "0.14*s1",
+                200
+              ]
+            },
+            "now": "t",
+            "xLabel": "Time",
+            "xUnit": "s",
+            "yLabel": "emf",
+            "yUnit": "V",
+            "y": [
+              {
+                "expr": "emfAt(u)",
+                "label": "emf",
+                "tone": "accent"
+              },
+              {
+                "expr": "N*flux(g*u^2/2 - (len + 0.5*L - hc))",
+                "unit": "Wb",
+                "label": "Flux linkage",
+                "tone": "force",
+                "dash": true,
+                "axis": "right"
+              }
+            ],
+            "right": {
+              "label": "Flux linkage",
+              "unit": "Wb"
+            }
+          }
+        },
+        "equations": {
+          "far": {
+            "tex": "\\sym{emf} = -\\dfrac{d(\\sym{link})}{dt}",
+            "terms": null,
+            "about": "Faraday's law with Lenz's minus sign: the emf is the slope of the flux linkage, turned over."
+          },
+          "bal": {
+            "tex": "m\\sym{g} = k\\,v_{\\text{end}}, \\qquad k \\propto \\sym{sigma}\\,\\sym{B}^2",
+            "terms": null,
+            "about": "Force balance at the end speed. One factor of the field drives the current, the other makes its force."
+          },
+          "heat": {
+            "tex": "\\term{grav}{m\\sym{g}\\,\\sym{v}} = \\term{joule}{\\textstyle\\sum I^2R}",
+            "terms": {
+              "grav": {
+                "expr": "Pg",
+                "label": "Power of gravity",
+                "unit": "W"
+              },
+              "joule": {
+                "expr": "Pj",
+                "label": "Heat in the wall",
+                "unit": "W"
+              }
+            },
+            "about": "At constant speed all the lost potential energy becomes heat in the rings of the wall."
+          }
+        },
+        "story": [
+          {
+            "id": "pulse",
+            "title": "Two pulses, the second one taller and shorter",
+            "at": 0,
+            "until": 0.27,
+            "set": {
+              "w": 1.5,
+              "B": 1.2,
+              "sigma": 59000000,
+              "see": 0,
+              "near": 0,
+              "coil": 1
+            },
+            "show": [
+              "pulse",
+              "far"
+            ],
+            "ask": {
+              "question": "The left magnet falls freely through a [coil](turns) of {N:3} turns. How does the emf of the coil change with time?",
+              "options": [
+                {
+                  "text": "One pulse, highest when the magnet is in the middle of the coil",
+                  "reply": "In the middle the flux is largest. There its slope is zero, and so is the emf."
+                },
+                {
+                  "text": "Two equal pulses with opposite signs",
+                  "reply": "The signs are opposite. But the magnet leaves faster than it came, so the flux falls in less time than it rose."
+                },
+                {
+                  "text": "Two pulses with opposite signs, the second one taller",
+                  "right": true,
+                  "reply": "The flux rises and falls by the same amount, and it falls in less time."
+                }
+              ]
+            },
+            "say": "The flux linkage is the flux through the coil times its number of turns. Where it is largest, {1000*most:3|mWb}, the emf crosses zero. The area of a pulse is the change of the flux linkage, so both pulses have practically this same area. The second one is taller, so it has to be shorter."
+          },
+          {
+            "id": "end",
+            "title": "The end speed goes with one over B²",
+            "at": 0,
+            "until": 2.2,
+            "set": {
+              "w": 1.5,
+              "B": 0.6,
+              "sigma": 59000000,
+              "see": 1,
+              "near": 0,
+              "coil": 0
+            },
+            "show": [
+              "bal",
+              "vend",
+              "sigma"
+            ],
+            "ask": {
+              "set": {
+                "B": 1.2,
+                "see": 0
+              },
+              "question": "In the copper pipe the strong magnet sinks at a constant {vend/(0.01*m1/s1):2} cm/s. What is the end speed of a magnet with the same mass and half the remanence?",
+              "options": [
+                {
+                  "text": "{vend/(0.01*m1/s1)*2:2} cm/s",
+                  "reply": "This halves only the current. The force on that current also needs the field, so half the field gives a quarter of the brake."
+                },
+                {
+                  "text": "{vend/(0.01*m1/s1)*4:2} cm/s",
+                  "right": true,
+                  "reply": "Half the field gives half the current, and half the field pushes on it: a quarter of the brake at the same speed."
+                },
+                {
+                  "text": "{vend/(0.01*m1/s1)/2:2} cm/s",
+                  "reply": "The magnetic force is the brake here, not the drive. Less brake means more speed."
+                }
+              ]
+            },
+            "say": "It sinks at {vend/(0.01*m1/s1):2} cm/s. The brake is $kv$, and the speed grows until $kv$ equals the weight. Take aluminium, which conducts less well: the end speed rises in the same ratio in which $\\sigma$ falls."
+          },
+          {
+            "id": "heat",
+            "title": "All of the lost height becomes heat",
+            "at": 1.5,
+            "until": 4,
+            "set": {
+              "w": 1.5,
+              "B": 1.2,
+              "sigma": 59000000,
+              "see": 1,
+              "near": 0,
+              "coil": 0
+            },
+            "show": [
+              "heat",
+              "w",
+              "B",
+              "sigma"
+            ],
+            "ask": {
+              "question": "The magnet weighs {mg:3} and sinks at a constant {vend/(0.01*m1/s1):2} cm/s. How much heat does the wall take up in each second?",
+              "options": [
+                {
+                  "text": "0 mW",
+                  "reply": "The kinetic energy stays the same, but the potential energy falls all the time. It has to go somewhere."
+                },
+                {
+                  "text": "{1000*mg*vend:2|mW}",
+                  "right": true,
+                  "reply": "Weight times speed: the potential energy lost in each second."
+                },
+                {
+                  "text": "{1000*mg:3|mW}",
+                  "reply": "That is the weight with the unit of a power. It still has to be multiplied by the speed."
+                }
+              ]
+            },
+            "say": "Added up over all rings, the currents heat the wall with {1000*Pj:2|mW}, exactly the power of gravity. In a transformer core the same loss is unwanted. There the iron is cut into thin insulated sheets, so that such rings cannot close."
+          }
+        ],
+        "checks": [
+          {
+            "about": "The heat that the currents make in each second is the energy that the braking takes from the magnet.",
+            "expr": "2*integral(s, 0*m1, 0.07*m1, cur(s)^2*2*pi*a/(sigma*wall))",
+            "equals": "drag*v^2",
+            "tol": 0.002
+          },
+          {
+            "about": "The speed rises to its end value as an exponential.",
+            "expr": "v",
+            "equals": "vend*(1 - exp(-drag*t/mass))",
+            "tol": 0.002
+          },
+          {
+            "about": "The braking force is the push of the magnet's own field on all the currents.",
+            "expr": "2*integral(s, 0*m1, 0.07*m1, cur(s)*dflux(s))",
+            "equals": "drag*v",
+            "tol": 0.002
+          },
+          {
+            "about": "A very small magnet gives the known result for a small magnet in a thin pipe.",
+            "expr": "drag",
+            "equals": "45/1024*mu0^2*(pole*L/mu0)^2*sigma*wall/a^4*1",
+            "tol": 0.01,
+            "with": {
+              "L": 0.0008,
+              "b": 0.0004
+            }
+          },
+          {
+            "about": "The magnet has poles as wide as itself. Its two end faces, added up piece by piece with Coulomb's law, give the same field in the wall.",
+            "expr": "dflux(0.5*L)",
+            "equals": "B*a*integral(r, 0*m1, b, r*integral(f, 0, pi, (a - r*cos(f))*((a^2 + r^2 - 2*a*r*cos(f))^(-1.5) - (a^2 + r^2 + L^2 - 2*a*r*cos(f))^(-1.5))))",
+            "tol": 0.01
+          },
+          {
+            "about": "Once it has settled, the currents carry the whole weight.",
+            "expr": "t > 8*mass/drag ? drag*v/(mass*g) : 1",
+            "equals": 1,
+            "tol": 0.002
+          },
+          {
+            "about": "The field through a ring grows until the magnet is level with it, so the ring there has no current.",
+            "expr": "cur(0*m1)",
+            "equals": 0
+          },
+          {
+            "about": "The magnet in plastic falls freely.",
+            "expr": "g*tp^2/2",
+            "equals": "len + L"
+          },
+          {
+            "about": "Up to the middle of the coil the area under the emf is the whole flux linkage",
+            "expr": "t > tcoil ? 1 : (abs(sc) < 0.0002*m1 ? -area/most : 1)",
+            "equals": 1,
+            "tol": 0.02
+          },
+          {
+            "about": "The area under the emf is the change of the flux linkage, at every moment",
+            "expr": "area",
+            "equals": "N*flux(len + 0.5*L - hc) - link",
+            "scale": "most",
+            "tol": 0.005
+          },
+          {
+            "about": "The emf is the slope of the flux linkage",
+            "expr": "emf",
+            "equals": "-N*vp*(flux(sc + 0.0001*m1) - flux(sc - 0.0001*m1))/(0.0002*m1)",
+            "scale": "most/s1*50",
+            "tol": 0.005,
+            "at": 0.08
+          },
+          {
+            "about": "Half the field gives four times the end speed",
+            "expr": "vend*drag/(mass*g)",
+            "equals": 1
+          }
+        ]
+      },
+      "try": {
+        "say": "Take the thickest wall and find out how much slower the magnet sinks.",
+        "patch": {
+          "params": {
+            "w": {
+              "value": 4
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,595 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Separation processes: distillation and the McCabe-Thiele method"
+      ]
+    },
+    "s2": {
+      "courses": [
+        "Advanced separation processes: tray efficiency and revamps"
+      ],
+      "patch": {
+        "title": "Tray efficiency in a distillation column",
+        "about": "On a real tray the vapour bubbles through the liquid too fast to reach equilibrium, so each tray enriches it less than theory allows. The Murphree efficiency says which share of the way it gets. In the diagram the dashed curve marks that share, and the stairs run between it and the blue operating lines. Only the heated pot at the bottom still counts as a full stage.",
+        "params": {
+          "E": {
+            "value": 0.5,
+            "min": 0.3,
+            "max": 1,
+            "step": 0.05,
+            "label": "Murphree efficiency of a tray",
+            "tex": "E",
+            "about": "How much of the way to equilibrium the vapour really goes on one tray."
+          },
+          "R": {
+            "min": 1.15,
+            "max": 8,
+            "step": 0.05
+          },
+          "alpha": {
+            "hidden": true
+          },
+          "xD": {
+            "hidden": true
+          },
+          "showChart": null,
+          "growTrays": null,
+          "old": {
+            "value": 14,
+            "hidden": true,
+            "about": "Trays in the column that is already built"
+          }
+        },
+        "fns": {
+          "mobEval": null,
+          "mobMid": null,
+          "mobPow": null,
+          "yDownN": null,
+          "xUpN": null,
+          "gapN": null,
+          "bPick": null,
+          "slotN": null,
+          "xDslot": null,
+          "xBslot": null,
+          "xTrayAt": null,
+          "on": {
+            "args": [
+              "x",
+              "r"
+            ],
+            "expr": "x >= zF ? (r*x + xD)/(r + 1) : xB + low(r)*(x - xB)",
+            "about": "Operating line at the reflux r"
+          },
+          "pse": {
+            "args": [
+              "x",
+              "r",
+              "e"
+            ],
+            "expr": "on(x, r) + e*(boil(x) - on(x, r))",
+            "about": "Vapour that really leaves a tray whose liquid has the share x"
+          },
+          "solve": {
+            "args": [
+              "Bq",
+              "A",
+              "C"
+            ],
+            "expr": "2*C/(Bq + sqrt(max(0, Bq^2 + 4*A*C)))"
+          },
+          "inv2": {
+            "args": [
+              "y",
+              "m",
+              "b",
+              "e"
+            ],
+            "expr": "solve((1 - e)*(m + b*(alpha - 1)) + e*alpha - y*(alpha - 1), (1 - e)*m*(alpha - 1), y - (1 - e)*b)"
+          },
+          "inv": {
+            "args": [
+              "y",
+              "r",
+              "e"
+            ],
+            "expr": "y >= pse(zF, r, e) ? inv2(y, r/(r + 1), xD/(r + 1), e) : inv2(y, low(r), xB - low(r)*xB, e)",
+            "about": "Liquid on the tray that vapour of the share y leaves"
+          },
+          "toPot": {
+            "args": [
+              "r"
+            ],
+            "expr": "xB + (boil(xB) - xB)/low(r)",
+            "about": "Liquid that the heated pot takes in when it leaves the bottom goal"
+          },
+          "rg": {
+            "args": [
+              "g"
+            ],
+            "expr": "1.15 + 6.85*(g/23)^2"
+          },
+          "need": {
+            "args": [
+              "g"
+            ],
+            "expr": "sum(k, 0, 59, G[60*g + k] > toPot(rg(g)) ? 1 : 0) + frac(g)",
+            "about": "Trays needed at the grid point g, with a part of the last one"
+          },
+          "cut": {
+            "args": [
+              "a",
+              "b",
+              "r"
+            ],
+            "expr": "a > toPot(r) && b <= toPot(r) ? (a - toPot(r))/(a - b) : 0"
+          },
+          "frac": {
+            "args": [
+              "g"
+            ],
+            "expr": "sum(k, 0, 58, cut(G[60*g + k], G[60*g + k + 1], rg(g)))"
+          }
+        },
+        "lists": {
+          "B": null,
+          "X": {
+            "count": 80,
+            "expr": "i < 1 ? inv(xD, R, E) : max(inv(on(X[i - 1], R), R, E), 0.001)",
+            "label": "Liquid on tray i + 1 from the top"
+          },
+          "Y": {
+            "count": 81,
+            "expr": "i < 1 ? xD : on(X[i - 1], R)",
+            "label": "Vapour rising to tray i from below"
+          },
+          "G": {
+            "count": 1440,
+            "expr": "i - 60*floor(i/60) < 0.5 ? inv(xD, rg(floor(i/60)), E) : max(inv(on(G[i - 1], rg(floor(i/60))), rg(floor(i/60)), E), 0.001)",
+            "label": "The same for 24 reflux ratios, for the chart"
+          }
+        },
+        "vars": {
+          "ok": {
+            "expr": "1"
+          },
+          "xDceil": null,
+          "traysDes": null,
+          "nFixed": null,
+          "runSlot": null,
+          "xD24": null,
+          "xB24": null,
+          "xD40": null,
+          "xB40": null,
+          "xPinch": null,
+          "cupFill": null,
+          "needed": null,
+          "trays": {
+            "expr": "min(79, 1 + sum(k, 0, 78, X[k] > toPot(R) ? 1 : 0))",
+            "label": "Real trays needed"
+          },
+          "ideal": {
+            "expr": "smoker(R) - 1",
+            "label": "Ideal trays for the same goal"
+          },
+          "steps": {
+            "expr": "trays + 1",
+            "label": "Steps, with the pot"
+          },
+          "above": {
+            "expr": "min(trays, 1 + sum(k, 0, 78, X[k] >= zF ? 1 : 0))"
+          },
+          "nRun": {
+            "expr": "trays"
+          },
+          "feedTray": {
+            "expr": "max(1, nRun - above + 1)",
+            "about": "Feed tray counted from the bottom, where the stairs change to the lower line"
+          },
+          "xDrun": {
+            "expr": "xD"
+          },
+          "xBrun": {
+            "expr": "xB"
+          },
+          "last": {
+            "expr": "steps"
+          },
+          "xj": {
+            "expr": "j < trays - 0.5 ? X[j] : drip(Y[j])"
+          },
+          "xOld": {
+            "expr": "j < 0.5 ? xD : X[max(j - 1, 0)]"
+          }
+        },
+        "time": {
+          "rate": 4
+        },
+        "nodes": {
+          "vapArrow": null,
+          "liqArrow": null,
+          "topPipe": null,
+          "topCup": null,
+          "botPipe": null,
+          "botCup": null,
+          "lblReturn": null,
+          "lblTrays": null,
+          "lblHeat": null,
+          "lblTopCup": null,
+          "lblBotCup": null,
+          "stuck": null,
+          "goal": null,
+          "goalL": null,
+          "column": {
+            "color": "X[round((1 - px)*(nRun - 1))]",
+            "about": "Column with the real trays that the goal needs. The colour of each tray is the liquid of its step."
+          },
+          "vapourUp": {
+            "color": "Y[round((1 - px)*(nRun - 1))]"
+          },
+          "liquidDown": {
+            "color": "X[round(px*(nRun - 1))]"
+          },
+          "topL": {
+            "text": "Top {100*xD:2|%}",
+            "tone": "ink",
+            "show": null
+          },
+          "botL": {
+            "text": "{trays:0} trays + pot",
+            "tone": "ink",
+            "show": null
+          },
+          "here": {
+            "show": "t > 0 && t < last"
+          },
+          "chart": {
+            "show": null
+          },
+          "plane": {
+            "show": null
+          },
+          "stairs": {
+            "show": null,
+            "width": 2.2,
+            "about": "Each step is one real tray. It turns at the dashed curve, short of equilibrium."
+          },
+          "real": {
+            "type": "line",
+            "in": "plane",
+            "curve": {
+              "over": {
+                "x": [
+                  "xB",
+                  0.999,
+                  90
+                ]
+              },
+              "at": [
+                "5*x",
+                "5*pse(x, R, E)",
+                0
+              ]
+            },
+            "tone": "accent",
+            "width": 2,
+            "dash": true,
+            "legend": "none",
+            "about": "What real trays reach: the share $E$ of the way from the blue line to the black curve."
+          },
+          "pinch": {
+            "type": "line",
+            "in": "plane",
+            "points": [
+              [
+                "5*zF",
+                "5*zF",
+                0
+              ],
+              [
+                "5*zF",
+                "5*boil(zF)",
+                0
+              ]
+            ],
+            "dash": true,
+            "tone": "muted",
+            "legend": "none",
+            "about": "The feed. Here blue line and curve come closest."
+          }
+        },
+        "plots": {
+          "bill": {
+            "title": "Trays for the goal at each reflux",
+            "over": {
+              "r": null,
+              "g": [
+                0,
+                23,
+                23
+              ]
+            },
+            "yLabel": "Trays",
+            "range": [
+              0,
+              40
+            ],
+            "y": [
+              {
+                "expr": "need(g)",
+                "x": "rg(g)",
+                "label": "Real trays",
+                "tone": "accent",
+                "mark": false
+              },
+              {
+                "expr": "smoker(rg(g)) - 1",
+                "x": "rg(g)",
+                "label": "Ideal trays",
+                "tone": "ink",
+                "mark": false
+              },
+              {
+                "expr": "old",
+                "x": "rg(g)",
+                "label": "Trays in the old column",
+                "tone": "muted",
+                "dash": true,
+                "mark": false
+              }
+            ],
+            "right": null,
+            "points": {
+              "now": {
+                "x": "R",
+                "y": "trays"
+              },
+              "limit": {
+                "y": 0
+              }
+            }
+          }
+        },
+        "readouts": [
+          {
+            "expr": "trays",
+            "digits": 0
+          },
+          {
+            "expr": "ideal",
+            "digits": 2
+          },
+          {
+            "expr": "boiled",
+            "digits": 2
+          },
+          {
+            "expr": "Rmin",
+            "digits": 3
+          }
+        ],
+        "equations": {
+          "limit": null,
+          "murphree": {
+            "tex": "\\sym{E} = \\frac{y_n - y_{n+1}}{y^*(x_n) - y_{n+1}}",
+            "about": "Murphree efficiency for the vapour. $y_{n+1}$ comes up from below, $y_n$ leaves the tray, and $y^*(x_n)$ is what equilibrium would give."
+          }
+        },
+        "story": [
+          {
+            "id": "half",
+            "title": "Half the climb on each tray, about twice the trays",
+            "at": 0,
+            "until": 16,
+            "play": true,
+            "set": {
+              "R": 4,
+              "E": 0.5
+            },
+            "show": [
+              "E",
+              "murphree"
+            ],
+            "ask": {
+              "set": {
+                "E": 1
+              },
+              "question": "The top and bottom jars must reach a set purity. Ideal trays would need {ideal:2} steps for it, besides the pot. Trays only come whole, so that makes 8. On the real trays the vapour goes only half of the way to equilibrium. How many trays does the column need now?",
+              "options": [
+                {
+                  "text": "The same number, only the flows must be larger",
+                  "reply": "At the same reflux the blue lines stay. The steps between them and the reachable curve are shorter now."
+                },
+                {
+                  "text": "About 12, half as many again",
+                  "reply": "Half of the height of a step is missing on every tray. That costs about one more tray for each, not half a tray."
+                },
+                {
+                  "text": "About 15",
+                  "right": true,
+                  "reply": "Each step climbs about half as high, so about twice as many are needed."
+                }
+              ]
+            },
+            "say": "The stairs turn at the dashed curve, halfway between the blue line and equilibrium. They need {trays:0} trays, where {ideal:2} ideal ones would do. So the whole column has an efficiency of {100*ideal/trays:2} %. It is close to that of one tray, but not the same."
+          },
+          {
+            "id": "limit",
+            "title": "Poor trays do not move the limit",
+            "at": 0,
+            "until": 41,
+            "play": true,
+            "set": {
+              "R": 1.15,
+              "E": 0.5
+            },
+            "show": [
+              "bill",
+              "Rmin"
+            ],
+            "ask": {
+              "set": {
+                "R": 4
+              },
+              "question": "With ideal trays the reflux must stay above {Rmin:3}, or no number of trays is enough. What happens to this limit when every tray reaches only half of the way?",
+              "options": [
+                {
+                  "text": "It doubles, like the number of trays",
+                  "reply": "The limit is not about how fast the stairs climb. It is where they can no longer climb at all."
+                },
+                {
+                  "text": "It rises a little, since the dashed curve lies lower",
+                  "reply": "It lies lower everywhere except where the blue line touches the black curve. There both curves are one."
+                },
+                {
+                  "text": "It stays where it is",
+                  "right": true,
+                  "reply": "The dashed curve closes the gap only where the black one does. Half of zero is still zero."
+                }
+              ]
+            },
+            "say": "At {R:3} the column still reaches its goal, with {trays:0} trays in place of about {ideal:2}. The place where the stairs get stuck is called the pinch. It comes from the flows and from equilibrium, not from the quality of the trays. In the chart both curves climb the same wall at {Rmin:3}."
+          },
+          {
+            "id": "old",
+            "title": "A built column pays with heat",
+            "at": 0,
+            "until": 15,
+            "play": true,
+            "set": {
+              "R": 6,
+              "E": 0.5
+            },
+            "show": [
+              "bill",
+              "boiled"
+            ],
+            "ask": {
+              "set": {
+                "R": 2,
+                "E": 0.7
+              },
+              "question": "A column was built with {old:0} trays. It ran at a reflux of 2, with an efficiency of 0.7. Now the trays are fouled and reach only 0.5. The goal must hold. How much more must the pot boil?",
+              "options": [
+                {
+                  "text": "About 40 % more, as 0.7/0.5",
+                  "reply": "That would be the ratio of the trays. But trays cannot be added here, and trays and heat do not trade one for one."
+                },
+                {
+                  "text": "More than twice as much",
+                  "right": true,
+                  "reply": "At high reflux the curve in the chart is nearly flat. So a few missing trays cost very much reflux."
+                },
+                {
+                  "text": "Nothing, a slower feed would do",
+                  "reply": "A slower feed changes the size of the flows, not their ratio. The stairs stay the same while $E$ is the same."
+                }
+              ]
+            },
+            "say": "Only at a reflux near {R:2} do {trays:0} trays reach the goal again. The pot now boils {boiled:2} parts of vapour for each part of top product, where 3 were enough before. That is why fouled trays show up first in the bill for steam."
+          },
+          {
+            "id": "choose",
+            "title": "Clean the trays, or burn more steam?",
+            "at": 0,
+            "until": 15,
+            "play": true,
+            "set": {
+              "R": 3,
+              "E": 0.6
+            },
+            "show": [
+              "bill",
+              "E",
+              "R",
+              "boiled"
+            ],
+            "say": "Cleaning brings the trays back to {E:1}. At this reflux the goal takes {trays:0} trays, just what the old column has. Find the lowest reflux that still works with {old:0}. Then try 0.7 and see how much steam a little better tray saves."
+          }
+        ],
+        "checks": [
+          {
+            "about": "Each tray does the share E of the way from the vapour below to equilibrium",
+            "expr": "sum(k, 0, 5, abs(Y[k] - Y[k + 1] - E*(boil(X[k]) - Y[k + 1])))",
+            "equals": 0,
+            "scale": "1",
+            "tol": 0.000001
+          },
+          {
+            "about": "Benzene balance between the trays above the feed",
+            "expr": "sum(k, 0, 20, k < above - 1 ? abs((R + 1)*Y[k + 1] - R*X[k] - xD) : 0)",
+            "equals": 0,
+            "scale": "1",
+            "tol": 0.000001
+          },
+          {
+            "about": "Ideal trays give the stairs of McCabe and Thiele, as the Smoker equation counts them",
+            "expr": "abs(trays + 1 - smoker(R)) < 1.2",
+            "with": {
+              "E": 1
+            }
+          },
+          {
+            "about": "8 ideal trays at a reflux of 4",
+            "expr": "trays",
+            "equals": 8,
+            "with": {
+              "E": 1,
+              "R": 4
+            }
+          },
+          {
+            "about": "Half the efficiency: 15 trays, from a separate calculation",
+            "expr": "trays",
+            "equals": 15,
+            "with": {
+              "E": 0.5,
+              "R": 4
+            }
+          },
+          {
+            "about": "The old column: 14 trays at a reflux of 2 with 0.7",
+            "expr": "trays",
+            "equals": 14,
+            "with": {
+              "E": 0.7,
+              "R": 2
+            }
+          },
+          {
+            "about": "And 14 again at a reflux of 6 with 0.5",
+            "expr": "trays",
+            "equals": 14,
+            "with": {
+              "E": 0.5,
+              "R": 6
+            }
+          },
+          {
+            "about": "At the limit the reachable curve touches the blue line where the black curve does",
+            "expr": "pse(zF, Rmin, E)",
+            "equals": "on(zF, Rmin)",
+            "tol": 0.000001
+          },
+          {
+            "about": "At total reflux the ideal count is that of Fenske",
+            "expr": "smoker(1000000)",
+            "equals": "Nmin",
+            "tol": 0.001
+          }
+        ]
+      },
+      "try": {
+        "say": "Give the trays an efficiency of 0.3. The stairs become tiny, but they still arrive.",
+        "patch": {
+          "params": {
+            "E": {
+              "value": 0.3
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,286 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Biology, grade 12: enzymes and inhibition"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Biochemistry: Michaelis-Menten kinetics and enzyme inhibition"
+      ],
+      "patch": {
+        "title": "Enzyme inhibition in the Lineweaver-Burk plot",
+        "about": "A competitive inhibitor sits in the active site, so it and the substrate fight for the same place. A noncompetitive one binds elsewhere and switches the enzyme off, whether substrate is bound or not. Each leaves its own trace in the apparent Km and Vmax. You see both on twelve enzymes, on the saturation curve and in the Lineweaver-Burk plot, where the curve becomes a straight line.",
+        "params": {
+          "I": {
+            "label": "Inhibitor concentration"
+          },
+          "side": {
+            "label": "Inhibition mode",
+            "options": [
+              {
+                "value": 0,
+                "label": "Competitive"
+              },
+              {
+                "value": 1,
+                "label": "Noncompetitive"
+              }
+            ],
+            "about": "Competitive inhibitor binds only free enzyme E. Pure noncompetitive inhibitor binds E and ES with the same dissociation constant Ki."
+          },
+          "Km": {
+            "label": "Michaelis constant"
+          }
+        },
+        "vars": {
+          "KmApp": {
+            "expr": "half(I, side)",
+            "unit": "mM",
+            "label": "Apparent Km",
+            "tex": "K_m^{\\text{app}}"
+          },
+          "VmaxApp": {
+            "expr": "100*top",
+            "unit": "%",
+            "label": "Apparent Vmax",
+            "tex": "V_{\\max}^{\\text{app}}"
+          }
+        },
+        "nodes": {
+          "count": {
+            "text": "Active ES: {n1:1} / 12"
+          },
+          "nameY": {
+            "text": "$v / V_{\\max}$ (%)"
+          },
+          "nameX": {
+            "text": "$[S]$ (mM)"
+          },
+          "plainL": {
+            "text": "Uninhibited"
+          },
+          "cL": {
+            "text": "Competitive"
+          },
+          "nL": {
+            "text": "Noncompetitive"
+          }
+        },
+        "plots": {
+          "lb": {
+            "title": "Lineweaver-Burk double-reciprocal plot",
+            "xLabel": "1 / [S]",
+            "yLabel": "Vmax / v",
+            "y": [
+              {
+                "expr": "1 + Km*q",
+                "label": "Uninhibited",
+                "tone": "muted",
+                "mark": false
+              },
+              {
+                "expr": "1 + a*Km*q",
+                "label": "Competitive",
+                "tone": "field",
+                "mark": false
+              },
+              {
+                "expr": "a + a*Km*q",
+                "label": "Noncompetitive",
+                "tone": "force",
+                "mark": false
+              }
+            ]
+          }
+        },
+        "readouts": [
+          {
+            "expr": "speed",
+            "digits": 2
+          },
+          {
+            "expr": "KmApp",
+            "digits": 2
+          },
+          {
+            "expr": "VmaxApp",
+            "digits": 2
+          },
+          {
+            "expr": "a",
+            "digits": 2
+          }
+        ],
+        "equations": {
+          "lbComp": {
+            "tex": "\\frac{V_{\\max}}{v} = 1 + \\frac{\\sym{a}\\,\\sym{Km}}{[S]}",
+            "about": "Competitive inhibition: y-intercept stays at $1$, slope multiplies by $\\alpha$."
+          },
+          "lbNon": {
+            "tex": "\\frac{V_{\\max}}{v} = \\sym{a} + \\frac{\\sym{a}\\,\\sym{Km}}{[S]}",
+            "about": "Pure noncompetitive inhibition: both y-intercept and slope multiply by $\\alpha$, keeping the x-intercept at $-1/K_m$."
+          }
+        },
+        "story": [
+          {
+            "id": "competitive",
+            "title": "Competitive inhibition scales Km by alpha",
+            "at": 6,
+            "until": 40,
+            "set": {
+              "I": 2,
+              "side": 0,
+              "both": 0,
+              "Km": 2
+            },
+            "show": [
+              "KmApp",
+              "VmaxApp",
+              "comp",
+              "alpha"
+            ],
+            "ask": {
+              "set": {
+                "I": 0,
+                "side": 0,
+                "both": 0,
+                "Km": 2
+              },
+              "question": "An uninhibited enzyme has $K_m = 2\\text{ mM}$. We add $[I] = 2\\text{ mM}$ of a competitive inhibitor with $K_I = 1\\text{ mM}$ ($\\alpha = 1 + [I]/K_I = 3$). What are $K_m^{\\text{app}}$ and $V_{\\max}^{\\text{app}}$?",
+              "options": [
+                {
+                  "text": "$K_m^{\\text{app}} = 6\\text{ mM}$, $V_{\\max}^{\\text{app}} = V_{\\max}$",
+                  "right": true,
+                  "reply": "Competitive binding multiplies $K_m$ by $\\alpha = 3$ to $6\\text{ mM}$, while saturating $[S]$ still recovers full $V_{\\max}$."
+                },
+                {
+                  "text": "$K_m^{\\text{app}} = 2\\text{ mM}$, $V_{\\max}^{\\text{app}} = V_{\\max}/3$",
+                  "reply": "That is pure noncompetitive inhibition, where $I$ binds equally to $E$ and $ES$."
+                },
+                {
+                  "text": "$K_m^{\\text{app}} = 0.67\\text{ mM}$, $V_{\\max}^{\\text{app}} = V_{\\max}/3$",
+                  "reply": "Dividing both $K_m$ and $V_{\\max}$ by $\\alpha$ is uncompetitive inhibition, where $I$ binds only to $ES$."
+                }
+              ]
+            },
+            "say": "With $[I] = {I:1}$, $\\alpha = {a:2}$ raises $K_m^{\\text{app}}$ to {KmApp:2} while $V_{\\max}^{\\text{app}}$ stays at {VmaxApp:0}. At $[S] = {S:2}$, substrate outcompetes the inhibitor and {n1:1} of 12 enzymes form active $ES$ complexes."
+          },
+          {
+            "id": "noncompetitive",
+            "title": "Noncompetitive inhibition divides Vmax by alpha",
+            "at": 2,
+            "until": 40,
+            "set": {
+              "I": 2,
+              "side": 1,
+              "both": 0,
+              "Km": 2
+            },
+            "show": [
+              "KmApp",
+              "VmaxApp",
+              "non"
+            ],
+            "ask": {
+              "set": {
+                "I": 0,
+                "side": 1,
+                "both": 0,
+                "Km": 2
+              },
+              "question": "Now $[I] = 2\\text{ mM}$ ($K_I = 1\\text{ mM}$, $\\alpha = 3$) is a pure noncompetitive inhibitor binding $E$ and $ES$ equally. At $[S] = 2\\text{ mM} = K_m$, what is $v/V_{\\max}$?",
+              "options": [
+                {
+                  "text": "$50\\%$ (unchanged at $[S] = K_m$)",
+                  "reply": "Uninhibited $v/V_{\\max}$ is $50\\%$ at $[S] = K_m$, but noncompetitive binding inactivates a fraction $1 - 1/\\alpha = 2/3$ of the enzymes."
+                },
+                {
+                  "text": "$25\\%$ ($1/4$ of $V_{\\max}$)",
+                  "reply": "That holds for competitive inhibition with $\\alpha = 3$, where $v/V_{\\max} = 2/(6+2) = 25\\%$."
+                },
+                {
+                  "text": "$16.7\\%$ ($1/6$ of $V_{\\max}$)",
+                  "right": true,
+                  "reply": "Because $K_m^{\\text{app}} = K_m = 2\\text{ mM}$ and $V_{\\max}^{\\text{app}} = V_{\\max}/3$, half of $V_{\\max}/3$ is $V_{\\max}/6 \\approx 16.7\\%$."
+                }
+              ]
+            },
+            "say": "Even at $[S] = {S:2}$ the rate stays below $V_{\\max}^{\\text{app}} = {VmaxApp:0}$. The inhibitor also binds enzymes that already hold substrate ($ES$) and turns them into inactive $ESI$. More substrate cannot undo that."
+          },
+          {
+            "id": "lineweaver",
+            "title": "Lineweaver-Burk separates the two by intercept",
+            "at": 40,
+            "set": {
+              "I": 2,
+              "side": 1,
+              "both": 1,
+              "Km": 2
+            },
+            "show": [
+              "lb",
+              "lbComp",
+              "lbNon"
+            ],
+            "say": "Plotting $V_{\\max}/v$ against $1/[S]$ makes the y-intercept $V_{\\max}/V_{\\max}^{\\text{app}}$ and the slope $\\alpha K_m$. Competitive lines share the y-intercept at $1$; pure noncompetitive lines scale both intercept and slope by $\\alpha = {a:2}$."
+          },
+          {
+            "id": "extract",
+            "title": "Finding Ki from the slope ratio",
+            "at": 40,
+            "set": {
+              "I": 3,
+              "side": 0,
+              "both": 1,
+              "Km": 2
+            },
+            "show": [
+              "lb",
+              "I",
+              "Km",
+              "side"
+            ],
+            "ask": {
+              "set": {
+                "I": 2,
+                "side": 0,
+                "both": 1,
+                "Km": 2
+              },
+              "question": "Adding $[I] = 3\\text{ mM}$ of a competitive inhibitor quadruples the Lineweaver-Burk slope (from $K_m$ to $4K_m$) while the y-intercept stays at $1$. What is $K_I$?",
+              "options": [
+                {
+                  "text": "$0.75\\text{ mM}$",
+                  "reply": "That sets $[I]/K_I = 4$ and omits the $1$ in $\\alpha = 1 + [I]/K_I$."
+                },
+                {
+                  "text": "$1.0\\text{ mM}$",
+                  "right": true,
+                  "reply": "Solving $\\alpha = 1 + 3/K_I = 4$ gives $3/K_I = 3$, so $K_I = 1.0\\text{ mM}$."
+                },
+                {
+                  "text": "$12\\text{ mM}$",
+                  "reply": "That multiplies $[I]$ by $\\alpha$ instead of dividing $[I]$ by $\\alpha - 1$."
+                }
+              ]
+            },
+            "say": "With $[I] = {I:1}$ and $K_I = {Ki:1}$, $\\alpha = {a:2}$ shifts $K_m^{\\text{app}}$ to {half(I, 0):2|mM}. Vary $[I]$, $K_m$, and inhibition mode to track both plots."
+          }
+        ]
+      },
+      "try": {
+        "say": "Double the inhibitor concentration to 4 mM and check how the Lineweaver-Burk slopes and y-intercepts separate.",
+        "patch": {
+          "params": {
+            "I": {
+              "value": 4
+            }
+          }
+        }
+      }
+    }
+  }
+}

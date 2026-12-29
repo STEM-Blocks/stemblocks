@@ -1,0 +1,467 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Electronic devices"
+      ]
+    },
+    "s2": {
+      "courses": [
+        "Advanced semiconductor devices"
+      ],
+      "patch": {
+        "title": "Velocity saturation in a short transistor",
+        "about": "Electrons in silicon do not get faster without end: in a strong field they collide so often that their speed levels off. In a very short channel a small voltage already makes such a field, so this limit, and not only pinch-off, shapes the current. You see a cut through a short transistor with a lamp that takes 2 V for itself. The chart compares it with a long one.",
+        "story": [
+          {
+            "id": "knee",
+            "title": "The current levels off before pinch-off",
+            "at": 0,
+            "until": 6,
+            "set": {
+              "VG": 3,
+              "VB": 3.236,
+              "VB0": 2,
+              "rampG": 0,
+              "rampB": 1,
+              "lam": 0,
+              "rule": 0,
+              "critical": 1
+            },
+            "show": [
+              "iv",
+              "knee",
+              "vsat"
+            ],
+            "ask": {
+              "question": "The gate voltage is {VG - Vt:2|V} above the threshold at which the channel forms. This excess is called the overdrive. The electrons reach half of their top speed at the critical field, which here belongs to {critical:2} along the channel. The battery rises slowly. At which drain voltage $V_{DS}$ does the current stop rising?",
+              "options": [
+                {
+                  "text": "At {VG - Vt:2|V}, the overdrive, when the channel pinches off",
+                  "reply": "That is the long channel, where speed follows the field without limit. Here the speed gives out first."
+                },
+                {
+                  "text": "At {critical:2}, the critical voltage",
+                  "reply": "At this voltage the mean field is critical, but the speed still grows. The limit also depends on the overdrive."
+                },
+                {
+                  "text": "At {critical*(sqrt(1 + 2*(VG - Vt)/critical) - 1):3|V}, between the two",
+                  "right": true,
+                  "reply": "More voltage thins out the electrons at the drain, and they can hardly get faster to make up for it."
+                }
+              ]
+            },
+            "say": "Now $V_{DS}$ is {Vd:3}, and the current has reached its top of {shortI:3}. The [channel](channel) is still open at the drain: {100*layer(1)/layer(0):2|%} of the electrons per length are left there. A long channel would carry {ID:3} at this voltage and still rise."
+          },
+          {
+            "id": "raise",
+            "title": "More battery adds nothing",
+            "at": 0,
+            "until": 6,
+            "set": {
+              "VG": 3,
+              "VB": 6,
+              "VB0": 3.236,
+              "rampG": 0,
+              "rampB": 1,
+              "lam": 0,
+              "rule": 0,
+              "critical": 1
+            },
+            "show": [
+              "iv"
+            ],
+            "ask": {
+              "set": {
+                "VG": 3,
+                "VB": 3.236,
+                "VB0": 3.236,
+                "rampG": 0,
+                "rampB": 0,
+                "lam": 0,
+                "rule": 0,
+                "critical": 1
+              },
+              "question": "The current is {shortI:3} at {Vd:3}. Now the battery goes up to 6 V, so the drain gets 4 V, well above the overdrive. What does the current do?",
+              "options": [
+                {
+                  "text": "It rises on to 2 mA, until the channel pinches off",
+                  "reply": "The long channel does that. Here the electrons at the drain already run at top speed."
+                },
+                {
+                  "text": "It falls again, as the formula does past its maximum",
+                  "reply": "The formula holds only up to the maximum. Beyond it the extra voltage drops in a short stretch at the drain."
+                },
+                {
+                  "text": "It stays the same",
+                  "right": true,
+                  "reply": "The charge at the end of the channel and the top speed are both fixed, and so is their product."
+                }
+              ]
+            },
+            "say": "The current stays at {shortI:3}, only {100*shortI/ID:2|%} of the {ID:2} of a long channel. Of the drain voltage, {knee:3} still lie along the channel, as before. The other {Vd - knee:3|V} drop close to the drain. This ideal model leaves out that the channel gets a little shorter."
+          },
+          {
+            "id": "gate",
+            "title": "The square law is lost",
+            "at": 3,
+            "until": 6,
+            "set": {
+              "VG": 2,
+              "VB": 6,
+              "VB0": 6,
+              "rampG": 0,
+              "rampB": 0,
+              "lam": 0,
+              "rule": 0,
+              "critical": 1
+            },
+            "show": [
+              "iv",
+              "VO",
+              "shortI"
+            ],
+            "ask": {
+              "set": {
+                "VG": 3,
+                "VB": 6,
+                "VB0": 6,
+                "rampG": 0,
+                "rampB": 0,
+                "lam": 0,
+                "rule": 0,
+                "critical": 1
+              },
+              "question": "Now lower the gate from 3 V to 2 V. The overdrive falls from 2 V to 1 V. In a long channel a quarter of the current is left. How much is left here?",
+              "options": [
+                {
+                  "text": "A quarter as well, the gate still decides",
+                  "reply": "The square comes from two factors: the charge and the speed. The speed is no longer proportional to the overdrive."
+                },
+                {
+                  "text": "About a third",
+                  "right": true,
+                  "reply": "The law lies between the square and a straight line."
+                },
+                {
+                  "text": "Half, the current follows the charge",
+                  "reply": "This is the limit when all electrons run at top speed. With a critical voltage of 1 V we are not there yet."
+                }
+              ]
+            },
+            "say": "The current is now {shortI:3}, or {100*shortI/(kn*(critical*(sqrt(1 + 2*2*m1/critical) - 1))^2/2):2|%} of what it was at 3 V. The long channel falls to {ID:2} from 2 mA. The shorter the channel, the closer $I_D$ comes to being proportional to $V_{OV}$."
+          },
+          {
+            "id": "own",
+            "title": "When is a channel long enough?",
+            "at": 3,
+            "until": 6,
+            "set": {
+              "VG": 3,
+              "VB": 6,
+              "VB0": 6,
+              "rampG": 0,
+              "rampB": 0,
+              "lam": 0,
+              "rule": 0,
+              "critical": 4
+            },
+            "show": [
+              "critical",
+              "VG",
+              "share",
+              "iv"
+            ],
+            "say": "At a critical voltage of {critical:2} this transistor gives {100*share:2|%} of the long-channel current. Raise it until 90 % is reached. You need about 17 V, and with a critical field near 2 V/µm that is a channel of about 9 µm. Lower the gate, and a shorter one is enough."
+          }
+        ],
+        "time": {
+          "rate": 0.75
+        },
+        "params": {
+          "critical": {
+            "value": 1,
+            "min": 0.5,
+            "max": 20,
+            "step": 0.5,
+            "unit": "V",
+            "tex": "V_c",
+            "label": "Critical field times channel length"
+          },
+          "lam": {
+            "value": 0
+          }
+        },
+        "vars": {
+          "knee": {
+            "expr": "critical*(sqrt(1+2*VO/critical)-1)",
+            "label": "Saturation voltage",
+            "unit": "V",
+            "tex": "V_{sat}"
+          },
+          "shortI": {
+            "expr": "transport(Vd)",
+            "label": "Velocity-limited current",
+            "unit": "mA"
+          },
+          "VC": {
+            "expr": "min(Vd, knee)"
+          },
+          "drift": {
+            "expr": "max(1e-6*Vt, VO - shortI/(kn*critical))",
+            "unit": "V"
+          },
+          "all": {
+            "expr": "filled(1)"
+          },
+          "share": {
+            "expr": "shortI/max(ID, 1e-9*kn*Vt^2)",
+            "label": "Share of the long-channel current"
+          }
+        },
+        "fns": {
+          "transport": {
+            "args": [
+              "z"
+            ],
+            "expr": "kn*(VO*min(z,knee)-min(z,knee)^2/2)/(1+min(z,knee)/critical)"
+          },
+          "layer": {
+            "args": [
+              "s"
+            ],
+            "expr": "(VO - drift + sqrt(max(0, drift^2 - 2*shortI*s/kn)))/Vt",
+            "about": "Electrons per length at the share s of the channel, with the speed limit"
+          },
+          "filled": {
+            "args": [
+              "s"
+            ],
+            "expr": "shortI < 1e-6*kn*Vt^2 ? VO*s/Vt : (VO - drift)*s/Vt + (max(0, drift)^3 - max(0, drift^2 - 2*shortI*s/kn)^1.5)*kn/(3*shortI*Vt)",
+            "about": "Charge between the source and the share s of the channel"
+          },
+          "nearer": {
+            "args": [
+              "s",
+              "q"
+            ],
+            "expr": "s - (filled(s) - q)/max(0.02, layer(s))",
+            "about": "One Newton step towards the place that has the charge q behind it"
+          },
+          "where_": {
+            "args": [
+              "q"
+            ],
+            "expr": "q < all ? min(1, nearer(nearer(nearer(nearer(nearer(q/max(0.02, layer(0)), q), q), q), q), q)) : 3"
+          }
+        },
+        "nodes": {
+          "light": {
+            "power": "shortI/(2.4*kn*Vt^2)"
+          },
+          "lightL": {
+            "text": "{shortI:3}"
+          },
+          "wireEl": null,
+          "gap": null,
+          "dimC": null,
+          "dimG": null,
+          "pinch": null,
+          "channel": {
+            "about": "Channel: the layer of electrons under the glass. It gets thinner towards the drain but does not close."
+          },
+          "drainL": {
+            "type": "label",
+            "at": [
+              3.25,
+              -0.95,
+              0.2
+            ],
+            "side": "center",
+            "text": "$V_{DS}$ = {Vd:3}"
+          }
+        },
+        "equations": {
+          "top": null,
+          "vsat": {
+            "tex": "V_{sat} = V_c\\Big(\\sqrt{1 + \\frac{2V_{OV}}{V_c}} - 1\\Big)",
+            "about": "Drain voltage at which the current is largest. For a very large critical voltage it becomes the overdrive."
+          }
+        },
+        "plots": {
+          "iv": {
+            "title": "Current for each drain voltage",
+            "x": "v*m1",
+            "xLabel": "Drain voltage",
+            "range": [
+              0,
+              2.5
+            ],
+            "y": [
+              {
+                "expr": "amps(v*m1)",
+                "label": "Long channel",
+                "tone": "muted"
+              },
+              {
+                "expr": "transport(v*m1)",
+                "label": "Short channel",
+                "tone": "accent"
+              }
+            ],
+            "points": {
+              "edge": {
+                "x": "knee",
+                "y": "transport(knee)",
+                "label": "$V_{sat}$"
+              }
+            }
+          }
+        },
+        "readouts": [
+          "VO",
+          "knee",
+          "ID",
+          "shortI",
+          "share"
+        ],
+        "checks": [
+          {
+            "about": "No jump at pinch-off",
+            "expr": "amps(VO*1.000001)",
+            "equals": "amps(VO*0.999999)",
+            "scale": "kn*Vt^2",
+            "tol": 1e-05
+          },
+          {
+            "about": "Without a growing gap the curve is level from pinch-off on",
+            "expr": "(amps(VO) - amps(0.999*VO))/(0.001*max(VO, 0.001*Vt))",
+            "equals": 0,
+            "scale": "kn*Vt",
+            "tol": 0.005,
+            "with": {
+              "lam": 0,
+              "rampG": 0,
+              "rampB": 0
+            }
+          },
+          {
+            "about": "Half the voltage above the threshold gives a quarter of the current",
+            "expr": "ID",
+            "equals": 0.5,
+            "with": {
+              "VG": 2,
+              "lam": 0,
+              "rampG": 0,
+              "rampB": 0,
+              "VB": 5
+            }
+          },
+          {
+            "about": "The current never falls when the drain voltage rises",
+            "expr": "amps(Vd + 0.05*Vt) >= amps(Vd)"
+          },
+          {
+            "expr": "knee+knee^2/(2*critical)",
+            "equals": "VO",
+            "about": "The derivative vanishes at the transport maximum",
+            "scale": "Vt"
+          },
+          {
+            "expr": "shortI",
+            "equals": "kn*Vt^2/2",
+            "about": "At this bias the knee equals the critical voltage",
+            "with": {
+              "VG": 2.5,
+              "VB": 6,
+              "VB0": 2,
+              "rampG": 0,
+              "rampB": 0,
+              "lam": 0,
+              "rule": 0,
+              "critical": 1
+            }
+          },
+          {
+            "expr": "shortI <= ID + 1e-8*kn*Vt^2",
+            "equals": 1,
+            "about": "Velocity limitation cannot increase current"
+          },
+          {
+            "about": "The same current passes every place: the charge there times the limited speed in the field there",
+            "expr": "on < 0.5 ? 0 : kn*layer(0.3)*Vt*(vAt(0.301) - vAt(0.299))/0.002/(1 + (vAt(0.301) - vAt(0.299))/0.002/critical)",
+            "equals": "on < 0.5 ? 0 : shortI",
+            "scale": "kn*Vt^2",
+            "tol": 0.002
+          },
+          {
+            "about": "The voltage along the channel ends at the drain voltage, or at the saturation voltage",
+            "expr": "vAt(1)",
+            "equals": "VC",
+            "scale": "Vt",
+            "tol": 0.0001
+          },
+          {
+            "about": "filled adds up the electrons along the channel",
+            "expr": "integral(s, 0, 0.7, layer(s))",
+            "equals": "filled(0.7)",
+            "scale": "1",
+            "tol": 0.0005
+          },
+          {
+            "about": "The dots stand where the charge says",
+            "expr": "on < 0.5 ? 0 : filled(where_(0.6*all))",
+            "equals": "on < 0.5 ? 0 : 0.6*all",
+            "scale": "1",
+            "tol": 0.001
+          },
+          {
+            "about": "In saturation electrons are left at the drain",
+            "with": {
+              "VG": 3,
+              "VB": 6,
+              "rampG": 0,
+              "rampB": 0,
+              "critical": 1
+            },
+            "expr": "layer(1)*Vt",
+            "equals": "VO - knee",
+            "scale": "Vt",
+            "tol": 0.0001
+          },
+          {
+            "about": "At the top the current is the charge at the drain times the top speed",
+            "with": {
+              "VG": 3,
+              "VB": 6,
+              "rampG": 0,
+              "rampB": 0,
+              "critical": 1
+            },
+            "expr": "shortI",
+            "equals": "kn*(VO - knee)*critical"
+          },
+          {
+            "about": "At 17.5 V the short channel gives nine tenths of the long-channel current",
+            "with": {
+              "VG": 3,
+              "VB": 6,
+              "rampG": 0,
+              "rampB": 0,
+              "critical": 17.5
+            },
+            "expr": "share",
+            "equals": 0.9,
+            "tol": 0.005
+          }
+        ],
+        "states": {
+          "gone": {
+            "rate": "slow*(shortI/(kn*Vt^2))"
+          }
+        }
+      }
+    }
+  }
+}

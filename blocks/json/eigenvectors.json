@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "eigenvectors",
-  "title": "People keep moving between two towns. Where does it end?",
-  "about": "Each year some people of the city move to the village and some of the village move to the city. Chance decides for each person, so the numbers swing a little around the calculated ones. Nobody is born and nobody dies here. The draw shown is a typical one, not a rare one.",
+  "title": "How a Markov chain settles: eigenvectors",
+  "about": "Every year a fixed share of the city moves to the village, and a fixed share of the village moves to the city. The split changes less and less, until as many people leave as arrive. This lasting split is an eigenvector: the yearly step leaves it as it is. Here chance decides for each of 150 people, so the numbers swing a little around the calculated ones.",
   "topics": [
     "linear algebra",
     "eigenvectors",
@@ -315,8 +315,8 @@
   ],
   "equations": {
     "av": {
-      "tex": "A\\,v = v",
-      "about": "A is the table of the moves. The split v comes out as it went in: it is an eigenvector of A, with the eigenvalue 1."
+      "tex": "A\\,v = v:\\quad v_c = (1 - \\sym{away})\\,v_c + \\sym{back}\\,v_v,\\quad v_v = \\sym{away}\\,v_c + (1 - \\sym{back})\\,v_v",
+      "about": "The two rows of the Markov balance A v = v. The lasting split v comes out unchanged: it is the eigenvector of A with eigenvalue 1."
     },
     "l2": {
       "tex": "\\sym{fade} = 1 - \\sym{away} - \\sym{back}",
@@ -373,21 +373,68 @@
     {
       "id": "stay",
       "title": "The split that a year does not change",
-      "say": "We start with {100*keep:2} % in the city. Now {away:2} of few people is as much as {back:2} of many, so on average as many leave as come. This split is an eigenvector of the yearly move: a year gives it back unchanged.",
+      "ask": {
+        "question": "Each year $30\\,\\%$ leave the city and $10\\,\\%$ leave the village. The matrix $A$ turns this year's shares $v = (v_c, v_v)$ into those of the next year. In the lasting split nothing changes, so $Av = v$. For the city this reads $-0.30\\,v_c + 0.10\\,v_v = 0$, and $v_c + v_v = 1$. What share $v_c$ lives in the city then?",
+        "set": {
+          "start": 0,
+          "away": 30,
+          "back": 10
+        },
+        "options": [
+          {
+            "text": "$1/4$ ($25\\,\\%$)",
+            "right": true,
+            "reply": "From $0.30\\,v_c = 0.10(1 - v_c)$ we get $0.40\\,v_c = 0.10$, so $v_c = 1/4$. People leave the city at three times the rate, so it holds a third as many people as the village."
+          },
+          {
+            "text": "$1/2$ ($50\\,\\%$)",
+            "reply": "Equal shares hold only when the two yearly rates are equal. Here $30\\,\\%$ leaving the city outpaces $10\\,\\%$ returning."
+          },
+          {
+            "text": "$3/4$ ($75\\,\\%$)",
+            "reply": "That swaps the two rates: $30/(30 + 10)$ puts the larger share in the town that loses people faster. Balance requires $0.30\\,v_c = 0.10\\,v_v$."
+          }
+        ]
+      },
+      "say": "Solving $(A - I)v = 0$ puts {100*keep:2|%} in the city and {100*(1 - keep):2|%} in the village. Now {away:2} of few people equals {back:2} of many, so on average as many leave as come: this split is an eigenvector of $A$ with eigenvalue $1$.",
       "set": {
         "start": 2,
-        "away": 20,
+        "away": 30,
         "back": 10
       },
       "at": 0,
       "until": 12,
       "show": [
+        "keep",
         "av"
       ]
     },
     {
       "id": "fade",
       "title": "How fast the start is forgotten",
+      "ask": {
+        "question": "Now $35\\,\\%$ leave the city and $25\\,\\%$ leave the village each year. The matrix has a second eigenvalue, and it falls from $0.60$ to $\\lambda_2 = 1 - 0.35 - 0.25 = 0.40$. How does this change the way to the lasting split?",
+        "set": {
+          "start": 0,
+          "away": 35,
+          "back": 25
+        },
+        "options": [
+          {
+            "text": "It converges slower, because a smaller $\\lambda_2$ means smaller yearly steps",
+            "reply": "Each year multiplies the remaining gap by $\\lambda_2^n$, not adds $\\lambda_2$. A smaller $|\\lambda_2|$ shrinks the gap faster."
+          },
+          {
+            "text": "It converges faster, because each year keeps only $40\\,\\%$ of the remaining gap",
+            "right": true,
+            "reply": "The gap decays as $\\lambda_2^n = 0.40^n$, so after two years only $16\\,\\%$ of the initial offset remains."
+          },
+          {
+            "text": "The speed is unchanged, because $\\lambda_1$ is still $1$",
+            "reply": "The eigenvalue $\\lambda_1 = 1$ sets the steady state, while the ratio $|\\lambda_2 / \\lambda_1| = |\\lambda_2|$ sets how fast the system reaches it."
+          }
+        ]
+      },
       "say": "Each year only {100*fade:2} % of the difference to the lasting split is left. This is the second eigenvalue. Change the two shares: the split moves, and with more moving it comes sooner.",
       "set": {
         "start": 0,

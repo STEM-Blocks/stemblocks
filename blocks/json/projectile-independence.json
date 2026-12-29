@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "projectile-independence",
-  "title": "One ball drops, one is thrown flat. Which lands first?",
-  "about": "From the edge of a high platform, a steel ball is let go from rest at the same instant a copper ball is thrown flat. Gravity pulls straight down on both. If the copper ball is thrown at an angle, the steel ball is thrown straight up, with the same upward speed. Follow their heights, strobe marks and velocity arrows from release to the ground. Air drag is left out.",
+  "title": "How a thrown ball falls: projectile motion",
+  "about": "A thrown ball makes two motions at once. Sideways it keeps its speed, because nothing pushes it that way. Up and down, gravity changes its speed all the time. To compare, a steel ball moves only up and down beside the thrown copper ball: it starts at the same instant with the same upward speed, or from rest if the throw is flat. Air drag is left out.",
   "topics": [
     "kinematics",
     "projectile motion",
@@ -459,7 +459,7 @@
         ]
       },
       "show": ["tLand", "tLandD"],
-      "say": "The [dashed blue line](levelLine) stays flat from top to bottom, and every strobe mark sits at the same height on both paths. Sideways motion adds {stepX:3} every {dtStrobe:2}, yet both balls reach the ground together at {tFlight:3}."
+      "say": "The [dashed blue line](levelLine) stays flat from top to bottom, and the marks that both balls leave after equal times sit at the same height on both paths. Sideways motion adds {stepX:3} every {dtStrobe:2}, yet both balls reach the ground together at {tFlight:3}."
     },
     {
       "id": "peak",

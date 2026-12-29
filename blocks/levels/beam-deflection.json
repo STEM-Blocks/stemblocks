@@ -1,0 +1,950 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Mechanics of Materials"
+      ]
+    },
+    "s2": {
+      "courses": [
+        "Advanced Structural Mechanics: shear-deformable beams"
+      ],
+      "patch": {
+        "title": "Shear deflection: Timoshenko's beam next to Euler's",
+        "about": "Bending stretches one side of a beam and squeezes the other. Shear lets the cross sections slide past each other. Euler's beam leaves shear out, Timoshenko's adds it. Here solid wood and a sandwich of foam between aluminium sheets have the same $EI$ and the same bags. The sag is drawn {mag:0} times larger, without the weight of the planks.",
+        "params": {
+            "mmPerM": {
+              "value": 1000,
+              "unit": "mm/m",
+              "hidden": true
+            },
+          "a": null,
+          "h": null,
+          "look": null,
+          "E": null,
+          "strong": null,
+          "rho": null,
+          "L": {
+            "value": 2,
+            "min": 1.5,
+            "max": 4,
+            "step": 0.25,
+            "unit": "m",
+            "hidden": true,
+            "label": "Span",
+            "tex": "L"
+          },
+          "dd": {
+            "value": 0.08,
+            "min": 0.04,
+            "max": 0.12,
+            "step": 0.01,
+            "unit": "m",
+            "hidden": true,
+            "label": "Distance between the metal sheets",
+            "tex": "d"
+          },
+          "Gc": {
+            "value": 10,
+            "min": 5,
+            "max": 100,
+            "step": 5,
+            "unit": "MPa",
+            "hidden": true,
+            "label": "Shear modulus of the foam",
+            "tex": "G_c"
+          },
+          "MP": {
+            "value": 1000000,
+            "unit": "Pa/MPa",
+            "hidden": true
+          },
+          "tf": {
+            "value": 0.001,
+            "unit": "m",
+            "hidden": true,
+            "about": "Thickness of each aluminium sheet"
+          },
+          "Ef": {
+            "value": 70000000000,
+            "unit": "Pa",
+            "hidden": true,
+            "about": "Stiffness of aluminium"
+          },
+          "Ew": {
+            "value": 11000000000,
+            "unit": "Pa",
+            "hidden": true,
+            "about": "Stiffness of the wood along the grain"
+          },
+          "Gw": {
+            "value": 690000000,
+            "unit": "Pa",
+            "hidden": true,
+            "about": "Shear modulus of the wood"
+          },
+          "wide": {
+            "value": 0.25,
+            "unit": "m",
+            "hidden": true,
+            "about": "Width of a plank"
+          },
+          "c": {
+            "value": 0.5,
+            "unit": "m",
+            "hidden": true,
+            "about": "Length of a bag"
+          },
+          "bag": {
+            "value": 25,
+            "unit": "kg",
+            "hidden": true,
+            "label": "One bag"
+          },
+          "g": {
+            "value": 9.81,
+            "unit": "m/s^2",
+            "hidden": true
+          },
+          "high": {
+            "value": 0.45,
+            "unit": "m",
+            "hidden": true,
+            "about": "Height of the supports"
+          },
+          "beat": {
+            "value": 0.5,
+            "unit": "s",
+            "hidden": true,
+            "about": "Time from one bag to the next"
+          },
+          "m1": {
+            "value": 1,
+            "unit": "m",
+            "hidden": true,
+            "about": "One metre"
+          },
+          "sec": {
+            "value": 1,
+            "unit": "s",
+            "hidden": true,
+            "about": "One second"
+          }
+        },
+        "vars": {
+          "shape": null,
+          "most": null,
+          "xP": null,
+          "bagsP": null,
+          "bagsS": null,
+          "countP": null,
+          "countS": null,
+          "eps": null,
+          "wideL": null,
+          "more": null,
+          "turnL": null,
+          "leftL": null,
+          "tiltL": null,
+          "farL": null,
+          "lastP": null,
+          "lastS": null,
+          "useP": null,
+          "useS": null,
+          "W": {
+            "expr": "bag*g",
+            "unit": "N",
+            "label": "Weight of one bag"
+          },
+          "EI": {
+            "expr": "Ef*wide*tf*dd^2/2",
+            "unit": "N*m^2",
+            "label": "Bending stiffness of both",
+            "tex": "EI"
+          },
+          "hw": {
+            "expr": "(12*EI/(Ew*wide*m1^3))^(1/3)*m1",
+            "unit": "m",
+            "about": "Thickness of the wooden plank that has the same bending stiffness"
+          },
+          "Kw": {
+            "expr": "5/6*Gw*wide*hw",
+            "unit": "N",
+            "about": "Shear stiffness of the wood"
+          },
+          "Ks": {
+            "expr": "Gc*MP*wide*dd^2/(dd - tf)",
+            "unit": "N",
+            "label": "Shear stiffness of the sandwich",
+            "tex": "S"
+          },
+          "bags": {
+            "expr": "sum(i, 0, 7, on(i, t))",
+            "about": "Bags on each plank"
+          },
+          "sagB": {
+            "expr": "-yb(L/2)*mmPerM",
+            "unit": "mm",
+            "label": "Sag from bending",
+            "tex": "w_b"
+          },
+          "sagS": {
+            "expr": "bend(L/2)/Ks*mmPerM",
+            "unit": "mm",
+            "label": "Sag from shear",
+            "tex": "w_s"
+          },
+          "share": {
+            "expr": "unit1/(unit1 + unitB)",
+            "label": "Share of shear in the sag"
+          },
+          "unit1": {
+            "expr": "one(L/2, L/2 - c/2)/Ks",
+            "unit": "m/N"
+          },
+          "unitB": {
+            "expr": "-dip(L/2, L/2 - c/2)/EI",
+            "unit": "m/N"
+          },
+          "mag": {
+            "expr": "round(0.26*m1/(8*W*(unit1 + unitB)))",
+            "label": "Sag drawn larger, times"
+          }
+        },
+        "fns": {
+          "spot": null,
+          "heap": null,
+          "self": null,
+          "bendP": null,
+          "bendS": null,
+          "dipSelf": null,
+          "len": null,
+          "tilt": null,
+          "on": {
+            "args": [
+              "i",
+              "q"
+            ],
+            "expr": "smooth((i + 1)*beat - 0.1*sec, (i + 1)*beat + 0.1*sec, q)",
+            "about": "Share of bag i that the plank carries at the time q"
+          },
+          "pos": {
+            "args": [
+              "x"
+            ],
+            "expr": "max(x, 0*m1)"
+          },
+          "one": {
+            "args": [
+              "x",
+              "s"
+            ],
+            "expr": "(L - s - c/2)/L*x - (pos(x - s)^2 - pos(x - s - c)^2)/(2*c)",
+            "about": "Bending moment at x for each newton in a bag that starts at s: the support force times its arm, less what the bag itself takes back"
+          },
+          "raw": {
+            "args": [
+              "x",
+              "s"
+            ],
+            "expr": "(L - s - c/2)/L*x^3/6 - (pos(x - s)^4 - pos(x - s - c)^4)/(24*c)"
+          },
+          "dip": {
+            "args": [
+              "x",
+              "s"
+            ],
+            "expr": "raw(x, s) - raw(L, s)*x/L",
+            "about": "The moment of one bag added up twice, with both ends held"
+          },
+          "bend": {
+            "args": [
+              "x"
+            ],
+            "expr": "W*bags*one(x, L/2 - c/2)",
+            "about": "Bending moment, the same in both"
+          },
+          "yb": {
+            "args": [
+              "x"
+            ],
+            "expr": "W*bags*dip(x, L/2 - c/2)/EI",
+            "about": "Bend without shear, up is positive"
+          },
+          "yP": {
+            "args": [
+              "x"
+            ],
+            "expr": "yb(x) - bend(x)/Kw",
+            "about": "Bend of the wooden plank"
+          },
+          "yS": {
+            "args": [
+              "x"
+            ],
+            "expr": "yb(x) - bend(x)/Ks",
+            "about": "Bend of the sandwich"
+          },
+          "turn": {
+            "args": [
+              "x"
+            ],
+            "expr": "(yb(min(x + 0.01*m1, L)) - yb(max(x - 0.01*m1, 0*m1)))/(min(x + 0.01*m1, L) - max(x - 0.01*m1, 0*m1))",
+            "about": "Rotation of a cross-section. Only bending turns it."
+          }
+        },
+        "states": null,
+        "events": null,
+        "time": {
+          "duration": 6,
+          "slow": null,
+          "rate": 1,
+          "loop": false
+        },
+        "view": {
+          "scale": null
+        },
+        "nodes": {
+          "uphalf0": null,
+          "uphalf1": null,
+          "lowplank": null,
+          "lowhalf0": null,
+          "lowhalf1": null,
+          "layer": null,
+          "lens": null,
+          "fibres": null,
+          "upsnap": null,
+          "lowsnap": null,
+          "up": {
+            "type": "group",
+            "at": [
+              0,
+              0,
+              0
+            ]
+          },
+          "low": {
+            "type": "group",
+            "at": [
+              0,
+              -1.5,
+              0
+            ]
+          },
+          "upfloor": {
+            "type": "line",
+            "in": "up",
+            "points": [
+              [
+                "-L/2 - 0.25*m1",
+                "-high - hw/2",
+                0
+              ],
+              [
+                "L/2 + 0.25*m1",
+                "-high - hw/2",
+                0
+              ]
+            ],
+            "width": 2,
+            "tone": "muted",
+            "about": "The floor."
+          },
+          "upstand": {
+            "type": "box",
+            "in": "up",
+            "repeat": {
+              "s": 2
+            },
+            "at": [
+              "(s - 0.5)*(L + 0.06*m1)",
+              "-hw/2 - high/2",
+              0
+            ],
+            "size": [
+              0.14,
+              "high",
+              0.4
+            ],
+            "round": 0.01,
+            "material": "concrete",
+            "about": "Supports. The plank lies on them and can turn."
+          },
+          "upmarks": {
+            "type": "line",
+            "in": "up",
+            "repeat": {
+              "j": 11
+            },
+            "let": {
+              "x": "L*(j + 0.5)/11"
+            },
+            "points": [
+              [
+                "x - L/2 + hw/2*mag*turn(x)",
+                "mag*yP(x) - hw/2",
+                0.16
+              ],
+              [
+                "x - L/2 - hw/2*mag*turn(x)",
+                "mag*yP(x) + hw/2",
+                0.16
+              ]
+            ],
+            "width": 3,
+            "tone": "ink",
+            "legend": "none",
+            "about": "Lines drawn straight across before the load. Bending turns them with the plank. Shear lets them stay behind."
+          },
+          "lowfloor": {
+            "type": "line",
+            "in": "low",
+            "points": [
+              [
+                "-L/2 - 0.25*m1",
+                "-high - dd/2",
+                0
+              ],
+              [
+                "L/2 + 0.25*m1",
+                "-high - dd/2",
+                0
+              ]
+            ],
+            "width": 2,
+            "tone": "muted",
+            "about": "The floor."
+          },
+          "lowstand": {
+            "type": "box",
+            "in": "low",
+            "repeat": {
+              "s": 2
+            },
+            "at": [
+              "(s - 0.5)*(L + 0.06*m1)",
+              "-dd/2 - high/2",
+              0
+            ],
+            "size": [
+              0.14,
+              "high",
+              0.4
+            ],
+            "round": 0.01,
+            "material": "concrete",
+            "about": "Supports. The plank lies on them and can turn."
+          },
+          "lowmarks": {
+            "type": "line",
+            "in": "low",
+            "repeat": {
+              "j": 11
+            },
+            "let": {
+              "x": "L*(j + 0.5)/11"
+            },
+            "points": [
+              [
+                "x - L/2 + dd/2*mag*turn(x)",
+                "mag*yS(x) - dd/2",
+                0.16
+              ],
+              [
+                "x - L/2 - dd/2*mag*turn(x)",
+                "mag*yS(x) + dd/2",
+                0.16
+              ]
+            ],
+            "width": 3,
+            "tone": "ink",
+            "legend": "none",
+            "about": "Lines drawn straight across before the load. Bending turns them with the plank. Shear lets them stay behind."
+          },
+          "upplank": {
+            "color": null,
+            "map": null,
+            "range": null,
+            "key": null,
+            "show": null,
+            "type": "sweep",
+            "path": {
+              "over": {
+                "x": [
+                  0,
+                  "L",
+                  48
+                ]
+              },
+              "at": [
+                "x - L/2",
+                "mag*yP(x) + 0*m1"
+              ]
+            },
+            "rect": {
+              "w": "wide",
+              "h": "hw"
+            },
+            "in": "up",
+            "material": "wood",
+            "legend": "none",
+            "about": "A solid wooden plank. Its thickness is chosen so that it has the same bending stiffness as the panel below."
+          },
+          "lowcore": {
+            "type": "sweep",
+            "path": {
+              "over": {
+                "x": [
+                  0,
+                  "L",
+                  48
+                ]
+              },
+              "at": [
+                "x - L/2",
+                "mag*yS(x) + 0*m1"
+              ]
+            },
+            "rect": {
+              "w": "wide",
+              "h": "dd"
+            },
+            "in": "low",
+            "material": "white",
+            "legend": "none",
+            "about": "Foam. It holds the two sheets apart and carries nearly all of the shear force."
+          },
+          "lowtop": {
+            "type": "sweep",
+            "path": {
+              "over": {
+                "x": [
+                  0,
+                  "L",
+                  48
+                ]
+              },
+              "at": [
+                "x - L/2",
+                "mag*yS(x) + dd/2"
+              ]
+            },
+            "rect": {
+              "w": "wide",
+              "h": "0.012*m1"
+            },
+            "in": "low",
+            "material": "steel",
+            "legend": "none",
+            "about": "A sheet of aluminium, 1 mm thick. It is drawn thicker. The two sheets carry the bending moment."
+          },
+          "lowbot": {
+            "type": "sweep",
+            "path": {
+              "over": {
+                "x": [
+                  0,
+                  "L",
+                  48
+                ]
+              },
+              "at": [
+                "x - L/2",
+                "mag*yS(x) + -dd/2"
+              ]
+            },
+            "rect": {
+              "w": "wide",
+              "h": "0.012*m1"
+            },
+            "in": "low",
+            "material": "steel",
+            "legend": "none",
+            "about": "A sheet of aluminium, 1 mm thick. It is drawn thicker. The two sheets carry the bending moment."
+          },
+          "lowonly": {
+            "type": "line",
+            "in": "low",
+            "curve": {
+              "over": {
+                "q": [
+                  0,
+                  1,
+                  48
+                ]
+              },
+              "at": [
+                "L*q - L/2",
+                "mag*yb(L*q)",
+                0.2
+              ]
+            },
+            "width": 3,
+            "tone": "accent",
+            "dash": true,
+            "show": "t > 4.3*sec",
+            "legend": "none",
+            "about": "Where the middle of the panel would lie with bending alone."
+          },
+          "pile": {
+            "type": "box",
+            "in": "up",
+            "repeat": {
+              "i": 8
+            },
+            "let": {
+              "due": "(i + 1)*beat",
+              "way": "max(0, (due - t)/(0.45*sec))"
+            },
+            "at": [
+              0,
+              "mag*yP(L/2) + hw/2 + 0.04*m1 + 0.08*i*m1 + 0.25*way*m1",
+              0
+            ],
+            "size": [
+              0.48,
+              0.076,
+              0.38
+            ],
+            "round": 0.03,
+            "tone": "sack",
+            "show": "clamp(3*(1 - way), 0, 1)",
+            "about": "Bags of sand, 25 kg each."
+          },
+          "pile2": {
+            "type": "box",
+            "in": "low",
+            "repeat": {
+              "i": 8
+            },
+            "let": {
+              "due": "(i + 1)*beat",
+              "way": "max(0, (due - t)/(0.45*sec))"
+            },
+            "at": [
+              0,
+              "mag*yS(L/2) + dd/2 + 0.04*m1 + 0.08*i*m1 + 0.25*way*m1",
+              0
+            ],
+            "size": [
+              0.48,
+              0.076,
+              0.38
+            ],
+            "round": 0.03,
+            "tone": "sack",
+            "show": "clamp(3*(1 - way), 0, 1)",
+            "about": "Bags of sand, 25 kg each."
+          },
+          "upname": {
+            "type": "label",
+            "in": "up",
+            "at": [
+              "L/2 + 0.2*m1",
+              0.17,
+              0
+            ],
+            "side": "right",
+            "text": "Solid wood, {1000*hw/m1:2} mm",
+            "tone": "ink"
+          },
+          "upcount": {
+            "type": "label",
+            "in": "up",
+            "at": [
+              "L/2 + 0.2*m1",
+              -0.13,
+              0
+            ],
+            "side": "right",
+            "text": "sags {-1000*yP(L/2)/m1:3} mm",
+            "show": "t > 4.3*sec"
+          },
+          "lowname": {
+            "type": "label",
+            "in": "low",
+            "at": [
+              "L/2 + 0.2*m1",
+              0.17,
+              0
+            ],
+            "side": "right",
+            "text": "Sandwich, {1000*dd/m1:2} mm",
+            "tone": "ink"
+          },
+          "lowcount": {
+            "type": "label",
+            "in": "low",
+            "at": [
+              "L/2 + 0.2*m1",
+              -0.13,
+              0
+            ],
+            "side": "right",
+            "text": "sags {-1000*yS(L/2)/m1:3} mm",
+            "show": "t > 4.3*sec"
+          }
+        },
+        "legend": null,
+        "readouts": [
+          "share",
+          "sagB",
+          "sagS",
+          "EI",
+          "Ks"
+        ],
+        "plots": {
+          "bend": null,
+          "parts": {
+            "title": "The two parts of the sag of the sandwich",
+            "over": {
+              "x": [
+                0,
+                "L"
+              ]
+            },
+            "xLabel": "Along the plank",
+            "xUnit": "m",
+            "y": [
+              {
+                "expr": "-1000*yb(x)/m1",
+                "label": "Bending",
+                "unit": "mm",
+                "tone": "cold"
+              },
+              {
+                "expr": "1000*bend(x)/Ks/m1",
+                "label": "Shear",
+                "unit": "mm",
+                "tone": "accent"
+              }
+            ]
+          },
+          "spans": {
+            "title": "Share of shear in the sag",
+            "over": {
+              "L": [
+                1.5,
+                4,
+                60
+              ]
+            },
+            "range": [
+              0,
+              100
+            ],
+            "y": [
+              {
+                "expr": "100*share",
+                "label": "Sandwich",
+                "unit": "%",
+                "tone": "accent"
+              }
+            ]
+          }
+        },
+        "equations": {
+          "arm": null,
+          "stress": null,
+          "timo": {
+            "tex": "w = w_b + w_s, \\qquad w_s(x) = \\frac{M(x)}{S}, \\qquad S = \\frac{G_c\\,b\\,d^2}{d - t_f}",
+            "about": "For a beam on two simple supports whose shear stiffness $S$ is the same everywhere."
+          },
+          "ratio": {
+            "tex": "\\frac{w_s}{w_b} \\approx \\frac{PL/4S}{PL^3/48EI} = \\frac{12\\,EI}{S\\,L^2}",
+            "about": "At midspan, for a load at one point. The bags are half a metre wide, so the model gives a little less."
+          }
+        },
+        "story": [
+          {
+            "id": "same",
+            "title": "Equal EI, unequal sag",
+            "at": 0,
+            "until": 5,
+            "set": {
+              "L": 2,
+              "dd": 0.08,
+              "Gc": 10
+            },
+            "show": [
+              "sagB",
+              "sagS",
+              "timo"
+            ],
+            "ask": {
+              "question": "The [wooden plank](upplank) and the [sandwich](lowcore) have the same bending stiffness $EI$. Both get the same eight bags in the middle. How do they sag?",
+              "options": [
+                {
+                  "text": "Equally, since $PL^3/48EI$ is the same",
+                  "reply": "That formula takes cross-sections that stay square to the axis. It leaves out what the shear force does to soft foam."
+                },
+                {
+                  "text": "The sandwich sags less, for it is thicker",
+                  "reply": "Its thickness is in $EI$ already, and that is equal for both."
+                },
+                {
+                  "text": "The sandwich sags more",
+                  "right": true,
+                  "reply": "The foam shears under the load, and that sag comes on top of the bending."
+                }
+              ]
+            },
+            "say": "Bending gives {sagB:3} in both, the dashed line. In the sandwich shear adds {sagS:3}, in the wood only {1000*bend(L/2)/Kw/m1:2} mm. Look at the [marks](lowmarks): in the wood they stay square to the plank, in the foam they do not."
+          },
+          {
+            "id": "form",
+            "title": "The sag from shear looks like the moment diagram",
+            "at": 5,
+            "until": 5,
+            "set": {
+              "L": 4,
+              "dd": 0.08,
+              "Gc": 5
+            },
+            "show": [
+              "parts",
+              "timo"
+            ],
+            "ask": {
+              "set": {
+                "L": 2,
+                "Gc": 10
+              },
+              "question": "Now a longer panel with softer foam. Beside the pile the shear force is the same all the way to the support. What does the extra sag from shear look like along the plank?",
+              "options": [
+                {
+                  "text": "A smooth curve, flat over a wide middle, like the bending",
+                  "reply": "Bending adds up curvature, so it is smooth. Shear gives a slope at once, wherever there is a shear force."
+                },
+                {
+                  "text": "Straight lines from the supports up to the pile",
+                  "right": true,
+                  "reply": "Slope is $V/S$, and $V$ is constant there."
+                },
+                {
+                  "text": "Largest near the supports, where $V$ is largest",
+                  "reply": "There the slope is largest, not the sag. The supports hold the ends in place."
+                }
+              ]
+            },
+            "say": "The shear part rises in straight lines and is round only under the bags. It is the moment divided by the shear stiffness, $M(x)/S$. So it has the form of the moment diagram, with {sagS:3} at the top. The moment itself does not depend on $S$: with two simple supports, balance alone fixes it."
+          },
+          {
+            "id": "span",
+            "title": "Twice the span, about a quarter of the ratio",
+            "at": 5,
+            "until": 5,
+            "set": {
+              "L": 4,
+              "dd": 0.08,
+              "Gc": 10
+            },
+            "show": [
+              "spans",
+              "ratio",
+              "L"
+            ],
+            "ask": {
+              "set": {
+                "L": 2
+              },
+              "question": "With a span of 2 m, shear makes up {100*share:2} % of the sag. We build the same panel 4 m long. How large is the share then?",
+              "options": [
+                {
+                  "text": "The same, the material is the same",
+                  "reply": "Both parts grow, but not equally: bending with $L^3$ and shear only with $L$."
+                },
+                {
+                  "text": "About 16 %",
+                  "right": true,
+                  "reply": "The ratio $w_s/w_b$ falls with $1/L^2$, from about 0.75 to 0.19."
+                },
+                {
+                  "text": "About 90 %, the longer beam shears more",
+                  "reply": "In millimetres it does shear more. But the bending grows eight times."
+                }
+              ]
+            },
+            "say": "At 4 m the share is {100*share:2} %. The rule is $12EI/SL^2$: shear counts for short, thick beams with a soft inside. For the wooden plank the same number is only {100*12*EI/(Kw*L^2):2} %, so there the usual formula does well."
+          },
+          {
+            "id": "design",
+            "title": "Thicker is stiffer, but shear counts more",
+            "at": 5,
+            "until": 5,
+            "set": {
+              "L": 2,
+              "dd": 0.08,
+              "Gc": 10
+            },
+            "show": [
+              "ratio",
+              "share",
+              "dd",
+              "Gc"
+            ],
+            "say": "A floor panel of 2 m has to keep the share of shear below 20 %. Now it is {100*share:2} %. First move the sheets apart: the sag falls, yet the share rises, for $EI$ grows with $d^2$ and $S$ only with $d$. Then find the foam that does it."
+          }
+        ],
+        "checks": [
+          {
+            "about": "The bend curves as the moment says: added up twice, it gives the sag from bending.",
+            "expr": "sagB/mmPerM*EI",
+            "equals": "(integral(x, 0, L/2, x*bend(x)) + integral(x, L/2, L, (L - x)*bend(x)))/2",
+            "at": 5,
+            "tol": 0.001
+          },
+          {
+            "about": "The slope of the shear part is the shear force over the shear stiffness: half the load between support and pile.",
+            "expr": "((yb(0.4*m1) - yS(0.4*m1)) - (yb(0.2*m1) - yS(0.2*m1)))/(0.2*m1)*Ks",
+            "equals": "8*W/2",
+            "at": 5,
+            "tol": 0.001
+          },
+          {
+            "about": "The sheets with the foam bend as stiffly as the wooden plank.",
+            "expr": "Ew*wide*hw^3/12",
+            "equals": "EI",
+            "tol": 0.001
+          },
+          {
+            "about": "The supports hold both ends.",
+            "expr": "abs(yS(L)) + abs(yS(0*m1)) + abs(yP(L)) + abs(yP(0*m1))",
+            "equals": "0*m1",
+            "scale": "m1",
+            "at": 5
+          },
+          {
+            "about": "For a long span the ratio comes close to that of a point load.",
+            "expr": "unit1/unitB",
+            "equals": "12*EI/(Ks*L^2)",
+            "tol": 0.06,
+            "with": {
+              "L": 4
+            }
+          },
+          {
+            "about": "The sheets stay below the yield stress of a common alloy, 240 MPa.",
+            "expr": "bend(L/2)/(wide*tf*dd) < 240000000*(Ef/70000000000) ? 1 : 0",
+            "equals": 1,
+            "at": 5,
+            "with": {
+              "L": 4,
+              "dd": 0.08
+            }
+          },
+          {
+            "about": "A foam of 35 MPa keeps the share below 20 % at 2 m.",
+            "expr": "share < 0.2 ? 1 : 0",
+            "equals": 1,
+            "with": {
+              "L": 2,
+              "dd": 0.08,
+              "Gc": 35
+            }
+          }
+        ]
+      }
+    }
+  }
+}

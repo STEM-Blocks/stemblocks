@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "ac-reactive-power-slosh",
-  "title": "A coil draws as much current as a heater. What will its meter show?",
-  "about": "A heating wire and a coil hang on the same mains and draw the same current. Each has a meter whose disc turns with the energy that goes in. The wire of the coil is taken as free of resistance. Everything is slowed down 200 times. A real meter is too sluggish for such short swings and would simply stand still.",
+  "title": "How reactive power flows back and forth in a coil",
+  "about": "A coil on alternating current stores energy in its magnetic field while the current grows, and hands it back when the current falls. This to and fro is called reactive power. A heating wire turns all its energy into heat. Here both draw the same current, and the disc of each meter turns with the energy that goes in. Everything is slowed down 200 times.",
   "topics": [
     "electric circuits",
     "AC power",
@@ -12,14 +12,13 @@
   ],
   "params": {
     "fit": {
-      "label": "Capacitor beside the coil",
+      "label": "Capacitor compensation",
       "unit": "%",
       "value": 0,
       "min": 0,
       "max": 100,
       "step": 5,
-      "hidden": true,
-      "about": "100 % is the size that takes exactly what the coil gives back."
+      "about": "100 % cancels all reactive power of the coil and brings the combined power factor to 1."
     },
     "coil": {
       "value": 1,
@@ -115,6 +114,69 @@
       "expr": "Ip*(1 - fit/pct)",
       "unit": "A",
       "label": "Highest current from the mains"
+    },
+    "Vrms": {
+      "expr": "Vp/sqrt(2)",
+      "unit": "V",
+      "label": "Mains RMS voltage",
+      "tex": "V_{\\text{rms}}"
+    },
+    "P": {
+      "expr": "Vrms^2/R",
+      "unit": "W",
+      "label": "Active power",
+      "tex": "P"
+    },
+    "QL": {
+      "expr": "Vrms^2/(w*L)",
+      "unit": "var",
+      "label": "Coil reactive power",
+      "tex": "Q_L"
+    },
+    "QC": {
+      "expr": "w*C*Vrms^2",
+      "unit": "var",
+      "label": "Capacitor reactive power",
+      "tex": "Q_C"
+    },
+    "Q": {
+      "expr": "QL - QC",
+      "unit": "var",
+      "label": "Net reactive power",
+      "tex": "Q"
+    },
+    "S": {
+      "expr": "sqrt(P^2 + Q^2)",
+      "unit": "VA",
+      "label": "Combined apparent power",
+      "tex": "S"
+    },
+    "pf": {
+      "expr": "P/S",
+      "label": "Combined power factor",
+      "tex": "\\cos\\phi"
+    },
+    "I0": {
+      "expr": "sqrt(P^2 + QL^2)/Vrms",
+      "unit": "A",
+      "label": "Combined RMS current before capacitor",
+      "tex": "I_0"
+    },
+    "Iline": {
+      "expr": "S/Vrms",
+      "unit": "A",
+      "label": "Combined RMS current after capacitor",
+      "tex": "I_{\\text{line}}"
+    },
+    "Idrop": {
+      "expr": "pct*(I0 - Iline)/I0",
+      "unit": "%",
+      "label": "Line current reduction"
+    },
+    "C85": {
+      "expr": "(QL - P*tan(acos(0.85)))/(w*Vrms^2)",
+      "unit": "mF",
+      "label": "Capacitor for 0.85 power factor"
     }
   },
   "states": {
@@ -872,9 +934,87 @@
           "unit": "J"
         }
       ]
+    },
+    "pfc": {
+      "title": "Power factor correction",
+      "over": {
+        "fit": [
+          0,
+          100,
+          50
+        ]
+      },
+      "now": "fit",
+      "xLabel": "Capacitor compensation",
+      "xUnit": "%",
+      "yLabel": "Line current",
+      "yUnit": "A",
+      "range": [
+        2,
+        3.5
+      ],
+      "right": {
+        "label": "Power factor",
+        "range": [
+          0.65,
+          1.05
+        ]
+      },
+      "y": [
+        {
+          "expr": "Iline",
+          "label": "Combined current",
+          "tone": "accent",
+          "unit": "A"
+        },
+        {
+          "expr": "pf",
+          "label": "Power factor",
+          "tone": "field",
+          "axis": "right"
+        },
+        {
+          "expr": "0.85",
+          "label": "Target 0.85",
+          "tone": "muted",
+          "dash": true,
+          "mark": false,
+          "axis": "right"
+        }
+      ]
     }
   },
   "readouts": [
+    {
+      "expr": "P",
+      "digits": 3
+    },
+    {
+      "expr": "Q",
+      "digits": 3
+    },
+    {
+      "expr": "S",
+      "digits": 3
+    },
+    {
+      "expr": "pf",
+      "digits": 3
+    },
+    {
+      "expr": "I0",
+      "digits": 3
+    },
+    {
+      "expr": "Iline",
+      "digits": 3
+    },
+    {
+      "expr": "C*1000",
+      "label": "Capacitor",
+      "unit": "uF",
+      "digits": 3
+    },
     {
       "expr": "Is",
       "label": "Highest current from the mains to the coil",
@@ -885,6 +1025,18 @@
     "field": {
       "tex": "E = \\frac{1}{2} L\\, \\sym{iL}^2",
       "about": "Energy in the field of the coil. When the current is zero, all of it has been given back."
+    },
+    "complex": {
+      "tex": "\\sym{S} = \\sqrt{\\sym{P}^2 + \\sym{Q}^2}",
+      "about": "Apparent power combines active power and net reactive power at right angles."
+    },
+    "capSize": {
+      "tex": "\\sym{C} = \\frac{\\sym{QL} - \\sym{P}\\tan\\phi_{\\text{target}}}{\\omega\\,\\sym{Vrms}^2}",
+      "about": "Parallel capacitance required to raise the power factor to a target angle."
+    },
+    "lineCurrent": {
+      "tex": "\\sym{Iline} = \\frac{\\sym{S}}{\\sym{Vrms}} = \\frac{\\sym{P}}{\\sym{Vrms}\\,\\sym{pf}}",
+      "about": "Raising the power factor lowers the combined line current for the same active power."
     }
   },
   "story": [
@@ -940,21 +1092,46 @@
       }
     },
     {
-      "id": "near",
-      "title": "A capacitor keeps the swing at home",
-      "say": "The current to the coil uses nothing, but it still heats the long wires of the mains. Now a [capacitor](plate0) of the right size stands beside the coil. The two pass the energy to each other, and the current from the mains stops.",
+      "id": "combined",
+      "title": "Combined loads add power at right angles",
+      "say": "The coil current peaks a quarter of a swing after the current of the wire. So the two add up like the short sides of a right triangle, and so do the active power {P:3} and the reactive power {Q:3}. The long side is the apparent power, $S = \\sqrt{P^2 + Q^2} = {S:3}$. The active share of it is the power factor, $\\cos\\phi = P/S = {pf:3}$. The mains carries $I_0 = {I0:3}$.",
       "set": {
         "coil": 1,
-        "fit": 100
+        "fit": 0
       },
       "at": 0,
       "until": 60,
-      "show": []
+      "show": [
+        "complex",
+        "P",
+        "Q",
+        "S",
+        "pf",
+        "I0"
+      ],
+      "ask": {
+        "question": "The [heating wire](hot) uses up energy all the time. Its power is called active power, $P = 528\\text{ W}$. The [coil](wind) only swings energy to and fro. That is reactive power, $Q_L = 528\\text{ var}$. Each draws $2.30\\text{ A}$ RMS from the $230\\text{ V}$ mains. What is the RMS current in the mains line that feeds both?",
+        "options": [
+          {
+            "text": "$3.25\\text{ A}$, because resistive and inductive currents are $90^\\circ$ out of phase",
+            "right": true,
+            "reply": "Adding the two branch currents in quadrature gives $\\sqrt{2.30^2 + 2.30^2} = 3.25\\text{ A}$."
+          },
+          {
+            "text": "$4.60\\text{ A}$, by adding the two $2.30\\text{ A}$ currents directly",
+            "reply": "That would hold only if both currents peaked at the same instant, which they do not."
+          },
+          {
+            "text": "$2.30\\text{ A}$, because the coil uses no average power",
+            "reply": "Zero average power does not mean zero current: the coil still draws $2.30\\text{ A}$ RMS from the mains."
+          }
+        ]
+      }
     },
     {
-      "id": "try",
-      "title": "Find out what a smaller one does",
-      "say": "With this capacitor the mains still has to send up to {Is:2}. Make it larger, and watch the charge near the [socket](srcC) calm down while the coil works on as before.",
+      "id": "pf85",
+      "title": "Sizing a capacitor to raise the power factor above 0.85",
+      "say": "The capacitor and the coil now pass a part of the energy to and fro between them, so less of it runs through the mains. Reactive power drops to {Q:3}, and the power factor rises to {pf:3}. The line current falls from {I0:3} to {Iline:3}, which is {Idrop:2} less, while the active power stays {P:3}. For exactly $\\cos\\phi = 0.85$ you need $C = {C85*1000:3|uF}$. Here it is {C*1000:3|uF}.",
       "set": {
         "coil": 1,
         "fit": 40
@@ -962,7 +1139,50 @@
       "at": 0,
       "until": 60,
       "show": [
-        "fit"
+        "pfc",
+        "capSize",
+        "lineCurrent",
+        "pf",
+        "Iline"
+      ],
+      "ask": {
+        "question": "A capacitor stores energy too, but it gives it out just when the coil takes it in. To raise the power factor above $0.85$ at $230\\text{ V}$, $50\\text{ Hz}$, you join one of $12.7\\,\\mu\\text{F}$ in parallel. It covers 40% of the coil's reactive power. What happens to the active power $P$ and the line current $I_{\\text{line}}$?",
+        "set": {
+          "coil": 1,
+          "fit": 0
+        },
+        "options": [
+          {
+            "text": "$P$ stays at $528\\text{ W}$, while $I_{\\text{line}}$ drops from $3.25\\text{ A}$ to $2.68\\text{ A}$",
+            "right": true,
+            "reply": "The capacitor supplies reactive power locally, trimming line current without changing the power delivered to the heater."
+          },
+          {
+            "text": "Both $P$ and $I_{\\text{line}}$ drop by about 18%",
+            "reply": "The mains voltage across the heater is unchanged, so its active power $P = V_{\\text{rms}}^2/R$ does not change."
+          },
+          {
+            "text": "$P$ rises because the capacitor adds extra real power",
+            "reply": "An ideal capacitor only exchanges reactive power and delivers zero average power."
+          }
+        ]
+      }
+    },
+    {
+      "id": "near",
+      "title": "Full compensation brings unity power factor",
+      "say": "At 100% compensation ($C = {C*1000:3|uF}$), the [capacitor](plate0) cancels all reactive power ($Q = {Q:2}$), power factor reaches {pf:3}, and combined line current falls to its minimum {Iline:3} ({Idrop:2} below {I0:3}). Adjust the capacitor to compare before and after.",
+      "set": {
+        "coil": 1,
+        "fit": 100
+      },
+      "at": 0,
+      "until": 60,
+      "show": [
+        "fit",
+        "pfc",
+        "Iline",
+        "pf"
       ]
     }
   ],
@@ -1013,6 +1233,37 @@
       "equals": "Is",
       "scale": "Ip",
       "tol": 0.002
+    },
+    {
+      "about": "Apparent power satisfies the power triangle S^2 = P^2 + Q^2",
+      "expr": "S^2",
+      "equals": "P^2 + Q^2",
+      "tol": 0.0001
+    },
+    {
+      "about": "Before compensation, combined power factor is 1/sqrt(2) and line current is Ip",
+      "with": {
+        "fit": 0
+      },
+      "expr": "pf",
+      "equals": "1/sqrt(2)",
+      "tol": 0.001
+    },
+    {
+      "about": "At 40% compensation, power factor exceeds 0.85 and line current drops below I0",
+      "with": {
+        "fit": 40
+      },
+      "expr": "pf > 0.85 && Iline < I0"
+    },
+    {
+      "about": "At 100% compensation, power factor is 1 and line current equals P/Vrms",
+      "with": {
+        "fit": 100
+      },
+      "expr": "Iline",
+      "equals": "P/Vrms",
+      "tol": 0.001
     }
   ]
 }

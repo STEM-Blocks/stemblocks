@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "mosfet-pinch-off-saturation",
-  "title": "A battery twice as strong. Does the light get twice as bright?",
-  "about": "A battery drives a small light through a transistor, the switch that a phone has billions of. You see a cut through it. In truth the channel is thinner than a thousandth of a hair, and each dot stands for very many electrons. The light is an LED lamp. It takes 2 V for itself at any current.",
+  "title": "How a MOSFET controls current",
+  "about": "A MOSFET controls a current with a voltage. A piece of metal, the gate, lies on a thin layer of glass, and its electric field reaches through the glass and pulls on the electrons below. So the gate decides how many electrons can carry current from the source to the drain. You see one cut open, with a battery and an LED that takes 2 V for itself.",
   "topics": [
     "electronics",
     "semiconductors",
@@ -187,6 +187,11 @@
     },
     "dq": {
       "expr": "0.05"
+    },
+    "gmIdeal": {
+      "expr": "kn*min(VO,Vd)",
+      "label": "Transconductance without channel shortening",
+      "unit": "mA/V"
     }
   },
   "time": {
@@ -739,7 +744,8 @@
       "label": "Voltage across the gap",
       "unit": "V",
       "digits": 2
-    }
+    },
+    "gmIdeal"
   ],
   "equations": {
     "top": {
@@ -860,7 +866,8 @@
       "show": [
         "VG",
         "VB",
-        "iv"
+        "iv",
+        "gmIdeal"
       ],
       "say": "Turn the gate down to 2 V. Only half as much is left above {Vt:2}, and the current falls to about a quarter. Then change the battery: as long as it has more than {Vl + VO:2|V}, hardly anything happens. So a small voltage at the gate steers the light."
     }

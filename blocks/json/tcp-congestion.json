@@ -1,0 +1,1120 @@
+{
+  "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "tcp-congestion",
+  "title": "How computers find their speed on a shared network",
+  "about": "A computer sends a file as many small packets. For every round that arrives whole it sends one packet more, and when a packet gets lost it sends half as many. Here two computers share one narrow road. Packets that find the road busy wait in a buffer. Packets that find the buffer full are lost and fall into the tray.",
+  "topics": [
+    "computer networks",
+    "TCP",
+    "congestion control",
+    "AIMD"
+  ],
+  "tones": {
+    "sendA": {
+      "light": "#1f6fb5",
+      "dark": "#6fb2ea"
+    },
+    "sendB": {
+      "light": "#7a3fa0",
+      "dark": "#c79ff0"
+    },
+    "casing": {
+      "light": "#5d636b",
+      "dark": "#8f97a1"
+    },
+    "glass": {
+      "light": "#7f8790",
+      "dark": "#6f7780"
+    }
+  },
+  "params": {
+    "x0": {
+      "value": 2,
+      "min": 1,
+      "max": 30,
+      "step": 1,
+      "label": "Packets A starts with",
+      "about": "How many packets computer A has on the way in the first round. B starts with 18."
+    },
+    "R": {
+      "value": 200,
+      "min": 100,
+      "max": 300,
+      "step": 50,
+      "unit": "1/s",
+      "label": "Packets the narrow road passes",
+      "tex": "R",
+      "about": "Its capacity. 200 packets of 1500 bytes a second are 2.4 Mbit/s."
+    },
+    "Bf": {
+      "value": 20,
+      "min": 4,
+      "max": 40,
+      "step": 4,
+      "label": "Places in the buffer",
+      "tex": "B",
+      "about": "How many packets can wait before the narrow road."
+    },
+    "rule": {
+      "value": 0,
+      "options": [
+        {
+          "value": 0,
+          "label": "Halve"
+        },
+        {
+          "value": 1,
+          "label": "Take away 8"
+        }
+      ],
+      "label": "After a loss",
+      "about": "What each computer does with its number of packets on the way when a packet is lost."
+    },
+    "y0": {
+      "value": 18,
+      "hidden": true,
+      "label": "Packets B starts with"
+    },
+    "join": {
+      "value": 0,
+      "hidden": true,
+      "about": "The round in which B starts to send"
+    },
+    "sec": {
+      "value": 1,
+      "hidden": true,
+      "unit": "s",
+      "about": "One second"
+    },
+    "kilo": {
+      "value": 1000,
+      "hidden": true,
+      "unit": "ms/s"
+    },
+    "tr": {
+      "value": 0.1,
+      "hidden": true,
+      "unit": "s",
+      "label": "Round trip without waiting",
+      "tex": "T_0"
+    },
+    "ride": {
+      "value": 0.1,
+      "hidden": true,
+      "unit": "s",
+      "about": "Time that a packet is seen on each road"
+    }
+  },
+  "lists": {
+    "W": {
+      "count": 260,
+      "expr": "i < 2 ? (i < 1 ? x0 : (join < 0.5 ? y0 : 0)) : i%2 > 0.5 && floor(i/2) < join + 0.5 && join > 0.5 ? (floor(i/2) < join - 0.5 ? 0 : y0) : W[i - 2] < 0.001 ? 0 : W[2*floor(i/2) - 2] + W[2*floor(i/2) - 1] > cap ? (rule < 0.5 ? W[i - 2]/2 : max(1, W[i - 2] - 8)) : W[i - 2] + 1",
+      "about": "Packets on the way in each round, A and B in turn: one more after a good round, less after a loss"
+    },
+    "Su": {
+      "count": 130,
+      "expr": "W[2*i] + W[2*i + 1]",
+      "about": "Packets on the way of both in round i"
+    },
+    "D": {
+      "count": 130,
+      "unit": "s",
+      "expr": "max(tr, min(Su[i], cap)/R)",
+      "about": "How long round i takes. Packets that wait make it longer."
+    },
+    "T": {
+      "count": 130,
+      "unit": "s",
+      "expr": "i > 0 ? T[i - 1] + D[i - 1] : 0*tr",
+      "about": "When round i begins"
+    },
+    "Ov": {
+      "count": 130,
+      "expr": "Su[i] > cap ? ceil(Su[i] - cap) : 0",
+      "about": "Packets that find the buffer full"
+    },
+    "Lo": {
+      "count": 130,
+      "expr": "i > 0 ? Lo[i - 1] + Ov[i - 1] : 0",
+      "about": "Packets lost before round i"
+    },
+    "Ev": {
+      "count": 130,
+      "expr": "(i > 0 ? Ev[i - 1] : 0) + (Su[i] > cap ? 1 : 0)",
+      "about": "Rounds with a loss, up to round i"
+    }
+  },
+  "vars": {
+    "hold": {
+      "expr": "R*tr",
+      "tex": "C",
+      "label": "Packets that fit on the road",
+      "about": "Capacity times the round trip: the bandwidth-delay product"
+    },
+    "cap": {
+      "expr": "hold + Bf",
+      "tex": "C + B",
+      "label": "Most packets on the way without a loss"
+    },
+    "n": {
+      "expr": "sum(j, 1, 129, T[j] <= t + 0.0000001*tr ? 1 : 0)",
+      "about": "The round that runs now"
+    },
+    "pr": {
+      "expr": "clamp((t - T[n])/D[n], 0, 1)",
+      "about": "How far this round is"
+    },
+    "ease": {
+      "expr": "n < 0.5 ? 1 : smooth(0, 0.35, pr)"
+    },
+    "xa": {
+      "expr": "mix(W[2*max(0, n - 1)], W[2*n], ease)",
+      "tex": "w_A",
+      "label": "Packets of A on the way"
+    },
+    "xb": {
+      "expr": "mix(W[2*max(0, n - 1) + 1], W[2*n + 1], ease)",
+      "tex": "w_B",
+      "label": "Packets of B on the way"
+    },
+    "q": {
+      "expr": "clamp(xa + xb - hold, 0, Bf)",
+      "tex": "q",
+      "label": "Packets waiting in the buffer"
+    },
+    "wait": {
+      "expr": "q/R",
+      "unit": "s",
+      "tex": "d",
+      "label": "Waiting time in the buffer"
+    },
+    "lost": {
+      "expr": "Lo[n] + (pr > 0.75 ? Ov[n] : 0)",
+      "label": "Packets lost so far"
+    },
+    "va": {
+      "expr": "W[2*n]/D[n]",
+      "unit": "1/s",
+      "label": "Speed of A, packets"
+    },
+    "vb": {
+      "expr": "W[2*n + 1]/D[n]",
+      "unit": "1/s",
+      "label": "Speed of B, packets"
+    },
+    "use": {
+      "expr": "sum(j, 20, 119, min(Su[j], cap))/sum(j, 20, 119, D[j])",
+      "unit": "1/s",
+      "label": "Packets that arrive, on average"
+    },
+    "delay": {
+      "expr": "sum(j, 20, 119, clamp(Su[j] - hold, 0, Bf)/R*D[j])/sum(j, 20, 119, D[j])*kilo",
+      "unit": "ms",
+      "label": "Waiting time, on average"
+    },
+    "xl": {
+      "expr": "1 - 0.34*Bf/4",
+      "about": "Left edge of the buffer"
+    },
+    "shareA": {
+      "expr": "xa/max(0.001, xa + xb)"
+    }
+  },
+  "time": {
+    "duration": 8,
+    "rate": 0.25,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 2,
+    "phone": 1.5
+  },
+  "nodes": {
+    "backA": {
+      "type": "box",
+      "at": [
+        -6,
+        1.75,
+        0
+      ],
+      "size": [
+        1.7,
+        1.2,
+        0.12
+      ],
+      "round": 0.08,
+      "tone": "casing",
+      "legend": "none",
+      "about": "Computer A. It sends a large file, cut into small packets."
+    },
+    "screenA": {
+      "type": "box",
+      "at": [
+        -6,
+        1.75,
+        0.08
+      ],
+      "size": [
+        1.46,
+        0.96,
+        0.04
+      ],
+      "tone": "glass",
+      "legend": "none"
+    },
+    "levelA": {
+      "type": "box",
+      "at": [
+        -6,
+        "1.75 - 0.48 + 0.48*min(1, xa/45)",
+        0.12
+      ],
+      "size": [
+        1.46,
+        "0.001 + 0.96*min(1, xa/45)",
+        0.04
+      ],
+      "tone": "sendA",
+      "legend": "none",
+      "about": "The filled part of the screen shows how many packets of A are on the way at once."
+    },
+    "baseA": {
+      "type": "box",
+      "at": [
+        -6,
+        "1.75 - 0.7",
+        0.1
+      ],
+      "size": [
+        2,
+        0.14,
+        0.3
+      ],
+      "round": 0.05,
+      "tone": "casing",
+      "legend": "none"
+    },
+    "backB": {
+      "type": "box",
+      "at": [
+        -6,
+        -1.75,
+        0
+      ],
+      "size": [
+        1.7,
+        1.2,
+        0.12
+      ],
+      "round": 0.08,
+      "tone": "casing",
+      "legend": "none",
+      "about": "Computer B. It sends a large file, cut into small packets."
+    },
+    "screenB": {
+      "type": "box",
+      "at": [
+        -6,
+        -1.75,
+        0.08
+      ],
+      "size": [
+        1.46,
+        0.96,
+        0.04
+      ],
+      "tone": "glass",
+      "legend": "none"
+    },
+    "levelB": {
+      "type": "box",
+      "at": [
+        -6,
+        "-1.75 - 0.48 + 0.48*min(1, xb/45)",
+        0.12
+      ],
+      "size": [
+        1.46,
+        "0.001 + 0.96*min(1, xb/45)",
+        0.04
+      ],
+      "tone": "sendB",
+      "legend": "none",
+      "about": "The filled part of the screen shows how many packets of B are on the way at once."
+    },
+    "baseB": {
+      "type": "box",
+      "at": [
+        -6,
+        "-1.75 - 0.7",
+        0.1
+      ],
+      "size": [
+        2,
+        0.14,
+        0.3
+      ],
+      "round": 0.05,
+      "tone": "casing",
+      "legend": "none"
+    },
+    "laneA": {
+      "type": "line",
+      "points": [
+        [
+          -5,
+          1.75,
+          -0.1
+        ],
+        [
+          "xl - 0.15",
+          0.42,
+          -0.1
+        ]
+      ],
+      "tone": "muted",
+      "width": 10,
+      "opacity": 0.25,
+      "legend": "none",
+      "about": "The wide road from computer A to the router."
+    },
+    "packA": {
+      "type": "box",
+      "repeat": {
+        "p": 48,
+        "j": 2
+      },
+      "let": {
+        "m": "max(0, n - j)",
+        "c": "round(W[2*m + 0])",
+        "go": "(t - T[m] - (p + 0.5)/max(1, c)*D[m])/ride"
+      },
+      "at": [
+        "mix(-5, xl - 0.15, go)",
+        "mix(1.75, 0.42, go)",
+        0.1
+      ],
+      "size": [
+        0.2,
+        0.2,
+        0.1
+      ],
+      "round": 0.03,
+      "tone": "sendA",
+      "show": "n - j >= 0 && p < c && go > 0 && go < 1",
+      "legend": "none",
+      "about": "Packets of computer A. The closer together, the faster it sends."
+    },
+    "laneB": {
+      "type": "line",
+      "points": [
+        [
+          -5,
+          -1.75,
+          -0.1
+        ],
+        [
+          "xl - 0.15",
+          -0.42,
+          -0.1
+        ]
+      ],
+      "tone": "muted",
+      "width": 10,
+      "opacity": 0.25,
+      "legend": "none",
+      "about": "The wide road from computer B to the router."
+    },
+    "packB": {
+      "type": "box",
+      "repeat": {
+        "p": 48,
+        "j": 2
+      },
+      "let": {
+        "m": "max(0, n - j)",
+        "c": "round(W[2*m + 1])",
+        "go": "(t - T[m] - (p + 0.5)/max(1, c)*D[m])/ride"
+      },
+      "at": [
+        "mix(-5, xl - 0.15, go)",
+        "mix(-1.75, -0.42, go)",
+        0.1
+      ],
+      "size": [
+        0.2,
+        0.2,
+        0.1
+      ],
+      "round": 0.03,
+      "tone": "sendB",
+      "show": "n - j >= 0 && p < c && go > 0 && go < 1",
+      "legend": "none",
+      "about": "Packets of computer B. The closer together, the faster it sends."
+    },
+    "slots": {
+      "type": "box",
+      "repeat": {
+        "i": 40
+      },
+      "at": [
+        "1 - 0.34*(floor(i/4) + 0.5)",
+        "0.34*(1.5 - i%4)",
+        0
+      ],
+      "size": [
+        0.29,
+        0.29,
+        0.05
+      ],
+      "round": 0.03,
+      "tone": "muted",
+      "opacity": 0.3,
+      "show": "i < Bf",
+      "legend": "none",
+      "about": "An empty place in the buffer."
+    },
+    "waiting": {
+      "type": "box",
+      "repeat": {
+        "i": 40
+      },
+      "at": [
+        "1 - 0.34*(floor(i/4) + 0.5)",
+        "0.34*(1.5 - i%4)",
+        0.1
+      ],
+      "size": [
+        0.25,
+        0.25,
+        0.1
+      ],
+      "round": 0.03,
+      "tone": "floor((i + 1)*shareA + 0.0001) > floor(i*shareA + 0.0001) ? sendA : sendB",
+      "show": "clamp(q - i, 0, 1)",
+      "legend": "none",
+      "about": "Packets that wait for the narrow road."
+    },
+    "box": {
+      "type": "line",
+      "points": [
+        [
+          "xl - 0.08",
+          0.76,
+          0.1
+        ],
+        [
+          1.08,
+          0.76,
+          0.1
+        ],
+        [
+          1.08,
+          0.2,
+          0.1
+        ]
+      ],
+      "tone": "ink",
+      "width": 3,
+      "legend": "none",
+      "about": "The buffer of the router, a waiting room for packets."
+    },
+    "box2": {
+      "type": "line",
+      "points": [
+        [
+          "xl - 0.08",
+          -0.76,
+          0.1
+        ],
+        [
+          1.08,
+          -0.76,
+          0.1
+        ],
+        [
+          1.08,
+          -0.2,
+          0.1
+        ]
+      ],
+      "tone": "ink",
+      "width": 3,
+      "legend": "none",
+      "about": "The buffer of the router, a waiting room for packets."
+    },
+    "road": {
+      "type": "line",
+      "points": [
+        [
+          1.08,
+          0.2,
+          0
+        ],
+        [
+          5.1,
+          0.2,
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 3,
+      "legend": "none",
+      "about": "The narrow road. It passes only so many packets a second."
+    },
+    "road2": {
+      "type": "line",
+      "points": [
+        [
+          1.08,
+          -0.2,
+          0
+        ],
+        [
+          5.1,
+          -0.2,
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 3,
+      "legend": "none",
+      "about": "The narrow road. It passes only so many packets a second."
+    },
+    "passing": {
+      "type": "box",
+      "repeat": {
+        "p": 72,
+        "j": 2
+      },
+      "let": {
+        "m": "max(0, n - j)",
+        "c": "round(min(Su[m], cap))",
+        "s": "W[2*m]/max(0.001, Su[m])",
+        "go": "(t - T[m] - (p + 0.5)/max(1, c)*D[m])/ride"
+      },
+      "at": [
+        "mix(1.1, 5.1, go)",
+        0,
+        0.1
+      ],
+      "size": [
+        0.13,
+        0.24,
+        0.1
+      ],
+      "round": 0.03,
+      "tone": "floor((p + 1)*s + 0.0001) > floor(p*s + 0.0001) ? sendA : sendB",
+      "show": "n - j >= 0 && p < c && go > 0 && go < 1",
+      "legend": "none",
+      "about": "Packets on the narrow road. Gaps mean that the road is not fully used."
+    },
+    "goal": {
+      "type": "box",
+      "at": [
+        5.75,
+        0,
+        0
+      ],
+      "size": [
+        1.2,
+        2.1,
+        0.3
+      ],
+      "round": 0.08,
+      "tone": "casing",
+      "legend": "none",
+      "about": "The other end. It confirms every packet that arrives."
+    },
+    "goal1": {
+      "type": "box",
+      "repeat": {
+        "i": 3
+      },
+      "at": [
+        5.75,
+        "0.55 - 0.55*i",
+        0.2
+      ],
+      "size": [
+        0.9,
+        0.32,
+        0.05
+      ],
+      "round": 0.04,
+      "tone": "glass",
+      "legend": "none"
+    },
+    "drop": {
+      "type": "box",
+      "repeat": {
+        "i": 8
+      },
+      "at": [
+        "xl + 0.1 + 0.3*i",
+        "-0.95 - 1.5*pr^2",
+        0.2
+      ],
+      "size": [
+        0.24,
+        0.24,
+        0.1
+      ],
+      "round": 0.03,
+      "rot": [
+        0,
+        0,
+        "2*pr + i"
+      ],
+      "tone": "hot",
+      "show": "i < Ov[n] && pr > 0.02 && pr < 0.98",
+      "legend": "none",
+      "about": "The buffer is full, so these packets are thrown away."
+    },
+    "tray": {
+      "type": "line",
+      "points": [
+        [
+          -2.1,
+          -2.1,
+          0
+        ],
+        [
+          -2.1,
+          -2.75,
+          0
+        ],
+        [
+          3.3,
+          -2.75,
+          0
+        ],
+        [
+          3.3,
+          -2.1,
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 2.5,
+      "legend": "none",
+      "about": "The tray with all lost packets so far. They have to be sent again."
+    },
+    "pile": {
+      "type": "box",
+      "repeat": {
+        "i": 40
+      },
+      "at": [
+        "-1.92 + 0.29*(i%18)",
+        "-2.6 + 0.28*floor(i/18)",
+        0.1
+      ],
+      "size": [
+        0.24,
+        0.24,
+        0.1
+      ],
+      "round": 0.03,
+      "tone": "hot",
+      "show": "i < lost",
+      "legend": "none",
+      "about": "Lost packets. They have to be sent again."
+    },
+    "nameA": {
+      "type": "label",
+      "at": [
+        -6.95,
+        2.75,
+        0.2
+      ],
+      "side": "right",
+      "text": "A: {round(xa):1} on the way",
+      "tone": "sendA"
+    },
+    "nameB": {
+      "type": "label",
+      "at": [
+        -6.95,
+        -2.85,
+        0.2
+      ],
+      "side": "right",
+      "text": "B: {round(xb):1} on the way",
+      "tone": "sendB"
+    },
+    "nameQ": {
+      "type": "label",
+      "at": [
+        "(xl + 1)/2",
+        1.12,
+        0.2
+      ],
+      "text": "Buffer",
+      "tone": "ink"
+    },
+    "nameR": {
+      "type": "label",
+      "at": [
+        3.3,
+        0.6,
+        0.2
+      ],
+      "text": "Narrow road",
+      "tone": "ink"
+    },
+    "nameL": {
+      "type": "label",
+      "at": [
+        3.45,
+        -2.45,
+        0.2
+      ],
+      "side": "right",
+      "text": "Lost: {lost:1}",
+      "tone": "hot"
+    }
+  },
+  "legend": [],
+  "plots": {
+    "saw": {
+      "title": "Packets on the way",
+      "future": false,
+      "high": 190,
+      "range": [
+        0,
+        45
+      ],
+      "y": [
+        {
+          "expr": "xa",
+          "label": "A",
+          "tone": "sendA"
+        },
+        {
+          "expr": "xb",
+          "label": "B",
+          "tone": "sendB"
+        },
+        {
+          "expr": "q",
+          "label": "Waiting in the buffer",
+          "tone": "muted",
+          "dash": true
+        }
+      ]
+    },
+    "plane": {
+      "title": "A against B",
+      "high": 260,
+      "equal": true,
+      "over": {
+        "s": [
+          0,
+          129,
+          129
+        ]
+      },
+      "xLabel": "Packets of A",
+      "yLabel": "Packets of B",
+      "range": [
+        0,
+        45
+      ],
+      "y": [
+        {
+          "expr": "W[2*floor(min(s, n)) + 1]",
+          "x": "W[2*floor(min(s, n))]",
+          "label": "Way so far",
+          "tone": "ink",
+          "mark": false
+        },
+        {
+          "expr": "45*s/129",
+          "x": "45*s/129",
+          "label": "Equal shares",
+          "tone": "ok",
+          "dash": true,
+          "mark": false
+        },
+        {
+          "expr": "cap*(1 - s/129) <= 45 && cap*s/129 <= 45 ? cap*(1 - s/129) : none",
+          "x": "cap*s/129",
+          "label": "A packet is lost",
+          "tone": "hot",
+          "dash": true,
+          "mark": false
+        }
+      ],
+      "points": {
+        "now": {
+          "x": "W[2*n]",
+          "y": "W[2*n + 1]",
+          "label": "Now"
+        }
+      }
+    }
+  },
+  "readouts": [
+    "va",
+    "vb",
+    "wait",
+    "use",
+    "delay"
+  ],
+  "equations": {
+    "up": {
+      "tex": "w \\to w + 1 \\quad \\text{after a round without loss}",
+      "about": "Additive increase: one packet more in each round trip."
+    },
+    "down": {
+      "tex": "w \\to \\tfrac{1}{2}\\,w \\quad \\text{after a loss}",
+      "about": "Multiplicative decrease: the larger one gives up more."
+    },
+    "limit": {
+      "tex": "w_A + w_B > R\\,\\sym{tr} + \\sym{Bf}",
+      "about": "A packet is lost when more are on the way than fit on the road and in the buffer."
+    },
+    "waiting": {
+      "tex": "\\sym{wait} = \\frac{\\sym{q}}{\\sym{R}}",
+      "about": "Each packet waits until all packets before it have passed."
+    }
+  },
+  "story": [
+    {
+      "id": "meet",
+      "title": "Two files, one narrow road",
+      "at": 0,
+      "until": 1.2,
+      "play": true,
+      "set": {
+        "x0": 2,
+        "R": 200,
+        "Bf": 20,
+        "rule": 0
+      },
+      "show": [
+        "saw"
+      ],
+      "say": "Computers [A](backA) and [B](backB) each send a large file, cut into small packets. Both files must pass one [narrow road](road), {R*sec:3} packets a second. Packets that come too fast wait in the [buffer](box), which fills slowly here. The other end confirms what arrives. After each full round, a computer dares to have one packet more on the way. The colour on its screen shows how many."
+    },
+    {
+      "id": "loss",
+      "title": "A loss is the only message",
+      "at": 1,
+      "until": 2.2,
+      "play": true,
+      "set": {
+        "x0": 2,
+        "R": 200,
+        "Bf": 20,
+        "rule": 0
+      },
+      "show": [
+        "down",
+        "saw"
+      ],
+      "say": "The buffer is full, so the next packets are thrown away and fall into the [tray](tray). Nobody on the road tells A or B how fast they may go. They notice only that a confirmation is missing. Then each one halves its packets on the way and starts to climb again. The lost packets are sent once more. In classic TCP, the rule that most files travel by, the number on the way is the congestion window."
+    },
+    {
+      "id": "fair",
+      "title": "The larger one gives up more",
+      "at": 0,
+      "until": 8,
+      "play": true,
+      "set": {
+        "x0": 2,
+        "R": 200,
+        "Bf": 20,
+        "rule": 0
+      },
+      "show": [
+        "saw"
+      ],
+      "ask": {
+        "set": {
+          "x0": 2,
+          "R": 200,
+          "Bf": 20,
+          "rule": 0
+        },
+        "question": "A starts with 2 packets on the way and B with 18. Both follow the same rule: one more after each good round, half after a loss. They do not know of each other. How do they share the road after a while?",
+        "options": [
+          {
+            "text": "B stays far ahead, because it was there first",
+            "reply": "The rule has no memory of who was first. B only has more to lose at each halving."
+          },
+          {
+            "text": "The gap stays at 16, because both follow the same rule",
+            "reply": "While both climb by one, the gap does stay. But half of a large number is more than half of a small one."
+          },
+          {
+            "text": "They end up almost equal",
+            "right": true,
+            "reply": "Nobody arranges it. The halving does."
+          }
+        ]
+      },
+      "say": "Climbing keeps the gap, and each halving cuts it in two: 16, 8, 4, 2, 1. After {Ev[n]:1} losses A has {round(xa):1} packets on the way and B {round(xb):1}. The two zigzag lines have closed up. People call this shape the sawtooth."
+    },
+    {
+      "id": "plane",
+      "title": "Halving pulls towards equal shares",
+      "at": 8,
+      "until": 8,
+      "set": {
+        "x0": 2,
+        "R": 200,
+        "Bf": 20,
+        "rule": 0
+      },
+      "show": [
+        "plane",
+        "rule"
+      ],
+      "say": "The chart shows A along the bottom and B upwards. Climbing moves the point parallel to the green line. A loss moves it halfway to zero, and so closer to that line. This is additive increase, multiplicative decrease (AIMD). Now let both take away 8 instead of half. The point runs up and down the same line, and B stays ahead for ever."
+    },
+    {
+      "id": "buffer",
+      "title": "A larger waiting room",
+      "at": 0,
+      "until": 8,
+      "play": true,
+      "set": {
+        "x0": 2,
+        "R": 200,
+        "Bf": 40,
+        "rule": 0
+      },
+      "show": [
+        "use",
+        "delay"
+      ],
+      "pin": {
+        "set": {
+          "Bf": 20
+        },
+        "label": "20 places",
+        "scene": false
+      },
+      "ask": {
+        "set": {
+          "x0": 2,
+          "R": 200,
+          "Bf": 20,
+          "rule": 0
+        },
+        "question": "The buffer has 20 places. Somebody doubles it to 40, so that fewer packets get lost. What changes for the two files?",
+        "options": [
+          {
+            "text": "They arrive faster, because more packets are stored",
+            "reply": "Packets in the buffer are standing still. The road behind it is as narrow as before."
+          },
+          {
+            "text": "They arrive faster, because fewer packets are lost",
+            "reply": "Losses do become rarer. But the road was busy all the time already."
+          },
+          {
+            "text": "They arrive just as fast, but each packet waits longer",
+            "right": true,
+            "reply": "The road was already full. The longer line only adds waiting."
+          }
+        ]
+      },
+      "say": "The road still passes {use*sec:3} packets a second. But each packet now waits {delay:2} on average, more than twice as long as before. A call or a game on the same road feels that. Engineers call it bufferbloat."
+    },
+    {
+      "id": "own",
+      "title": "Find a buffer that is large enough",
+      "at": 0,
+      "until": 8,
+      "play": true,
+      "set": {
+        "x0": 2,
+        "R": 200,
+        "Bf": 4,
+        "rule": 0
+      },
+      "show": [
+        "Bf",
+        "R",
+        "use",
+        "delay"
+      ],
+      "say": "With {Bf:1} places the road has gaps after each loss, and only {use*sec:3} of {R*sec:3} packets a second pass. Find the smallest buffer that keeps the road full, then change the road and look again. Compare with the {hold:2} packets that fit on the road itself. This model is simple: both computers notice every loss together. It also leaves out the fast first climb, called slow start."
+    }
+  ],
+  "checks": [
+    {
+      "about": "Each halving cuts the gap in two, however fast the road is.",
+      "with": {
+        "rule": 0,
+        "x0": 2
+      },
+      "expr": "W[2*n + 1] - W[2*n]",
+      "equals": "16/2^(n > 0.5 ? Ev[n - 1] : 0)",
+      "scale": 16,
+      "tol": 1e-05
+    },
+    {
+      "about": "Taking away the same number from both leaves the gap as it was.",
+      "with": {
+        "rule": 1,
+        "x0": 2,
+        "R": 200,
+        "Bf": 20
+      },
+      "expr": "W[2*n + 1] - W[2*n]",
+      "equals": 16
+    },
+    {
+      "about": "With a buffer as large as what the road holds, the road is always busy.",
+      "with": {
+        "rule": 0,
+        "R": 200,
+        "Bf": 20,
+        "x0": 2
+      },
+      "expr": "use",
+      "equals": "R"
+    },
+    {
+      "about": "A road can never pass more than its capacity.",
+      "expr": "use <= R*1.000001"
+    },
+    {
+      "about": "One sender alone follows the known square-root law: mean window = sqrt(3/2) over the root of the share of packets that signal a loss.",
+      "with": {
+        "y0": 0,
+        "x0": 20,
+        "rule": 0,
+        "R": 200,
+        "Bf": 20
+      },
+      "expr": "sum(j, 22, 108, Su[j])/87*sqrt((Ev[108] - Ev[21])/sum(j, 22, 108, Su[j]))",
+      "equals": "sqrt(3/2)",
+      "tol": 0.05
+    },
+    {
+      "about": "The longest wait is a full buffer over the capacity.",
+      "expr": "wait <= Bf/R + 0.0000001*tr && q >= 0"
+    },
+    {
+      "about": "Little's law: packets waiting on average are the packets that pass each second times the mean wait of a packet.",
+      "with": {
+        "rule": 0,
+        "R": 200,
+        "Bf": 20,
+        "x0": 2
+      },
+      "expr": "use*delay/kilo",
+      "equals": "sum(j, 20, 119, clamp(Su[j] - hold, 0, Bf)*D[j])/sum(j, 20, 119, D[j])",
+      "tol": 0.001
+    }
+  ]
+}

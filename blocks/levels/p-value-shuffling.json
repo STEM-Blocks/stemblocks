@@ -1,0 +1,10 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Probability and Statistics: permutation tests, two-sample t-test and p-values"
+      ]
+    }
+  }
+}

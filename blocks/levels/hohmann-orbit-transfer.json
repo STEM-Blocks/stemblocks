@@ -1,0 +1,698 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Orbital Mechanics and Astrodynamics: Hohmann transfer and rendezvous"
+      ]
+    },
+    "s2": {
+      "courses": [
+        "Advanced Astrodynamics: bi-elliptic transfers and optimal orbit raising"
+      ],
+      "patch": {
+        "title": "Hohmann and bi-elliptic transfers compared",
+        "about": "There are two ways up to a much higher orbit. The orange craft fires twice, on a Hohmann ellipse. The blue craft first overshoots the target and then drops back with a third burn: a bi-elliptic transfer. Far out a craft is slow, so raising the low side of its orbit costs little there, but climbing so far costs extra.",
+        "maps": {
+          "cell": null,
+          "grey": null,
+          "fire": null
+        },
+        "params": {
+          "dv": {
+            "hidden": true
+          },
+          "ratio": {
+            "value": 16,
+            "min": 2,
+            "max": 25,
+            "step": 0.5,
+            "label": "Orbit radius ratio r2 / r1",
+            "tex": "R",
+            "about": "Ratio of the final circular orbit radius to the initial orbit radius."
+          },
+          "biMult": {
+            "value": 2.2,
+            "min": 1.2,
+            "max": 4.0,
+            "step": 0.1,
+            "label": "Apoapsis overshoot rb / r2",
+            "tex": "B",
+            "about": "Ratio of the intermediate bi-elliptic apoapsis to the final orbit radius."
+          },
+          "hr": {
+            "value": 1,
+            "unit": "h",
+            "hidden": true
+          }
+        },
+        "fns": {
+          "kStep": {
+            "args": [
+              "E",
+              "Mm",
+              "e"
+            ],
+            "expr": "E - (E - e*sin(E) - Mm)/(1 - e*cos(E))"
+          },
+          "kepler": {
+            "args": [
+              "Mm",
+              "e"
+            ],
+            "expr": "kStep(kStep(kStep(kStep(kStep(Mm + 0.85*e*sin(Mm), Mm, e), Mm, e), Mm, e), Mm, e), Mm, e)"
+          },
+          "dvhNorm": {
+            "args": [
+              "R"
+            ],
+            "expr": "(sqrt(2*R/(1 + R)) - 1) + (1/sqrt(R))*(1 - sqrt(2/(1 + R)))"
+          },
+          "dvbiNorm": {
+            "args": [
+              "R",
+              "B"
+            ],
+            "expr": "(sqrt(2*R*B/(1 + R*B)) - 1) + sqrt(2/(R*B))*(sqrt(1/(1 + B)) - sqrt(1/(1 + R*B))) + (sqrt(2*B/(1 + B)) - 1)/sqrt(R)"
+          },
+          "dvbpNorm": {
+            "args": [
+              "R"
+            ],
+            "expr": "(sqrt(2) - 1)*(1 + 1/sqrt(R))"
+          }
+        },
+        "states": null,
+        "events": null,
+        "vars": {
+          "r2e": {
+            "expr": "r1*ratio",
+            "unit": "km",
+            "label": "Target orbit radius"
+          },
+          "rbE": {
+            "expr": "r2e*biMult",
+            "unit": "km",
+            "label": "Bi-elliptic apoapsis"
+          },
+          "S": {
+            "expr": "(r2e + rbE)/4.1",
+            "unit": "km"
+          },
+          "eRad": {
+            "expr": "max(Re/S, 0.14)"
+          },
+          "xFocus": {
+            "expr": "(rbE - r2e)/(2*S)"
+          },
+          "aH": {
+            "expr": "(r1 + r2e)/2",
+            "unit": "km"
+          },
+          "eH": {
+            "expr": "(r2e - r1)/(r2e + r1)"
+          },
+          "aB1": {
+            "expr": "(r1 + rbE)/2",
+            "unit": "km"
+          },
+          "eB1": {
+            "expr": "(rbE - r1)/(rbE + r1)"
+          },
+          "aB2": {
+            "expr": "(r2e + rbE)/2",
+            "unit": "km"
+          },
+          "eB2": {
+            "expr": "(rbE - r2e)/(rbE + r2e)"
+          },
+          "TH": {
+            "expr": "pi*sqrt(aH^3/M)",
+            "unit": "min"
+          },
+          "TB1": {
+            "expr": "pi*sqrt(aB1^3/M)",
+            "unit": "min"
+          },
+          "TB2": {
+            "expr": "pi*sqrt(aB2^3/M)",
+            "unit": "min"
+          },
+          "Tbi": {
+            "expr": "TB1 + TB2",
+            "unit": "min"
+          },
+          "tH_hr": {
+            "expr": "TH/(60*m0)*hr",
+            "unit": "h",
+            "label": "Hohmann transfer time"
+          },
+          "tBi_hr": {
+            "expr": "Tbi/(60*m0)*hr",
+            "unit": "h",
+            "label": "Bi-elliptic transfer time"
+          },
+          "timeRatio": {
+            "expr": "Tbi/TH",
+            "label": "Time ratio T_bi / T_H"
+          },
+          "dvH": {
+            "expr": "dvhNorm(ratio)*v1*mk/sm",
+            "unit": "m/s",
+            "label": "Hohmann total burn"
+          },
+          "dvBi": {
+            "expr": "dvbiNorm(ratio, biMult)*v1*mk/sm",
+            "unit": "m/s",
+            "label": "Bi-elliptic total burn"
+          },
+          "dvSaved": {
+            "expr": "dvH - dvBi",
+            "unit": "m/s",
+            "label": "Burn saved by bi-elliptic"
+          },
+          "tSim": {
+            "expr": "clamp(t/(120*m0), 0, 1)*Tbi",
+            "unit": "min"
+          },
+          "mH": {
+            "expr": "pi*clamp(tSim/TH, 0, 1)"
+          },
+          "EH": {
+            "expr": "kepler(mH, eH)"
+          },
+          "angPost": {
+            "expr": "max(0*m0, tSim - TH)*sqrt(M/r2e^3)"
+          },
+          "ox": {
+            "expr": "tSim <= TH ? -aH*(cos(EH) - eH) : r2e*cos(angPost)",
+            "unit": "km"
+          },
+          "oy": {
+            "expr": "tSim <= TH ? aH*sqrt(1 - eH^2)*sin(EH) : r2e*sin(angPost)",
+            "unit": "km"
+          },
+          "leg2": {
+            "expr": "tSim > TB1 ? 1 : 0"
+          },
+          "mB1": {
+            "expr": "pi*clamp(tSim/TB1, 0, 1)"
+          },
+          "EB1": {
+            "expr": "kepler(mB1, eB1)"
+          },
+          "mB2": {
+            "expr": "pi*clamp((tSim - TB1)/TB2, 0, 1)"
+          },
+          "EB2": {
+            "expr": "kepler(pi - mB2, eB2)"
+          },
+          "bx": {
+            "expr": "leg2 < 0.5 ? -aB1*(cos(EB1) - eB1) : -aB2*(cos(EB2) - eB2)",
+            "unit": "km"
+          },
+          "by": {
+            "expr": "leg2 < 0.5 ? aB1*sqrt(1 - eB1^2)*sin(EB1) : -aB2*sqrt(1 - eB2^2)*sin(EB2)",
+            "unit": "km"
+          },
+          "ro": {
+            "expr": "hypot(ox, oy)",
+            "unit": "km"
+          },
+          "rb": {
+            "expr": "hypot(bx, by)",
+            "unit": "km"
+          },
+          "vO": {
+            "expr": "tSim <= TH ? sqrt(M*(2/ro - 1/aH))/sm : sqrt(M/r2e)/sm",
+            "unit": "km/s",
+            "label": "Hohmann craft speed"
+          },
+          "vB": {
+            "expr": "leg2 < 0.5 ? sqrt(M*(2/rb - 1/aB1))/sm : sqrt(M*(2/rb - 1/aB2))/sm",
+            "unit": "km/s",
+            "label": "Bi-elliptic craft speed"
+          },
+          "oa": {
+            "expr": "atan2(oy, ox)"
+          },
+          "ba": {
+            "expr": "atan2(by, bx)"
+          },
+          "missO": null,
+          "missB": null,
+          "burnO": null,
+          "burnB": null,
+          "lowO": null,
+          "farO": {
+            "expr": "max(1, 1.25*eRad*S/sqrt(ox^2 + oy^2))",
+            "about": "Keeps the craft on the drawn first orbit, outside the enlarged Earth"
+          },
+          "farB": {
+            "expr": "max(1, 1.25*eRad*S/sqrt(bx^2 + by^2))",
+            "about": "Keeps the craft on the drawn first orbit, outside the enlarged Earth"
+          }
+        },
+        "time": {
+          "duration": 120,
+          "rate": 16,
+          "unit": "min",
+          "loop": false,
+          "label": "Mission progress"
+        },
+        "nodes": {
+          "tilt": {
+            "at": [
+              "-xFocus",
+              0,
+              0
+            ]
+          },
+          "sea": {
+            "point": [
+              "0.985*eRad*cos(w)*sin(u)",
+              "0.985*eRad*sin(w)",
+              "0.985*eRad*cos(w)*cos(u)"
+            ]
+          },
+          "land": {
+            "size": [
+              0.02,
+              "0.066*eRad",
+              "0.066*eRad"
+            ],
+            "at": [
+              "eRad*cos(la[i])*sin(lo[i])",
+              "eRad*sin(la[i])",
+              "eRad*cos(la[i])*cos(lo[i])"
+            ]
+          },
+          "orbit": {
+            "curve": {
+              "over": {
+                "q": [
+                  0,
+                  "tau",
+                  120
+                ]
+              },
+              "at": [
+                "-xFocus + r2e/S*cos(q)",
+                "r2e/S*sin(q)",
+                0
+              ]
+            },
+            "about": "Target circular orbit at radius r2."
+          },
+          "orbit1": {
+            "type": "line",
+            "curve": {
+              "over": {
+                "q": [
+                  0,
+                  "tau",
+                  64
+                ]
+              },
+              "at": [
+                "-xFocus + max(r1/S, eRad*1.25)*cos(q)",
+                "max(r1/S, eRad*1.25)*sin(q)",
+                0
+              ]
+            },
+            "width": 1.3,
+            "tone": "muted",
+            "legend": "none",
+            "about": "Initial circular orbit at radius r1."
+          },
+          "orbHohmann": {
+            "type": "line",
+            "curve": {
+              "over": {
+                "q": [
+                  0,
+                  "pi",
+                  72
+                ]
+              },
+              "at": [
+                "-xFocus - aH/S*(cos(q) - eH)",
+                "aH/S*sqrt(1 - eH^2)*sin(q)",
+                0.01
+              ]
+            },
+            "width": 2.6,
+            "map": "gold",
+            "color": 0,
+            "range": [
+              0,
+              1
+            ],
+            "legend": "none",
+            "about": "Two-burn Hohmann transfer half-ellipse from r1 to r2."
+          },
+          "orbBi1": {
+            "type": "line",
+            "curve": {
+              "over": {
+                "q": [
+                  0,
+                  "pi",
+                  84
+                ]
+              },
+              "at": [
+                "-xFocus - aB1/S*(cos(q) - eB1)",
+                "aB1/S*sqrt(1 - eB1^2)*sin(q)",
+                0.01
+              ]
+            },
+            "width": 2.6,
+            "map": "blue",
+            "color": 0,
+            "range": [
+              0,
+              1
+            ],
+            "legend": "none",
+            "about": "First bi-elliptic leg climbing from r1 out to apoapsis rb."
+          },
+          "orbBi2": {
+            "type": "line",
+            "curve": {
+              "over": {
+                "q": [
+                  0,
+                  "pi",
+                  84
+                ]
+              },
+              "at": [
+                "-xFocus - aB2/S*(cos(q) - eB2)",
+                "-aB2/S*sqrt(1 - eB2^2)*sin(q)",
+                0.01
+              ]
+            },
+            "width": 2.6,
+            "dash": true,
+            "map": "blue",
+            "color": 0,
+            "range": [
+              0,
+              1
+            ],
+            "legend": "none",
+            "about": "Second bi-elliptic leg falling from rb back to target radius r2."
+          },
+          "wayO": null,
+          "wayB": null,
+          "station": null,
+          "hull": null,
+          "mast": null,
+          "cells1": null,
+          "cells2": null,
+          "flameO": null,
+          "flameB": null,
+          "nameS": null,
+          "orange": {
+            "at": [
+              "-xFocus + ox/S*farO",
+              "oy/S*farO",
+              0.03
+            ],
+            "rot": [
+              0,
+              0,
+              "oa"
+            ]
+          },
+          "azure": {
+            "at": [
+              "-xFocus + bx/S*farB",
+              "by/S*farB",
+              0.03
+            ],
+            "rot": [
+              0,
+              0,
+              "ba"
+            ],
+            "show": null
+          },
+          "burnDotRb": {
+            "type": "sphere",
+            "at": [
+              "-xFocus + rbE/S",
+              0,
+              0.04
+            ],
+            "r": 0.055,
+            "map": "blue",
+            "color": 0,
+            "range": [
+              0,
+              1
+            ],
+            "legend": "none",
+            "about": "Second burn at apoapsis rb, where orbital speed is very low."
+          },
+          "nameO": {
+            "at": [
+              "-xFocus + r2e/S",
+              0.22,
+              0.15
+            ],
+            "side": "top",
+            "text": "Hohmann: {dvH:0}",
+            "show": "t > 1*m0"
+          },
+          "nameB": {
+            "at": [
+              "-xFocus + rbE/S",
+              -0.24,
+              0.15
+            ],
+            "side": "left",
+            "text": "Bi-elliptic: {dvBi:0}",
+            "show": "t > 1*m0"
+          }
+        },
+        "readouts": [
+          "dvH",
+          "dvBi",
+          "dvSaved",
+          "tH_hr",
+          "tBi_hr",
+          "timeRatio"
+        ],
+        "equations": {
+          "visviva": null,
+          "biEq": {
+            "tex": "\\frac{\\Delta v_{\\text{H}}}{v_1} = \\sqrt{\\frac{2R}{1+R}} - 1 + \\frac{1}{\\sqrt{R}}\\left(1 - \\sqrt{\\frac{2}{1+R}}\\right),\\quad \\Delta v_{\\text{bi}} = \\Delta v_1 + \\Delta v_2 + \\Delta v_3",
+            "about": "Normalised total burn for Hohmann vs three-burn bi-elliptic transfer with radius ratio R = r2/r1 and overshoot B = rb/r2."
+          }
+        },
+        "plots": {
+          "v": null,
+          "dvRatio": {
+            "title": "Total burn vs radius ratio R = r2 / r1",
+            "over": {
+              "R": [
+                2,
+                25,
+                46
+              ]
+            },
+            "now": "ratio",
+            "xLabel": "Radius ratio R = r2 / r1",
+            "y": [
+              {
+                "expr": "dvhNorm(R)",
+                "label": "Hohmann Δv / v1",
+                "tone": "accent"
+              },
+              {
+                "expr": "dvbiNorm(R, biMult)",
+                "label": "Bi-elliptic Δv / v1",
+                "tone": "velocity"
+              },
+              {
+                "expr": "dvbpNorm(R)",
+                "label": "Bi-parabolic limit",
+                "tone": "muted",
+                "dash": true,
+                "mark": false
+              }
+            ]
+          },
+          "dvSavePlot": {
+            "title": "Burn saved by bi-elliptic vs overshoot rb / r2",
+            "over": {
+              "B": [
+                1.1,
+                4.0,
+                30
+              ]
+            },
+            "now": "biMult",
+            "xLabel": "Overshoot B = rb / r2",
+            "yUnit": "m/s",
+            "y": [
+              {
+                "expr": "(dvhNorm(ratio) - dvbiNorm(ratio, B))*v1*mk/sm",
+                "label": "Δv_H − Δv_bi",
+                "tone": "velocity"
+              },
+              {
+                "expr": "0*v1*mk/sm",
+                "label": "Break-even",
+                "tone": "muted",
+                "dash": true,
+                "mark": false
+              }
+            ]
+          }
+        },
+        "checks": [
+          {
+            "about": "At R = 11.9388 in the bi-parabolic limit, Hohmann and bi-elliptic require the same total burn",
+            "expr": "abs(dvhNorm(11.9388) - dvbpNorm(11.9388)) < 0.0005",
+            "equals": 1
+          },
+          {
+            "about": "Below R = 11.94 (e.g. R = 10), Hohmann always beats bi-elliptic",
+            "with": {
+              "ratio": 10,
+              "biMult": 3.0
+            },
+            "expr": "dvH < dvBi",
+            "equals": 1
+          },
+          {
+            "about": "Above R = 15.58 (e.g. R = 16), any bi-elliptic overshoot saves burn over Hohmann",
+            "with": {
+              "ratio": 16,
+              "biMult": 1.2
+            },
+            "expr": "dvBi < dvH",
+            "equals": 1
+          },
+          {
+            "about": "In the intermediate band R = 13.5, small overshoot loses while large overshoot wins",
+            "expr": "dvbiNorm(13.5, 1.3) > dvhNorm(13.5) && dvbiNorm(13.5, 4.0) < dvhNorm(13.5)",
+            "equals": 1
+          },
+          {
+            "about": "Bi-elliptic transfer always takes strictly longer than Hohmann transfer",
+            "with": {
+              "ratio": 16,
+              "biMult": 2.2
+            },
+            "expr": "Tbi > 2*TH",
+            "equals": 1
+          }
+        ],
+        "story": [
+          {
+            "id": "paradox",
+            "title": "Overshooting can cost less fuel",
+            "at": 0,
+            "until": 120,
+            "set": {
+              "ratio": 16,
+              "biMult": 2.2
+            },
+            "show": [
+              "dvH",
+              "dvBi",
+              "dvSaved"
+            ],
+            "ask": {
+              "question": "To climb from $r_1$ to $r_2 = 16\\,r_1$, the [orange craft](orangeHull) fires two burns on a Hohmann ellipse. The [blue craft](azureHull) overshoots to $r_b = 2.2\\,r_2$ and fires three burns. Which uses less total $\\Delta v$?",
+              "options": [
+                {
+                  "text": "Hohmann, because two burns along the shortest ellipse are always optimal",
+                  "reply": "Hohmann is optimal only for moderate climbs. At $R = 16$, raising periapsis far out at $r_b$ where speed is tiny is so cheap that three burns beat two."
+                },
+                {
+                  "text": "Bi-elliptic, because raising the low side of the orbit is cheap from far out",
+                  "right": true,
+                  "reply": "At $r_b$, the craft moves slowly, so raising periapsis from $r_1$ to $r_2$ costs very little $\\Delta v$, saving {dvSaved:0} overall."
+                }
+              ]
+            },
+            "say": "The target orbit is $R = {ratio:2}$ times as wide as the first one, and the blue craft goes out to $r_b = {biMult:2}\\,r_2$. Its three burns need {dvBi:0}, against {dvH:0} for Hohmann. That saves {dvSaved:0}. Notice how early the [orange craft](orangeHull) is done, while the [blue craft](azureHull) still coasts far out to its [highest point](burnDotRb)."
+          },
+          {
+            "id": "regimes",
+            "title": "Three regimes: 11.94 and 15.58",
+            "at": 120,
+            "until": 120,
+            "set": {
+              "ratio": 13.5,
+              "biMult": 2.5
+            },
+            "show": [
+              "ratio",
+              "biMult",
+              "dvRatio",
+              "dvSavePlot",
+              "biEq"
+            ],
+            "say": "Two limits split the map. Below $R = 11.94$, Hohmann always wins, even against a craft that first flies out endlessly far (the bi-parabolic limit). Between $11.94$ and $15.58$ (here $R = {ratio:3}$), bi-elliptic wins only when $r_b / r_2$ exceeds the break-even point on the second plot. Above $15.58$, every $r_b > r_2$ saves $\\Delta v$."
+          },
+          {
+            "id": "moderate",
+            "title": "Why LEO to GEO still uses Hohmann",
+            "at": 0,
+            "until": 120,
+            "set": {
+              "ratio": 6.5,
+              "biMult": 2.2
+            },
+            "show": [
+              "dvH",
+              "dvBi",
+              "dvSaved",
+              "dvRatio"
+            ],
+            "ask": {
+              "question": "A climb from low Earth orbit to geostationary orbit has $R \\approx 6.5$. Does a bi-elliptic overshoot save $\\Delta v$ here?",
+              "options": [
+                {
+                  "text": "Yes, a wider apoapsis always reduces total burn",
+                  "reply": "At $R = 6.5$, the extra climb to $r_b$ and third retrograde burn cost more than the apoapsis savings."
+                },
+                {
+                  "text": "No, Hohmann still wins because $R < 11.94$",
+                  "right": true,
+                  "reply": "Below $R = 11.94$, Hohmann beats every bi-elliptic transfer, even in the infinite-apoapsis limit."
+                }
+              ]
+            },
+            "say": "At $R = {ratio:2}$, Hohmann takes {dvH:0} while bi-elliptic needs {dvBi:0}. That is why geostationary satellites use a two-burn Hohmann transfer unless a large plane change is also needed at apoapsis."
+          },
+          {
+            "id": "time-tradeoff",
+            "title": "The fuel saving is bought with time",
+            "at": 0,
+            "until": 120,
+            "set": {
+              "ratio": 16,
+              "biMult": 2.5
+            },
+            "show": [
+              "ratio",
+              "biMult",
+              "dvSaved",
+              "tH_hr",
+              "tBi_hr",
+              "timeRatio"
+            ],
+            "say": "Raising $r_b / r_2$ pushes $\\Delta v_{\\text{bi}}$ toward the bi-parabolic limit, saving {dvSaved:0}, but Kepler's third law scales flight time as $a^{3/2}$. Here the bi-elliptic trip takes {tBi_hr:1} against {tH_hr:1} for Hohmann ({timeRatio:2} times longer)."
+          }
+        ]
+      }
+    }
+  }
+}

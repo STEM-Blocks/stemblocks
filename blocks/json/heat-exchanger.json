@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "heat-exchanger",
-  "title": "Can used shower water warm up the fresh water?",
-  "about": "The water that runs down the drain of a shower is still warm. In some houses it runs through a pipe inside another pipe, with the fresh cold water around it. The wall keeps them apart, but heat crosses it. The pipe has been running for a while, both streams carry the same amount of water, and no heat is lost to the room.",
+  "title": "How a heat exchanger warms water with used water",
+  "about": "Used shower water is still warm. Let it run in a pipe with fresh cold water around it, and heat crosses the wall without the two mixing. Heat crosses only while one side is warmer than the other, so it matters whether the streams run the same way or against each other. At first both carry the same amount of water. No heat is lost to the room.",
   "topics": [
     "heat transfer",
     "heat exchangers",
@@ -162,6 +162,33 @@
     "gone": {
       "expr": "seen > 0.5 ? 1 : clamp(t/8, 0, 1)",
       "about": "How far the marked ball and the marked cube have come"
+    },
+    "Cmin": {
+      "expr": "min(mh, mc)*cp",
+      "unit": "W/K",
+      "label": "Smaller heat capacity rate",
+      "tex": "C_{min}"
+    },
+    "cr": {
+      "expr": "min(mh, mc)/max(mh, mc)",
+      "label": "Smaller rate divided by the larger one",
+      "tex": "C_r"
+    },
+    "ntu": {
+      "expr": "UA/Cmin",
+      "label": "Number of transfer units",
+      "tex": "NTU"
+    },
+    "eff": {
+      "expr": "Q/(Cmin*(Thi - Tci))",
+      "label": "Effectiveness",
+      "tex": "\\varepsilon"
+    },
+    "lmtd": {
+      "expr": "abs(D0 - D1) < 0.0001*(Thi - Tci) ? (D0 + D1)/2 : (D0 - D1)/ln(D0/D1)",
+      "unit": "K",
+      "label": "Logarithmic mean temperature difference",
+      "tex": "\\Delta T_{lm}"
     }
   },
   "fns": {
@@ -1595,8 +1622,12 @@
       "about": "What one stream loses, the other one gains."
     },
     "drive": {
-      "tex": "\\sym{Q} = \\sym{UA}\\,\\overline{\\Delta T}",
-      "about": "The heat follows the mean temperature difference along the pipe. A larger mean difference means more heat through the same wall."
+      "tex": "\\sym{Q} = \\sym{UA}\\,\\sym{lmtd} \\qquad \\sym{lmtd} = \\frac{\\sym{D0} - \\sym{D1}}{\\ln(\\sym{D0}/\\sym{D1})}",
+      "about": "The heat follows the mean temperature difference along the pipe. With a constant $UA$ this mean is the logarithmic one of both ends."
+    },
+    "share": {
+      "tex": "\\sym{eff} = \\frac{\\sym{Q}}{\\sym{Cmin}\\,(\\sym{Thi} - \\sym{Tci})} \\qquad \\sym{ntu} = \\frac{\\sym{UA}}{\\sym{Cmin}}",
+      "about": "Heat that crosses, against the most that could cross."
     }
   },
   "story": [
@@ -1633,7 +1664,7 @@
           }
         ]
       },
-      "say": "The [ball](hotOne) and the [cube](coldOne) meet at {Tco:2}. A longer pipe would not help: with no difference left, no heat crosses. The [heater](heaterBox) then adds {mc*cp*(Thi - Tco)/1000:2|kW} in place of {mc*cp*(Thi - Tci)/1000:2|kW}."
+      "say": "The [ball](hotOne) drifts with the used water, the [cube](coldOne) with the fresh water. They meet at {Tco:2}. A longer pipe would not help: with no difference left, no heat crosses. The [heater](heaterBox) then adds {mc*cp*(Thi - Tco)/1000:2|kW}. Without the pipe it would need {mc*cp*(Thi - Tci)/1000:2|kW}."
     },
     {
       "id": "against",
@@ -1699,6 +1730,54 @@
         "size"
       ],
       "say": "Make it easier for heat to cross, with a longer pipe for example. Against each other, the streams pass on more and more. Side by side they stop at half."
+    },
+    {
+      "id": "limit",
+      "title": "The weaker stream sets the limit",
+      "at": 8,
+      "until": 8,
+      "set": {
+        "flow": 1,
+        "mh": 0.4,
+        "mc": 0.2,
+        "UA": 2500,
+        "real": 0,
+        "open": 1,
+        "seen": 1
+      },
+      "show": [
+        "drive",
+        "share",
+        "mc"
+      ],
+      "ask": {
+        "set": {
+          "flow": 1,
+          "mh": 0.4,
+          "mc": 0.2,
+          "UA": 2500,
+          "real": 0,
+          "open": 1,
+          "seen": 1
+        },
+        "question": "Two showers now drain into the pipe: {mh:2} of used water, but only {mc:2} of fresh water. How much heat could cross at most, in an endlessly long pipe with the streams against each other?",
+        "options": [
+          {
+            "text": "{mh*cp*(Thi - Tci)/1000:3|kW}, from cooling all the used water to {Tci:2}",
+            "reply": "The fresh water would have to take up all of that. With half the mass it would get far hotter than {Thi:2}, and heat does not flow that way."
+          },
+          {
+            "text": "{mc*cp*(Thi - Tci)/1000:3|kW}, from warming all the fresh water to {Thi:2}",
+            "right": true,
+            "reply": "The fresh water has the smaller $C = \\dot{m}c_p$, so its temperature changes most. It is the first to reach the limit."
+          },
+          {
+            "text": "{mc*cp*(Thi - Tci)/2000:3|kW}, since they meet halfway",
+            "reply": "Halfway is the limit for equal streams that run side by side. Against each other, the fresh water can go on to {Thi:2}."
+          }
+        ]
+      },
+      "say": "This pipe passes on {Q/1000:3|kW}. Divided by the most that could cross, that is its effectiveness, {eff:2}. There are two ways to that number. The first compares the wall with the weaker stream: $NTU = UA/C_{min}$ = {ntu:2}. With $C_{min}/C_{max}$ = {cr:2}, the ratio of the two streams, you then read a chart. The second takes the differences in temperature at both ends, {D0:3} and {D1:3}, and their logarithmic mean {lmtd:3}. If the outlets are unknown, the first way needs no guessing."
     },
     {
       "id": "parts",
@@ -1786,6 +1865,23 @@
       },
       "expr": "Tco > Tho ? 1 : 0",
       "equals": 1
+    },
+    {
+      "about": "The logarithmic mean of both ends gives the heat that crosses",
+      "expr": "UA*lmtd",
+      "equals": "Q",
+      "tol": 0.0005
+    },
+    {
+      "about": "The known formula for the effectiveness, streams against each other",
+      "with": {
+        "flow": 1,
+        "mh": 0.4,
+        "mc": 0.2
+      },
+      "expr": "eff",
+      "equals": "(1 - exp(-ntu*(1 - cr)))/(1 - cr*exp(-ntu*(1 - cr)))",
+      "tol": 0.0001
     },
     {
       "about": "What the heater still adds and what crossed the wall are together the heat that cold water needs.",

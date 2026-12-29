@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "rc-circuit",
-  "title": "Does a capacitor fill up at a steady pace?",
-  "about": "A battery charges a capacitor through a resistor. Charge gathers on the plates, and the capacitor pushes back harder and harder. The current stops when its voltage equals that of the battery.",
+  "title": "How a capacitor charges",
+  "about": "A capacitor is two plates that can hold charge. The battery pushes charge onto them, and the charge that is already there pushes back. That push is the voltage of the capacitor. Only the difference between the two voltages drives the current, and the resistor limits how strong it can be. When the voltages are equal, nothing flows any more.",
   "topics": [ "electric circuits", "capacitor", "RC circuit", "time constant" ],
   "params": {
     "V": { "value": 9, "min": 3, "max": 12, "step": 0.5, "label": "Battery voltage", "tex": "V", "unit": "V" },

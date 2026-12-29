@@ -11,6 +11,7 @@ group: Reference
 | --- | --- |
 | `@stemblocks/core` | A running block, patches, and the scene in the browser |
 | `@stemblocks/core/agent` | [Tools for an assistant](/docs/agents/page-tools), and the checker |
+| `@stemblocks/core/vocabs` | `loadVocab` loads the node types of one field of study when they are needed, and `registerVocab` adds your own |
 | `@stemblocks/core/svg` | A moment as SVG |
 | `@stemblocks/core/node` | A moment as PNG, the checker, and the format in words. For Node only |
 | `@stemblocks/core/schema.json` | The JSON Schema |
@@ -90,6 +91,22 @@ console.log(diff(before, after)); // the patch that turns one into the other
 console.log(print(after)); // JSON in the layout of the repository
 ```
 
+## School levels
+
+Many bundled blocks have versions for several levels: `sd` (primary school), `smp` and `sma` (lower and upper secondary), `s1` (bachelor) and `s2` (master). `atLevel` gives the document for one of them:
+
+```ts
+import { atLevel, levelsIn, type LevelFile, type StemDoc } from "@stemblocks/core";
+import doc from "@stemblocks/blocks/static-friction.json";
+import file from "@stemblocks/blocks/static-friction.levels.json";
+
+const levels = file as LevelFile;
+console.log(levelsIn(levels)); // the levels that this block has
+const forGrade8 = atLevel(doc as unknown as StemDoc, levels, "smp");
+```
+
+A level that the block does not have gives the document itself. `LEVELS` lists all five, and `isLevel` tests a word from an address.
+
 ## Check
 
 ```ts
@@ -111,5 +128,7 @@ An issue has a `level`, a `path`, a `message`, and often a `hint`. `laws` lists 
 `stems()` lists them, `stemById(id)` finds one, and `onStems(f)` tells when the list changes. The React components register themselves.
 
 ## The rest
+
+`translate(doc, words)` puts a document into [another language](/docs/guides/translate#the-bundled-blocks-in-indonesian).
 
 `compileBlock`, `validateDoc`, `parseCite`, `fmt`, `math`, `samplePlot` and other small functions are exported because the React package uses them. The types say how they work. While the version is 0.x, they can change.

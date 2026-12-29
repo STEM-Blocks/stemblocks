@@ -56,6 +56,7 @@ Komponen-komponen ini harus berada di dalam `StemRoot` atau `StemBlock`.
 | --- | --- | --- |
 | `StemStage` | Scene | `eager` langsung menggambarnya. Tanpa ini, scene menunggu sampai pembaca mendekat |
 | `StemViews` | Kotak dengan nama tampilan saat ini. Dapat dibuka untuk memilih 2D, 2,5D, 3D, dan sisi pandang. Tombol "Bongkar" ada di sampingnya | |
+| `StemHome` | Tombol untuk kembali ke pandangan awal. Hanya muncul setelah pembaca menggerakkan gambarnya | |
 | `StemMini` | Gambar kedua berukuran kecil dari `view.mini`, untuk tata letak buatan sendiri | |
 | `StemKeys` | Arti dari warna yang dipakai | |
 | `StemLegend` | Arti panah dan komponen beserta nilainya | |
@@ -68,7 +69,7 @@ Komponen-komponen ini harus berada di dalam `StemRoot` atau `StemBlock`.
 | `StemPin` | Tombol untuk [menyematkan](/docs/guides/compare) pengaturan saat ini | |
 | `StemPinned` | Baris yang menunjukkan pengaturan yang sedang disematkan | |
 | `StemSave` | Tombol yang menyimpan percobaan ini dan membuka tabelnya | |
-| `StemTrials` | Pengaturan yang disimpan pembaca untuk dibandingkan atau dibuka kembali | |
+| `StemTrials` | Tabel percobaan tersimpan, untuk dibandingkan atau dibuka kembali | |
 | `StemMeasure` | Tombol untuk [penggaris dan busur derajat](/docs/guides/measure) | |
 | `StemReadouts` | Nilai-nilai bacaan | `only`: entri dari `readouts` |
 | `StemUnits` | Susunan [satuan](/docs/guides/units) dan satuan lain yang bisa dipilih untuk menampilkannya | |
@@ -126,6 +127,15 @@ export function Clock() {
 ## askOf
 
 `askOf(stem)` menghasilkan objek `Ask` yang sama seperti `onAsk`, untuk tombol buatanmu sendiri.
+
+## Titik masuk lain
+
+| Titik masuk | Isinya |
+| --- | --- |
+| `@stemblocks/react/locale` | `StemLocale`, yang mengatur [bahasa](/docs/guides/translate#the-bundled-blocks-in-indonesian) semua blok di dalamnya, dan `indonesian`, teks antarmukanya |
+| `@stemblocks/react/headless` | `StemRoot`, `StemStage`, `StemIssues`, `askOf`, dan semua hook, tanpa kontrol siap pakai dan tanpa UI SDK. `useBlock()` memberikan blok yang membungkusnya beserta teksnya |
+
+`@stemblocks/react` juga memuat `StemLocale`, `indonesian`, dan `translate`.
 
 ## Tipe
 

@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "curl",
-  "title": "Water carries a wheel round in a circle. Does the wheel turn?",
-  "about": "A small wheel floats in water and shows how the water turns at its place. The specks and the dye go where the water carries them. The water round the rod is taken as if the wall of the dish were far away.",
+  "title": "Curl: how a flow turns a small wheel",
+  "about": "Curl says how fast water turns at one place. That is not the same as going round in a circle. A small floating wheel can feel it: if the water pulls harder on one side than on the other, the wheel turns. The specks and the dye go where the water carries them. The wall of the dish is taken as far from the rod.",
   "topics": [
     "vector calculus",
     "curl",
@@ -500,7 +500,7 @@
           {
             "text": "Not at all",
             "right": true,
-            "reply": "Yes. Follow the copper paddle."
+            "reply": "The inner side is faster and turns the wheel clockwise, while the curve turns it counter-clockwise by just as much. The two cancel."
           }
         ]
       }
@@ -544,6 +544,24 @@
       },
       "at": 0,
       "until": 6.2832,
+      "ask": {
+        "question": "Now the speed is the same at every distance ($n = 0$), so $dv/dr = 0$ while $v/r = 1\\text{ s}^{-1}$. What is the curl at the wheel, and how many turns does it make in one lap?",
+        "options": [
+          {
+            "text": "Curl is $1\\text{ s}^{-1}$ and the wheel makes $0.5$ turns",
+            "right": true,
+            "reply": "The shear term $dv/dr$ is zero, leaving only the curve term $v/r = 1\\text{ s}^{-1}$. The wheel turns at half the curl, so half a turn per lap."
+          },
+          {
+            "text": "Curl is $1\\text{ s}^{-1}$ and the wheel makes $1$ turn",
+            "reply": "The curl is $1\\text{ s}^{-1}$, but a floating wheel rotates at half the curl, not the full curl."
+          },
+          {
+            "text": "Curl is $0\\text{ s}^{-1}$ and the wheel makes $0$ turns",
+            "reply": "The shear $dv/dr$ is zero, but the curved streamlines still contribute $v/r = 1\\text{ s}^{-1}$."
+          }
+        ]
+      },
       "show": [
         "n",
         "curl",

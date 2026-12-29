@@ -39,8 +39,8 @@ pnpm dev
 3. Jalankan `pnpm stem check blocks/json/my-block.json` sampai lolos.
 4. Sengaja rusak salah satu persamaannya. Jika pemeriksaan tetap lolos, berarti hukumnya belum menguji apa-apa: cari hukum fisika yang lebih kuat.
 5. Periksa setiap beat: `pnpm stem render blocks/json/my-block.json --beats -o story.png`.
-6. Daftarkan bloknya di situs, yaitu pada `FIRST` di `packages/studio/src/catalog.ts` dan `TRY` di `apps/site/src/blocks.ts`, lalu tambahkan satu baris di tabel README.
-7. Jalankan `pnpm changeset`, lalu pilih `@stemblocks/blocks`.
+6. Daftarkan bloknya di situs, yaitu pada `FIRST` di `packages/studio/src/catalog.ts` dan `TRY` di `apps/site/src/try.ts`, lalu tambahkan satu baris di tabel README.
+7. Jelaskan apa yang baru dalam satu file kecil di `changes`, lalu jalankan `pnpm changelog`.
 
 Gunakan kata-kata dan rancanganmu sendiri, bukan menyalin dari buku atau situs lain. Jika ada angka data yang penting, cantumkan sumbernya di pull request.
 

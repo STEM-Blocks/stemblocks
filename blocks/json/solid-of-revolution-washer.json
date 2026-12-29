@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "solid-of-revolution-washer",
-  "title": "How much clay does a hollow bowl need?",
-  "about": "Two printers build the same clay bowl, ring on ring. The bowl is the region between the curves √x and x, turned about its axis, with 10 cm as the unit of length. One printer gets clay for rings, the other for small discs as wide as the wall. Clay, bowls and tubes are drawn at one scale.",
+  "title": "The volume of a turned bowl",
+  "about": "Turn a flat region about an axis, and it sweeps out a body. To find its volume, cut the body into thin rings, work out each ring and add them up. Here the region between the curves √x and x becomes a bowl. Two printers build it ring by ring. One gets clay for rings, the other for small discs as wide as the wall.",
   "topics": ["calculus", "solid of revolution", "washer method", "integrals"],
   "tones": {
     "clay": { "light": "#c4703f", "dark": "#dd8d5b" },

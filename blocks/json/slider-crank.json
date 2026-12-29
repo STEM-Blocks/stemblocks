@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "slider-crank",
-  "title": "A coin lies on a piston. Does it stay there?",
-  "about": "A motor turns the crank of an open engine at a steady speed. The rod pushes the piston up and pulls it down again. The coin lies on it loosely: the piston can push it, but not pull it. The picture is slower than the real thing.",
+  "title": "How a crank moves a piston",
+  "about": "A crank goes round, and a rod joins it to a piston that can only go up and down. So the piston speeds up, slows down and turns back twice in every round, even though the crank turns evenly. A coin lies loosely on the piston, which can push it but not pull it. The picture is slower than the real thing.",
   "topics": [
     "kinematics",
     "machine dynamics",
@@ -61,6 +61,11 @@
       "hidden": true,
       "about": "1 with the coin on the piston"
     },
+    "kin": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 with the arrow of the acceleration beside the cylinder"
+    },
     "ruler": {
       "value": 0,
       "hidden": true,
@@ -103,6 +108,16 @@
     }
   },
   "vars": {
+    "near": {
+      "expr": "-w^2*r*(cos(th) + r/l*cos(2*th))",
+      "unit": "m/s^2",
+      "about": "Acceleration of the piston from the first two terms of the series"
+    },
+    "side": {
+      "expr": "w^2*r^2/sqrt(l^2 - r^2)",
+      "unit": "m/s^2",
+      "about": "Acceleration when the crank points sideways"
+    },
     "w": {
       "expr": "rpm*tau/60",
       "unit": "rad/s",
@@ -227,6 +242,26 @@
     "ground": -0.085
   },
   "nodes": {
+    "pullA": {
+      "type": "arrow",
+      "at": [
+        -0.085,
+        "x",
+        0.02
+      ],
+      "vec": [
+        0,
+        "acc",
+        0
+      ],
+      "len": 0.002,
+      "r": 0.0035,
+      "tone": "accent",
+      "label": "$a$",
+      "show": "kin > 0.5",
+      "legend": "none",
+      "about": "Acceleration of the piston. It points where the speed changes to, not where the piston moves."
+    },
     "shaft": {
       "type": "group",
       "rot": [
@@ -806,6 +841,34 @@
     }
   },
   "plots": {
+    "accel": {
+      "title": "Acceleration of the piston, upwards positive",
+      "over": {
+        "q": [
+          0,
+          360
+        ]
+      },
+      "now": "deg",
+      "xLabel": "Crank angle",
+      "xUnit": "deg",
+      "yUnit": "m/s^2",
+      "y": [
+        {
+          "expr": "-w^2*(r*cos(q*pi/180) + r^2*cos(q*pi/90)/sqrt(l^2 - (r*sin(q*pi/180))^2) + r^4*(sin(q*pi/90)/2)^2/sqrt(l^2 - (r*sin(q*pi/180))^2)^3)",
+          "label": "Piston",
+          "tone": "accent",
+          "unit": "m/s^2"
+        },
+        {
+          "expr": "-w^2*r*cos(q*pi/180)",
+          "label": "With an endless rod",
+          "tone": "muted",
+          "dash": true,
+          "unit": "m/s^2"
+        }
+      ]
+    },
     "heights": {
       "title": "Height above the crank",
       "future": false,
@@ -832,6 +895,23 @@
     "gap"
   ],
   "equations": {
+    "series": {
+      "tex": "a \\approx \\term{first}{-\\sym{w}^2\\sym{r}\\cos\\sym{th}} \\term{second}{- \\sym{w}^2\\frac{\\sym{r}^2}{\\sym{l}}\\cos 2\\sym{th}}",
+      "sum": "near",
+      "terms": {
+        "first": {
+          "expr": "-w^2*r*cos(th)",
+          "label": "Once per turn",
+          "unit": "m/s^2"
+        },
+        "second": {
+          "expr": "-w^2*r^2/l*cos(2*th)",
+          "label": "Twice per turn, from the rod",
+          "unit": "m/s^2"
+        }
+      },
+      "about": "Up counts as positive. The second term comes from the tilt of the rod. It is exact at the top and the bottom, and close in between."
+    },
     "place": {
       "tex": "\\sym{x} = \\term{crank}{\\sym{r}\\cos\\sym{th}} + \\term{rod}{\\sqrt{\\sym{l}^2 - \\sym{r}^2\\sin^2\\sym{th}}}",
       "sum": "x",
@@ -875,7 +955,8 @@
         "rpm": 240,
         "coin": 1,
         "ruler": 0,
-        "lid": 0
+        "lid": 0,
+        "kin": 0
       },
       "show": [
         "heights"
@@ -926,7 +1007,8 @@
           "rpm": 60,
           "coin": 0,
           "ruler": 1,
-          "lid": 0
+          "lid": 0,
+          "kin": 0
         }
       },
       "say": "When the crank points sideways, the rod tilts by {asin(r/l)*180/pi:2|deg} and reaches less far up. So the piston has already covered {100*(r + l - sqrt(l^2 - r^2))/(2*r):2}% of its stroke.",
@@ -936,7 +1018,8 @@
         "rpm": 60,
         "coin": 0,
         "ruler": 1,
-        "lid": 0
+        "lid": 0,
+        "kin": 0
       },
       "at": 0,
       "until": 0.25,
@@ -955,6 +1038,53 @@
       ]
     },
     {
+      "id": "quarter",
+      "title": "The tilt of the rod gives an acceleration of its own",
+      "at": 0,
+      "until": 0.25,
+      "set": {
+        "r": 0.045,
+        "l": 0.15,
+        "rpm": 240,
+        "coin": 0,
+        "ruler": 0,
+        "lid": 0,
+        "kin": 1
+      },
+      "ask": {
+        "question": "The crank turns at {rpm:0}. Its angle from the top is $\\theta$, and downwards the piston accelerates with nearly $\\omega^2 r\\left(\\cos\\theta + \\frac{r}{l}\\cos 2\\theta\\right)$. The second term comes from the tilt of the rod. What is the acceleration of the [piston](body) after a quarter turn, when the crank points sideways?",
+        "set": {
+          "r": 0.045,
+          "l": 0.15,
+          "rpm": 240,
+          "coin": 0,
+          "ruler": 0,
+          "lid": 0,
+          "kin": 0
+        },
+        "options": [
+          {
+            "text": "Zero, because the piston is fastest there",
+            "reply": "That holds for a simple sine motion. Here the rod tilts, so the piston is fastest a little earlier and already slows down."
+          },
+          {
+            "text": "{side:2}, upwards",
+            "right": true,
+            "reply": "The first term is zero at 90°. The second one is left, because $\\cos 2\\theta = -1$ there."
+          },
+          {
+            "text": "{w^2*r:2|m/s^2}, downwards",
+            "reply": "That is $\\omega^2 r$, the acceleration of the crank pin. At this moment it points sideways, and the piston cannot follow it."
+          }
+        ]
+      },
+      "show": [
+        "accel",
+        "series"
+      ],
+      "say": "The piston still moves down, but its [acceleration](pullA) of {side:2} already points up. It brakes. For the dashed curve of an endless rod the value would be zero. The real rod adds a term that swings twice per turn."
+    },
+    {
       "id": "own",
       "title": "Find the speed at which it lifts off",
       "at": 0,
@@ -965,14 +1095,16 @@
         "rpm": 110,
         "coin": 1,
         "ruler": 0,
-        "lid": 0
+        "lid": 0,
+        "kin": 0
       },
       "show": [
         "rpm",
         "l",
-        "heights"
+        "heights",
+        "ends"
       ],
-      "say": "At {rpm:0} the coin just stays on. Turn faster and it takes off. A shorter [rod](beam) makes it lift off earlier, because it tilts more and pulls the piston down faster at the top."
+      "say": "The crank now turns at {rpm:0}. The coin takes off when $\\omega^2 r(1 + r/l)$ is larger than $g$. Choose a shorter [rod](beam), work out the new limit, and test it with the speed of the crank."
     },
     {
       "id": "parts",
@@ -986,13 +1118,46 @@
         "rpm": 240,
         "coin": 0,
         "ruler": 0,
-        "lid": 1
+        "lid": 1,
+        "kin": 0
       },
-      "show": [],
-      "say": "In a car on the road the crank turns at {car:0}. At the top the [piston](body) is then pulled down {hard/g:0} times as hard as it would fall. The [rod](beam) and the [wrist pin](wrist) have to do that: they hold as if {mp*hard/g:0|kg} hung on them."
+      "show": [
+        "ends"
+      ],
+      "say": "The [piston](body) needs {mp*hard:3|N} downwards. That is {hard/g:0} times its own weight. The [rod](beam) and the [wrist pin](wrist) have to pull that hard in every turn. At twice the speed it would be four times as much.",
+      "ask": {
+        "question": "In a car on the road the crank turns at {car:0}. With $r$ = {1000*r:2|mm} and $l$ = {1000*l:3|mm}, how large is the force that pulls the {mp:1} [piston](body) down at the top, without gas pressure?",
+        "options": [
+          {
+            "text": "$m\\omega^2 r(1 - r/l)$ = {mp*(car*tau/60)^2*r*(1 - r/l):3|N}",
+            "reply": "That is the force at the bottom. At the top both terms point down, so they add up."
+          },
+          {
+            "text": "$m\\omega^2 r$ = {mp*(car*tau/60)^2*r:3|N}",
+            "reply": "That leaves out the tilt of the rod. It would hold for an endless rod."
+          },
+          {
+            "text": "$m\\omega^2 r(1 + r/l)$ = {mp*hard:3|N}",
+            "right": true,
+            "reply": "At the top both terms of the acceleration point down. Newton's second law then gives the force on the piston."
+          }
+        ]
+      }
     }
   ],
   "checks": [
+    {
+      "about": "With the crank sideways the piston already brakes",
+      "at": 0.25,
+      "expr": "acc",
+      "equals": "side",
+      "tol": 0.0001
+    },
+    {
+      "about": "The first two terms of the series stay close to the exact acceleration",
+      "expr": "abs(near - acc) < 0.03*w^2*r",
+      "equals": 1
+    },
     {
       "about": "The rod keeps its length",
       "expr": "hypot(cx, x - cy)",

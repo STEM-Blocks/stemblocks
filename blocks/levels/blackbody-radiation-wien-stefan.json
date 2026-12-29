@@ -1,0 +1,283 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Physics, grade 12: blackbody radiation, Wien's and Stefan-Boltzmann laws"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Heat transfer: thermal radiation, emissivity and band fractions",
+        "Modern physics: Planck spectrum and blackbody radiation"
+      ],
+      "try": {
+        "say": "Set emissivity to 1 and compare the filament temperature and band fraction at the same 60 W.",
+        "patch": {
+          "eps": 1
+        }
+      },
+      "patch": {
+        "title": "Planck's law: radiated power in a band of wavelengths",
+        "about": "A hot body spreads its radiated power over many wavelengths, and Planck's law says how much falls on each. The power in a band is the area under this curve between two limits. More heat raises the curve and moves its peak to shorter waves. Here a grey tungsten filament radiates all its electric power. Its emissivity compares it with a blackbody that is equally hot.",
+        "params": {
+          "eps": {
+            "hidden": false,
+            "min": 0.1,
+            "max": 1,
+            "step": 0.05,
+            "label": "Emissivity",
+            "tex": "\\varepsilon"
+          },
+          "sun": {
+            "hidden": false
+          },
+          "lam1": {
+            "value": 400,
+            "min": 200,
+            "max": 1500,
+            "step": 50,
+            "unit": "nm",
+            "label": "Lower band edge",
+            "tex": "\\lambda_1"
+          },
+          "lam2": {
+            "value": 700,
+            "min": 400,
+            "max": 3000,
+            "step": 50,
+            "unit": "nm",
+            "label": "Upper band edge",
+            "tex": "\\lambda_2"
+          }
+        },
+        "vars": {
+          "fBand": {
+            "expr": "max(0, part(lam2/nm) - part(lam1/nm))",
+            "label": "Band fraction",
+            "tex": "F_{\\lambda_1\\to\\lambda_2}"
+          },
+          "pBand": {
+            "expr": "now*fBand",
+            "unit": "W",
+            "label": "Power in band",
+            "tex": "P_{\\text{band}}"
+          },
+          "eb": {
+            "expr": "sigma*T^4",
+            "unit": "W/m^2",
+            "label": "Blackbody emissive power",
+            "tex": "E_b"
+          }
+        },
+        "nodes": {
+          "share": {
+            "text": "{100*fBand:2|%} in band"
+          }
+        },
+        "readouts": [
+          "T",
+          "peak",
+          "fBand",
+          "pBand"
+        ],
+        "plots": {
+          "spectrum": {
+            "y": [
+              {
+                "expr": "planck(w)",
+                "label": "All",
+                "tone": "ink"
+              },
+              {
+                "expr": "planck(w)",
+                "to": 0,
+                "between": [
+                  "lam1/nm",
+                  "lam2/nm"
+                ],
+                "label": "Selected band",
+                "tone": "accent"
+              }
+            ]
+          }
+        },
+        "equations": {
+          "stefan": {
+            "tex": "\\sym{power} = \\sym{eps} \\sigma A \\sym{T}^4",
+            "about": "For a grey body at fixed power, a lower emissivity requires a higher temperature."
+          },
+          "wien": {
+            "tex": "\\lambda_{\\max} \\sym{T} = 2898\\,\\mu\\text{m}\\cdot\\text{K}",
+            "about": "Wien's displacement law gives the peak wavelength of the Planck distribution."
+          },
+          "band": {
+            "tex": "\\sym{fBand} = F_{0\\to \\lambda_2 T} - F_{0\\to \\lambda_1 T},\\quad \\sym{pBand} = \\sym{fBand}\\,\\sym{power}",
+            "about": "The fraction of blackbody radiation between two wavelengths depends only on the products lambda*T."
+          }
+        },
+        "checks": {
+          "2": {
+            "with": {
+              "power": 60,
+              "sun": 0,
+              "eps": 0.35
+            }
+          },
+          "6": {
+            "with": {
+              "power": 120,
+              "sun": 0,
+              "eps": 0.35
+            }
+          }
+        },
+        "story": [
+          {
+            "id": "emissivity",
+            "title": "Lower emissivity raises the filament temperature",
+            "at": 12,
+            "until": 16,
+            "set": {
+              "power": 60,
+              "eps": 0.35,
+              "sun": 0,
+              "lam1": 400,
+              "lam2": 700,
+              "seen": 1
+            },
+            "ask": {
+              "set": {
+                "power": 60,
+                "eps": 1,
+                "sun": 0,
+                "lam1": 400,
+                "lam2": 700,
+                "seen": 0
+              },
+              "question": "A blackbody filament ($\\varepsilon = 1$) radiates $60\\text{ W}$ at $T = 2156\\text{ K}$. Now we replace it with grey tungsten ($\\varepsilon = 0.35$) at the same area and power $P = 60\\text{ W}$. What happens to its steady-state temperature $T$?",
+              "options": [
+                {
+                  "text": "It rises by $(1/0.35)^{1/4} \\approx 1.30$ to about $2800\\text{ K}$",
+                  "right": true,
+                  "reply": "From $P = \\varepsilon \\sigma A T^4$, lowering $\\varepsilon$ at fixed $P$ forces $T^4$ up by $1/\\varepsilon$, so $T$ rises by $(1/0.35)^{1/4}$."
+                },
+                {
+                  "text": "It drops, because a grey body emits less radiation",
+                  "reply": "At the same temperature a grey body emits less, so to dissipate the same $60\\text{ W}$ of electrical power it must heat up to a higher temperature."
+                },
+                {
+                  "text": "It stays at $2156\\text{ K}$, because $P$ is unchanged",
+                  "reply": "$T$ depends on $P/(\\varepsilon \\sigma A)$, not $P$ alone. Lowering $\\varepsilon$ raises $T$."
+                }
+              ]
+            },
+            "show": [
+              "stefan",
+              "T",
+              "fBand"
+            ],
+            "say": "At $\\varepsilon = 0.35$ the [filament](filament) reaches {T:4} instead of 2156 K. Because it is hotter, its visible-band fraction rises from 1.3 % to {100*fBand:2|%}, giving {pBand:2} of visible light from the same {power:2}."
+          },
+          {
+            "id": "bandcalc",
+            "title": "Most of the power lies in the near infrared",
+            "at": 12,
+            "until": 16,
+            "set": {
+              "power": 60,
+              "eps": 0.35,
+              "sun": 0,
+              "lam1": 700,
+              "lam2": 2000,
+              "seen": 1
+            },
+            "ask": {
+              "set": {
+                "power": 60,
+                "eps": 0.35,
+                "sun": 0,
+                "lam1": 400,
+                "lam2": 700,
+                "seen": 0
+              },
+              "question": "At $T = 2800\\text{ K}$, $\\lambda_{\\max} \\approx 1035\\text{ nm}$ lies inside the near-infrared band from $700\\text{ nm}$ to $2000\\text{ nm}$. Roughly how much of the $60\\text{ W}$ falls in this band?",
+              "options": [
+                {
+                  "text": "About {100*(part(2000)-part(700)):2|%} ({60*(part(2000)-part(700)):2|W})",
+                  "right": true,
+                  "reply": "The Planck peak sits right in the middle of $700$ to $2000\\text{ nm}$, so nearly two-thirds of the total emissive power falls in that band."
+                },
+                {
+                  "text": "About 10 % (6 W), similar to the visible band",
+                  "reply": "The visible band sits on the steep short-wavelength tail, whereas $700$ to $2000\\text{ nm}$ spans the main peak of the spectrum."
+                },
+                {
+                  "text": "Nearly 100 % (60 W), because the peak is inside it",
+                  "reply": "The long-wavelength tail above $2000\\text{ nm}$ still carries roughly a quarter of the power, plus the visible band below $700\\text{ nm}$."
+                }
+              ]
+            },
+            "show": [
+              "spectrum",
+              "band",
+              "fBand",
+              "pBand"
+            ],
+            "say": "The shaded band from {lam1:0} to {lam2:0} holds {100*fBand:2|%} of the spectrum, or {pBand:2} out of {power:2}. This share, $F_{\\lambda_1\\to\\lambda_2}$, depends only on the temperature. A grey filament sends out less at every wavelength by the same factor, so the emissivity cancels."
+          },
+          {
+            "id": "shift",
+            "title": "Doubling power shifts the peak slowly",
+            "at": 12,
+            "until": 16,
+            "set": {
+              "power": 120,
+              "eps": 0.35,
+              "sun": 0,
+              "lam1": 400,
+              "lam2": 700,
+              "seen": 1
+            },
+            "pin": {
+              "set": {
+                "power": 60
+              },
+              "label": "60 W"
+            },
+            "show": [
+              "spectrum",
+              "wien",
+              "T",
+              "peak"
+            ],
+            "say": "Doubling power to {power:2} raises $T$ by only $2^{1/4} \\approx 1.19$ to {T:4}, and shifts $\\lambda_{\\max}$ down to {peak:3} nm. Even this modest shift raises the visible share to {100*fBand:2|%}, more than tripling visible power to {pBand:2}."
+          },
+          {
+            "id": "explore",
+            "title": "Sweep the band limits and emissivity",
+            "at": 12,
+            "until": 16,
+            "set": {
+              "power": 60,
+              "eps": 0.35,
+              "sun": 0,
+              "lam1": 400,
+              "lam2": 700,
+              "seen": 1
+            },
+            "show": [
+              "spectrum",
+              "eps",
+              "power",
+              "lam1",
+              "lam2",
+              "sun"
+            ],
+            "say": "Move $\\lambda_1$ and $\\lambda_2$ to find which wavelength band captures half the power of the {T:4} filament, then switch to the Sun and check what fraction lies in the ultraviolet below $400\\text{ nm}$."
+          }
+        ]
+      }
+    }
+  }
+}

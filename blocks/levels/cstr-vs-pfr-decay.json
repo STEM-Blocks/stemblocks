@@ -1,0 +1,463 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Chemical reaction engineering: ideal reactors",
+        "Environmental engineering: water treatment"
+      ]
+    },
+    "s2": {
+      "courses": [
+        "Advanced reaction engineering: residence time distributions"
+      ],
+      "patch": {
+        "title": "Stirred tanks in series",
+        "about": "Tanks in a row mix the water only within each tank. The more tanks there are, the less the times that water spends inside differ, and the more the row behaves like a tube. This spread of times decides how much of a decaying substance gets through. Above stand the tanks, below the tube with the same total volume. A hundred bits of tracer run through each.",
+        "params": {
+          "n": {
+            "value": 3,
+            "label": "Tanks in the row",
+            "tex": "N",
+            "options": [
+              {
+                "value": 1,
+                "label": "1"
+              },
+              {
+                "value": 2,
+                "label": "2"
+              },
+              {
+                "value": 3,
+                "label": "3"
+              },
+              {
+                "value": 5,
+                "label": "5"
+              }
+            ],
+            "about": "They share the same total volume."
+          },
+          "k": {
+            "about": null
+          },
+          "V": {
+            "label": "Volume of each line"
+          }
+        },
+        "fns": {
+          "mu": {
+            "args": [
+              "j"
+            ],
+            "expr": "pick(j, 0.75488, 0.41421, 0.73205, 0.23607, 0.64575)",
+            "about": "Spreads the times of the bits evenly in each tank"
+          },
+          "rtd": {
+            "args": [
+              "x",
+              "m"
+            ],
+            "expr": "m*(m*x)^(m - 1)*exp(-m*x)/gamma_fn(m)",
+            "about": "Spread of the times inside a row of m tanks, with x the time over the mean time"
+          },
+          "past": {
+            "args": [
+              "m"
+            ],
+            "expr": "(1 + k*stay/m)^(-m)",
+            "about": "Share that gets through m tanks"
+          }
+        },
+        "lists": {
+          "seg": {
+            "count": 500,
+            "unit": "h",
+            "expr": "-stay/n*ln(1 - fract((floor(i/5) + 0.5)*mu(i - 5*floor(i/5))))",
+            "about": "How long a bit stays in each tank."
+          },
+          "inA": {
+            "expr": "sum(j, 0, 4, j < n ? seg[5*i + j] : 0*hr)",
+            "about": "How long a bit stays in the whole row."
+          },
+          "leave": {
+            "count": 500,
+            "unit": "h",
+            "expr": "enter[floor(i/5)] + sum(j, 0, 4, 5*floor(i/5) + j <= i && j < n ? seg[5*floor(i/5) + j] : 0*hr)",
+            "about": "When a bit leaves each tank."
+          }
+        },
+        "vars": {
+          "gone": null,
+          "redA": {
+            "label": "Got through the row"
+          },
+          "allA": {
+            "label": "Will get through the row"
+          },
+          "big": {
+            "expr": "2.2*n^(-1/3)",
+            "about": "Size of one tank. Its volume is a fair share of the whole"
+          },
+          "pit": {
+            "expr": "big + 0.22",
+            "about": "From one tank to the next"
+          },
+          "Da": {
+            "expr": "k*stay",
+            "label": "Damköhler number",
+            "tex": "Da"
+          },
+          "sig": {
+            "expr": "stay/sqrt(n)",
+            "unit": "h",
+            "label": "Spread of the times inside",
+            "tex": "\\sigma"
+          },
+          "outRow": {
+            "expr": "past(n)",
+            "label": "Share through the row",
+            "tex": "C/C_0"
+          },
+          "outTube": {
+            "expr": "exp(-Da)",
+            "label": "Share through the tube"
+          },
+          "excess": {
+            "expr": "outRow/outTube",
+            "label": "Row against tube"
+          }
+        },
+        "nodes": {
+          "tank": {
+            "repeat": {
+              "q": "n"
+            },
+            "at": [
+              "0.3 + (q - (n - 1)/2)*pit",
+              1.7,
+              0
+            ],
+            "size": "big",
+            "run": "0.9*t",
+            "about": "One stirred tank of the row. What comes in is spread over it at once."
+          },
+          "feedA": {
+            "to": [
+              "0.3 - (n - 1)/2*pit - 0.48*big",
+              1.7,
+              0
+            ]
+          },
+          "exitA": {
+            "from": [
+              "0.3 + (n - 1)/2*pit + 0.48*big",
+              1.7,
+              0
+            ]
+          },
+          "link": {
+            "type": "pipe",
+            "repeat": {
+              "q": "max(n - 1, 1)"
+            },
+            "show": "n > 1",
+            "from": [
+              "0.3 + (q - (n - 1)/2)*pit + 0.46*big",
+              1.7,
+              0
+            ],
+            "to": [
+              "0.3 + (q + 1 - (n - 1)/2)*pit - 0.46*big",
+              1.7,
+              0
+            ],
+            "r": 0.1,
+            "about": "Leads to the next tank."
+          },
+          "bitsA": {
+            "let": {
+              "o": "outA[i]",
+              "q": "clamp((t - o)/0.4/hr, 0, 1)",
+              "red": "(min(t, o) - enter[i] < life[i] ? 1 : 0)",
+              "s": "t - enter[i]",
+              "J": "min(n - 1, sum(j, 0, 4, j < n && leave[5*i + j] <= t ? 1 : 0))",
+              "xc": "0.3 + (J - (n - 1)/2)*pit",
+              "at0": "J < 0.5 ? enter[i] : leave[5*i + J - 1]",
+              "wx": null,
+              "wy": null,
+              "k1": null,
+              "k2": null,
+              "ux": "xc + 0.32*big*tri(5*s/hr + 6.28*fract(i*0.41421))",
+              "uy": "1.7 + big*(-0.17 + 0.28*tri(3.7*s/hr + 6.28*fract(i*0.73205)))",
+              "e1": "smooth(0, 0.15, (t - at0)/hr)",
+              "e2": "smooth(-0.12, 0, (t - leave[5*i + J])/hr)",
+              "x0": "0.3 - (n - 1)/2*pit - pit/2",
+              "x9": "0.3 + (n - 1)/2*pit + pit/2",
+              "jx": "4.62 + 0.18*(rankA[i] - 10*floor(rankA[i]/10))",
+              "jy": "-0.5 + 0.18*floor(rankA[i]/10)"
+            },
+            "at": [
+              "s < 0*hr ? x0 + 6*s/stay : q > 0 ? mix(x9, jx, min(1, q*1.7)) : mix(mix(xc - pit/2, ux, e1), xc + pit/2, e2)",
+              "s < 0*hr ? 1.7 + 0.09*(2*fract(i*0.73205) - 1) : q > 0 ? mix(1.7, jy, clamp(q*2.4 - 1.4, 0, 1)) : mix(mix(1.7, uy, e1), 1.7, e2)",
+              0.9
+            ]
+          },
+          "nameA": {
+            "at": [
+              -4.7,
+              3.35,
+              0
+            ],
+            "text": "Tanks in a row: {n:1}"
+          }
+        },
+        "plots": {
+          "inside": null,
+          "size": null,
+          "spread": {
+            "title": "When the tracer comes out",
+            "over": {
+              "s": [
+                "0*hr",
+                "2.5*stay"
+              ]
+            },
+            "now": "t",
+            "xLabel": "Time since it came in",
+            "xUnit": "h",
+            "yLabel": "Share per mean time",
+            "range": [
+              0,
+              1.6
+            ],
+            "y": [
+              {
+                "expr": "rtd(s/stay, n)",
+                "label": "Row",
+                "tone": "cold"
+              },
+              {
+                "expr": "rtd(s/stay, 1)",
+                "label": "One tank",
+                "tone": "muted",
+                "dash": true,
+                "mark": false
+              }
+            ],
+            "points": {
+              "tube": {
+                "x": "stay",
+                "y": 1.45,
+                "label": "Tube: all at once",
+                "side": "right"
+              }
+            }
+          },
+          "many": {
+            "title": "Share that gets through",
+            "over": {
+              "m": [
+                1,
+                20
+              ]
+            },
+            "x": "m",
+            "xLabel": "Tanks in the row",
+            "now": "n",
+            "log": "y",
+            "y": [
+              {
+                "expr": "past(m)",
+                "label": "Row",
+                "as": "dots",
+                "tone": "cold"
+              },
+              {
+                "expr": "exp(-Da)",
+                "label": "Tube",
+                "tone": "accent",
+                "dash": true,
+                "mark": false
+              }
+            ]
+          }
+        },
+        "readouts": [
+          "Da",
+          "sig",
+          "outRow",
+          "outTube",
+          "excess"
+        ],
+        "equations": {
+          "tank": {
+            "tex": "\\frac{C}{C_0} = \\left(1 + \\frac{Da}{N}\\right)^{-N}, \\qquad Da = k\\tau",
+            "about": "Each tank holds the water for $\\tau/N$ on average and lets through its share."
+          },
+          "tube": {
+            "tex": "\\lim_{N \\to \\infty} \\frac{C}{C_0} = e^{-Da}",
+            "about": "Endlessly many small tanks are a tube without mixing along its length."
+          },
+          "wide": {
+            "tex": "\\sigma^2 = \\frac{\\tau^2}{N}, \\qquad \\frac{C_{row}}{C_{tube}} \\approx e^{Da^2/2N}",
+            "about": "The spread of a tracer gives $N$. The second formula holds when $Da/N$ is small. Weak mixing along a tube has the same effect, with $N \\approx Pe/2$."
+          }
+        },
+        "checks": [
+          {
+            "about": "The hundred bits give what the balance of the row gives",
+            "expr": "allA/100",
+            "equals": "past(n)",
+            "tol": 0.05,
+            "scale": 1
+          },
+          {
+            "about": "The hundred bits give the exponential law of the tube",
+            "expr": "allB/100",
+            "equals": "exp(-k*stay)",
+            "tol": 0.02,
+            "scale": 1
+          },
+          {
+            "about": "The mean time in the row is that in the tube",
+            "expr": "sum(j, 0, 99, inA[j])/100",
+            "equals": "stay",
+            "tol": 0.05
+          },
+          {
+            "about": "The spread of the times is that of N tanks",
+            "expr": "sqrt(sum(j, 0, 99, (inA[j] - stay)^2)/100)",
+            "equals": "sig",
+            "tol": 0.12
+          },
+          {
+            "about": "The curve of the tracer holds all of it",
+            "expr": "integral(x, 0, 12, rtd(x, n))",
+            "equals": 1,
+            "tol": 0.005
+          },
+          {
+            "about": "The curve and the decay together give the balance",
+            "expr": "integral(x, 0, 12, rtd(x, n)*exp(-Da*x))",
+            "equals": "past(n)",
+            "scale": 1,
+            "tol": 0.005
+          },
+          {
+            "about": "No row is better than the tube, and more tanks are never worse",
+            "expr": "past(n) >= exp(-Da) && past(n + 1) <= past(n)"
+          }
+        ],
+        "story": [
+          {
+            "id": "split",
+            "title": "Dividing the volume helps without adding any",
+            "at": 0,
+            "until": 5.6,
+            "set": {
+              "n": 3,
+              "k": 1,
+              "Q": 25
+            },
+            "show": [
+              "many",
+              "tank"
+            ],
+            "ask": {
+              "set": {
+                "n": 1
+              },
+              "question": "One tank of {V:3} lets about {100*past(1):2|%} of the bits through, with $k\\tau$ = {Da:2}. We divide the same volume into three equal tanks in a row. How many get through now?",
+              "options": [
+                {
+                  "text": "Still {100*past(1):2|%}, because $k\\tau$ is the same",
+                  "reply": "The mean time inside is the same. But a bit now has to be lucky three times to rush through."
+                },
+                {
+                  "text": "About {100*past(3):2|%}",
+                  "right": true,
+                  "reply": "Each tank lets through $1/(1 + 4/3)$, and the three shares are multiplied."
+                },
+                {
+                  "text": "About {100*(1 + Da)^(-3):2|%}",
+                  "reply": "This gives each tank the full $k\\tau$. But each has a third of the volume, so only a third of the time."
+                }
+              ]
+            },
+            "say": "The row lets {100*outRow:2|%} through, and the tube {100*outTube:2|%}. Walls between the tanks keep new water from reaching the exit at once."
+          },
+          {
+            "id": "tracer",
+            "title": "The spread of a tracer gives N",
+            "at": 0,
+            "until": 5,
+            "set": {
+              "n": 5,
+              "k": 1,
+              "Q": 25
+            },
+            "show": [
+              "spread",
+              "wide"
+            ],
+            "ask": {
+              "set": {
+                "n": 3
+              },
+              "question": "A real tube is tested with a tracer. The mean time inside is 4.0 h and the standard deviation 1.8 h. Which row of equal tanks spreads a tracer as much?",
+              "options": [
+                {
+                  "text": "Two tanks",
+                  "reply": "This is $\\tau/\\sigma$. The variances of the tanks add up, not the spreads, so the ratio has to be squared."
+                },
+                {
+                  "text": "Three tanks",
+                  "reply": "This is $\\sigma^2$ alone, and it has a unit. It must be compared with $\\tau^2$."
+                },
+                {
+                  "text": "Five tanks",
+                  "right": true,
+                  "reply": "$N = \\tau^2/\\sigma^2 = 16/3.24$, which is close to 5."
+                }
+              ]
+            },
+            "say": "With {n:1} tanks the spread is {sig:2}. So this real tube cleans like five tanks and lets {100*outRow:2|%} through. An ideal tube would let only {100*outTube:2|%} through, so this one is {excess:2} times worse."
+          },
+          {
+            "id": "own",
+            "title": "A fast reaction needs more tanks",
+            "at": 0,
+            "until": 9,
+            "set": {
+              "n": 5,
+              "k": 0.2,
+              "Q": 25
+            },
+            "show": [
+              "n",
+              "k",
+              "many",
+              "excess"
+            ],
+            "say": "The Damköhler number $Da = k\\tau$ compares the time inside with the lifetime of a bit. At {Da:2}, five tanks let through only {excess:3} times as much as the tube. Raise $k$ until $Da$ is 6, and the factor grows past 7. What counts is $Da^2/2N$: while it is far below 1, the tanks do as well as a tube. For other than first-order reactions the spread alone is not enough. Then it also matters when the water mixes."
+          }
+        ]
+      },
+      "try": {
+        "say": "Take one tank and the fastest decay, then five. The same volume lets far less through.",
+        "patch": {
+          "params": {
+            "n": {
+              "value": 5
+            },
+            "k": {
+              "value": 1.5
+            }
+          }
+        }
+      }
+    }
+  }
+}

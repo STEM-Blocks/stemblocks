@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "refrigerator",
-  "title": "Can an open fridge cool the kitchen?",
-  "about": "A fridge stands inside a closed kitchen, cut open from the side. No heat leaves through the walls of the kitchen. R134a boils in the cold coil inside and condenses in the warm coil behind. Time runs 720 times faster than real life so two hours play in ten seconds. Open the door to see which way the kitchen temperature goes.",
+  "title": "How a fridge moves heat",
+  "about": "A fridge does not make cold: it carries heat from the inside to the outside. A liquid boils in the cold coil inside, and boiling takes up heat. The compressor then squeezes the vapour, so that it turns liquid in the warm coil at the back and gives the heat away there. The fridge stands cut open in a kitchen that no heat can leave, and time runs 720 times faster.",
   "topics": [
     "thermodynamics",
     "refrigeration",
@@ -233,7 +233,8 @@
     "cop": {
       "expr": "qInSpec/wSpec",
       "unit": "1",
-      "label": "Cooling per unit of work"
+      "label": "Cooling per unit of work",
+      "tex": "\\text{COP}"
     },
     "duty": {
       "expr": "clamp((Tbox - Tset)/dTband, 0, 1)",
@@ -1285,6 +1286,10 @@
         "work": { "expr": "W", "label": "Motor work", "unit": "kW", "nodes": ["arrowWork", "compressor", "lblWork"] }
       },
       "about": "The warm coil behind the fridge dumps all the heat taken from the food plus the electric work of the motor."
+    },
+    "cop": {
+      "tex": "\\sym{cop} = \\dfrac{\\sym{Qin}}{\\sym{W}}",
+      "about": "The coefficient of performance: heat taken from the cold side for each unit of electric work. It is no efficiency, so it may be larger than 1."
     }
   },
   "story": [
@@ -1300,7 +1305,7 @@
       "show": [
         "temps"
       ],
-      "say": "Cold R134a droplets boil to vapour inside the [cold coil](evapTube), pulling heat out of the [food](pot). The [compressor](compressor) squeezes the vapour so it condenses in the [warm coil](condTube) behind. Time runs 720 times faster than real life. With the door shut, the fridge cools and the kitchen warms. Now they are at {TboxC:3} and {TroomC:3}."
+      "say": "The liquid in the pipes, R134a, boils inside the [cold coil](evapTube) and pulls heat out of the [food](pot). The [compressor](compressor) squeezes the vapour, so that it turns liquid again in the [warm coil](condTube) behind and gives its heat to the kitchen. With the door shut, the fridge cools and the kitchen warms. Now they are at {TboxC:3} and {TroomC:3}. Time runs 720 times faster than real life."
     },
     {
       "id": "predict",
@@ -1341,19 +1346,35 @@
     {
       "id": "why",
       "title": "More heat leaves the back than enters the front",
-      "at": 40,
-      "until": 120,
+      "at": 0,
+      "until": 60,
       "set": {
         "door": 100,
         "Phigh": 1100
       },
       "show": [
         "balance",
-        "Qin",
-        "W",
-        "Qout"
+        "cop"
       ],
-      "say": "Compare the arrows. The cold coil takes {Qin:2} out of the room air, the [compressor](compressor) adds {W:2} of electric work, and the warm coil gives {Qout:2} back to the same room. The extra {W:2} heats the kitchen nonstop. An air conditioner cools a room only because its warm coil sits outside."
+      "say": "Compare the arrows. The cold coil takes {Qin:2} out of the room air, the [compressor](compressor) adds {W:2}, and the warm coil gives {Qout:2} back to the same room. The extra {W:2} heats the kitchen nonstop. Each joule of work moves {cop:2} J of heat. That number is the COP. An air conditioner cools a room only because its warm coil sits outside.",
+      "ask": {
+        "question": "The motor uses {W:2} of electric power, and the cold coil takes in {Qin:2} of heat. How much heat does the warm coil give to the kitchen?",
+        "options": [
+          {
+            "text": "{Qin - W:2|kW}",
+            "reply": "That subtracts the work. But the work goes into the refrigerant as well, so it has to come out with the heat."
+          },
+          {
+            "text": "{Qin:2}",
+            "reply": "That would be so without a motor. The energy of the motor has to leave somewhere too."
+          },
+          {
+            "text": "{Qin + W:2|kW}",
+            "right": true,
+            "reply": "Heat and work both flow into the refrigerant, and both leave at the warm coil."
+          }
+        ]
+      }
     },
     {
       "id": "try",
@@ -1369,7 +1390,7 @@
         "Phigh",
         "temps"
       ],
-      "say": "At {Phigh} the compressor works harder, so the warm coil gets hotter and so does the kitchen, now at {TroomC:3}. Shut the door with the slider and run again to watch the food cool down."
+      "say": "With a pressure of {Phigh} in the warm coil the compressor works harder, so the coil gets hotter and so does the kitchen, now at {TroomC:3}. Shut the door with the slider and run again to watch the food cool down."
     }
   ],
   "checks": [

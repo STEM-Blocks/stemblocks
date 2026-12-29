@@ -1,0 +1,734 @@
+{
+  "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "traffic-jam-wave",
+  "title": "How a phantom traffic jam forms and moves",
+  "about": "Each driver follows the car ahead, and brakes when the gap gets short. Where cars are close together, one short brake is passed on from driver to driver and grows. Here cars go round a ring road, seen from above. Their colour shows how fast they are. The car with the pin brakes once.",
+  "topics": [
+    "transport engineering",
+    "town planning",
+    "traffic flow",
+    "waves"
+  ],
+  "maps": {
+    "pace": [
+      "#b3261e",
+      "#e08a2c",
+      "#d8c04a",
+      "#2f9e62"
+    ]
+  },
+  "params": {
+    "N": {
+      "value": 22,
+      "min": 8,
+      "max": 24,
+      "step": 1,
+      "unit": "1",
+      "label": "Cars on the ring",
+      "tex": "N"
+    },
+    "T": {
+      "value": 1.2,
+      "min": 0.9,
+      "max": 1.8,
+      "step": 0.1,
+      "unit": "s",
+      "label": "Time gap that drivers keep",
+      "tex": "T",
+      "about": "How many seconds behind the car ahead a driver wants to be"
+    },
+    "lim": {
+      "value": 40,
+      "min": 25,
+      "max": 50,
+      "step": 5,
+      "unit": "km/h",
+      "label": "Speed on an empty road",
+      "tex": "v_0"
+    },
+    "mk": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 shows where the jam is"
+    },
+    "L": {
+      "value": 230,
+      "unit": "m",
+      "hidden": true,
+      "tex": "L",
+      "about": "Length of the ring road"
+    },
+    "len": {
+      "value": 4.5,
+      "unit": "m",
+      "hidden": true,
+      "tex": "\\ell",
+      "about": "Length of a car"
+    },
+    "s0": {
+      "value": 2,
+      "unit": "m",
+      "hidden": true,
+      "tex": "s_0",
+      "about": "Gap between cars that stand still"
+    },
+    "a": {
+      "value": 0.8,
+      "unit": "m/s^2",
+      "hidden": true,
+      "tex": "a",
+      "about": "How hard drivers speed up"
+    },
+    "b": {
+      "value": 1.5,
+      "unit": "m/s^2",
+      "hidden": true,
+      "tex": "b",
+      "about": "How hard drivers like to brake"
+    },
+    "hard": {
+      "value": 2.5,
+      "unit": "m/s^2",
+      "hidden": true,
+      "about": "How hard the car with the pin brakes"
+    },
+    "tb": {
+      "value": 11,
+      "unit": "s",
+      "hidden": true,
+      "about": "When it brakes"
+    },
+    "dur": {
+      "value": 3,
+      "unit": "s",
+      "hidden": true,
+      "about": "How long it brakes"
+    },
+    "h1": {
+      "value": 1,
+      "unit": "h",
+      "hidden": true
+    },
+    "u1": {
+      "value": 5,
+      "unit": "m",
+      "hidden": true,
+      "about": "Metres in one unit of the scene"
+    }
+  },
+  "lists": {
+    "eq": {
+      "count": 12,
+      "expr": "i == 0 ? 0.5*v0 : eq[i - 1] - ((s0 + T*eq[i - 1])^2 - even_gap^2*(1 - (eq[i - 1]/v0)^4))/(2*T*(s0 + T*eq[i - 1]) + 4*even_gap^2*eq[i - 1]^3/v0^4)",
+      "unit": "m/s",
+      "about": "Newton's method for the speed at which nobody has to brake or speed up"
+    }
+  },
+  "fns": {
+    "drive": {
+      "args": [
+        "s",
+        "v",
+        "dv"
+      ],
+      "expr": "a*(1 - (v/v0)^4 - ((s0 + max(0*s0, v*T + v*dv/(2*sqrt(a*b))))/s)^2)",
+      "about": "What a driver does: gap s, own speed v, and dv, how much faster than the car ahead"
+    },
+    "gap_for": {
+      "args": [
+        "v"
+      ],
+      "expr": "(s0 + v*T)/sqrt(1 - (v/v0)^4)",
+      "about": "Gap at which a driver keeps the speed v"
+    }
+  },
+  "states": {
+    "x": {
+      "count": 24,
+      "init": "i*L/N",
+      "rate": "i < N ? v[i] : 0*v0",
+      "unit": "m",
+      "label": "Distance driven"
+    },
+    "v": {
+      "count": 24,
+      "init": "i < N ? v_even : 0*v0",
+      "unit": "m/s",
+      "label": "Speed",
+      "rate": "i >= N ? 0*a : max(v[i] > 0.02 ? -8*a : 0*a, min(i == 0 && t > tb && t < tb + dur && v[0] > 0.3 ? -hard : 8*a, drive(max((x[(i + 1)%N] + (i + 1 < N ? 0 : 1)*L - x[i] - len), 0.1), v[i], v[i] - v[(i + 1)%N])))"
+    }
+  },
+  "vars": {
+    "v0": {
+      "expr": "lim/3.6",
+      "unit": "m/s"
+    },
+    "rr": {
+      "expr": "L/(2*pi)",
+      "unit": "m",
+      "about": "Radius of the ring"
+    },
+    "even_gap": {
+      "expr": "L/N - len",
+      "unit": "m",
+      "label": "Gap when all cars are evenly spaced"
+    },
+    "v_even": {
+      "expr": "eq[11]",
+      "unit": "m/s",
+      "label": "Speed without a jam"
+    },
+    "k": {
+      "expr": "1000*N/L",
+      "unit": "1/km",
+      "tex": "k",
+      "label": "Density"
+    },
+    "vm": {
+      "expr": "sum(j, 0, 23, j < N ? v[j] : 0)/N",
+      "unit": "m/s",
+      "label": "Mean speed"
+    },
+    "q": {
+      "expr": "3600*N*vm/L",
+      "unit": "1/h",
+      "tex": "q",
+      "label": "Cars through per hour"
+    },
+    "q_even": {
+      "expr": "3600*N*v_even/L",
+      "unit": "1/h",
+      "label": "Cars through per hour without a jam"
+    },
+    "hv": {
+      "expr": "sum(j, 0, 23, j < N ? (v[j] - vm)*((x[(j + 1)%N] + (j + 1 < N ? 0 : 1)*L - x[j] - len) + len - L/N) : 0)",
+      "unit": "m^2/s"
+    },
+    "hh": {
+      "expr": "sum(j, 0, 23, j < N ? ((x[(j + 1)%N] + (j + 1 < N ? 0 : 1)*L - x[j] - len) + len - L/N)^2 : 0)",
+      "unit": "m^2"
+    },
+    "spread": {
+      "expr": "sqrt(sum(j, 0, 23, j < N ? (v[j] - vm)^2 : 0)/N)",
+      "unit": "m/s",
+      "label": "Spread of the speeds"
+    },
+    "jammed": {
+      "expr": "spread > 1.2 ? 1 : 0",
+      "unit": "1"
+    },
+    "c": {
+      "expr": "jammed > 0.5 ? 3.6*(vm - hv/hh*L/N) : none",
+      "unit": "km/h",
+      "tex": "c",
+      "label": "Speed of the jam"
+    },
+    "ws": {
+      "expr": "sum(j, 0, 23, j < N ? (1 - v[j]/v0)^4*sin(x[j]/rr) : 0)",
+      "unit": "1"
+    },
+    "wc": {
+      "expr": "sum(j, 0, 23, j < N ? (1 - v[j]/v0)^4*cos(x[j]/rr) : 0)",
+      "unit": "1"
+    },
+    "jam_at": {
+      "expr": "atan2(ws, wc)",
+      "unit": "rad",
+      "about": "Where on the ring the jam is"
+    },
+    "sn": {
+      "expr": "sum(j, 0, 23, j < N ? sin(x[j]/rr) : 0)",
+      "unit": "1"
+    },
+    "cs": {
+      "expr": "sum(j, 0, 23, j < N ? cos(x[j]/rr) : 0)",
+      "unit": "1"
+    },
+    "slow": {
+      "expr": "sum(j, 0, 23, j < N ? (v[j] < 1.4 ? 1 : 0) : 0)",
+      "unit": "1",
+      "label": "Cars that hardly move"
+    },
+    "per_hour": {
+      "expr": "q*h1",
+      "unit": "1",
+      "label": "Cars through in one hour"
+    },
+    "per_hour_even": {
+      "expr": "q_even*h1",
+      "unit": "1"
+    }
+  },
+  "time": {
+    "duration": 150,
+    "rate": 3,
+    "tol": 0.0001,
+    "unit": "s",
+    "label": "Time",
+    "moments": [
+      {
+        "at": "tb",
+        "label": "Brake"
+      }
+    ]
+  },
+  "view": {
+    "mode": "3d",
+    "modes": [
+      "3d"
+    ],
+    "aspect": 1.5,
+    "phone": 1.25,
+    "yaw": 0,
+    "pitch": 56
+  },
+  "nodes": {
+    "road": {
+      "type": "cylinder",
+      "at": [
+        0,
+        -0.06,
+        0
+      ],
+      "r": "rr/u1 + 0.62",
+      "inner": "rr/u1 - 0.62",
+      "h": 0.1,
+      "material": "graphite",
+      "about": "A ring road with one lane. It is {L:3} long. Nobody can overtake."
+    },
+    "cars": {
+      "type": "vehicle",
+      "repeat": {
+        "i": 24
+      },
+      "let": {
+        "th": "x[i]/rr"
+      },
+      "at": [
+        "rr/u1*cos(th)",
+        0,
+        "-rr/u1*sin(th)"
+      ],
+      "rot": [
+        0,
+        "th + pi/2",
+        0
+      ],
+      "length": "len/u1",
+      "moved": "x[i]/u1",
+      "show": "i < N ? 1 : 0",
+      "color": "3.6*v[i]",
+      "map": "pace",
+      "range": [
+        0,
+        28
+      ],
+      "key": [
+        "Stands still",
+        "28 km/h"
+      ],
+      "about": "Cars. Red ones stand still, green ones drive."
+    },
+    "pin": {
+      "type": "cylinder",
+      "from": [
+        "rr/u1*cos(x[0]/rr)",
+        0.35,
+        "-rr/u1*sin(x[0]/rr)"
+      ],
+      "to": [
+        "rr/u1*cos(x[0]/rr)",
+        1.35,
+        "-rr/u1*sin(x[0]/rr)"
+      ],
+      "r": 0.035,
+      "tone": "accent",
+      "legend": "none",
+      "about": "Marks the car that brakes once."
+    },
+    "head": {
+      "type": "sphere",
+      "at": [
+        "rr/u1*cos(x[0]/rr)",
+        1.45,
+        "-rr/u1*sin(x[0]/rr)"
+      ],
+      "r": 0.2,
+      "tone": "accent",
+      "legend": "none",
+      "about": "Marks the car that brakes once. It drives like all the others."
+    },
+    "way": {
+      "type": "arrow",
+      "at": [
+        -1.2,
+        0.1,
+        "rr/u1 - 2.6"
+      ],
+      "vec": [
+        2.4,
+        0,
+        0
+      ],
+      "r": 0.09,
+      "tone": "velocity",
+      "label": "Cars",
+      "labelAt": "tail",
+      "legend": "none",
+      "about": "All cars drive this way round."
+    },
+    "jam": {
+      "type": "arrow",
+      "at": [
+        "(rr/u1 - 1.5)*cos(jam_at)",
+        0.1,
+        "-(rr/u1 - 1.5)*sin(jam_at)"
+      ],
+      "vec": [
+        "-c*sin(jam_at)",
+        "0*c",
+        "-c*cos(jam_at)"
+      ],
+      "len": 0.13,
+      "r": 0.09,
+      "tone": "ink",
+      "label": "Jam",
+      "labelAt": "tail",
+      "show": "mk*jammed",
+      "legend": "none",
+      "about": "Where the jam is, and which way it moves."
+    }
+  },
+  "readouts": [
+    "k",
+    "q",
+    {
+      "expr": "slow",
+      "digits": 2
+    },
+    "c"
+  ],
+  "plots": {
+    "tracks": {
+      "title": "Where each car is",
+      "high": 220,
+      "over": {
+        "t": [
+          0,
+          150
+        ]
+      },
+      "now": "t",
+      "xLabel": "Time",
+      "xUnit": "s",
+      "yLabel": "Place on the ring",
+      "yUnit": "m",
+      "range": [
+        0,
+        230
+      ],
+      "future": false,
+      "y": [
+        {
+          "expr": "abs(x[0]%L - L/2) < L/2 - 2.5 ? x[0]%L : none",
+          "unit": "m",
+          "tone": "accent",
+          "mark": false,
+          "label": "Car with the pin"
+        },
+        {
+          "expr": "abs(x[N - 2]%L - L/2) < L/2 - 2.5 ? x[N - 2]%L : none",
+          "unit": "m",
+          "tone": "ink",
+          "mark": false,
+          "label": "2 behind"
+        },
+        {
+          "expr": "abs(x[N - 4]%L - L/2) < L/2 - 2.5 ? x[N - 4]%L : none",
+          "unit": "m",
+          "tone": "ink",
+          "mark": false,
+          "label": "4 behind"
+        },
+        {
+          "expr": "abs(x[N - 6]%L - L/2) < L/2 - 2.5 ? x[N - 6]%L : none",
+          "unit": "m",
+          "tone": "ink",
+          "mark": false,
+          "label": "6 behind"
+        },
+        {
+          "expr": "abs(x[N - 8]%L - L/2) < L/2 - 2.5 ? x[N - 8]%L : none",
+          "unit": "m",
+          "tone": "ink",
+          "mark": false,
+          "label": "8 behind"
+        }
+      ]
+    },
+    "flow": {
+      "title": "Cars through per hour",
+      "high": 190,
+      "over": {
+        "w": [
+          0,
+          "0.985*v0"
+        ]
+      },
+      "x": "L/(gap_for(w) + len)",
+      "now": "v_even",
+      "xLabel": "Cars on the ring",
+      "yUnit": "1/h",
+      "range": [
+        0,
+        1800
+      ],
+      "y": [
+        {
+          "expr": "3600*w/(gap_for(w) + len)",
+          "label": "All evenly spaced",
+          "unit": "1/h",
+          "tone": "muted",
+          "mark": false
+        }
+      ],
+      "points": {
+        "now": {
+          "x": "N",
+          "y": "q",
+          "label": "Now {per_hour:3}"
+        }
+      }
+    }
+  },
+  "equations": {
+    "driver": {
+      "tex": "\\frac{dv}{dt} = \\sym{a}\\left[1 - \\left(\\frac{v}{\\sym{lim}}\\right)^4 - \\left(\\frac{s^*}{s}\\right)^2\\right], \\quad s^* = \\sym{s0} + v\\,\\sym{T} + \\frac{v\\,\\Delta v}{2\\sqrt{\\sym{a}\\,\\sym{b}}}",
+      "about": "Each driver speeds up towards the free speed and brakes when the gap $s$ is shorter than the wished gap $s^*$. $\\Delta v$ is how much faster the car is than the one ahead. This is the intelligent driver model."
+    },
+    "shock": {
+      "tex": "\\sym{q} = \\sym{k}\\,\\bar v, \\qquad \\sym{c} = \\frac{q_2 - q_1}{k_2 - k_1}",
+      "about": "No car is lost at the edge of a jam. So its speed follows from the flow $q$ and the density $k$ on both sides."
+    }
+  },
+  "story": [
+    {
+      "id": "ring",
+      "title": "Cars on a ring road",
+      "at": 0,
+      "until": 10.5,
+      "set": {
+        "N": 22,
+        "T": 1.2,
+        "lim": 40,
+        "mk": 0
+      },
+      "show": [],
+      "say": "You look down on a ring road with one lane and {N} cars. All drive at {3.6*v_even:2|km/h}, with the same gap to the car ahead. The colour of a car shows its speed. In a moment the car with the [pin](head) will brake for {dur:0} and then drive on."
+    },
+    {
+      "id": "brake",
+      "title": "One short brake grows",
+      "at": 10.5,
+      "until": 66,
+      "set": {
+        "N": 22,
+        "T": 1.2,
+        "lim": 40,
+        "mk": 0
+      },
+      "show": [
+        "slow"
+      ],
+      "say": "The driver behind has come too close, so they have to brake a little harder. The next one brakes harder still, and speeding up again takes time. A minute later cars stand still, although nothing blocks the road. This is a phantom jam."
+    },
+    {
+      "id": "back",
+      "title": "The jam runs backwards",
+      "at": 66,
+      "until": 106,
+      "set": {
+        "N": 22,
+        "T": 1.2,
+        "lim": 40,
+        "mk": 1
+      },
+      "ask": {
+        "set": {
+          "N": 22,
+          "T": 1.2,
+          "lim": 40,
+          "mk": 0
+        },
+        "question": "Now there is a jam: the red cars. All cars drive the same way round, and the front ones leave the jam again. What will the jam itself do?",
+        "options": [
+          {
+            "text": "Move forwards with the cars, only slower",
+            "reply": "Every car does move forwards. But the jam is not made of the same cars all the time."
+          },
+          {
+            "text": "Stay where it is until it is gone",
+            "reply": "Behind something that blocks the road, the front of a jam stays in place. Nothing blocks this one: its front cars drive off, and new ones stop at its back."
+          },
+          {
+            "text": "Move backwards, against the cars",
+            "right": true,
+            "reply": "In front a car drives off, and behind another one stops. So the jam shifts back by one car each time."
+          }
+        ]
+      },
+      "show": [
+        "c"
+      ],
+      "say": "Follow the [arrow](jam). The jam moves at {abs(c):2|km/h} against the traffic, while no car ever drives backwards. The car with the pin has long left the jam it made, and it meets it again on every round."
+    },
+    {
+      "id": "tracks",
+      "title": "The same thing as a traffic engineer draws it",
+      "at": 106,
+      "until": 136,
+      "set": {
+        "N": 22,
+        "T": 1.2,
+        "lim": 40,
+        "mk": 1
+      },
+      "show": [
+        "tracks",
+        "shock"
+      ],
+      "say": "Each line is one car: the one with the pin, and some that follow it. A steep line is a fast car, a flat piece is a car that stands. Each car behind stops a little later and a little further back. Join the flat pieces and you get the line of the jam. Its slope is $\\Delta q/\\Delta k$, here {c:2}."
+    },
+    {
+      "id": "flow",
+      "title": "More cars, and fewer get through",
+      "at": 116,
+      "until": 136,
+      "set": {
+        "N": 22,
+        "T": 1.2,
+        "lim": 40,
+        "mk": 0
+      },
+      "ask": {
+        "set": {
+          "N": 14,
+          "T": 1.2,
+          "lim": 40,
+          "mk": 0
+        },
+        "question": "With 14 cars on the ring the brake dies away, and {per_hour_even:3} cars an hour pass any point of the road. Now we put 22 cars on the same ring. How many pass in an hour?",
+        "options": [
+          {
+            "text": "More, because there are more cars",
+            "reply": "There are more cars, but each one is much slower."
+          },
+          {
+            "text": "About the same, because the road is full",
+            "reply": "The road would give more if the cars drove evenly. The jam takes a part of it away."
+          },
+          {
+            "text": "Far fewer",
+            "right": true,
+            "reply": "Speed falls faster than the number of cars grows, and the jam costs even more."
+          }
+        ]
+      },
+      "show": [
+        "flow",
+        "q"
+      ],
+      "say": "Flow is density times speed. The grey curve is for evenly spaced cars: beyond its top, each extra car slows the others by more than it adds. With the jam the road falls below even that curve, to {per_hour:3} cars an hour."
+    },
+    {
+      "id": "own",
+      "title": "Keep the road free of jams",
+      "at": 0,
+      "until": 120,
+      "set": {
+        "N": 18,
+        "T": 1.2,
+        "lim": 40,
+        "mk": 1
+      },
+      "show": [
+        "N",
+        "T",
+        "flow"
+      ],
+      "say": "Eighteen cars, and the brake still grows into a jam. Take cars off until it dies away. Roads near cities do this with lights on the slip road, which let in only a few cars at a time. Then try a longer time gap, and look at what happens to the flow."
+    }
+  ],
+  "checks": [
+    {
+      "about": "The jam moves as fast as the pattern of the cars turns round the ring, measured from their places and speeds",
+      "with": {
+        "N": 22,
+        "T": 1.2,
+        "lim": 40,
+        "mk": 0
+      },
+      "at": 120,
+      "expr": "3.6*rr*(cs*sum(j, 0, 23, j < N ? v[j]/rr*cos(x[j]/rr) : 0) + sn*sum(j, 0, 23, j < N ? v[j]/rr*sin(x[j]/rr) : 0))/(cs^2 + sn^2)",
+      "equals": "c",
+      "tol": 0.15
+    },
+    {
+      "about": "The jam goes backwards while no car does",
+      "with": {
+        "N": 22,
+        "T": 1.2,
+        "lim": 40,
+        "mk": 0
+      },
+      "at": 120,
+      "expr": "c < -5 && sum(j, 0, 23, j < N ? (v[j] < -0.01 ? 1 : 0) : 0) == 0"
+    },
+    {
+      "about": "With few cars the brake dies away",
+      "with": {
+        "N": 12,
+        "T": 1.2,
+        "lim": 40,
+        "mk": 0
+      },
+      "at": 140,
+      "expr": "spread < 0.1"
+    },
+    {
+      "about": "With many cars it grows, and the road carries less than with evenly spaced cars",
+      "with": {
+        "N": 22,
+        "T": 1.2,
+        "lim": 40,
+        "mk": 0
+      },
+      "at": 120,
+      "expr": "q < 0.85*q_even"
+    },
+    {
+      "about": "Evenly spaced cars at this speed neither brake nor speed up",
+      "expr": "drive(even_gap, v_even, 0*v0)",
+      "equals": 0,
+      "scale": 0.8,
+      "tol": 1e-06
+    },
+    {
+      "about": "Beyond the top of the curve more cars mean less flow",
+      "with": {
+        "N": 22,
+        "T": 1.2,
+        "lim": 40,
+        "mk": 0
+      },
+      "expr": "q_even < 3600*7*14/230*0.95"
+    },
+    {
+      "about": "Nobody hits the car ahead",
+      "expr": "sum(j, 0, 23, j < N ? ((x[(j + 1)%N] + (j + 1 < N ? 0 : 1)*L - x[j] - len) < 0.5 ? 1 : 0) : 0)",
+      "equals": 0,
+      "scale": 1
+    }
+  ]
+}

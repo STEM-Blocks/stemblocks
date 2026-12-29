@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "hohmann-orbit-transfer",
-  "title": "How do you catch a space station ahead of you?",
-  "about": "A space station flies round the Earth, and two craft follow it on the same orbit. The orbits and the Earth are drawn to scale, the station and the craft far too large. The number at each craft is its speed. After the engine has fired for a moment, only gravity acts.",
+  "title": "How a spacecraft changes orbit: the Hohmann transfer",
+  "about": "In orbit, a push at one place changes the height on the other side of the Earth. A push forwards raises it, braking lowers it, and a higher orbit takes longer for one round. A Hohmann transfer uses two such pushes to change orbit. Here two craft follow a station. Between pushes only gravity acts, and the number at each craft is its speed.",
   "topics": [
     "orbital mechanics",
     "dynamics",
@@ -48,8 +48,12 @@
     },
     "r2": {
       "value": 10500,
+      "min": 8500,
+      "max": 16000,
+      "step": 500,
       "hidden": true,
       "unit": "km",
+      "label": "Higher orbit radius",
       "about": "Radius of the higher orbit"
     },
     "gap": {
@@ -3894,6 +3898,31 @@
       "unit": "km/min",
       "about": "Speed that carries the craft up to the higher orbit"
     },
+    "va": {
+      "expr": "sqrt(M*(2/r2 - 2/(r1 + r2)))",
+      "unit": "km/min",
+      "about": "Speed at the top of the transfer ellipse, before circularising"
+    },
+    "dv1": {
+      "expr": "(vp - v1)*mk/sm",
+      "unit": "m/s",
+      "label": "First burn"
+    },
+    "dv2": {
+      "expr": "(v2 - va)*mk/sm",
+      "unit": "m/s",
+      "label": "Second burn"
+    },
+    "dvTot": {
+      "expr": "dv1 + dv2",
+      "unit": "m/s",
+      "label": "Total Hohmann burn"
+    },
+    "phiLead": {
+      "expr": "(pi - sqrt(M/r2^3)*Tc)/deg*d1",
+      "unit": "deg",
+      "label": "Phase lead at launch"
+    },
     "T1": {
       "expr": "2*pi*r1/v1",
       "unit": "min",
@@ -4544,8 +4573,19 @@
   "legend": [],
   "readouts": [
     "missO",
-    "missB"
+    "missB",
+    "dv1",
+    "dv2",
+    "dvTot",
+    "Tc",
+    "phiLead"
   ],
+  "equations": {
+    "visviva": {
+      "tex": "v = \\sqrt{\\mu\\left(\\frac{2}{r} - \\frac{1}{a}\\right)},\\quad \\Delta v_{\\text{H}} = \\Delta v_1 + \\Delta v_2",
+      "about": "The vis-viva equation gives orbital speed from radius r and semi-major axis a, fixing both Hohmann burns."
+    }
+  },
   "plots": {
     "v": {
       "title": "Speed of the craft",
@@ -4611,6 +4651,11 @@
     {
       "about": "The orange craft stays above the air.",
       "expr": "lowO > Re/40 ? 1 : 0",
+      "equals": 1
+    },
+    {
+      "about": "Vis-viva gives positive prograde burns at both periapsis and apoapsis for a Hohmann climb.",
+      "expr": "dv1 > 0 && dv2 > 0 && abs((dv1 + dv2) - dvTot) < 1e-6",
       "equals": 1
     }
   ],
@@ -4683,6 +4728,29 @@
         ]
       },
       "say": "The craft now flies at {vO:2}, slower than at the start, and that is just right for this height. The way up is half an ellipse that touches both orbits. It is called a Hohmann transfer."
+    },
+    {
+      "id": "transfer",
+      "title": "Two burns, transfer time and phase lead",
+      "at": 0,
+      "until": 85,
+      "set": {
+        "dv": -221,
+        "race": 0,
+        "high": 1,
+        "r2": 10500,
+        "rounds": 1.05
+      },
+      "show": [
+        "r2",
+        "dv1",
+        "dv2",
+        "dvTot",
+        "Tc",
+        "phiLead",
+        "visviva"
+      ],
+      "say": "How fast a craft is at each point of its orbit follows from the vis-viva equation. It gives the two pushes: {dv1:0} at the lowest point (periapsis) and {dv2:0} at the highest (apoapsis), {dvTot:0} in total. The way up takes {Tc:1}, and meanwhile the [station](hull) flies on. To meet it at the top, it must be {phiLead:1} ahead when the engine fires. Raise the higher orbit and see all four grow."
     },
     {
       "id": "own",

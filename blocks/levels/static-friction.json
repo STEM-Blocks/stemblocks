@@ -1,0 +1,463 @@
+{
+  "own": "sma",
+  "levels": {
+    "sd": {
+      "courses": [
+        "Science, grade 4: rough and smooth surfaces"
+      ],
+      "patch": {
+        "title": "How a rough floor holds a box",
+        "about": "A box on a slope wants to slide down. A rough floor holds it back. A truck lifts its bed, once with a rough mat and once without.",
+        "time": {
+          "rate": 0.65
+        },
+        "params": {
+          "mu": {
+            "min": null,
+            "max": null,
+            "step": null,
+            "about": null,
+            "tex": null,
+            "options": [
+              {
+                "value": 0.3,
+                "label": "Smooth"
+              },
+              {
+                "value": 0.6,
+                "label": "Rough"
+              }
+            ],
+            "label": "Truck bed"
+          },
+          "m2": {
+            "hidden": true
+          }
+        },
+        "plots": null,
+        "equations": null,
+        "readouts": null,
+        "nodes": {
+          "mass1": null,
+          "mass2": null,
+          "hold1": null,
+          "hold2": null,
+          "limit1": null,
+          "limit2": null,
+          "pull1": null,
+          "pull2": null,
+          "tilt": null,
+          "tiltName": null,
+          "floor": {
+            "about": "The surface under the boxes."
+          },
+          "mat": {
+            "type": "box",
+            "repeat": {
+              "i": 30
+            },
+            "at": [
+              "0.2+0.2*i",
+              0.012,
+              0.72
+            ],
+            "size": [
+              0.1,
+              0.07,
+              0.04
+            ],
+            "material": "rubber",
+            "show": "mu>0.5",
+            "in": "bed"
+          }
+        },
+        "story": [
+          {
+            "id": "rough",
+            "title": "A rough mat",
+            "say": "Watch the [boxes](crate2) as the truck lifts its bed. Both stay put.",
+            "at": 0,
+            "until": 4.6,
+            "set": {
+              "mu": 0.6,
+              "m2": 90
+            },
+            "show": []
+          },
+          {
+            "id": "smooth",
+            "title": "Take off the mat",
+            "say": "The boxes slide sooner on the smooth bed. The rough mat helps hold them.",
+            "at": 0,
+            "until": 4.6,
+            "set": {
+              "mu": 0.3,
+              "m2": 90
+            },
+            "show": [],
+            "ask": {
+              "question": "Now the bed is smooth. What will happen in the same time?",
+              "options": [
+                {
+                  "text": "Both boxes stay put",
+                  "reply": "Look at the gap between each box and the cab. It grows."
+                },
+                {
+                  "text": "Both boxes slide",
+                  "reply": "The smooth bed gives the boxes less grip.",
+                  "right": true
+                }
+              ]
+            }
+          },
+          {
+            "id": "again",
+            "title": "Lift the bed higher",
+            "say": "Even on the mat, the boxes slide when the bed gets steep enough. Try both beds again.",
+            "at": 0,
+            "until": 8.8,
+            "set": {
+              "mu": 0.6,
+              "m2": 90
+            },
+            "show": [
+              "mu"
+            ]
+          }
+        ]
+      }
+    },
+    "smp": {
+      "courses": [
+        "Science, grade 8: balanced forces"
+      ],
+      "patch": {
+        "title": "Friction and the weight of a crate",
+        "about": "On a slope, gravity pulls a crate downhill. Friction from the bed holds against it, but only up to a limit. The arrow down the bed shows the pull of gravity, and the arrow up the bed shows friction.",
+        "time": {
+          "rate": 0.8
+        },
+        "params": {
+          "m2": {
+            "value": 60,
+            "min": 40
+          },
+          "mu": {
+            "about": null,
+            "hidden": true
+          }
+        },
+        "nodes": {
+          "limit1": null,
+          "limit2": null,
+          "pull2": {
+            "label": "Downhill"
+          },
+          "hold2": {
+            "label": "Friction {fric2:0}"
+          },
+          "mass1": {
+            "text": "{m1:0}"
+          },
+          "mass2": {
+            "text": "{m2:0}"
+          }
+        },
+        "equations": null,
+        "plots": null,
+        "readouts": [
+          "fric1",
+          "fric2",
+          "deg"
+        ],
+        "story": [
+          {
+            "id": "balance",
+            "title": "Two arrows on each crate",
+            "say": "On each crate the arrows are equally long. Friction balances the downhill pull. Compare {fric1:0} on the small crate with {fric2:0} on the big one.",
+            "at": 0,
+            "until": 4,
+            "set": {
+              "mu": 0.6,
+              "m2": 60
+            },
+            "show": [
+              "fric1",
+              "fric2"
+            ]
+          },
+          {
+            "id": "more",
+            "title": "More weight, more grip",
+            "say": "The heavier crate presses harder on the bed. The greatest friction available increases in the same proportion as the downhill pull.",
+            "at": 4,
+            "until": 7.3,
+            "set": {
+              "mu": 0.6,
+              "m2": 90
+            },
+            "show": [
+              "deg"
+            ],
+            "ask": {
+              "question": "We load the big crate until its mass is {m2:0}. Which crate starts sliding first?",
+              "options": [
+                {
+                  "text": "The heavier crate",
+                  "reply": "Its downhill pull grows, but so does the friction the bed can provide."
+                },
+                {
+                  "text": "Both together",
+                  "reply": "Both pairs of arrows lose their balance at the same tilt.",
+                  "right": true
+                }
+              ]
+            }
+          },
+          {
+            "id": "test",
+            "title": "Test another load",
+            "say": "Change the mass of the big crate and watch its arrows grow or shrink. Does it now start to slide at another angle?",
+            "at": 0,
+            "until": 6.6,
+            "set": {
+              "mu": 0.6,
+              "m2": 70
+            },
+            "show": [
+              "m2",
+              "deg"
+            ]
+          }
+        ]
+      }
+    },
+    "sma": {
+      "courses": [
+        "Physics, grade 11: friction on an incline"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Engineering statics: sliding and tipping"
+      ],
+      "patch": {
+        "title": "Sliding and tipping of a crate",
+        "about": "A crate on a tilting bed can fail in two ways. It slides when the pull down the slope passes the limit of static friction. It tips when the vertical through its centre of mass leaves its base, because the bed can push but not pull. The dot shows where that vertical meets the bed. The bed rises so slowly that each moment counts as an equilibrium.",
+        "time": {
+          "rate": 0.58
+        },
+        "params": {
+          "mu": {
+            "value": 0.7
+          },
+          "m2": {
+            "hidden": true
+          }
+        },
+        "vars": {
+          "offset": {
+            "expr": "L2*tan(a)/2",
+            "unit": "m",
+            "label": "Downhill shift of contact resultant"
+          },
+          "margin": {
+            "expr": "L2/2-offset",
+            "unit": "m",
+            "label": "Distance to downhill edge"
+          },
+          "normal": {
+            "expr": "m2*g*cos(a)",
+            "unit": "N",
+            "label": "Normal force"
+          }
+        },
+        "readouts": [
+          "margin",
+          "normal",
+          "most2",
+          "pull2"
+        ],
+        "nodes": {
+          "mass1": null,
+          "mass2": null,
+          "hold1": null,
+          "pull1": null,
+          "limit1": null,
+          "vertical": {
+            "type": "line",
+            "points": [
+              [
+                2.1,
+                "L2/2",
+                0.81
+              ],
+              [
+                "2.1-offset",
+                0,
+                0.81
+              ]
+            ],
+            "width": 3,
+            "tone": "ink",
+            "show": "go2 < 0.5",
+            "in": "bed"
+          },
+          "contact": {
+            "type": "sphere",
+            "at": [
+              "2.1-offset",
+              0,
+              0.83
+            ],
+            "r": 0.07,
+            "tone": "accent",
+            "show": "go2 < 0.5",
+            "in": "bed"
+          }
+        },
+        "equations": {
+          "moment": {
+            "tex": "Nx=mg\\sin\\theta\\,\\frac{h}{2}",
+            "about": "Take moments about the base centre. The normal force acts a distance $x$ downhill."
+          }
+        },
+        "story": [
+          {
+            "id": "balance",
+            "title": "Resolve the weight",
+            "say": "Draw the large crate alone, with all forces on it. At rest the bed pushes with a normal force $N=mg\\cos\\theta$, and static friction holds with $f_s=mg\\sin\\theta$. Compare the {pull2:1} that friction has to give with its limit of {most2:1}.",
+            "at": 0,
+            "until": 4,
+            "set": {
+              "mu": 0.7,
+              "m2": 90
+            },
+            "show": [
+              "normal",
+              "rest"
+            ]
+          },
+          {
+            "id": "moment",
+            "title": "Follow the contact resultant",
+            "say": "The [dot](contact) shows where the push of the bed acts on the crate. As the bed tilts, it moves downhill by $x=(h/2)\\tan\\theta$, where $h$ is the height of the crate. The bed can push but not pull, so the crate tips when the dot reaches the edge of the base: $x=b/2$ for a width $b$. The distance left is {margin:3}.",
+            "at": 4,
+            "until": 6.9,
+            "set": {
+              "mu": 0.7,
+              "m2": 90
+            },
+            "show": [
+              "moment",
+              "margin"
+            ]
+          },
+          {
+            "id": "first",
+            "title": "Compare the thresholds",
+            "say": "The crate tips at $\\tan\\theta = b/h$, which is 1 for a cube, and slides at $\\tan\\theta = \\mu$. Here $\\mu={mu:2}$, so friction reaches its limit first, at {steep*180/pi:2|deg}. From then on the crate moves, and the dot for a crate at rest no longer applies. Which ratio $b/h$ would make it tip first?",
+            "at": 6.9,
+            "until": 7.9,
+            "set": {
+              "mu": 0.7,
+              "m2": 90
+            },
+            "show": [
+              "slip",
+              "mu"
+            ],
+            "ask": {
+              "question": "Which constraint fails first as the tilt increases?",
+              "options": [
+                {
+                  "text": "The contact reaches the edge",
+                  "reply": "The dot still lies inside the base when friction reaches its limit."
+                },
+                {
+                  "text": "Static friction reaches its limit",
+                  "reply": "The friction threshold lies below the tipping threshold.",
+                  "right": true
+                }
+              ]
+            }
+          }
+        ],
+        "checks": [
+          {
+            "about": "Each crate lets go by its own forces, and both at the angle whose tangent is the grip",
+            "expr": "tan(a)",
+            "equals": "mu",
+            "at": 9,
+            "tol": 0.002
+          },
+          {
+            "about": "Neither slides before that angle",
+            "expr": "(s1 > 0*room1 ? 1 : 0) + (s2 > 0*room1 ? 1 : 0)",
+            "equals": 0,
+            "at": 6.1,
+            "with": {
+              "mu": 0.6
+            }
+          },
+          {
+            "about": "Both crates have the same speed until one arrives",
+            "expr": "v1",
+            "equals": "v2",
+            "at": 7.2,
+            "with": {
+              "mu": 0.6
+            },
+            "tol": 0.002
+          },
+          {
+            "about": "Energy: what the slope gives, less what friction takes, is the energy of motion",
+            "expr": "m1*v1^2/2",
+            "equals": "(pull1 - fric1)*s1",
+            "at": 7.2,
+            "with": {
+              "mu": 0.6
+            },
+            "tol": 0.003
+          },
+          {
+            "about": "At rest friction never passes its limit",
+            "expr": "go2 < 0.5 ? fric2 <= most2*1.0001 : 1"
+          },
+          {
+            "about": "Three times the mass, three times the friction needed",
+            "expr": "fric2",
+            "equals": "3*fric1",
+            "at": 4,
+            "with": {
+              "m2": 90
+            }
+          },
+          {
+            "about": "Handbook case: at 0.6 a crate holds up to 31 degrees",
+            "expr": "steep*180/pi",
+            "equals": 30.96,
+            "with": {
+              "mu": 0.6
+            },
+            "tol": 0.001
+          },
+          {
+            "about": "The normal force balances the moment of the downhill component at rest.",
+            "expr": "normal*offset",
+            "equals": "pull2*L2/2",
+            "at": 4,
+            "tol": 1e-05
+          },
+          {
+            "about": "The weight line stays inside the base at impending slip.",
+            "expr": "margin",
+            "equals": "L2*(1-mu)/2",
+            "at": 8,
+            "tol": 0.001
+          }
+        ]
+      }
+    }
+  }
+}

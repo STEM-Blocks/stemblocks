@@ -13,11 +13,13 @@ Delete the lines that do not apply.
 - [ ] `pnpm lint`, `pnpm typecheck` and `pnpm test` pass
 - [ ] Every new behaviour has a test
 - [ ] After a change in `spec.ts`: `packages/core/schema.json` is written again
-- [ ] `pnpm changeset` for a change that users of a package can notice
+- [ ] A file in `changes` for what a user can notice, and `pnpm changelog`
+- [ ] Once 0.1.0 is on npm: `pnpm changeset` for a change in a package
 
 For a block:
 
 - [ ] `pnpm check` passes, and `checks` would fail if the physics were wrong
 - [ ] I looked at every beat with `pnpm stem render <file> --beats`, in the 2D view as well
+- [ ] The title names the mechanism and is not a question
 - [ ] There is a change worth trying in `apps/site/src/try.ts`, and a row in the README
 - [ ] The words follow [DESIGN.md](https://github.com/STEM-Blocks/stemblocks/blob/main/DESIGN.md#words)

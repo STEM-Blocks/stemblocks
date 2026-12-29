@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "mass-spectrometer-isotopes",
-  "title": "Is every atom of lithium equally heavy?",
-  "about": "Hot lithium gives off single ions. A voltage pulls them through a slit, and a magnet bends their way onto a plate, all in a vacuum. The run is two million times slower than reality.",
+  "title": "How a mass spectrometer sorts isotopes",
+  "about": "A mass spectrometer weighs single atoms. It turns them into charged ions, speeds them up with a voltage and sends them through a magnet, which bends their way into a circle. How wide the circle is depends on the mass of the ion. Isotopes are atoms of one element with different masses. Here hot lithium gives off the ions, two million times slower than in reality.",
   "topics": [
     "electromagnetism",
     "magnetic force",
@@ -693,7 +693,7 @@
           }
         ]
       },
-      "say": "Of {gone7 + gone6:2} ions, {gone6:1} landed closer. They are lithium-6, with one neutron less than lithium-7. In a chemical reaction the two behave almost alike. A machine like this one weighs them."
+      "say": "Of {gone7 + gone6:2} ions, {gone6:1} landed closer to the slit where they came in. They are lithium-6, with one neutron less than lithium-7. In a chemical reaction the two behave almost alike. A machine like this one weighs them."
     },
     {
       "id": "push",

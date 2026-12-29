@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "groundwater-sinking-house",
-  "title": "What happens to a house when the water below it is pumped away?",
-  "about": "A house stands on soft wet clay. Next door a pump takes water from the sand below the clay. Rain keeps the top wet, so all the weight stays. The movement is to scale. The grains are drawn very large. Clay and pump are examples, not one real place.",
+  "title": "How pumping groundwater makes land sink",
+  "about": "In wet clay two things carry the weight above: the grains, and the water between them. A pump in the sand below lowers the pressure of this water, and some of it slowly leaves the clay. Then the grains have to carry more, and they move closer together. Here a house stands on such clay. The movement is to scale, and the grains are drawn very large.",
   "topics": [
     "soil mechanics",
     "effective stress",
@@ -639,8 +639,27 @@
   },
   "equations": {
     "share": {
-      "tex": "\\text{grains carry} = \\text{weight above} - \\text{water carries}",
-      "about": "The effective stress. Only the load on the grains presses them together. It can grow although the weight stays the same."
+      "tex": "\\sigma = \\term{eff}{\\sigma'} + \\term{pore}{u}",
+      "sum": "total",
+      "terms": {
+        "eff": {
+          "expr": "dry",
+          "label": "Effective stress on grains",
+          "unit": "kPa",
+          "nodes": [
+            "bg"
+          ]
+        },
+        "pore": {
+          "expr": "wet",
+          "label": "Pore water pressure",
+          "unit": "kPa",
+          "nodes": [
+            "bw"
+          ]
+        }
+      },
+      "about": "Terzaghi's effective stress: total stress is shared between the grains and the pore water. Only the load on the grains presses them together."
     }
   },
   "story": [
@@ -722,6 +741,24 @@
       "set": {
         "drop": 5,
         "stop": 20
+      },
+      "ask": {
+        "question": "At the middle of the clay all the weight above makes the total stress $\\sigma = {total:3}$. The water carries a part of it, the pore pressure $u = {wet:3}$. The grains carry the rest, the effective stress $\\sigma' = \\sigma - u$. Pumping lowers the head there by $2.75\\text{ m}$ ($\\Delta u = -{0.55*drop*gw:2|kPa}$). What does $\\sigma'$ become?",
+        "options": [
+          {
+            "text": "It rises to {dry + 0.55*drop*gw:3|kPa}, while $\\sigma$ stays {total:3}",
+            "right": true,
+            "reply": "Total stress $\\sigma$ stays constant because the ground remains saturated. Every kilopascal lost from pore pressure $u$ transfers directly to $\\sigma'$."
+          },
+          {
+            "text": "It falls to {dry - 0.55*drop*gw:3|kPa}, because water was removed",
+            "reply": "Rain keeps the soil saturated, so total stress $\\sigma$ stays {total:3}. Lowering $u$ increases $\\sigma' = \\sigma - u$."
+          },
+          {
+            "text": "It stays {dry:3}, because the house weight has not changed",
+            "reply": "Effective stress is $\\sigma - u$, not $\\sigma$ alone. A drop in $u$ raises $\\sigma'$ even when the house weight is unchanged."
+          }
+        ]
       },
       "show": [
         "level",

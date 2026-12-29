@@ -1,0 +1,283 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Advanced Mathematics, grade 12: sampling distribution of the sample mean"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Probability and Statistics: central limit theorem and normal approximation"
+      ],
+      "patch": {
+        "title": "The central limit theorem for skewed data",
+        "about": "The mean of $n$ random values scatters less than a single value, and its distribution comes closer to a normal curve as $n$ grows. How soon depends on how skewed the single values are, and the tail shows it best. Here 200 sample means of waiting times fall into the lower bin. Compare the share beyond the cutoff with what the normal curve says.",
+        "params": {
+          "n": {
+            "label": "Sample size",
+            "tex": "n"
+          },
+          "shape": {
+            "label": "Population shape",
+            "options": [
+              { "value": 0, "label": "Exponential (skew = 2)" },
+              { "value": 1, "label": "Two peaks (symmetric)" },
+              { "value": 2, "label": "Uniform (flat)" }
+            ]
+          },
+          "showBell": {
+            "value": 1
+          },
+          "cut": {
+            "value": 3.5,
+            "min": 2.2,
+            "max": 4.5,
+            "step": 0.1,
+            "unit": "min",
+            "label": "Cutoff threshold",
+            "tex": "c",
+            "about": "Threshold above the mean for comparing empirical and normal upper-tail probabilities."
+          }
+        },
+        "vars": {
+          "sdPop": {
+            "label": "Population SD"
+          },
+          "sdMeanTh": {
+            "label": "Standard error",
+            "tex": "\\mathrm{SE}(\\bar{X})"
+          },
+          "zCut": {
+            "expr": "(cut - mu)/sdMeanTh",
+            "label": "Standardised cutoff",
+            "tex": "z"
+          },
+          "pNormPct": {
+            "expr": "100*(1 - norm_cdf(zCut))",
+            "unit": "%",
+            "label": "Normal tail (> c)"
+          },
+          "pEmpPct": {
+            "expr": "done > 0 ? 100*sum(k, 0, max(1, done) - 1, avgW[k] > cut/m1 ? 1 : 0)/max(1, done) : 0",
+            "unit": "%",
+            "label": "Empirical tail (> c)"
+          },
+          "skewTh": {
+            "expr": "shape < 0.5 ? 2/sqrt(n) : 0",
+            "label": "Theoretical skewness",
+            "tex": "\\gamma_1(\\bar{X})"
+          },
+          "avgSkew": {
+            "label": "Empirical skewness"
+          }
+        },
+        "nodes": {
+          "cutLine": {
+            "type": "line",
+            "points": [["cut/m1 - 4", -2.72, 0.08], ["cut/m1 - 4", -0.52, 0.08]],
+            "width": 2.0,
+            "dash": true,
+            "tone": "warn",
+            "opacity": 0.9,
+            "legend": "none",
+            "about": "Cutoff threshold c for comparing the empirical upper tail against the normal approximation."
+          },
+          "cutLbl": {
+            "type": "label",
+            "at": ["cut/m1 - 4", -0.44, 0.15],
+            "side": "top",
+            "text": "Cutoff {cut:2}",
+            "tone": "warn",
+            "labelSize": 0.88
+          },
+          "lblTop": {
+            "text": "Population X"
+          },
+          "lblTray": {
+            "text": "Sample (n = {n:0}): {trayMean:2}"
+          },
+          "lblBot": {
+            "text": "Sample means ({done:0})"
+          }
+        },
+        "plots": {
+          "spread": {
+            "title": "Standard error shrinks as sigma over square root of n",
+            "xLabel": "Sample size n",
+            "yLabel": "Standard error"
+          },
+          "skewPlot": {
+            "title": "Remaining skewness of sample mean vs n",
+            "over": { "ns": [1, 16] },
+            "now": "n",
+            "xLabel": "Sample size n",
+            "yLabel": "Skewness",
+            "range": [0, 2.2],
+            "y": [
+              {
+                "expr": "shape < 0.5 ? 2/sqrt(ns) : 0",
+                "label": "Skewness of sample mean",
+                "tone": "warn"
+              }
+            ]
+          }
+        },
+        "readouts": [
+          "sdMeanTh",
+          "zCut",
+          "pNormPct",
+          "pEmpPct",
+          "skewTh",
+          "avgSkew"
+        ],
+        "equations": {
+          "cltEq": {
+            "tex": "\\sym{sdMeanTh} = \\frac{\\sym{sdPop}}{\\sqrt{\\sym{n}}}",
+            "about": "Standard error of the sample mean equals population standard deviation divided by the square root of n."
+          },
+          "zEq": {
+            "tex": "\\sym{zCut} = \\frac{\\sym{cut} - \\sym{mu}}{\\sym{sdPop}/\\sqrt{\\sym{n}}}",
+            "about": "Standardised z-score used to approximate the upper-tail probability with the standard normal distribution."
+          },
+          "skewEq": {
+            "tex": "\\sym{skewTh} = \\frac{\\gamma_1}{\\sqrt{\\sym{n}}}",
+            "about": "Skewness of the sample mean decays only as 1 over the square root of n, so heavy parent skew lingers at small n."
+          }
+        },
+        "checks": [
+          {
+            "about": "Expected spread of group averages follows sigma over square root of n",
+            "expr": "sdMeanTh*sqrt(n)",
+            "equals": "sdPop"
+          },
+          {
+            "about": "Groups of 16 have one quarter the spread of single loads",
+            "with": { "n": 16, "shape": 0 },
+            "expr": "sdMeanTh",
+            "equals": "sdPop/4"
+          },
+          {
+            "about": "Measured spread of 200 group averages agrees with sigma over square root of n",
+            "with": { "n": 9, "shape": 0 },
+            "at": 14,
+            "expr": "sdMeanEmp",
+            "equals": "sdMeanTh",
+            "tol": 0.15
+          },
+          {
+            "about": "Lopsided waits in the top bin are strongly right-skewed",
+            "with": { "shape": 0 },
+            "at": 14,
+            "expr": "rawSkew > 1.1"
+          },
+          {
+            "about": "Averaging 16 lopsided waits sharply reduces skewness",
+            "with": { "n": 16, "shape": 0 },
+            "at": 14,
+            "expr": "abs(avgSkew) < 0.7"
+          },
+          {
+            "about": "At n = 4 and c = 3.5 min for exponential waits, z = 1.5 and the empirical upper tail exceeds the normal tail",
+            "with": { "n": 4, "shape": 0, "cut": 3.5 },
+            "at": 14,
+            "expr": "abs(zCut - 1.5) < 0.001 && pEmpPct > pNormPct + 4"
+          },
+          {
+            "about": "At n = 16 and c = 3.0 min for exponential waits, z = 2.0 and theoretical skewness is 0.5",
+            "with": { "n": 16, "shape": 0, "cut": 3.0 },
+            "at": 14,
+            "expr": "abs(zCut - 2.0) < 0.001 && abs(skewTh - 0.5) < 0.001"
+          }
+        ],
+        "story": [
+          {
+            "id": "tail-trap",
+            "title": "At small n, skew makes the right tail heavier than normal",
+            "at": 0,
+            "until": 14,
+            "ask": {
+              "question": "For an exponential population ($\\mu = 2\\text{ min}$, $\\sigma = 2\\text{ min}$) and $n = 4$, the standard error is $1.0\\text{ min}$, so $c = 3.5\\text{ min}$ sits at $z = 1.5$ (normal upper tail $6.7\\,\\%$). How does the empirical fraction of sample means above the [cutoff](cutLine) compare?",
+              "set": { "n": 4, "shape": 0, "cut": 3.5, "showBell": 1 },
+              "options": [
+                {
+                  "text": "About $6.7\\,\\%$, because the standard error formula is exact",
+                  "reply": "The formula $\\sigma/\\sqrt{n}$ is exact for the spread, yet it does not make the shape symmetric. At $n = 4$ the remaining skew pushes extra sample means into the right tail."
+                },
+                {
+                  "text": "Well above $6.7\\,\\%$, because right skew survives at $n = 4$",
+                  "right": true,
+                  "reply": "The parent skewness $\\gamma_1 = 2$ only drops to $2/\\sqrt{4} = 1$, leaving a visibly heavier right tail than the symmetric normal curve."
+                },
+                {
+                  "text": "Well below $6.7\\,\\%$, because averaging trims the long waits",
+                  "reply": "Averaging narrows the distribution overall, which is already accounted for in $\\mathrm{SE} = 1.0\\text{ min}$. Relative to that normal curve, the right tail is heavier, not lighter."
+                }
+              ]
+            },
+            "set": { "n": 4, "shape": 0, "cut": 3.5, "showBell": 1 },
+            "show": ["pNormPct", "pEmpPct", "avgSkew"],
+            "say": "The normal curve predicts {pNormPct:2} above the [cutoff](cutLine), yet {pEmpPct:2} of the 200 sample means land past it. The pile still shows empirical skewness {avgSkew:2}, so the normal tail underestimates extreme averages at $n = 4$."
+          },
+          {
+            "id": "se-calc",
+            "title": "Standardising a sample mean uses sigma over square root of n",
+            "at": 0,
+            "until": 14,
+            "ask": {
+              "question": "Increase the sample size to $n = 16$ from the same exponential population ($\\mu = 2\\text{ min}$, $\\sigma = 2\\text{ min}$) and set the [cutoff](cutLine) to $c = 3.0\\text{ min}$. What are $\\mathrm{SE}(\\bar{X})$ and $z$?",
+              "set": { "n": 16, "shape": 0, "cut": 3.0, "showBell": 1 },
+              "options": [
+                {
+                  "text": "$\\mathrm{SE} = 0.125\\text{ min}$ and $z = 8.0$",
+                  "reply": "Dividing $\\sigma$ by $n$ instead of $\\sqrt{n}$ shrinks the standard error four times too far. Variance scales as $1/n$, so standard deviation scales as $1/\\sqrt{n}$."
+                },
+                {
+                  "text": "$\\mathrm{SE} = 0.50\\text{ min}$ and $z = 2.0$",
+                  "right": true,
+                  "reply": "With $\\sqrt{16} = 4$, the standard error is $2/4 = 0.50\\text{ min}$, placing $3.0\\text{ min}$ exactly two standard errors above $2.0\\text{ min}$."
+                },
+                {
+                  "text": "$\\mathrm{SE} = 2.0\\text{ min}$ and $z = 0.5$",
+                  "reply": "That uses the single-observation spread $\\sigma$ instead of the standard error of the mean $\\sigma/\\sqrt{n}$."
+                }
+              ]
+            },
+            "set": { "n": 16, "shape": 0, "cut": 3.0, "showBell": 1 },
+            "show": ["sdMeanTh", "zCut", "cltEq", "zEq"],
+            "say": "At $n = {n:0}$, the standard error is {sdMeanTh:2} and the cutoff sits at $z = {zCut:2}$. Both the normal curve and the copper pile tighten around $\\mu = {mu:2}$."
+          },
+          {
+            "id": "skew-decay",
+            "title": "Skewness decays as 1 over square root of n",
+            "at": 14,
+            "until": 14,
+            "set": { "n": 16, "shape": 0, "cut": 3.0, "showBell": 1 },
+            "show": ["skewPlot", "skewEq", "pNormPct", "pEmpPct"],
+            "say": "Theoretical skewness drops from $2$ to $\\gamma_1(\\bar{X}) = {skewTh:2}$ at $n = {n:0}$, and the empirical skewness is {avgSkew:2}. The empirical tail past {cut:2} is {pEmpPct:2}, much closer to the normal value {pNormPct:2} than at $n = 4$."
+          },
+          {
+            "id": "parent-shape",
+            "title": "Symmetric parents converge to normal much sooner",
+            "at": 0,
+            "until": 14,
+            "set": { "n": 9, "shape": 1, "cut": 3.0, "showBell": 1 },
+            "show": ["n", "shape", "cut", "pNormPct", "pEmpPct"],
+            "say": "For the symmetric two-peak population, $\\gamma_1 = 0$, so even at $n = {n:0}$ the empirical tail ({pEmpPct:2}) closely matches the normal tail ({pNormPct:2}). Switch back to the exponential population and slide $n$ down until the normal tail breaks down."
+          }
+        ]
+      },
+      "try": {
+        "say": "Set n to 4 with the exponential population and move c to 4.0 min to see how far the normal tail underestimates rare long averages.",
+        "patch": {
+          "params": {
+            "n": { "value": 4 },
+            "shape": { "value": 0 },
+            "cut": { "value": 4.0 },
+            "showBell": { "value": 1 }
+          }
+        }
+      }
+    }
+  }
+}

@@ -109,5 +109,19 @@
   "vector-dot-projection-3d": { "en": "Dot product and vector projection", "id": "perkalian titik dan proyeksi vektor" },
   "vsepr-lone-pair-squeeze": { "en": "VSEPR molecular geometry", "id": "bentuk molekul VSEPR" },
   "water-polarity": { "en": "Polar molecules: water and CO₂", "id": "kepolaran molekul air dan CO₂" },
-  "wave-orbits": { "en": "Water wave orbits", "id": "gerak orbit gelombang air" }
+  "wave-orbits": { "en": "Water wave orbits", "id": "gerak orbit gelombang air" },
+  "epidemic-herd-immunity": { "en": "SIR model and herd immunity", "id": "Model SIR dan kekebalan kelompok" },
+  "harvest-collapse": { "en": "Logistic growth, overfishing and maximum sustainable yield", "id": "Pertumbuhan logistik, penangkapan berlebih, dan MSY" },
+  "osmosis-cell-volume": { "en": "Osmosis, tonicity and cell volume", "id": "osmosis, tonisitas, dan volume sel" },
+  "population-momentum": { "en": "population momentum", "id": "momentum penduduk" },
+  "profit-versus-cash": { "en": "Accrual profit versus cash flow", "id": "laba akuntansi versus arus kas" },
+  "river-oxygen-sag": { "en": "Streeter-Phelps river dissolved oxygen sag", "id": "kurva cekungan oksigen terlarut sungai Streeter-Phelps" },
+  "room-reverberation": { "en": "Room reverberation and Sabine absorption formula", "id": "gaung ruangan dan rumus serapan Sabine" },
+  "supply-chain-bullwhip": { "en": "bullwhip effect", "id": "efek bullwhip" },
+  "tax-incidence": { "en": "Tax incidence and deadweight loss", "id": "beban pajak dan deadweight loss" },
+  "traffic-jam-wave": { "en": "Phantom traffic jam and traffic flow", "id": "kemacetan lalu lintas dan arus kendaraan" },
+  "wind-along-isobars": { "en": "Geostrophic wind and the Coriolis force", "id": "angin geostrofik dan gaya Coriolis" },
+  "portfolio-diversification": { "en": "Portfolio diversification and the efficient frontier", "id": "diversifikasi portofolio dan batas efisien" },
+  "selection-and-drift": { "en": "Hardy-Weinberg, natural selection and genetic drift", "id": "Hardy-Weinberg, seleksi alam, dan hanyutan genetik" },
+  "tcp-congestion": { "en": "TCP congestion control and AIMD fairness", "id": "kendali kongesti TCP dan AIMD" }
 }

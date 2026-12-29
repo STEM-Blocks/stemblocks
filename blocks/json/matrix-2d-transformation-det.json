@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "matrix-2d-transformation-det",
-  "title": "Can you turn a photo by only sliding its rows and columns?",
-  "about": "A photo on {N^2:0} magnetic tiles. A whole row can slide sideways and a whole column can slide up or down, always by a whole number of tiles. No tile is turned, added or taken away.",
+  "title": "How a matrix turns and stretches a picture",
+  "about": "You can turn a photo without turning any piece of it: slide its rows sideways, then its columns up or down, then its rows again. A matrix is the short rule that says where every point goes. Here the photo lies on {N^2:0} magnetic tiles, which move by whole tiles only, so slanted edges look like small stairs.",
   "topics": [
     "linear algebra",
     "matrices",
@@ -420,7 +420,7 @@
           }
         ]
       },
-      "say": "A slide moves the tiles, but it cannot change how many there are. A matrix has one number that says how much areas grow: the determinant. For a slide it is always 1."
+      "say": "A slide moves the tiles, but it cannot change how many there are, so the area stays the same. Every matrix has a number that says how many times larger it makes an area: the determinant. For a slide it is always 1."
     },
     {
       "id": "turn",
@@ -468,7 +468,7 @@
         "N",
         "off"
       ],
-      "say": "The tiles themselves never turn, so the edges look like small stairs. With more tiles the stairs get finer. Play it again at 90 degrees: the photo leans a lot on the way, and still ends up as a square."
+      "say": "The tiles themselves never turn, so the edges look like small stairs. With more tiles the stairs get finer. Play it again at 90 degrees: the photo leans a lot on the way, and still ends up as a square. All its tiles are still there, so the determinant of a turn is 1 too."
     }
   ]
 }

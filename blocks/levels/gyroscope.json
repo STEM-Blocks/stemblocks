@@ -1,0 +1,541 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Dynamics: angular momentum and gyroscopes"
+      ]
+    },
+    "s2": {
+      "courses": [
+        "Advanced dynamics: the heavy symmetric top"
+      ],
+      "patch": {
+        "title": "Nutation and stability of a heavy top",
+        "about": "The weight pulls a leaning top down, and the spin turns this pull into a slow circling, the precession. On top of it the axle can nod up and down, which is called nutation. How far it nods depends on the spin. Here the wheel stands above a joint without friction, and the copper line is the path of its centre.",
+        "params": {
+          "spin": {
+            "value": 6,
+            "min": 2,
+            "max": 14,
+            "step": 0.5,
+            "label": "Spin of the wheel",
+            "about": null
+          },
+          "r": {
+            "hidden": true
+          },
+          "lean0": {
+            "value": 10,
+            "min": 5,
+            "max": 90,
+            "step": 1,
+            "unit": "deg",
+            "label": "Lean at the start",
+            "tex": "\\theta_0",
+            "about": "Angle of the axle from the vertical when it is let go. 90 is level."
+          },
+          "go": {
+            "value": 0,
+            "label": "How it starts",
+            "options": [
+              {
+                "value": 0,
+                "label": "Held still, then let go"
+              },
+              {
+                "value": 1,
+                "label": "At the slow steady speed"
+              },
+              {
+                "value": 2,
+                "label": "At the fast steady speed"
+              }
+            ]
+          },
+          "n1": {
+            "value": 1,
+            "unit": "rev/s",
+            "hidden": true
+          },
+          "push": null,
+          "n0": null,
+          "dt": null,
+          "stage": null,
+          "damp": {
+            "value": 0,
+            "about": "Friction in the joint. There is none here"
+          }
+        },
+        "vars": {
+          "th0": {
+            "expr": "lean0*pi/180",
+            "unit": "rad"
+          },
+          "kk": {
+            "expr": "m*g*r",
+            "unit": "N*m",
+            "label": "Largest torque of the weight"
+          },
+          "disc": {
+            "expr": "max(L^2 - 4*A*kk*cos(th0), 0)",
+            "unit": "kg^2*m^4/s^2",
+            "about": "Below 0 there is no steady speed"
+          },
+          "W": {
+            "expr": "2*kk/(L + sqrt(disc))",
+            "label": "Slow steady speed",
+            "tex": "\\Omega_1",
+            "about": null
+          },
+          "W2": {
+            "expr": "(L + sqrt(disc))/(2*A*max(cos(th0), 0.02))",
+            "unit": "rad/s",
+            "label": "Fast steady speed",
+            "tex": "\\Omega_2"
+          },
+          "Wa": {
+            "expr": "kk/L",
+            "unit": "rad/s",
+            "label": "Speed from the short formula",
+            "tex": "\\tau/(L\\sin\\theta)"
+          },
+          "dph0": {
+            "expr": "go == 0 ? 0 : (go == 1 ? W : W2)",
+            "unit": "rad/s"
+          },
+          "Lz": {
+            "expr": "A*dph0*sin(th0)^2 + L*cos(th0)",
+            "about": "Angular momentum about the vertical. Nothing can change it"
+          },
+          "dph": {
+            "expr": "(Lz - L*cos(th))/(A*max(sin(th)^2, 0.0001))"
+          },
+          "dip": {
+            "expr": "(th - th0)*180/pi",
+            "label": "How far the axle has sunk"
+          },
+          "leanNow": {
+            "expr": "th*180/pi",
+            "unit": "deg",
+            "label": "Lean now",
+            "tex": "\\theta"
+          },
+          "deep": {
+            "expr": "sink(1)",
+            "unit": "deg",
+            "label": "Deepest lean after letting go"
+          },
+          "nMin": {
+            "expr": "sqrt(4*A*kk*max(cos(th0), 0))/(I*tau)",
+            "unit": "rev/s",
+            "label": "Least spin for steady motion"
+          },
+          "nUp": {
+            "expr": "sqrt(4*A*kk)/(I*tau)",
+            "unit": "rev/s",
+            "label": "Least spin to stay upright",
+            "tex": "n_c"
+          },
+          "lap": null,
+          "W0": null,
+          "lap0": null,
+          "pace": null
+        },
+        "fns": {
+          "sink": {
+            "args": [
+              "n"
+            ],
+            "expr": "acos(max(-1, (ll(n) - sqrt(ll(n)^2 - 4*ll(n)*cos(th0) + 4))/2))*180/pi",
+            "about": "Deepest lean of a top with n times the spin that is set, from its energy and its angular momentum"
+          },
+          "ll": {
+            "args": [
+              "n"
+            ],
+            "expr": "(n*L)^2/(2*A*kk)"
+          }
+        },
+        "states": {
+          "th": {
+            "init": "th0"
+          }
+        },
+        "time": {
+          "duration": 4,
+          "rate": 0.25
+        },
+        "view": {
+          "mini": null,
+          "yaw": -20,
+          "pitch": 16,
+          "flat": {
+            "yaw": 0,
+            "pitch": 0
+          }
+        },
+        "nodes": {
+          "sense": {
+            "show": "abs(spin) > 0.5",
+            "r": 0.115
+          },
+          "path": {
+            "last": 4,
+            "show": null
+          },
+          "weight": {
+            "show": null
+          },
+          "mom": null,
+          "nameL": null,
+          "tor": null,
+          "tip": null,
+          "pin": null,
+          "before": null,
+          "piece": null,
+          "pacer": null,
+          "pacerLine": null,
+          "pacerName": null,
+          "plumb": {
+            "type": "line",
+            "points": [
+              [
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0.36,
+                0
+              ]
+            ],
+            "tone": "muted",
+            "dash": true,
+            "width": 2,
+            "about": "The vertical through the joint."
+          },
+          "lean": {
+            "type": "angle",
+            "in": "turn",
+            "from": "pi/2",
+            "to": "pi/2 - th",
+            "r": 0.3,
+            "width": 3,
+            "tone": "ink",
+            "label": "{th*180/pi:0|deg}",
+            "about": "The lean of the axle from the vertical."
+          }
+        },
+        "plots": {
+          "drop": null,
+          "speed": null,
+          "slow": null,
+          "nodding": {
+            "title": "Lean of the axle",
+            "y": [
+              {
+                "expr": "leanNow",
+                "tone": "accent",
+                "label": "now"
+              },
+              {
+                "expr": "deep",
+                "tone": "ink",
+                "dash": true,
+                "label": "deepest, from the energy",
+                "mark": false
+              }
+            ],
+            "range": [
+              0,
+              130
+            ]
+          },
+          "limit": {
+            "title": "Deepest lean after letting go",
+            "over": {
+              "spin": [
+                2,
+                14,
+                160
+              ]
+            },
+            "y": [
+              {
+                "expr": "deep",
+                "tone": "accent"
+              }
+            ],
+            "range": [
+              0,
+              130
+            ],
+            "points": {
+              "c": {
+                "x": "nUp",
+                "y": 100,
+                "label": "limit {nUp:3}",
+                "side": "right"
+              }
+            },
+            "about": "The top is held still at the lean of the start and let go."
+          },
+          "balance": {
+            "title": "What the steady motion needs, against what the weight gives",
+            "over": {
+              "wt": [
+                0,
+                40,
+                160
+              ]
+            },
+            "x": "wt",
+            "xLabel": "Speed around the vertical",
+            "xUnit": "rad/s",
+            "high": 190,
+            "y": [
+              {
+                "expr": "(L*wt - A*cos(th0)*wt^2)",
+                "label": "needed: $L\\Omega - A\\Omega^2\\cos\\theta$",
+                "tone": "accent",
+                "mark": false
+              },
+              {
+                "expr": "kk",
+                "label": "given: $mgr$",
+                "tone": "force",
+                "dash": true,
+                "mark": false
+              }
+            ],
+            "points": {
+              "s": {
+                "x": "nMin <= spin ? W : none",
+                "y": "kk",
+                "label": "slow {W:3}",
+                "side": "bottom"
+              },
+              "f": {
+                "x": "nMin <= spin && W2 < 40 ? W2 : none",
+                "y": "kk",
+                "label": "fast {W2:3}",
+                "side": "bottom"
+              }
+            }
+          }
+        },
+        "readouts": [
+          "nMin",
+          "W",
+          "W2",
+          "Wa",
+          "deep"
+        ],
+        "equations": {
+          "law": null,
+          "steady": {
+            "tex": "A\\cos\\theta\\,\\Omega^2 - L\\,\\Omega + mgr = 0",
+            "about": "The condition for going around without nodding. $A$ is the resistance to tilting about the joint. The short formula $\\Omega = mgr/L$ leaves out the first term."
+          },
+          "least": {
+            "tex": "L^2 \\ge 4A\\,mgr\\cos\\theta",
+            "about": "Only then does the equation have a real solution. For an upright top $\\cos\\theta = 1$. For a level axle there is no limit."
+          }
+        },
+        "checks": [
+          {
+            "about": "No energy is lost until the rim strikes the post",
+            "expr": "free ? A*om^2/2 + A*(dph*sin(th))^2/2 + m*g*r*cos(th) : A*(dph0*sin(th0))^2/2 + m*g*r*cos(th0)",
+            "equals": "A*(dph0*sin(th0))^2/2 + m*g*r*cos(th0)",
+            "scale": "m*g*r"
+          },
+          {
+            "about": "At the slow steady speed the lean stays",
+            "with": {
+              "go": 1,
+              "spin": 6,
+              "lean0": 60
+            },
+            "expr": "th",
+            "equals": "th0",
+            "tol": 0.002
+          },
+          {
+            "about": "At the fast steady speed the lean stays too",
+            "with": {
+              "go": 2,
+              "spin": 6,
+              "lean0": 60
+            },
+            "expr": "th",
+            "equals": "th0",
+            "tol": 0.005
+          },
+          {
+            "about": "Both speeds solve the steady equation",
+            "with": {
+              "spin": 6,
+              "lean0": 60
+            },
+            "expr": "A*cos(th0)*W2^2 - L*W2",
+            "equals": "A*cos(th0)*W^2 - L*W"
+          },
+          {
+            "about": "After letting go the axle never sinks below the lean that energy allows",
+            "with": {
+              "go": 0
+            },
+            "expr": "leanNow < deep + 0.3"
+          },
+          {
+            "about": "It does reach that lean",
+            "with": {
+              "go": 0,
+              "spin": 3,
+              "lean0": 10
+            },
+            "at": 0.7,
+            "expr": "leanNow > 0.9*deep"
+          },
+          {
+            "about": "Well below the limit the top sinks far, well above it hardly",
+            "with": {
+              "go": 0,
+              "lean0": 5
+            },
+            "expr": "spin < 0.8*nUp ? deep > 60 : (spin > 1.5*nUp ? deep < 15 : 1 > 0)"
+          }
+        ],
+        "story": [
+          {
+            "id": "sleep",
+            "title": "Under the limit it dives, and climbs up again",
+            "at": 0,
+            "until": 1.6,
+            "set": {
+              "spin": 3,
+              "lean0": 10,
+              "go": 0
+            },
+            "ask": {
+              "set": {
+                "spin": 6,
+                "lean0": 10,
+                "go": 0
+              },
+              "question": "With 6 turns a second this top stays nearly upright and only trembles. Now it gets 3 turns a second, and we let it go with the same lean of 10°. What does it do?",
+              "options": [
+                {
+                  "text": "It stays up as before and goes around twice as fast",
+                  "reply": "That is what $\\Omega = mgr/L$ says. The formula takes a steady lean for granted, and here no steady lean exists."
+                },
+                {
+                  "text": "It sinks until the rim hits the post",
+                  "reply": "A top with friction ends like that. Here the angular momentum about the vertical and the energy are both kept, and they stop the fall in time."
+                },
+                {
+                  "text": "It sinks far down, then rises to its first lean",
+                  "right": true,
+                  "reply": "While it sinks it must go around faster and faster. That uses up the energy of the fall, so the axle turns back."
+                }
+              ]
+            },
+            "say": "The [axle](axle) dives to {deep:0} from the vertical and rises again. No energy is lost, so it does this over and over. At 6 turns a second it sank by only {sink(6*n1/spin) - lean0:2|deg}.",
+            "show": [
+              "nodding"
+            ]
+          },
+          {
+            "id": "edge",
+            "title": "The limit is sharp for an upright top",
+            "at": 0,
+            "until": 1.2,
+            "set": {
+              "spin": 4.5,
+              "lean0": 5,
+              "go": 0
+            },
+            "show": [
+              "limit",
+              "least",
+              "spin"
+            ],
+            "say": "Here the start is almost upright. Above $n_c$ = {nUp:3} the top only trembles. Below it the deepest lean jumps up, as the chart shows. A real top loses spin through friction, so it sleeps quietly and then suddenly begins to stagger. With 3.5 turns a second it sinks to {sink(3.5*n1/spin):2|deg}. Lower the spin past the limit and see it dive."
+          },
+          {
+            "id": "two",
+            "title": "Two speeds carry the same lean",
+            "at": 0,
+            "until": 1.6,
+            "set": {
+              "spin": 6,
+              "lean0": 60,
+              "go": 2
+            },
+            "ask": {
+              "set": {
+                "go": 1
+              },
+              "question": "The top leans by 60° and goes around steadily, without nodding, at {W:3}. Is there another speed at which this same top, with the same spin and lean, does not nod?",
+              "options": [
+                {
+                  "text": "No, the torque and $L$ fix one speed",
+                  "reply": "This is true when the turning about the vertical adds almost no angular momentum. At a high speed around it adds a lot."
+                },
+                {
+                  "text": "Yes, about twice as fast",
+                  "reply": "At twice the speed the term with $L$ is twice too large, and the square term is still small. The axle would rise."
+                },
+                {
+                  "text": "Yes, about fifteen times as fast",
+                  "right": true,
+                  "reply": "The condition is quadratic in $\\Omega$, so it has two solutions. In the fast one the weight hardly matters."
+                }
+              ]
+            },
+            "say": "The fast speed is {W2:3}. There $\\Omega$ is close to $L/(A\\cos\\theta)$, which has no weight in it. A top that is let go gently picks the slow one.",
+            "show": [
+              "balance",
+              "steady"
+            ]
+          },
+          {
+            "id": "own",
+            "title": "How good is the short formula?",
+            "at": 0,
+            "until": 3,
+            "set": {
+              "spin": 6,
+              "lean0": 60,
+              "go": 1
+            },
+            "show": [
+              "balance",
+              "spin",
+              "lean0",
+              "W",
+              "Wa",
+              "nMin"
+            ],
+            "say": "The short formula gives {Wa:3}, and the steady speed is {W:3}. Lower the spin to 3, close to the least spin of {nMin:3}. The short formula is then about 40% too low. Then lean the top to 90°. Now both agree at any spin, because $\\cos\\theta$ is 0."
+          }
+        ]
+      },
+      "try": {
+        "say": "Lean the top to 80° and give it only 3 turns a second. It nods deep, but it does not fall.",
+        "patch": {
+          "params": {
+            "lean0": {
+              "value": 80
+            },
+            "spin": {
+              "value": 3
+            }
+          }
+        }
+      }
+    }
+  }
+}

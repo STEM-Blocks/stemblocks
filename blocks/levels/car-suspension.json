@@ -1,0 +1,652 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Mechanical Vibrations"
+      ]
+    },
+    "s2": {
+      "courses": [
+        "Vehicle Dynamics: ride comfort and road holding"
+      ],
+      "patch": {
+        "title": "Comfort and grip: the quarter-car model",
+        "about": "A suspension has two jobs: to keep the body calm (comfort) and to press the tyre evenly on the road (grip). Between them sits the wheel, on a stiff tyre and under a soft spring. Here one wheel runs over small waves, about seven times slower than it is. The arrow is the force of the road on the tyre: at zero the wheel is in the air.",
+        "params": {
+          "road": {
+            "value": 1,
+            "hidden": true,
+            "options": null,
+            "about": "1 is a road with waves"
+          },
+          "lam": {
+            "value": 1.5
+          },
+          "a": {
+            "value": 0.004
+          },
+          "x0": {
+            "value": 1
+          },
+          "long": {
+            "value": 3
+          },
+          "v": {
+            "value": 60
+          },
+          "k": {
+            "hidden": true
+          },
+          "mw": {
+            "hidden": false,
+            "min": 25,
+            "max": 60,
+            "step": 5,
+            "label": "Mass of wheel, tyre and brake",
+            "tex": "m_w"
+          },
+          "m1": {
+            "value": 1,
+            "unit": "m",
+            "hidden": true
+          },
+          "s1": {
+            "value": 1,
+            "unit": "s",
+            "hidden": true
+          },
+          "g": {
+            "value": 9.81,
+            "unit": "m/s^2",
+            "hidden": true
+          }
+        },
+        "vars": {
+          "W0": {
+            "expr": "(m + mw)*g",
+            "unit": "N",
+            "label": "Load at rest",
+            "tex": "F_0"
+          },
+          "squeeze": {
+            "expr": "rise(s) - yw",
+            "unit": "m",
+            "about": "How much further than at rest the tyre is squeezed"
+          },
+          "load": {
+            "expr": "max(0*W0, W0 + kt*squeeze)",
+            "unit": "N",
+            "label": "Load on the road"
+          },
+          "E": {
+            "expr": "m*u^2/2 + mw*uw^2/2 + k*(y - yw)^2/2 + (W0 + kt*squeeze > 0*W0 ? kt*squeeze^2/2 : -W0^2/(2*kt) - W0*squeeze)"
+          },
+          "hop": {
+            "expr": "sqrt((kt + k)/mw)/(2*pi)",
+            "unit": "Hz",
+            "label": "Own rhythm of the wheel",
+            "tex": "f_w"
+          },
+          "waves": {
+            "expr": "fr",
+            "unit": "Hz",
+            "label": "Waves of the road",
+            "tex": "f_r"
+          },
+          "wheelGain": {
+            "expr": "hopGain(2*pi*fr, c)",
+            "label": "Wheel motion / road"
+          },
+          "shake": {
+            "label": "Body motion / road"
+          },
+          "swing": {
+            "expr": "loadGain(2*pi*fr, c)*a*kt/W0",
+            "label": "Swing of the load, linear"
+          },
+          "feel": {
+            "expr": "gain(2*pi*fr, c)*a*(2*pi*fr)^2/g",
+            "about": "Largest acceleration of the body, as a share of g"
+          },
+          "worst": {
+            "expr": "0.98*sum(j, 0, 70, (loadGain(2*pi*(10*m1 + j*m1)/(3.6*lam*s1), c)*a*kt/W0)^100)^(1/100)"
+          }
+        },
+        "fns": {
+          "hopGain": {
+            "args": [
+              "w",
+              "c"
+            ],
+            "expr": "gain(w, c)*sqrt(((k - m*w^2)^2 + (w*c)^2)/(k^2 + (w*c)^2))",
+            "about": "Motion of the wheel against that of the road"
+          },
+          "loadGain": {
+            "args": [
+              "w",
+              "c"
+            ],
+            "expr": "w^2/kt*gain(w, c)*sqrt(((m*k + mw*(k - m*w^2))^2 + (w*c*(m + mw))^2)/(k^2 + (w*c)^2))",
+            "about": "Squeeze of the tyre against the height of the road. The tyre has to accelerate both masses."
+          }
+        },
+        "states": {
+          "uw": {
+            "rate": "(k*(y - yw) + c*(u - uw) + load - W0)/mw"
+          },
+          "W": {
+            "rate": "(load - W0)*slope(s)*vs - c*(u - uw)^2"
+          },
+          "air": {
+            "init": 0,
+            "unit": "s",
+            "rate": "load <= 0*W0 ? 1 : 0",
+            "label": "Time in the air"
+          }
+        },
+        "nodes": {
+          "shell": {
+            "points": [
+              [
+                -1.65,
+                0.24
+              ],
+              [
+                -0.5,
+                0.24
+              ],
+              [
+                -0.43,
+                0.33
+              ],
+              [
+                -0.387,
+                0.517
+              ],
+              [
+                -0.336,
+                0.598
+              ],
+              [
+                -0.268,
+                0.666
+              ],
+              [
+                -0.187,
+                0.717
+              ],
+              [
+                -0.096,
+                0.749
+              ],
+              [
+                0.096,
+                0.749
+              ],
+              [
+                0.187,
+                0.717
+              ],
+              [
+                0.268,
+                0.666
+              ],
+              [
+                0.336,
+                0.598
+              ],
+              [
+                0.387,
+                0.517
+              ],
+              [
+                0.43,
+                0.33
+              ],
+              [
+                0.5,
+                0.27
+              ],
+              [
+                0.86,
+                0.3
+              ],
+              [
+                0.92,
+                0.42
+              ],
+              [
+                0.9,
+                0.6
+              ],
+              [
+                0.8,
+                0.74
+              ],
+              [
+                0.35,
+                0.88
+              ],
+              [
+                -0.2,
+                0.95
+              ],
+              [
+                -0.8,
+                1.42
+              ],
+              [
+                -1.05,
+                1.5
+              ],
+              [
+                -1.65,
+                1.53
+              ]
+            ]
+          },
+          "grip": {
+            "type": "arrow",
+            "at": [
+              0,
+              "rise(s)",
+              0.3
+            ],
+            "vec": [
+              "0*load",
+              "load",
+              "0*load"
+            ],
+            "len": 0.00017,
+            "r": 0.02,
+            "tone": "reaction",
+            "label": "{load/1000:2|kN}",
+            "side": "right",
+            "show": "load > 60*W0/3335.4 ? 1 : 0",
+            "legend": "none",
+            "about": "Force of the road on the tyre. Grip for steering and braking needs it."
+          },
+          "airT": {
+            "type": "label",
+            "at": [
+              0.55,
+              0.12,
+              0.3
+            ],
+            "side": "right",
+            "tone": "warn",
+            "text": "in the air",
+            "show": "load <= 0*W0 ? 1 : 0"
+          },
+          "wheel": {
+            "about": "The wheel. It is held between two springs, the tyre below and the coil spring above."
+          }
+        },
+        "legend": null,
+        "time": {
+          "rate": 0.15
+        },
+        "readouts": [
+          "hop",
+          "waves",
+          "shake",
+          "wheelGain",
+          "swing",
+          "air"
+        ],
+        "plots": {
+          "motion": {
+            "title": "Height above the smooth road",
+            "y": [
+              {
+                "expr": "1000*y",
+                "label": "Body",
+                "unit": "mm",
+                "tone": "cold"
+              },
+              {
+                "expr": "1000*yw",
+                "label": "Wheel",
+                "unit": "mm",
+                "tone": "accent"
+              },
+              {
+                "expr": "1000*yr",
+                "label": "Road",
+                "unit": "mm",
+                "tone": "muted"
+              }
+            ]
+          },
+          "force": {
+            "title": "Load of the tyre on the road",
+            "range": [
+              0,
+              8
+            ],
+            "y": [
+              {
+                "expr": "load/1000",
+                "label": "Load",
+                "unit": "kN",
+                "tone": "accent"
+              },
+              {
+                "expr": "W0/1000",
+                "label": "At rest",
+                "unit": "kN",
+                "tone": "muted",
+                "dash": true,
+                "mark": false
+              }
+            ]
+          },
+          "speeds": {
+            "title": "Swing of the load, as a share of the load at rest",
+            "over": {
+              "v": [
+                5,
+                80,
+                150
+              ]
+            },
+            "range": [
+              0,
+              1.5
+            ],
+            "y": [
+              {
+                "expr": "loadGain(2*pi*v/3.6/lam, c)*a*kt/W0",
+                "label": "Linear model",
+                "tone": "accent"
+              },
+              {
+                "expr": "1",
+                "label": "Wheel leaves the road",
+                "tone": "warn",
+                "dash": true,
+                "mark": false
+              }
+            ]
+          },
+          "choice": {
+            "title": "At this speed, for each shock absorber",
+            "over": {
+              "c": [
+                300,
+                6000,
+                120
+              ]
+            },
+            "range": [
+              0,
+              60
+            ],
+            "y": [
+              {
+                "expr": "100*loadGain(2*pi*fr, c)*a*kt/W0",
+                "label": "Swing of the load",
+                "unit": "%",
+                "tone": "accent"
+              },
+              {
+                "expr": "100*gain(2*pi*fr, c)*a*(2*pi*fr)^2/g",
+                "label": "Body acceleration, in % of g",
+                "unit": "%",
+                "tone": "cold"
+              }
+            ]
+          }
+        },
+        "equations": {
+          "rhythm": null,
+          "damp": null,
+          "hopLaw": {
+            "tex": "f_w \\approx \\frac{1}{2\\pi}\\sqrt{\\frac{k_t + k}{m_w}}",
+            "about": "The wheel between tyre and spring, with the heavy body taken as still."
+          },
+          "two": {
+            "tex": "\\Delta F = m\\,\\ddot y + m_w\\,\\ddot y_w, \\qquad F = \\max(0,\\; F_0 + \\Delta F)",
+            "about": "The tyre force accelerates both masses. The linear model ends where $\\Delta F$ reaches $-F_0$."
+          }
+        },
+        "story": [
+          {
+            "id": "hop",
+            "title": "The wheel hops, the body hardly moves",
+            "at": 0,
+            "until": 2,
+            "set": {
+              "v": 60,
+              "mw": 40,
+              "c": 1500
+            },
+            "show": [
+              "motion",
+              "hopLaw",
+              "waves"
+            ],
+            "view": {
+              "at": "axle",
+              "zoom": 1.6
+            },
+            "ask": {
+              "question": "At 60 km/h the [wheel](wheel) meets 11 waves a second. The body on its spring swings by itself 1.2 times a second. What moves most?",
+              "options": [
+                {
+                  "text": "The body, it is the heavy part on the soft spring",
+                  "reply": "Soft and heavy means slow. Eleven waves a second are far above its own rhythm, so it stays where it is."
+                },
+                {
+                  "text": "The wheel, even more than the road",
+                  "right": true,
+                  "reply": "Wheel and tyre have a rhythm of their own, and the road meets it here."
+                },
+                {
+                  "text": "The wheel, exactly as much as the road",
+                  "reply": "That holds for a stiff tyre at low speed. Here the tyre itself is squeezed by several millimetres."
+                }
+              ]
+            },
+            "say": "The quarter car has a second resonance. The wheel hops at about {hop:3}, and it swings {wheelGain:2} times as far as the road. Only {100*shake:2} % reaches the body, so the driver hardly notices it."
+          },
+          {
+            "id": "air",
+            "title": "With a worn shock absorber the wheel takes off",
+            "at": 0,
+            "until": 1.935,
+            "set": {
+              "v": 60,
+              "mw": 40,
+              "c": 400
+            },
+            "show": [
+              "force",
+              "two",
+              "swing"
+            ],
+            "view": {
+              "at": "axle",
+              "zoom": 1.6
+            },
+            "ask": {
+              "set": {
+                "c": 1500
+              },
+              "question": "With a good shock absorber the load on the road swings by 43 % about its value at rest. This one is worn: $c$ falls from 1500 to 400 N s/m. What happens to the load?",
+              "options": [
+                {
+                  "text": "It swings less, the wheel can follow the road freely",
+                  "reply": "Far from resonance a soft connection does help. But this road drives the wheel in its own rhythm, and only damping limits that."
+                },
+                {
+                  "text": "It stays the same, the tyre carries it",
+                  "reply": "The tyre force is what accelerates the wheel. A larger hop needs a larger swing of the load."
+                },
+                {
+                  "text": "It falls to zero in every wave",
+                  "right": true,
+                  "reply": "The linear model asks for a swing of more than 100 %. A tyre cannot pull, so the wheel leaves the road."
+                }
+              ]
+            },
+            "say": "The linear model gives a swing of {100*swing:3} %, which would need a tyre that pulls. Here the formula ends. In the first {t:3} the wheel was in the air for {air:2} in all, and there it can neither steer nor brake."
+          },
+          {
+            "id": "both",
+            "title": "At high speed comfort and grip disagree",
+            "at": 0,
+            "until": 1.5,
+            "set": {
+              "v": 80,
+              "mw": 40,
+              "c": 1500
+            },
+            "show": [
+              "choice",
+              "c"
+            ],
+            "ask": {
+              "question": "Now 80 km/h, above the rhythm of the wheel. We want the body to be shaken little and a small swing of the load. Which shock absorber is best for both?",
+              "options": [
+                {
+                  "text": "The hardest, it stops every motion",
+                  "reply": "It ties the body to the wheel, so more of each wave comes through."
+                },
+                {
+                  "text": "The softest, it passes on the least",
+                  "reply": "The body would like that. But the wheel is then hardly damped, and the load swings more."
+                },
+                {
+                  "text": "There is none, the two want different ones",
+                  "right": true,
+                  "reply": "For the body $c$ should be small here, for the tyre large."
+                }
+              ]
+            },
+            "say": "With $c$ = {c:2} the body is shaken with {100*feel:2} % of $g$ and the load swings by {100*swing:2} %. A harder one lowers the load swing and shakes the body more. So some cars change the damping while they drive."
+          },
+          {
+            "id": "light",
+            "title": "Keep the wheel on the road at every speed",
+            "at": 0,
+            "until": 2,
+            "set": {
+              "v": 60,
+              "mw": 40,
+              "c": 800
+            },
+            "show": [
+              "speeds",
+              "c",
+              "mw",
+              "v"
+            ],
+            "say": "With $c$ = {c:2} the highest peak of the load swing is {100*worst:2} %. Get it below 40 % at every speed up to 80 km/h, with as little damping as you can. Then make the wheel lighter and see how much damping that saves. That is why light wheels are worth their price."
+          }
+        ],
+        "checks": [
+          {
+            "about": "The energy of body, wheel, spring and tyre is what the road gave, less what the shock absorber took, also in the air.",
+            "expr": "E + 100",
+            "equals": "W + 100",
+            "tol": 0.002
+          },
+          {
+            "about": "The same with a worn shock absorber, when the wheel takes off.",
+            "expr": "E + 100",
+            "equals": "W + 100",
+            "tol": 0.003,
+            "with": {
+              "c": 400,
+              "v": 60
+            }
+          },
+          {
+            "about": "In the long run the body shakes as the formula says.",
+            "expr": "t > 10 ? (y - a)^2 + (u/(2*pi*fr))^2 : 0*a^2",
+            "equals": "t > 10 ? (gain(2*pi*fr, c)*a)^2 : 0*a^2",
+            "tol": 0.02,
+            "with": {
+              "c": 1500,
+              "long": 14
+            }
+          },
+          {
+            "about": "And the wheel.",
+            "expr": "(yw - a)^2 + (uw/(2*pi*fr))^2",
+            "equals": "(wheelGain*a)^2",
+            "at": 13,
+            "with": {
+              "v": 60,
+              "long": 14,
+              "c": 1500,
+              "mw": 40
+            },
+            "tol": 0.02
+          },
+          {
+            "about": "In the long run the load swings as its formula says.",
+            "expr": "(kt*squeeze)^2 + (kt*(slope(s)*vs - uw)/(2*pi*fr))^2",
+            "equals": "(swing*W0)^2",
+            "at": 13,
+            "tol": 0.02,
+            "with": {
+              "v": 60,
+              "long": 14,
+              "c": 1500,
+              "mw": 40
+            }
+          },
+          {
+            "about": "With a good shock absorber the wheel stays on the road, with a worn one it does not.",
+            "expr": "air > 0.1*long/3 ? 1 : 0",
+            "at": 2,
+            "equals": 1,
+            "with": {
+              "c": 400,
+              "v": 60,
+              "mw": 40
+            }
+          },
+          {
+            "about": "With the good one it never leaves.",
+            "expr": "air",
+            "at": 2,
+            "equals": "0*long",
+            "scale": "long",
+            "with": {
+              "c": 1500,
+              "v": 60,
+              "mw": 40
+            }
+          },
+          {
+            "about": "At 80 km/h a harder shock absorber passes more to the body and steadies the load.",
+            "expr": "gain(2*pi*fr, 2*c) > gain(2*pi*fr, c) && loadGain(2*pi*fr, 2*c) < loadGain(2*pi*fr, c) ? 1 : 0",
+            "equals": 1,
+            "with": {
+              "v": 80,
+              "mw": 40,
+              "c": 1500
+            }
+          }
+        ]
+      },
+      "try": {
+        "say": "Drive at 80 km/h with a worn shock absorber of 200. How long is the wheel in the air?",
+        "patch": {
+          "params": {
+            "v": {
+              "value": 80
+            },
+            "c": {
+              "value": 200
+            }
+          }
+        }
+      }
+    }
+  }
+}

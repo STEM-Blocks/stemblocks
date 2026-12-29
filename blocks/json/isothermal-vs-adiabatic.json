@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "isothermal-vs-adiabatic",
-  "title": "Two gases carry the same load. Which one sinks lower?",
-  "about": "Two equal cylinders of gas stand in the same water, one bare and one in a foam jacket. The same lead shot is poured on both pistons. Later the jacket comes off. The cylinders are drawn three times as wide as they are, and the pistons move without friction.",
+  "title": "Squeezing a gas slowly and quickly",
+  "about": "When you squeeze a gas, you do work on it, and that warms it up. If the heat can flow away, the gas keeps its temperature: isothermal. If the heat cannot get out, the gas stays hot: adiabatic. Here two equal cylinders stand in the same water, one bare and one in a foam jacket. The same lead shot is poured on both pistons.",
   "topics": [ "thermodynamics", "ideal gas", "isothermal", "adiabatic" ],
   "time": { "duration": "off > 0.5 ? 17*sec : 8*sec", "rate": 1, "unit": "s" },
   "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.05 },
@@ -73,8 +73,18 @@
     "nR": { "expr": "P0*V0/T0", "unit": "mJ/K" },
     "nCp": { "expr": "nR*gamma/(gamma - 1)", "unit": "mJ/K", "label": "Heat capacity of the gas" },
     "Tfdot": { "expr": "Vf*rise/nCp + (T0 - Tf)*open/loose", "unit": "K/s" },
-    "Vb": { "expr": "nR*Tb/P", "unit": "mL", "label": "Volume, bare" },
-    "Vf": { "expr": "nR*Tf/P", "unit": "mL", "label": "Volume, jacketed" },
+    "Vb": {
+      "expr": "nR*Tb/P",
+      "unit": "mL",
+      "label": "Volume, bare",
+      "tex": "V_b"
+    },
+    "Vf": {
+      "expr": "nR*Tf/P",
+      "unit": "mL",
+      "label": "Volume, jacketed",
+      "tex": "V_f"
+    },
     "hb": "3*Vb/V0",
     "hf": "3*Vf/V0",
     "Cb": { "expr": "Tb - ice", "unit": "degC", "label": "Bare gas" },
@@ -273,6 +283,10 @@
         "nrt": { "expr": "nR*Tf", "label": "Jacketed nRT", "unit": "mJ" }
       },
       "about": "Same pressure and same amount of gas: the hotter gas takes more room."
+    },
+    "laws": {
+      "tex": "\\text{const. } T:\\ \\sym{P}\\,\\sym{Vb} = P_0 V_0, \\qquad \\text{no heat}:\\ \\sym{P}\\,\\sym{Vf}^{\\,\\sym{gamma}} = P_0 V_0^{\\,\\sym{gamma}}",
+      "about": "The law of each gas. The exponent makes the curve of the gas in foam steeper."
     }
   },
   "story": [
@@ -302,8 +316,29 @@
       "at": 0,
       "until": 7.5,
       "set": { "load": 6, "gamma": 1.6666667, "off": 0 },
-      "show": [ "pv", "gas" ],
-      "say": "The pressure is {P:3} in both, because both carry the same load. At equal pressure the hotter gas needs more room: {Vf:3} against {Vb:3}. So its curve is the steeper one."
+      "show": [
+        "pv",
+        "laws"
+      ],
+      "say": "The pressure is {P:3} in both, because both carry the same load. At equal pressure the hotter gas needs more room: {Vf:3} against {Vb:3}. So its curve is the steeper one.",
+      "ask": {
+        "question": "Before the load both gases have {P0:3} and {V0:2}. The shot raises the pressure to {P0 + perkg*load:3|kPa}. How much room does the bare gas take then, if its temperature stays the same?",
+        "options": [
+          {
+            "text": "{P0*V0/(P0 + perkg*load):3|mL}",
+            "right": true,
+            "reply": "At constant temperature $PV$ stays the same: 2.18 times the pressure, the volume divided by 2.18."
+          },
+          {
+            "text": "{V0*(P0/(P0 + perkg*load))^(1/gamma):3|mL}",
+            "reply": "This is the gas in foam. It gets hot and needs more room. For the bare gas the exponent $\\gamma$ has no place."
+          },
+          {
+            "text": "{V0*(P0 + perkg*load)/P0:3|mL}",
+            "reply": "Then the gas would grow under a heavier load. Pressure and volume go in opposite directions here."
+          }
+        ]
+      }
     },
     {
       "id": "leak",

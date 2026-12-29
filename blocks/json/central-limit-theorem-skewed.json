@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "central-limit-theorem-skewed",
-  "title": "Most waits are short, a few are long. What do the averages look like?",
-  "about": "Single loads come from a strongly lopsided supply bin (or a bin with two separate peaks and an empty middle). Each group of n loads drops onto a steel weighing beam, levels over its sliding brass fulcrum, and drops one copper ball from the balance point into the lower bin.",
+  "title": "How averages form a bell curve: the central limit theorem",
+  "about": "Take the average of several random values, and large and small ones partly balance each other. So averages gather around the middle, even when single values do not. Here each load is one waiting time from the top bin. A group of n loads drops onto a weighing beam, and the point where it balances is their average. There one copper ball falls into the lower bin.",
   "topics": [
     "probability and statistics",
     "central limit theorem",
@@ -406,7 +406,7 @@
       "at": 0,
       "until": 14,
       "ask": {
-        "question": "The top supply bin holds 200 lopsided waiting times: most are near 0 min, with a long tail to the right. Now we drop groups of 9 loads onto the steel weighing beam and drop one copper ball from each group's balance point into the empty lower bin. What shape will the 200 copper balls build?",
+        "question": "The top supply bin holds 200 loads, and the place of each load is one waiting time. The times are lopsided: most are near 0 min, with a long tail to the right. Now groups of 9 loads drop onto the steel weighing beam. From each group's balance point one copper ball falls into the empty lower bin. What shape will the 200 copper balls build?",
         "set": { "n": 9, "shape": 0, "showBell": 0 },
         "options": [
           {

@@ -56,6 +56,7 @@ They must stand inside `StemRoot` or `StemBlock`.
 | --- | --- | --- |
 | `StemStage` | The scene | `eager` draws it at once. Otherwise it waits until the reader comes near |
 | `StemViews` | A box with the name of the look. It opens to 2D, 2.5D, 3D and the sides. "Take apart" stands beside it | |
+| `StemHome` | A button that goes back to the first view. It is there only after the reader has moved the picture | |
 | `StemMini` | The small second picture of `view.mini`, for a layout of your own | |
 | `StemKeys` | What the colours mean | |
 | `StemLegend` | What arrows and parts stand for, with their values | |
@@ -68,7 +69,7 @@ They must stand inside `StemRoot` or `StemBlock`.
 | `StemPin` | A button that [pins](/docs/guides/compare) this setting | |
 | `StemPinned` | A line that says what is pinned | |
 | `StemSave` | A button that saves this run and opens the table | |
-| `StemTrials` | Settings that the reader saves, to compare them and to go back | |
+| `StemTrials` | The table of saved runs, to compare them and to go back | |
 | `StemMeasure` | Buttons for the [ruler and the protractor](/docs/guides/measure) | |
 | `StemReadouts` | Values | `only`: entries of `readouts` |
 | `StemUnits` | What the [units](/docs/guides/units) are made of, and the others they can be shown in | |
@@ -126,6 +127,15 @@ export function Clock() {
 ## askOf
 
 `askOf(stem)` gives the same `Ask` as `onAsk`, for a button of your own.
+
+## Other entries
+
+| Entry | What is in it |
+| --- | --- |
+| `@stemblocks/react/locale` | `StemLocale`, which sets the [language](/docs/guides/translate#the-bundled-blocks-in-indonesian) of all blocks inside it, and `indonesian`, the words of the interface |
+| `@stemblocks/react/headless` | `StemRoot`, `StemStage`, `StemIssues`, `askOf` and the hooks, without the ready-made controls and without UI SDK. `useBlock()` gives the block around it with its words |
+
+`@stemblocks/react` has `StemLocale`, `indonesian` and `translate` too.
 
 ## Types
 

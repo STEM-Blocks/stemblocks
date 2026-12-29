@@ -1,0 +1,469 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Groundwater hydrology: well hydraulics and pumping tests"
+      ]
+    },
+    "s2": {
+      "courses": [
+        "Advanced groundwater hydrology: leaky aquifers"
+      ],
+      "patch": {
+        "title": "Pumping from a leaky aquifer",
+        "about": "When a pump lowers the pressure in deep sand, clay that is not quite tight lets water seep down from the shallow sand above it. The deeper the level falls, the more comes through. The arrows show this leak, drawn far too large. The water table of the shallow sand is taken as fixed, and heights are about 19 times larger than distances.",
+        "maps": {
+          "home": null
+        },
+        "params": {
+          "c": {
+            "value": 10000,
+            "min": 4000,
+            "max": 40000,
+            "step": 2000,
+            "hidden": true,
+            "label": "Resistance of the clay",
+            "tex": "c",
+            "unit": "h",
+            "about": "Thickness of the clay divided by its conductivity. 10 m of clay with 1 mm/h gives 10 000 h"
+          },
+          "upper": {
+            "value": 5,
+            "unit": "m",
+            "hidden": true,
+            "about": "Depth of the top of the clay"
+          },
+          "por": null,
+          "near": null
+        },
+        "vars": {
+          "taken": null,
+          "sn": {
+            "expr": "leaky(far, t)"
+          },
+          "sw": {
+            "expr": "leaky(rw, t)"
+          },
+          "B": {
+            "expr": "sqrt(T*c)",
+            "unit": "m",
+            "label": "Leakage length",
+            "tex": "B"
+          },
+          "tau_c": {
+            "expr": "S*c",
+            "unit": "h",
+            "label": "Time constant of the storage",
+            "tex": "S c"
+          },
+          "share": {
+            "expr": "1 - exp(-t/tau_c)",
+            "label": "Share of the pumping that comes through the clay"
+          },
+          "rest": {
+            "expr": "Q/(2*pi*T)*K0(far/B)",
+            "unit": "m",
+            "label": "Final drop at the neighbour"
+          }
+        },
+        "fns": {
+          "through": null,
+          "place": null,
+          "K0": {
+            "args": [
+              "x"
+            ],
+            "expr": "integral(y, 0, ln(2*(30 + x)/x), exp(-x*cosh(y)))",
+            "about": "Bessel function K0, the shape of the hollow when it no longer changes"
+          },
+          "W": {
+            "args": [
+              "u",
+              "b"
+            ],
+            "expr": "integral(y, ln(u), ln(max(40, 2*u)), exp(-exp(y) - b^2/4*exp(-y)))",
+            "about": "Well function of Hantush and Jacob. b is the distance divided by the leakage length"
+          },
+          "leaky": {
+            "args": [
+              "r",
+              "q"
+            ],
+            "expr": "q > 0 ? Q/(4*pi*T)*W(uu(r, q), r/B) : 0",
+            "about": "Drop at the distance r after the time q, with water seeping through the clay"
+          }
+        },
+        "nodes": {
+          "drop": null,
+          "edge": null,
+          "edgename": null,
+          "shallow": {
+            "type": "stratum",
+            "kind": "sand",
+            "width": 12,
+            "depth": 2,
+            "top": 0,
+            "bottom": "-sy*upper",
+            "side": "left",
+            "label": "Shallow sand",
+            "about": "Sand with a water table that rain keeps at the same height."
+          },
+          "clay": {
+            "under": "shallow",
+            "top": null,
+            "bottom": null,
+            "width": null,
+            "depth": null,
+            "thick": "sy*(top - upper)",
+            "label": "Clay that leaks",
+            "about": "Clay that lets a little water through. The larger the difference in level, the more seeps down."
+          },
+          "sand": {
+            "label": "Deep sand"
+          },
+          "well": {
+            "from": "shallow"
+          },
+          "before": {
+            "about": "Water table in the shallow sand. The deep water stood as high before the pump started."
+          },
+          "cone": {
+            "level": "-sy*(h0 + leaky(max(abs(x)/sx, rw), t))",
+            "about": "How high the deep water would stand in a pipe at that place."
+          },
+          "theis": {
+            "type": "water",
+            "kind": "pressure",
+            "across": "sand",
+            "level": "-sy*(h0 + s(max(abs(x)/sx, rw), t))",
+            "dash": true,
+            "tone": "muted",
+            "line": 2,
+            "about": "The same after Theis, for clay that is tight."
+          },
+          "seep": {
+            "type": "arrow",
+            "repeat": {
+              "i": 16
+            },
+            "let": {
+              "xa": "slot(i, 16, -5.9, 5.9)",
+              "fall": "leaky(abs(xa)/sx, t)"
+            },
+            "at": [
+              "xa",
+              "-sy*top + 0.1",
+              1.25
+            ],
+            "head": true,
+            "vec": [
+              0,
+              "-fall/c",
+              0
+            ],
+            "len": "0.3*c/m1",
+            "tone": "cold",
+            "r": 0.03,
+            "show": "fall > 0.2*m1",
+            "legend": "none",
+            "about": "Water that seeps through the clay. It grows with the drop of the deep water below."
+          }
+        },
+        "readouts": [
+          "sn",
+          "rest",
+          "B",
+          "tau_c"
+        ],
+        "plots": {
+          "jacob": null,
+          "dist": null,
+          "fall": {
+            "y": [
+              {
+                "expr": "-leaky(far, t)",
+                "label": "Clay leaks",
+                "tone": "cold"
+              },
+              {
+                "expr": "-s(far, t)",
+                "label": "Clay is tight (Theis)",
+                "tone": "muted",
+                "dash": true
+              },
+              {
+                "expr": "-hang",
+                "label": "End of the pipe",
+                "tone": "hot",
+                "dash": true,
+                "mark": false
+              }
+            ]
+          },
+          "budget": {
+            "title": "Where the pumped water comes from",
+            "future": false,
+            "yLabel": "Share of Q",
+            "range": [
+              0,
+              1
+            ],
+            "y": [
+              {
+                "expr": "1 - exp(-t/tau_c)",
+                "label": "Through the clay",
+                "tone": "cold"
+              },
+              {
+                "expr": "exp(-t/tau_c)",
+                "label": "From the deep sand itself",
+                "tone": "warn"
+              }
+            ]
+          },
+          "type": {
+            "title": "Well function at the neighbour",
+            "over": {
+              "v": [
+                0.3,
+                3000,
+                120
+              ]
+            },
+            "now": "t > 0 ? 1/uu(far, t) : 0.3",
+            "log": "both",
+            "xLabel": "$1/u$",
+            "range": [
+              0.01,
+              10
+            ],
+            "high": 190,
+            "y": [
+              {
+                "expr": "W(1/v, far/B)",
+                "label": "$W(u, r/B)$",
+                "tone": "cold"
+              },
+              {
+                "expr": "expint(1/v)",
+                "label": "Theis, $B$ without limit",
+                "tone": "muted",
+                "dash": true,
+                "mark": false
+              },
+              {
+                "expr": "2*K0(far/B)",
+                "label": "$2K_0(r/B)$",
+                "tone": "ink",
+                "dash": true,
+                "mark": false
+              }
+            ]
+          }
+        },
+        "equations": {
+          "theis": null,
+          "slope": null,
+          "hantush": {
+            "tex": "s = \\frac{\\sym{Q}}{4\\pi \\sym{T}} \\int_u^\\infty \\frac{1}{y}\\,e^{-y - r^2/(4 B^2 y)}\\,dy, \\quad \\sym{B} = \\sqrt{\\sym{T}\\,\\sym{c}}",
+            "about": "Hantush and Jacob. For a clay without leaks $B$ has no limit, and this is the integral of Theis."
+          },
+          "steady": {
+            "tex": "s_\\infty = \\frac{\\sym{Q}}{2\\pi \\sym{T}}\\,K_0\\!\\left(\\frac{\\sym{far}}{\\sym{B}}\\right)",
+            "about": "The final drop. Then all pumped water comes through the clay."
+          }
+        },
+        "story": [
+          {
+            "id": "stops",
+            "title": "The level comes to rest",
+            "at": 0,
+            "until": 24,
+            "play": true,
+            "set": {
+              "Q": 80,
+              "far": 240,
+              "T": 12,
+              "c": 10000
+            },
+            "show": [
+              "fall"
+            ],
+            "ask": {
+              "question": "With tight clay the neighbour's pipe hangs dry after 5 hours, as Theis says. Now the clay leaks: it has a resistance of {c:2}. What will the level at the neighbour do during this day?",
+              "options": [
+                {
+                  "text": "It falls on like after Theis, only a few hours later",
+                  "reply": "The leak does not delay the drop. It grows with the drop, until it feeds the whole pump."
+                },
+                {
+                  "text": "It falls less and less and then stands still",
+                  "right": true,
+                  "reply": "The deeper the hollow, the more water comes through the clay. At some depth that is all the pump needs."
+                },
+                {
+                  "text": "It falls and then climbs back, once the leak has caught up",
+                  "reply": "If it climbed back, the difference in level that drives the leak would be gone."
+                }
+              ]
+            },
+            "say": "The level stops {rest:2} below the start, and the tap runs on. The [dashed hollow](theis) of Theis is by now {s(far, day):2|m} deep here and keeps growing. The [leak](seep) is only {1000*sn/c:1|mm/h} at the neighbour. But over some hundred metres around the farm it adds up to the whole pumping."
+          },
+          {
+            "id": "budget",
+            "title": "The clay takes over from the storage",
+            "at": 0,
+            "until": 4,
+            "play": true,
+            "set": {
+              "Q": 80,
+              "far": 240,
+              "T": 12,
+              "c": 10000
+            },
+            "show": [
+              "budget",
+              "tau_c"
+            ],
+            "ask": {
+              "question": "At first all water comes from the storage of the deep sand, in the end all comes through the clay. What decides how fast the pumping changes over from the one to the other?",
+              "options": [
+                {
+                  "text": "The pumping rate $Q$",
+                  "reply": "Twice the pumping makes the drop and the leak twice as large everywhere. The shares stay the same."
+                },
+                {
+                  "text": "The transmissivity $T$",
+                  "reply": "$T$ sets how wide and flat the hollow is. But the volume of the hollow, which feeds the leak, stays the same."
+                },
+                {
+                  "text": "The storativity $S$ and the resistance $c$",
+                  "right": true,
+                  "reply": "The hollow has the volume $V_c$. It gave the storage $S V_c$, and it draws the leak $V_c/c$. Their ratio is the time $S c$."
+                }
+              ]
+            },
+            "say": "It works like a bucket with a hole: the leak rises as $1 - e^{-t/(Sc)}$. Here $S c$ is {tau_c:2}, and after that time {100*share:2} % of the pumping already comes through the clay."
+          },
+          {
+            "id": "curve",
+            "title": "A late straight line can fool you",
+            "at": 0,
+            "until": 24,
+            "play": true,
+            "set": {
+              "Q": 80,
+              "far": 240,
+              "T": 12,
+              "c": 10000
+            },
+            "show": [
+              "type",
+              "hantush"
+            ],
+            "ask": {
+              "question": "Somebody fits a straight Cooper-Jacob line to the last hours of this test, where the level hardly moves. What does this give for the transmissivity?",
+              "options": [
+                {
+                  "text": "The right value, since late data are the best",
+                  "reply": "That is so in a tight layer. Here the late data no longer tell about the flow in the sand alone."
+                },
+                {
+                  "text": "Much too small, since little water flows",
+                  "reply": "The pumping is the same all day. Look at what divides: $T = 2.30\\,Q/(4\\pi\\,\\Delta s)$."
+                },
+                {
+                  "text": "Much too large, since the slope goes to zero",
+                  "right": true,
+                  "reply": "$T = 2.30\\,Q/(4\\pi\\,\\Delta s)$, and $\\Delta s$ goes to zero."
+                }
+              ]
+            },
+            "say": "The early part follows Theis and gives $T$ and $S$. The flat end gives the clay: it stands at $2K_0(r/B)$ = {2*K0(far/B):3}, so $r/B$ is {far/B:2} and $B = \\sqrt{T c}$ is {B:3}. One well tells both, but only when it is read in time."
+          },
+          {
+            "id": "limit",
+            "title": "How leaky must the clay be to save the tap?",
+            "at": 0,
+            "until": 24,
+            "play": true,
+            "set": {
+              "Q": 80,
+              "far": 240,
+              "T": 12,
+              "c": 40000
+            },
+            "show": [
+              "fall",
+              "steady",
+              "c"
+            ],
+            "say": "With {c:2} of resistance the level comes to rest only {rest:2} down, below the end of the pipe. Lower $c$ until the tap runs all day. The leak has its price: near the farm the shallow sand loses water too. The model holds its water table still, so it fails once that table sinks by a good part of the drop below."
+          }
+        ],
+        "checks": [
+          {
+            "about": "Pumped water is what the deep sand gave and what the clay let through.",
+            "expr": "integral(y, 0, ln(12*B/rw), S*leaky(rw*exp(y), t)*2*pi*rw^2*exp(2*y))",
+            "equals": "Q*tau_c*(1 - exp(-t/tau_c))",
+            "tol": 0.005,
+            "at": 12
+          },
+          {
+            "about": "At rest the leak over the whole field is the pumping.",
+            "expr": "integral(y, 0, ln(12*B/rw), Q/(2*pi*T)*K0(rw*exp(y)/B)/c*2*pi*rw^2*exp(2*y))",
+            "equals": "Q",
+            "tol": 0.005
+          },
+          {
+            "about": "Darcy: all pumped water flows through a ring close to the well.",
+            "expr": "-2*pi*T*(leaky(rw*1.01, t) - leaky(rw, t))/ln(1.01)",
+            "equals": "Q",
+            "tol": 0.005,
+            "at": 24
+          },
+          {
+            "about": "After a long time the level rests where the steady formula says.",
+            "expr": "leaky(far, 40*tau_c)",
+            "equals": "rest",
+            "tol": 0.002
+          },
+          {
+            "about": "Without a leak it is the solution of Theis.",
+            "expr": "W(0.01, 0.0001)",
+            "equals": "expint(0.01)",
+            "tol": 0.001
+          },
+          {
+            "about": "Values of the published tables: K0(1) = 0.4210.",
+            "expr": "K0(1)",
+            "equals": 0.421,
+            "tol": 0.001
+          },
+          {
+            "about": "The leaky clay of the first question keeps the tap running, tight clay does not.",
+            "expr": "rest < hang && s(far, 6*hr) > hang",
+            "equals": 1,
+            "with": {
+              "Q": 80,
+              "far": 240,
+              "T": 12,
+              "c": 10000
+            }
+          }
+        ]
+      },
+      "try": {
+        "say": "Pump 100 m³/h. The level falls further, but it comes to rest just as early.",
+        "patch": {
+          "params": {
+            "Q": {
+              "value": 100
+            }
+          }
+        }
+      }
+    }
+  }
+}

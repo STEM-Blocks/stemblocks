@@ -1,0 +1,408 @@
+{
+  "own": "sma",
+  "levels": {
+    "smp": {
+      "courses": [
+        "Science, grade 8: human circulatory system"
+      ],
+      "patch": {
+        "title": "How heart valves keep blood moving one way",
+        "about": "The heart is a pump made of muscle: when it squeezes, it pushes blood out. Its valves are like doors that open one way only, so the blood cannot turn back. You look into the left side of the heart. Blood comes in from the lungs and leaves for the body.",
+        "params": {
+          "hr": {
+            "hidden": true
+          },
+          "R": {
+            "hidden": true
+          },
+          "Emax": {
+            "label": "Heart muscle",
+            "tex": null,
+            "about": null,
+            "value": 2.62,
+            "options": [
+              {
+                "value": 1.5,
+                "label": "Weak"
+              },
+              {
+                "value": 2.62,
+                "label": "Healthy"
+              }
+            ],
+            "min": null,
+            "max": null,
+            "step": null
+          }
+        },
+        "time": {
+          "rate": 0.12
+        },
+        "plots": null,
+        "equations": null,
+        "readouts": [
+          "SV",
+          {
+            "expr": "CO",
+            "unit": "L/min",
+            "digits": 2
+          }
+        ],
+        "nodes": {
+          "laT": {
+            "text": "Left atrium"
+          },
+          "lvT": {
+            "text": "Left ventricle"
+          },
+          "aoT": {
+            "text": "Aorta (to body)"
+          }
+        },
+        "story": [
+          {
+            "id": "path",
+            "title": "Blood goes one way through the left heart",
+            "at": 0,
+            "until": 0.833,
+            "set": {
+              "hr": 72,
+              "Emax": 2.62,
+              "R": 1.1
+            },
+            "show": [],
+            "say": "Blood from the lungs enters the [left atrium](la). Through the [mitral valve](m1F) it drops into the [left ventricle](lv). The ventricle pumps it through the [aortic valve](a1F) into the [aorta](ao), which leads to the whole body."
+          },
+          {
+            "id": "doors",
+            "title": "Valves act like one-way doors",
+            "at": 0.05,
+            "until": 0.25,
+            "set": {
+              "hr": 72,
+              "Emax": 2.62,
+              "R": 1.1
+            },
+            "show": [],
+            "ask": {
+              "question": "The [left ventricle](lv) squeezes hard. Why does blood rush into the [aorta](ao) instead of going back into the [left atrium](la)?",
+              "set": {
+                "hr": 72,
+                "Emax": 2.62,
+                "R": 1.1
+              },
+              "options": [
+                {
+                  "text": "The mitral valve snaps shut and blocks the way back",
+                  "right": true,
+                  "reply": "The squeeze pushes the mitral flaps together, so blood can only leave through the aortic valve."
+                },
+                {
+                  "text": "The atrium pushes harder than the ventricle",
+                  "reply": "The atrium wall is thin and weak. The mitral valve is what blocks the backward flow."
+                },
+                {
+                  "text": "Blood can only move upwards",
+                  "reply": "Blood follows pressure, not up or down. One-way valves decide which path stays open."
+                }
+              ]
+            },
+            "say": "Notice how thick the muscle around the [left ventricle](lv) is. It needs that strength to push blood through the whole body."
+          },
+          {
+            "id": "refill",
+            "title": "The aortic valve stops blood falling back",
+            "at": 0.35,
+            "until": 0.7,
+            "set": {
+              "hr": 72,
+              "Emax": 2.62,
+              "R": 1.1
+            },
+            "show": [],
+            "say": "Now the [left ventricle](lv) relaxes. Blood tries to fall back from the [aorta](ao), slamming the [aortic valve](a1F) shut. Then the [mitral valve](m1F) opens to refill."
+          },
+          {
+            "id": "weak",
+            "title": "A weak heart sends out less blood",
+            "at": 0.05,
+            "until": 0.45,
+            "set": {
+              "hr": 72,
+              "Emax": 1.5,
+              "R": 1.1
+            },
+            "show": [
+              "Emax",
+              "SV",
+              "CO"
+            ],
+            "ask": {
+              "question": "Some people have a weak heart muscle. The valves still work. What changes in each beat?",
+              "set": {
+                "hr": 72,
+                "Emax": 2.62,
+                "R": 1.1
+              },
+              "options": [
+                {
+                  "text": "Less blood goes out",
+                  "right": true,
+                  "reply": "The weak muscle squeezes less, so more blood stays behind in the ventricle."
+                },
+                {
+                  "text": "Blood flows backwards",
+                  "reply": "The valves still shut in time, so blood keeps going one way."
+                },
+                {
+                  "text": "Nothing changes",
+                  "reply": "The valves only choose the way. The push comes from the muscle."
+                }
+              ]
+            },
+            "say": "The weak [left ventricle](lv) pumps out only {SV:2} in one beat. Switch to the healthy muscle and compare."
+          }
+        ]
+      }
+    },
+    "sma": {
+      "courses": [
+        "Biology, grade 11: human circulatory system and cardiac cycle"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Human Physiology: cardiac cycle and pressure-volume loop",
+        "Biomechanics: ventricular mechanics"
+      ],
+      "patch": {
+        "title": "The pressure-volume loop: preload, afterload and contractility",
+        "about": "Plot the pressure in the left ventricle against its volume, and each heartbeat becomes a closed loop: fill, squeeze, eject, relax. Its width is the stroke volume. Three things shape it: how full the ventricle is at the start (preload), the pressure it pushes against (afterload), and the strength of its muscle (contractility). Change the settings and compare the loops.",
+        "params": {
+          "hr": {
+            "label": "Heart rate"
+          },
+          "Emax": {
+            "label": "Ventricular contractility"
+          },
+          "R": {
+            "label": "Systemic vascular resistance"
+          }
+        },
+        "vars": {
+          "MAP": {
+            "expr": "SV/T*R",
+            "unit": "mmHg",
+            "label": "Mean arterial pressure",
+            "tex": "\\text{MAP}"
+          }
+        },
+        "nodes": {
+          "laT": {
+            "text": "LA: {PAT:1}"
+          },
+          "lvT": {
+            "text": "LV: {PLV:1}"
+          },
+          "aoT": {
+            "text": "Ao: {PAO:1}"
+          }
+        },
+        "plots": {
+          "pv": {
+            "title": "Left ventricular PV loop",
+            "x": "V",
+            "xLabel": "LV volume",
+            "xUnit": "mL",
+            "yLabel": "LV pressure",
+            "yUnit": "mmHg",
+            "range": [
+              0,
+              180
+            ],
+            "high": 200,
+            "y": [
+              {
+                "expr": "PLV",
+                "label": "PV loop",
+                "tone": "accent",
+                "inside": true
+              }
+            ]
+          }
+        },
+        "readouts": [
+          "EDV",
+          "ESV",
+          "SV",
+          {
+            "expr": "EF",
+            "digits": 2
+          },
+          {
+            "expr": "CO",
+            "unit": "L/min",
+            "digits": 2
+          },
+          "MAP",
+          "PO",
+          "PC"
+        ],
+        "equations": {
+          "efEq": {
+            "tex": "\\text{EF} = \\frac{\\sym{EDV} - \\sym{ESV}}{\\sym{EDV}} \\times 100\\%",
+            "about": "Ejection fraction: the share of end-diastolic volume ejected per beat."
+          },
+          "mapEq": {
+            "tex": "\\sym{MAP} = \\frac{\\sym{SV}}{\\sym{T}}\\,\\sym{R}",
+            "about": "Mean arterial pressure equals cardiac output times systemic vascular resistance."
+          }
+        },
+        "story": [
+          {
+            "id": "isovolumic",
+            "title": "Isovolumic contraction climbs vertically on the PV loop",
+            "at": 0.04,
+            "until": 0.14,
+            "set": {
+              "hr": 72,
+              "Emax": 2.62,
+              "R": 1.1
+            },
+            "show": [
+              "pressure",
+              "pv"
+            ],
+            "ask": {
+              "question": "The mitral valve has just shut at $\\text{EDV} \\approx 120\\text{ mL}$, while aortic pressure is about $82\\text{ mmHg}$. During isovolumic contraction, how does the state move on the PV loop?",
+              "set": {
+                "hr": 72,
+                "Emax": 2.62,
+                "R": 1.1
+              },
+              "options": [
+                {
+                  "text": "Vertically upward at constant volume until $P_{LV}$ reaches $P_{Ao}$",
+                  "right": true,
+                  "reply": "With both valves shut, no blood can enter or leave, so LV pressure rises at constant volume."
+                },
+                {
+                  "text": "Diagonally upward and left as blood immediately enters the aorta",
+                  "reply": "The aortic valve cannot open until LV pressure exceeds aortic pressure."
+                },
+                {
+                  "text": "Horizontally left at constant pressure before pressure rises",
+                  "reply": "Volume cannot fall while the aortic valve is still held shut by aortic pressure."
+                }
+              ]
+            },
+            "say": "At first both valves are shut. The [ventricle](lv) squeezes the blood it holds, and this volume stays the same: the end-diastolic volume, $\\text{EDV} = {EDV:3}$. Only the pressure climbs, until it passes that of the aorta at {PO > 0*one ? PO : PAO:2|mmHg}."
+          },
+          {
+            "id": "ejection",
+            "title": "Systolic ejection sweeps the top of the PV loop",
+            "at": 0.14,
+            "until": 0.42,
+            "set": {
+              "hr": 72,
+              "Emax": 2.62,
+              "R": 1.1
+            },
+            "show": [
+              "pressure",
+              "pv"
+            ],
+            "say": "Once $P_{LV} > P_{Ao}$, the [aortic valve](a1F) opens. Blood leaves, so the point on the PV loop moves left. When $P_{LV}$ falls below $P_{Ao}$ at {PC > 0*one ? PC : PAO:3|mmHg}, the valve shuts. What is left in the ventricle is the end-systolic volume, $\\text{ESV} = {ESV:2}$."
+          },
+          {
+            "id": "filling",
+            "title": "Relaxation, filling, and ventricular performance metrics",
+            "at": 0.833,
+            "until": 1.6,
+            "set": {
+              "hr": 72,
+              "Emax": 2.62,
+              "R": 1.1
+            },
+            "show": [
+              "pv",
+              "efEq",
+              "mapEq"
+            ],
+            "say": "With both valves shut again, the pressure falls straight down. Then filling through the mitral valve brings back $\\text{EDV} = {EDV:3}$. The width of the loop is the stroke volume, $\\text{SV} = {SV:2}$, which is the share $\\text{EF} =$ {EF:2|%} of the full ventricle. Times the heart rate it gives the cardiac output, $\\text{CO} = {CO:2|L/min}$. Pushed through the resistance of the body, this keeps up the mean pressure $\\text{MAP} = {MAP:3}$."
+          },
+          {
+            "id": "afterload",
+            "title": "Higher afterload makes the PV loop taller and narrower",
+            "at": 0.833,
+            "until": 1.6,
+            "set": {
+              "hr": 72,
+              "Emax": 2.62,
+              "R": 1.6
+            },
+            "pin": {
+              "set": {
+                "R": 1.1
+              },
+              "label": "Normal resistance"
+            },
+            "show": [
+              "R",
+              "pv",
+              "ESV",
+              "SV"
+            ],
+            "ask": {
+              "question": "Systemic vascular resistance $R$ rises from $1.1$ to $1.6\\text{ mmHg}\\cdot\\text{s/mL}$ (higher afterload) at constant contractility $E_{\\max}$. How does the PV loop change?",
+              "set": {
+                "hr": 72,
+                "Emax": 2.62,
+                "R": 1.1
+              },
+              "options": [
+                {
+                  "text": "Taller and narrower: higher opening pressure, higher $\\text{ESV}$, smaller $\\text{SV}$",
+                  "right": true,
+                  "reply": "The ventricle must reach a higher pressure before ejection begins, so it ejects less before reaching its end-systolic limit."
+                },
+                {
+                  "text": "Taller and wider: the ventricle ejects more blood to overcome resistance",
+                  "reply": "Without an increase in contractility $E_{\\max}$, higher afterload reduces stroke volume rather than increasing it."
+                },
+                {
+                  "text": "Unchanged in width, shifted straight upward",
+                  "reply": "Higher aortic pressure delays valve opening and triggers earlier closure, narrowing the loop."
+                }
+              ]
+            },
+            "say": "Compared with the dashed baseline loop, raising $R$ lifts aortic opening pressure to {PO:3}, increases $\\text{ESV}$ to {ESV:2}, and trims stroke volume to {SV:2}."
+          },
+          {
+            "id": "contractility",
+            "title": "Higher contractility widens the PV loop",
+            "at": 0.833,
+            "until": 1.6,
+            "set": {
+              "hr": 72,
+              "Emax": 3.5,
+              "R": 1.1
+            },
+            "pin": {
+              "set": {
+                "Emax": 2.62
+              },
+              "label": "Baseline contractility"
+            },
+            "show": [
+              "Emax",
+              "pv",
+              "EF"
+            ],
+            "say": "Raising $E_{\\max}$ steepens the end-systolic pressure-volume line. The [ventricle](lv) empties further to $\\text{ESV} = {ESV:2}$, raising $\\text{SV}$ to {SV:2} and $\\text{EF}$ to {EF:2|%}."
+          }
+        ]
+      }
+    }
+  }
+}

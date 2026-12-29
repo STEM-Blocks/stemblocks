@@ -8,7 +8,7 @@ export const STEPS: Patch[] = [
   {
     stem: 1,
     id: "spring-mass",
-    title: "The spring always pulls to the middle",
+    title: "How a spring makes a block swing",
     about: "A block slides on a smooth table. A spring pulls it back to the middle whenever it moves away.",
     params: {
       m: { value: 1, min: 0.5, max: 4, step: 0.1, label: "Mass", unit: "kg" },

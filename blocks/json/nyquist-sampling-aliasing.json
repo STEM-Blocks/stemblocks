@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "nyquist-sampling-aliasing",
-  "title": "What does a fan do in a film?",
-  "about": "On the left a fan turns in the room. On the right you see what a camera records of it: one picture, then the next, with nothing in between. The strip below holds the last pictures. Everything runs 20 times slower than in reality.",
+  "title": "How sampling can fool you: aliasing",
+  "about": "A camera only knows the moments at which it takes a picture. Whatever happens in between is lost, and your eye fills the gap with the shortest move that fits. If too few pictures are taken, that move is the wrong one: this is aliasing. On the left a fan turns in the room, on the right is the film of it, both slowed down 20 times.",
   "topics": ["signals and systems", "sampling", "aliasing", "Nyquist theorem", "digital signal processing"],
   "tones": {
     "blade": { "light": "#6d8296", "dark": "#9fb4c8" }
@@ -52,7 +52,8 @@
     "speed": { "expr": "ramp ? f*t/D : f", "unit": "Hz", "label": "The fan turns" },
     "step": { "expr": "pic - old", "about": "Turns between the last two pictures" },
     "short": { "expr": "step - round(step)", "label": "Shortest way between two pictures" },
-    "seen": { "expr": "short*fs", "unit": "Hz", "label": "The film shows", "tex": "f_{film}" },
+    "seen": { "expr": "short*fs", "unit": "Hz", "label": "The film shows", "tex": "f_{\\text{alias}}" },
+    "omega": { "expr": "tau*speed/fs", "label": "Digital frequency (rad/sample)", "tex": "\\Omega" },
     "way": {
       "expr": "abs(abs(short) - 0.5) < 0.001 ? 2 : abs(short) < 0.001 ? 0 : short > 0 ? 1 : -1",
       "about": "1 forwards, -1 backwards, 0 still, 2 cannot be told"
@@ -222,7 +223,7 @@
     }
   },
   "legend": [],
-  "readouts": ["seen", "speed"],
+  "readouts": ["seen", "speed", "omega"],
   "plots": {
     "wave": {
       "title": "Height of the painted blade's tip",
@@ -249,6 +250,10 @@
     }
   },
   "equations": {
+    "alias": {
+      "tex": "\\sym{seen} = \\sym{f} - k\\,\\sym{fs}, \\quad \\sym{omega} = \\frac{2\\pi\\,\\sym{f}}{\\sym{fs}}",
+      "about": "Whole turns between samples leave no trace, so the apparent frequency folds by an integer multiple k of the sampling rate into [-f_s/2, f_s/2]."
+    },
     "rule": {
       "tex": "\\sym{f} < \\tfrac{1}{2}\\,\\sym{fs}",
       "about": "Take more than two pictures in each turn. Then the short way between two pictures is the true way. This is the sampling theorem of Nyquist and Shannon."
@@ -280,12 +285,12 @@
     {
       "id": "way",
       "title": "The camera misses the long way",
-      "say": "The [blue arc](long) is the way of the blade since the last picture. From one picture to the next it goes {360*step:3|°} forwards, almost a whole turn. The film shows only the start and the end. From there it looks like a [short step](brief) of {360*abs(short):2|°} back. The chart shows the same: both waves go through every dot.",
+      "say": "The [blue arc](long) is the way of the blade since the last picture. From one picture to the next it goes {360*step:3|°} forwards, almost a whole turn. In radians that is $\\Omega = {omega:3}$ per picture, or per sample. The film shows only the start and the end. From there it looks like a [short step](brief) of {360*abs(short):2|°} back. The chart shows the same: both waves go through every dot.",
       "set": { "f": 22, "fs": 24, "ramp": 0, "why": 1 },
       "at": 0,
       "until": 0.205,
       "play": true,
-      "show": ["wave"]
+      "show": ["wave", "alias"]
     },
     {
       "id": "start",
@@ -300,7 +305,26 @@
     {
       "id": "rule",
       "title": "More than two pictures a turn",
-      "say": "The fan turns {f*sec:2} times a second again, but this camera takes {fs*sec:2} pictures. Now the blade goes less than half a turn between two pictures, and the film shows the true motion. Sound is recorded in the same way: 44 100 values a second are enough for every tone that we hear, up to 20 000 Hz. Change both speeds and find where the film starts to lie.",
+      "ask": {
+        "question": "The fan turns at $f = 22\\text{ Hz}$. To avoid aliasing and capture the true forward motion, what is the minimum sampling rate $f_s$?",
+        "set": { "f": 22, "fs": 24, "ramp": 0, "why": 0 },
+        "options": [
+          {
+            "text": "More than $22\\text{ Hz}$, one sample per turn",
+            "reply": "At $f_s = 24\\text{ Hz}$ the camera already takes more than one sample per turn, yet the fan still appears to run backwards at $-2\\text{ Hz}$."
+          },
+          {
+            "text": "More than $44\\text{ Hz}$, two samples per turn",
+            "right": true,
+            "reply": "The Nyquist rate is $2f = 44\\text{ Hz}$, so the blade advances by less than half a turn ($\\pi$ rad/sample) between frames."
+          },
+          {
+            "text": "More than $11\\text{ Hz}$, half a sample per turn",
+            "reply": "Below $f$, the blade turns more than once between samples and folds into a lower alias frequency."
+          }
+        ]
+      },
+      "say": "The fan turns {f*sec:2} times a second again, but this camera takes {fs*sec:2} pictures ($\\Omega = {omega:3}$ rad/sample). Now the blade goes less than half a turn between two pictures, and the film shows the true motion. Sound is recorded in the same way: 44 100 values a second are enough for every tone that we hear, up to 20 000 Hz. Change both speeds and find where the film starts to lie.",
       "set": { "f": 22, "fs": 60, "ramp": 0, "why": 0 },
       "at": 0,
       "until": 0.75,

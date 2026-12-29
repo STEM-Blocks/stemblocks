@@ -1,0 +1,283 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Physics, grade 12: diode rectification and smoothing"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Electronics: diode rectifiers, ripple and peak inverse voltage",
+        "Electric Circuits: half-wave rectifier with capacitive filter"
+      ],
+      "try": {
+        "say": "Cut the load resistance to 150 ohm and watch both the ripple and the diode conduction angle grow.",
+        "patch": {
+          "params": {
+            "R": {
+              "value": 150
+            }
+          }
+        }
+      },
+      "patch": {
+        "title": "Ripple and reverse voltage in a rectifier",
+        "about": "In a half-wave rectifier the diode conducts only while the transformer voltage is higher than that of the capacitor, which is a short moment near each positive peak. In that moment the capacitor fills up. For the rest of the period it feeds the load alone, and its voltage sags: that sag is the ripple. While the diode blocks, it has to withstand the voltage between the two sides.",
+        "params": {
+          "C": {
+            "label": "Smoothing capacitor",
+            "tex": "C"
+          },
+          "R": {
+            "hidden": false,
+            "min": 100,
+            "max": 600,
+            "step": 50,
+            "label": "Load resistance",
+            "tex": "R_L"
+          },
+          "tp": {
+            "value": 1000
+          },
+          "len": {
+            "value": 120
+          }
+        },
+        "vars": {
+          "vD": {
+            "expr": "vs - vC",
+            "label": "Diode voltage",
+            "tex": "v_D",
+            "unit": "V"
+          },
+          "piv": {
+            "expr": "2*Vp - Vd",
+            "label": "Peak inverse voltage",
+            "tex": "\\text{PIV}",
+            "unit": "V"
+          },
+          "dV": {
+            "expr": "(Vp - Vd)*T/(R*C)",
+            "label": "Small-ripple estimate",
+            "tex": "\\Delta V",
+            "unit": "V"
+          },
+          "dVexp": {
+            "expr": "(Vp - Vd)*(1 - exp(-T/(R*C)))",
+            "label": "Exponential drop over T",
+            "tex": "\\Delta V_{\\text{exp}}",
+            "unit": "V"
+          }
+        },
+        "nodes": {
+          "wall": null,
+          "plate": null,
+          "holes": null,
+          "plugG": null,
+          "prongs": null,
+          "plugB": null,
+          "cable": null,
+          "diode": {
+            "label": "$D$"
+          },
+          "capacitor": {
+            "label": "$C$"
+          },
+          "lamp": {
+            "label": "$R_L$"
+          }
+        },
+        "maps": {
+          "wall": null,
+          "plate": null,
+          "hole": null,
+          "cable": null,
+          "brass": null
+        },
+        "plots": {
+          "diodeV": {
+            "title": "Voltage across the diode",
+            "y": [
+              {
+                "expr": "vD",
+                "tone": "warn",
+                "label": "Diode"
+              },
+              {
+                "expr": "vs",
+                "tone": "muted",
+                "dash": true,
+                "label": "Source"
+              }
+            ],
+            "range": [
+              "-2.2*Vp",
+              "1.2*Vp"
+            ],
+            "about": "While the diode is reverse biased, it blocks the difference between the negative source and the positive capacitor.",
+            "future": false
+          }
+        },
+        "readouts": [
+          "vL",
+          "dV",
+          "dVexp",
+          "share"
+        ],
+        "equations": {
+          "pivEq": {
+            "tex": "\\sym{vD} = \\sym{vs} - \\sym{vC}",
+            "about": "At the negative peak of the source, the capacitor stays positive so the diode blocks almost twice the source peak."
+          },
+          "ripEq": {
+            "tex": "\\sym{dV} = \\frac{(\\sym{Vp} - \\sym{Vd})\\,\\sym{T}}{\\sym{R}\\,\\sym{C}}",
+            "about": "Small-ripple approximation for a half-wave rectifier, valid when the time constant RC is much larger than the period T."
+          }
+        },
+        "story": [
+          {
+            "id": "piv",
+            "title": "The diode blocks almost twice the peak",
+            "at": 0,
+            "until": 95,
+            "set": {
+              "C": 1,
+              "R": 300,
+              "tp": 1000,
+              "len": 120
+            },
+            "show": [
+              "diodeV",
+              "pivEq"
+            ],
+            "ask": {
+              "question": "The transformer peaks at $V_p = {Vp:0}$, and the capacitor holds the load near {Vp - Vd:1|V}. At the negative peak of the sine wave, what reverse voltage sits across the [diode](diode)?",
+              "options": [
+                {
+                  "text": "About {Vp:0}, the peak of the transformer",
+                  "reply": "That holds only without a capacitor. Here the capacitor stays near +{Vp - Vd:1|V} while the source swings to -{Vp:0}, so both add across the diode."
+                },
+                {
+                  "text": "About {2*Vp - Vd:1|V}, almost twice the transformer peak",
+                  "right": true,
+                  "reply": "The diode must block the difference between the positive capacitor and the negative source peak, nearly $2V_p - V_d$."
+                },
+                {
+                  "text": "About {Vd:1}, the forward drop of the diode",
+                  "reply": "The forward drop sets the voltage only while the diode conducts. When reverse biased, it blocks the full difference between source and capacitor."
+                }
+              ]
+            },
+            "say": "At $t = {t:0}$ the source reaches $-{Vp:0}$ while the [capacitor](capacitor) still holds {vC:3}. The reverse voltage across the [diode](diode) is {vC - vs:3|V}, close to the peak inverse voltage $2V_p - V_d = {piv:3}$."
+          },
+          {
+            "id": "ripple",
+            "title": "Small ripple from the discharge slope",
+            "at": 0,
+            "until": 110,
+            "set": {
+              "C": 1,
+              "R": 300,
+              "tp": 1000,
+              "len": 120
+            },
+            "show": [
+              "voltage",
+              "ripEq",
+              "dV"
+            ],
+            "ask": {
+              "question": "With $C = {C:1}$, $R_L = {R:0}$, and period $T = {T:0}$, the load draws about {(Vp - Vd)/R*1000:1|mA}. What peak-to-peak ripple $\\Delta V$ do you expect?",
+              "options": [
+                {
+                  "text": "About {dV:2}, from $(V_p - V_d)T/(R_L C)$",
+                  "right": true,
+                  "reply": "Because $\\tau = R_L C = {tc:0}$ is much longer than $T = {T:0}$, the discharge is nearly linear over one cycle."
+                },
+                {
+                  "text": "About {dV/2:2|V}, half as much because the diode opens every half cycle",
+                  "reply": "A half-wave rectifier has one diode, so it recharges only once per full period $T$, not every half period."
+                },
+                {
+                  "text": "About {Vp - Vd:1|V}, because the capacitor empties every cycle",
+                  "reply": "The time constant $R_L C = {tc:0}$ is fifteen times the period, so the capacitor loses only a small fraction of its voltage."
+                }
+              ]
+            },
+            "say": "Because $\\tau = R_L C = {tc:0}$ is much larger than $T = {T:0}$, the small-ripple formula gives $\\Delta V \\approx {dV:2}$. Each cycle the [capacitor](capacitor) droops slowly and tops up near {Vp - Vd:2|V}."
+          },
+          {
+            "id": "limit",
+            "title": "When the small-ripple formula breaks down",
+            "at": 0,
+            "until": 110,
+            "set": {
+              "C": 0.1,
+              "R": 300,
+              "tp": 1000,
+              "len": 120
+            },
+            "pin": {
+              "set": {
+                "C": 1,
+                "R": 300
+              },
+              "label": "C = 1 mF"
+            },
+            "show": [
+              "voltage",
+              "dV",
+              "dVexp"
+            ],
+            "ask": {
+              "question": "Now shrink the [capacitor](capacitor) to $C = 0.1\\text{ mF}$ so $\\tau = 30\\text{ ms}$, barely longer than $T = 20\\text{ ms}$. How does the linear formula $\\Delta V = (V_p - V_d)T/(R_L C)$ compare with the actual drop?",
+              "set": {
+                "C": 1,
+                "R": 300,
+                "tp": 1000,
+                "len": 120
+              },
+              "options": [
+                {
+                  "text": "It overestimates the ripple, because the decay slows down as voltage falls",
+                  "right": true,
+                  "reply": "As $v_C$ falls, the load current $v_C/R_L$ falls too, so the discharge curves upward and loses less than a straight line."
+                },
+                {
+                  "text": "It stays exact, because the discharge is still exponential",
+                  "reply": "The linear formula replaces $1 - e^{-T/\\tau}$ with $T/\\tau$, which matches only when $T \\ll \\tau$."
+                },
+                {
+                  "text": "It underestimates the ripple, because the diode conducts longer",
+                  "reply": "Longer conduction shortens the discharge interval, which makes the actual drop even smaller than the linear estimate."
+                }
+              ]
+            },
+            "say": "At $C = {C:1}$, the linear formula predicts {dV:2}, whereas the exponential drop over one period is {dVexp:2} and the diode also conducts for {burst:2} of the cycle. The small-ripple rule holds only when $R_L C \\gg T$."
+          },
+          {
+            "id": "size",
+            "title": "Sizing C for a heavier load",
+            "at": 0,
+            "until": 110,
+            "set": {
+              "C": 0.5,
+              "R": 150,
+              "tp": 1000,
+              "len": 120
+            },
+            "show": [
+              "C",
+              "R",
+              "current",
+              "dV",
+              "share"
+            ],
+            "say": "A heavier load $R_L = {R:0}$ raises the ripple estimate to {dV:2} and widens the current pulse in the [diode](diode) to {share:1}%. Raise $C$ until $\\Delta V$ falls below $1\\text{ V}$, and watch the diode spikes grow narrower and taller."
+          }
+        ]
+      }
+    }
+  }
+}

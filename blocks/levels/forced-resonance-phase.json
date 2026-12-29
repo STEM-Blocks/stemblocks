@@ -1,0 +1,470 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Mechanical vibrations: forced vibration and resonance"
+      ]
+    },
+    "s2": {
+      "courses": [
+        "Structural dynamics: tuned mass dampers"
+      ],
+      "patch": {
+        "title": "Tuning the damping of a tuned mass damper",
+        "about": "A ball that swings in the rhythm of a tower takes energy out of its sway, and oil brakes turn this energy into heat. With weak brakes the ball swings far, with very strong ones it hardly moves against the tower. So the damping has to be tuned. The left ball swings, the right one is tied fast. The sway is drawn far too large.",
+        "params": {
+          "force": null,
+          "m": {
+            "value": 1000,
+            "min": 400,
+            "max": 1500,
+            "step": 50,
+            "tex": "m"
+          },
+          "Tb": {
+            "value": 6.98,
+            "min": 6,
+            "max": 8,
+            "step": 0.02,
+            "tex": "T_b"
+          },
+          "dB": {
+            "hidden": false,
+            "value": 0.14,
+            "min": 0.02,
+            "max": 0.6,
+            "step": 0.01,
+            "label": "Damping ratio of the ball",
+            "tex": "\\zeta"
+          },
+          "Tw": {
+            "value": 7.5,
+            "min": 5.5,
+            "max": 8.5,
+            "step": 0.05,
+            "unit": "s",
+            "label": "Time from gust to gust",
+            "tex": "T_w"
+          },
+          "M": {
+            "value": 20000
+          },
+          "X0": null,
+          "T1": {
+            "about": "Time for one sway of the tower with the ball tied fast"
+          },
+          "Xs": {
+            "value": 0.01,
+            "unit": "m",
+            "hidden": true,
+            "about": "How far a steady wind of the same strength leans the tower"
+          },
+          "long": {
+            "value": 120
+          }
+        },
+        "fns": {
+          "low": {
+            "args": [
+              "g",
+              "f",
+              "z"
+            ],
+            "expr": "(f^2 - g^2)^2 + (2*z*f*g)^2"
+          },
+          "end": null,
+          "gain": null,
+          "lag": null,
+          "amp": {
+            "args": [
+              "g",
+              "f",
+              "z",
+              "c"
+            ],
+            "expr": "1/sqrt((1 - g^2 - mu*g^4*(f^2 - g^2)/low(g, f, z))^2 + (2*c*g + mu*g^4*2*z*f*g/low(g, f, z))^2)",
+            "about": "Sway of the tower against its lean in a steady wind. g is the pace of the wind and f that of the ball, both against the tower's own. z is the damping of the ball, c that of the tower"
+          },
+          "tied": {
+            "args": [
+              "g"
+            ],
+            "expr": "1/sqrt((1 - g^2)^2 + (2*dT*g)^2)"
+          },
+          "top": {
+            "args": [
+              "z"
+            ],
+            "expr": "50*sum(k, 0, 140, (amp(0.75 + 0.004*k, T1/Tb, z, dT)/50)^100)^(1/100)",
+            "about": "Highest value of the sway over all winds"
+          }
+        },
+        "vars": {
+          "lean": null,
+          "ww": {
+            "expr": "2*pi/Tw",
+            "unit": "rad/s",
+            "about": "Rhythm of the wind"
+          },
+          "w": {
+            "about": "Rhythm of the tower"
+          },
+          "a0": {
+            "expr": "w^2*Xs"
+          },
+          "push": {
+            "expr": "cos(ww*t)"
+          },
+          "swA": {
+            "expr": "sqrt(xa^2 + (va/ww)^2)"
+          },
+          "swB": {
+            "expr": "sqrt(xb^2 + (vb/ww)^2)"
+          },
+          "Topt": {
+            "expr": "T1/sqrt(1 - mu)",
+            "unit": "s",
+            "label": "Best time for one swing"
+          },
+          "zopt": {
+            "expr": "sqrt(3*mu/8)",
+            "label": "Best damping ratio"
+          },
+          "best": {
+            "expr": "sqrt((2 - mu)/mu)",
+            "label": "Height of $P$ and $Q$"
+          },
+          "gP": {
+            "expr": "sqrt(1 - sqrt(mu/(2 - mu)))"
+          },
+          "gQ": {
+            "expr": "sqrt(1 + sqrt(mu/(2 - mu)))"
+          },
+          "worst": {
+            "expr": "top(dB)",
+            "label": "Highest peak, against a steady wind"
+          },
+          "stroke": {
+            "expr": "Xs*worst/sqrt(low(gP, T1/Tb, dB))*gP^2",
+            "unit": "m",
+            "label": "Swing of the ball at the slow peak, about"
+          }
+        },
+        "states": {
+          "va": {
+            "init": 0
+          },
+          "vb": {
+            "init": 0
+          },
+          "ub": {
+            "init": 0
+          },
+          "bal": {
+            "init": 0
+          }
+        },
+        "nodes": {
+          "pull": null,
+          "windL": {
+            "about": "The wind. Its gusts come at the pace that you set."
+          },
+          "windR": {
+            "about": "The wind. Its gusts come at the pace that you set."
+          },
+          "sayL": {
+            "text": "Sways ±{100*swA/m1:0} cm"
+          }
+        },
+        "readouts": [
+          "worst",
+          "Topt",
+          "zopt",
+          "stroke"
+        ],
+        "plots": {
+          "tune": null,
+          "gain": null,
+          "lag": null,
+          "sway": {
+            "title": "Top of both towers"
+          },
+          "comb": {
+            "title": "Sway in the long run, against the lean in a steady wind",
+            "over": {
+              "Tw": [
+                5.5,
+                8.5,
+                220
+              ]
+            },
+            "range": [
+              0,
+              20
+            ],
+            "high": 190,
+            "xLabel": "Time from gust to gust",
+            "y": [
+              {
+                "expr": "amp(T1/Tw, T1/Tb, dB, dT)",
+                "label": "Ball as set",
+                "tone": "accent"
+              },
+              {
+                "expr": "amp(T1/Tw, sqrt(1 - mu), zopt, dT)",
+                "label": "Best tuning and damping",
+                "tone": "ink",
+                "dash": true,
+                "mark": false
+              },
+              {
+                "expr": "tied(T1/Tw)",
+                "label": "Ball tied",
+                "tone": "muted",
+                "mark": false
+              }
+            ],
+            "points": {
+              "P": {
+                "x": "T1/gP",
+                "y": "abs(Tb - Topt) < 0.03*T1/6.8 ? best : none",
+                "label": "$P$"
+              },
+              "Q": {
+                "x": "T1/gQ",
+                "y": "abs(Tb - Topt) < 0.03*T1/6.8 ? best : none",
+                "label": "$Q$"
+              }
+            }
+          },
+          "brake": {
+            "title": "Highest peak over all winds",
+            "over": {
+              "dB": [
+                0.02,
+                0.6,
+                60
+              ]
+            },
+            "range": [
+              0,
+              20
+            ],
+            "xLabel": "Damping ratio of the ball",
+            "y": [
+              {
+                "expr": "top(dB)",
+                "label": "Ball as set",
+                "tone": "accent"
+              }
+            ],
+            "points": {
+              "rule": {
+                "x": "zopt",
+                "y": "top(zopt)",
+                "label": "Rule: {zopt:2}",
+                "side": "bottom"
+              }
+            }
+          }
+        },
+        "equations": {
+          "ball": null,
+          "magnify": null,
+          "den": {
+            "tex": "\\frac{T_b}{T_1} = \\frac{1}{\\sqrt{1-\\mu}} \\qquad \\zeta = \\sqrt{\\frac{3\\mu}{8}} \\qquad \\frac{X_{max}}{X_{steady}} \\approx \\sqrt{\\frac{2-\\mu}{\\mu}}",
+            "about": "Den Hartog's rule. $\\mu$ is the mass of the ball as a share of the whole swaying mass, ball included. It is worked out for a tower without damping of its own."
+          }
+        },
+        "story": [
+          {
+            "id": "two",
+            "title": "One peak has become two",
+            "at": 0,
+            "until": 110,
+            "set": {
+              "m": 1000,
+              "Tb": 6.98,
+              "dB": 0.02,
+              "Tw": 7.6
+            },
+            "show": [
+              "comb"
+            ],
+            "ask": {
+              "set": {
+                "Tw": 6.8
+              },
+              "question": "The [ball](ballL) is in rhythm with the tower, and its brakes are weak. When the gusts come in the tower's own rhythm, every 6.8 s, the left tower hardly moves. Now they come every {7.6:2|s}. What does the left tower do?",
+              "options": [
+                {
+                  "text": "It stays calm, the ball takes up any wind",
+                  "reply": "The ball works against the wind in one rhythm. A little beside it, tower and ball swing together."
+                },
+                {
+                  "text": "It sways a little, but less than the right one",
+                  "reply": "That is so when the gusts come close to every 6.8 s. Look at the peak on the right of the chart."
+                },
+                {
+                  "text": "It sways more than the tower with the tied ball",
+                  "right": true,
+                  "reply": "Tower and ball together have two rhythms of their own, and this wind meets the slower one."
+                }
+              ]
+            },
+            "say": "Tower and ball are now two masses, so there are two resonances, one on each side of 6.8 s. The notch between them is deep but narrow. Real gusts come at many paces, so the peaks count and not the notch."
+          },
+          {
+            "id": "brakes",
+            "title": "Too much braking ties the ball",
+            "at": 0,
+            "until": 110,
+            "set": {
+              "m": 1000,
+              "Tb": 6.98,
+              "dB": 0.6,
+              "Tw": 6.8
+            },
+            "show": [
+              "comb",
+              "brake"
+            ],
+            "ask": {
+              "set": {
+                "dB": 0.02,
+                "Tw": 7.6
+              },
+              "question": "We make the oil brakes much stronger. What happens to the highest peak of the left tower, over all winds?",
+              "options": [
+                {
+                  "text": "It falls further with every step, since brakes take out energy",
+                  "reply": "They take out energy only while the ball moves against the tower. Very strong brakes hold it still."
+                },
+                {
+                  "text": "It falls first, then it rises again",
+                  "right": true,
+                  "reply": "Without brakes there are two peaks. With the ball held fast there is one again."
+                },
+                {
+                  "text": "It stays, only the notch fills up",
+                  "reply": "The notch does fill up. But the peaks change too."
+                }
+              ]
+            },
+            "say": "With a damping ratio of {dB:2} the ball hardly moves against the tower, and the single peak is back: {worst:2} times the steady lean. The best brakes lie in between, near {zopt:2}."
+          },
+          {
+            "id": "rule",
+            "title": "All curves pass through two points",
+            "at": 0,
+            "until": 110,
+            "set": {
+              "m": 1000,
+              "Tb": 6.98,
+              "dB": 0.14,
+              "Tw": 7.42
+            },
+            "show": [
+              "comb",
+              "den",
+              "dB"
+            ],
+            "say": "Move the damping: whatever you set, the curve passes through the same two points, $P$ and $Q$. So no brake can bring both peaks far below them. First choose the ball's own time $T_b$ so that $P$ and $Q$ are equally high, here {Topt:3}. Then choose the damping $\\zeta$ so that the curve is nearly flat there."
+          },
+          {
+            "id": "limit",
+            "title": "What the rule does not tell",
+            "at": 0,
+            "until": 110,
+            "set": {
+              "m": 400,
+              "Tb": 6.86,
+              "dB": 0.09,
+              "Tw": 7.2
+            },
+            "show": [
+              "comb",
+              "m",
+              "Tb",
+              "dB",
+              "worst",
+              "stroke"
+            ],
+            "say": "With a ball of {m:2} the best peak is {worst:2}, and the ball itself swings about {stroke:2}. A heavy ball sways less and forgives more. Now move $T_b$ by 0.3 s, as if the tower had become stiffer: the lighter the ball, the more a wrong rhythm costs."
+          }
+        ],
+        "checks": [
+          {
+            "about": "Energy of tower and ball is what the wind brought, less what the brakes took.",
+            "expr": "(1 - mu)*va^2/2 + w^2*xa^2/2 + mu*(ub^2/2 + wb^2*z^2/2)",
+            "equals": "bal",
+            "tol": 0.002
+          },
+          {
+            "about": "In the long run the tower sways as the formula says",
+            "expr": "t > 0.85*long ? swA/(Xs*amp(T1/Tw, T1/Tb, dB, dT)) : 1",
+            "equals": 1,
+            "tol": 0.03,
+            "with": {
+              "long": 700
+            }
+          },
+          {
+            "about": "With the ball tied it is one mass on one spring",
+            "expr": "t > 0.85*long ? swB/(Xs*tied(T1/Tw)) : 1",
+            "equals": 1,
+            "tol": 0.03,
+            "with": {
+              "long": 700
+            }
+          },
+          {
+            "about": "Without damping of the tower, the points P and Q do not depend on the brakes",
+            "expr": "amp(gP, sqrt(1 - mu), 0.03, 0)",
+            "equals": "amp(gP, sqrt(1 - mu), 0.5, 0)",
+            "tol": 0.001
+          },
+          {
+            "about": "With the best tuning P and Q are equally high, as Den Hartog says",
+            "expr": "amp(gQ, sqrt(1 - mu), dB, 0)",
+            "equals": "best",
+            "tol": 0.001
+          },
+          {
+            "about": "At the slower point too",
+            "expr": "amp(gP, sqrt(1 - mu), dB, 0)",
+            "equals": "best",
+            "tol": 0.001
+          },
+          {
+            "about": "With the damping of the rule the peak is hardly higher than P and Q",
+            "with": {
+              "Tb": 6.98,
+              "m": 1000
+            },
+            "expr": "top(zopt) < 1.02*best && top(zopt) > 0.8*best"
+          },
+          {
+            "about": "Half and double that damping are both worse",
+            "with": {
+              "Tb": 6.98,
+              "m": 1000
+            },
+            "expr": "top(zopt/2) > top(zopt) && top(2*zopt) > top(zopt)"
+          }
+        ]
+      },
+      "try": {
+        "say": "Make the ball a little too slow, 7.4 s. One of the two peaks shoots up.",
+        "patch": {
+          "params": {
+            "Tb": {
+              "value": 7.4
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,288 @@
+{
+  "own": "s1",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Geography, grade 11: population dynamics and the demographic dividend",
+        "Sociology and economics, upper secondary: population and work"
+      ],
+      "patch": {
+        "title": "How falling births change the share of people of working age",
+        "about": "A population pyramid sorts people by age. Children under 15 and people from 65 on are counted as dependants, and those between as people of working age. When fewer children are born, the three groups change in size one after the other. The country is invented.",
+        "params": {
+          "look": {
+            "value": 1
+          },
+          "top": {
+            "value": 13
+          },
+          "mum": {
+            "hidden": true
+          },
+          "fall": {
+            "hidden": true
+          },
+          "start": {
+            "hidden": true
+          },
+          "kids": {
+            "label": "Children per woman"
+          }
+        },
+        "nodes": {
+          "band": {
+            "tone": "muted",
+            "about": "The working ages, 15 to 64."
+          }
+        },
+        "equations": {
+          "r0": null,
+          "dep": {
+            "tex": "\\sym{dep} = 100 \\cdot \\frac{\\sym{group0} + \\sym{group65}}{\\sym{group15}}",
+            "about": "The dependency ratio: people under 15 and from 65 on, for every 100 people of 15 to 64."
+          }
+        },
+        "vars": {
+          "dep": {
+            "tex": "D"
+          },
+          "group0": {
+            "expr": "(1 + boys)*ages(0, 2)",
+            "label": "Under 15, millions",
+            "tex": "P_{0-14}"
+          },
+          "group15": {
+            "expr": "(1 + boys)*ages(3, 12)",
+            "label": "15 to 64, millions",
+            "tex": "P_{15-64}"
+          },
+          "group65": {
+            "expr": "(1 + boys)*ages(13, 17)",
+            "label": "65 or older, millions",
+            "tex": "P_{65+}"
+          }
+        },
+        "readouts": [
+          "dep",
+          "group0",
+          "group15",
+          "group65"
+        ],
+        "plots": {
+          "size": null,
+          "flow": null,
+          "ratio": {
+            "title": "For every 100 of working age",
+            "future": false,
+            "high": 190,
+            "range": [
+              0,
+              100
+            ],
+            "y": [
+              {
+                "expr": "child",
+                "label": "Children",
+                "tone": "young"
+              },
+              {
+                "expr": "aged",
+                "label": "Old people",
+                "tone": "elder"
+              },
+              {
+                "expr": "dep",
+                "label": "Together",
+                "tone": "ink"
+              }
+            ]
+          }
+        },
+        "story": [
+          {
+            "id": "read",
+            "title": "Three groups in one pyramid",
+            "at": 0,
+            "until": 0,
+            "set": {
+              "kids": 2.1,
+              "start": 0,
+              "mum": 28,
+              "fall": 0,
+              "stay": 1
+            },
+            "show": [
+              "dep",
+              "group0",
+              "group15",
+              "group65"
+            ],
+            "say": "Each bar holds the people of five years of age. Orange bars are children under 15. Green bars, in the shaded band, are people of working age, 15 to 64. Violet bars are people from 65 on. For every 100 people of working age there are {dep:2} others. This number is the dependency ratio."
+          },
+          {
+            "id": "drop",
+            "title": "Fewer children, and many reach 15",
+            "at": 0,
+            "until": 15,
+            "play": true,
+            "set": {
+              "kids": 2.1,
+              "start": 0,
+              "mum": 28,
+              "fall": 0,
+              "stay": 0
+            },
+            "show": [
+              "ratio",
+              "dep"
+            ],
+            "ask": {
+              "question": "From today on, women have {kids:2} children on average, not five. How will the dependency ratio change in the next 15 years?",
+              "set": {
+                "kids": 2.1,
+                "start": 0,
+                "mum": 28,
+                "fall": 0,
+                "stay": 0
+              },
+              "options": [
+                {
+                  "text": "It rises, because fewer children means fewer workers",
+                  "reply": "Fewer workers do follow, but only later. A child born today is 15 only in 15 years."
+                },
+                {
+                  "text": "It stays about the same, because the population still grows",
+                  "reply": "The population does grow. But the ratio compares the groups, and they do not grow alike."
+                },
+                {
+                  "text": "It falls to about half",
+                  "right": true,
+                  "reply": "Fewer children are born, while the many born before reach 15."
+                }
+              ]
+            },
+            "say": "The ratio is now {dep:2}. The bottom bars are short, and the long bars have moved into the working ages. A low ratio is called a demographic dividend or bonus. It says only how the ages are divided. Whether people have work and an income is another matter."
+          },
+          {
+            "id": "later",
+            "title": "The same people grow old",
+            "at": 15,
+            "until": 65,
+            "play": true,
+            "set": {
+              "kids": 2.1,
+              "start": 0,
+              "mum": 28,
+              "fall": 0,
+              "stay": 0
+            },
+            "show": [
+              "ratio",
+              "dep"
+            ],
+            "ask": {
+              "question": "The ratio is {dep:2}. Women go on having {kids:2} children. What will the ratio be 50 years from here?",
+              "set": {
+                "kids": 2.1,
+                "start": 0,
+                "mum": 28,
+                "fall": 0,
+                "stay": 0
+              },
+              "options": [
+                {
+                  "text": "Still as low, because births do not change any more",
+                  "reply": "Births are steady. But the long bars keep moving up."
+                },
+                {
+                  "text": "Lower still, because the children are fewer",
+                  "reply": "Fewer children explain the first fall. After that the other end of the pyramid counts."
+                },
+                {
+                  "text": "Higher again",
+                  "right": true,
+                  "reply": "The long bars pass 65, and shorter ones follow them into the working ages."
+                }
+              ]
+            },
+            "say": "The ratio is {dep:2} now. {aged:2} of them are 65 or older. At the start there were {100*sum(k, 13, 17, pop[k])/sum(k, 3, 12, pop[k]):1}. So the low ratio was a window in time. It opened when births fell, and it closes when the large groups grow old."
+          },
+          {
+            "id": "own",
+            "title": "A deeper fall opens a wider window",
+            "at": 0,
+            "until": 65,
+            "play": true,
+            "set": {
+              "kids": 1.4,
+              "start": 0,
+              "mum": 28,
+              "fall": 0,
+              "stay": 0
+            },
+            "pin": {
+              "set": {
+                "kids": 2.1
+              },
+              "label": "2.1 children",
+              "scene": false
+            },
+            "show": [
+              "ratio",
+              "kids"
+            ],
+            "say": "Here women have {kids:2} children. The dashed lines are for 2.1 children. Compare the lowest and the highest point of both. A deeper fall gives a lower ratio first and a higher one later. Move the number of children and describe the two pyramids, at 15 and at 65 years."
+          }
+        ],
+        "checks": [
+          {
+            "about": "The three groups are the whole population.",
+            "expr": "group0 + group15 + group65",
+            "equals": "people",
+            "tol": 1e-06
+          },
+          {
+            "about": "Nobody born after the change is 15 before year 15: until then the working ages do not depend on the number of children.",
+            "with": {
+              "kids": 1.2,
+              "stay": 0,
+              "start": 0,
+              "mum": 28,
+              "fall": 0
+            },
+            "expr": "sum(k, 3, 12, pop[18*3 + k])",
+            "equals": "sum(k, 0, 9, past[792 + k]*life[k + 3]/life[k])/((1 + boys)*sum(k, 792, 809, past[k]))*size0",
+            "tol": 1e-06
+          },
+          {
+            "about": "With even ages and just enough children, the ratio is that of the life table.",
+            "with": {
+              "start": 1,
+              "stay": 1
+            },
+            "expr": "dep",
+            "equals": "100*(sum(k, 0, 2, life[k]) + sum(k, 13, 27, life[k]))/sum(k, 3, 12, life[k])",
+            "tol": 0.005
+          }
+        ]
+      },
+      "try": {
+        "say": "Let women have 1.6 children and find the year in which the ratio is lowest.",
+        "patch": {
+          "params": {
+            "kids": {
+              "value": 1.6
+            }
+          }
+        }
+      }
+    },
+    "s1": {
+      "courses": [
+        "Demography: population projection and momentum",
+        "Social demography, in sociology",
+        "Population geography"
+      ]
+    }
+  }
+}

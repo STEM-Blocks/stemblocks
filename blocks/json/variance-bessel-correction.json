@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "variance-bessel-correction",
-  "title": "Why divide by n - 1?",
-  "about": "Darts land on a horizontal target strip around a bullseye at 0 cm. We can see the bullseye, but the thrower cannot, so the thrower measures spread from the sample middle of the darts. Watch how much squared distance stays around the sample middle across 500 rounds.",
+  "title": "How dividing by n - 1 corrects the variance",
+  "about": "To measure how widely values scatter, you need their true middle, and usually you do not know it. So you take the middle of the sample, but that one is worked out from the same values and moves along with them. Dividing by n - 1 makes up for this on average. Here darts land round a bullseye that we can see but the thrower cannot.",
   "topics": [
     "probability and statistics",
     "variance",
@@ -526,6 +526,10 @@
     "steiner": {
       "tex": "\\sum_{i=1}^{\\sym{n}} (x_i - \\mu)^2 = \\sum_{i=1}^{\\sym{n}} (x_i - \\bar{x})^2 + \\sym{n}\\,(\\bar{x} - \\mu)^2",
       "about": "Total squared distance from the bullseye splits into two parts: squared distance from the sample middle, plus n times the squared shift of the sample middle. On average the left side holds n blocks of true variance and the shift takes 1 block, leaving n - 1 blocks behind."
+    },
+    "biasEq": {
+      "tex": "E\\!\\left[\\frac{1}{\\sym{n}}\\sum_{i=1}^{\\sym{n}}(x_i - \\bar{x})^2\\right] = \\frac{\\sym{n} - 1}{\\sym{n}}\\,\\sym{vTrue}",
+      "about": "Because one unit of true variance is lost to the sample mean, dividing by n gives an expected value of (n - 1)/n times the true variance."
     }
   },
   "story": [
@@ -563,7 +567,7 @@
         "sigma": 2
       },
       "show": ["vTrue", "meanNEnd", "uFreeEnd", "uLostEnd"],
-      "say": "Each block in the bar is one unit of true variance: the average squared distance of one dart to the bullseye, here {vTrue:3}. Across 500 pairs, measuring from the sample middle leaves {uFreeEnd:2} blocks ({ssFreeAvgEnd:3}) in teal, while {uLostEnd:2} blocks are missing in copper. Dividing {ssFreeAvgEnd:3} by {n:0} puts the blue average at {meanNEnd:3}, near half of {vTrue:3}."
+      "say": "The bar measures squared distance in blocks. One block is the true variance, {vTrue:3}: what one dart adds on average when we measure from the bullseye. So two darts should fill two blocks. Measured from the sample middle, only {uFreeEnd:2} blocks are left on average ({ssFreeAvgEnd:3}, teal), and {uLostEnd:2} are missing (copper). Divided by {n:0}, that gives {meanNEnd:3}, about half of the true variance."
     },
     {
       "id": "repair",
@@ -576,20 +580,43 @@
         "sigma": 2
       },
       "show": ["vTrue", "meanN1End"],
-      "say": "Now divide the exact same 500 pairs by n - 1 (which is 1 for pairs). Because only {uFreeEnd:2} of the 2 blocks ({ssFreeAvgEnd:3}, averaging 1 block) stayed around the sample middle, dividing {ssFreeAvgEnd:3} by 1 stretches the pile right and puts the teal average at {meanN1End:3}, close to {vTrue:3}."
+      "say": "Now divide the same 500 pairs by n - 1, which is 1 for pairs. Of the 2 blocks only {uFreeEnd:2} was left around the sample middle, {ssFreeAvgEnd:3} on average. Divided by 1 it keeps its size, so the average is now {meanN1End:3}, close to the true {vTrue:3}. The pile moves to the right."
     },
     {
       "id": "count-n",
       "title": "Four darts per round",
-      "at": 12,
+      "at": 0,
       "until": 12,
+      "ask": {
+        "question": "With $n = 4$ darts per round and true variance $\\sigma^2 = 4\\text{ cm}^2$, what is the expected value of the variance estimate when you divide $\\sum(x_i - \\bar{x})^2$ by $n$?",
+        "set": {
+          "n": 4,
+          "divMode": 0,
+          "sigma": 2
+        },
+        "options": [
+          {
+            "text": "$3\\text{ cm}^2$, because shifting to $\\bar{x}$ leaves only $3$ of the $4$ variance units",
+            "right": true,
+            "reply": "By the Steiner identity, $E[\\sum(x_i - \\bar{x})^2] = (n - 1)\\sigma^2 = 3 \\times 4 = 12\\text{ cm}^2$. Dividing by $n = 4$ gives $\\frac{3}{4}\\sigma^2 = 3\\text{ cm}^2$."
+          },
+          {
+            "text": "$4\\text{ cm}^2$, because the average squared deviation equals $\\sigma^2$",
+            "reply": "That holds around the true bullseye $\\mu$. Around the sample mean $\\bar{x}$, one unit of $\\sigma^2$ goes into $n(\\bar{x} - \\mu)^2$."
+          },
+          {
+            "text": "$5.33\\text{ cm}^2$, because small samples inflate the divisor ratio to $4/3$",
+            "reply": "That inverts the factor: dividing by $n$ instead of $n - 1$ shrinks the estimate by $(n - 1)/n = 3/4$, not $4/3$."
+          }
+        ]
+      },
       "set": {
         "n": 4,
         "divMode": 0,
         "sigma": 2
       },
-      "show": ["uFreeEnd", "uLostEnd", "steiner"],
-      "say": "Throw {n:0} darts per round and count the {n:0} blocks in the bar. Across 500 rounds, shifting to the sample middle still loses {uLostEnd:2} blocks (copper), leaving {uFreeEnd:2} blocks ({ssFreeAvgEnd:3}) in teal. Dividing {ssFreeAvgEnd:3} by {n:0} puts the blue average at {meanNEnd:3} (missing {shortfall:2} on average); dividing by n - 1 puts the average back near {vTrue:3} (here {meanN1End:3})."
+      "show": ["uFreeEnd", "uLostEnd", "steiner", "biasEq"],
+      "say": "With {n:0} darts per round the bar has {n:0} blocks. Again about one is lost to the sample middle, here {uLostEnd:2} (copper), and {uFreeEnd:2} are left (teal, {ssFreeAvgEnd:3}). Divided by {n:0} the average is {meanNEnd:3}. Theory says $\\frac{3}{4}\\sigma^2 = 3\\text{ cm}^2$, which is {shortfall:2} too small. Divided by $n - 1$ it is {meanN1End:3}, close to the true {vTrue:3}."
     },
     {
       "id": "explore",

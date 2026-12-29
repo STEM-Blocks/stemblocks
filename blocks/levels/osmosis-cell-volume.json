@@ -1,0 +1,302 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Biology, grade 11: cell membrane transport and osmosis"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Human Physiology and Nursing, Year 1: osmolarity, tonicity and cell volume"
+      ],
+      "try": {
+        "say": "Add 150 mmol/L of salt to the 300 mmol/L urea in the middle beaker. Total osmolarity is now 450 mmol/L, yet the cell still swells.",
+        "patch": {
+          "params": {
+            "cMid": { "value": 150 },
+            "cUreaM": { "value": 300 },
+            "sigma": { "value": 0.05 }
+          }
+        }
+      },
+      "patch": {
+        "title": "Why an isosmotic urea solution still bursts a cell",
+        "about": "Two solutions can share the same total osmolarity yet affect a cell differently. Here the middle beaker holds permeant urea beside isotonic and hypertonic saline. Watch the cells and volume curves.",
+        "tones": {
+          "urea": {
+            "light": "#6b4ca8",
+            "dark": "#b08ef0"
+          }
+        },
+        "params": {
+          "cLeft": {
+            "value": 300,
+            "hidden": true
+          },
+          "cRight": {
+            "value": 500,
+            "hidden": true
+          },
+          "cMid": {
+            "value": 0,
+            "hidden": false,
+            "label": "Salt in middle beaker (NaCl)"
+          },
+          "cUreaM": {
+            "value": 300,
+            "hidden": false,
+            "label": "Urea in middle beaker"
+          },
+          "sigma": {
+            "value": 0.05,
+            "hidden": false,
+            "label": "Reflection coefficient"
+          }
+        },
+        "nodes": {
+          "burstL": null,
+          "waterInLL": null,
+          "waterInLR": null,
+          "waterOutLL": null,
+          "waterOutLR": null,
+          "flowArrowL": null,
+          "waterInRL": null,
+          "waterInRR": null,
+          "waterOutRL": null,
+          "waterOutRR": null,
+          "flowArrowR": null,
+          "burstM": {
+            "type": "sphere",
+            "repeat": { "i": 10 },
+            "let": {
+              "ang": "i * 2 * pi / 10 + 0.2",
+              "dist": "0.84 + 0.18 * smooth(153, 160, V_M)"
+            },
+            "r": 0.055,
+            "tone": "rbc",
+            "opacity": "0.85 * smooth(152, 156, V_M)",
+            "show": "V_M >= Vburst",
+            "at": ["dist * cos(ang)", "clamp(-0.25 + dist * sin(ang), -1.35, 0.72)", 0.12],
+            "about": "Fragments of the middle cell after it bursts."
+          },
+          "ureaOutM": {
+            "type": "sphere",
+            "repeat": { "i": 24 },
+            "let": {
+              "ang": "i * 2.39996 + 1.7",
+              "rad": "max(rCellM + 0.14, 0.84 + 0.32 * ((i * 5 + 1) % 9) / 8)",
+              "dx": "clamp(rad * cos(ang), -1.14, 1.14)",
+              "dy": "clamp(rad * sin(ang), -1.12, 0.78)"
+            },
+            "r": 0.048,
+            "tone": "urea",
+            "outline": false,
+            "show": "i < cUreaM / 16",
+            "at": ["dx + 0.025*cos(6*t + i)", "-0.25 + dy + 0.025*sin(5*t + 2*i)", 0.09],
+            "about": "Urea particles outside the middle cell."
+          },
+          "ureaInM": {
+            "type": "sphere",
+            "repeat": { "i": 16 },
+            "let": {
+              "ang": "i * 2.39996",
+              "rad": "rCellM * 0.68 * sqrt((i + 0.5) / 16)"
+            },
+            "r": 0.046,
+            "tone": "urea",
+            "outline": false,
+            "show": "i < cInUreaM / 18 && V_M < Vburst",
+            "at": ["rad * cos(ang) + 0.02*sin(6*t + i)", "-0.25 + rad * sin(ang) + 0.02*cos(5*t + i)", 0.13],
+            "about": "Urea particles that have crossed the membrane into the middle cell."
+          },
+          "waterInML": {
+            "type": "particles",
+            "kind": "stream",
+            "from": [-1.16, -0.25, 0.14],
+            "to": ["-rCellM + 0.1", -0.25, 0.14],
+            "width": 0.44,
+            "count": 14,
+            "r": 0.036,
+            "moved": "abs(V_M - V0) * 0.03",
+            "fade": true,
+            "tone": "cold",
+            "opacity": "clamp(Jw_M / 220, 0, 0.95)",
+            "show": "t > 0.002 && Jw_M > 6 && V_M < Vburst",
+            "about": "Water streaming into the middle cell."
+          },
+          "waterInMR": {
+            "type": "particles",
+            "kind": "stream",
+            "from": [1.16, -0.25, 0.14],
+            "to": ["rCellM - 0.1", -0.25, 0.14],
+            "width": 0.44,
+            "count": 14,
+            "r": 0.036,
+            "moved": "abs(V_M - V0) * 0.03",
+            "fade": true,
+            "tone": "cold",
+            "opacity": "clamp(Jw_M / 220, 0, 0.95)",
+            "show": "t > 0.002 && Jw_M > 6 && V_M < Vburst",
+            "about": "Water streaming into the middle cell."
+          },
+          "waterOutML": {
+            "type": "particles",
+            "kind": "stream",
+            "from": ["-rCellM + 0.1", -0.25, 0.14],
+            "to": [-1.16, -0.25, 0.14],
+            "width": 0.44,
+            "count": 14,
+            "r": 0.036,
+            "moved": "abs(V_M - V0) * 0.03",
+            "fade": true,
+            "tone": "cold",
+            "opacity": "clamp(-Jw_M / 220, 0, 0.95)",
+            "show": "t > 0.002 && Jw_M < -6",
+            "about": "Water streaming out of the middle cell."
+          },
+          "waterOutMR": {
+            "type": "particles",
+            "kind": "stream",
+            "from": ["rCellM - 0.1", -0.25, 0.14],
+            "to": [1.16, -0.25, 0.14],
+            "width": 0.44,
+            "count": 14,
+            "r": 0.036,
+            "moved": "abs(V_M - V0) * 0.03",
+            "fade": true,
+            "tone": "cold",
+            "opacity": "clamp(-Jw_M / 220, 0, 0.95)",
+            "show": "t > 0.002 && Jw_M < -6",
+            "about": "Water streaming out of the middle cell."
+          },
+          "flowArrowM": {
+            "type": "arrow",
+            "at": ["-rCellM - 0.12", -0.25, 0.18],
+            "vec": ["clamp(Jw_M, -900, 900)", 0, 0],
+            "len": 0.00042,
+            "r": 0.032,
+            "tone": "cold",
+            "show": "t > 0.002 && abs(Jw_M) > 15 && V_M < Vburst",
+            "legend": "none",
+            "about": "Direction and strength of water flow across the middle cell membrane."
+          },
+          "lblL": {
+            "text": "{cLeft:0}"
+          },
+          "lblM": {
+            "text": "{cMid + cUreaM:0|mmol/L}"
+          },
+          "lblR": {
+            "text": "{cRight:0}"
+          }
+        },
+        "equations": {
+          "boyle": null,
+          "kk": {
+            "tex": "\\sym{Jw_M} = \\term{effImpM}{L_p A R T (C_{\\text{in}} - C_{\\text{out}})} + \\term{effUreaM}{L_p A R T \\sigma (C_{\\text{in,s}} - C_{\\text{out,s}})}",
+            "sum": "Jw_M",
+            "terms": {
+              "effImpM": { "label": "Impermeant salt push", "unit": "fL/s" },
+              "effUreaM": { "label": "Permeant urea push", "unit": "fL/s" }
+            },
+            "about": "Kedem-Katchalsky water flux: a permeant solute only pushes water in proportion to its reflection coefficient."
+          }
+        },
+        "plots": {
+          "vol": {
+            "y": [
+              { "expr": "V_L", "label": "Isotonic saline", "tone": "muted" },
+              { "expr": "V_M", "label": "Test solution", "tone": "urea" },
+              { "expr": "V_R", "label": "Hypertonic saline", "tone": "hot" },
+              { "expr": "Vburst", "label": "Burst limit", "tone": "warn", "dash": true }
+            ]
+          }
+        },
+        "story": [
+          {
+            "id": "setup",
+            "title": "Equal osmolarity, different solutes",
+            "at": 0,
+            "until": 0,
+            "set": { "cLeft": 300, "cMid": 0, "cUreaM": 300, "cRight": 500, "sigma": 0.05 },
+            "show": [],
+            "say": "All three red blood cells start at {V0:0} (a femtolitre, a millionth of a billionth of a litre) with {C0:0} of trapped solute inside (green dots) that cannot cross the membrane. The left beaker holds {cLeft:0} of salt (amber dots), the middle holds {cUreaM:0} of urea (violet dots), and the right holds {cRight:0} of salt."
+          },
+          {
+            "id": "urea",
+            "title": "Isosmotic is not isotonic",
+            "at": 0,
+            "until": 0.55,
+            "set": { "cLeft": 300, "cMid": 0, "cUreaM": 300, "cRight": 500, "sigma": 0.05 },
+            "show": ["vol"],
+            "ask": {
+              "question": "The [middle beaker](beakerM) holds {cUreaM:0} of urea, matching the {C0:0} inside the red blood cell. What will happen to the [middle cell](cellM)?",
+              "options": [
+                {
+                  "text": "It stays at 90 fL because osmolarity is equal",
+                  "reply": "Total osmolarity is equal at the start, but urea crosses the membrane. That breaks the balance and draws water in."
+                },
+                {
+                  "text": "It swells past its limit and bursts",
+                  "right": true,
+                  "reply": "Urea slips through the membrane and exerts almost no outward osmotic pull, so water rushes in until the cell bursts."
+                },
+                {
+                  "text": "It shrinks as urea draws water out",
+                  "reply": "Urea diffuses into the cell rather than staying outside, so water follows it inwards."
+                }
+              ]
+            },
+            "say": "Violet urea dots enter the [middle cell](cellM). Because the cell's own {C0:0} of non-crossing (impermeant) solute stays trapped inside, water keeps entering until volume crosses {Vburst:0} and the cell lyses."
+          },
+          {
+            "id": "kk",
+            "title": "The reflection coefficient sets effective tonicity",
+            "at": 0.03,
+            "until": 0.03,
+            "set": { "cLeft": 300, "cMid": 0, "cUreaM": 300, "cRight": 500, "sigma": 0.05 },
+            "show": ["kk", "vol"],
+            "say": "The reflection coefficient $\\sigma$ says which share of a solute the membrane turns back: 1 means none crosses, 0 means it slips straight through. For urea, $\\sigma = {sigma:2}$, so effective tonicity depends only on solutes the membrane turns back, not total osmolarity."
+          },
+          {
+            "id": "fix",
+            "title": "An impermeant solute keeps the cell steady",
+            "at": 0,
+            "until": 0.55,
+            "set": { "cLeft": 300, "cMid": 0, "cUreaM": 300, "cRight": 500, "sigma": 1 },
+            "show": ["vol"],
+            "ask": {
+              "question": "Keep {cUreaM:0} in the [middle beaker](beakerM), but make the membrane turn all of it back ($\\sigma = 1$, an impermeant solute). What will happen to the [middle cell](cellM) now?",
+              "options": [
+                {
+                  "text": "It still bursts, only more slowly",
+                  "reply": "At $\\sigma = 1$ the solute cannot cross the membrane, so there is no net water entry."
+                },
+                {
+                  "text": "It stays steady at 90 fL",
+                  "right": true,
+                  "reply": "Now the 300 mmol/L outside stays outside and balances the 300 mmol/L inside. The solution is both isosmotic and isotonic."
+                },
+                {
+                  "text": "It shrinks to match the right cell",
+                  "reply": "Outside concentration equals inside concentration, so the cell neither swells nor shrinks."
+                }
+              ]
+            },
+            "say": "With $\\sigma = 1$, no solute crosses and volume stays at {V0:0}. In clinical fluids such as intravenous drips, tonicity depends on solutes that cannot cross the membrane rather than total osmolarity."
+          },
+          {
+            "id": "try",
+            "title": "Test mixed saline and urea",
+            "at": 0,
+            "until": 0.55,
+            "set": { "cLeft": 300, "cMid": 150, "cUreaM": 300, "cRight": 500, "sigma": 0.05 },
+            "show": ["cMid", "cUreaM", "sigma", "vol"],
+            "say": "Here the middle beaker holds {cMid:0} of NaCl plus {cUreaM:0} of urea: {cMid + cUreaM:0|mmol/L} in total, yet still hypotonic. Adjust NaCl, urea and $\\sigma$ to find which mixes keep the cell intact."
+          }
+        ]
+      }
+    }
+  }
+}

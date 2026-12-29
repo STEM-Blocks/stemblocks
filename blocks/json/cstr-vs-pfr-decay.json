@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "cstr-vs-pfr-decay",
-  "title": "Which cleans water better, a stirred tank or a tube?",
-  "about": "The same hundred bits of pollutant enter a stirred tank and a tube. Volume, flow and decay are the same, so water spends the same average time in both.",
+  "title": "Stirred tank and tube: two kinds of reactor",
+  "about": "In a stirred tank new water mixes with the old at once, so some of it leaves early and some stays long. In a tube the water moves along in order, and all of it stays equally long. This matters when a pollutant needs time to decay. Here a hundred bits enter each reactor, and red turns grey as they decay. Volume and flow are the same.",
   "topics": [ "chemical engineering", "environmental engineering", "reactors", "reaction kinetics" ],
   "time": { "duration": "max(1.25*stay, 4.4/(1/stay + k)) + 0.6*hr", "rate": 0.7, "unit": "h" },
   "view": { "mode": "2d", "modes": [ "2d", "3d" ], "aspect": 1.45, "yaw": -14, "pitch": 12 },
@@ -153,6 +153,20 @@
       "xUnit": "h",
       "range": [ 0, 1 ],
       "y": [ { "expr": "exp(-s/stay)", "label": "Tank", "tone": "cold" }, { "expr": "s < stay ? 1 : 0", "label": "Tube", "tone": "accent" } ]
+    },
+    "size": {
+      "title": "Volume needed for the share that has to decay",
+      "over": { "X": [ 0, 0.95 ] },
+      "xLabel": "Share that decays",
+      "range": [ 0, 160 ],
+      "y": [
+        { "expr": "Q/k*X/(1 - X)", "label": "Tank", "unit": "m^3", "tone": "cold", "mark": false },
+        { "expr": "-Q/k*ln(1 - X)", "label": "Tube", "unit": "m^3", "tone": "accent", "mark": false }
+      ],
+      "points": {
+        "a": { "x": 0.9, "y": "9*Q/k", "label": "{9*Q/k:3|m^3}", "side": "left" },
+        "b": { "x": 0.9, "y": "ln(10)*Q/k", "label": "{ln(10)*Q/k:2|m^3}", "side": "left" }
+      }
     }
   },
   "readouts": [ "stay", "redA", "redB" ],
@@ -169,7 +183,7 @@
       "title": "The stirred tank lets more through",
       "at": 0,
       "until": 5.6,
-      "set": { "k": 1, "Q": 25 },
+      "set": { "k": 1, "Q": 25, "V": 100 },
       "show": [ "stay" ],
       "ask": {
         "question": "A hundred bits of pollutant enter each reactor. They decay by themselves: red turns grey. Volume and flow are the same, so water stays {stay:2} on average in both. Which jar catches fewer red bits?",
@@ -192,7 +206,7 @@
       "title": "Some leave at once",
       "at": 0,
       "until": 1.4,
-      "set": { "k": 1, "Q": 25 },
+      "set": { "k": 1, "Q": 25, "V": 100 },
       "focus": [ "tank", "feedA", "exitA", "jarA", "bitsA", "nameA", "countA" ],
       "show": [ "inside" ],
       "say": "The stirrer carries new water to the exit right away. After only {t:2} of the {stay:2}, {100*gone:2|%} of the batch has left the tank, much of it still red. Others stay far too long, long after they are clean. That time is wasted."
@@ -202,22 +216,55 @@
       "title": "In the tube nobody overtakes",
       "at": 0,
       "until": 5.6,
-      "set": { "k": 1, "Q": 25 },
+      "set": { "k": 1, "Q": 25, "V": 100 },
       "focus": [ "tube", "feedB", "exitB", "jarB", "bitsB", "nameB", "countB" ],
       "show": [ "inside" ],
       "say": "The batch marches through as a band and fades on the way. Every bit gets the full {stay:2}. With a lifetime of one hour on average, few are left at the end."
+    },
+    {
+      "id": "size",
+      "title": "For the same result the tube can be much smaller",
+      "at": 0,
+      "until": 7.4,
+      "set": { "k": 1.5, "Q": 20, "V": 120 },
+      "show": [ "size", "tank", "tube" ],
+      "ask": {
+        "question": "Both volumes are now {V:3}, the flow is {Q:2} and the decay rate {k:2}. The tank lets just 10 % through, and that is allowed. How small may the tube be for the same 10 %?",
+        "options": [
+          {
+            "text": "It needs {V:3} as well",
+            "reply": "Then the tube would clean far better than it has to. Look at its jar: it stays grey."
+          },
+          {
+            "text": "About {V/2:2|m^3}",
+            "reply": "At a mean time of {V/2/Q:2|h}, $k\\tau$ is {k*V/2/Q:2}, and $e^{-k\\tau}$ is only about 1 %. It may be smaller still."
+          },
+          {
+            "text": "About {ln(10)*Q/k:2|m^3}",
+            "right": true,
+            "reply": "$e^{-k\\tau} = 0.1$ gives $k\\tau = \\ln 10 \\approx 2.3$, and the volume is $Q\\tau$. The tank needs $k\\tau = 9$."
+          }
+        ]
+      },
+      "say": "Solve each law for the time. The tank needs $k\\tau = 1/0.1 - 1 = 9$, so {9*Q/k:3|m^3}. The tube needs $k\\tau = \\ln 10$, so {ln(10)*Q/k:2|m^3}, about a quarter. The stricter the limit, the wider the gap: see how the curve of the tank shoots up."
     },
     {
       "id": "slow",
       "title": "When does the shape stop mattering?",
       "at": 0,
       "until": 9,
-      "set": { "k": 0.2, "Q": 25 },
+      "set": { "k": 0.2, "Q": 25, "V": 100 },
       "show": [ "k", "Q" ],
       "say": "Now the pollutant decays five times slower. About half of the bits now outlast their time inside, and the two jars look much more alike. Change the decay and the flow. The paths in the tank are drawn, but how long each bit stays and lives is calculated."
     }
   ],
   "checks": [
+    {
+      "about": "For 10 % the tank needs 9 mean lifetimes and the tube ln 10",
+      "expr": "1/(1 + k*stay)",
+      "equals": "exp(-k*(ln(10)*Q/k)/Q)",
+      "with": { "k": 1.5, "Q": 20, "V": 120 }
+    },
     {
       "about": "The hundred bits give what the balance of a stirred tank gives",
       "expr": "allA/100",
@@ -233,14 +280,14 @@
       "expr": "1/(1 + k*stay) - exp(-k*stay)",
       "equals": 0.1817,
       "tol": 0.001,
-      "with": { "k": 1, "Q": 25 }
+      "with": { "k": 1, "Q": 25, "V": 100 }
     },
     {
       "about": "All red bits that will get through have done so when the run ends",
       "expr": "redA + redB",
       "equals": "allA + allB",
       "at": 5.5,
-      "with": { "k": 1, "Q": 25 },
+      "with": { "k": 1, "Q": 25, "V": 100 },
       "tol": 0.05,
       "scale": 20
     }

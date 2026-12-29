@@ -57,6 +57,16 @@ export function CopyMoment() {
 }
 ```
 
+## Membagikan blok dari pustaka
+
+Di situs ini setiap blok punya halaman sendiri. Alamatnya bisa menyebut jenjang sekolah, sehingga satu kelas membuka versi yang dibuat untuk mereka:
+
+```txt
+https://stemblocks.org/id/blocks/static-friction?level=smp
+```
+
+Jenjangnya adalah `sd`, `smp`, `sma`, `s1`, dan `s2`. Halaman blok menunjukkan jenjang mana saja yang tersedia. `/blocks?level=smp` menampilkan semua blok untuk satu jenjang. Di kodemu sendiri, [`atLevel`](/docs/reference/core#school-levels) melakukan hal yang sama.
+
 ## Di Markdown
 
 Berikan `StemLink` ke renderer Markdown milikmu sebagai komponen untuk tautan. Alamat biasa tetap berfungsi sebagai tautan normal. Contoh berikut memakai `react-markdown`, yang perlu kamu pasang sendiri:

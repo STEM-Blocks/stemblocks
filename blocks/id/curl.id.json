@@ -1,6 +1,6 @@
 {
-  "Water carries a wheel round in a circle. Does the wheel turn?": "Air membawa kincir berkeliling membentuk lingkaran. Apakah kincirnya ikut berputar?",
-  "A small wheel floats in water and shows how the water turns at its place. The specks and the dye go where the water carries them. The water round the rod is taken as if the wall of the dish were far away.": "Kincir kecil mengapung di air dan menunjukkan bagaimana air berputar di tempatnya. Butiran dan pewarna ikut terbawa aliran air. Untuk air di sekitar batang, dinding wadah dianggap sangat jauh.",
+  "Curl: how a flow turns a small wheel": "Curl: cara aliran memutar kincir kecil",
+  "Curl says how fast water turns at one place. That is not the same as going round in a circle. A small floating wheel can feel it: if the water pulls harder on one side than on the other, the wheel turns. The specks and the dye go where the water carries them. The wall of the dish is taken as far from the rod.": "Curl menyatakan seberapa cepat air berputar di satu tempat. Ini tidak sama dengan bergerak melingkar. Kincir kecil yang mengapung bisa merasakannya: jika air menarik lebih kuat di satu sisi daripada di sisi lain, kincir berputar. Butiran dan pewarna ikut ke mana air membawanya. Dinding wadah dianggap jauh dari batang.",
   "Speed farther out": "Kelajuan makin ke luar",
   "How the speed changes with the distance r from the middle: as r to this power. 1: the water turns as one piece. -1: water round a thin turning rod, slower farther out.": "Bagaimana kelajuan berubah terhadap jarak r dari pusat: sebanding dengan r pangkat nilai ini. 1: seluruh air berputar sebagai satu kesatuan. -1: air di sekitar batang tipis berputar, makin pelan di luar.",
   "1 is the channel with two belts": "Nilai 1 menampilkan saluran dengan dua sabuk",
@@ -42,12 +42,21 @@
   "More than once, because the water near the rod is fast": "Lebih dari sekali, karena air dekat batang mengalir cepat",
   "The fast water is on the inner side. Follow the copper paddle to see which way that pushes.": "Air yang cepat ada di sisi dalam. Ikuti bilah tembaga untuk melihat ke arah mana dorongan itu memutarnya.",
   "Not at all": "Tidak berputar sama sekali",
-  "Yes. Follow the copper paddle.": "Benar. Ikuti arah bilah tembaganya.",
+  "The inner side is faster and turns the wheel clockwise, while the curve turns it counter-clockwise by just as much. The two cancel.": "Sisi dalam mengalir lebih cepat dan memutar kincir searah jarum jam, sementara lengkungan memutarnya berlawanan arah dengan besar yang sama. Keduanya saling meniadakan.",
   "Two lines of dye tell why": "Dua garis pewarna menjelaskan alasannya",
   "Fresh dye is laid in a cross again and again. The [green line](along) along the stream follows the bend and turns to the left. The [red line](across) across the stream turns to the right, because its inner end is faster. The two cancel. Their sum is the curl, and here it is {curl:2}.": "Pewarna baru diteteskan membentuk tanda silang berulang kali. [Garis hijau](along) yang searah arus mengikuti lengkungan dan berputar ke kiri. [Garis merah](across) yang melintang arus berputar ke kanan karena ujung dalamnya lebih cepat. Keduanya saling meniadakan. Jumlahnya disebut curl, dan di sini nilainya {curl:2}.",
   "Straight water can turn a wheel": "Aliran lurus pun bisa memutar kincir",
   "Two belts pull the water in opposite directions. No speck goes round anything, yet the wheel turns, because the water on its two sides runs in opposite directions. Curl is this turning at one place, not the shape of the path.": "Dua sabuk menyeret air ke arah berlawanan. Tidak ada satu pun butiran yang bergerak melingkar, tetapi kincir tetap berputar karena air di kedua sisinya mengalir berlawanan arah. Curl adalah putaran lokal di satu titik ini, bukan bentuk lintasannya.",
   "Between the two": "Di antara keduanya",
   "Change how the speed grows or falls with the distance from the middle. At 1 the water turns as one piece, at 0 it is equally fast everywhere, at -1 it is the water round the rod. The wheel turns at half the curl.": "Ubah bagaimana kelajuan naik atau turun terhadap jarak dari pusat. Pada 1 air berputar utuh, pada 0 kelajuannya sama di mana-mana, dan pada -1 seperti air di sekitar batang. Kincir berputar sebesar setengah nilai curl.",
-  "Drop the dye into the channel and see which of its two lines turns.": "Teteskan pewarna ke dalam saluran dan lihat garis mana yang berputar."
+  "Drop the dye into the channel and see which of its two lines turns.": "Teteskan pewarna ke dalam saluran dan lihat garis mana yang berputar.",
+  "Multivariable calculus: curl and circulation": "Kalkulus Peubah Banyak: curl dan sirkulasi",
+  "Electromagnetics: curl of a vector field": "Elektromagnetika: curl medan vektor",
+  "Now the speed is the same at every distance ($n = 0$), so $dv/dr = 0$ while $v/r = 1\\text{ s}^{-1}$. What is the curl at the wheel, and how many turns does it make in one lap?": "Sekarang kelajuannya sama di setiap jarak ($n = 0$), sehingga $dv/dr = 0$ sedangkan $v/r = 1\\text{ s}^{-1}$. Berapa nilai curl di posisi kincir, dan berapa kali kincir berputar dalam satu keliling?",
+  "Curl is $1\\text{ s}^{-1}$ and the wheel makes $0.5$ turns": "Curl bernilai $1\\text{ s}^{-1}$ dan kincir berputar $0.5$ kali",
+  "The shear term $dv/dr$ is zero, leaving only the curve term $v/r = 1\\text{ s}^{-1}$. The wheel turns at half the curl, so half a turn per lap.": "Suku geser $dv/dr$ bernilai nol, menyisakan suku lengkungan $v/r = 1\\text{ s}^{-1}$. Kincir berputar sebesar setengah curl, jadi setengah putaran tiap keliling.",
+  "Curl is $1\\text{ s}^{-1}$ and the wheel makes $1$ turn": "Curl bernilai $1\\text{ s}^{-1}$ dan kincir berputar $1$ kali",
+  "The curl is $1\\text{ s}^{-1}$, but a floating wheel rotates at half the curl, not the full curl.": "Nilai curl memang $1\\text{ s}^{-1}$, tetapi kincir yang mengapung berputar sebesar setengah curl, bukan penuh.",
+  "Curl is $0\\text{ s}^{-1}$ and the wheel makes $0$ turns": "Curl bernilai $0\\text{ s}^{-1}$ dan kincir berputar $0$ kali",
+  "The shear $dv/dr$ is zero, but the curved streamlines still contribute $v/r = 1\\text{ s}^{-1}$.": "Suku geser $dv/dr$ memang nol, tetapi garis arus yang melengkung tetap menyumbang $v/r = 1\\text{ s}^{-1}$."
 }

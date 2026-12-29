@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "riemann-sum-signed-area",
-  "title": "Why does the robot stop short of its dock?",
-  "about": "A robot vacuum cleaner drives out and comes back in the dark. Now and then it reads its speed, and it multiplies by the time since the last reading. From the sum it knows how far from the dock it is, or so it thinks.",
+  "title": "From speed to distance: the area under a graph",
+  "about": "Speed times time gives distance. If the speed changes, cut the time into short pieces, multiply in each one, and add everything up. In a graph of the speed, each product is a bar, and all bars together are the area under the curve. A robot vacuum cleaner in the dark does this, and when it drives back, its speed counts as negative.",
   "topics": [
     "calculus",
     "Riemann sum",

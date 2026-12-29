@@ -15,6 +15,8 @@ import { demoOf } from "../src/elements/demos.ts";
 import { heroDoc } from "../src/home/engine.ts";
 import { FRONT } from "../src/front/docs.ts";
 import { liveDocs } from "../build/live.ts";
+import { atLevel, levelsIn, type LevelFile } from "../../../packages/core/src/levels.ts";
+import { stillAt } from "../src/levels.ts";
 import { translate } from "../../../packages/core/src/translate.ts";
 import { blockWords, siteWords } from "../build/content.ts";
 import { langs } from "../src/i18n/langs.ts";
@@ -34,6 +36,13 @@ const now: Record<string, string> = {};
 type Shot = { name: string; doc: StemDoc; t?: number; /** The moment as a share of the run */ at?: number; explode?: number; width: number; plain?: boolean; locale?: string };
 const read = (f: string): StemDoc => JSON.parse(readFileSync(new URL(`blocks/json/${f}`, REPO), "utf8"));
 const blocks = readdirSync(new URL("blocks/json/", REPO)).filter((f) => f.endsWith(".json")).map(read);
+/** Each block as its other levels see it */
+const levelled = blocks.flatMap((doc) => {
+  const u = new URL(`blocks/levels/${doc.id}.json`, REPO);
+  if (!existsSync(u)) return [];
+  const f = JSON.parse(readFileSync(u, "utf8")) as LevelFile;
+  return levelsIn(f).filter((l) => l !== f.own).map((l) => ({ name: stillAt({ id: doc.id, own: f.own }, l), doc: atLevel(doc, f, l) }));
+});
 const { NODES } = await import("../../../packages/core/src/spec.ts");
 const shots: Shot[] = [
   ...langs.flatMap((lang): Shot[] => {
@@ -44,6 +53,7 @@ const shots: Shot[] = [
     return [
       ...own.map((doc) => ({ name: mark + doc.id, doc, t: STILL[doc.id], width: 960, ...(locale && { locale }) })),
       ...own.filter((doc) => STILL[doc.id]).map((doc) => ({ name: mark + startOf(doc.id), doc, width: 960, ...(locale && { locale }) })),
+      ...levelled.map(({ name, doc }) => ({ name: mark + name, doc: lang === "en" ? doc : translate(doc, blockWords(doc.id, lang)), t: STILL[doc.id], width: 960, ...(locale && { locale }) })),
       ...Object.keys(NODES).flatMap((type) => {
         const doc = demoOf(type, words);
         return doc ? [{ name: `${mark}el-${type}`, doc, at: 0.3, width: 640, ...(locale && { locale }) }] : [];
@@ -68,7 +78,7 @@ const picture = (s: Shot, theme: "light" | "dark", width: number) => {
 const make = async (s: Shot) => {
   for (const theme of ["light", "dark"] as const) await picture(s, theme, s.width).webp({ quality: 82 }).toFile(fileURLToPath(new URL(`${s.name}-${theme}.webp`, out)));
   // Previews on other sites: the model with room around it
-  if (s.locale || s.name.startsWith("start-") || s.name.startsWith("el-") || s.name.startsWith("doc-") || s.name.startsWith("front-")) return;
+  if (s.locale || s.name.startsWith("start-") || s.name.startsWith("at-") || s.name.startsWith("el-") || s.name.startsWith("doc-") || s.name.startsWith("front-")) return;
   const img = await picture({ ...s, explode: 0 }, "light", 1000).resize({ width: 1080, height: 570, fit: "inside" }).toBuffer({ resolveWithObject: true });
   await sharp({ create: { width: 1200, height: 630, channels: 3, background: GROUND.light } }).composite([{ input: img.data, raw: { width: img.info.width, height: img.info.height, channels: img.info.channels }, gravity: "centre" }]).png({ palette: true, quality: 90 }).toFile(fileURLToPath(new URL(`${s.name === "hero" ? "home" : s.name}.png`, og)));
 };

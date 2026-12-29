@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "confidence-intervals",
-  "title": "One net, 95 % sure. Sure of what?",
-  "about": "A fisher stands on a pier and throws forty nets at one still fish in dark water. Before each throw, n soundings (noisy sonar pings that guess where the fish is, with random error) flash along the surface. The fisher sets the net's centre and width from those n draws using their sample spread and Student's t quantile (unknown sigma). Each wide mesh net falls past the fish before folding into the record below.",
+  "title": "How a 95 % confidence interval works",
+  "about": "Measurements scatter, so you never know a true value exactly. A confidence interval gives a range instead, like a net thrown to catch it. Its centre is the average of the measurements, and its width depends on how much they scatter. Here the true value is a fish that keeps still. Before each throw, n noisy sonar soundings guess where it is.",
   "topics": [
     "probability and statistics",
     "confidence intervals",

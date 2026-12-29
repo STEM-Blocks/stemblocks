@@ -1,0 +1,11 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Signals and Systems: sampling theorem and aliasing",
+        "Digital Signal Processing: normalised frequency and spectral folding"
+      ]
+    }
+  }
+}

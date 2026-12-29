@@ -1,0 +1,1272 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Advanced mathematics, grade 12: hypothesis tests"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Probability and statistics: hypothesis tests"
+      ],
+      "patch": {
+        "title": "How a hypothesis test decides: the z test",
+        "about": "The mean of a few bottles can lie above 500 mL by chance alone. So the test asks: if the machine were right ($H_0$), how likely would a mean this high be? If that is rarer than the significance level, you reject $H_0$. The black line is today's mean. Compare it with 100 days of a right machine above and of an overfilling one below.",
+        "params": {
+          "cut": null,
+          "sweep": null,
+          "strict": null,
+          "n": {
+            "value": 4,
+            "max": 25,
+            "label": "Bottles weighed"
+          },
+          "d": {
+            "label": "Overfill that has to be found"
+          },
+          "alpha": {
+            "value": 0.05,
+            "label": "Significance level",
+            "tex": "\\alpha",
+            "options": [
+              {
+                "value": 0.1,
+                "label": "10 %"
+              },
+              {
+                "value": 0.05,
+                "label": "5 %"
+              },
+              {
+                "value": 0.01,
+                "label": "1 %"
+              }
+            ]
+          },
+          "two": {
+            "value": 0,
+            "label": "Alternative",
+            "options": [
+              {
+                "value": 0,
+                "label": "Too much"
+              },
+              {
+                "value": 1,
+                "label": "Too much or too little"
+              }
+            ]
+          },
+          "xbar": {
+            "value": 502.9,
+            "min": 496,
+            "max": 506,
+            "step": 0.1,
+            "unit": "mL",
+            "label": "Mean of today",
+            "tex": "\\bar x"
+          },
+          "rev": {
+            "value": 1,
+            "hidden": true,
+            "about": "0 hides the critical region while a question waits"
+          }
+        },
+        "fns": {
+          "bottleS": {
+            "args": [
+              "j"
+            ],
+            "expr": "xbar + sigma*(rnorm(j, 77) - sum(k, 0, n - 1, rnorm(k, 77))/n)",
+            "about": "Bottles of today, with just this mean"
+          },
+          "pow": {
+            "args": [
+              "k"
+            ],
+            "expr": "1 - norm_cdf(zc - d*sqrt(k)/sigma) + (two > 0.5 ? norm_cdf(-zc - d*sqrt(k)/sigma) : 0)",
+            "about": "Chance that the test finds an overfill d with k bottles"
+          }
+        },
+        "vars": {
+          "zc": {
+            "expr": "norm_inv(1 - alpha/(1 + two))",
+            "label": "Critical value",
+            "tex": "z_c"
+          },
+          "z": {
+            "expr": "(xbar - mu)/se",
+            "label": "Test statistic",
+            "tex": "z"
+          },
+          "pval": {
+            "expr": "two > 0.5 ? 2*(1 - norm_cdf(abs(z))) : 1 - norm_cdf(z)",
+            "label": "p-value",
+            "tex": "p"
+          },
+          "reject": {
+            "expr": "(two > 0.5 ? abs(z) : z) > zc ? 1 : 0"
+          },
+          "crit": {
+            "expr": "mu + zc*se",
+            "unit": "mL",
+            "label": "Critical mean",
+            "tex": "c"
+          },
+          "critLow": {
+            "expr": "mu - zc*se",
+            "unit": "mL"
+          },
+          "gate": {
+            "expr": "rev > 0.5 ? crit : 900*one",
+            "label": "Reject above"
+          },
+          "power": {
+            "expr": "pow(n)",
+            "label": "Power",
+            "tex": "1 - \\beta"
+          },
+          "wrongG": {
+            "expr": "pileG_above() + (two > 0.5 ? sum(i, 0, 99, i < days && meanG[i]*one < critLow ? 1 : 0) : 0)",
+            "label": "Rejected although set right"
+          },
+          "wrongB": {
+            "label": "Kept although set wrong"
+          },
+          "endGate": null,
+          "wrongGEnd": null,
+          "wrongBEnd": null,
+          "falseP": null,
+          "missP": null,
+          "powerP": null,
+          "lampBOn": null,
+          "lampGOn": null,
+          "gx": {
+            "expr": "min(4.55, xOf(crit))"
+          },
+          "glx": {
+            "expr": "max(-1.45, xOf(critLow))"
+          }
+        },
+        "time": {
+          "duration": "14*sec"
+        },
+        "nodes": {
+          "trayB": null,
+          "targetLineB": null,
+          "liqB": null,
+          "glassB": null,
+          "lampB": null,
+          "grip": null,
+          "alarmZone": {
+            "show": "rev",
+            "about": "Critical region: a mean in here speaks against $H_0$."
+          },
+          "zoneLow": {
+            "type": "box",
+            "at": [
+              "(glx - 1.45)/2",
+              0.02,
+              -0.22
+            ],
+            "size": [
+              "max(0.02, glx + 1.45)",
+              5.88,
+              0.02
+            ],
+            "round": 0,
+            "tone": "alarm",
+            "opacity": 0.09,
+            "show": "rev*two",
+            "about": "Lower half of the critical region"
+          },
+          "lineLow": {
+            "type": "line",
+            "points": [
+              [
+                "glx",
+                -2.92,
+                0.14
+              ],
+              [
+                "glx",
+                3.32,
+                0.14
+              ]
+            ],
+            "width": 2.8,
+            "tone": "accent",
+            "show": "rev*two"
+          },
+          "gateLine": {
+            "show": "rev"
+          },
+          "gateName": {
+            "text": "Reject $H_0$ > {crit:4}",
+            "show": "rev"
+          },
+          "trayG": {
+            "about": "The bottles weighed today."
+          },
+          "liqG": {
+            "let": {
+              "h": "clamp(0.56 + 0.048*(bottleS(j) - mu)/one, 0.08, 1.00)"
+            },
+            "show": null,
+            "about": "Today's bottles. The dashed line is the target."
+          },
+          "lampG": {
+            "power": "rev*reject*1.15",
+            "about": "Lights when the test rejects $H_0$."
+          },
+          "plainG": {
+            "type": "pile",
+            "at": [
+              1.55,
+              1.78,
+              0.02
+            ],
+            "size": [
+              6,
+              2.04
+            ],
+            "values": "meanG[i]",
+            "count": 100,
+            "shown": "days",
+            "range": [
+              495,
+              509
+            ],
+            "step": 0.5,
+            "mark": "mu/one",
+            "fulcrum": true,
+            "tone": "muted",
+            "markTone": "muted",
+            "cap": "27/(se/one)",
+            "show": "rev < 0.5",
+            "density": "days >= 90 ? pdfG(px) : none"
+          },
+          "plainB": {
+            "type": "pile",
+            "at": [
+              1.55,
+              -1.82,
+              0.02
+            ],
+            "size": [
+              6,
+              2.04
+            ],
+            "values": "meanB[i]",
+            "count": 100,
+            "shown": "days",
+            "range": [
+              495,
+              509
+            ],
+            "step": 0.5,
+            "mark": "(mu + d)/one",
+            "fulcrum": true,
+            "tone": "velocity",
+            "markTone": "muted",
+            "cap": "27/(se/one)",
+            "show": "rev < 0.5",
+            "density": "days >= 90 ? pdfB(px) : none"
+          },
+          "pileG": {
+            "show": "rev",
+            "cap": "27/(se/one)",
+            "about": "Means of 100 days when the machine is set right."
+          },
+          "pileB": {
+            "show": "rev",
+            "cap": "27/(se/one)",
+            "about": "Means of 100 days when the machine overfills. Blue ones do not reach the critical region."
+          },
+          "pileLow": {
+            "type": "pile",
+            "at": [
+              1.55,
+              1.78,
+              0.03
+            ],
+            "size": [
+              6,
+              2.04
+            ],
+            "values": "meanG[i]*one < critLow ? meanG[i] : -1000",
+            "count": 100,
+            "shown": "days",
+            "range": [
+              495,
+              509
+            ],
+            "step": 0.5,
+            "cap": "27/(se/one)",
+            "clip": true,
+            "floor": false,
+            "tone": "alarm",
+            "show": "rev*two",
+            "about": "Days in the lower half of the critical region"
+          },
+          "nameG": {
+            "at": [
+              -4.55,
+              3.16,
+              0.15
+            ],
+            "text": "Today: {n:0} bottles"
+          },
+          "countG": {
+            "text": "{wrongG:0} of 100 rejected",
+            "show": "rev"
+          },
+          "h0L": {
+            "type": "label",
+            "at": [
+              4.5,
+              2.55,
+              0.15
+            ],
+            "side": "left",
+            "text": "$H_0$: {mu:3}",
+            "tone": "ink"
+          },
+          "h1L": {
+            "type": "label",
+            "at": [
+              4.5,
+              -0.95,
+              0.15
+            ],
+            "side": "left",
+            "text": "$H_1$: {mu + d:4|mL}",
+            "tone": "velocity"
+          },
+          "nameB": {
+            "at": [
+              -4.55,
+              -1.7,
+              0.15
+            ],
+            "text": "Set wrong, +{d:2}"
+          },
+          "countB": {
+            "at": [
+              -4.55,
+              -2.3,
+              0.15
+            ],
+            "text": "{wrongB:0} of 100 missed",
+            "show": "rev"
+          },
+          "meanLine": {
+            "type": "line",
+            "points": [
+              [
+                "xOf(xbar)",
+                -2.92,
+                0.2
+              ],
+              [
+                "xOf(xbar)",
+                2.75,
+                0.2
+              ]
+            ],
+            "width": 3,
+            "tone": "ink",
+            "about": "Mean of today's bottles"
+          },
+          "meanL": {
+            "type": "label",
+            "at": [
+              "xOf(xbar)",
+              -3.2,
+              0.2
+            ],
+            "side": "bottom",
+            "text": "Today {xbar:4}",
+            "tone": "ink"
+          }
+        },
+        "plots": {
+          "trade": null,
+          "tail": {
+            "title": "Mean of the bottles when H₀ is true",
+            "over": {
+              "x": [
+                492,
+                508,
+                200
+              ]
+            },
+            "now": "none",
+            "xLabel": "Mean",
+            "xUnit": "mL",
+            "y": [
+              {
+                "expr": "pdfG(x)",
+                "label": "Density",
+                "tone": "ink",
+                "mark": false
+              },
+              {
+                "expr": "pdfG(x)",
+                "to": 0,
+                "between": [
+                  "crit/one",
+                  508
+                ],
+                "label": "Critical region",
+                "tone": "alarm",
+                "mark": false
+              }
+            ],
+            "points": {
+              "now": {
+                "x": "xbar/one",
+                "y": "pdfG(xbar/one)",
+                "label": "Today"
+              }
+            }
+          },
+          "grow": {
+            "title": "Chance to find the overfill",
+            "over": {
+              "k": [
+                1,
+                25
+              ]
+            },
+            "now": "n",
+            "xLabel": "Bottles weighed",
+            "yUnit": "%",
+            "range": [
+              0,
+              100
+            ],
+            "y": [
+              {
+                "expr": "100*pow(k)",
+                "label": "Power",
+                "as": "dots",
+                "tone": "velocity"
+              },
+              {
+                "expr": "90",
+                "label": "90 %",
+                "tone": "muted",
+                "dash": true,
+                "mark": false
+              }
+            ]
+          }
+        },
+        "readouts": [
+          "z",
+          "zc",
+          "pval",
+          "power",
+          "se"
+        ],
+        "equations": {
+          "power": null,
+          "se": null,
+          "z": {
+            "tex": "\\sym{z} = \\frac{\\sym{xbar} - \\mu_0}{\\sigma/\\sqrt{\\sym{n}}}, \\qquad \\text{reject } H_0 \\text{ if } \\sym{z} > \\sym{zc}",
+            "about": "One-sided test with a known spread. For a two-sided one compare the size of $z$ with the value for half of $\\alpha$."
+          },
+          "size": {
+            "tex": "\\sym{n} = \\left(\\frac{(z_\\alpha + z_\\beta)\\,\\sigma}{\\sym{d}}\\right)^2",
+            "about": "Sample size for a one-sided test at the level $\\alpha$ that misses a shift $\\delta$ with the chance $\\beta$."
+          }
+        },
+        "story": [
+          {
+            "id": "four",
+            "title": "The mean is too high, and still no proof",
+            "at": 0,
+            "until": 14,
+            "play": true,
+            "set": {
+              "n": 4,
+              "d": 3,
+              "alpha": 0.05,
+              "two": 0,
+              "xbar": 502.9,
+              "rev": 1
+            },
+            "show": [
+              "z",
+              "tail"
+            ],
+            "ask": {
+              "set": {
+                "rev": 0
+              },
+              "question": "Four bottles have a mean of {xbar:4}. The spread of single bottles is 4 mL. Test $H_0$: $\\mu = 500$ mL against $\\mu > 500$ mL at 5 %, with $z_c = 1.645$. What do you decide?",
+              "options": [
+                {
+                  "text": "Reject $H_0$, the mean is clearly above 500",
+                  "reply": "It is above, but a machine that is set right gives such a day about once in 14."
+                },
+                {
+                  "text": "Do not reject $H_0$: $z$ = 1.45",
+                  "right": true,
+                  "reply": "The mean of four scatters by $4/\\sqrt 4 = 2$ mL, so 2.9 mL are 1.45 of these."
+                },
+                {
+                  "text": "Do not reject $H_0$: $z$ = 0.73",
+                  "reply": "The decision agrees, but this divides by the spread of one bottle. A mean of four scatters only half as much."
+                }
+              ]
+            },
+            "say": "Today's mean lies $z$ = {z:3} standard errors above 500 mL, and $H_0$ is rejected only above {zc:4}. A right machine gives a day like this with the chance {pval:2}, the p-value. So the [black line](meanLine) stands left of the critical region. This does not prove that the machine is right. In the lower pile, {wrongB:0} of 100 days of a wrong machine look no worse."
+          },
+          {
+            "id": "sixteen",
+            "title": "The same mean from 16 bottles decides otherwise",
+            "at": 14,
+            "until": 14,
+            "set": {
+              "n": 16,
+              "d": 3,
+              "alpha": 0.05,
+              "two": 0,
+              "xbar": 502.9,
+              "rev": 1
+            },
+            "show": [
+              "z",
+              "tail"
+            ],
+            "ask": {
+              "set": {
+                "n": 4,
+                "rev": 0
+              },
+              "question": "Somebody weighs 16 bottles in place of 4 and gets the very same mean, {xbar:4}. What does the test say now, again at 5 %?",
+              "options": [
+                {
+                  "text": "The same as before, since the mean has not changed",
+                  "reply": "The test does not look at the gap alone, but at the gap against the scatter of the mean."
+                },
+                {
+                  "text": "Reject $H_0$",
+                  "right": true,
+                  "reply": "The standard error is only 1 mL now, so $z = 2.9$."
+                },
+                {
+                  "text": "Keep $H_0$: a larger sample needs a larger gap",
+                  "reply": "It is the other way round. The critical mean moves towards 500 when the sample grows."
+                }
+              ]
+            },
+            "say": "The critical mean has come down to {crit:4}, and today's line stands in the critical region. $z$ is {z:2}, and a right machine gives such a day only with the chance {pval:1}. The same finding weighs more when it rests on more bottles."
+          },
+          {
+            "id": "size",
+            "title": "Choose the sample before you weigh",
+            "at": 14,
+            "until": 14,
+            "set": {
+              "n": 16,
+              "d": 3,
+              "alpha": 0.05,
+              "two": 0,
+              "xbar": 502.9,
+              "rev": 1
+            },
+            "show": [
+              "grow",
+              "size",
+              "power"
+            ],
+            "ask": {
+              "set": {
+                "n": 4,
+                "rev": 0
+              },
+              "question": "The buyer asks: an overfill of 3 mL has to be found on 90 % of the days, with at most 5 % false alarms. How many bottles have to be weighed? Use $z_{0.05} = 1.645$ and $z_{0.10} = 1.282$.",
+              "options": [
+                {
+                  "text": "5",
+                  "reply": "That is $(1.645 \\cdot 4/3)^2$, without $z_\\beta$. Then the critical mean lies at the wrong machine's own mean, and half of the days are missed."
+                },
+                {
+                  "text": "16",
+                  "right": true,
+                  "reply": "$((1.645 + 1.282) \\cdot 4/3)^2 = 15.2$, rounded up."
+                },
+                {
+                  "text": "4",
+                  "reply": "That is $2.93 \\cdot 4/3$ without the square. To halve the scatter of a mean takes four times as many bottles."
+                }
+              ]
+            },
+            "say": "The chance to find the overfill is called the power of the test. With {n:0} bottles it is {power:2}. The two piles are narrow enough for one limit to stand between them, at {crit:4}. With 4 bottles the power was only {pow(4):2}. A test that finds nothing with so few bottles says very little."
+          },
+          {
+            "id": "sides",
+            "title": "One side or two?",
+            "at": 14,
+            "until": 14,
+            "set": {
+              "n": 4,
+              "d": 3,
+              "alpha": 0.05,
+              "two": 1,
+              "xbar": 503.6,
+              "rev": 1
+            },
+            "show": [
+              "two",
+              "alpha",
+              "xbar",
+              "z",
+              "zc"
+            ],
+            "say": "Now too little counts as a fault too, so 5 % are shared by two ends. A mean of {xbar:4} has $z$ = {z:2}, which is below {zc:3}: not rejected. Switch to one side, and the same bottles are rejected. That is why the alternative is chosen before the weighing."
+          }
+        ],
+        "checks": [
+          {
+            "about": "Exact normal tail: 1.64485 standard errors above the mean leave 5 % false alarms",
+            "expr": "1 - norm_cdf(1.64485)",
+            "equals": 0.05,
+            "tol": 0.0005
+          },
+          {
+            "about": "When H0 is true, the density has the share alpha in the critical region",
+            "expr": "(1 + two)*integral(x, crit/one, crit/one + 12, pdfG(x))",
+            "equals": "alpha",
+            "tol": 0.001
+          },
+          {
+            "about": "The z of four bottles is 1.45",
+            "expr": "z",
+            "equals": 1.45,
+            "tol": 0.0001,
+            "with": {
+              "n": 4,
+              "xbar": 502.9
+            }
+          },
+          {
+            "about": "The bottles that are drawn have the mean that the test uses",
+            "expr": "sum(j, 0, n - 1, bottleS(j)/one)/n",
+            "equals": "xbar/one",
+            "tol": 1e-7
+          },
+          {
+            "about": "The p-value is below alpha just when the test rejects",
+            "expr": "(pval < alpha ? 1 : 0) == reject"
+          },
+          {
+            "about": "16 bottles are enough for a power of 90 %, 15 are not",
+            "expr": "pow(16) > 0.9 && pow(15) < 0.9",
+            "with": {
+              "alpha": 0.05,
+              "two": 0,
+              "d": 3
+            }
+          },
+          {
+            "about": "The power is the share of the lower density in the critical region",
+            "expr": "integral(x, crit/one, crit/one + 14, pdfB(x))",
+            "equals": "power",
+            "tol": 0.002,
+            "with": {
+              "two": 0
+            }
+          },
+          {
+            "about": "The days in the pile agree with the level",
+            "at": 14,
+            "expr": "abs(wrongG - 100*alpha) < 9",
+            "with": {
+              "rev": 1
+            }
+          }
+        ]
+      },
+      "try": {
+        "say": "Test at 1 % in place of 5 %. The critical region moves away, and more faulty days are missed.",
+        "patch": {
+          "params": {
+            "alpha": {
+              "value": 0.01
+            }
+          }
+        }
+      }
+    },
+    "s2": {
+      "courses": [
+        "Mathematical statistics: multiple testing"
+      ],
+      "patch": {
+        "title": "Many tests at once: Bonferroni and Benjamini-Hochberg",
+        "about": "One test seldom gives a false alarm, but a hundred tests give several by chance. Bonferroni makes the limit stricter for every test, while Benjamini and Hochberg limit the share of false alarms among all alarms. Each ball is one of 100 machines, tested once with 16 bottles. The upper pile holds the right ones, the lower one those that overfill.",
+        "params": {
+          "cut": null,
+          "sweep": null,
+          "strict": null,
+          "n": {
+            "value": 16,
+            "hidden": true,
+            "label": "Bottles of each machine"
+          },
+          "d": {
+            "hidden": true
+          },
+          "m1": {
+            "value": 10,
+            "min": 0,
+            "max": 50,
+            "step": 5,
+            "label": "Machines that overfill",
+            "tex": "m_1"
+          },
+          "rule": {
+            "value": 0,
+            "label": "Rule",
+            "options": [
+              {
+                "value": 0,
+                "label": "5 % for each"
+              },
+              {
+                "value": 1,
+                "label": "Bonferroni"
+              },
+              {
+                "value": 2,
+                "label": "Benjamini-Hochberg"
+              }
+            ]
+          },
+          "q": {
+            "value": 0.1,
+            "min": 0.02,
+            "max": 0.3,
+            "step": 0.02,
+            "label": "False share that is allowed",
+            "tex": "q",
+            "hidden": true
+          },
+          "rev": {
+            "value": 1,
+            "hidden": true,
+            "about": "0 hides the limit while a question waits"
+          }
+        },
+        "lists": {
+          "meanG": {
+            "about": "Mean fill (mL) of each machine that is set right."
+          },
+          "meanB": {
+            "about": "Mean fill (mL) of each machine that overfills."
+          },
+          "born": {
+            "about": "When each machine is weighed."
+          },
+          "Pv": {
+            "count": 100,
+            "expr": "1 - norm_cdf(((i < m0 ? meanG[i] : meanB[max(0, i - m0)])*one - mu)/se)",
+            "about": "p-value of each machine"
+          },
+          "Rk": {
+            "count": 100,
+            "expr": "sum(j, 0, 99, Pv[j] <= Pv[i] ? 1 : 0)",
+            "about": "Its rank from the smallest"
+          },
+          "So": {
+            "count": 100,
+            "expr": "sum(j, 0, 99, abs(Rk[j] - i - 1) < 0.5 ? Pv[j] : 0)",
+            "about": "The p-values in order"
+          },
+          "Kb": {
+            "count": 100,
+            "expr": "max(i > 0 ? Kb[max(0, i - 1)] : 0, So[i] <= (i + 1)*q/100 ? i + 1 : 0)",
+            "about": "Last rank that lies below the line of Benjamini and Hochberg"
+          }
+        },
+        "vars": {
+          "m0": {
+            "expr": "100 - m1"
+          },
+          "kBH": {
+            "expr": "Kb[99]",
+            "label": "Alarms by Benjamini-Hochberg"
+          },
+          "pcut": {
+            "expr": "pick(rule, 0.05, 0.05/100, max(kBH*q/100, 0.000001))",
+            "label": "Limit for the p-value"
+          },
+          "lim": {
+            "expr": "mu + se*norm_inv(1 - pcut)",
+            "unit": "mL",
+            "label": "Alarm above"
+          },
+          "gate": {
+            "expr": "rev > 0.5 ? lim : 900*one"
+          },
+          "days": {
+            "label": "Machines weighed"
+          },
+          "lastB": {
+            "expr": "max(0, min(today, m1 - 1))"
+          },
+          "wrongG": {
+            "label": "False alarms"
+          },
+          "found": {
+            "expr": "pileB_above()",
+            "label": "Faults found"
+          },
+          "wrongB": {
+            "label": "Faults missed"
+          },
+          "share": {
+            "expr": "wrongG/max(1, wrongG + found)",
+            "label": "False share of the alarms"
+          },
+          "hope": {
+            "expr": "m0*pcut/max(0.000001, m0*pcut + m1*catch(pcut))",
+            "label": "False share to be expected"
+          },
+          "endGate": null,
+          "wrongGEnd": null,
+          "wrongBEnd": null,
+          "falseP": null,
+          "missP": null,
+          "powerP": null,
+          "gx": {
+            "expr": "min(4.55, xOf(lim))"
+          },
+          "lampGOn": {
+            "expr": "rev > 0.5 && days > 0 && today < m0 && meanG[today]*one > gate ? 1 : 0"
+          },
+          "lampBOn": {
+            "expr": "rev > 0.5 && days > 0 && m1 > 0 && meanB[lastB]*one > gate ? 1 : 0"
+          }
+        },
+        "fns": {
+          "bottleG": {
+            "expr": "mu + sigma*rnorm(17*day + j, 538)"
+          },
+          "bottleB": {
+            "expr": "mu + d + sigma*rnorm(17*day + j, 872)"
+          },
+          "catch": {
+            "args": [
+              "a"
+            ],
+            "expr": "1 - norm_cdf(norm_inv(1 - a) - d/se)",
+            "about": "Power of one test at the level a"
+          }
+        },
+        "time": {
+          "duration": "14*sec"
+        },
+        "nodes": {
+          "grip": null,
+          "alarmZone": {
+            "show": "rev",
+            "about": "A machine whose mean lands here gives an alarm."
+          },
+          "gateLine": {
+            "show": "rev"
+          },
+          "gateName": {
+            "text": "Alarm > {lim:4}",
+            "show": "rev"
+          },
+          "liqB": {
+            "let": {
+              "h": "fresh*clamp(0.56 + 0.048*(bottleB(lastB, j) - mu)/one, 0.08, 1.00)"
+            }
+          },
+          "plainG": {
+            "type": "pile",
+            "at": [
+              1.55,
+              1.78,
+              0.02
+            ],
+            "size": [
+              6,
+              2.04
+            ],
+            "values": "meanG[i]",
+            "count": "m0",
+            "shown": "min(days, m0)",
+            "range": [
+              495,
+              509
+            ],
+            "step": 0.5,
+            "mark": "mu/one",
+            "fulcrum": true,
+            "tone": "muted",
+            "markTone": "muted",
+            "cap": "27/(se/one)",
+            "show": "rev < 0.5"
+          },
+          "plainB": {
+            "type": "pile",
+            "at": [
+              1.55,
+              -1.82,
+              0.02
+            ],
+            "size": [
+              6,
+              2.04
+            ],
+            "values": "meanB[i]",
+            "count": "m1",
+            "shown": "min(days, m1)",
+            "range": [
+              495,
+              509
+            ],
+            "step": 0.5,
+            "mark": "(mu + d)/one",
+            "fulcrum": true,
+            "tone": "muted",
+            "markTone": "muted",
+            "cap": "27/(se/one)",
+            "show": "rev < 0.5 && m1 > 0"
+          },
+          "pileG": {
+            "show": "rev",
+            "count": "m0",
+            "shown": "min(days, m0)",
+            "cap": "27/(se/one)",
+            "density": null,
+            "about": "The machines that are set right. Copper balls are false alarms."
+          },
+          "pileB": {
+            "count": "m1",
+            "shown": "min(days, m1)",
+            "cap": "27/(se/one)",
+            "density": null,
+            "aboveTone": "velocity",
+            "tone": "muted",
+            "show": "rev*(m1 > 0)",
+            "about": "The machines that overfill. Blue balls are found, grey ones are missed."
+          },
+          "nameG": {
+            "text": "Set right: {m0:0}"
+          },
+          "nameB": {
+            "text": "Overfill: {m1:0}"
+          },
+          "countG": {
+            "show": "rev"
+          },
+          "countB": {
+            "text": "Found: {found:0} of {m1:0}",
+            "show": "rev"
+          },
+          "lampG": {
+            "about": "Lights when a machine that is set right gives an alarm."
+          },
+          "lampB": {
+            "about": "Lights when a machine that overfills gives an alarm."
+          }
+        },
+        "plots": {
+          "trade": null,
+          "order": {
+            "title": "The p-values in order, against three limits",
+            "over": {
+              "k": [
+                1,
+                40
+              ]
+            },
+            "now": "none",
+            "high": 200,
+            "xLabel": "Rank",
+            "yLabel": "p-value",
+            "range": [
+              0,
+              0.08
+            ],
+            "y": [
+              {
+                "expr": "So[k - 1]",
+                "as": "dots",
+                "label": "Machines",
+                "tone": "ink",
+                "mark": false
+              },
+              {
+                "expr": "k*q/100",
+                "as": "line",
+                "label": "Benjamini-Hochberg",
+                "tone": "accent",
+                "mark": false
+              },
+              {
+                "expr": "0.05",
+                "label": "5 % for each",
+                "tone": "muted",
+                "dash": true,
+                "mark": false
+              },
+              {
+                "expr": "0.0005",
+                "label": "Bonferroni",
+                "tone": "cold",
+                "dash": true,
+                "mark": false
+              }
+            ],
+            "points": {
+              "last": {
+                "x": "kBH > 0 ? kBH : none",
+                "y": "kBH*q/100",
+                "label": "Last alarm"
+              }
+            }
+          }
+        },
+        "readouts": [
+          "share",
+          "hope",
+          "pcut",
+          {
+            "expr": "kBH",
+            "digits": 0
+          }
+        ],
+        "equations": {
+          "power": null,
+          "se": null,
+          "bayes": {
+            "tex": "\\frac{\\text{false}}{\\text{alarms}} \\approx \\frac{m_0\\,\\alpha}{m_0\\,\\alpha + \\sym{m1}\\,(1-\\beta)}",
+            "about": "Share of the alarms that are false, when every test has the level $\\alpha$ and the power $1 - \\beta$. $m_0$ machines are set right."
+          },
+          "bh": {
+            "tex": "k = \\max\\left\\{ i : p_{(i)} \\leq \\frac{i}{m}\\,\\sym{q} \\right\\}",
+            "about": "Benjamini and Hochberg: put the $m$ p-values in order and give an alarm for the first $k$. For independent tests the false share is then at most $q$, on average over many plants."
+          }
+        },
+        "story": [
+          {
+            "id": "each",
+            "title": "One alarm in three is false",
+            "at": 0,
+            "until": 14,
+            "play": true,
+            "set": {
+              "rule": 0,
+              "m1": 10,
+              "q": 0.1,
+              "rev": 1
+            },
+            "show": [
+              "bayes",
+              "share",
+              "hope"
+            ],
+            "ask": {
+              "set": {
+                "rev": 0
+              },
+              "question": "Of the 100 machines, {m1:0} overfill. Each one is tested at the 5 % level, and each test finds a fault with a power of 91 %. One machine gives an alarm. How likely is it that this machine is set right?",
+              "options": [
+                {
+                  "text": "5 %, the level of the test",
+                  "reply": "5 % is the share of alarms among the right machines. The question asks for the share of right machines among the alarms."
+                },
+                {
+                  "text": "9 %, what is missing to the power",
+                  "reply": "That is the chance to miss a fault. It says nothing about the 90 machines that are set right."
+                },
+                {
+                  "text": "About one third",
+                  "right": true,
+                  "reply": "90 right machines give 4.5 alarms, 10 wrong ones give 9.1. So 4.5 out of 13.6 are false."
+                }
+              ]
+            },
+            "say": "Here {wrongG:0} of the {wrongG + found:0} alarms are false. Over many plants the share would be {100*hope:2} %. The level holds for each test alone. The more right machines are tested along, the more false alarms mix with the true ones."
+          },
+          {
+            "id": "bonf",
+            "title": "No false alarm, but most faults stay hidden",
+            "at": 14,
+            "until": 14,
+            "set": {
+              "rule": 1,
+              "m1": 10,
+              "q": 0.1,
+              "rev": 1
+            },
+            "show": [
+              "order",
+              "pcut"
+            ],
+            "ask": {
+              "set": {
+                "rule": 0
+              },
+              "question": "Bonferroni divides the level by the number of tests: 0.05/100 for each machine. Then even one false alarm in the whole plant is rare. How many of the {m1:0} faults are still found, on average?",
+              "options": [
+                {
+                  "text": "About 9, as before",
+                  "reply": "The limit moves from 1.6 to 3.3 standard errors, and the faulty machines lie around 3."
+                },
+                {
+                  "text": "About 4",
+                  "right": true,
+                  "reply": "The limit lies at 3.29 standard errors and the faults around 3. So a little less than half pass it."
+                },
+                {
+                  "text": "Hardly any, since a hundredth of the level finds a hundredth of the faults",
+                  "reply": "The power does not fall in step with the level. It follows the other bell curve, which lies near the limit."
+                }
+              ]
+            },
+            "say": "The alarm now needs more than {lim:4}. It finds {found:0} of {m1:0} in this plant, and {m1*catch(0.0005):2} on average. That is right when one false alarm does great harm. For a list of machines to be looked at again it is far too strict."
+          },
+          {
+            "id": "bh",
+            "title": "A limit that the data set themselves",
+            "at": 14,
+            "until": 14,
+            "set": {
+              "rule": 2,
+              "m1": 30,
+              "q": 0.1,
+              "rev": 1
+            },
+            "show": [
+              "order",
+              "bh",
+              "share"
+            ],
+            "ask": {
+              "set": {
+                "m1": 10
+              },
+              "question": "Benjamini and Hochberg allow a false share of {100*q:0} % among the alarms. With {m1:0} faulty machines the alarm stands at {lim:4}. In another plant 30 machines overfill. Where does the rule put the alarm there?",
+              "options": [
+                {
+                  "text": "At the same place, since there are 100 tests again",
+                  "reply": "That is so for Bonferroni, which knows only the number of tests. This rule looks at the p-values too."
+                },
+                {
+                  "text": "Lower",
+                  "right": true,
+                  "reply": "Many true alarms can bear some more false ones at the same share."
+                },
+                {
+                  "text": "Higher, since more alarms need more care",
+                  "reply": "The share of false ones falls when many are true. So the rule can afford to be milder."
+                }
+              ]
+            },
+            "say": "Now {kBH:0} p-values lie below the rising line, and the alarm stands at {lim:4}. The rule finds {found:0} of {m1:0} faults with {wrongG:0} false alarms, a share of {100*share:2} %. The promise of {100*q:0} % holds on average and not for each single plant."
+          },
+          {
+            "id": "choose",
+            "title": "Which rule fits your loss?",
+            "at": 14,
+            "until": 14,
+            "set": {
+              "rule": 2,
+              "m1": 20,
+              "q": 0.2,
+              "rev": 1
+            },
+            "show": [
+              "rule",
+              "q",
+              "m1",
+              "order",
+              "share"
+            ],
+            "say": "With an allowed share of {100*q:0} % the rule finds {found:0} of {m1:0} faults and gives {wrongG:0} false alarms. Compare the three rules here. Then set the faulty machines to 0: now every alarm is false, so the promise turns into a small chance of any alarm at all."
+          }
+        ],
+        "checks": [
+          {
+            "about": "Exact normal tail: 1.64485 standard errors above the mean leave 5 % false alarms",
+            "expr": "1 - norm_cdf(1.64485)",
+            "equals": 0.05,
+            "tol": 0.0005
+          },
+          {
+            "about": "One test at 5 % finds an overfill of three standard errors with a power of 91 %",
+            "expr": "catch(0.05)",
+            "equals": 0.9123,
+            "tol": 0.001
+          },
+          {
+            "about": "The false share to be expected is one third",
+            "expr": "hope",
+            "equals": 0.33,
+            "tol": 0.01,
+            "with": {
+              "rule": 0,
+              "m1": 10
+            }
+          },
+          {
+            "about": "The p-values are in order: no rank is left out",
+            "expr": "sum(i, 0, 99, Rk[i])",
+            "equals": 5050
+          },
+          {
+            "about": "In order they still add up to the same",
+            "expr": "sum(i, 0, 99, So[i])",
+            "equals": "sum(i, 0, 99, Pv[i])",
+            "tol": 1e-7
+          },
+          {
+            "about": "The last alarm lies below the rising line, the next one above",
+            "expr": "kBH < 1 || (So[max(0, kBH - 1)] <= kBH*q/100 && So[min(99, kBH)] > (kBH + 1)*q/100)"
+          },
+          {
+            "about": "The balls beyond the limit are just the alarms of the rule",
+            "at": 14,
+            "expr": "wrongG + found",
+            "equals": "kBH",
+            "with": {
+              "rule": 2,
+              "rev": 1,
+              "m1": 10,
+              "q": 0.1
+            }
+          },
+          {
+            "about": "Benjamini and Hochberg are milder than Bonferroni and stricter than 5 % for each",
+            "expr": "kBH*q/100 > 0.0005 && kBH*q/100 < 0.05",
+            "with": {
+              "m1": 10,
+              "q": 0.1
+            }
+          }
+        ]
+      },
+      "try": {
+        "say": "Let 40 machines overfill. The same 5 % level now gives far fewer false alarms among the alarms.",
+        "patch": {
+          "params": {
+            "m1": {
+              "value": 40
+            }
+          }
+        }
+      }
+    }
+  }
+}

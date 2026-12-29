@@ -9,6 +9,8 @@ StemBlocks turns a JSON document into an interactive physics model. Read [DESIGN
 | `pnpm dev` | The site, with all blocks |
 | `pnpm check` | Checks every block: names, units, physics, layout |
 | `pnpm test` | Tests of the core, about 5 seconds |
+| `pnpm check:levels [block]` | Checks the school levels: form and words of all, or everything of one block |
+| `pnpm changelog` | Writes CHANGELOG.md from the files in `changes`. `--check` only checks |
 | `pnpm stem <command>` | The command line. `pnpm stem help` lists it |
 | `pnpm typecheck`, `pnpm build` | TypeScript for the whole repository, and the packages |
 
@@ -57,6 +59,14 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `guess.ts` | Questions that are answered by a drawing or a mark: their numbers, the reply, the blank part of the chart, and their checks |
 | `target.ts` | The mark on the scene that a hand or the arrow keys move |
 | `stem.ts` | A running block: time, parameters, camera, story, edits |
+| `block.ts` | A document compiled as a whole, with everything that is wrong with it |
+| `stage.ts` | A block on a page without a framework: the canvas, its labels, and what hands do with them |
+| `story.ts`, `moments.ts` | What a beat asks and shows; named moments on the time bar, and slow motion around them |
+| `links.ts` | Links between a part, a curve and a symbol, and the numbers below the terms of an equation |
+| `trials.ts`, `measure.ts` | Saved runs; the ruler and the protractor |
+| `ui.ts` | Where the parts of the interface stand |
+| `algorithms.ts`, `stats.ts` | Steps of sorting, searching and graph algorithms; piles, crowds and fits held by springs |
+| `frame.ts`, `morph.ts`, `hoist.ts` | Where the camera stands by itself; one scene turning into another; work of a formula that is done only once |
 | `pin.ts` | A pinned setting to compare with: its model, its pale parts in the scene and its curves |
 | `ensemble.ts`, `ensemblecheck.ts` | Many runs of the model beside the live one: their settings, models, curves and pale parts; their checks |
 | `pace.ts` | How many pixels a moving picture gets on a slow device |
@@ -69,6 +79,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `check.ts`, `sight.ts` | The checker; whether play and each control change what a reader sees |
 | `repair.ts` | All errors of a document at once, also those that a first one hides |
 | `translate.ts` | A document in another language, from a list of its sentences. The lists are in `blocks/id` |
+| `levels.ts` | One block for several school levels: a merge patch for each. The patches are in `blocks/levels` |
 | `patch.ts`, `format.ts` | Merge patches and parts of a document; the format in short, for agents |
 | `shots.ts`, `render.ts` | Pictures of moments and beats, for every host; the same as PNG files |
 | `saycheck.ts` | Numbers in the story that are named as an end while they still move |
@@ -117,6 +128,9 @@ The reader sees the way from the one look to the other. By default the scene doe
 - Numbers that a reader sees come from the model. Do not type them into a text.
 - Reuse buffers in renderer and solver loops. Scene items still allocate each frame. Measure hot-path changes and avoid adding allocations per point, copy or solver stage.
 - The core has one dependency. Think twice before you add another.
+- The title of a block names the mechanism ("How a capacitor charges") and is never a question. The `about` first says how the thing works, then what is on the screen.
+- What a user can notice gets a file in `changes`, and then `pnpm changelog`. [CONTRIBUTING.md](CONTRIBUTING.md#changelog) says when it needs none.
 - A new block needs `checks` that would fail if the physics were wrong, a story, a change worth trying in `apps/site/src/try.ts`, and the name that people search for, in both languages, in `apps/site/src/i18n/names.json`.
 - The site and the blocks speak English and Indonesian. After a change of a text, update its Indonesian too: `pnpm check:words` names what is missing, and [docs/TRANSLATING.md](docs/TRANSLATING.md) says how.
+- A block has levels from primary school to master: `blocks/levels/<block>.json`. Read [docs/LEVELS.md](docs/LEVELS.md) before you write one. After a change of a block, run `pnpm check:levels <block>`, because its levels are patches on it.
 - Look at what you made. `pnpm stem render <file> --beat <id>` draws a beat, and the site shows the real thing.

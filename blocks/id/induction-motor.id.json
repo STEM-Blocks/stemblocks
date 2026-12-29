@@ -1,6 +1,6 @@
 {
-  "A magnet runs round a copper drum. Does the drum follow?": "Sebuah magnet berputar mengelilingi drum tembaga. Apakah drum ikut berputar?",
-  "Copper is not magnetic, and no wire leads to the drum. The iron between the bars is round, so the magnet cannot drag it along either. The most common motor in industry works like this, and so do many washing machines, pumps and lifts. The magnet makes 50 turns a second here, and you see it in slow motion. The torque is the one of steady running at each speed.": "Tembaga bukan bahan magnetik, dan tidak ada kabel yang terhubung ke drum. Besi di antara batang-batangnya berbentuk bulat, jadi magnet pun tidak bisa langsung menariknya ikut berputar. Motor yang paling umum di industri bekerja dengan cara ini, begitu juga banyak mesin cuci, pompa, dan lift. Di sini magnet berputar 50 kali per detik, dan kamu melihatnya dalam gerak lambat. Torsinya adalah torsi saat putaran tunak di tiap kelajuan.",
+  "How an induction motor turns": "Cara motor induksi berputar",
+  "No wire leads to the drum, and copper is not magnetic. But a magnet that sweeps past a copper bar drives a current in it, and then the magnet can push on that bar. So the turning magnet takes the drum along without touching it. Many washing machines, pumps and lifts work like this. The magnet makes 50 turns a second, and you see it in slow motion.": "Tidak ada kabel yang menuju drum, dan tembaga bukan bahan magnetik. Namun, magnet yang melintas di dekat batang tembaga menimbulkan arus di dalamnya, lalu magnet bisa mendorong batang itu. Jadi, magnet yang berputar membawa drum ikut berputar tanpa menyentuhnya. Banyak mesin cuci, pompa, dan lift bekerja seperti ini. Magnetnya berputar 50 kali per detik, dan kamu melihatnya dalam gerak lambat.",
   "Load on the shaft": "Beban pada poros",
   "The torque that the machine behind the motor needs. When the drum runs already at the start, the first 0.08 s are almost free.": "Torsi yang dibutuhkan mesin di belakang motor. Saat drum sudah berputar sejak awal, 0,08 s pertama hampir tanpa beban.",
   "Resistance of the copper bars": "Hambatan batang tembaga",
@@ -78,5 +78,20 @@
   "In a real motor [coils](wires) take the place of the magnet. Their currents take turns, so the field goes round while the coils stand still. Raise the load above {torque(1):2|N*m} and play again: at rest the motor cannot pull more, and the drum does not get going. Once it runs, it holds up to {Tm:2}.": "Di motor sungguhan, [kumparan](wires) menggantikan magnet. Arusnya mengalir bergantian sehingga medannya berputar sementara kumparannya diam. Naikkan beban di atas {torque(1):2|N*m} lalu putar lagi: dari keadaan diam motor tidak sanggup menarik lebih besar, sehingga drum gagal mulai berputar. Begitu sudah berputar, motor sanggup menahan hingga {Tm:2}.",
   "North pole": "Kutub utara",
   "South pole": "Kutub selatan",
-  "Load the shaft with 34 N·m. That is more than the motor can pull, and the drum does not get going.": "Beri beban 34 N·m pada poros. Nilainya melebihi tarikan motor, sehingga drum tidak bisa mulai berputar."
+  "Load the shaft with 34 N·m. That is more than the motor can pull, and the drum does not get going.": "Beri beban 34 N·m pada poros. Nilainya melebihi tarikan motor, sehingga drum tidak bisa mulai berputar.",
+  "Load": "Beban",
+  "Speed of the field in rounds per minute, for $f$ in hertz and $p$ pairs of poles. One pair at 50 Hz gives 3000 rpm, two pairs 1500 rpm.": "Kecepatan medan dalam putaran per menit, untuk $f$ dalam hertz dan $p$ pasang kutub. Satu pasang pada 50 Hz memberi 3000 rpm, dua pasang 1500 rpm.",
+  "Turns the shaft": "Memutar poros",
+  "Heats the bars": "Memanaskan batang",
+  "The slip is also the share of the power in the gap that is lost in the bars.": "Slip juga menunjukkan bagian daya celah udara yang hilang di batang.",
+  "The slip is also the loss": "Slip sekaligus menunjukkan rugi dayanya",
+  "The [drum](core) now holds the saw with 22 N·m and runs 17 % slower than the field. The field hands the drum a power $P_g = T\\omega_s$. How much of it ends as heat in the [bars](bars)?": "[Drum](core) kini menahan beban gergaji 22 N·m dan berputar 17 % lebih lambat daripada medan. Medan memberi drum daya $P_g = T\\omega_s$. Berapa bagian yang menjadi panas di [batang](bars)?",
+  "Nothing, the drum turns steadily": "Tidak ada, drum berputar tetap",
+  "Steady means that the torques are equal. There are currents in the bars all the time, and they heat them.": "Berputar tetap berarti torsinya seimbang. Arus di batang selalu ada, dan arus itu memanaskannya.",
+  "17 % of it": "17 % dari daya itu",
+  "The same torque $T$ acts on field and drum, but the drum is slower. $T(\\omega_s - \\omega)$ is what is missing at the shaft.": "Torsi $T$ yang sama bekerja pada medan dan drum, tetapi drum lebih lambat. $T(\\omega_s - \\omega)$ adalah daya yang tidak sampai ke poros.",
+  "83 % of it": "83 % dari daya itu",
+  "That is the part $(1 - s)$ that turns the shaft.": "Itu bagian $(1 - s)$ yang memutar poros.",
+  "The torque $T$ is the same for both, only the speeds differ. The field turns at $\\omega_s$ and gives $T\\omega_s$ = {Pg:3}. The [shaft](shaft) turns more slowly, at $\\omega$, and gets $T\\omega$ = {Pm:3}. The share by which it lags is the slip $s$, and the difference $s P_g$ = {Pc:3} heats the bars. That is why a good motor runs with a small slip.": "Torsi $T$ keduanya sama, hanya kelajuannya yang berbeda. Medan berputar dengan $\\omega_s$ dan memberi $T\\omega_s$ = {Pg:3}. [Poros](shaft) berputar lebih lambat, dengan $\\omega$, dan menerima $T\\omega$ = {Pm:3}. Bagian ketertinggalannya disebut slip $s$, dan selisih dayanya, $s P_g$ = {Pc:3}, memanaskan batang. Karena itu motor yang baik bekerja dengan slip kecil.",
+  "Electric Machines: induction motor, slip and power flow": "Mesin Listrik: motor induksi, slip, dan aliran daya"
 }

@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "forced-resonance-phase",
-  "title": "Why does a skyscraper carry a 660-tonne ball in its top?",
-  "about": "Two equal towers, 500 m tall, sway in the wind. The wind pushes them to and fro in just the rhythm in which they like to sway. The top of each tower is opened. The sway is drawn 40 times too large, the ball and its cables about five times, and everything runs four times faster. The numbers are close to those of a real tower in Taipei.",
+  "title": "How a heavy ball calms a swaying tower",
+  "about": "When the wind pushes a tower in the tower's own rhythm, each push adds to the swing: this is resonance. A heavy ball that hangs in the top and swings in the same rhythm can pull against it, and oil brakes turn the swing into heat. Here two equal towers, 500 m tall, sway in the same wind. The sway is drawn 40 times too large.",
   "topics": [
     "vibrations",
     "resonance"
@@ -165,6 +165,12 @@
       "expr": "g/wb^2",
       "unit": "m",
       "label": "Length of the cables"
+    },
+    "lean": {
+      "expr": "a0/w^2",
+      "unit": "m",
+      "label": "Lean in a steady wind",
+      "about": "How far a steady wind of the same strength bends the tower"
     }
   },
   "states": {
@@ -221,6 +227,22 @@
       ],
       "expr": "a0/sqrt((mu*w^4*(b^2 - w^2)/low(b))^2 + (2*dT*w^2 + mu*w^4*2*dB*b*w/low(b))^2)",
       "about": "Sway in the long run with a ball that swings in the rhythm b"
+    },
+    "gain": {
+      "args": [
+        "s",
+        "c"
+      ],
+      "expr": "1/sqrt((1 - s^2)^2 + (2*c*s)^2)",
+      "about": "Sway against the lean in a steady wind. s is the frequency of the wind against that of the tower, c the damping ratio"
+    },
+    "lag": {
+      "args": [
+        "s",
+        "c"
+      ],
+      "expr": "atan2(2*c*s, 1 - s^2)*180/pi",
+      "about": "How far the tower is behind the wind, in degrees"
     }
   },
   "time": {
@@ -854,6 +876,61 @@
           "dash": true
         }
       ]
+    },
+    "gain": {
+      "title": "Sway against the lean in a steady wind",
+      "over": {
+        "s": [
+          0,
+          2,
+          240
+        ]
+      },
+      "now": 1,
+      "log": "y",
+      "y": [
+        {
+          "expr": "gain(s, dT)",
+          "label": "Damping 1 %, the tower alone",
+          "tone": "accent"
+        },
+        {
+          "expr": "gain(s, 0.1)",
+          "label": "Damping 10 %",
+          "tone": "ink",
+          "dash": true
+        }
+      ]
+    },
+    "lag": {
+      "title": "How far the tower is behind the wind, in degrees",
+      "over": {
+        "s": [
+          0,
+          2,
+          240
+        ]
+      },
+      "now": 1,
+      "under": "gain",
+      "range": [
+        0,
+        180
+      ],
+      "xLabel": "Frequency of the wind / own frequency",
+      "y": [
+        {
+          "expr": "lag(s, dT)",
+          "label": "Damping 1 %",
+          "tone": "accent"
+        },
+        {
+          "expr": "lag(s, 0.1)",
+          "label": "Damping 10 %",
+          "tone": "ink",
+          "dash": true
+        }
+      ]
     }
   },
   "readouts": [
@@ -864,6 +941,10 @@
     "ball": {
       "tex": "T = 2\\pi\\sqrt{\\dfrac{L}{g}}",
       "about": "The time for one swing depends only on the length of the cables. The engineers choose the length so that the ball swings in the rhythm of the tower."
+    },
+    "magnify": {
+      "tex": "\\frac{X}{X_{steady}} = \\frac{1}{\\sqrt{(1 - s^2)^2 + (2\\zeta s)^2}} \\qquad \\tan\\varphi = \\frac{2\\zeta s}{1 - s^2}",
+      "about": "$s$ is the frequency of the wind divided by that of the tower, and $\\zeta$ the damping ratio. At $s = 1$ the first bracket is zero, so only the damping holds the tower back."
     }
   },
   "checks": [
@@ -897,6 +978,13 @@
         "long": 300,
         "Tb": 6.8
       }
+    },
+    {
+      "about": "In its own rhythm the tied tower sways 1/(2ζ) times as far as in a steady wind",
+      "at": 20.4,
+      "expr": "swB/lean",
+      "equals": "gain(1, dT)",
+      "tol": 0.002
     }
   ],
   "story": [
@@ -966,6 +1054,23 @@
         ]
       },
       "say": "The [arrow](pull) is the pull of the ball. It always points against the motion of the tower, so it works as a brake. Whatever is pushed in its own rhythm moves a quarter of a swing late. The tower itself follows the [wind](windL) in the same way."
+    },
+    {
+      "id": "gain",
+      "title": "In its own rhythm a small push counts fifty times",
+      "at": 0,
+      "until": 20.4,
+      "set": {
+        "m": 660,
+        "Tb": 6.8,
+        "force": 0
+      },
+      "show": [
+        "gain",
+        "lag",
+        "magnify"
+      ],
+      "say": "A steady wind of the same strength would lean the [right tower](floorsR) by only {100*lean/m1:1} cm. When it blows in the tower's own rhythm, the tower sways {gain(1, dT):2} times as far. This factor is $1/(2\\zeta)$, where $\\zeta$ is the damping ratio. The sway lags behind the wind by $\\varphi$ = {lag(1, dT):2}°. More damping lowers the peak. Far from the peak the mass and the stiffness decide, and damping hardly counts."
     },
     {
       "id": "tune",

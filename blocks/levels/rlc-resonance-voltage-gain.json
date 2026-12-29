@@ -1,0 +1,553 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Physics, grade 12: alternating current and resonance"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Electric Circuits: resonance, quality factor and bandwidth"
+      ],
+      "patch": {
+        "title": "Quality factor and bandwidth of an RLC circuit",
+        "about": "At resonance the reactances of coil and capacitor cancel, and only the resistance limits the current. Away from it a net reactance is left, and the current falls. The quality factor Q says how narrow this peak is, and the bandwidth is its width at half the power. On the right the impedance is drawn as an arrow: resistance to the right, reactance upwards.",
+        "params": {
+          "f": {
+            "label": "Frequency of the source",
+            "value": 159.2,
+            "min": 148,
+            "max": 171,
+            "step": 0.05,
+            "tex": "f"
+          },
+          "R": {
+            "label": "Resistance",
+            "value": 8,
+            "min": 4,
+            "max": 16,
+            "tex": "R"
+          },
+          "L": {
+            "tex": "L"
+          },
+          "C": {
+            "tex": "C"
+          },
+          "Von": null,
+          "R1": {
+            "value": 1,
+            "unit": "ohm",
+            "hidden": true
+          }
+        },
+        "fns": {
+          "part": {
+            "args": [
+              "h"
+            ],
+            "expr": "R^2/(R^2 + (tau*h*Hz/k*L - 1/(tau*h*Hz/k*C))^2)",
+            "about": "Power in the resistor at the frequency h, as a share of the peak"
+          }
+        },
+        "vars": {
+          "glow": null,
+          "f0": {
+            "label": "Resonance frequency",
+            "tex": "f_0"
+          },
+          "Uc": {
+            "label": "Capacitor voltage in steady state"
+          },
+          "X": {
+            "label": "Net reactance",
+            "tex": "X"
+          },
+          "Q": {
+            "expr": "sqrt(L/C)/R",
+            "tex": "Q",
+            "label": "Quality factor"
+          },
+          "bw": {
+            "expr": "k*R/(tau*L)",
+            "unit": "Hz",
+            "tex": "\\Delta f",
+            "label": "Bandwidth"
+          },
+          "tc": {
+            "expr": "2*L/R",
+            "unit": "ms",
+            "tex": "\\tau",
+            "label": "Time constant of the envelope"
+          },
+          "Pr": {
+            "expr": "100*part(f/Hz)",
+            "label": "Power, in % of the peak"
+          },
+          "phi": {
+            "expr": "lag*180/pi",
+            "label": "Phase angle, in degrees"
+          }
+        },
+        "time": {
+          "duration": 200,
+          "rate": 15
+        },
+        "view": {
+          "center": null,
+          "width": null,
+          "aspect": 1.7
+        },
+        "nodes": {
+          "w4": null,
+          "w5": null,
+          "halo": null,
+          "bulb": null,
+          "nL": null,
+          "src": {
+            "about": "Source with an amplitude of 10 V."
+          },
+          "push": {
+            "about": "Voltage of the source at this moment"
+          },
+          "coil": {
+            "about": "Coil with its inductance."
+          },
+          "res": {
+            "type": "resistor",
+            "from": [
+              -1.7,
+              -2,
+              0.1
+            ],
+            "to": [
+              -0.3,
+              -2,
+              0.1
+            ],
+            "size": 0.42,
+            "value": "R",
+            "about": "Resistance of the whole loop. Only here is energy lost."
+          },
+          "heapT": {
+            "let": {
+              "fill": "abs(vC)/(21*V1) - (j*5) % 12"
+            }
+          },
+          "heapB": {
+            "let": {
+              "fill": "abs(vC)/(21*V1) - (j*5) % 12"
+            }
+          },
+          "beads": {
+            "moved": "vC*0.005/V1"
+          },
+          "nS": {
+            "text": "{Vs:2}"
+          },
+          "nR": {
+            "type": "label",
+            "at": [
+              -1,
+              -1.35,
+              0.5
+            ],
+            "text": "$R$ = {R:2}",
+            "side": "center"
+          },
+          "nCoil": {
+            "type": "label",
+            "at": [
+              -1,
+              3.4,
+              0.5
+            ],
+            "text": "$L$ = {L:3}",
+            "side": "center"
+          },
+          "nC": {
+            "at": [
+              1.9,
+              -2.65,
+              0.5
+            ],
+            "text": "$v_C$ up to {round(amp/V1)*V1:3|V}"
+          },
+          "plane": {
+            "type": "axes",
+            "system": "complex",
+            "at": [
+              4.3,
+              0,
+              0
+            ],
+            "x": [
+              0,
+              16
+            ],
+            "y": [
+              -16,
+              16
+            ],
+            "size": 3,
+            "names": [
+              "$R$",
+              "$X$"
+            ],
+            "unit": "Ω",
+            "about": "The plane of the impedance."
+          },
+          "zR": {
+            "type": "phasor",
+            "on": "plane",
+            "polar": [
+              "R/R1",
+              0
+            ],
+            "tone": "ink",
+            "about": "The resistance"
+          },
+          "zX": {
+            "type": "phasor",
+            "on": "plane",
+            "at": [
+              0,
+              "X/R1"
+            ],
+            "after": "zR",
+            "tone": "field",
+            "about": "The net reactance: that of the coil minus that of the capacitor"
+          },
+          "zZ": {
+            "type": "phasor",
+            "on": "plane",
+            "sum": [
+              "zR",
+              "zX"
+            ],
+            "work": false,
+            "tone": "accent",
+            "arc": true,
+            "label": "$Z$",
+            "about": "The impedance. Its length divides the voltage, its angle is the phase of the current behind the source"
+          }
+        },
+        "maps": {
+          "neon": null,
+          "neon2": null
+        },
+        "plots": {
+          "volts": null,
+          "tune": {
+            "title": "Power in the resistor, in % of the peak",
+            "over": {
+              "h": [
+                148,
+                171
+              ]
+            },
+            "xLabel": "Frequency",
+            "xUnit": "Hz",
+            "yUnit": null,
+            "range": [
+              0,
+              110
+            ],
+            "y": [
+              {
+                "expr": "100*part(h)",
+                "label": "Power",
+                "tone": "accent"
+              },
+              {
+                "expr": "50",
+                "label": "Half",
+                "tone": "ink",
+                "dash": true,
+                "mark": false
+              }
+            ]
+          },
+          "grow": {
+            "title": "The swing builds up",
+            "range": [
+              "-1.1*Uc",
+              "1.1*Uc"
+            ],
+            "y": [
+              {
+                "expr": "vC",
+                "label": "Capacitor",
+                "tone": "field",
+                "unit": "V"
+              },
+              {
+                "expr": "Uc*(1 - exp(-t/tc))",
+                "label": "Envelope",
+                "tone": "accent",
+                "unit": "V"
+              }
+            ]
+          }
+        },
+        "equations": {
+          "own": {
+            "tex": "\\sym{Q} = \\frac{1}{\\sym{R}}\\sqrt{\\frac{\\sym{L}}{\\sym{C}}} = \\frac{f_0}{\\sym{bw}}",
+            "about": "The quality factor: how many times the capacitor voltage exceeds the source at resonance, and how narrow the peak is."
+          },
+          "z": {
+            "tex": "Z = \\sym{R} + j\\left(\\omega\\sym{L} - \\frac{1}{\\omega\\sym{C}}\\right)",
+            "about": "The arrow on the right. At resonance only the resistance is left."
+          },
+          "band": {
+            "tex": "\\sym{bw} = \\frac{\\sym{R}}{2\\pi\\,\\sym{L}}",
+            "about": "The distance between the two frequencies where the reactance is as large as the resistance."
+          },
+          "roots": {
+            "tex": "s_{1,2} = -\\frac{R}{2L} \\pm j\\sqrt{\\frac{1}{LC} - \\left(\\frac{R}{2L}\\right)^2}, \\quad \\sym{tc} = \\frac{2\\sym{L}}{\\sym{R}}",
+            "about": "The roots of $L s^2 + R s + 1/C = 0$. Their real part says how fast the start-up dies away."
+          }
+        },
+        "readouts": [
+          "Q",
+          "bw",
+          "tc",
+          "phi"
+        ],
+        "log": [
+          "f",
+          "R",
+          {
+            "expr": "Q",
+            "label": "Quality factor",
+            "digits": 3
+          },
+          {
+            "expr": "bw",
+            "label": "Bandwidth",
+            "unit": "Hz",
+            "digits": 3
+          },
+          {
+            "expr": "tc",
+            "label": "Time constant",
+            "unit": "ms",
+            "digits": 3
+          }
+        ],
+        "story": [
+          {
+            "id": "half",
+            "title": "Half the power at 45 degrees",
+            "at": 150,
+            "until": 200,
+            "set": {
+              "f": 165.65,
+              "R": 8
+            },
+            "show": [
+              "tune",
+              "z"
+            ],
+            "ask": {
+              "question": "At resonance the impedance is only $R$ = {R:2}. Now the frequency drifts up until the net reactance is $X$ = 8.0 Ω as well. How much power does the [resistor](res) still get, compared with resonance?",
+              "set": {
+                "f": 159.2,
+                "R": 8
+              },
+              "options": [
+                {
+                  "text": "71 %",
+                  "reply": "That is what is left of the current: $|Z| = \\sqrt{2}\\,R$. The power goes with the square of the current."
+                },
+                {
+                  "text": "50 %",
+                  "right": true,
+                  "reply": "$|Z|^2 = R^2 + X^2 = 2R^2$, and the power goes with $1/|Z|^2$."
+                },
+                {
+                  "text": "25 %",
+                  "reply": "That would need twice the impedance. But $R$ and $X$ stand at a right angle, so their sizes do not simply add."
+                }
+              ]
+            },
+            "say": "The [arrow Z](zZ) stands at {phi:2|deg} and is $\\sqrt{2}$ times as long as $R$. The current drops to 71 %, the power to {Pr:2} %. The same happens below resonance, where $X = -R$. The distance between these two frequencies is the bandwidth, {bw:3}."
+          },
+          {
+            "id": "narrow",
+            "title": "The resistance sets the width",
+            "at": 150,
+            "until": 200,
+            "set": {
+              "f": 165.65,
+              "R": 4
+            },
+            "show": [
+              "tune",
+              "band",
+              "own"
+            ],
+            "pin": {
+              "set": {
+                "R": 8
+              },
+              "label": "With 8 Ω"
+            },
+            "ask": {
+              "question": "The peak is {bw:3} wide. A receiver needs one half as wide, at the same frequency. What do you change?",
+              "set": {
+                "f": 165.65,
+                "R": 8
+              },
+              "options": [
+                {
+                  "text": "Halve $R$",
+                  "right": true,
+                  "reply": "$\\Delta f = R/(2\\pi L)$, and $f_0$ does not contain $R$."
+                },
+                {
+                  "text": "Double $C$",
+                  "reply": "The bandwidth $R/(2\\pi L)$ does not contain $C$. But $f_0$ does, and it would move."
+                },
+                {
+                  "text": "Halve the voltage of the source",
+                  "reply": "That makes the peak lower, not narrower. Width is a property of the circuit."
+                }
+              ]
+            },
+            "say": "With {R:2} the bandwidth is {bw:3} and $Q$ = {Q:3}. At the same frequency as before, only {Pr:2} % of the peak power is left now. The [arrow Z](zZ) shows why: $X$ has stayed, but $R$ is shorter, so $X$ counts for more."
+          },
+          {
+            "id": "cost",
+            "title": "A narrow peak needs more time",
+            "at": 0,
+            "until": 200,
+            "set": {
+              "f": 159.2,
+              "R": 4
+            },
+            "show": [
+              "grow",
+              "roots"
+            ],
+            "ask": {
+              "question": "We switch the source on, at resonance. With 8 Ω the envelope of the capacitor voltage reached 63 % of its final value after 25 ms. How long does it take with {R:2}?",
+              "options": [
+                {
+                  "text": "12.5 ms, because the current is larger",
+                  "reply": "The current does get larger in the end, but so does the value it has to reach."
+                },
+                {
+                  "text": "25 ms, because the frequency is the same",
+                  "reply": "The frequency sets the pace of each swing. How many swings it takes depends on the losses."
+                },
+                {
+                  "text": "50 ms",
+                  "right": true,
+                  "reply": "The real part of the roots is $-R/(2L)$. Half the resistance, half the rate."
+                }
+              ]
+            },
+            "say": "Each period the source adds about the same small amount, and the losses stop the growth. With half the resistance that happens later and higher: $\\tau = 2L/R$ = {tc:3}, and the final voltage is {Uc:3}. After $\\tau$ the [capacitor](plateT) has 63 % of it."
+          },
+          {
+            "id": "design",
+            "title": "Bandwidth times time constant is fixed",
+            "at": 0,
+            "until": 100,
+            "set": {
+              "f": 159.2,
+              "R": 10
+            },
+            "show": [
+              "R",
+              "band",
+              "grow"
+            ],
+            "ask": {
+              "question": "The filter has to settle within 100 ms, which we take as $5\\tau$. The coil stays at {L:3}. What is the smallest bandwidth you can get?",
+              "set": {
+                "f": 159.2,
+                "R": 8
+              },
+              "options": [
+                {
+                  "text": "3.2 Hz",
+                  "reply": "That comes from $\\tau$ = 100 ms. But then it is only at 63 % when it should have settled."
+                },
+                {
+                  "text": "6.4 Hz",
+                  "reply": "That is the filter with 4 Ω. Its $\\tau$ is 50 ms, so it needs 250 ms."
+                },
+                {
+                  "text": "16 Hz",
+                  "right": true,
+                  "reply": "$\\tau$ = 20 ms asks for $R = 2L/\\tau$ = 10 Ω, and so for $\\Delta f = 1/(\\pi\\tau)$."
+                }
+              ]
+            },
+            "say": "$\\tau$ = {tc:2} needs $R$ = {R:2}, and that gives {bw:3}. Multiply both formulas: $\\Delta f\\,\\tau = 1/\\pi$. Neither $R$ nor $L$ is left in it. A filter of this kind that separates well has to be slow."
+          }
+        ],
+        "checks": [
+          {
+            "about": "What the source gives is in the coil, in the capacitor or has become heat",
+            "at": 60,
+            "expr": "L*i^2/2 + C*vC^2/2 + Heat",
+            "equals": "In",
+            "scale": "C*Vs^2",
+            "tol": 0.01
+          },
+          {
+            "about": "The run reaches the envelope of the formula",
+            "with": {
+              "f": 159.15,
+              "R": 8
+            },
+            "at": 50,
+            "expr": "amp",
+            "equals": "Uc*(1 - exp(-t/tc))",
+            "tol": 0.05
+          },
+          {
+            "about": "After the start-up the run has the amplitude of the impedance",
+            "with": {
+              "f": 165.65,
+              "R": 8
+            },
+            "at": 190,
+            "expr": "sqrt((vC*w*C)^2 + i^2)",
+            "equals": "Im",
+            "tol": 0.02
+          },
+          {
+            "about": "Half the power where the reactance equals the resistance",
+            "with": {
+              "R": 8
+            },
+            "expr": "part((sqrt(f0^2 + bw^2/4) + bw/2)/Hz)",
+            "equals": 0.5,
+            "tol": 1e-06
+          },
+          {
+            "about": "The quality factor is the resonance frequency over the bandwidth",
+            "expr": "Q",
+            "equals": "f0/bw",
+            "tol": 1e-06
+          }
+        ]
+      },
+      "try": {
+        "say": "Take 16 Ω: the peak gets wide, and the swing is full after a few periods.",
+        "patch": {
+          "params": {
+            "R": {
+              "value": 16
+            }
+          }
+        }
+      }
+    }
+  }
+}

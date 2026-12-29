@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "vsepr-lone-pair-squeeze",
-  "title": "What shape does water take, and why?",
-  "about": "Methane, ammonia and water all have four groups of electrons round their middle atom, pushing each other away. Each run starts out of balance and lets go. This model of pushing pairs is a simple rule, not a full calculation, and the settling speed is chosen so you can follow it.",
+  "title": "How electron pairs shape a molecule",
+  "about": "The outer electrons round an atom come in pairs, and the pairs push each other as far apart as they can. That sets the shape of the molecule. A pair can hold another atom, or it can be a lone pair, which holds none but still takes up room. Methane, ammonia and water each have four pairs round the middle atom.",
   "topics": [
     "chemistry",
     "VSEPR",

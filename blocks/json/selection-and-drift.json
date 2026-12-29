@@ -1,0 +1,421 @@
+{
+  "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "selection-and-drift",
+  "title": "How chance and selection change which genes spread",
+  "about": "Every beetle draws its two colour-gene copies at random from the last generation, and selection decides which beetles survive to breed. On the meadow sit plain dark beetles, golden pale beetles and spotted dark carriers, beside a chart of the pale-gene share over 40 generations.",
+  "topics": [
+    "biology",
+    "genetics",
+    "evolution",
+    "Hardy-Weinberg",
+    "genetic drift",
+    "natural selection"
+  ],
+  "tones": {
+    "meadow": {
+      "light": "#5a8a5d",
+      "dark": "#4d8553"
+    },
+    "beetleDark": {
+      "light": "#3d2d22",
+      "dark": "#8c6f5a"
+    },
+    "beetlePale": {
+      "light": "#b5720b",
+      "dark": "#f0b443"
+    }
+  },
+  "params": {
+    "Ne": {
+      "value": 20,
+      "min": 10,
+      "max": 200,
+      "step": 5,
+      "label": "Population size",
+      "tex": "N",
+      "unit": "1",
+      "about": "Number of diploid beetles breeding in each generation"
+    },
+    "s": {
+      "value": 0,
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "label": "Selection against pale beetles",
+      "tex": "s",
+      "unit": "1",
+      "about": "0 means pale beetles survive as often as dark ones; 1 means no pale beetle survives to breed"
+    },
+    "q0": {
+      "value": 0.5,
+      "min": 0.05,
+      "max": 0.95,
+      "step": 0.05,
+      "label": "Starting pale-allele share",
+      "tex": "q_0",
+      "unit": "1",
+      "about": "Fraction of all gene copies in generation 0 that are the recessive pale allele a"
+    },
+    "seed": {
+      "value": 2,
+      "min": 1,
+      "max": 30,
+      "step": 1,
+      "label": "New draw",
+      "unit": "1",
+      "about": "Changes the random draw of alleles in each generation"
+    }
+  },
+  "fns": {
+    "sel": {
+      "args": ["q"],
+      "expr": "q * (1 - s * q) / (1 - s * q * q)",
+      "about": "Post-selection frequency of recessive allele a when aa has relative survival 1 - s"
+    }
+  },
+  "lists": {
+    "qDet": {
+      "count": 41,
+      "expr": "i == 0 ? q0 : sel(qDet[i - 1])",
+      "about": "Deterministic allele frequency in an infinite population over 40 generations"
+    },
+    "qLive": {
+      "count": 41,
+      "expr": "i == 0 ? q0 : sum(j, 0, 2 * Ne - 1, hash01(seed * 10007 + i * 503 + j, 1) < sel(qLive[i - 1])) / (2 * Ne)",
+      "about": "Wright-Fisher finite-population allele frequency over 40 generations"
+    },
+    "batch": {
+      "count": 600,
+      "expr": "i % 10 == 0 ? q0 : sum(j, 0, 2 * min(Ne, 40) - 1, hash01(900001 + floor(i / 10) * 1999 + (i % 10) * 101 + j, 2) < sel(batch[i - 1])) / (2 * min(Ne, 40))",
+      "about": "60 independent 10-generation runs used to verify neutral drift mean and heterozygosity decay"
+    }
+  },
+  "vars": {
+    "gen": {
+      "expr": "floor(clamp(t, 0, 40))",
+      "unit": "1",
+      "label": "Generation",
+      "tex": "t"
+    },
+    "qNow": {
+      "expr": "qLive[gen]",
+      "unit": "1",
+      "label": "Pale-allele share (this meadow)",
+      "tex": "q"
+    },
+    "qDetNow": {
+      "expr": "qDet[gen]",
+      "unit": "1",
+      "label": "Pale-allele share (huge population)",
+      "tex": "q_{\\infty}"
+    },
+    "nShow": {
+      "expr": "min(Ne, 40)",
+      "unit": "1",
+      "about": "Number of beetles drawn on the meadow (up to 40)"
+    },
+    "nPale": {
+      "expr": "round(nShow * qNow * qNow)",
+      "unit": "1",
+      "label": "Pale beetles (aa)"
+    },
+    "nCarry": {
+      "expr": "min(nShow - nPale, round(nShow * 2 * qNow * (1 - qNow)))",
+      "unit": "1",
+      "label": "Spotted carriers (Aa)"
+    },
+    "nDark": {
+      "expr": "max(0, nShow - nPale - nCarry)",
+      "unit": "1",
+      "label": "Plain dark beetles (AA)"
+    },
+    "H0": {
+      "expr": "2 * q0 * (1 - q0)",
+      "unit": "1",
+      "label": "Starting heterozygosity",
+      "tex": "H_0"
+    },
+    "Hexp": {
+      "expr": "H0 * (1 - 1 / (2 * Ne)) ^ gen",
+      "unit": "1",
+      "label": "Expected heterozygosity",
+      "tex": "H_t"
+    },
+    "qLethal": {
+      "expr": "q0 / (1 + gen * q0)",
+      "unit": "1",
+      "label": "Huge-population share for s = 1",
+      "tex": "q_t"
+    },
+    "batchMean9": {
+      "expr": "sum(r, 0, 59, batch[r * 10 + 9]) / 60",
+      "unit": "1",
+      "about": "Mean allele share across 60 independent runs at generation 9"
+    },
+    "batchHet9": {
+      "expr": "sum(r, 0, 59, 2 * batch[r * 10 + 9] * (1 - batch[r * 10 + 9])) / 60",
+      "unit": "1",
+      "about": "Mean heterozygosity across 60 independent runs at generation 9"
+    }
+  },
+  "checks": [
+    {
+      "about": "For a fully harmful recessive allele (s = 1) in a huge population, q_t = q0 / (1 + t * q0) at generation 10",
+      "expr": "qDet[10]",
+      "equals": "q0 / (1 + 10 * q0)",
+      "at": 10,
+      "tol": 0.001,
+      "with": { "s": 1, "q0": 0.2 }
+    },
+    {
+      "about": "For s = 1 in a huge population, halving from 0.10 to 0.05 takes 10 more generations (q_20 = q0 / (1 + 20 * q0))",
+      "expr": "qDet[20]",
+      "equals": "q0 / (1 + 20 * q0)",
+      "at": 20,
+      "tol": 0.001,
+      "with": { "s": 1, "q0": 0.2 }
+    },
+    {
+      "about": "Without selection (s = 0), the mean allele share across 60 finite runs stays at q0",
+      "expr": "batchMean9",
+      "equals": "q0",
+      "at": 9,
+      "tol": 0.12,
+      "with": { "Ne": 20, "s": 0, "q0": 0.5 }
+    },
+    {
+      "about": "Without selection (s = 0), mean heterozygosity falls by (1 - 1/(2N)) each generation",
+      "expr": "batchHet9",
+      "equals": "2 * q0 * (1 - q0) * (1 - 1 / (2 * Ne)) ^ 9",
+      "at": 9,
+      "tol": 0.12,
+      "with": { "Ne": 20, "s": 0, "q0": 0.5 }
+    }
+  ],
+  "time": {
+    "duration": 40,
+    "rate": 5,
+    "unit": "1",
+    "label": "Generation"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d", "3d"],
+    "aspect": 1.65,
+    "phone": 1.35
+  },
+  "ensemble": {
+    "runs": 10,
+    "vary": {
+      "seed": "((seed + k) % 30) + 1"
+    },
+    "label": "10 small populations"
+  },
+  "nodes": {
+    "meadow": {
+      "type": "box",
+      "at": [0, 0, -0.1],
+      "size": [8.6, 5.3, 0.08],
+      "round": 0.25,
+      "tone": "meadow",
+      "opacity": 0.24,
+      "outline": false,
+      "about": "The meadow holding the current generation of beetles."
+    },
+    "beetleBody": {
+      "type": "sphere",
+      "repeat": { "i": 40 },
+      "let": {
+        "slot": "(i * 17 + gen * 7 + seed * 11) % 40",
+        "col": "slot % 8",
+        "row": "floor(slot / 8)",
+        "bx": "-3.5 + col * 1.0 + 0.22 * (hash01(seed * 97 + gen * 43 + i, 3) - 0.5)",
+        "by": "2.0 - row * 1.0 + 0.22 * (hash01(seed * 97 + gen * 43 + i, 4) - 0.5)",
+        "ang": "2 * pi * hash01(seed * 97 + gen * 43 + i, 5)"
+      },
+      "at": ["bx", "by", 0.04],
+      "rot": [0, 0, "ang"],
+      "r": 0.23,
+      "scale": [1.15, 0.84, 0.45],
+      "tone": "i < nPale ? beetlePale : beetleDark",
+      "show": "i < nShow",
+      "about": "Beetles in the meadow: golden-pale (aa) or dark brown (AA and Aa)."
+    },
+    "beetleHead": {
+      "type": "sphere",
+      "repeat": { "i": 40 },
+      "let": {
+        "slot": "(i * 17 + gen * 7 + seed * 11) % 40",
+        "col": "slot % 8",
+        "row": "floor(slot / 8)",
+        "bx": "-3.5 + col * 1.0 + 0.22 * (hash01(seed * 97 + gen * 43 + i, 3) - 0.5)",
+        "by": "2.0 - row * 1.0 + 0.22 * (hash01(seed * 97 + gen * 43 + i, 4) - 0.5)",
+        "ang": "2 * pi * hash01(seed * 97 + gen * 43 + i, 5)"
+      },
+      "at": ["bx + 0.25 * cos(ang)", "by + 0.25 * sin(ang)", 0.04],
+      "r": 0.1,
+      "tone": "ink",
+      "outline": false,
+      "show": "i < nShow",
+      "about": "Head of each beetle."
+    },
+    "carrierSpot": {
+      "type": "sphere",
+      "repeat": { "i": 40 },
+      "let": {
+        "slot": "(i * 17 + gen * 7 + seed * 11) % 40",
+        "col": "slot % 8",
+        "row": "floor(slot / 8)",
+        "bx": "-3.5 + col * 1.0 + 0.22 * (hash01(seed * 97 + gen * 43 + i, 3) - 0.5)",
+        "by": "2.0 - row * 1.0 + 0.22 * (hash01(seed * 97 + gen * 43 + i, 4) - 0.5)"
+      },
+      "at": ["bx", "by", 0.14],
+      "r": 0.085,
+      "tone": "beetlePale",
+      "outline": false,
+      "show": "i >= nPale && i < nPale + nCarry && i < nShow",
+      "about": "Small pale mark on dark heterozygote beetles (Aa) showing the hidden pale allele."
+    },
+    "lblGen": {
+      "type": "label",
+      "text": "Generation {gen:0} ({nDark:0} AA, {nCarry:0} Aa, {nPale:0} aa)",
+      "at": [0, 2.95, 0],
+      "side": "top",
+      "tone": "ink"
+    }
+  },
+  "plots": {
+    "freq": {
+      "title": "Share of the pale allele over generations",
+      "yLabel": "Allele share q",
+      "range": [0, 1],
+      "future": false,
+      "y": [
+        { "expr": "qNow", "label": "This meadow", "tone": "beetlePale" },
+        { "expr": "qDetNow", "label": "Huge population", "tone": "ink", "dash": true }
+      ]
+    }
+  },
+  "equations": {
+    "het": {
+      "tex": "\\sym{Hexp} = \\sym{H0}\\left(1 - \\frac{1}{2\\sym{Ne}}\\right)^{\\sym{gen}}",
+      "about": "Without selection, expected heterozygosity falls by 1/(2N) each generation because of random sampling."
+    },
+    "selEq": {
+      "tex": "\\sym{qLethal} = \\frac{\\sym{q0}}{1 + \\sym{gen}\\,\\sym{q0}}",
+      "about": "When no aa beetle breeds (s = 1) in a huge population, the recessive allele falls slowly as 1/t because Aa carriers shield it."
+    }
+  },
+  "story": [
+    {
+      "id": "setup",
+      "title": "Dark beetles, pale beetles and carriers",
+      "at": 0,
+      "until": 0,
+      "set": { "Ne": 20, "s": 0, "q0": 0.5, "seed": 2 },
+      "show": [],
+      "say": "This [meadow](meadow) holds {nShow:0} beetles. Each beetle carries two copies of a colour gene, dark or pale. Plain dark beetles have two dark copies ($AA$), golden beetles have two pale copies ($aa$), and spotted dark beetles carry one of each ($Aa$). Each version of the gene is called an allele."
+    },
+    {
+      "id": "drift",
+      "title": "Chance alone can make an allele take over or vanish",
+      "at": 0,
+      "until": 40,
+      "set": { "Ne": 15, "s": 0, "q0": 0.5, "seed": 2 },
+      "ensemble": {
+        "runs": 10,
+        "vary": {
+          "seed": "((seed + k) % 30) + 1"
+        },
+        "label": "10 small populations"
+      },
+      "show": ["freq"],
+      "ask": {
+        "question": "Here neither colour survives more often ($s = 0$), and the pale allele starts at half ($q_0 = 0.5$). Only {Ne:0} beetles breed in this meadow. Over 40 generations, what happens to the pale allele's share?",
+        "options": [
+          {
+            "text": "It stays close to 0.5 because neither colour survives more often",
+            "reply": "In a huge population it stays flat at 0.5. With only {Ne:0} beetles, drawing 30 gene copies at random rarely lands half and half, so the share wanders away."
+          },
+          {
+            "text": "It wanders by chance and can reach 0 or 1",
+            "right": true,
+            "reply": "Random sampling (genetic drift) pushes small populations apart: some lose the pale allele while others become all pale."
+          },
+          {
+            "text": "The dominant dark allele steadily takes over",
+            "reply": "Dominance sets which colour shows in carriers, not which allele spreads. Without selection, neither allele survives more often."
+          }
+        ]
+      },
+      "say": "Every new beetle takes one gene copy at random from two parents, like drawing tickets from a box. With {Ne:0} beetles there are only {2*Ne:0} tickets, and {2*Ne:0} draws rarely come out half and half. The next generation draws from that new mix, so each pale line (another small meadow) takes a random step each time and nothing pulls it back."
+    },
+    {
+      "id": "size",
+      "title": "A larger meadow wanders far less",
+      "at": 0,
+      "until": 40,
+      "set": { "Ne": 150, "s": 0, "q0": 0.5, "seed": 2 },
+      "ensemble": {
+        "runs": 10,
+        "vary": {
+          "seed": "((seed + k) % 30) + 1"
+        },
+        "label": "10 large populations"
+      },
+      "show": ["freq", "het"],
+      "say": "With {Ne:0} breeding beetles ({2*Ne:0} tickets each round, 40 beetles shown on the meadow), the 10 runs stay much closer to the dashed line at $q_0 = {q0:2}$. The share of beetles with two different copies (heterozygosity) falls by only $1/(2N)$ each generation."
+    },
+    {
+      "id": "recessive",
+      "title": "Carriers hide a recessive allele from selection",
+      "at": 0,
+      "until": 15,
+      "set": { "Ne": 150, "s": 1, "q0": 0.5, "seed": 2 },
+      "ensemble": {
+        "runs": 10,
+        "vary": {
+          "seed": "((seed + k) % 30) + 1"
+        },
+        "label": "10 populations"
+      },
+      "show": ["freq", "selEq"],
+      "ask": {
+        "question": "Now no pale beetle ($aa$) survives to breed ($s = 1$), while dark carriers ($Aa$) breed normally. Starting from $q_0 = 0.5$, what happens to the pale allele across 15 generations?",
+        "options": [
+          {
+            "text": "It disappears in one generation because no pale beetle breeds",
+            "reply": "Pale beetles are removed, yet every spotted dark carrier ($Aa$) still passes the pale allele to its offspring."
+          },
+          {
+            "text": "It drops fast at first, then stays hidden in carriers",
+            "right": true,
+            "reply": "Once $q$ is small, nearly every remaining copy sits hidden in a dark carrier ($Aa$), out of selection's reach."
+          },
+          {
+            "text": "It stays at 0.5 because dark beetles are untouched",
+            "reply": "Removing $aa$ beetles removes two copies of $a$ each time, so its share falls, just more and more slowly."
+          }
+        ]
+      },
+      "say": "In a huge population with $s = 1$, $q$ falls as $q_0 / (1 + t q_0)$: halving it takes twice as many generations each time. Look at the meadow: spotted carriers keep the pale allele present."
+    },
+    {
+      "id": "try",
+      "title": "Compare chance against selection",
+      "at": 0,
+      "until": 40,
+      "set": { "Ne": 25, "s": 0.2, "q0": 0.5, "seed": 2 },
+      "ensemble": {
+        "runs": 10,
+        "vary": {
+          "seed": "((seed + k) % 30) + 1"
+        },
+        "label": "10 populations"
+      },
+      "show": ["Ne", "s", "q0", "seed", "freq"],
+      "say": "Use the sliders to set population size, selection strength, starting share and a new draw. See how small a meadow must be before random drift beats weak selection."
+    }
+  ]
+}

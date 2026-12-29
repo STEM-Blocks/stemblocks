@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "double-slit",
-  "title": "Electrons arrive one by one. What pattern do they make?",
-  "about": "Each electron leaves one dot at a place nobody can predict. Wait for many of them, and watch the screen. A wave that goes through both slits decides where a dot is likely. And what if a detector finds out which slit an electron took?",
+  "title": "How single electrons build an interference pattern",
+  "about": "Each electron makes one single dot on the screen, and nobody can say where. But a wave decides where a dot is likely. It goes through both slits, and behind them its two parts strengthen each other in some places and cancel in others. So you need many electrons to see it. You can also switch on a detector that records which slit each electron takes.",
   "topics": ["modern physics", "wave-particle duality", "interference", "de Broglie wavelength"],
 
   "params": {

@@ -3,29 +3,32 @@ import "@stemblocks/react/styles.css";
 import "../styles/live.css";
 import { StemBlock, StemDock, StemPlayer, StemPlots, StemReadouts, StemRoot, StemStage, StemUnits, StemViews, useStem, type StemBlockProps, type StemDoc } from "@stemblocks/react";
 import { use, useEffect } from "react";
-import { docOf } from "../blocks.ts";
+import { docOf, entryOf, levelOf } from "../blocks.ts";
+import { stillAt } from "../levels.ts";
 import { needs } from "../needs.ts";
 import { startOf, STILL } from "../stills.ts";
 import { behind } from "./still.tsx";
 import { useLang } from "../i18n/pack.ts";
 
 /** One of the blocks of the library, with all its parts or without some of them. */
-export function LiveBlock({ id, doc, still, ...props }: { id?: string; doc?: StemDoc; /** The picture of a document that is not in the library */ still?: string } & Omit<StemBlockProps, "doc" | "id">) {
+export function LiveBlock({ id, level, doc, still, ...props }: { id?: string; /** A school level. Its own by default */ level?: string; doc?: StemDoc; /** The picture of a document that is not in the library */ still?: string } & Omit<StemBlockProps, "doc" | "id">) {
   const lang = useLang();
-  if (id) return <Named id={id} {...props} />;
+  if (id) return <Named id={id} level={level} {...props} />;
   use(needs(doc));
   return <StemBlock doc={doc!} style={still ? behind(still, lang) : undefined} {...props} />;
 }
-function Named({ id, style, ...props }: { id: string } & Omit<StemBlockProps, "doc" | "id">) {
+function Named({ id, level, style, ...props }: { id: string; level?: string } & Omit<StemBlockProps, "doc" | "id">) {
   const lang = useLang();
-  return <StemBlock doc={use(docOf(id, lang))} style={{ ...behind(startOf(id), lang), ...style }} {...props} />;
+  // Another level may show other parts, and has no picture of its start
+  const own = levelOf(id, level) === entryOf(id)?.own;
+  return <StemBlock doc={use(docOf(id, lang, level))} style={{ ...(own && behind(startOf(id), lang)), ...style }} {...props} />;
 }
 /** Only the scene, playing from the moment that its picture shows. */
-export function LiveScene({ id }: { id: string }) {
+export function LiveScene({ id, level }: { id: string; level?: string }) {
   const lang = useLang();
   return (
-    <StemRoot doc={use(docOf(id, lang))}>
-      <figure data-slot="stem" data-preview="" style={behind(id, lang)}><StemStage /></figure>
+    <StemRoot doc={use(docOf(id, lang, level))}>
+      <figure data-slot="stem" data-preview="" style={behind(stillAt(entryOf(id)!, level), lang)}><StemStage /></figure>
       <From t={STILL[id] ?? 0} />
     </StemRoot>
   );

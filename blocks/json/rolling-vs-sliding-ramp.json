@@ -1,8 +1,8 @@
 {
   "stem": 1,
   "id": "rolling-vs-sliding-ramp",
-  "title": "Ball, drum or ring: which one rolls down first?",
-  "about": "Three bodies of the same size and mass start together on one ramp and roll without slipping. The corner at the foot is taken as rounded, so nothing is lost there. The picture runs slower than real time.",
+  "title": "How shape decides a rolling race",
+  "about": "A body that rolls down a ramp does two things at once: it moves along and it turns. Both need energy, and all of it comes from the height it loses. How much the turning takes depends on how far from the centre the mass sits. Three bodies of the same mass start together: a solid ball, a solid drum and a ring. The picture is slower than real time.",
   "topics": ["rotation", "energy"],
   "params": {
     "q": {"value": 0.8, "min": 0, "max": 0.95, "step": 0.05, "label": "Hole of the ring, against its width", "about": "0 is no hole at all, so the ring is a drum. Near 1 it is only a thin rim."},

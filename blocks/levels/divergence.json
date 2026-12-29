@@ -1,0 +1,11 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Multivariable calculus: divergence and flux",
+        "Fluid mechanics: continuity and incompressibility"
+      ]
+    }
+  }
+}

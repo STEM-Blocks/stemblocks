@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "coupled-carts",
-  "title": "You pull only one cart. Which one swings two seconds later?",
-  "about": "Two carts slide on rods. Each hangs on its own spring, and a soft spring joins them. Pens on the carts draw on moving paper, so you can see how far each one has swung.",
+  "title": "How energy moves between two coupled carts",
+  "about": "Two carts hang on springs of their own, and a soft spring joins them. Through it each cart pushes and pulls the other a little on every swing. In this way energy can cross from one to the other, bit by bit. How it moves depends on how you start them. The pens draw on moving paper how far each cart has swung.",
   "topics": [
     "mechanical vibration", "springs",
     "two degrees of freedom",
@@ -775,6 +775,18 @@
     "Tb"
   ],
   "equations": {
+    "matrix": {
+      "tex": "(k + k_c - \\omega^2 m)X_1 - k_c X_2 = 0, \\quad -k_c X_1 + (k + k_c - \\omega^2 m)X_2 = 0",
+      "about": "Put $x_i = X_i\\cos\\omega t$ into both equations of motion, without friction. In matrix form this is $(K - \\omega^2 M)X = 0$. The entries of K are $k + k_c$ on the diagonal and $-k_c$ beside it."
+    },
+    "det": {
+      "tex": "(k + k_c - \\omega^2 m)^2 - k_c^2 = 0",
+      "about": "The determinant must be zero, or both carts would have to rest. Its two solutions are the frequencies of the modes."
+    },
+    "shape": {
+      "tex": "\\frac{X_2}{X_1} = \\frac{k + k_c - \\omega^2 m}{k_c}",
+      "about": "The first row gives the shape of a mode. Put in ω₁ and the ratio is +1. Put in ω₂ and it is −1."
+    },
     "left": {
       "tex": "\\sym{m}\\,\\ddot{x}_1 = \\term{outer}{-\\sym{k}\\,\\sym{x1}} \\term{link}{+\\sym{kc}\\,(\\sym{x2}-\\sym{x1})} \\term{drag}{-\\sym{c}\\,\\sym{v1}}",
       "sum": "m*a1",
@@ -881,7 +893,9 @@
         "kc": 30,
         "c": 0
       },
-      "show": [],
+      "show": [
+        "matrix"
+      ],
       "view": {
         "mode": "3d"
       },
@@ -908,11 +922,11 @@
           }
         ]
       },
-      "say": "Both waves stay equally wide. The [middle spring](springC) keeps its length. It could as well be missing. Each cart swings {w1/tau:3} times in a second, just like one cart alone."
+      "say": "Both waves stay equally wide, and the [middle spring](springC) keeps its length. This is the first mode: $x_2 = x_1$. Each cart swings {w1/tau:3} times in a second, just like one cart alone. In the equations for $X_1 = X_2$ the terms with $k_c$ cancel."
     },
     {
       "id": "against",
-      "title": "There is a second way",
+      "title": "The middle spring counts twice",
       "at": 0,
       "until": 4,
       "set": {
@@ -920,11 +934,33 @@
         "kc": 30,
         "c": 0
       },
-      "show": [],
+      "show": [
+        "det",
+        "modes",
+        "shape"
+      ],
       "view": {
         "mode": "3d"
       },
-      "say": "Pull them away from each other, equally far. Again nothing moves over. But now the middle spring is stretched and squeezed too, and it helps to pull the carts back. So they swing a little faster: {w2/tau:3} times in a second instead of {w1/tau:3}."
+      "say": "This is the second mode: $x_2 = -x_1$. The [ring](centre) in the middle of the spring stays over its mark. Such a resting point is a node. Each cart swings {w2/tau:3} times in a second, where the first mode has {w1/tau:3}.",
+      "ask": {
+        "question": "Now both carts are pulled apart, equally far. Each has a mass of {m:2}. The outer springs have $k$ = {k:3}, and the middle one has $k_c$ = {kc:2}. What is the angular frequency of this mode?",
+        "options": [
+          {
+            "text": "$\\sqrt{(k + k_c)/m}$ = {sqrt((k + kc)/m):3|rad/s}",
+            "reply": "That would be right if the other cart stood still. But it moves the opposite way, so the middle spring changes by twice as much."
+          },
+          {
+            "text": "$\\sqrt{(k + 2k_c)/m}$ = {w2:3}",
+            "right": true,
+            "reply": "With $x_2 = -x_1$ the middle spring changes by $2x_1$. So cart 1 feels the stiffness $k + 2k_c$."
+          },
+          {
+            "text": "$\\sqrt{k/m}$ = {w1:3}",
+            "reply": "That holds when the middle spring keeps its length. Here it is stretched and squeezed."
+          }
+        ]
+      }
     },
     {
       "id": "mix",
@@ -942,11 +978,11 @@
       "view": {
         "mode": "3d"
       },
-      "say": "Pull only cart 1, and you start both ways at once, half and half. At first they add up on cart 1. But one is a little faster. After {Tb/2:2|s} they are exactly out of step: on cart 1 they cancel, on cart 2 they add up. That is why the motion moves over."
+      "say": "Pull only cart 1, and you start both modes at once, half and half. At first they add up on cart 1. But the second mode is a little faster. After {Tb/2:2|s} the two are exactly out of step: on cart 1 they cancel, on cart 2 they add up. That is why the motion moves over."
     },
     {
       "id": "stiff",
-      "title": "Change the spring between them",
+      "title": "Set the time of the exchange",
       "at": 0,
       "until": 4,
       "set": {
@@ -956,15 +992,29 @@
       },
       "show": [
         "kc",
+        "modes",
         "energy"
       ],
       "view": {
         "mode": "3d"
       },
-      "say": "With a middle spring of {kc:0} the motion moves over in {Tb/2:2|s}. Make it softer or stiffer and watch how close together the thin places on the paper come."
+      "say": "With a middle spring of {kc:2} the motion moves over in {Tb/2:2|s}, which is half a period of $\\omega_2 - \\omega_1$. Find $k_c$ so that it takes only half a second. Work it out from the two frequencies first, and then test it on the paper."
     }
   ],
   "checks": [
+    {
+      "about": "The shape of each mode follows from the first row of the matrix: +1 and -1",
+      "expr": "(k + kc - w1^2*m)/kc - (k + kc - w2^2*m)/kc",
+      "equals": 2
+    },
+    {
+      "about": "In the second mode the middle of the spring rests",
+      "with": {
+        "start": 2
+      },
+      "expr": "(x1 + x2)/2 + A",
+      "equals": "A"
+    },
     {
       "about": "Energy is only traded or turned into heat",
       "expr": "E1 + E2 + Ec + lost",

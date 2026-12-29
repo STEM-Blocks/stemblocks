@@ -18,9 +18,8 @@ StemBlocks is a React library for interactive physics models. Each model is a si
 
 A **block** is a model that runs in the browser. In the engine block, equations give the position and speed of the piston as the crank turns. A story can ask students to predict the motion before they see it.
 
-
 - **For students.** Change the length of the connecting rod and watch the piston move.
-- **For teachers and authors.** Define the equations and parts in JSON. StemBlocks draws the model and builds controls from its parameters.
+- **For teachers and authors.** Define the equations and parts in JSON. StemBlocks draws the model and builds controls from its parameters. Many blocks have [levels](docs/LEVELS.md) from primary school to master, each with its own words, controls and questions. Share one by its address: `/blocks/<block>?level=smp`.
 - **For developers.** Add a block to a React page with the `StemBlock` component.
 - **For AI assistants.** Use the model's equations to answer questions about the motion, then pause the model at the relevant time.
 
@@ -102,7 +101,7 @@ It holds data and formulas, and no code. This one is complete:
 {
   "stem": 1,
   "id": "pendulum",
-  "title": "A long swing takes a little longer",
+  "title": "How a pendulum swings",
   "about": "A pendulum swings from a pin. The wider it swings, the longer one swing takes.",
   "params": {
     "L": { "value": 1, "min": 0.4, "max": 1.6, "label": "Length", "tex": "L", "unit": "m" },
@@ -186,117 +185,131 @@ There are more than a hundred. They use ready-made parts for structures, circuit
 
 | Block | Topic |
 | --- | --- |
-| [Can used shower water warm up the fresh water?](blocks/json/heat-exchanger.json) | heat transfer, heat exchangers |
-| [Can a plastic jacket cool a hot cable?](blocks/json/critical-insulation-radius.json) | heat transfer, cylindrical insulation |
-| [The skin is hot. Is the middle of the meatball done?](blocks/json/meatball-biot-number.json) | heat transfer, transient conduction |
-| [How much of a bulb's energy is light?](blocks/json/blackbody-radiation-wien-stefan.json) | heat transfer, thermal physics |
-| [Let go of a spinning wheel on a post. Which way does it go?](blocks/json/gyroscope.json) | dynamics, gyroscope |
-| [How do you catch a space station ahead of you?](blocks/json/hohmann-orbit-transfer.json) | orbital mechanics, dynamics |
-| [Does summer come when the Earth is nearest to the Sun?](blocks/json/earth-tilt-seasons-insolation.json) | geography, astronomy |
-| [Why does a pile break the plank?](blocks/json/beam-deflection.json) | mechanics of materials, bending |
-| [Where does a truck bend a bridge hardest at one spot?](blocks/json/influence-line-moving-load.json) | structural analysis, influence lines |
-| [How many books can four drinking straws carry?](blocks/json/euler-column-buckling.json) | mechanics of materials, stability |
-| [You pull only one cart. Which one swings two seconds later?](blocks/json/coupled-carts.json) | mechanical vibration, two degrees of freedom |
-| [How do you weigh an astronaut who floats?](blocks/json/simple-harmonic-phase.json) | oscillations, simple harmonic motion, mass and weight |
-| [Stop the plate of a microwave oven. Where does the chocolate melt?](blocks/json/standing-wave-harmonics.json) | waves, standing waves |
-| [Touch a sounding string. What do you hear?](blocks/json/guitar-string-touch.json) | Fourier series, waves |
-| [One bump, and the car bounces on and on. What is broken?](blocks/json/car-suspension.json) | mechanical vibration, car suspension, resonance |
-| [Why does a skyscraper carry a 660-tonne ball in its top?](blocks/json/forced-resonance-phase.json) | vibrations, resonance |
-| [A magnet runs round a copper drum. Does the drum follow?](blocks/json/induction-motor.json) | electric machines, induction motor |
-| [One cut takes a corner off the cheese. How much is it?](blocks/json/double-integral.json) | multivariable calculus, double integrals |
-| [Why does the robot stop short of its dock?](blocks/json/riemann-sum-signed-area.json) | calculus, Riemann sum |
-| [Can you brake and fool a speed camera?](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |
-| [How much clay does a hollow bowl need?](blocks/json/solid-of-revolution-washer.json) | calculus, solid of revolution |
-| [The red ball drops. Where does the white ball go?](blocks/json/collision.json) | dynamics, impact |
-| [One ball drops, one is thrown flat. Which lands first?](blocks/json/projectile-independence.json) | kinematics, projectile motion |
-| [Can you clear a bar that is higher than your centre of mass ever gets?](blocks/json/center-of-mass-throw.json) | mechanics, dynamics |
-| [Ball, drum or ring: which one rolls down first?](blocks/json/rolling-vs-sliding-ramp.json) | rotation, energy |
-| [Does every part of a train go forwards?](blocks/json/rolling-without-slipping.json) | rotation, velocity |
-| [Does a capacitor fill up at a steady pace?](blocks/json/rc-circuit.json) | electric circuits, capacitor |
-| [Would you sit in a metal ball at 200,000 volts?](blocks/json/gauss-shell-field.json) | electrostatics, electric field |
-| [Can a source of 10 V light a lamp that needs 90 V?](blocks/json/rlc-resonance-voltage-gain.json) | electric circuits, AC circuits |
-| [A coil draws as much current as a heater. What will its meter show?](blocks/json/ac-reactive-power-slosh.json) | electric circuits, AC power |
-| [Two lamps on one battery: in which circuit is it empty first?](blocks/json/kirchhoff-series-parallel.json) | electric circuits, Kirchhoff's laws |
-| [Which wire heats the water best?](blocks/json/thevenin-maximum-power.json) | electric circuits, Thevenin equivalent |
-| [How does a kitchen scale feel half a kilo?](blocks/json/kitchen-scale-bridge.json) | electrical measurement, strain gauge |
-| [A magnet does not stick to copper. How does it fall through a copper pipe?](blocks/json/faraday-lenz-induction.json) | electromagnetism, induction |
-| [Is every atom of lithium equally heavy?](blocks/json/mass-spectrometer-isotopes.json) | electromagnetism, magnetic force |
-| [Twist a stick of chalk. How does it break?](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
-| [Which turns further, a solid bar or a tube?](blocks/json/shaft-torsion-shear.json) | mechanics of materials, torsion |
-| [Three coils stand still. Can they turn a magnet?](blocks/json/rotating-field.json) | electric machines, three-phase |
-| [Three houses share one return wire. What flows in it?](blocks/json/three-phase-neutral-cancellation.json) | electric power, three-phase |
-| [Keep the lighthouse at your side. Where does your ship go?](blocks/json/complex-exponential.json) | complex numbers, Euler's formula |
-| [Two planes fly to Alaska. Which one lands first?](blocks/json/spherical-coordinates.json) | spherical coordinates, vector analysis |
-| [How long do you see the sea from a big wheel?](blocks/json/unit-circle-trig-waves.json) | trigonometry, unit circle |
-| [When is a leaking bucket fullest?](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |
-| [What does a fan do in a film?](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
-| [Cover half a lens. What is left of the picture?](blocks/json/thin-lens-image.json) | optics, lenses, ray optics |
-| [How tightly can you bend a glass fibre?](blocks/json/total-internal-reflection-fibre.json) | optics, total internal reflection, optical fibre |
-| [Electrons arrive one by one. What pattern do they make?](blocks/json/double-slit.json) | modern physics, wave-particle duality |
-| [How can a needle feel atoms without touching them?](blocks/json/tunnelling.json) | quantum mechanics, tunnelling |
-| [A coin lies on a piston. Does it stay there?](blocks/json/slider-crank.json) | kinematics, machine dynamics |
-| [The engine only turns one way. How can the car go backwards?](blocks/json/planetary-gear-ratios.json) | kinematics, machine elements, gears |
-| [People keep moving between two towns. Where does it end?](blocks/json/eigenvectors.json) | linear algebra, eigenvectors |
-| [How few numbers can hold a photo?](blocks/json/svd-photo-few-numbers.json) | linear algebra, singular value decomposition |
-| [Can you turn a photo by only sliding its rows and columns?](blocks/json/matrix-2d-transformation-det.json) | linear algebra, matrices |
-| [How much of a sideways pull moves the cart?](blocks/json/vector-dot-projection-3d.json) | linear algebra, vectors |
-| [Three springs pull on a stick. Where does it come to rest?](blocks/json/least-squares-orthogonal-projection.json) | linear algebra, least squares |
-| [Two flows speed up. In which one does a patch grow?](blocks/json/divergence.json) | vector calculus, divergence |
-| [Water carries a wheel round in a circle. Does the wheel turn?](blocks/json/curl.json) | vector calculus, curl |
-| [Two engines, the same fuel. Which one gets stuck?](blocks/json/otto-cycle.json) | heat engines, thermodynamics |
-| [Two gases carry the same load. Which one sinks lower?](blocks/json/isothermal-vs-adiabatic.json) | thermodynamics, ideal gas |
-| [Can you save the heat that a steam engine throws away?](blocks/json/rankine-cycle.json) | heat engines, thermodynamics |
-| [Sugar lies at the bottom of the tea. When is the top sweet, if nobody stirs?](blocks/json/diffusion.json) | chemistry, diffusion |
-| [Does deeper water push a sunken block up harder?](blocks/json/archimedes-buoyancy-depth.json) | fluid statics, Archimedes' principle |
-| [A good test rings. Is the part really bad?](blocks/json/bayes-base-rate-updating.json) | probability and statistics, Bayes theorem |
-| [Two glow sticks, one in cold water, one in warm. Which still glows in the morning?](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
-| [You squeeze a brown gas. Does it stay darker?](blocks/json/equilibrium-q-vs-k.json) | chemistry, chemical equilibrium |
-| [Which cleans water better, a stirred tank or a tube?](blocks/json/cstr-vs-pfr-decay.json) | chemical engineering, reactors |
-| [Can more trays replace the heat in a distillation?](blocks/json/mccabe-thiele-distillation-stages.json) | chemical engineering, distillation |
-| [Does a drop of solder freeze all at once?](blocks/json/binary-eutectic-lever-rule.json) | materials science, phase diagram |
-| [What happens to a battery without its salt bridge?](blocks/json/galvanic-cell.json) | chemistry, electrochemistry |
-| [The same drops fall into two green liquids. Which one turns blue?](blocks/json/acid-base-buffer-curve.json) | chemistry, acid-base titration |
-| [Why does a building on clay go on sinking for years?](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
-| [What happens to a house when the water below it is pumped away?](blocks/json/groundwater-sinking-house.json) | soil mechanics, effective stress |
-| [Does a slope that stood for years also stand after rain?](blocks/json/slope-stability-slices.json) | geotechnics, slope stability, grains |
-| [Is a higher heap of sand steeper?](blocks/json/angle-of-repose.json) | granular matter, friction |
-| [Can your neighbour's pump dry up your well?](blocks/json/confined-artesian-theis.json) | groundwater, wells |
-| [Most waits are short, a few are long. What do the averages look like?](blocks/json/central-limit-theorem-skewed.json) | probability and statistics, central limit theorem |
-| [Where should the alarm limit stand?](blocks/json/hypothesis-test-power-errors.json) | probability and statistics, hypothesis test |
-| [Water squeezes through a narrow pipe. Does its pressure rise?](blocks/json/bernoulli-venturi-throat.json) | fluid mechanics, Bernoulli's law |
-| [What happens along a pipe when you open the tap?](blocks/json/pipe-flow-probe.json) | fluid mechanics, pipe friction |
-| [Why does a slightly narrower pipe pass so much less?](blocks/json/laminar-pipe-velocity-shear-profile.json) | fluid mechanics, laminar flow |
-| [Can two atoms bond when they are alone?](blocks/json/bond-energy.json) | chemistry, chemical bonds |
-| [Which is used up first, the heavier or the lighter pile?](blocks/json/limiting-reagent-stoichiometry.json) | chemistry, stoichiometry |
-| [What happens when you heat boiling water a little harder?](blocks/json/film-boiling.json) | heat transfer, boiling |
-| [Which crate slides first off a tipping truck?](blocks/json/static-friction.json) | statics, friction |
-| [Can one cable replace the brace of a bridge?](blocks/json/truss.json) | civil engineering, trusses |
-| [Two raindrops land side by side. Where do they end?](blocks/json/contours.json) | geomatics, contour maps |
-| [A short road reaches home first. Can the search stop?](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
-| [Two helpers sort a line of children. Who is done first?](blocks/json/sorting-work.json) | informatics, sorting, algorithms |
-| [How long is the line at a busy desk?](blocks/json/mm1-queue-utilization-explosion.json) | industrial engineering, queueing theory |
-| [Only tables, only chairs, or a mix: what earns the most?](blocks/json/linear-programming-feasible-corner.json) | operations research, industrial engineering |
-| [Does a storm press a round roof down?](blocks/json/cylinder-flow.json) | fluid mechanics, aerodynamics |
-| [Can an open fridge cool the kitchen?](blocks/json/refrigerator.json) | thermodynamics, refrigeration |
-| [What opens and shuts the valves of the heart?](blocks/json/cardiac-cycle-pressure-valves.json) | biology, heart |
-| [Can a controller flood the tank it should only fill?](blocks/json/pid-terms-windup-tradeoff.json) | control, PID |
-| [The same pill every eight hours. How far does the level climb?](blocks/json/pharmacokinetics-two-compartment-dosing.json) | pharmacology, pharmacokinetics |
-| [Does a stronger push make a taller nerve spike?](blocks/json/hodgkin-huxley-action-potential.json) | biomedical engineering, neuroscience |
-| [A fake part blocks an enzyme. Can the real one win it back?](blocks/json/michaelis-menten-enzyme-inhibition.json) | biochemistry, bioprocess engineering |
-| [Why does a charger still glow after you unplug it?](blocks/json/rectifier.json) | electronics, rectifier |
-| [A battery twice as strong. Does the light get twice as bright?](blocks/json/mosfet-pinch-off-saturation.json) | electronics, semiconductors |
-| [How does the water move under a wave?](blocks/json/wave-orbits.json) | ocean engineering, waves |
-| [Which molecule turns between charged plates, water or CO₂?](blocks/json/water-polarity.json) | chemistry, molecular polarity |
-| [What shape does water take, and why?](blocks/json/vsepr-lone-pair-squeeze.json) | chemistry, VSEPR |
-| [Which point turns the line the most?](blocks/json/regression-leverage.json) | statistics, regression |
-| [Better in both wards. Better in total?](blocks/json/simpsons-paradox.json) | statistics, Simpson's paradox |
-| [Which of these two is real rain?](blocks/json/rain-random-clumps.json) | probability, statistics, Poisson distribution |
-| [Why divide by n - 1?](blocks/json/variance-bessel-correction.json) | statistics, variance |
-| [Where would you armour the plane?](blocks/json/survivorship-bias.json) | statistics, survivorship bias |
-| [One net, 95 % sure. Sure of what?](blocks/json/confidence-intervals.json) | statistics, confidence intervals |
-| [Plants with compost grew taller. Could that be luck?](blocks/json/p-value-shuffling.json) | statistics, p-value |
-| [Did shouting really fix the worst landings?](blocks/json/regression-to-the-mean.json) | statistics, regression to the mean |
-| [When is a machine really broken?](blocks/json/tampering-control-limits.json) | statistics, statistical process control |
+| [How a heat exchanger warms water with used water](blocks/json/heat-exchanger.json) | heat transfer, heat exchangers |
+| [Insulation on a thin cable: the critical radius](blocks/json/critical-insulation-radius.json) | heat transfer, cylindrical insulation |
+| [Heating a solid from outside: the Biot number](blocks/json/meatball-biot-number.json) | heat transfer, transient conduction |
+| [How hot things glow: blackbody radiation](blocks/json/blackbody-radiation-wien-stefan.json) | heat transfer, thermal physics |
+| [How a gyroscope stays up: precession](blocks/json/gyroscope.json) | dynamics, gyroscope |
+| [How a spacecraft changes orbit: the Hohmann transfer](blocks/json/hohmann-orbit-transfer.json) | orbital mechanics, dynamics |
+| [How the Earth's tilt makes the seasons](blocks/json/earth-tilt-seasons-insolation.json) | geography, astronomy |
+| [How the Earth's rotation steers the wind](blocks/json/wind-along-isobars.json) | meteorology, geography |
+| [How a beam bends and breaks under a load](blocks/json/beam-deflection.json) | mechanics of materials, bending |
+| [How a moving truck bends a bridge: influence lines](blocks/json/influence-line-moving-load.json) | structural analysis, influence lines |
+| [How a slender column buckles](blocks/json/euler-column-buckling.json) | mechanics of materials, stability |
+| [How energy moves between two coupled carts](blocks/json/coupled-carts.json) | mechanical vibration, two degrees of freedom |
+| [How a spring swings, and weighs without gravity](blocks/json/simple-harmonic-phase.json) | oscillations, simple harmonic motion, mass and weight |
+| [How standing waves form in a microwave oven](blocks/json/standing-wave-harmonics.json) | waves, standing waves |
+| [How sound decays in a room: reverberation](blocks/json/room-reverberation.json) | architecture, building physics, acoustics, Sabine |
+| [Harmonics of a guitar string: the Fourier series](blocks/json/guitar-string-touch.json) | Fourier series, waves |
+| [How a car's suspension calms a bump](blocks/json/car-suspension.json) | mechanical vibration, car suspension, resonance |
+| [How a heavy ball calms a swaying tower](blocks/json/forced-resonance-phase.json) | vibrations, resonance |
+| [How an induction motor turns](blocks/json/induction-motor.json) | electric machines, induction motor |
+| [How a double integral adds up a volume](blocks/json/double-integral.json) | multivariable calculus, double integrals |
+| [From speed to distance: the area under a graph](blocks/json/riemann-sum-signed-area.json) | calculus, Riemann sum |
+| [From average speed to speed at one moment: the derivative](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |
+| [The volume of a turned bowl](blocks/json/solid-of-revolution-washer.json) | calculus, solid of revolution |
+| [How momentum passes from ball to ball](blocks/json/collision.json) | dynamics, impact |
+| [How a thrown ball falls: projectile motion](blocks/json/projectile-independence.json) | kinematics, projectile motion |
+| [How the centre of mass moves in a high jump](blocks/json/center-of-mass-throw.json) | mechanics, dynamics |
+| [How shape decides a rolling race](blocks/json/rolling-vs-sliding-ramp.json) | rotation, energy |
+| [How each point of a rolling wheel moves](blocks/json/rolling-without-slipping.json) | rotation, velocity |
+| [How a capacitor charges](blocks/json/rc-circuit.json) | electric circuits, capacitor |
+| [How a metal shell shields its inside](blocks/json/gauss-shell-field.json) | electrostatics, electric field |
+| [How resonance raises a voltage](blocks/json/rlc-resonance-voltage-gain.json) | electric circuits, AC circuits |
+| [How reactive power flows back and forth in a coil](blocks/json/ac-reactive-power-slosh.json) | electric circuits, AC power |
+| [Power in series and parallel circuits](blocks/json/kirchhoff-series-parallel.json) | electric circuits, Kirchhoff's laws |
+| [How to draw the most power from a source](blocks/json/thevenin-maximum-power.json) | electric circuits, Thevenin equivalent |
+| [How a digital scale weighs: strain gauge and Wheatstone bridge](blocks/json/kitchen-scale-bridge.json) | electrical measurement, strain gauge |
+| [How a copper pipe slows a magnet: Lenz's law](blocks/json/faraday-lenz-induction.json) | electromagnetism, induction |
+| [How a mass spectrometer sorts isotopes](blocks/json/mass-spectrometer-isotopes.json) | electromagnetism, magnetic force |
+| [How to read stress in any direction: Mohr's circle](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
+| [How a shaft twists: solid and hollow](blocks/json/shaft-torsion-shear.json) | mechanics of materials, torsion |
+| [How three fixed coils make a turning field](blocks/json/rotating-field.json) | electric machines, three-phase |
+| [How three-phase currents add up in the neutral wire](blocks/json/three-phase-neutral-cancellation.json) | electric power, three-phase |
+| [How Euler's formula turns a number](blocks/json/complex-exponential.json) | complex numbers, Euler's formula |
+| [How spherical coordinates locate a place on Earth](blocks/json/spherical-coordinates.json) | spherical coordinates, vector analysis |
+| [How a turning wheel draws a sine wave](blocks/json/unit-circle-trig-waves.json) | trigonometry, unit circle |
+| [How convolution works, with a leaking bucket](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |
+| [How sampling can fool you: aliasing](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
+| [How a lens makes an image](blocks/json/thin-lens-image.json) | optics, lenses, ray optics |
+| [How light stays inside an optical fibre](blocks/json/total-internal-reflection-fibre.json) | optics, total internal reflection, optical fibre |
+| [How single electrons build an interference pattern](blocks/json/double-slit.json) | modern physics, wave-particle duality |
+| [How a tunnelling microscope feels atoms](blocks/json/tunnelling.json) | quantum mechanics, tunnelling |
+| [How a crank moves a piston](blocks/json/slider-crank.json) | kinematics, machine dynamics |
+| [How a planetary gear drives forwards and backwards](blocks/json/planetary-gear-ratios.json) | kinematics, machine elements, gears |
+| [How a Markov chain settles: eigenvectors](blocks/json/eigenvectors.json) | linear algebra, eigenvectors |
+| [How SVD compresses a photo](blocks/json/svd-photo-few-numbers.json) | linear algebra, singular value decomposition |
+| [How a matrix turns and stretches a picture](blocks/json/matrix-2d-transformation-det.json) | linear algebra, matrices |
+| [How a slanted pull moves a cart: the dot product](blocks/json/vector-dot-projection-3d.json) | linear algebra, vectors |
+| [How least squares finds the best line](blocks/json/least-squares-orthogonal-projection.json) | linear algebra, least squares |
+| [Divergence: how a flow spreads out](blocks/json/divergence.json) | vector calculus, divergence |
+| [Curl: how a flow turns a small wheel](blocks/json/curl.json) | vector calculus, curl |
+| [How a petrol engine makes work: the Otto cycle](blocks/json/otto-cycle.json) | heat engines, thermodynamics |
+| [Squeezing a gas slowly and quickly](blocks/json/isothermal-vs-adiabatic.json) | thermodynamics, ideal gas |
+| [How a steam power plant works: the Rankine cycle](blocks/json/rankine-cycle.json) | heat engines, thermodynamics |
+| [How diffusion works: Fick's law](blocks/json/diffusion.json) | chemistry, diffusion |
+| [Archimedes' principle: buoyant force and depth](blocks/json/archimedes-buoyancy-depth.json) | fluid statics, Archimedes' principle |
+| [How Bayes' theorem reads an alarm](blocks/json/bayes-base-rate-updating.json) | probability and statistics, Bayes theorem |
+| [How warmth speeds up a reaction](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
+| [How a chemical equilibrium shifts: Le Chatelier's principle](blocks/json/equilibrium-q-vs-k.json) | chemistry, chemical equilibrium |
+| [Stirred tank and tube: two kinds of reactor](blocks/json/cstr-vs-pfr-decay.json) | chemical engineering, reactors |
+| [How a distillation column separates two liquids](blocks/json/mccabe-thiele-distillation-stages.json) | chemical engineering, distillation |
+| [How an alloy freezes: the eutectic phase diagram](blocks/json/binary-eutectic-lever-rule.json) | materials science, phase diagram |
+| [How a battery works: the galvanic cell](blocks/json/galvanic-cell.json) | chemistry, electrochemistry |
+| [How a buffer keeps the pH steady](blocks/json/acid-base-buffer-curve.json) | chemistry, acid-base titration |
+| [How clay settles slowly under a building](blocks/json/terzaghi-consolidation-lag.json) | soil mechanics, consolidation |
+| [How pumping groundwater makes land sink](blocks/json/groundwater-sinking-house.json) | soil mechanics, effective stress |
+| [How rain weakens a slope](blocks/json/slope-stability-slices.json) | geotechnics, slope stability, grains |
+| [How sand settles into a heap: the angle of repose](blocks/json/angle-of-repose.json) | granular matter, friction |
+| [How pumping one well lowers the water in another](blocks/json/confined-artesian-theis.json) | groundwater, wells |
+| [How waste drains and restores oxygen in a river](blocks/json/river-oxygen-sag.json) | environmental engineering, water quality, Streeter-Phelps |
+| [How averages form a bell curve: the central limit theorem](blocks/json/central-limit-theorem-skewed.json) | probability and statistics, central limit theorem |
+| [False alarms and missed faults: setting an alarm limit](blocks/json/hypothesis-test-power-errors.json) | probability and statistics, hypothesis test |
+| [Bernoulli's law: speed and pressure in a narrow pipe](blocks/json/bernoulli-venturi-throat.json) | fluid mechanics, Bernoulli's law |
+| [How water loses pressure along a pipe](blocks/json/pipe-flow-probe.json) | fluid mechanics, pipe friction |
+| [How liquid flows in a narrow pipe: Poiseuille's law](blocks/json/laminar-pipe-velocity-shear-profile.json) | fluid mechanics, laminar flow |
+| [How a chemical bond forms and gives off energy](blocks/json/bond-energy.json) | chemistry, chemical bonds |
+| [How the limiting reagent stops a reaction](blocks/json/limiting-reagent-stoichiometry.json) | chemistry, stoichiometry |
+| [How boiling changes with more heat: the boiling curve](blocks/json/film-boiling.json) | heat transfer, boiling |
+| [How static friction holds a crate on a slope](blocks/json/static-friction.json) | statics, friction |
+| [How a truss bridge carries a load](blocks/json/truss.json) | civil engineering, trusses |
+| [How to read a contour map](blocks/json/contours.json) | geomatics, contour maps |
+| [How a map app finds the shortest route: Dijkstra's algorithm](blocks/json/dijkstra.json) | informatics, graphs, shortest paths |
+| [How computers find their speed on a shared network](blocks/json/tcp-congestion.json) | computer networks, TCP |
+| [Two ways to sort a line of children](blocks/json/sorting-work.json) | informatics, sorting, algorithms |
+| [How a queue grows at a busy desk](blocks/json/mm1-queue-utilization-explosion.json) | industrial engineering, queueing theory |
+| [How a phantom traffic jam forms and moves](blocks/json/traffic-jam-wave.json) | transport engineering, town planning |
+| [How a small rise in sales swings a whole supply chain](blocks/json/supply-chain-bullwhip.json) | operations management, supply chain |
+| [How the ages of a population carry its growth](blocks/json/population-momentum.json) | demography, population pyramid |
+| [How to find the best mix: linear programming](blocks/json/linear-programming-feasible-corner.json) | operations research, industrial engineering |
+| [How a tax splits between buyer and seller](blocks/json/tax-incidence.json) | economics, microeconomics, tax incidence |
+| [How the swings of two incomes add up in a mix](blocks/json/portfolio-diversification.json) | finance, portfolio theory, correlation |
+| [How profit and cash move apart in a growing firm](blocks/json/profit-versus-cash.json) | accounting, finance, working capital |
+| [How wind pushes and lifts a round roof](blocks/json/cylinder-flow.json) | fluid mechanics, aerodynamics |
+| [How a fridge moves heat](blocks/json/refrigerator.json) | thermodynamics, refrigeration |
+| [How the heart pumps: pressure and valves](blocks/json/cardiac-cycle-pressure-valves.json) | biology, heart |
+| [How a PID controller holds a water level](blocks/json/pid-terms-windup-tradeoff.json) | control, PID |
+| [How a medicine builds up with every dose](blocks/json/pharmacokinetics-two-compartment-dosing.json) | pharmacology, pharmacokinetics |
+| [How an epidemic grows, turns and dies out](blocks/json/epidemic-herd-immunity.json) | public health, epidemiology |
+| [How fishing empties a bay slowly, then suddenly](blocks/json/harvest-collapse.json) | ecology, fisheries, resource economics |
+| [How a nerve cell fires](blocks/json/hodgkin-huxley-action-potential.json) | biomedical engineering, neuroscience |
+| [How an enzyme works, and how it gets blocked](blocks/json/michaelis-menten-enzyme-inhibition.json) | biochemistry, bioprocess engineering |
+| [How water moves across a cell membrane: osmosis](blocks/json/osmosis-cell-volume.json) | biology, osmosis, cell membrane |
+| [How chance and selection change which genes spread](blocks/json/selection-and-drift.json) | biology, genetics, evolution, Hardy-Weinberg |
+| [How a charger turns AC into DC](blocks/json/rectifier.json) | electronics, rectifier |
+| [How a MOSFET controls current](blocks/json/mosfet-pinch-off-saturation.json) | electronics, semiconductors |
+| [How water moves under a wave](blocks/json/wave-orbits.json) | ocean engineering, waves |
+| [How a polar molecule turns in an electric field](blocks/json/water-polarity.json) | chemistry, molecular polarity |
+| [How electron pairs shape a molecule](blocks/json/vsepr-lone-pair-squeeze.json) | chemistry, VSEPR |
+| [Leverage and influence in regression](blocks/json/regression-leverage.json) | statistics, regression |
+| [How totals can mislead: Simpson's paradox](blocks/json/simpsons-paradox.json) | statistics, Simpson's paradox |
+| [What real chance looks like: rain on the ground](blocks/json/rain-random-clumps.json) | probability, statistics, Poisson distribution |
+| [How dividing by n - 1 corrects the variance](blocks/json/variance-bessel-correction.json) | statistics, variance |
+| [How missing data misleads: survivorship bias](blocks/json/survivorship-bias.json) | statistics, survivorship bias |
+| [How a 95 % confidence interval works](blocks/json/confidence-intervals.json) | statistics, confidence intervals |
+| [What a p-value means, shown by shuffling](blocks/json/p-value-shuffling.json) | statistics, p-value |
+| [How luck fades: regression to the mean](blocks/json/regression-to-the-mean.json) | statistics, regression to the mean |
+| [How a control chart tells a fault from chance](blocks/json/tampering-control-limits.json) | statistics, statistical process control |
 
 Something missing? [Suggest a block](https://github.com/STEM-Blocks/stemblocks/issues/new?template=3-block.yml). You do not have to write it yourself.
 
@@ -305,6 +318,8 @@ Something missing? [Suggest a block](https://github.com/STEM-Blocks/stemblocks/i
 | | |
 | --- | --- |
 | [Write a block](skills/stemblocks/SKILL.md) | The model, the scene, the story, and how to check them |
+| [School levels](docs/LEVELS.md) | One block for several ages |
+| [Translating](docs/TRANSLATING.md) | How a block and the site get their Indonesian |
 | [Design](DESIGN.md) | How blocks look and speak, and why |
 | [Contributing](CONTRIBUTING.md) | Set up, a map of the repository, new blocks and node types |
 | [Roadmap](ROADMAP.md) | What exists, and what comes next |
@@ -319,8 +334,9 @@ Something missing? [Suggest a block](https://github.com/STEM-Blocks/stemblocks/i
 - `packages/mcp`: the MCP server.
 - `packages/studio` (`@stemblocks/studio`): the Studio, one editor and classroom view for the site and the desktop app. It is not published.
 - `packages/data`: constants, units and properties of materials, with their sources.
-- `blocks`: the documents.
-- `apps/site`: the site.
+- `blocks`: the documents, with their school levels and their Indonesian.
+- `apps/site`: the site, in English and Indonesian.
+- `apps/desktop`, `apps/mobile`: the Studio as a desktop app, and an Android app to play with blocks. Both are a beta on the [download page](https://stemblocks.org/download/).
 
 Each field of study is one file in the core, behind [one interface](AGENTS.md#how-to-add-a-vocabulary).
 

@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "film-boiling",
-  "title": "What happens when you heat boiling water a little harder?",
-  "about": "An electric strip of steel, 0.1 mm thick, boils water that is already at 100 °C. All is shown 40 times slower than it is. Each spot on the strip makes one bubble after another. More power wakes more spots. Only about one bubble in forty is drawn.",
+  "title": "How boiling changes with more heat: the boiling curve",
+  "about": "Boiling water cools hot steel well, because every bubble that leaves carries heat away. But steam itself carries heat badly, so it matters how much of the steel the water can still touch. Here an electric steel strip lies in water that is already at 100 °C. All is 40 times slower than it is, and only about one bubble in forty is drawn.",
   "topics": [
     "heat transfer",
     "boiling",
@@ -14,7 +14,7 @@
       "label": "Electric power",
       "value": 1200,
       "unit": "kW/m^2",
-      "min": 200,
+      "min": 100,
       "max": 1400,
       "step": 50,
       "about": "Heat made in each square metre of the strip. It rises to this value in 0.2 seconds and then stays."
@@ -490,6 +490,8 @@
   "plots": {
     "curve": {
       "title": "Heat that the water takes",
+      "high": 220,
+      "points": {"nb":{"x":9,"y":"flux(9)","label":"Nucleate boiling"},"chf":{"x":27.6,"y":"flux(27.6)","label":"Critical heat flux"},"lf":{"x":62,"y":"flux(62)","label":"Leidenfrost point"},"fb":{"x":400,"y":"flux(400)","label":"Film boiling"}},
       "over": {
         "s": [
           1,
@@ -530,6 +532,7 @@
       "digits": 3
     }
   ],
+  "equations": {"rohsenow":{"tex":"q = \\mu\\,h_{fg}\\left[\\frac{g\\,(\\rho_l - \\rho_v)}{\\sigma}\\right]^{1/2}\\left(\\frac{c_p\\,\\Delta T}{C_{sf}\\,h_{fg}\\,Pr}\\right)^3","about":"Rohsenow, for nucleate boiling. $C_{sf}$ depends on the pair of liquid and surface."},"zuber":{"tex":"q_{max} = \\frac{\\pi}{24}\\,h_{fg}\\,\\rho_v^{1/2}\\left[\\sigma g\\,(\\rho_l - \\rho_v)\\right]^{1/4}","about":"Zuber, for the critical heat flux. The surface does not stand in it: water has to find its way down between the jets of steam."}},
   "story": [
     {
       "id": "boil",
@@ -545,6 +548,7 @@
         "P"
       ]
     },
+    {"id":"cube","title":"Twice the heat, only a quarter more superheat","ask":{"question":"Boiling in single bubbles is called nucleate boiling. There the heat grows with the third power of $\\Delta T$, the degrees above the boiling point: $q = C\\,\\Delta T^3$. At 100 kW/m² the steel is about 9 °C above the boiling point. How far above is it at 200 kW/m²?","set":{"P":100,"from":100},"options":[{"text":"About 18 °C","reply":"That is twice as much, as in a thin wall that only conducts. Here a hotter surface also wakes more bubbles."},{"text":"About 11 °C","right":true,"reply":"Twice the heat needs only $\\sqrt[3]{2} = 1.26$ times the superheat."},{"text":"About 13 °C","reply":"That is $\\sqrt{2}$ times. The law has the third power, not the second."}]},"say":"The strip stands at {T:4}. A few degrees more carry away much more heat, so the point runs up a steep line in the chart. This is why engineers like nucleate boiling. Rohsenow's formula describes this line, but only up to its top, the critical heat flux. Beyond it other formulas are needed.","set":{"P":200,"from":100},"at":0,"until":450,"show":["curve","rohsenow"]},
     {
       "id": "jump",
       "title": "One third more power",
@@ -590,6 +594,7 @@
       "at": 0,
       "until": 450,
       "show": [
+        "zuber",
         "curve"
       ]
     },

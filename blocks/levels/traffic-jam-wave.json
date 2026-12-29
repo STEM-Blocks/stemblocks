@@ -1,0 +1,214 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Traffic engineering: flow, density and speed",
+        "Transport planning: road capacity"
+      ],
+      "try": {
+        "say": "Let everybody keep 1.8 seconds to the car ahead. See whether the brake still makes a jam with 14 cars, and what the flow is.",
+        "patch": {
+          "params": {
+            "N": {
+              "value": 14
+            },
+            "T": {
+              "value": 1.8
+            }
+          }
+        }
+      }
+    },
+    "smp": {
+      "courses": [
+        "Science, grade 7: motion and speed",
+        "Science, grade 8: waves"
+      ],
+      "try": {
+        "say": "Put only 10 cars on the ring and watch how soon the brake is forgotten.",
+        "patch": {
+          "params": {
+            "N": {
+              "value": 10
+            }
+          }
+        }
+      },
+      "patch": {
+        "title": "How a traffic jam travels like a wave",
+        "about": "A jam is like a wave in water: it travels along, but what it is made of does not travel with it. Cars go round a ring road, seen from above. Red cars stand still, green cars drive. The car with the pin brakes once.",
+        "params": {
+          "N": {
+            "value": 22,
+            "min": null,
+            "max": null,
+            "step": null,
+            "options": [
+              {
+                "value": 10,
+                "label": "10"
+              },
+              {
+                "value": 16,
+                "label": "16"
+              },
+              {
+                "value": 22,
+                "label": "22"
+              }
+            ]
+          },
+          "T": {
+            "hidden": true
+          },
+          "lim": {
+            "hidden": true
+          }
+        },
+        "vars": {
+          "mine": {
+            "expr": "3.6*v[0]",
+            "unit": "km/h",
+            "label": "Speed of the car with the pin"
+          },
+          "k": null,
+          "per_hour_even": null
+        },
+        "nodes": {
+          "old": {
+            "type": "ghosts",
+            "of": "jam",
+            "times": [
+              68
+            ],
+            "opacity": 0.45,
+            "fade": false,
+            "show": "mk",
+            "about": "Where the jam was at the start of this part."
+          }
+        },
+        "plots": {
+          "flow": null,
+          "tracks": null,
+          "mine": {
+            "title": "Speed of the car with the pin",
+            "high": 170,
+            "xLabel": "Time",
+            "xUnit": "s",
+            "yUnit": "km/h",
+            "range": [
+              0,
+              40
+            ],
+            "future": false,
+            "y": [
+              {
+                "expr": "mine",
+                "label": "Speed",
+                "tone": "accent",
+                "fill": true
+              }
+            ]
+          }
+        },
+        "readouts": [
+          "mine",
+          {
+            "expr": "slow",
+            "digits": 2
+          }
+        ],
+        "equations": null,
+        "story": [
+          {
+            "id": "ring",
+            "title": "A road that goes round",
+            "at": 0,
+            "until": 10.5,
+            "set": {
+              "N": 22,
+              "mk": 0
+            },
+            "show": [],
+            "say": "There are {N} cars on a ring road. The [blue arrow](way) shows which way they drive. All go at {3.6*v_even:2|km/h}. Soon the car with the [pin](head) brakes for {dur:0}, and then drives on."
+          },
+          {
+            "id": "grow",
+            "title": "The brake is passed on",
+            "at": 10.5,
+            "until": 66,
+            "set": {
+              "N": 22,
+              "mk": 0
+            },
+            "show": [],
+            "say": "The next driver comes too close and brakes harder. So does the one after that. After a minute some cars stand still. There was no accident, and nothing blocks the road."
+          },
+          {
+            "id": "ride",
+            "title": "The car leaves the jam behind",
+            "at": 68,
+            "until": 132,
+            "set": {
+              "N": 22,
+              "mk": 0
+            },
+            "show": [
+              "mine"
+            ],
+            "ask": {
+              "set": {
+                "N": 22,
+                "mk": 0
+              },
+              "question": "Look at the car with the [pin](head) and at the red cars. Will this car now stand in the jam all the time?",
+              "options": [
+                {
+                  "text": "Yes, once it is in the jam it stays there",
+                  "reply": "At the front of the jam the road is free. So each car gets out again."
+                },
+                {
+                  "text": "No, it gets in, gets out, and meets the jam again",
+                  "right": true,
+                  "reply": "It stops, drives off at the front, and comes to the jam again on its next round."
+                },
+                {
+                  "text": "No, it never gets into the jam",
+                  "reply": "The jam lies on the ring, and nobody can overtake. So every car has to go through it."
+                }
+              ]
+            },
+            "say": "The speed falls to almost zero, then rises again, over and over. The jam stays on the road, but always with other cars. In a wave on water it is the same: the wave goes on, and the water stays behind."
+          },
+          {
+            "id": "back",
+            "title": "The jam goes the other way",
+            "at": 68,
+            "until": 86,
+            "set": {
+              "N": 22,
+              "mk": 1
+            },
+            "show": [],
+            "say": "The pale arrow is where the jam was. The dark [arrow](jam) is where it is now. It has moved against the cars, at {abs(c):2|km/h}. In front one car drives off, and at the back another one stops."
+          },
+          {
+            "id": "own",
+            "title": "Fewer cars, no jam",
+            "at": 0,
+            "until": 120,
+            "set": {
+              "N": 16,
+              "mk": 0
+            },
+            "show": [
+              "N"
+            ],
+            "say": "With 16 cars the brake takes longer to become a jam. Now choose 10. The gaps are long enough, so each driver brakes less than the one before. What does that say about roads in the morning, when all leave at the same time?"
+          }
+        ]
+      }
+    }
+  }
+}

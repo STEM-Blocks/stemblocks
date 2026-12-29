@@ -40,6 +40,7 @@ The element needs a height.
 | --- | --- |
 | `@stemblocks/core` | A running block, patches, and the scene in the browser |
 | `@stemblocks/core/agent` | Tools with which an assistant reads and moves a block, and the checker |
+| `@stemblocks/core/vocabs` | Loads the node types of a field of study when they are needed, or adds your own |
 | `@stemblocks/core/svg` | A moment as SVG |
 | `@stemblocks/core/node` | A moment as PNG, and the checker. For Node only |
 | `@stemblocks/core/schema.json` | The JSON Schema of a document |

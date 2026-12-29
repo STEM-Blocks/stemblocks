@@ -27,18 +27,18 @@ Run `pnpm stem format formulas` (or `stem_guide` with `"formulas"`) for the comp
 
 Read entries as `draw[i]` and sum with `sum(k, 0, 499, draw[k])`. A list can store a matrix row by row and decompose it via SVD (strongest pattern first, 0-based `k`):
 
-- `svd_size(A, rows, k)` — singular value `k`.
-- `svd_left(A, rows, i, k)` — entry `i` of left singular vector `k`.
-- `svd_right(A, rows, j, k)` — entry `j` of right singular vector `k`.
+- `svd_size(A, rows, k)`: singular value `k`.
+- `svd_left(A, rows, i, k)`: entry `i` of left singular vector `k`.
+- `svd_right(A, rows, j, k)`: entry `j` of right singular vector `k`.
 
 #### Special functions
 
 Use built-ins instead of writing integrals:
 
-- `expint(u)` — exponential integral $E_1(u)$ (Theis well function $W(u)$).
-- `erf(x)`, `erfc(x)` — error and complementary error functions.
-- `gamma_fn(x)` — gamma function ($\Gamma(n+1) = n!$).
-- `bessel_J0(x)`, `bessel_J1(x)` — Bessel functions of the first kind.
+- `expint(u)`: exponential integral $E_1(u)$ (Theis well function $W(u)$).
+- `erf(x)`, `erfc(x)`: error and complementary error functions.
+- `gamma_fn(x)`: gamma function ($\Gamma(n+1) = n!$).
+- `bessel_J0(x)`, `bessel_J1(x)`: Bessel functions of the first kind.
 
 #### Spacing, timing and choice helpers
 
@@ -54,10 +54,10 @@ Use built-ins instead of writing integrals:
 
 #### Seeded chance and normal distribution
 
-- `hash01(i, k)` — repeatable uniform draw strictly in `(0, 1)` (never 0 or 1).
-- `rnorm(i, k)` — repeatable standard normal draw $\mathcal{N}(0, 1)$.
-- `norm_cdf(z)` — cumulative normal probability $\Phi(z)$.
-- `norm_inv(p)` — inverse normal CDF (`norm_inv(0.975)` $\approx 1.959964$).
+- `hash01(i, k)`: repeatable uniform draw strictly in `(0, 1)` (never 0 or 1).
+- `rnorm(i, k)`: repeatable standard normal draw $\mathcal{N}(0, 1)$.
+- `norm_cdf(z)`: cumulative normal probability $\Phi(z)$.
+- `norm_inv(p)`: inverse normal CDF (`norm_inv(0.975)` $\approx 1.959964$).
 
 #### 1D PDE fields (`heat`, `wave`, `quantum`)
 

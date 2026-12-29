@@ -1,0 +1,589 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Pharmacokinetics"
+      ]
+    },
+    "s2": {
+      "courses": [
+        "Advanced pharmacokinetics"
+      ],
+      "patch": {
+        "title": "Dosing when the liver is saturated",
+        "about": "Usually the body clears more medicine when there is more of it in the blood. But the liver does this with enzymes, and they can break down only so much each hour. The bold line is a patient who takes pills for ten days, the pale line a body with constant clearance. The numbers are an example, not advice for a real dose.",
+        "story": [
+          {
+            "id": "double",
+            "title": "Double the dose, more than triple the level",
+            "at": 0,
+            "until": 240,
+            "set": {
+              "D": 180,
+              "tau_d": 8,
+              "first": 1,
+              "th": 8,
+              "shot": 0
+            },
+            "show": [
+              "balance",
+              "css"
+            ],
+            "ask": {
+              "set": {
+                "D": 90,
+                "tau_d": 8,
+                "first": 1,
+                "th": 8,
+                "shot": 0
+              },
+              "question": "With 90 mg every 8 h the blood level settles around {steady(D90, 8*tau_1):2|mg/L}. The liver works at half of its capacity of {capacity:2} at a level of {Km:2}. The doctor doubles the dose. What does the steady level do?",
+              "options": [
+                {
+                  "text": "It doubles, like the dose",
+                  "reply": "That holds while elimination is proportional to the level. Here the enzymes are partly busy already."
+                },
+                {
+                  "text": "It rises less than twofold, as the liver works harder",
+                  "reply": "The liver does work harder. But each extra mg per litre brings less extra elimination than the one before."
+                },
+                {
+                  "text": "It rises more than threefold",
+                  "right": true,
+                  "reply": "Elimination has to double, and near saturation this takes a much larger rise of the level."
+                }
+              ]
+            },
+            "say": "In the steady state the liver removes what comes in, {inputRate:3}. The chart shows where the curve reaches this line: at {css:2|mg/L}, {css/steady(D90, 8*tau_1):2} times the old level. With constant clearance it would be {mean:2}."
+          },
+          {
+            "id": "over",
+            "title": "Above the capacity there is no steady state",
+            "at": 0,
+            "until": 240,
+            "set": {
+              "D": 350,
+              "tau_d": 8,
+              "first": 1,
+              "th": 8,
+              "shot": 0
+            },
+            "show": [
+              "balance",
+              "inputRate",
+              "capacity"
+            ],
+            "ask": {
+              "question": "Now {D:3} come every {tau_d:1}, on average {inputRate:3}. The liver can remove at most {capacity:3}. What happens to the level over the days?",
+              "options": [
+                {
+                  "text": "It settles, only at a much higher level",
+                  "reply": "To settle, the liver would have to remove a whole pill in every interval. It cannot do so at any level."
+                },
+                {
+                  "text": "It settles, for the muscles take up the excess",
+                  "reply": "The muscles only store it, and they give it back. In a steady state they must hold the same amount after each interval."
+                },
+                {
+                  "text": "It climbs on, day after day",
+                  "right": true,
+                  "reply": "Every hour more comes in than can go out."
+                }
+              ]
+            },
+            "say": "The input line lies above the whole elimination curve, so they never meet. The level climbs by at least {(inputRate - capacity)/(V1 + V2)*24*tau_1:2|mg/L} a day and has reached {Cm:2}. The body with constant clearance settles near {mean:2} with the same pills."
+          },
+          {
+            "id": "limit",
+            "title": "The dose that keeps up is not yet a safe dose",
+            "at": 0,
+            "until": 240,
+            "set": {
+              "D": 290,
+              "tau_d": 8,
+              "first": 1,
+              "th": 8,
+              "shot": 0
+            },
+            "show": [
+              "balance",
+              "css"
+            ],
+            "ask": {
+              "question": "The capacity is {capacity:3}, and a pill is taken every {tau_d:1}. What is the largest dose for which a steady state still exists?",
+              "options": [
+                {
+                  "text": "About {capacity*tau_d/2:3|mg}, the liver may be only half busy",
+                  "reply": "At half capacity the level is $K_m$, and a steady state exists with room to spare."
+                },
+                {
+                  "text": "Just below {capacity*tau_d:3|mg}",
+                  "right": true,
+                  "reply": "One dose per interval has to stay below what the liver can remove in that time: $D < V_{max}\\,\\tau$."
+                },
+                {
+                  "text": "Any dose, more in the blood means more goes out",
+                  "reply": "More does go out, but never more than the capacity."
+                }
+              ]
+            },
+            "say": "The limit is {capacity*tau_d:3|mg}. But look at {D:3}, just below it: input and elimination would meet only at {css:2|mg/L}. After ten days the level is {Cm:2} and still climbs, while the [green band](band) ends at {Chigh:2}."
+          },
+          {
+            "id": "own",
+            "title": "Find a dose that stays in the band",
+            "at": 0,
+            "until": 240,
+            "set": {
+              "D": 350,
+              "tau_d": 12,
+              "first": 1,
+              "th": 8,
+              "shot": 0
+            },
+            "show": [
+              "D",
+              "tau_d",
+              "balance",
+              "css"
+            ],
+            "say": "Every {tau_d:2} the liver just keeps up with {D:3}, yet the level heads for {css:2|mg/L}. Change the dose or the interval until the level settles around 15 mg/L. You need an input near 20 mg/h, little more than half the capacity. Smaller pills at shorter intervals swing less."
+          }
+        ],
+        "time": {
+          "rate": 20
+        },
+        "params": {
+          "Km": {
+            "value": 12,
+            "unit": "mg/L",
+            "hidden": true,
+            "label": "Level at half capacity",
+            "tex": "K_m"
+          },
+          "D": {
+            "value": 180,
+            "min": 50,
+            "max": 400,
+            "step": 10
+          },
+          "tau_d": {
+            "min": 8,
+            "max": 24,
+            "step": 4
+          },
+          "first": {
+            "hidden": true
+          },
+          "th": {
+            "hidden": true
+          },
+          "span": {
+            "value": 240
+          },
+          "D90": {
+            "value": 90,
+            "unit": "mg",
+            "hidden": true,
+            "about": "The dose before"
+          }
+        },
+        "states": {
+          "Am": {
+            "init": "shot ? D : 0*D",
+            "rate": "ka*G+k21*Bm-k12*Am-elim",
+            "unit": "mg"
+          },
+          "Bm": {
+            "init": 0,
+            "rate": "k12*Am-k21*Bm",
+            "unit": "mg"
+          },
+          "Om": {
+            "init": 0,
+            "rate": "elim",
+            "unit": "mg"
+          }
+        },
+        "vars": {
+          "Cm": {
+            "expr": "Am/V1",
+            "label": "In the blood, limited liver",
+            "unit": "mg/L"
+          },
+          "capacity": {
+            "expr": "Km*k10*V1",
+            "label": "Maximum elimination rate",
+            "unit": "mg/h",
+            "tex": "V_{max}"
+          },
+          "elim": {
+            "expr": "capacity*Cm/(Km+Cm)",
+            "label": "Elimination rate",
+            "unit": "mg/h"
+          },
+          "inputRate": {
+            "expr": "D/tau_d",
+            "label": "Mean input rate",
+            "unit": "mg/h"
+          },
+          "topC": {
+            "expr": "C40/2*ceil(1.02*(min(inputRate < 0.99*capacity ? steady(D, tau_d) : 100*C40, max(0*capacity, inputRate - 0.75*capacity)*span/(V1 + V2) + 0.55*C40) + 0.8*D/V1)/(C40/2))",
+            "unit": "mg/L",
+            "label": "Concentration scale"
+          },
+          "css": {
+            "expr": "inputRate < 0.999*capacity ? steady(D, tau_d) : none",
+            "unit": "mg/L",
+            "label": "Steady level",
+            "tex": "C_{ss}"
+          }
+        },
+        "nodes": {
+          "hi": null,
+          "lo": null,
+          "pen": {
+            "at": [
+              "6*t/span",
+              "4.2*Cm/topC",
+              0.1
+            ]
+          },
+          "chart": {
+            "x": [
+              0,
+              240
+            ],
+            "y": [
+              0,
+              "topC"
+            ],
+            "step": [
+              48,
+              "topC/4"
+            ],
+            "about": "Medicine in the blood over ten days."
+          },
+          "blood": {
+            "level": "Cm/topC",
+            "count": "60*Cm/topC"
+          },
+          "tissue": {
+            "level": "Bm/(V2*topC)",
+            "count": "60*Bm/(V1*topC)"
+          },
+          "there": {
+            "rate": "k12*Am",
+            "max": "k12*topC*V1"
+          },
+          "back": {
+            "rate": "k21*Bm",
+            "max": "k21*topC*V2"
+          },
+          "out": {
+            "rate": "elim",
+            "max": "capacity",
+            "label": "Liver",
+            "about": "What the liver breaks down. The arrow cannot get wider than the capacity."
+          },
+          "penLin": {
+            "type": "sphere",
+            "in": "map",
+            "at": [
+              "6*t/span",
+              "4.2*C/topC",
+              0.05
+            ],
+            "r": 0.06,
+            "tone": "muted",
+            "about": "The blood with constant clearance now."
+          },
+          "lineLin": {
+            "type": "trail",
+            "at": "penLin",
+            "tone": "muted",
+            "width": 2,
+            "about": "Medicine in the blood with constant clearance."
+          },
+          "taken": {
+            "repeat": {
+              "i": 31
+            }
+          },
+          "band": {
+            "at": [
+              3,
+              "4.2*(Clow + Chigh)/2/topC",
+              -0.2
+            ],
+            "size": [
+              6,
+              "4.2*(Chigh - Clow)/topC",
+              0.05
+            ]
+          },
+          "mid": {
+            "at": [
+              6.15,
+              "4.2*(Clow + Chigh)/2/topC",
+              0.2
+            ]
+          }
+        },
+        "plots": {
+          "budget": null,
+          "balance": {
+            "title": "In and out for each level",
+            "over": {
+              "c": [
+                0,
+                120
+              ]
+            },
+            "xLabel": "Level in the blood",
+            "xUnit": "mg/L",
+            "yUnit": "mg/h",
+            "range": [
+              0,
+              50
+            ],
+            "now": "Cm*tau_1/tau_1/(C40/40)",
+            "high": 180,
+            "y": [
+              {
+                "expr": "capacity*c/(Km/(C40/40) + c)",
+                "label": "Out, limited liver",
+                "tone": "hot"
+              },
+              {
+                "expr": "k10*V1*c*(C40/40)",
+                "label": "Out, constant clearance",
+                "tone": "muted",
+                "dash": true,
+                "mark": false
+              },
+              {
+                "expr": "inputRate",
+                "label": "In, mean",
+                "tone": "ink",
+                "mark": false
+              }
+            ]
+          }
+        },
+        "readouts": [
+          "Cm",
+          "css",
+          "capacity",
+          "inputRate",
+          "elim"
+        ],
+        "equations": null,
+        "checks": [
+          {
+            "about": "Nothing is cut off: the chart, the pools and the stomach are large enough at any setting",
+            "expr": "C <= Cmax && C2 <= Cmax && G <= Gmax && ka*G <= rMax && k12*A1 <= rMax && k21*A2 <= rMax"
+          },
+          {
+            "about": "One injection follows the exact curve with its fast and its slow stage",
+            "expr": "A1",
+            "equals": "D*((alpha - k21)*exp(-alpha*t) + (k21 - beta)*exp(-beta*t))/(alpha - beta)",
+            "scale": "D",
+            "tol": 0.002,
+            "with": {
+              "shot": 1
+            }
+          },
+          {
+            "about": "In the first two hours after an injection more goes into the tissue than out of the body",
+            "expr": "A2 > Out",
+            "at": 2,
+            "with": {
+              "shot": 1,
+              "D": 700,
+              "th": 8
+            }
+          },
+          {
+            "about": "No medicine is lost: what was swallowed is in the body or has gone out",
+            "expr": "G + A1 + A2 + Out",
+            "equals": "shot ? D : D*(first + doses)"
+          },
+          {
+            "about": "Solving in time agrees with adding up the exact curves of single pills",
+            "with": {
+              "shot": 0
+            },
+            "expr": "A1",
+            "equals": "D*((first - 1)*part(t) + sum(j, 0, 31, j < doses + 0.5 ? part(t - j*tau_d) : 0))",
+            "scale": "D",
+            "tol": 0.002
+          },
+          {
+            "about": "What went out agrees with the exact curves too",
+            "with": {
+              "shot": 0
+            },
+            "expr": "Out",
+            "equals": "D*((first - 1)*gone1(t) + sum(j, 0, 31, j < doses + 0.5 ? gone1(t - j*tau_d) : 0))",
+            "scale": "D",
+            "tol": 0.002
+          },
+          {
+            "about": "All of a pill goes out in the end",
+            "expr": "gone1(100*th)",
+            "equals": 1
+          },
+          {
+            "about": "In the steady state one pill goes out between two pills",
+            "expr": "D*sum(j, 0, 200, gone1((j + 1)*tau_d) - gone1(j*tau_d))",
+            "equals": "D",
+            "tol": 0.002
+          },
+          {
+            "about": "The mean over one round of the steady state is dose over clearance and time",
+            "expr": "integral(u, 0, 1, sum(j, 0, 60, part((u + j)*tau_d)))*D/V1",
+            "equals": "mean",
+            "tol": 0.004
+          },
+          {
+            "about": "The level that the text counts patients with is the mean of the model",
+            "expr": "level(th)",
+            "equals": "mean"
+          },
+          {
+            "about": "Long after a pill the blood halves in one half-life",
+            "expr": "part(11*th)/part(10*th)",
+            "equals": 0.5,
+            "tol": 0.002
+          },
+          {
+            "about": "After five half-lives the lowest level between two pills is 97 percent of its last value",
+            "expr": "sum(j, 1, 5, part(j*tau_d))/sum(j, 1, 100, part(j*tau_d))",
+            "equals": 0.969,
+            "with": {
+              "tau_d": 8,
+              "th": 8
+            },
+            "tol": 0.004
+          },
+          {
+            "about": "With the usual pill the level stays in the band on the third day",
+            "expr": "C > Clow && C < Chigh",
+            "at": 71,
+            "with": {
+              "D": 350,
+              "tau_d": 8,
+              "th": 8,
+              "first": 1,
+              "shot": 0
+            }
+          },
+          {
+            "expr": "G+Am+Bm+Om",
+            "equals": "shot ? D : D*(first+doses)",
+            "about": "Mass balance with saturable elimination"
+          },
+          {
+            "expr": "elim*(Km+Cm)",
+            "equals": "k10*Km*Am",
+            "about": "Michaelis-Menten removal has the same limiting clearance at low concentration",
+            "scale": "Km*capacity"
+          },
+          {
+            "expr": "Om < capacity*t",
+            "equals": 1,
+            "about": "Even an overloaded system cannot eliminate faster than capacity",
+            "at": 72,
+            "with": {
+              "D": 350,
+              "tau_d": 8,
+              "first": 1,
+              "th": 8,
+              "shot": 0,
+              "Km": 12
+            }
+          },
+          {
+            "expr": "Cm > 2*C",
+            "equals": 1,
+            "about": "Overload separates the nonlinear trough from the linear prediction",
+            "at": 71,
+            "with": {
+              "D": 350,
+              "tau_d": 8,
+              "first": 1,
+              "th": 8,
+              "shot": 0,
+              "Km": 12
+            }
+          },
+          {
+            "about": "Below the capacity the run stays near the steady level at the end",
+            "with": {
+              "D": 180,
+              "tau_d": 8,
+              "first": 1,
+              "th": 8,
+              "shot": 0
+            },
+            "at": 238,
+            "expr": "abs(Cm/css - 1) < 0.2"
+          },
+          {
+            "about": "Doubling the dose more than triples the steady level",
+            "with": {
+              "D": 90,
+              "tau_d": 8
+            },
+            "expr": "steady(2*D, tau_d)/steady(D, tau_d) > 3"
+          },
+          {
+            "about": "The scale holds the whole run",
+            "expr": "Cm <= topC && Bm/V2 <= topC"
+          },
+          {
+            "about": "Steady level balances",
+            "with": {
+              "D": 180,
+              "tau_d": 8
+            },
+            "expr": "capacity*css/(Km + css)",
+            "equals": "D/tau_d"
+          },
+          {
+            "about": "Below the capacity the run stays near the steady level at the end",
+            "with": {
+              "D": 180,
+              "tau_d": 8,
+              "first": 1,
+              "th": 8,
+              "shot": 0
+            },
+            "at": 238,
+            "expr": "abs(Cm/css - 1) < 0.2"
+          },
+          {
+            "about": "Doubling the dose more than triples the steady level",
+            "with": {
+              "D": 90,
+              "tau_d": 8
+            },
+            "expr": "steady(2*D, tau_d)/steady(D, tau_d) > 3"
+          }
+        ],
+        "fns": {
+          "steady": {
+            "args": [
+              "dose",
+              "gap"
+            ],
+            "expr": "Km*dose/(capacity*gap - dose)",
+            "about": "Level at which elimination equals the mean input"
+          }
+        }
+      }
+    }
+  }
+}

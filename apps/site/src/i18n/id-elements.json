@@ -2036,7 +2036,7 @@
   "Threshold": "Ambang",
   "Mean": "Rata-rata",
   "{draws_above():1} above {gate:2}": "{draws_above():1} di atas {gate:2}",
-  "The spring always pulls to the middle": "Pegas selalu menarik ke tengah",
+  "How a spring makes a block swing": "Cara pegas membuat balok berayun",
   "A block slides on a smooth table. A spring pulls it back to the middle whenever it moves away.": "Balok meluncur di atas meja licin. Setiap kali balok menjauh, pegas menariknya kembali ke tengah.",
   "Stiffness of the spring": "Kekakuan pegas",
   "Energy": "Energi",

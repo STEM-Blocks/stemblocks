@@ -1,0 +1,617 @@
+{
+  "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "tax-incidence",
+  "title": "How a tax splits between buyer and seller",
+  "about": "When a tax is placed on each cup sold, the market price adjusts to match supply and demand, splitting the cost between buyer and seller and reducing sales. A market stall shows the buyer's coin stack, the seller's stack, the tax box and the cups sold, beside a supply and demand chart.",
+  "topics": ["economics", "microeconomics", "tax incidence", "elasticity", "deadweight loss"],
+  "tones": {
+    "awning": { "light": "#6b6660", "dark": "#7c7770" },
+    "cup": { "light": "#8a7965", "dark": "#c8bfb2" },
+    "coffee": { "light": "#5b3a24", "dark": "#b3825c" }
+  },
+  "params": {
+    "tax": {
+      "value": 4,
+      "min": 0,
+      "max": 6,
+      "step": 0.5,
+      "label": "Tax per cup, coins",
+      "tex": "\\tau",
+      "about": "Amount collected by the state for each cup sold."
+    },
+    "eD": {
+      "value": 0.5,
+      "min": 0.3,
+      "max": 2.5,
+      "step": 0.1,
+      "label": "Buyers' flexibility (demand elasticity)",
+      "tex": "|\\varepsilon_D|",
+      "about": "How easily buyers can do without the trade when the price rises. Low means they keep buying."
+    },
+    "eS": {
+      "value": 1.5,
+      "min": 0.3,
+      "max": 2.5,
+      "step": 0.1,
+      "label": "Sellers' flexibility (supply elasticity)",
+      "tex": "\\varepsilon_S",
+      "about": "How easily sellers can do without the trade when they keep less per cup. Low means they keep selling."
+    },
+    "payer": {
+      "value": 0,
+      "min": 0,
+      "max": 1,
+      "options": [
+        { "value": 0, "label": "Seller hands it over" },
+        { "value": 1, "label": "Buyer hands it over" }
+      ],
+      "label": "Who hands tax to the state",
+      "about": "Who is legally required to send the tax coins to the tax box."
+    },
+    "P0": { "value": 10, "hidden": true, "label": "No-tax price, coins", "tex": "P_0" },
+    "Q0": { "value": 10, "hidden": true, "label": "No-tax sales, cups", "tex": "Q_0" },
+    "kAdj": { "value": 2.2, "hidden": true, "about": "Speed at which the posted price responds to shortage or surplus." }
+  },
+  "states": {
+    "p": {
+      "init": "P0",
+      "rate": "kAdj*(Qd - Qs)",
+      "label": "Posted price, coins",
+      "tex": "P",
+      "about": "The price on the stall sign, moving in proportion to demand minus supply."
+    },
+    "flowPhase": {
+      "init": 0,
+      "rate": "1.2*(Q/Q0)",
+      "live": true,
+      "about": "Motion of the coin stream between buyer, seller and tax box."
+    }
+  },
+  "vars": {
+    "bd": { "expr": "P0/(eD*Q0)", "about": "Slope magnitude of the inverse demand curve." },
+    "bs": { "expr": "P0/(eS*Q0)", "about": "Slope of the inverse supply curve." },
+    "ad": { "expr": "P0 + bd*Q0", "about": "Vertical intercept of the demand curve." },
+    "as": { "expr": "P0 - bs*Q0", "about": "Vertical intercept of the supply curve." },
+    "taxNow": { "expr": "tax*smooth(0, 3.5, t)", "label": "Tax per cup now, coins", "tex": "\\tau(t)" },
+    "Pb": { "expr": "payer < 0.5 ? p : p + taxNow", "label": "Buyer pays per cup, coins", "tex": "P_b" },
+    "Ps": { "expr": "payer < 0.5 ? p - taxNow : p", "label": "Seller keeps per cup, coins", "tex": "P_s" },
+    "Qd": { "expr": "max(0, (ad - Pb)/bd)", "label": "Cups demanded", "tex": "Q_d" },
+    "Qs": { "expr": "max(0, (Ps - as)/bs)", "label": "Cups supplied", "tex": "Q_s" },
+    "Q": { "expr": "min(Qd, Qs)", "label": "Cups sold", "tex": "Q" },
+    "dPb": { "expr": "Pb - P0", "label": "Buyer price rise, coins", "tex": "\\Delta P_b" },
+    "dPs": { "expr": "P0 - Ps", "label": "Seller price drop, coins", "tex": "\\Delta P_s" },
+    "rev": { "expr": "taxNow*Q", "label": "Tax revenue, coins", "tex": "R" },
+    "dwl": { "expr": "0.5*taxNow*max(0, Q0 - Q)", "label": "Deadweight loss, coins", "tex": "\\text{DWL}" },
+    "bShare": { "expr": "eS/(eD + eS)", "label": "Buyer share of tax", "tex": "s_b" },
+    "sShare": { "expr": "eD/(eD + eS)", "label": "Seller share of tax", "tex": "s_s" },
+    "bSharePct": { "expr": "100*bShare", "label": "Buyer share, %" },
+    "sSharePct": { "expr": "100*sShare", "label": "Seller share, %" },
+    "PbEq": { "expr": "P0 + tax*bShare", "label": "Settled buyer price, coins" },
+    "PsEq": { "expr": "P0 - tax*sShare", "label": "Settled seller price, coins" },
+    "QEq": { "expr": "max(0, Q0 - tax/(bd + bs))", "label": "Settled sales, cups" },
+    "revEq": { "expr": "tax*QEq", "label": "Settled tax revenue, coins" },
+    "dwlEq": { "expr": "0.5*tax*(Q0 - QEq)", "label": "Settled deadweight loss, coins" },
+    "dwlAt2": { "expr": "0.5*2*(2/(bd + bs))", "about": "Deadweight loss when the tax is 2 coins." }
+  },
+  "checks": [
+    {
+      "about": "The buyer's stack always equals the seller's stack plus the tax stack",
+      "expr": "Pb - Ps",
+      "equals": "taxNow",
+      "scale": 10
+    },
+    {
+      "about": "Dynamic price adjustment settles at the exact equilibrium buyer price",
+      "expr": "Pb",
+      "equals": "PbEq",
+      "at": 10,
+      "tol": 0.005
+    },
+    {
+      "about": "Dynamic sales settle at the exact equilibrium quantity",
+      "expr": "Q",
+      "equals": "QEq",
+      "at": 10,
+      "tol": 0.005
+    },
+    {
+      "about": "Switching who hands the tax to the state leaves the settled buyer price unchanged",
+      "expr": "Pb",
+      "equals": "PbEq",
+      "with": { "payer": 1 },
+      "at": 10,
+      "tol": 0.005
+    },
+    {
+      "about": "Switching who hands the tax to the state leaves settled sales unchanged",
+      "expr": "Q",
+      "equals": "QEq",
+      "with": { "payer": 1 },
+      "at": 10,
+      "tol": 0.005
+    },
+    {
+      "about": "Doubling the tax from 2 to 4 coins multiplies deadweight loss by four",
+      "expr": "dwlEq",
+      "equals": "4*dwlAt2",
+      "with": { "tax": 4 },
+      "tol": 0.001
+    },
+    {
+      "about": "Equal demand and supply elasticities split the tax evenly",
+      "expr": "bShare",
+      "equals": 0.5,
+      "with": { "eD": 1, "eS": 1 },
+      "tol": 0.001
+    }
+  ],
+  "time": {
+    "duration": 10,
+    "rate": 1.25,
+    "unit": "1",
+    "label": "Market adjustment"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 1.85,
+    "phone": 1.25
+  },
+  "nodes": {
+    "ground": {
+      "type": "box",
+      "at": [0, -0.06, -0.3],
+      "size": [12.4, 0.12, 0.4],
+      "tone": "muted",
+      "opacity": 0.35,
+      "legend": "none",
+      "about": "The market ground."
+    },
+    "counter": {
+      "type": "box",
+      "at": [0, 0.55, -0.15],
+      "size": [5.5, 1.1, 0.5],
+      "round": 0.05,
+      "material": "wood",
+      "legend": "none",
+      "about": "The market stall counter where cups are sold."
+    },
+    "postL": {
+      "type": "box",
+      "at": [-2.62, 2.85, -0.25],
+      "size": [0.14, 3.5, 0.14],
+      "material": "wood",
+      "legend": "none"
+    },
+    "postR": {
+      "type": "box",
+      "at": [2.62, 2.85, -0.25],
+      "size": [0.14, 3.5, 0.14],
+      "material": "wood",
+      "legend": "none"
+    },
+    "awning": {
+      "type": "box",
+      "at": [0, 4.72, -0.2],
+      "size": [6.0, 0.4, 0.5],
+      "round": 0.08,
+      "tone": "awning",
+      "legend": "none",
+      "about": "The canopy of the market stall."
+    },
+    "cupsGhost": {
+      "type": "box",
+      "repeat": { "i": 10 },
+      "at": ["-2.025 + 0.45*i", 1.28, -0.05],
+      "size": [0.27, 0.34, 0.2],
+      "round": 0.04,
+      "tone": "muted",
+      "opacity": 0.18,
+      "legend": "none",
+      "about": "The ten cups sold before the tax. Faded spaces show lost sales."
+    },
+    "cups": {
+      "type": "box",
+      "repeat": { "i": 10 },
+      "at": ["-2.025 + 0.45*i", 1.28, 0.04],
+      "size": [0.27, 0.34, 0.24],
+      "round": 0.04,
+      "tone": "cup",
+      "opacity": "clamp(Q - i, 0, 1)",
+      "show": "Q > i",
+      "legend": "none",
+      "about": "Cups sold at the current price."
+    },
+    "cupTop": {
+      "type": "box",
+      "repeat": { "i": 10 },
+      "at": ["-2.025 + 0.45*i", 1.46, 0.06],
+      "size": [0.25, 0.05, 0.2],
+      "tone": "coffee",
+      "opacity": "clamp(Q - i, 0, 1)",
+      "show": "Q > i",
+      "legend": "none"
+    },
+    "buyer": {
+      "type": "person",
+      "at": [-5.05, 0, 0],
+      "height": 2.35,
+      "dir": "right",
+      "tone": "cold",
+      "legend": "none",
+      "about": "The buyer on the left."
+    },
+    "seller": {
+      "type": "person",
+      "at": [5.05, 0, 0],
+      "height": 2.35,
+      "dir": "left",
+      "tone": "ok",
+      "legend": "none",
+      "about": "The seller on the right."
+    },
+    "refBuyer": {
+      "type": "line",
+      "points": [[-4.22, 1.66, 0.14], [-3.12, 1.66, 0.14]],
+      "tone": "ink",
+      "opacity": 0.45,
+      "dash": true,
+      "width": 1.6,
+      "legend": "none",
+      "about": "Height of the ten-coin no-tax price."
+    },
+    "refSeller": {
+      "type": "line",
+      "points": [[3.12, 1.66, 0.14], [4.22, 1.66, 0.14]],
+      "tone": "ink",
+      "opacity": 0.45,
+      "dash": true,
+      "width": 1.6,
+      "legend": "none",
+      "about": "Height of the ten-coin no-tax price."
+    },
+    "buyerCoins": {
+      "type": "box",
+      "repeat": { "i": 16 },
+      "at": [-3.67, "0.08 + 0.16*i", 0.05],
+      "size": [0.76, 0.12, 0.3],
+      "round": 0.03,
+      "tone": "cold",
+      "opacity": "clamp(Pb - i, 0, 1)",
+      "show": "Pb > i",
+      "legend": "none",
+      "about": "Stack of coins the buyer pays for one cup."
+    },
+    "sellerGhost": {
+      "type": "box",
+      "repeat": { "i": 10 },
+      "at": [3.67, "0.08 + 0.16*i", -0.02],
+      "size": [0.76, 0.12, 0.2],
+      "round": 0.03,
+      "tone": "muted",
+      "opacity": 0.16,
+      "legend": "none",
+      "about": "The seller's ten-coin stack before the tax."
+    },
+    "sellerCoins": {
+      "type": "box",
+      "repeat": { "i": 16 },
+      "at": [3.67, "0.08 + 0.16*i", 0.05],
+      "size": [0.76, 0.12, 0.3],
+      "round": 0.03,
+      "tone": "ok",
+      "opacity": "clamp(Ps - i, 0, 1)",
+      "show": "Ps > i",
+      "legend": "none",
+      "about": "Stack of coins the seller keeps from one cup."
+    },
+    "taxBox": {
+      "type": "box",
+      "at": [0, 2.46, -0.02],
+      "size": [1.26, 0.52, 0.35],
+      "round": 0.05,
+      "tone": "awning",
+      "opacity": 0.85,
+      "legend": "none",
+      "about": "The state tax box between buyer and seller."
+    },
+    "taxSlot": {
+      "type": "box",
+      "at": [0, 2.71, 0.03],
+      "size": [0.92, 0.08, 0.22],
+      "tone": "accent",
+      "legend": "none"
+    },
+    "taxCoins": {
+      "type": "box",
+      "repeat": { "i": 6 },
+      "at": [0, "2.86 + 0.16*i", 0.05],
+      "size": [0.76, 0.12, 0.3],
+      "round": 0.03,
+      "tone": "accent",
+      "opacity": "clamp(taxNow - i, 0, 1)",
+      "show": "taxNow > i",
+      "legend": "none",
+      "about": "Stack of tax coins collected per cup."
+    },
+    "tradeLine": {
+      "type": "line",
+      "points": [[-3.08, 1.88, 0.06], [2.95, 1.88, 0.06]],
+      "tone": "muted",
+      "width": 1.6,
+      "opacity": 0.45,
+      "legend": "none"
+    },
+    "tradeFlow": {
+      "type": "flow",
+      "points": [[-3.08, 1.88, 0.1], [2.95, 1.88, 0.1]],
+      "moved": "flowPhase",
+      "gap": 0.55,
+      "r": 0.065,
+      "tone": "payer < 0.5 ? cold : ok",
+      "legend": "none",
+      "about": "Coins moving from buyer to seller."
+    },
+    "tradeHead": {
+      "type": "arrow",
+      "at": [2.7, 1.88, 0.1],
+      "vec": [0.38, 0, 0],
+      "len": 1,
+      "r": 0.03,
+      "tipSize": 1.2,
+      "tone": "payer < 0.5 ? cold : ok",
+      "legend": "none"
+    },
+    "taxLineSeller": {
+      "type": "line",
+      "points": [[3.08, 2.08, 0.06], [2.05, 2.46, 0.06], [0.84, 2.46, 0.06]],
+      "tone": "accent",
+      "width": 1.8,
+      "opacity": 0.45,
+      "show": "payer < 0.5 && taxNow > 0.05",
+      "legend": "none"
+    },
+    "taxFlowSeller": {
+      "type": "flow",
+      "points": [[3.08, 2.08, 0.1], [2.05, 2.46, 0.1], [0.84, 2.46, 0.1]],
+      "moved": "flowPhase",
+      "gap": 0.48,
+      "r": 0.065,
+      "tone": "accent",
+      "show": "payer < 0.5 && taxNow > 0.05",
+      "legend": "none",
+      "about": "Tax coins sent from the seller to the tax box."
+    },
+    "taxHeadSeller": {
+      "type": "arrow",
+      "at": [1.14, 2.46, 0.1],
+      "vec": [-0.4, 0, 0],
+      "len": 1,
+      "r": 0.03,
+      "tipSize": 1.2,
+      "tone": "accent",
+      "show": "payer < 0.5 && taxNow > 0.05",
+      "legend": "none"
+    },
+    "taxLineBuyer": {
+      "type": "line",
+      "points": [[-3.08, 2.08, 0.06], [-2.05, 2.46, 0.06], [-0.84, 2.46, 0.06]],
+      "tone": "accent",
+      "width": 1.8,
+      "opacity": 0.45,
+      "show": "payer >= 0.5 && taxNow > 0.05",
+      "legend": "none"
+    },
+    "taxFlowBuyer": {
+      "type": "flow",
+      "points": [[-3.08, 2.08, 0.1], [-2.05, 2.46, 0.1], [-0.84, 2.46, 0.1]],
+      "moved": "flowPhase",
+      "gap": 0.48,
+      "r": 0.065,
+      "tone": "accent",
+      "show": "payer >= 0.5 && taxNow > 0.05",
+      "legend": "none",
+      "about": "Tax coins sent from the buyer directly to the tax box."
+    },
+    "taxHeadBuyer": {
+      "type": "arrow",
+      "at": [-1.14, 2.46, 0.1],
+      "vec": [0.4, 0, 0],
+      "len": 1,
+      "r": 0.03,
+      "tipSize": 1.2,
+      "tone": "accent",
+      "show": "payer >= 0.5 && taxNow > 0.05",
+      "legend": "none"
+    },
+    "lblBuyer": {
+      "type": "label",
+      "at": [-4.55, 3.45, 0.2],
+      "side": "center",
+      "tone": "cold",
+      "text": "Buyer pays {Pb:1}",
+      "labelSize": 1.0
+    },
+    "lblSeller": {
+      "type": "label",
+      "at": [4.55, 3.45, 0.2],
+      "side": "center",
+      "tone": "ok",
+      "text": "Seller keeps {Ps:1}",
+      "labelSize": 1.0
+    },
+    "lblTax": {
+      "type": "label",
+      "at": [0, 4.22, 0.2],
+      "side": "center",
+      "tone": "accent",
+      "text": "Tax box: {taxNow:1}",
+      "labelSize": 1.0
+    },
+    "lblCups": {
+      "type": "label",
+      "at": [0, 0.55, 0.2],
+      "side": "center",
+      "tone": "ink",
+      "text": "{Q:2} cups sold",
+      "labelSize": 1.02
+    },
+    "lblRouteS": {
+      "type": "label",
+      "at": [1.55, 2.86, 0.2],
+      "side": "center",
+      "tone": "accent",
+      "text": "From seller",
+      "labelSize": 0.82,
+      "show": "payer < 0.5 && taxNow > 0.05"
+    },
+    "lblRouteB": {
+      "type": "label",
+      "at": [-1.55, 2.86, 0.2],
+      "side": "center",
+      "tone": "accent",
+      "text": "From buyer",
+      "labelSize": 0.82,
+      "show": "payer >= 0.5 && taxNow > 0.05"
+    }
+  },
+  "plots": {
+    "market": {
+      "title": "Supply and demand",
+      "over": { "q": [0, 14, 140] },
+      "xLabel": "Cups sold",
+      "yLabel": "Price, coins",
+      "range": [0, 20],
+      "high": 220,
+      "y": [
+        { "expr": "Pb + 0", "to": "P0", "between": [0, "Q"], "tone": "cold", "label": "Buyer share", "mark": false },
+        { "expr": "P0 + 0", "to": "Ps", "between": [0, "Q"], "tone": "ok", "label": "Seller share", "mark": false },
+        { "expr": "max(0, ad - bd*q)", "to": "max(0, as + bs*q)", "between": ["Q", "Q0"], "tone": "accent", "label": "Lost trades", "mark": false },
+        { "expr": "max(0, ad - bd*q)", "tone": "cold", "label": "Demand", "mark": false },
+        { "expr": "max(0, as + bs*q)", "tone": "ok", "label": "Supply", "mark": false },
+        { "expr": "payer < 0.5 ? max(0, as + bs*q + taxNow) : max(0, ad - bd*q - taxNow)", "tone": "accent", "dash": true, "label": "With tax", "mark": false }
+      ],
+      "points": {
+        "eq0": { "x": "Q0", "y": "P0", "label": "No tax", "side": "right" },
+        "pbPt": { "x": "Q", "y": "Pb", "label": "Buyer {Pb:1}", "side": "top" },
+        "psPt": { "x": "Q", "y": "Ps", "label": "Seller {Ps:1}", "side": "bottom" }
+      }
+    }
+  },
+  "readouts": ["Pb", "Ps", "Q", "rev", "dwl"],
+  "equations": {
+    "wedge": {
+      "tex": "\\sym{Pb} = \\term{ps}{P_s} + \\term{t}{\\tau}",
+      "sum": "Pb",
+      "terms": {
+        "ps": { "expr": "Ps", "label": "Seller net price", "nodes": ["sellerCoins"] },
+        "t": { "expr": "taxNow", "label": "Unit tax", "nodes": ["taxCoins"] }
+      },
+      "about": "The buyer's stack always equals the seller's stack plus the tax stack."
+    },
+    "shareEq": {
+      "tex": "\\frac{\\Delta P_b}{\\tau} = \\frac{\\sym{eS}}{\\sym{eD} + \\sym{eS}}",
+      "about": "The buyer's share of the tax rises when sellers can easily do without the trade and buyers cannot."
+    },
+    "dwlEq": {
+      "tex": "\\text{DWL} = \\frac{1}{2}\\,\\tau\\,(Q_0 - Q)",
+      "about": "Area of the lost-trade triangle between the demand and supply curves."
+    }
+  },
+  "story": [
+    {
+      "id": "notax",
+      "title": "Before any tax, buyer and seller agree on ten coins",
+      "at": 0,
+      "until": 0,
+      "set": { "tax": 0, "eD": 0.5, "eS": 1.5, "payer": 0 },
+      "show": [],
+      "say": "In this invented market stall, a [buyer](buyer) on the left and a [seller](seller) on the right trade ten [cups](cups). The [buyer's stack](buyerCoins) is what they pay for one cup, and the [seller's stack](sellerCoins) is what they keep. Both are ten coins, and the [tax box](taxBox) in the middle is empty."
+    },
+    {
+      "id": "tax",
+      "title": "A tax makes the buyer pay more and the seller get less",
+      "at": 0,
+      "until": 10,
+      "set": { "tax": 4, "eD": 0.5, "eS": 1.5, "payer": 0 },
+      "show": ["market", "wedge"],
+      "say": "Now a tax rises to {tax:1} coins per cup, and the seller sends it to the [tax box](taxBox). At ten coins, sellers keep less and offer fewer cups, so cups get short and the price climbs. Because buyers then buy less, it does not climb by the whole tax. The buyer ends at {PbEq:1} coins, the seller keeps {PsEq:1}, and the seller's stack plus the {tax:1}-coin box equals the buyer's stack. On the chart, the blue area is the buyer's extra cost, the green area is what the seller loses per cup, and the shaded triangle is the value of the cups no longer traded."
+    },
+    {
+      "id": "switch",
+      "title": "Who hands over the tax does not change who pays it",
+      "at": 0,
+      "until": 10,
+      "set": { "tax": 4, "eD": 0.5, "eS": 1.5, "payer": 1 },
+      "show": ["market"],
+      "ask": {
+        "set": { "tax": 4, "eD": 0.5, "eS": 1.5, "payer": 0 },
+        "question": "Before, the seller handed the tax to the state. Now the law changes so the buyer sends the tax to the [tax box](taxBox) instead. After the price settles, how does the buyer's final stack compare?",
+        "options": [
+          {
+            "text": "It grows taller, because the buyer now hands over the whole tax",
+            "reply": "That assumes the sticker price stays fixed. Because buyers face the extra tax directly, demand falls and the stall lowers its sticker price to clear stock."
+          },
+          {
+            "text": "It ends at the exact same height as before",
+            "right": true,
+            "reply": "The tax coins now leave from the buyer's side, and the sticker price drops by the seller's share. The final stacks end at {PbEq:1}, {PsEq:1} and {tax:1} coins."
+          },
+          {
+            "text": "It shrinks, because the seller cuts the sticker price by the full tax",
+            "reply": "The seller does cut the sticker price, but only part of the way. Cutting it by the full tax would leave too few cups offered for the buyers who still want one."
+          }
+        ]
+      },
+      "say": "The stream of tax coins jumps from the seller's side to the [buyer's side](taxFlowBuyer), and the dashed line on the chart shifts demand down instead of shifting supply up. Under both rules, the buyer ends at {PbEq:1} coins, the seller keeps {PsEq:1}, and {QEq:2} cups are sold."
+    },
+    {
+      "id": "elasticity",
+      "title": "The side that cannot easily walk away bears more",
+      "at": 0,
+      "until": 10,
+      "set": { "tax": 4, "eD": 1.5, "eS": 0.5, "payer": 0 },
+      "show": ["market", "shareEq"],
+      "ask": {
+        "set": { "tax": 4, "eD": 0.5, "eS": 1.5, "payer": 0 },
+        "question": "How easily each side can do without the trade is called elasticity. Now buyers can easily switch to another drink ($|\\varepsilon_D| = 1.5$), while the seller is stuck with fresh stock ($\\varepsilon_S = 0.5$). When the same tax is added, who bears the larger share?",
+        "options": [
+          {
+            "text": "Still the buyer, because sellers always pass taxes on to customers",
+            "reply": "Sellers can only pass on a tax when buyers keep buying at higher prices. Here, a small price rise drives buyers away, so the seller absorbs most of the cut."
+          },
+          {
+            "text": "Both sides split it fifty-fifty",
+            "reply": "An even split only happens when both sides can do without the trade equally easily. Here buyers walk away three times more easily than the seller."
+          },
+          {
+            "text": "The seller, because the seller can less easily do without the trade",
+            "right": true,
+            "reply": "The buyer's stack rises to only {PbEq:1} coins, while the seller's stack falls to {PsEq:1} coins. The seller bears {sSharePct:2} % of the tax."
+          }
+        ]
+      },
+      "say": "With flat demand and steep supply, buyers can easily walk away while the seller cannot. The buyer bears only {bSharePct:2} % of the tax, and the [seller's stack](sellerCoins) absorbs {sSharePct:2} %."
+    },
+    {
+      "id": "dwl",
+      "title": "Doubling the tax makes lost trades four times larger",
+      "at": 0,
+      "until": 10,
+      "set": { "tax": 4, "eD": 0.5, "eS": 1.5, "payer": 0 },
+      "pin": { "set": { "tax": 2 }, "label": "Half the tax (2 coins)" },
+      "show": ["market", "dwlEq"],
+      "say": "The faded spaces in the [cup row](cupsGhost) are cups that buyer and seller valued above cost, yet stopped trading once the tax stood between them. Doubling the tax from 2 to {tax:1} coins doubles both the price gap and the lost cups, so the triangle of lost gains from trade (deadweight loss) grows four times larger, from {dwlAt2:2} to {dwlEq:1} coins."
+    },
+    {
+      "id": "try",
+      "title": "Change who hands over the tax and how flexible each side is",
+      "at": 10,
+      "until": 10,
+      "set": { "tax": 4, "eD": 0.5, "eS": 1.5, "payer": 0 },
+      "show": ["tax", "eD", "eS", "payer"],
+      "say": "Flip who hands the tax to the state to see that the final stacks stay the same, or set both flexibilities equal for a fifty-fifty split. Raise the tax to see how fast the faded cups and the lost-trade triangle grow."
+    }
+  ]
+}

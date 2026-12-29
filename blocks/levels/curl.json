@@ -1,0 +1,11 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Multivariable calculus: curl and circulation",
+        "Electromagnetics: curl of a vector field"
+      ]
+    }
+  }
+}

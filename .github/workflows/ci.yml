@@ -26,7 +26,7 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm lint
       - name: Links in the documents
-        run: pnpm check:docs && pnpm check:words
+        run: pnpm check:docs && pnpm changelog --check && pnpm check:words && pnpm check:levels
 
   workflows:
     name: Workflows
@@ -95,6 +95,10 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: pnpm check
+      - name: The blocks at every school level
+        run: |
+          node scripts/levels.ts write "$RUNNER_TEMP/levels"
+          node packages/core/src/cli.ts check "$RUNNER_TEMP"/levels/*.json
       - name: The schema is up to date
         run: |
           node packages/core/src/cli.ts schema > "$RUNNER_TEMP/schema.json"

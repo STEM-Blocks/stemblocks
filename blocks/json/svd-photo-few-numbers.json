@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "svd-photo-few-numbers",
-  "title": "How few numbers can hold a photo?",
-  "about": "A small photo is a table of {N^2:0} numbers, one grey for each pixel. It can be taken apart into stripe patterns. Each pattern is one column of numbers times one row of numbers. They are added from the strongest to the weakest.",
+  "title": "How SVD compresses a photo",
+  "about": "A photo is a table of numbers, one grey for each pixel, and here there are {N^2:0} of them. The singular value decomposition (SVD) takes such a table apart into simple stripe patterns and sorts them by strength. Each pattern is one column of numbers times one row, so it takes little room to store. You add the patterns from the strongest to the weakest and stop when the photo is good enough.",
   "topics": [
     "linear algebra",
     "singular value decomposition",
@@ -27,6 +27,7 @@
     },
     "keep": {
       "label": "Patterns kept",
+      "tex": "k",
       "value": 6,
       "min": 1,
       "max": 40,
@@ -43,6 +44,7 @@
     "N": {
       "value": 40,
       "hidden": true,
+      "tex": "N",
       "about": "Pixels along each side"
     },
     "T": {
@@ -97,6 +99,11 @@
     "lost": {
       "expr": "sum(k, keep, N - 1, svd_size(photo, N, k)^2)/sum(q, 0, N^2 - 1, (photo[q] - mean)^2)",
       "about": "Share of the differences between the pixels that is lost with the patterns left out"
+    },
+    "energy": {
+      "expr": "100*sum(k, 0, keep - 1, svd_size(photo, N, k)^2)/sum(k, 0, N - 1, svd_size(photo, N, k)^2)",
+      "label": "Retained Frobenius energy (%)",
+      "tex": "E_k"
     },
     "mean": {
       "expr": "sum(q, 0, N^2 - 1, photo[q])/N^2"
@@ -374,8 +381,42 @@
   },
   "legend": [],
   "readouts": [
-    "numbers"
+    "numbers",
+    "energy"
   ],
+  "plots": {
+    "spectrum": {
+      "title": "Singular values",
+      "over": {
+        "idx": [
+          0,
+          19
+        ]
+      },
+      "x": "idx + 1",
+      "now": "keep - 1",
+      "xLabel": "Rank index k",
+      "yLabel": "Strength",
+      "y": [
+        {
+          "expr": "svd_size(photo, N, min(N - 1, floor(idx + 0.001)))",
+          "label": "Singular value $\\sigma_k$",
+          "tone": "accent"
+        }
+      ],
+      "about": "Fast decay means a few rank-1 outer products capture almost the entire matrix."
+    }
+  },
+  "equations": {
+    "svd": {
+      "tex": "A_k = \\sum_{i=1}^{\\sym{keep}} \\sigma_i\\,u_i\\,v_i^T",
+      "about": "Best rank-k approximation in Frobenius norm: the sum of the k largest singular values times their left and right singular vectors."
+    },
+    "frob": {
+      "tex": "\\sym{energy} = \\frac{\\sum_{i=1}^{\\sym{keep}} \\sigma_i^2}{\\sum_{i=1}^{\\sym{N}} \\sigma_i^2}",
+      "about": "Share of total squared Frobenius energy retained by the first k singular values."
+    }
+  },
   "story": [
     {
       "id": "cat",
@@ -387,6 +428,10 @@
         "keep": 6,
         "tilt": 0
       },
+      "show": [
+        "svd",
+        "spectrum"
+      ],
       "ask": {
         "question": "This [photo](photoP) is a table of {N^2:0} numbers. You may keep only 3 of every 10 numbers. What is left of the cat?",
         "options": [
@@ -405,7 +450,7 @@
           }
         ]
       },
-      "say": "Each [pattern](new) needs only {2*N + 1:0} numbers: a [column](column) of 40, a [row](row) of 40 and one for its strength. Multiply the two, and you have all pixels of the pattern. Six patterns added up are the [large photo](kept). This is the singular value decomposition."
+      "say": "Each [pattern](new) needs only {2*N + 1:0} numbers: a [column](column) $u_i$ of 40, a [row](row) $v_i^T$ of 40, and its strength, the singular value $\\sigma_i$. Adding the first six patterns gives the [large photo](kept). It keeps {energy:3}% of the Frobenius energy, the sum of the squares of all numbers in the table."
     },
     {
       "id": "line",
@@ -417,6 +462,11 @@
         "keep": 6,
         "tilt": 45
       },
+      "show": [
+        "spectrum",
+        "frob",
+        "energy"
+      ],
       "ask": {
         "question": "The next [photo](photoP) shows only one dark line. It gets the same six patterns as the cat. What do you get?",
         "options": [
@@ -435,7 +485,42 @@
           }
         ]
       },
-      "say": "The [patterns](new) are made of stripes that go down and across. The dark line crosses all of them, so each pattern can hold only a little of it. Six patterns lose {100*lost:0} % of what is in this photo. For the cat it was less than 5 %."
+      "say": "The [patterns](new) are made of stripes that go down and across. The dark line crosses all of them, so no few patterns can hold it, and their strengths, the singular values, fall off slowly. Six patterns lose {100*lost:0}% of the pixel variance, the differences between the greys in this photo. For the cat it was less than 5%."
+    },
+    {
+      "id": "price",
+      "title": "When patterns stop saving",
+      "at": 0,
+      "until": 10,
+      "set": {
+        "what": 0,
+        "keep": 12,
+        "tilt": 0
+      },
+      "show": [
+        "numbers",
+        "energy",
+        "spectrum"
+      ],
+      "ask": {
+        "question": "A photo of {N:0} by {N:0} pixels holds {N^2:0} numbers. From how many patterns on do you store more numbers than the photo itself?",
+        "options": [
+          {
+            "text": "From 41, one more than the rank can be",
+            "reply": "Rank 40 is where the sum becomes exact for any photo. The saving ends much earlier, since each pattern costs 81 numbers and not 40."
+          },
+          {
+            "text": "From 20",
+            "right": true,
+            "reply": "Each pattern needs one column, one row and one singular value: 81 numbers. 19 patterns take 1539, and 20 take 1620."
+          },
+          {
+            "text": "Never, patterns always save",
+            "reply": "Each pattern has its price of 81 numbers. All 40 of them take 3240, twice the photo."
+          }
+        ]
+      },
+      "say": "The limit is $k = N^2/(2N + 1)$, just below 20. The cat stays far from it: with {keep:0} patterns and {share:0}% of the numbers, only {100*lost:2}% of the pixel variance is lost."
     },
     {
       "id": "up",
@@ -450,9 +535,11 @@
       "show": [
         "tilt",
         "keep",
-        "what"
+        "what",
+        "spectrum",
+        "energy"
       ],
-      "say": "Now the line stands upright. All rows are the same, so one row and one column say everything: {2*N + 1:0} numbers instead of {N^2:0}, and nothing is lost. A photo needs few numbers when its rows are alike, not when it looks simple. Now turn the photo slowly, and then try the cat."
+      "say": "Now the line stands upright, and all rows are the same. One row and one column describe the whole photo: the matrix has rank $1$. So the first singular value $\\sigma_1$ holds {energy:3}% of the energy, and all others are zero. That takes {2*N + 1:0} numbers instead of {N^2:0}. Turn the photo slowly and watch the singular values spread out, then try the cat."
     }
   ],
   "checks": [
@@ -470,7 +557,7 @@
       "about": "What six patterns get wrong, pixel by pixel, is what the patterns left out would have given.",
       "expr": "sum(q, 0, N^2 - 1, (photo[q] - sum(k, 0, 5, piece(floor(q/N), q%N, k)))^2)",
       "equals": "sum(k, 6, N - 1, svd_size(photo, N, k)^2)",
-      "tol": 1e-06,
+      "tol": 0.000001,
       "with": {
         "what": 0,
         "keep": 6,

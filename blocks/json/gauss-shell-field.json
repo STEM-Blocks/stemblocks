@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "gauss-shell-field",
-  "title": "Would you sit in a metal ball at 200,000 volts?",
-  "about": "In some science museums a person sits in a hollow metal ball while a machine charges it. Small paper strips hang outside and inside. A push on a charged strip lifts it, so the strips show where the electric field is. You see the ball cut open. The person and the strips are assumed not to disturb the charge.",
+  "title": "How a metal shell shields its inside",
+  "about": "Charges of the same kind push each other apart, so they spread over a metal ball. Each of them also pushes on any other charge near it, and all these pushes together are the electric field. Small charged paper strips make it visible: a push lifts them. Here a person sits in a hollow metal ball while a machine charges it. The ball is drawn cut open.",
   "topics": [
     "electrostatics",
     "electric field",
@@ -121,6 +121,11 @@
     }
   },
   "vars": {
+    "Vp": {
+      "expr": "at < R ? Vn : Vn*R/at",
+      "unit": "kV",
+      "label": "Voltage at the strip"
+    },
     "Vn": {
       "expr": "kc*Q/R",
       "unit": "kV",
@@ -562,6 +567,31 @@
     }
   },
   "plots": {
+    "volts": {
+      "title": "Voltage along the way outwards",
+      "over": {
+        "at": [
+          0.1,
+          1.9
+        ]
+      },
+      "now": "at",
+      "xLabel": "From the middle",
+      "yUnit": "kV",
+      "range": [
+        0,
+        250
+      ],
+      "future": false,
+      "y": [
+        {
+          "expr": "Vp",
+          "label": "Voltage",
+          "tone": "accent",
+          "unit": "kV"
+        }
+      ]
+    },
     "field": {
       "title": "Push on the strip along the way outwards",
       "over": {
@@ -586,6 +616,16 @@
           "unit": "kV/m"
         }
       ]
+    }
+  },
+  "equations": {
+    "point": {
+      "tex": "E = \\frac{k\\,Q}{r^2}",
+      "about": "Outside, at the distance $r$ from the middle. Inside the ball $E = 0$."
+    },
+    "volt": {
+      "tex": "V = \\frac{k\\,Q}{R}",
+      "about": "The voltage of the ball. It is the same everywhere inside, up to the wall with radius $R$."
     }
   },
   "readouts": [
@@ -679,7 +719,43 @@
         "why": 1
       },
       "show": [],
-      "say": "Look from the strip both ways through the same cone. The [far piece](farCap) of the ball is {ratio:2} times as large as the [near one](nearCap). It is also farther away, so each bit of it pushes about {ratio:2} times less. The two pushes cancel, and so it goes for every other pair of cones."
+      "say": "Look from the strip through a narrow cone, one way and the opposite way. It marks a [near piece](nearCap) of the ball and a [far piece](farCap). The far piece is {ratio:2} times as large, so it carries that many times the charge. But a push gets weaker with the square of the distance, so each bit of it pushes about {ratio:2} times less. The two pushes cancel. The whole ball can be divided into such pairs."
+    },
+    {
+      "id": "voltage",
+      "title": "No field, and yet 200,000 volts",
+      "at": 0,
+      "until": 2,
+      "set": {
+        "V": 200,
+        "at": 0.5,
+        "ready": 1,
+        "loose": 1,
+        "why": 0
+      },
+      "show": [
+        "volts",
+        "volt"
+      ],
+      "ask": {
+        "question": "The [wall](shell) of the ball has {V:2|kV}. Inside, the electric field is zero. What is the voltage inside, where the [person](person) sits?",
+        "options": [
+          {
+            "text": "0 kV, because the field is zero",
+            "reply": "A field of zero says that the voltage does not change from place to place. It does not say that it is zero."
+          },
+          {
+            "text": "200 kV, the same as the wall",
+            "right": true,
+            "reply": "No work is needed to carry a charge from the wall to the middle, so the voltage is the same."
+          },
+          {
+            "text": "More than 200 kV, with charge all around",
+            "reply": "That would need a field that points outwards. But there is none inside."
+          }
+        ]
+      },
+      "say": "The curve is flat up to the wall: {Vp:2} everywhere inside. The person has the same voltage from head to foot. Without a difference no current flows through the body. Outside, the voltage falls."
     },
     {
       "id": "try",
@@ -693,15 +769,22 @@
         "loose": 1,
         "why": 0
       },
-      "show": [
-        "at",
-        "V",
-        "field"
-      ],
+      "show": ["at", "V", "field", "point"],
       "say": "Move the strip through the wall. Inside it hangs straight. Just outside it jumps up, and farther out it sinks again. Outside, the ball pushes as if all its charge sat in the middle."
     }
   ],
   "checks": [
+    {
+      "about": "The voltage falls outwards just as the field says",
+      "with": {
+        "ready": 1,
+        "at": 1.6
+      },
+      "at": 0,
+      "expr": "integral(r, 1.1, 1.6, Vn*R/(r^2*m1))",
+      "equals": "Vn - Vp",
+      "tol": 0.001
+    },
     {
       "about": "Inside, the pushes of all pieces of the wall add up to nothing, by Coulomb's law.",
       "at": 5,

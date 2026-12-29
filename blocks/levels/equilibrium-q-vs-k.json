@@ -1,0 +1,350 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Chemistry, grade 11: chemical equilibrium and Le Chatelier's principle"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "General chemistry: chemical equilibrium, Q vs K, and van 't Hoff"
+      ],
+      "patch": {
+        "title": "Reaction quotient, equilibrium constant and Gibbs energy",
+        "about": "At equilibrium N₂O₄ splits just as fast as NO₂ joins again. The quotient $Q$ has the same form as $K$, but takes the concentrations of this moment. If the two differ, the reaction runs until $Q = K$, and the sign of $\\Delta_r G$ tells which way. Here the lower syringe is pressed or heated from 330 K. The share of N₂O₄ that has split is $\\alpha$.",
+        "vars": {
+          "qOverK": {
+            "expr": "Q/K",
+            "label": "Quotient ratio Q/K",
+            "tex": "Q_c/K_c"
+          },
+          "dG": {
+            "expr": "Rg*Tnow*ln(Q/K)",
+            "unit": "J/mol",
+            "label": "Reaction Gibbs energy ΔG",
+            "tex": "\\Delta_r G"
+          },
+          "cN2O4": {
+            "expr": "(1 - x)*c0/room",
+            "unit": "mol/L",
+            "label": "[N2O4], lower syringe",
+            "tex": "[\\mathrm{N_2O_4}]"
+          },
+          "alphaEnd": {
+            "expr": "still(c0/v, Kc(T1))",
+            "label": "Equilibrium dissociation α",
+            "tex": "\\alpha_{\\mathrm{eq}}"
+          },
+          "kRatio": {
+            "expr": "Kc(T1)/Kc(T0)",
+            "label": "Ratio K(T1)/K(T0)",
+            "tex": "K_1/K_0"
+          }
+        },
+        "nodes": {
+          "aname": {
+            "text": "Ref {T0:3} · α = {x0:2}"
+          },
+          "bname": {
+            "text": "{Tnow:3} · α = {x:2} · Q/K = {qOverK:2}"
+          }
+        },
+        "plots": {
+          "brown": null,
+          "speeds": null,
+          "ratio": {
+            "title": "Reaction quotient ratio $Q_c / K_c$",
+            "yLabel": "Q / K",
+            "range": [
+              0,
+              2.6
+            ],
+            "y": [
+              {
+                "expr": "qOverK",
+                "label": "Q / K",
+                "tone": "accent"
+              },
+              {
+                "expr": "1",
+                "label": "Equilibrium (1)",
+                "tone": "muted",
+                "dash": true
+              }
+            ]
+          },
+          "gibbs": {
+            "title": "Reaction Gibbs energy $\\Delta_r G = RT\\ln(Q/K)$",
+            "yLabel": "ΔG",
+            "yUnit": "J/mol",
+            "range": [
+              -5000,
+              3000
+            ],
+            "y": [
+              {
+                "expr": "dG",
+                "label": "ΔG",
+                "tone": "hot"
+              }
+            ]
+          },
+          "meet": {
+            "title": "Quotient $Q_c$ relaxing to $K_c(T)$",
+            "yLabel": "Concentration quotient",
+            "yUnit": "mol/L",
+            "y": [
+              {
+                "expr": "Q",
+                "label": "Quotient",
+                "tone": "accent"
+              },
+              {
+                "expr": "K",
+                "label": "Constant",
+                "tone": "ink",
+                "dash": true
+              }
+            ]
+          }
+        },
+        "readouts": [
+          "qOverK",
+          "dG",
+          "cB",
+          "cN2O4",
+          "alphaEnd"
+        ],
+        "equations": {
+          "law": {
+            "tex": "\\sym{Q} = \\frac{[\\mathrm{NO_2}]^2}{[\\mathrm{N_2O_4}]} = \\frac{4c\\,\\alpha^2}{1 - \\alpha} \\;\\to\\; \\sym{K}",
+            "about": "ICE-table expression in terms of formal concentration $c = c_0/v$ and degree of dissociation $\\alpha$."
+          },
+          "gibbsEq": {
+            "tex": "\\sym{dG} = RT\\ln\\!\\left(\\frac{\\sym{Q}}{\\sym{K}}\\right)",
+            "about": "Spontaneity criterion: $\\Delta_r G < 0$ drives forward dissociation; $\\Delta_r G > 0$ drives reverse dimerisation."
+          },
+          "vh": {
+            "tex": "\\ln\\frac{K_p(T_2)}{K_p(T_1)} = -\\frac{\\Delta H^\\circ}{R}\\left(\\frac{1}{T_2} - \\frac{1}{T_1}\\right)",
+            "about": "van 't Hoff equation: for endothermic dissociation ($\\Delta H^\\circ = +57.2\\text{ kJ/mol}$), raising $T$ increases $K$."
+          }
+        },
+        "story": [
+          {
+            "id": "compress",
+            "title": "Isothermal compression raises Q above K",
+            "at": 3.5,
+            "until": 20,
+            "ask": {
+              "set": {
+                "v": 0.5,
+                "T1": 330
+              },
+              "question": "At $t = 4\\text{ s}$, the lower syringe is isothermally compressed to half its volume ($V/V_0 = 0.5$), doubling every concentration at once. For $\\text{N}_2\\text{O}_4(g) \\rightleftharpoons 2\\,\\text{NO}_2(g)$, what happens immediately to $Q_c/K_c$ and $\\Delta_r G = RT\\ln(Q_c/K_c)$?",
+              "options": [
+                {
+                  "text": "$Q_c/K_c = 1$ and $\\Delta_r G = 0$, because both concentrations double",
+                  "reply": "In $Q_c = [\\text{NO}_2]^2/[\\text{N}_2\\text{O}_4]$, the numerator quadruples while the denominator doubles, so $Q_c$ doubles."
+                },
+                {
+                  "text": "$Q_c/K_c = 2$ and $\\Delta_r G > 0$, driving the reverse reaction",
+                  "right": true,
+                  "reply": "One N₂O₄ makes two NO₂ ($\\Delta\\nu = +1$), so halving the volume doubles $Q_c$ at fixed $K_c$. That makes $\\Delta_r G > 0$ and shifts the reaction to the left."
+                },
+                {
+                  "text": "$Q_c/K_c = 0.5$ and $\\Delta_r G < 0$, driving the forward reaction",
+                  "reply": "The numerator is squared, so doubling concentrations pushes $Q_c$ above $K_c$, not below."
+                }
+              ]
+            },
+            "set": {
+              "v": 0.5,
+              "T1": 330
+            },
+            "play": true,
+            "show": [
+              "ratio",
+              "gibbs",
+              "gibbsEq"
+            ],
+            "say": "Halving the volume doubles $Q_c$, while $K_c = {Kc(T0):3|mol/L}$ stays. So $Q_c/K_c > 1$ and $\\Delta_r G > 0$. The plunger needs a second, so the peak in the chart stays a little below 2. Then NO₂ joins into N₂O₄, and the split share $\\alpha$ falls from {x0:3} to {alphaEnd:3}, until $Q_c = K_c$ and $\\Delta_r G = 0$ again."
+          },
+          {
+            "id": "ice",
+            "title": "Solve the ICE table for the new degree of dissociation",
+            "at": 20,
+            "until": 20,
+            "set": {
+              "v": 0.5,
+              "T1": 330
+            },
+            "show": [
+              "law",
+              "cB",
+              "cN2O4",
+              "alphaEnd"
+            ],
+            "say": "Let $c$ be the concentration if no N₂O₄ had split. In the volume $v$ it is $c = c_0/v$. Of it $c(1 - \\alpha)$ is left, and $2c\\alpha$ of NO₂ has formed, so $K_c = 4c\\alpha^2/(1 - \\alpha)$. Solving this quadratic at $v = 0.5$ gives $\\alpha_{\\mathrm{eq}} = {alphaEnd:3}$, $[\\text{NO}_2] = {cB:3}$, and $[\\text{N}_2\\text{O}_4] = {cN2O4:3}$."
+          },
+          {
+            "id": "heat",
+            "title": "Temperature shifts K itself by van 't Hoff",
+            "at": 3.5,
+            "until": 20,
+            "ask": {
+              "set": {
+                "v": 1,
+                "T1": 360
+              },
+              "question": "Now volume stays fixed ($V/V_0 = 1$) and the lower syringe is heated from $330\\text{ K}$ to $360\\text{ K}$. Since dissociation is endothermic ($\\Delta H^\\circ = +57.2\\text{ kJ/mol}$), what changes first?",
+              "options": [
+                {
+                  "text": "$K_c$ increases by van 't Hoff, making $Q_c < K_c$ and $\\Delta_r G < 0$",
+                  "right": true,
+                  "reply": "For $\\Delta H^\\circ > 0$, raising $T$ raises $K_c$, so the mixture now has $Q_c < K_c$ and shifts forward."
+                },
+                {
+                  "text": "$K_c$ stays constant while $Q_c$ jumps above $K_c$",
+                  "reply": "At constant volume and fixed initial moles, $Q_c$ starts unchanged; temperature changes $K_c$ itself."
+                },
+                {
+                  "text": "$K_c$ decreases, making $Q_c > K_c$ and shifting left",
+                  "reply": "By van 't Hoff, $K$ decreases with $T$ only for exothermic reactions ($\\Delta H^\\circ < 0$)."
+                }
+              ]
+            },
+            "set": {
+              "v": 1,
+              "T1": 360
+            },
+            "play": true,
+            "show": [
+              "meet",
+              "vh",
+              "T1"
+            ],
+            "say": "Heating to {T1:3} multiplies $K_c$ by {kRatio:3} to {Kc(T1):3|mol/L}. With $Q_c < K_c$ ($\\Delta_r G < 0$), forward dissociation raises $\\alpha$ from {x0:3} to {alphaEnd:3}."
+          },
+          {
+            "id": "explore",
+            "title": "Compare isothermal compression and heating",
+            "at": 0,
+            "until": 20,
+            "set": {
+              "v": 0.4,
+              "T1": 330
+            },
+            "play": true,
+            "show": [
+              "v",
+              "T1",
+              "ratio",
+              "gibbs"
+            ],
+            "say": "At {v:2} of the volume $K_c$ is unchanged, and $\\alpha$ falls to {alphaEnd:2}. Go back to the full volume and heat instead: now $K_c$ itself grows. Which change makes the gas browner for good?"
+          }
+        ],
+        "checks": [
+          {
+            "about": "The brown at the end that the text names is where the run comes to rest.",
+            "expr": "dark",
+            "equals": "darkEnd",
+            "at": 20,
+            "with": {
+              "v": 0.5,
+              "T1": 330
+            },
+            "tol": 0.005
+          },
+          {
+            "about": "Heated, too.",
+            "expr": "dark",
+            "equals": "darkEnd",
+            "at": 20,
+            "with": {
+              "v": 1,
+              "T1": 360
+            },
+            "tol": 0.005
+          },
+          {
+            "about": "At the start nothing changes on the whole.",
+            "expr": "split",
+            "equals": "join",
+            "at": 2
+          },
+          {
+            "about": "Pressed, the gas comes to the share that K asks for.",
+            "expr": "x",
+            "equals": "still(c0/v, Kc(T1))",
+            "at": 20,
+            "with": {
+              "v": 0.5,
+              "T1": 330
+            },
+            "tol": 0.002
+          },
+          {
+            "about": "Heated, too.",
+            "expr": "Q",
+            "equals": "K",
+            "at": 20,
+            "with": {
+              "v": 1,
+              "T1": 360
+            },
+            "tol": 0.005
+          },
+          {
+            "about": "Molecules do not get lost: free ones and pairs make up what went in.",
+            "expr": "cB*room/2 + (1 - x)*c0",
+            "equals": "c0",
+            "at": 8
+          },
+          {
+            "about": "Reaction Gibbs energy vanishes at equilibrium",
+            "expr": "abs(dG)",
+            "equals": 0,
+            "at": 20,
+            "scale": "1000*Rg*T0/T0",
+            "with": {
+              "v": 0.5,
+              "T1": 330
+            },
+            "tol": 0.02
+          },
+          {
+            "about": "At 298 K the constant is the measured one, 0.148 bar.",
+            "expr": "Kc(Tr)*Rg*Tr",
+            "equals": "Kp/lpm"
+          },
+          {
+            "about": "The steps that the molecules follow agree with the rate law.",
+            "expr": "xb[50]",
+            "equals": "x",
+            "at": 20,
+            "with": {
+              "v": 0.5,
+              "T1": 330
+            },
+            "tol": 0.01
+          }
+        ]
+      },
+      "try": {
+        "say": "Heat the lower syringe to 360 K at fixed volume and watch K jump fivefold while ΔG turns negative.",
+        "patch": {
+          "params": {
+            "v": {
+              "value": 1
+            },
+            "T1": {
+              "value": 360
+            }
+          }
+        }
+      }
+    }
+  }
+}

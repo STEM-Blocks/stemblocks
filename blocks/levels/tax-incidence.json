@@ -1,0 +1,144 @@
+{
+  "own": "s1",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Economics, grade 10: supply, demand and tax"
+      ],
+      "try": {
+        "say": "Switch to the sweet treat and raise the tax to 6 coins. How many cups are still sold?",
+        "patch": {
+          "params": {
+            "eD": { "value": 2 },
+            "tax": { "value": 6 }
+          }
+        }
+      },
+      "patch": {
+        "title": "How a tax splits at a market stall",
+        "about": "A tax on each cup changes the price on the stall and splits the cost between buyer and seller, while fewer cups are sold. The stall shows the buyer's coin stack, the seller's stack, the tax box and the cups sold, beside the supply and demand graph.",
+        "params": {
+          "tax": {
+            "value": 3,
+            "min": 0,
+            "max": 6,
+            "step": 1,
+            "label": "Tax per cup, coins"
+          },
+          "eD": {
+            "value": 0.5,
+            "min": null,
+            "max": null,
+            "step": null,
+            "label": "Kind of drink",
+            "tex": null,
+            "about": "How easily buyers skip the drink when its price rises.",
+            "options": [
+              { "value": 0.5, "label": "Daily drink (hard to skip)" },
+              { "value": 2, "label": "Sweet treat (easy to skip)" }
+            ]
+          },
+          "eS": {
+            "value": 1,
+            "hidden": true
+          }
+        },
+        "readouts": ["Pb", "Ps", "Q", "rev"],
+        "equations": {
+          "shareEq": null,
+          "dwlEq": null
+        },
+        "story": [
+          {
+            "id": "notax",
+            "title": "Before any tax, both stacks hold ten coins",
+            "at": 0,
+            "until": 0,
+            "set": { "tax": 0, "eD": 0.5, "eS": 1, "payer": 0 },
+            "show": [],
+            "say": "In this invented stall, ten [cups](cups) of a daily drink trade with no tax. The [buyer's stack](buyerCoins) is what they pay for one cup, and the [seller's stack](sellerCoins) is what they keep. Both are ten coins, and the [tax box](taxBox) in the middle is empty."
+          },
+          {
+            "id": "tax",
+            "title": "A tax makes the buyer pay more and the seller get less",
+            "at": 0,
+            "until": 10,
+            "set": { "tax": 3, "eD": 0.5, "eS": 1, "payer": 0 },
+            "show": ["market", "wedge"],
+            "say": "Now a {tax:1}-coin tax starts on the seller. At ten coins, sellers keep less and offer fewer cups, so cups get short and the price climbs. Because buyers then buy less, the price stops before covering the whole tax. The buyer pays {PbEq:1} coins, the seller keeps {PsEq:1}, and the seller's stack plus the {tax:1}-coin box equals the buyer's stack. On the graph, the blue area is the buyer's extra cost, the green area is what the seller loses, and the triangle shows the lost cup."
+          },
+          {
+            "id": "who",
+            "title": "Same stacks, even when the buyer hands over the tax",
+            "at": 0,
+            "until": 10,
+            "set": { "tax": 3, "eD": 0.5, "eS": 1, "payer": 1 },
+            "show": ["market"],
+            "ask": {
+              "set": { "tax": 3, "eD": 0.5, "eS": 1, "payer": 0 },
+              "question": "Now the rule changes so the buyer hands the {tax:1}-coin tax to the [tax box](taxBox) instead of the seller. How much will the buyer pay in total per cup?",
+              "options": [
+                {
+                  "text": "13 coins, because the buyer pays 10 plus the whole tax",
+                  "reply": "That assumes the stall keeps its sticker price at 10 coins. Because buyers now pay the box directly, fewer want a cup and the seller lowers the sticker price."
+                },
+                {
+                  "text": "Still {PbEq:1} coins, the same as before",
+                  "right": true,
+                  "reply": "The tax coins leave from the buyer's side now, and the sticker price drops to {PsEq:1} coins. The buyer's total stack still ends at {PbEq:1} coins."
+                },
+                {
+                  "text": "10 coins, because the seller takes off the full tax",
+                  "reply": "The seller cuts the sticker price, but only down to {PsEq:1} coins. Cutting it by the full tax would leave too few cups on the counter."
+                }
+              ]
+            },
+            "say": "The stream of tax coins moves to the [buyer's side](taxFlowBuyer), and the dashed line on the graph shifts demand down. The three stacks still end at {PbEq:1}, {PsEq:1} and {tax:1} coins."
+          },
+          {
+            "id": "treat",
+            "title": "Buyers who can walk away pay less of the tax",
+            "at": 0,
+            "until": 10,
+            "set": { "tax": 3, "eD": 2, "eS": 1, "payer": 0 },
+            "show": ["market", "rev"],
+            "ask": {
+              "set": { "tax": 3, "eD": 0.5, "eS": 1, "payer": 0 },
+              "question": "Now the stall sells a sweet treat that buyers easily skip when prices rise. With the same {tax:1}-coin tax, what happens to the buyer's stack?",
+              "options": [
+                {
+                  "text": "It rises less, and the seller loses more per cup",
+                  "right": true,
+                  "reply": "Buyers walk away as soon as the price climbs. The buyer's stack rises by only 1 coin to {PbEq:1}, while the seller's stack drops by 2 coins to {PsEq:1}."
+                },
+                {
+                  "text": "It still rises to 12 coins, because the tax is unchanged",
+                  "reply": "The tax is the same, but buyers are no longer willing to pay 12 coins. To keep selling cups, the seller absorbs most of the cut."
+                },
+                {
+                  "text": "Buyer and seller split the 3 coins evenly",
+                  "reply": "An even split happens only when both sides react equally to price changes. Here buyers walk away more easily than the seller."
+                }
+              ]
+            },
+            "say": "Only {QEq:1} cups are sold now, and tax revenue is {revEq:2} coins. Whichever side can walk away more easily avoids most of the tax."
+          },
+          {
+            "id": "try",
+            "title": "Compare the two drinks and the tax size",
+            "at": 10,
+            "until": 10,
+            "set": { "tax": 3, "eD": 0.5, "eS": 1, "payer": 0 },
+            "show": ["tax", "eD", "payer"],
+            "say": "Switch between the daily drink and the sweet treat, or flip who hands the tax to the state. Compare the coin stacks and the faded [cups](cupsGhost) that are no longer sold."
+          }
+        ]
+      }
+    },
+    "s1": {
+      "courses": [
+        "Microeconomics: tax incidence and deadweight loss"
+      ]
+    }
+  }
+}

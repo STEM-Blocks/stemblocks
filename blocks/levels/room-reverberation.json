@@ -1,0 +1,195 @@
+{
+  "own": "s1",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Physics, grade 11: sound waves and reflection"
+      ],
+      "patch": {
+        "title": "Why a bare hall rings on longer than a soft one",
+        "about": "After a clap, sound bounces off the walls, ceiling and floor, losing energy each time it hits a soft surface. Moving dots show simplified sound rays bouncing inside a hall with seats and soft panels, beside a graph of sound loudness over time.",
+        "params": {
+          "panel": {
+            "label": "Soft wall and ceiling panels",
+            "about": "Share of the ceiling and walls covered with soft sound-absorbing material"
+          },
+          "occ": {
+            "label": "People in the hall",
+            "options": [
+              {
+                "value": 0,
+                "label": "Empty hall"
+              },
+              {
+                "value": 50,
+                "label": "Half full"
+              },
+              {
+                "value": 100,
+                "label": "Full hall"
+              }
+            ],
+            "min": null,
+            "max": null,
+            "step": null,
+            "about": "Clothes and bodies absorb sound when people fill the seats"
+          },
+          "H": {
+            "label": "Ceiling height",
+            "about": "Higher ceilings mean sound travels further between bounces"
+          }
+        },
+        "equations": null,
+        "readouts": [
+          "T60",
+          "V"
+        ],
+        "plots": {
+          "compare": null
+        },
+        "story": [
+          {
+            "id": "bare",
+            "title": "One clap in an empty concrete hall",
+            "at": 0,
+            "until": 1.6,
+            "set": {
+              "panel": 0,
+              "occ": 0,
+              "H": 8
+            },
+            "show": [
+              "decay"
+            ],
+            "say": "A [person](clapper) claps once on the [stage](stage). The copper dots show simplified sound rays bouncing off the hard concrete walls, ceiling and floor (slowed so you can follow them). On the loudness chart, every 10 dB drop sounds about half as loud; after 60 dB the clap is practically gone. That time, {T60:2} here, is the reverberation time ($T_{60}$)."
+          },
+          {
+            "id": "why",
+            "title": "Soft panels swallow sound at each bounce",
+            "at": 0,
+            "until": 0.9,
+            "set": {
+              "panel": 25,
+              "occ": 0,
+              "H": 8
+            },
+            "pin": {
+              "set": {
+                "panel": 0
+              },
+              "label": "Bare hall"
+            },
+            "show": [
+              "decay",
+              "T60"
+            ],
+            "ask": {
+              "set": {
+                "panel": 0,
+                "occ": 0,
+                "H": 8
+              },
+              "question": "In this bare concrete hall, one clap rings on for {T60:2}. Why does the sound linger for so long?",
+              "options": [
+                {
+                  "text": "Because the clap started very loud",
+                  "reply": "Even a quiet clap drops 60 dB in the same time. The sound lingers because hard walls absorb almost nothing on each bounce."
+                },
+                {
+                  "text": "Because hard walls swallow very little sound on each bounce",
+                  "right": true,
+                  "reply": "Sound must bounce many times before losing 60 dB. Covering just 25% with soft panels cuts the ring dramatically."
+                },
+                {
+                  "text": "Because sound slows down inside a closed room",
+                  "reply": "Sound keeps moving at 343 m/s. It lingers because it keeps reflecting off the hard concrete."
+                }
+              ]
+            },
+            "say": "Covering just 25% of the ceiling and walls with [soft panels](ceilPanels) cuts the reverberation time from 7.7 s down to {T60:2}. Each bounce now swallows far more sound energy."
+          },
+          {
+            "id": "height",
+            "title": "A taller hall rings longer",
+            "at": 0,
+            "until": 1.6,
+            "set": {
+              "panel": 25,
+              "occ": 0,
+              "H": 12
+            },
+            "pin": {
+              "set": {
+                "H": 4
+              },
+              "label": "Low ceiling (4 m)"
+            },
+            "show": [
+              "decay",
+              "T60",
+              "V"
+            ],
+            "ask": {
+              "set": {
+                "panel": 25,
+                "occ": 0,
+                "H": 4
+              },
+              "question": "This low 4 m hall rings on for {T60:2}. Suppose we raise the ceiling to 12 m with the same 25% panels. What happens to the ring time?",
+              "options": [
+                {
+                  "text": "It gets shorter, because sound spreads out in a bigger room",
+                  "reply": "Sound does spread into a larger volume, which means it travels further between wall hits and loses energy more slowly."
+                },
+                {
+                  "text": "It gets longer, because sound travels further between bounces",
+                  "right": true,
+                  "reply": "With a higher ceiling, sound hits the absorbing surfaces less often per second, so it takes longer to fade."
+                },
+                {
+                  "text": "It stays the same, because the share of soft panels is still 25%",
+                  "reply": "The larger room volume grows faster than the surface area, so the time between bounces increases."
+                }
+              ]
+            },
+            "say": "Raising the ceiling to 12 m stretches the reverberation time to {T60:2}. That is why tall gyms and cathedrals ring on much longer than small rooms."
+          },
+          {
+            "id": "try",
+            "title": "Quiet the hall for a speech",
+            "at": 0,
+            "until": 1.4,
+            "set": {
+              "panel": 10,
+              "occ": 0,
+              "H": 8
+            },
+            "show": [
+              "panel",
+              "occ",
+              "H",
+              "decay"
+            ],
+            "say": "This empty hall rings on for {T60:2}, which blurs speech. Try filling the seats, adding soft panels, or lowering the ceiling. As a rule of thumb, below 0.7 s keeps speech clear."
+          }
+        ]
+      },
+      "try": {
+        "say": "Fill the empty hall with people and see how much shorter the reverberation becomes.",
+        "patch": {
+          "params": {
+            "occ": {
+              "value": 100
+            }
+          }
+        }
+      }
+    },
+    "s1": {
+      "courses": [
+        "Building physics: room acoustics and reverberation",
+        "Architecture: acoustic design of halls"
+      ]
+    }
+  }
+}

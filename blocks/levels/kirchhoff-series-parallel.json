@@ -1,0 +1,1484 @@
+{
+  "own": "sma",
+  "levels": {
+    "sd": {
+      "courses": [
+        "Science, grades 5 and 6: electric circuits"
+      ],
+      "patch": {
+        "title": "How two lamps share a battery",
+        "about": "Electricity runs from the battery through the lamps and back again. It needs a road without a hole. The small beads show how it goes round.",
+        "params": {
+          "out": {
+            "label": "Which lamp do you take out?",
+            "options": [
+              {
+                "value": 0,
+                "label": "None"
+              },
+              {
+                "value": 1,
+                "label": "One in a row"
+              },
+              {
+                "value": 2,
+                "label": "One side by side"
+              }
+            ]
+          }
+        },
+        "vars": {
+          "Ib": {
+            "expr": "out > 0.5 && out < 1.5 ? 0*V/R : Eb/(2*R + r)"
+          },
+          "Ub2": {
+            "expr": "out > 0.5 && out < 1.5 ? Eb : Ib*R"
+          },
+          "Rc": {
+            "expr": "out > 1.5 ? R : R/2"
+          },
+          "I2": {
+            "expr": "out > 1.5 ? 0*V/R : Uc/R"
+          }
+        },
+        "equations": null,
+        "time": {
+          "duration": 6,
+          "rate": 0.3
+        },
+        "view": {
+          "center": [
+            2.1,
+            0.35,
+            0
+          ],
+          "width": 8.8,
+          "aspect": 1.35,
+          "phone": 1.2
+        },
+        "nodes": {
+          "wirea": null,
+          "beadsa": null,
+          "lampa": null,
+          "shella": null,
+          "capa": null,
+          "lefta": null,
+          "ampsa": null,
+          "ampsb": null,
+          "ampsc": null,
+          "name0": null,
+          "beadsb": {
+            "size": "out > 0.5 && out < 1.5 && abs(px - 0.7) < 0.36 && py > 1 ? 0 : 1",
+            "about": "Electricity on its way round."
+          },
+          "beadsc1": {
+            "about": "Electricity on its way round."
+          },
+          "beadsc2": {
+            "size": "out > 1.5 && abs(px - 4.2) < 0.36 && py > 1 ? 0 : 1",
+            "about": "Electricity on its way round."
+          },
+          "lampb1": {
+            "about": "A lamp."
+          },
+          "lampc1": {
+            "about": "A lamp."
+          },
+          "lampb2": {
+            "at": [
+              0.7,
+              "1.3 + 0.95*(out > 0.5 && out < 1.5)",
+              0.1
+            ],
+            "power": "Ib^2*R/P0",
+            "about": "A lamp that you can take out."
+          },
+          "lampc2": {
+            "at": [
+              4.2,
+              "1.3 + 0.95*(out > 1.5)",
+              0.1
+            ],
+            "power": "P2/P0",
+            "about": "A lamp that you can take out."
+          }
+        },
+        "story": [
+          {
+            "id": "row",
+            "title": "In a row, both lamps go dark",
+            "at": 0,
+            "until": 1.2,
+            "set": {
+              "out": 1,
+              "R": 6
+            },
+            "show": [],
+            "ask": {
+              "set": {
+                "out": 0
+              },
+              "question": "Look at the two lamps [in a row](lampb2). We take one lamp out. What does the other one do?",
+              "options": [
+                {
+                  "text": "It shines as before",
+                  "reply": "There is a hole in the road now. See if the beads still move."
+                },
+                {
+                  "text": "It shines brighter, because it is alone",
+                  "reply": "It is alone now. But see if the beads can still go round."
+                },
+                {
+                  "text": "It goes dark too",
+                  "right": true,
+                  "reply": "There is only one road, and now it has a hole."
+                }
+              ]
+            },
+            "say": "The road has a hole. The beads stand still, so the [other lamp](lampb1) is dark too."
+          },
+          {
+            "id": "side",
+            "title": "Side by side, the other lamp shines on",
+            "at": 0,
+            "until": 1.2,
+            "set": {
+              "out": 2,
+              "R": 6
+            },
+            "show": [],
+            "ask": {
+              "set": {
+                "out": 0
+              },
+              "question": "Now look at the lamps [side by side](lampc2). We take one out here. What does the other one do?",
+              "options": [
+                {
+                  "text": "It goes dark too",
+                  "reply": "That happened in the row. Here each lamp has its own road."
+                },
+                {
+                  "text": "It shines on",
+                  "right": true,
+                  "reply": "It has its own road to the battery."
+                }
+              ]
+            },
+            "say": "Each lamp has its own road. One road has a hole. In the other one the beads still go round."
+          },
+          {
+            "id": "own",
+            "title": "Which way would you join the lamps at home?",
+            "at": 0,
+            "until": 1.2,
+            "set": {
+              "out": 0,
+              "R": 6
+            },
+            "show": [
+              "out"
+            ],
+            "say": "All lamps are in again. In a row they are weak, side by side they are bright. Take out a lamp and look at the beads."
+          }
+        ],
+        "checks": [
+          {
+            "about": "The currents of both ways add up to that of the battery",
+            "expr": "I1 + I2",
+            "equals": "Ic",
+            "scale": "V/R"
+          },
+          {
+            "about": "In the row the voltages add up to that of the battery",
+            "with": {
+              "out": 0
+            },
+            "expr": "2*Ib*R + Ib*r",
+            "equals": "Eb",
+            "scale": "V"
+          },
+          {
+            "about": "In a row each lamp has about a quarter of the power",
+            "with": {
+              "out": 0,
+              "R": 12
+            },
+            "at": 0,
+            "expr": "Pb/Pa",
+            "equals": 0.25,
+            "tol": 0.03
+          },
+          {
+            "about": "With a hole in the row nothing flows there",
+            "with": {
+              "out": 1
+            },
+            "expr": "Ib*R",
+            "equals": 0,
+            "scale": "V"
+          },
+          {
+            "about": "Side by side, the lamp that stays gets as much as a lone one",
+            "with": {
+              "out": 2
+            },
+            "expr": "I1",
+            "equals": "Ia",
+            "scale": "V/R"
+          },
+          {
+            "about": "A lamp taken out of the row changes nothing side by side",
+            "with": {
+              "out": 1
+            },
+            "at": 0,
+            "expr": "abs(I1 - I2) < 0.001*A1 && I1 > 0.8*Ia"
+          }
+        ]
+      }
+    },
+    "smp": {
+      "courses": [
+        "Science, grade 9: electric circuits and Ohm's law"
+      ],
+      "patch": {
+        "title": "How current flows in series and parallel circuits",
+        "about": "Electric current runs from the battery through the lamps and back. In series the lamps stand one behind the other on the same path. In parallel each lamp has a branch of its own. You see three equal batteries of {V:2}: one with a single lamp, one with two in series, one with two in parallel.",
+        "params": {
+          "out": null,
+          "R": {
+            "hidden": false,
+            "label": "Resistance of each lamp",
+            "min": 3,
+            "max": 12,
+            "step": 1
+          },
+          "V": {
+            "hidden": false,
+            "value": 6,
+            "min": 3,
+            "max": 12,
+            "step": 1,
+            "label": "Voltage of the battery"
+          },
+          "r": {
+            "value": 0
+          },
+          "K": {
+            "value": 0.002
+          },
+          "Q": {
+            "value": 20
+          },
+          "Pfull": {
+            "value": 6,
+            "unit": "W",
+            "hidden": true,
+            "about": "Power at which a lamp is drawn fully bright"
+          },
+          "extra": {
+            "value": 0,
+            "hidden": true,
+            "about": "1 shows the current meters in the series circuit, 2 the voltage of each lamp"
+          }
+        },
+        "vars": {
+          "Ub2": {
+            "expr": "Ib*R"
+          },
+          "Ib": {
+            "expr": "Eb/(2*R + r)",
+            "label": "Current in series"
+          },
+          "Rc": {
+            "expr": "R/2"
+          },
+          "I2": {
+            "expr": "Uc/R"
+          },
+          "Ia": {
+            "label": "Current of one lamp"
+          },
+          "Ic": {
+            "label": "Current in parallel"
+          },
+          "P0": {
+            "expr": "Pfull"
+          },
+          "Rside": null,
+          "Iside": null,
+          "Irow": null,
+          "tSide": null,
+          "tRow": null
+        },
+        "time": {
+          "duration": 4,
+          "rate": 0.25
+        },
+        "view": {
+          "center": [
+            0.1,
+            0.1,
+            0
+          ],
+          "width": 14.6,
+          "phone": 1.5
+        },
+        "equations": {
+          "node": null,
+          "mesh": null,
+          "life": null,
+          "ohm": {
+            "tex": "V = I \\cdot R",
+            "about": "Ohm's law. The voltage of a lamp is its current times its resistance."
+          }
+        },
+        "plots": {
+          "iv": {
+            "title": "Current that the battery gives",
+            "over": {
+              "V": [
+                0,
+                12
+              ]
+            },
+            "xLabel": "Voltage of the battery",
+            "range": [
+              0,
+              4
+            ],
+            "y": [
+              {
+                "expr": "2*V/R",
+                "label": "In parallel",
+                "tone": "accent"
+              },
+              {
+                "expr": "V/R",
+                "label": "One lamp",
+                "tone": "ink"
+              },
+              {
+                "expr": "V/(2*R)",
+                "label": "In series",
+                "tone": "cold"
+              }
+            ]
+          }
+        },
+        "nodes": {
+          "name1": {
+            "text": "In series"
+          },
+          "name2": {
+            "text": "In parallel"
+          },
+          "ampsa": {
+            "text": "{Ia:2}"
+          },
+          "ampsb": {
+            "text": "{Ib:2}"
+          },
+          "ampsc": {
+            "text": "{Ic:2}"
+          },
+          "lampb2": {
+            "at": [
+              0.7,
+              1.3,
+              0.1
+            ],
+            "power": "Pb/P0"
+          },
+          "lampc2": {
+            "at": [
+              4.2,
+              1.3,
+              0.1
+            ],
+            "power": "P2/P0"
+          },
+          "beadsb": {
+            "size": 1
+          },
+          "beadsc2": {
+            "size": 1
+          },
+          "branch1": {
+            "type": "label",
+            "at": [
+              4.2,
+              -0.98,
+              0.5
+            ],
+            "text": "{I1:2}",
+            "show": "t > 0 && extra < 0.5",
+            "side": "center",
+            "tone": "ink",
+            "labelSize": 1
+          },
+          "branch2": {
+            "type": "label",
+            "at": [
+              2.55,
+              0.75,
+              0.5
+            ],
+            "text": "{I2:2}",
+            "show": "t > 0 && extra < 0.5",
+            "side": "left",
+            "tone": "ink",
+            "labelSize": 1
+          },
+          "meter1": {
+            "type": "ammeter",
+            "from": [
+              1.4,
+              -0.3,
+              0.2
+            ],
+            "to": [
+              1.4,
+              0.9,
+              0.2
+            ],
+            "size": 0.62,
+            "value": "Ib",
+            "legend": "none",
+            "show": "extra > 0.5 && extra < 1.5",
+            "about": "Current meter before the lamps"
+          },
+          "meter2": {
+            "type": "ammeter",
+            "from": [
+              -1.4,
+              0,
+              0.2
+            ],
+            "to": [
+              -1.4,
+              -1.2,
+              0.2
+            ],
+            "size": 0.62,
+            "value": "Ib",
+            "legend": "none",
+            "show": "extra > 0.5 && extra < 1.5",
+            "about": "Current meter after the lamps"
+          },
+          "read1": {
+            "type": "label",
+            "at": [
+              1.04,
+              0.3,
+              0.5
+            ],
+            "text": "{Ib:2}",
+            "show": "extra > 0.5 && extra < 1.5",
+            "side": "left",
+            "tone": "ink",
+            "labelSize": 0.9
+          },
+          "read2": {
+            "type": "label",
+            "at": [
+              -1.02,
+              -0.6,
+              0.5
+            ],
+            "text": "{Ib:2}",
+            "show": "extra > 0.5 && extra < 1.5 && t > 0",
+            "side": "right",
+            "tone": "ink",
+            "labelSize": 0.9
+          },
+          "volt0": {
+            "type": "label",
+            "at": [
+              -4.2,
+              2.15,
+              0.5
+            ],
+            "text": "{Ia*R:2|V}",
+            "show": "extra > 1.5",
+            "side": "center",
+            "tone": "accent",
+            "labelSize": 1
+          },
+          "volt1": {
+            "type": "label",
+            "at": [
+              -0.7,
+              2.15,
+              0.5
+            ],
+            "text": "{Ib*R:2|V}",
+            "show": "extra > 1.5",
+            "side": "center",
+            "tone": "accent",
+            "labelSize": 1
+          },
+          "volt2": {
+            "type": "label",
+            "at": [
+              0.7,
+              2.15,
+              0.5
+            ],
+            "text": "{Ib*R:2|V}",
+            "show": "extra > 1.5",
+            "side": "center",
+            "tone": "accent",
+            "labelSize": 1
+          },
+          "volt3": {
+            "type": "label",
+            "at": [
+              4.2,
+              2.15,
+              0.5
+            ],
+            "text": "{Uc:2}",
+            "show": "extra > 1.5",
+            "side": "center",
+            "tone": "accent",
+            "labelSize": 1
+          },
+          "volt4": {
+            "type": "label",
+            "at": [
+              4.2,
+              -0.98,
+              0.5
+            ],
+            "text": "{Uc:2}",
+            "show": "extra > 1.5",
+            "side": "center",
+            "tone": "accent",
+            "labelSize": 1
+          }
+        },
+        "story": [
+          {
+            "id": "parallel",
+            "title": "In parallel, the battery gives both currents",
+            "at": 0,
+            "until": 1,
+            "set": {
+              "R": 6,
+              "V": 6,
+              "extra": 0
+            },
+            "show": [],
+            "ask": {
+              "question": "One lamp takes {V/R:2|A} from its battery. How much does the battery on the right give to two lamps in parallel?",
+              "options": [
+                {
+                  "text": "Also {V/R:2|A}, and the lamps share it",
+                  "reply": "A battery does not always give the same current. Each lamp has the full voltage, so each takes its own current."
+                },
+                {
+                  "text": "Twice as much",
+                  "right": true,
+                  "reply": "Each lamp takes as much as the single one, and the battery gives both."
+                },
+                {
+                  "text": "Half as much, because two lamps resist more",
+                  "reply": "That is so in series. In parallel the second lamp opens a second way."
+                }
+              ]
+            },
+            "say": "Each [branch](branch1) carries {I1:2}. Where the branches meet, the currents add up, so the battery gives {Ic:2}."
+          },
+          {
+            "id": "series",
+            "title": "The first lamp does not use up current",
+            "at": 0,
+            "until": 1,
+            "set": {
+              "R": 6,
+              "V": 6,
+              "extra": 1
+            },
+            "show": [],
+            "ask": {
+              "question": "In series, the [meter before the lamps](meter1) shows {V/(2*R):2|A}. What does the [meter after them](meter2) show?",
+              "options": [
+                {
+                  "text": "Less, because the lamps use up current",
+                  "reply": "The lamps take energy, but every bead that goes in also comes out."
+                },
+                {
+                  "text": "Just as much",
+                  "right": true,
+                  "reply": "The beads have only one way, so as many come out as go in."
+                },
+                {
+                  "text": "Nothing, the current ends in the lamps",
+                  "reply": "Then the beads would pile up in the lamps. They go on, back to the battery."
+                }
+              ]
+            },
+            "say": "Both meters show {Ib:2}. That is half of the current of one lamp, because the two resistances add up."
+          },
+          {
+            "id": "share",
+            "title": "In series the lamps share the voltage",
+            "at": 0,
+            "until": 1,
+            "set": {
+              "R": 6,
+              "V": 6,
+              "extra": 2
+            },
+            "show": [
+              "ohm"
+            ],
+            "say": "In series each lamp gets only {Ib*R:2|V}. In parallel each gets the full {Uc:2}. So the parallel lamps are brighter."
+          },
+          {
+            "id": "own",
+            "title": "Make the series lamps as bright as one lamp was",
+            "at": 0,
+            "until": 1,
+            "set": {
+              "R": 6,
+              "V": 6,
+              "extra": 2
+            },
+            "show": [
+              "V",
+              "R",
+              "iv"
+            ],
+            "say": "At {6:1|V} the single lamp was fully bright. Raise the voltage until the series lamps are as bright. What does the parallel battery give then?"
+          }
+        ],
+        "checks": [
+          {
+            "about": "The currents of both ways add up to that of the battery",
+            "expr": "I1 + I2",
+            "equals": "Ic",
+            "scale": "V/R"
+          },
+          {
+            "about": "In series the voltages of the lamps add up to that of the battery",
+            "expr": "2*Ib*R + Ib*r",
+            "equals": "Eb",
+            "scale": "V"
+          },
+          {
+            "about": "In series flows half the current of one lamp, in parallel twice as much",
+            "at": 0,
+            "expr": "Ic/Ib",
+            "equals": 4,
+            "tol": 0.002
+          },
+          {
+            "about": "The currents follow Ohm's law",
+            "at": 1,
+            "expr": "Ia",
+            "equals": "V/R",
+            "tol": 0.005
+          }
+        ]
+      }
+    },
+    "sma": {
+      "courses": [
+        "Physics, grade 12: direct current circuits"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Electric circuits: Kirchhoff's laws, node voltages and power"
+      ],
+      "patch": {
+        "title": "Kirchhoff's laws with two batteries",
+        "about": "Kirchhoff's two laws are about balance. Into every node flows as much current as out of it, and once round a loop all voltages add up to zero. Here a full battery and a weaker one are joined in parallel, plus to plus, and feed one lamp. Each has a resistance inside, drawn beside it. The lamp is taken as a plain resistance.",
+        "params": {
+          "out": {
+            "label": "The switch of the lamp",
+            "options": [
+              {
+                "value": 0,
+                "label": "Closed"
+              },
+              {
+                "value": 1,
+                "label": "Open"
+              }
+            ]
+          },
+          "R": {
+            "hidden": false,
+            "value": 5,
+            "min": 2,
+            "max": 12,
+            "step": 1,
+            "label": "Resistance of the lamp",
+            "tex": "R"
+          },
+          "V": {
+            "value": 12.6,
+            "label": "Voltage of the full battery",
+            "tex": "E_1"
+          },
+          "E2": {
+            "value": 11.4,
+            "min": 10.8,
+            "max": 12.6,
+            "step": 0.05,
+            "unit": "V",
+            "label": "Voltage of the weak battery",
+            "tex": "E_2"
+          },
+          "r": {
+            "value": 0.1,
+            "label": "Resistance inside the full battery",
+            "tex": "r_1"
+          },
+          "r2": {
+            "value": 0.3,
+            "min": 0.1,
+            "max": 1,
+            "step": 0.1,
+            "unit": "ohm",
+            "label": "Resistance inside the weak battery",
+            "tex": "r_2"
+          },
+          "Q": null,
+          "K": null,
+          "per": null,
+          "perC": {
+            "value": 0.045,
+            "unit": "1/C",
+            "hidden": true
+          },
+          "W1": {
+            "value": 1,
+            "unit": "W",
+            "hidden": true
+          }
+        },
+        "states": {
+          "qa": null,
+          "qb": null,
+          "qc": null,
+          "q1": {
+            "unit": "C"
+          },
+          "q2": {
+            "unit": "C"
+          }
+        },
+        "vars": {
+          "Ea": null,
+          "Eb": null,
+          "Ec": null,
+          "Ia": null,
+          "Ub2": null,
+          "Ib": null,
+          "Rc": null,
+          "Ic": null,
+          "Uc": null,
+          "Rside": null,
+          "Iside": null,
+          "Irow": null,
+          "tSide": null,
+          "tRow": null,
+          "P0": null,
+          "Pa": null,
+          "Pb": null,
+          "P1": null,
+          "P2": null,
+          "G": {
+            "expr": "out ? 0/R : 1/R",
+            "unit": "1/ohm",
+            "label": "Conductance of the lamp"
+          },
+          "U": {
+            "expr": "(V/r + E2/r2)/(1/r + 1/r2 + G)",
+            "unit": "V",
+            "label": "Voltage of the upper node",
+            "tex": "U"
+          },
+          "I1": {
+            "expr": "(V - U)/r",
+            "unit": "A",
+            "label": "Current out of the full battery",
+            "tex": "I_1"
+          },
+          "I2": {
+            "expr": "(E2 - U)/r2",
+            "unit": "A",
+            "label": "Current out of the weak battery",
+            "tex": "I_2"
+          },
+          "IL": {
+            "expr": "U*G",
+            "unit": "A",
+            "label": "Current of the lamp",
+            "tex": "I_L"
+          },
+          "Elim": {
+            "expr": "V/(1 + r*G)",
+            "unit": "V",
+            "label": "The weak battery helps above"
+          },
+          "Psrc": {
+            "expr": "V*I1",
+            "unit": "W",
+            "label": "Power of the full battery",
+            "tex": "E_1 I_1"
+          }
+        },
+        "time": {
+          "duration": 60,
+          "rate": 1.5,
+          "unit": "s"
+        },
+        "view": {
+          "center": [
+            0.1,
+            -0.1,
+            0
+          ],
+          "width": 10.4,
+          "aspect": 1.75,
+          "phone": 1.4
+        },
+        "tones": null,
+        "nodes": {
+          "wirea": null,
+          "beadsa": null,
+          "lampa": null,
+          "shella": null,
+          "capa": null,
+          "lefta": null,
+          "ampsa": null,
+          "wireb1": null,
+          "wireb2": null,
+          "beadsb": null,
+          "lampb1": null,
+          "lampb2": null,
+          "shellb": null,
+          "capb": null,
+          "leftb": null,
+          "ampsb": null,
+          "wirec1": null,
+          "wirec2": null,
+          "wirec3": null,
+          "beadsc1": null,
+          "beadsc2": null,
+          "lampc1": null,
+          "lampc2": null,
+          "shellc": null,
+          "capc": null,
+          "leftc": null,
+          "ampsc": null,
+          "name0": null,
+          "name1": null,
+          "name2": null,
+          "bot": {
+            "type": "line",
+            "points": [
+              [
+                -3.6,
+                -2.1,
+                0
+              ],
+              [
+                3.6,
+                -2.1,
+                0
+              ]
+            ],
+            "tone": "muted",
+            "width": 4
+          },
+          "top": {
+            "type": "line",
+            "points": [
+              [
+                -3.6,
+                1.7,
+                0
+              ],
+              [
+                3.6,
+                1.7,
+                0
+              ]
+            ],
+            "tone": "muted",
+            "width": 4,
+            "about": "The upper node. All of it has one voltage."
+          },
+          "bat1": {
+            "type": "source",
+            "from": [
+              -3.6,
+              -2.1,
+              0
+            ],
+            "to": [
+              -3.6,
+              -0.4,
+              0
+            ],
+            "side": "left",
+            "label": "$E_1$",
+            "about": "The full battery"
+          },
+          "res1": {
+            "type": "resistor",
+            "from": [
+              -3.6,
+              -0.4,
+              0
+            ],
+            "to": [
+              -3.6,
+              1.7,
+              0
+            ],
+            "side": "left",
+            "label": "$r_1$",
+            "about": "Resistance inside the full battery"
+          },
+          "bat2": {
+            "type": "source",
+            "from": [
+              0,
+              -2.1,
+              0
+            ],
+            "to": [
+              0,
+              -0.4,
+              0
+            ],
+            "side": "left",
+            "label": "$E_2$",
+            "about": "The weak battery"
+          },
+          "res2": {
+            "type": "resistor",
+            "from": [
+              0,
+              -0.4,
+              0
+            ],
+            "to": [
+              0,
+              1.7,
+              0
+            ],
+            "side": "left",
+            "label": "$r_2$",
+            "about": "Resistance inside the weak battery"
+          },
+          "sw": {
+            "type": "switch",
+            "from": [
+              3.6,
+              1.7,
+              0
+            ],
+            "to": [
+              3.6,
+              0.2,
+              0
+            ],
+            "on": "1 - out",
+            "side": "right",
+            "about": "The switch of the lamp"
+          },
+          "lamp": {
+            "type": "lamp",
+            "from": [
+              3.6,
+              0.2,
+              0
+            ],
+            "to": [
+              3.6,
+              -2.1,
+              0
+            ],
+            "light": "min(1, U*IL/(60*W1))",
+            "side": "right",
+            "label": "$R$",
+            "about": "The lamp"
+          },
+          "gnd": {
+            "type": "ground",
+            "from": [
+              0,
+              -2.1,
+              0
+            ],
+            "to": [
+              0,
+              -2.6,
+              0
+            ],
+            "about": "The lower node. Voltages are counted from here."
+          },
+          "beads1": {
+            "type": "flow",
+            "points": [
+              [
+                0,
+                -2.1,
+                0.1
+              ],
+              [
+                -3.6,
+                -2.1,
+                0.1
+              ],
+              [
+                -3.6,
+                1.7,
+                0.1
+              ],
+              [
+                0,
+                1.7,
+                0.1
+              ]
+            ],
+            "moved": "q1*perC",
+            "gap": 0.6,
+            "r": 0.07,
+            "about": "Charge through the full battery"
+          },
+          "beads2": {
+            "type": "flow",
+            "points": [
+              [
+                0,
+                -2.1,
+                0.1
+              ],
+              [
+                0,
+                1.7,
+                0.1
+              ]
+            ],
+            "moved": "q2*perC",
+            "gap": 0.6,
+            "r": 0.07,
+            "about": "Charge through the weak battery"
+          },
+          "beads3": {
+            "type": "flow",
+            "points": [
+              [
+                0,
+                1.7,
+                0.1
+              ],
+              [
+                3.6,
+                1.7,
+                0.1
+              ],
+              [
+                3.6,
+                -2.1,
+                0.1
+              ],
+              [
+                0,
+                -2.1,
+                0.1
+              ]
+            ],
+            "moved": "(q1 + q2)*perC",
+            "gap": 0.6,
+            "size": "out > 0.5 && px > 3.5 && py > 0.3 && py < 1.6 ? 0 : 1",
+            "r": 0.07,
+            "about": "Charge through the lamp"
+          },
+          "arr1": {
+            "type": "arrow",
+            "at": [
+              -2.75,
+              -0.35,
+              0.2
+            ],
+            "vec": [
+              0,
+              "I1",
+              0
+            ],
+            "len": 0.16,
+            "tone": "current",
+            "show": "t > 0",
+            "legend": "none",
+            "about": "Current of the full battery"
+          },
+          "arr2": {
+            "type": "arrow",
+            "at": [
+              0.85,
+              -0.35,
+              0.2
+            ],
+            "vec": [
+              0,
+              "I2",
+              0
+            ],
+            "len": 0.16,
+            "tone": "current",
+            "show": "t > 0 && abs(I2) > 0.05*A1",
+            "legend": "none",
+            "about": "Current of the weak battery. Down means into it."
+          },
+          "arr3": {
+            "type": "arrow",
+            "at": [
+              2.8,
+              -0.75,
+              0.2
+            ],
+            "vec": [
+              0,
+              "-IL",
+              0
+            ],
+            "len": 0.16,
+            "tone": "current",
+            "show": "t > 0 && IL > 0.05*A1",
+            "legend": "none",
+            "about": "Current of the lamp"
+          },
+          "amp1": {
+            "type": "label",
+            "at": [
+              -2.55,
+              -0.25,
+              0.4
+            ],
+            "text": "$I_1$ = {I1:3}",
+            "show": "t > 0",
+            "side": "right",
+            "tone": "ink",
+            "labelSize": 1
+          },
+          "amp2": {
+            "type": "label",
+            "at": [
+              1.05,
+              -0.25,
+              0.4
+            ],
+            "text": "$I_2$ = {I2:3}",
+            "show": "t > 0",
+            "side": "right",
+            "tone": "ink",
+            "labelSize": 1
+          },
+          "amp3": {
+            "type": "label",
+            "at": [
+              2.6,
+              -1.05,
+              0.4
+            ],
+            "text": "$I_L$ = {IL:3}",
+            "show": "t > 0",
+            "side": "left",
+            "tone": "ink",
+            "labelSize": 1
+          },
+          "volt": {
+            "type": "label",
+            "at": [
+              0,
+              2.15,
+              0.4
+            ],
+            "text": "$U$ = {U:4}",
+            "show": "t > 0",
+            "side": "center",
+            "tone": "accent",
+            "labelSize": 1.15
+          }
+        },
+        "plots": {
+          "help": {
+            "title": "Which way do the currents go?",
+            "over": {
+              "E2": [
+                10.8,
+                12.6
+              ]
+            },
+            "xLabel": "Voltage of the weak battery",
+            "y": [
+              {
+                "expr": "I1",
+                "label": "Full battery",
+                "tone": "ink"
+              },
+              {
+                "expr": "I2",
+                "label": "Weak battery",
+                "tone": "accent"
+              },
+              {
+                "expr": "0*A1",
+                "label": "Zero",
+                "tone": "muted",
+                "dash": true,
+                "mark": false
+              }
+            ],
+            "points": {
+              "turn": {
+                "x": "Elim",
+                "y": "0*A1",
+                "label": "{Elim:4}"
+              }
+            }
+          }
+        },
+        "equations": {
+          "mesh": null,
+          "life": null,
+          "node": {
+            "tex": "\\term{a}{\\frac{E_1 - U}{r_1}} + \\term{b}{\\frac{E_2 - U}{r_2}} = \\sym{IL}",
+            "sum": "IL",
+            "terms": {
+              "a": {
+                "expr": "I1",
+                "label": "Out of the full battery",
+                "unit": "A",
+                "nodes": [
+                  "beads1",
+                  "arr1"
+                ]
+              },
+              "one": null,
+              "two": null,
+              "b": {
+                "expr": "I2",
+                "label": "Out of the weak battery",
+                "unit": "A",
+                "nodes": [
+                  "beads2",
+                  "arr2"
+                ]
+              }
+            },
+            "about": "Kirchhoff's current law at the upper node. Both currents are counted as going up into it. $U$ is the only unknown."
+          },
+          "power": {
+            "tex": "\\sym{Psrc} = \\term{ch}{-E_2 I_2} + \\term{h1}{I_1^2 r_1} + \\term{h2}{I_2^2 r_2} + \\term{la}{U I_L}",
+            "sum": "Psrc",
+            "terms": {
+              "ch": {
+                "expr": "-E2*I2",
+                "label": "Into the weak battery",
+                "unit": "W",
+                "nodes": [
+                  "bat2"
+                ]
+              },
+              "h1": {
+                "expr": "I1^2*r",
+                "label": "Heat in the full battery",
+                "unit": "W",
+                "nodes": [
+                  "res1"
+                ]
+              },
+              "h2": {
+                "expr": "I2^2*r2",
+                "label": "Heat in the weak battery",
+                "unit": "W",
+                "nodes": [
+                  "res2"
+                ]
+              },
+              "la": {
+                "expr": "U*IL",
+                "label": "Lamp",
+                "unit": "W",
+                "nodes": [
+                  "lamp"
+                ]
+              }
+            },
+            "about": "What the full battery gives is taken up elsewhere. The powers of all parts, with their signs, add up to zero."
+          }
+        },
+        "story": [
+          {
+            "id": "signs",
+            "title": "The weak battery is charged",
+            "at": 0,
+            "until": 12,
+            "set": {
+              "out": 0,
+              "R": 5,
+              "V": 12.6,
+              "E2": 11.4,
+              "r2": 0.3
+            },
+            "show": [],
+            "ask": {
+              "question": "The full battery has {V:3}, the [weak one](bat2) {E2:3}. The switch is closed. What does the weak battery do?",
+              "options": [
+                {
+                  "text": "It helps to feed the lamp, with less current than the other",
+                  "reply": "Both batteries push upwards. But the full one holds the upper node above {E2:3}, so it pushes current back."
+                },
+                {
+                  "text": "It takes current from the full one",
+                  "right": true,
+                  "reply": "The upper node is held above {E2:3}, so the current in this branch goes down."
+                },
+                {
+                  "text": "Nothing. Without exactly the same voltage it is out of play",
+                  "reply": "A difference in voltage across $r_2$ always drives a current. Look at its direction."
+                }
+              ]
+            },
+            "say": "We counted $I_2$ as going up. It comes out as {I2:3}, so the [real current](arr2) goes down, into the plus end. A minus sign is an answer, not a mistake."
+          },
+          {
+            "id": "node",
+            "title": "One unknown, one equation",
+            "at": 12,
+            "until": 24,
+            "set": {
+              "out": 0,
+              "R": 5,
+              "V": 12.6,
+              "E2": 11.4,
+              "r2": 0.3
+            },
+            "show": [
+              "node"
+            ],
+            "look": "node.a",
+            "say": "Count the voltage from the lower node. Then the voltage $U$ of the upper node is the only unknown. As much current must flow into that node as out of it. With $r_1$ = {r:2}, $r_2$ = {r2:2} and $R$ = {R:2} this gives $U$ = {U:4}. Now each current follows from Ohm's law in its own branch."
+          },
+          {
+            "id": "power",
+            "title": "The powers add up to zero",
+            "at": 24,
+            "until": 36,
+            "set": {
+              "out": 0,
+              "R": 5,
+              "V": 12.6,
+              "E2": 11.4,
+              "r2": 0.3
+            },
+            "show": [
+              "power"
+            ],
+            "say": "The full battery gives {Psrc:3}. The lamp gets {U*IL:3|W}, and {-E2*I2:3|W} go into the weak battery. The rest heats both batteries. Use this sum to test your currents."
+          },
+          {
+            "id": "off",
+            "title": "Without the lamp the current still flows",
+            "at": 0,
+            "until": 12,
+            "set": {
+              "out": 1,
+              "R": 5,
+              "V": 12.6,
+              "E2": 11.4,
+              "r2": 0.3
+            },
+            "show": [],
+            "ask": {
+              "set": {
+                "out": 0
+              },
+              "question": "Now we open the [switch](sw). The batteries stay joined. What is the current out of the full battery?",
+              "options": [
+                {
+                  "text": "Zero, because nothing is switched on",
+                  "reply": "The two batteries still form a closed loop. Its voltages do not cancel."
+                },
+                {
+                  "text": "The same as before",
+                  "reply": "The current of the lamp is gone, so the balance at the upper node is a new one."
+                },
+                {
+                  "text": "$(E_1 - E_2)/(r_1 + r_2)$",
+                  "right": true,
+                  "reply": "Only one loop is left, with both voltages against each other."
+                }
+              ]
+            },
+            "say": "One loop is left, and {I1:3} go round in it. The full battery runs down although nothing is switched on. So batteries that are not equal should not stay joined."
+          },
+          {
+            "id": "limit",
+            "title": "When does the weak battery help?",
+            "at": 0,
+            "until": 12,
+            "set": {
+              "out": 0,
+              "R": 5,
+              "V": 12.6,
+              "E2": 12.5,
+              "r2": 0.3
+            },
+            "show": [
+              "help",
+              "E2",
+              "R",
+              "r2"
+            ],
+            "say": "It gives current only when $E_2$ is above the $U$ that the full battery holds alone. Here that limit is {Elim:4}. A lamp with less resistance pulls $U$ down, so the weak battery helps sooner. The limit does not depend on $r_2$."
+          }
+        ],
+        "checks": [
+          {
+            "about": "The currents into the upper node add up to that of the lamp",
+            "expr": "I1 + I2",
+            "equals": "IL",
+            "scale": "V/r"
+          },
+          {
+            "about": "Round the outer loop the voltages add up to zero",
+            "expr": "V - I1*r + I2*r2 - E2",
+            "equals": 0,
+            "scale": "V"
+          },
+          {
+            "about": "All powers with their signs add up to zero",
+            "expr": "V*I1 + E2*I2 - I1^2*r - I2^2*r2 - U*IL",
+            "equals": 0,
+            "scale": "V*V/r"
+          },
+          {
+            "about": "With the switch open, one current goes round both batteries",
+            "with": {
+              "out": 1
+            },
+            "expr": "I1",
+            "equals": "(V - E2)/(r + r2)",
+            "scale": "V/r"
+          },
+          {
+            "about": "The weak battery gives current just when its voltage is above the limit",
+            "expr": "(E2 - Elim)*I2 >= 0"
+          }
+        ]
+      }
+    }
+  }
+}

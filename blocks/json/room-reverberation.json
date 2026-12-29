@@ -1,0 +1,638 @@
+{
+  "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "room-reverberation",
+  "title": "How sound decays in a room: reverberation",
+  "about": "After a clap, sound bounces off the walls, ceiling and floor, losing a share of its energy at each hit until the room falls quiet. Moving sound dots bounce inside a cutaway hall with seats and soft panels, paired with the decibel decay curve and its 60 dB drop time.",
+  "topics": [
+    "building physics",
+    "acoustics",
+    "reverberation",
+    "Sabine formula",
+    "architecture"
+  ],
+  "tones": {
+    "panel": {
+      "light": "#0f766e",
+      "dark": "#5eead4",
+      "about": "Soft acoustic absorbing panels"
+    },
+    "seat": {
+      "light": "#6b4f35",
+      "dark": "#c49a6c",
+      "about": "Hall seating"
+    }
+  },
+  "params": {
+    "panel": {
+      "value": 10,
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "label": "Soft acoustic panels",
+      "tex": "p",
+      "unit": "%",
+      "about": "Share of the ceiling and walls covered with soft acoustic tiles (absorption 0.75)"
+    },
+    "occ": {
+      "value": 0,
+      "min": 0,
+      "max": 100,
+      "step": 10,
+      "label": "Seats filled",
+      "tex": "f",
+      "unit": "%",
+      "about": "Share of the 200 seats occupied by people (0.45 m^2 absorption per person)"
+    },
+    "H": {
+      "value": 8,
+      "min": 4,
+      "max": 12,
+      "step": 0.5,
+      "label": "Hall height",
+      "tex": "H",
+      "unit": "m",
+      "about": "Ceiling height of the 20 m by 14 m hall"
+    },
+    "L": {
+      "value": 20,
+      "unit": "m",
+      "hidden": true,
+      "tex": "L",
+      "about": "Length of the hall"
+    },
+    "W": {
+      "value": 14,
+      "unit": "m",
+      "hidden": true,
+      "tex": "W",
+      "about": "Width of the hall into the page"
+    },
+    "c": {
+      "value": 343,
+      "unit": "m/s",
+      "hidden": true,
+      "tex": "c",
+      "about": "Speed of sound in air at 20 °C"
+    },
+    "aHard": {
+      "value": 0.03,
+      "unit": "1",
+      "hidden": true,
+      "about": "Absorption coefficient of bare concrete or plaster walls at 500 Hz"
+    },
+    "aSoft": {
+      "value": 0.75,
+      "unit": "1",
+      "hidden": true,
+      "about": "Absorption coefficient of soft acoustic tile at 500 Hz"
+    },
+    "aFloor": {
+      "value": 0.08,
+      "unit": "1",
+      "hidden": true,
+      "about": "Absorption coefficient of the floor and empty wooden seats at 500 Hz"
+    },
+    "aPerson": {
+      "value": 0.45,
+      "unit": "m^2",
+      "hidden": true,
+      "about": "Equivalent absorption area of one seated person at 500 Hz"
+    },
+    "Nmax": {
+      "value": 200,
+      "unit": "1",
+      "hidden": true,
+      "about": "Total number of seats in the hall"
+    },
+    "vRay": {
+      "value": 22,
+      "unit": "m/s",
+      "hidden": true,
+      "about": "Slowed display speed of the bouncing sound dots so individual bounces can be followed"
+    },
+    "m1": {
+      "value": 1,
+      "unit": "m",
+      "hidden": true,
+      "about": "Unit metre"
+    },
+    "s1": {
+      "value": 1,
+      "unit": "s",
+      "hidden": true,
+      "about": "Unit second"
+    }
+  },
+  "states": {
+    "w": {
+      "init": 1,
+      "rate": "-c*A/(4*V)*w",
+      "unit": "1",
+      "tex": "w",
+      "label": "Remaining sound energy"
+    }
+  },
+  "vars": {
+    "V": {
+      "expr": "L*W*H",
+      "unit": "m^3",
+      "tex": "V",
+      "label": "Hall volume"
+    },
+    "Sfloor": {
+      "expr": "L*W",
+      "unit": "m^2",
+      "about": "Floor area"
+    },
+    "S": {
+      "expr": "2*(L*W + L*H + W*H)",
+      "unit": "m^2",
+      "tex": "S",
+      "label": "Total surface area"
+    },
+    "Streat": {
+      "expr": "S - Sfloor",
+      "unit": "m^2",
+      "about": "Ceiling and wall area available for soft panels"
+    },
+    "Nocc": {
+      "expr": "Nmax*occ/100",
+      "unit": "1",
+      "tex": "N",
+      "label": "People seated"
+    },
+    "A": {
+      "expr": "Sfloor*aFloor + Streat*(aHard + (aSoft - aHard)*panel/100) + Nocc*aPerson",
+      "unit": "m^2",
+      "tex": "A",
+      "label": "Total absorption"
+    },
+    "aBar": {
+      "expr": "A/S",
+      "unit": "1",
+      "tex": "\\bar{\\alpha}",
+      "label": "Average absorption"
+    },
+    "tDecay": {
+      "expr": "4*V/(c*A)",
+      "unit": "s",
+      "tex": "\\tau",
+      "label": "Energy decay time"
+    },
+    "T60": {
+      "expr": "24*ln(10)*V/(c*A)",
+      "unit": "s",
+      "tex": "T_{60}",
+      "label": "Reverberation time (Sabine)"
+    },
+    "T60Eyr": {
+      "expr": "24*ln(10)*V/(-c*S*ln(max(0.01, 1 - aBar)))",
+      "unit": "s",
+      "tex": "T_{60,\\text{Eyr}}",
+      "label": "Reverberation time (Eyring)"
+    },
+    "Abare": {
+      "expr": "Sfloor*aFloor + Streat*aHard",
+      "unit": "m^2",
+      "about": "Absorption of the bare empty hall at the current height"
+    },
+    "T60Bare": {
+      "expr": "24*ln(10)*V/(c*Abare)",
+      "unit": "s",
+      "about": "Sabine reverberation time of the bare empty hall"
+    },
+    "T60EyrBare": {
+      "expr": "24*ln(10)*V/(-c*S*ln(max(0.01, 1 - Abare/S)))",
+      "unit": "s",
+      "about": "Eyring reverberation time of the bare empty hall"
+    },
+    "LdB": {
+      "expr": "10*log10(max(1e-7, w))",
+      "unit": "1",
+      "tex": "L_{\\text{dB}}",
+      "label": "Sound level (dB)"
+    },
+    "LdBEyr": {
+      "expr": "max(-70, -60*t/T60Eyr)",
+      "unit": "1",
+      "tex": "L_{\\text{Eyr}}",
+      "label": "Eyring level (dB)"
+    },
+    "rayGlow": {
+      "expr": "max(0, (LdB + 60)/60)",
+      "unit": "1",
+      "about": "Remaining loudness fraction from 1 at the clap to 0 at -60 dB"
+    }
+  },
+  "fns": {
+    "fold": {
+      "args": ["u", "B"],
+      "expr": "B - abs(u - 2*B*floor(u/(2*B)) - B)",
+      "about": "Mirrored coordinate inside a box from 0 to B"
+    }
+  },
+  "checks": [
+    {
+      "about": "Time-domain diffuse energy balance matches exponential decay exp(-t/tDecay)",
+      "expr": "w",
+      "equals": "exp(-t/tDecay)",
+      "scale": 1,
+      "tol": 0.002
+    },
+    {
+      "about": "At t = T60, the Sabine energy balance drops by exactly 60 dB",
+      "expr": "10*log10(exp(-c*A*T60/(4*V)))",
+      "equals": -60,
+      "scale": 60,
+      "tol": 0.001
+    },
+    {
+      "about": "Eyring agrees closely with Sabine when surfaces are hard and absorption is low",
+      "expr": "T60Eyr",
+      "equals": "T60",
+      "scale": "T60",
+      "tol": 0.03,
+      "with": { "panel": 0, "occ": 0, "H": 8 }
+    },
+    {
+      "about": "Eyring predicts a noticeably shorter ring time than Sabine when absorption is high",
+      "expr": "T60Eyr < 0.72*T60",
+      "with": { "panel": 100, "occ": 100, "H": 8 }
+    },
+    {
+      "about": "Filling all 200 seats cuts the ring time sharply compared with an empty hall",
+      "expr": "T60 < 2.0*s1",
+      "with": { "panel": 10, "occ": 100, "H": 8 }
+    },
+    {
+      "about": "Bare empty hall rings longer than 7 seconds",
+      "expr": "T60 > 7.0*s1",
+      "with": { "panel": 0, "occ": 0, "H": 8 }
+    }
+  ],
+  "time": {
+    "duration": "max(1.5*s1, 1.15*T60)",
+    "rate": 0.9,
+    "unit": "s",
+    "label": "Time after clap"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 1.65
+  },
+  "nodes": {
+    "interior": {
+      "type": "box",
+      "at": [5, "H/(4*m1)", -0.15],
+      "size": [10, "H/(2*m1)", 0.04],
+      "tone": "muted",
+      "opacity": 0.08,
+      "outline": false,
+      "legend": "none",
+      "about": "Air volume inside the cutaway hall"
+    },
+    "floor": {
+      "type": "box",
+      "at": [5, -0.16, 0],
+      "size": [10.4, 0.32, 0.3],
+      "material": "concrete",
+      "legend": "none",
+      "about": "Concrete hall floor"
+    },
+    "ceiling": {
+      "type": "box",
+      "at": [5, "H/(2*m1) + 0.16", 0],
+      "size": [10.4, 0.32, 0.3],
+      "material": "concrete",
+      "legend": "none",
+      "about": "Hall ceiling; rises and lowers with the height control"
+    },
+    "leftWall": {
+      "type": "box",
+      "at": [-0.16, "H/(4*m1)", 0],
+      "size": [0.32, "H/(2*m1)", 0.3],
+      "material": "concrete",
+      "legend": "none",
+      "about": "Wall behind the stage"
+    },
+    "rightWall": {
+      "type": "box",
+      "at": [10.16, "H/(4*m1)", 0],
+      "size": [0.32, "H/(2*m1)", 0.3],
+      "material": "concrete",
+      "legend": "none",
+      "about": "Back wall of the hall"
+    },
+    "ceilPanels": {
+      "type": "box",
+      "repeat": { "i": 10 },
+      "at": ["0.55 + i*0.98", "H/(2*m1) - 0.1", 0.03],
+      "size": [0.84, 0.16, 0.2],
+      "tone": "panel",
+      "show": "panel > i*10",
+      "legend": "none",
+      "about": "Soft acoustic panels mounted on the ceiling"
+    },
+    "wallPanels": {
+      "type": "box",
+      "repeat": { "i": 5 },
+      "at": [9.9, "(i + 0.5)*(H/(10*m1))", 0.03],
+      "size": [0.16, "0.78*(H/(10*m1))", 0.2],
+      "tone": "panel",
+      "show": "panel > i*20",
+      "legend": "none",
+      "about": "Soft acoustic panels mounted on the back wall"
+    },
+    "stage": {
+      "type": "box",
+      "at": [1.15, 0.22, 0.02],
+      "size": [2.2, 0.44, 0.24],
+      "material": "wood",
+      "legend": "none",
+      "about": "Wooden stage on the left side of the hall"
+    },
+    "clapper": {
+      "type": "person",
+      "at": [1.25, 0.44, 0.06],
+      "height": 0.92,
+      "pose": "push",
+      "dir": "right",
+      "tone": "ink",
+      "legend": "none",
+      "about": "Person clapping once on the stage to excite the room"
+    },
+    "seats": {
+      "type": "box",
+      "repeat": { "i": 8 },
+      "at": ["3.66 + i*0.76", 0.24, 0.02],
+      "size": [0.1, 0.46, 0.2],
+      "tone": "seat",
+      "legend": "none",
+      "about": "Backrests of the auditorium seats"
+    },
+    "seatBases": {
+      "type": "box",
+      "repeat": { "i": 8 },
+      "at": ["3.52 + i*0.76", 0.16, 0.02],
+      "size": [0.3, 0.08, 0.2],
+      "tone": "seat",
+      "legend": "none",
+      "about": "Seat cushions in the auditorium"
+    },
+    "audience": {
+      "type": "person",
+      "repeat": { "i": 8 },
+      "at": ["3.5 + i*0.76", 0.0, 0.06],
+      "height": 0.86,
+      "pose": "sit",
+      "dir": "left",
+      "tone": "cold",
+      "show": "occ > i*12.5",
+      "legend": "none",
+      "about": "Seated audience members whose clothes and bodies absorb sound"
+    },
+    "rays": {
+      "type": "sphere",
+      "repeat": { "i": 36 },
+      "at": [
+        "fold(2.8*m1 + vRay*t*cos(2*pi*(i + 0.37)/36), L)/(2*m1)",
+        "fold(2.2*m1 + vRay*t*sin(2*pi*(i + 0.37)/36), H)/(2*m1)",
+        0.12
+      ],
+      "r": "0.105*(0.28 + 0.72*rayGlow)",
+      "opacity": "max(0.06, rayGlow)",
+      "tone": "accent",
+      "legend": "none",
+      "about": "Simplified sound rays leaving the clap and bouncing off surfaces; slowed for clarity while their strength follows the energy model"
+    },
+    "panelLbl": {
+      "type": "label",
+      "at": [5, "H/(2*m1) + 0.58", 0.1],
+      "text": "Soft panels {panel:0}",
+      "tone": "panel",
+      "show": "panel > 0",
+      "legend": "none"
+    },
+    "bareLbl": {
+      "type": "label",
+      "at": [5, "H/(2*m1) + 0.58", 0.1],
+      "text": "Bare ceiling",
+      "tone": "muted",
+      "show": "panel == 0",
+      "legend": "none"
+    },
+    "stageLbl": {
+      "type": "label",
+      "at": [1.15, -0.58, 0.1],
+      "text": "Stage",
+      "tone": "ink",
+      "legend": "none"
+    },
+    "seatLbl": {
+      "type": "label",
+      "at": [6.2, -0.58, 0.1],
+      "text": "Audience {occ:0}",
+      "tone": "cold",
+      "legend": "none"
+    }
+  },
+  "plots": {
+    "decay": {
+      "title": "Loudness after one clap",
+      "yLabel": "Level [dB]",
+      "range": [-70, 0],
+      "future": true,
+      "y": [
+        {
+          "expr": "LdB",
+          "label": "Loudness",
+          "tone": "accent"
+        },
+        {
+          "expr": -60,
+          "label": "-60 dB (practically gone)",
+          "tone": "muted",
+          "dash": true,
+          "mark": false
+        }
+      ],
+      "points": {
+        "t60": {
+          "x": "T60",
+          "y": -60,
+          "label": "T60 = {T60:2}"
+        }
+      },
+      "about": "Decibel drop after a single clap. Every 10 dB drop sounds about half as loud; 60 dB down is where the clap is practically gone."
+    },
+    "compare": {
+      "title": "Sabine vs Eyring decay",
+      "yLabel": "Level [dB]",
+      "range": [-70, 0],
+      "future": true,
+      "y": [
+        {
+          "expr": "LdB",
+          "label": "Sabine",
+          "tone": "accent"
+        },
+        {
+          "expr": "LdBEyr",
+          "label": "Eyring",
+          "tone": "cold",
+          "dash": true
+        },
+        {
+          "expr": -60,
+          "label": "-60 dB",
+          "tone": "muted",
+          "dash": true,
+          "mark": false
+        }
+      ],
+      "points": {
+        "t60": {
+          "x": "T60",
+          "y": -60,
+          "label": "Sabine {T60:2}"
+        }
+      },
+      "about": "Continuous absorption (Sabine) compared with discrete bounce-by-bounce absorption (Eyring)."
+    }
+  },
+  "equations": {
+    "sabine": {
+      "tex": "\\sym{T60} = 0.161\\,\\frac{\\sym{V}}{\\sym{A}}",
+      "about": "Sabine's reverberation time: proportional to room volume and inversely proportional to total absorption."
+    }
+  },
+  "readouts": [
+    "T60",
+    "T60Eyr",
+    "V",
+    "A"
+  ],
+  "story": [
+    {
+      "id": "clap",
+      "title": "One clap in a bare hall",
+      "at": 0,
+      "until": 1.6,
+      "set": {
+        "panel": 0,
+        "occ": 0,
+        "H": 8
+      },
+      "show": ["decay"],
+      "say": "A [person](clapper) claps once on the [stage](stage) of an empty, bare concrete hall. The copper dots show simplified sound rays (slowed down so you can follow their bounces) flying off the walls, ceiling and floor. On the loudness chart, every 10 dB drop is heard as about half as loud; 60 dB down is where the clap is practically gone. That time, {T60:2} here, is the reverberation time ($T_{60}$)."
+    },
+    {
+      "id": "panels",
+      "title": "The first soft panels help most",
+      "at": 0,
+      "until": 0.8,
+      "set": {
+        "panel": 50,
+        "occ": 0,
+        "H": 8
+      },
+      "pin": {
+        "set": { "panel": 25 },
+        "label": "25% panels"
+      },
+      "show": ["decay", "T60", "A"],
+      "ask": {
+        "set": {
+          "panel": 25,
+          "occ": 0,
+          "H": 8
+        },
+        "question": "Covering 25% of the hall with [soft panels](ceilPanels) cut the reverberation time from 7.7 s down to {T60:2}. Now we double the panels to 50%. What happens to the ring time?",
+        "options": [
+          {
+            "text": "It drops by another 5 or 6 seconds, almost to zero",
+            "reply": "Each extra panel adds the same absorption, not the same cut in seconds. Because ring time goes as $1/A$, every added panel helps less than the last."
+          },
+          {
+            "text": "It drops much less, to about 1 second",
+            "right": true,
+            "reply": "Going from 25% to 50% panels raises total absorption $A$ by less than a factor of two, so the ring time falls from 1.85 s to about 1.05 s."
+          },
+          {
+            "text": "It stays the same, because the hall volume did not change",
+            "reply": "Volume stays the same, but doubling the soft panels still adds absorption and shortens the ring."
+          }
+        ]
+      },
+      "say": "The first 25% of panels cut nearly 6 s off the ring; the next 25% cut only 0.8 s, down to {T60:2}. A hall rings on not because a clap is loud, but because sound needs many bounces before soft surfaces swallow it."
+    },
+    {
+      "id": "people",
+      "title": "A full hall rings shorter",
+      "at": 0,
+      "until": 1.3,
+      "set": {
+        "panel": 10,
+        "occ": 100,
+        "H": 8
+      },
+      "pin": {
+        "set": { "occ": 0 },
+        "label": "Empty hall"
+      },
+      "show": ["decay", "T60", "sabine"],
+      "ask": {
+        "set": {
+          "panel": 10,
+          "occ": 0,
+          "H": 8
+        },
+        "question": "In this empty hall with 10% panels, a clap rings on for {T60:2}. Now 200 people fill the [seats](seats). What happens to the ring time?",
+        "options": [
+          {
+            "text": "It stays the same, because the walls and ceiling did not change",
+            "reply": "People are strong sound absorbers. Each seated listener adds about 0.45 m² of absorption."
+          },
+          {
+            "text": "It gets noticeably shorter, because clothes and bodies absorb sound",
+            "right": true,
+            "reply": "With 200 people seated, total absorption nearly doubles and the ring time drops almost in half."
+          },
+          {
+            "text": "It gets longer, because sound bounces off the audience",
+            "reply": "Soft clothes and bodies swallow sound energy rather than reflecting it like concrete."
+          }
+        ]
+      },
+      "say": "Filling the seats cuts the ring time down to {T60:2} (compared with the dashed empty-hall curve). That is why an empty auditorium rings on much longer during rehearsal than during a full concert."
+    },
+    {
+      "id": "eyring",
+      "title": "Where Sabine and Eyring part ways",
+      "at": 0,
+      "until": 0.32,
+      "set": {
+        "panel": 100,
+        "occ": 100,
+        "H": 8
+      },
+      "show": ["compare", "T60", "T60Eyr", "sabine"],
+      "say": "Both the moving rays and the formulas are simplifications that assume sound spreads evenly everywhere. In the bare empty hall, Sabine ({T60Bare:2}) and Eyring ({T60EyrBare:2}) almost match. In this soft, full hall they split to {T60:2} and {T60Eyr:2}: Sabine lets sound be swallowed continuously, while Eyring swallows it in portions, bounce by bounce."
+    },
+    {
+      "id": "tune",
+      "title": "Tune the hall for speech or music",
+      "at": 0,
+      "until": 1.5,
+      "set": {
+        "panel": 10,
+        "occ": 50,
+        "H": 8
+      },
+      "show": ["panel", "occ", "H", "decay"],
+      "say": "Right now the half-full hall rings on for {T60:2}. Adjust the soft panels, audience size and hall height to tune it: as a rule of thumb, around 0.5 to 0.7 s keeps speech clear, while 1.6 to 2.0 s gives orchestral music a fuller sound."
+    }
+  ]
+}

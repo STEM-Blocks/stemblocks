@@ -1,0 +1,392 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Operations management: inventory and supply chains",
+        "Industrial engineering: production planning and inventory control"
+      ]
+    },
+    "s2": {
+      "courses": [
+        "Supply chain management: demand variance and information sharing",
+        "Inventory theory: order-up-to policies"
+      ],
+      "patch": {
+        "title": "How order-up-to policies amplify demand variance",
+        "about": "Sales have no trend, only independent weekly noise. Every stage follows an order-up-to policy with exponential smoothing, and each forecast update is multiplied by the lead time. The scene shows 24 weeks. The variances are measured over 320 weeks of the same run.",
+        "params": {
+          "extra": {
+            "value": 0
+          },
+          "noise": {
+            "value": 1
+          },
+          "trust": {
+            "value": 0.2,
+            "min": 0.1,
+            "max": 0.3,
+            "step": 0.05,
+            "label": "Smoothing constant"
+          },
+          "road": {
+            "label": "Transport time"
+          },
+          "share": {
+            "label": "Demand signal",
+            "options": [
+              {
+                "value": 0,
+                "label": "Orders of the neighbour"
+              },
+              {
+                "value": 1,
+                "label": "Sales at the till"
+              }
+            ]
+          },
+          "seed": {
+            "hidden": false,
+            "min": 1,
+            "max": 8,
+            "step": 1
+          }
+        },
+        "lists": {
+          "sale": {
+            "count": 330
+          },
+          "f1": {
+            "count": 330
+          },
+          "p1": {
+            "count": 330
+          },
+          "o1": {
+            "count": 330
+          },
+          "f2": {
+            "count": 330
+          },
+          "p2": {
+            "count": 330
+          },
+          "o2": {
+            "count": 330
+          },
+          "f3": {
+            "count": 330
+          },
+          "p3": {
+            "count": 330
+          },
+          "o3": {
+            "count": 330
+          },
+          "v0": {
+            "count": 1,
+            "expr": "sum(k, 10, 329, (sale[k] - base)^2)/320",
+            "about": "Variance over 320 weeks"
+          },
+          "v1": {
+            "count": 1,
+            "expr": "sum(k, 10, 329, (o1[k] - base)^2)/320",
+            "about": "Variance over 320 weeks"
+          },
+          "v2": {
+            "count": 1,
+            "expr": "sum(k, 10, 329, (o2[k] - base)^2)/320",
+            "about": "Variance over 320 weeks"
+          },
+          "v3": {
+            "count": 1,
+            "expr": "sum(k, 10, 329, (o3[k] - base)^2)/320",
+            "about": "Variance over 320 weeks"
+          }
+        },
+        "fns": {
+          "gain2": {
+            "args": [
+              "w",
+              "m",
+              "a"
+            ],
+            "expr": "((1 + m*a)^2 + (1 - a + m*a)^2 - 2*(1 + m*a)*(1 - a + m*a)*cos(w))/(1 + (1 - a)^2 - 2*(1 - a)*cos(w))",
+            "about": "Squared gain of one stage at the angular frequency w per week"
+          },
+          "chain": {
+            "args": [
+              "k",
+              "m",
+              "a"
+            ],
+            "expr": "integral(w, 0, pi, gain2(w, m, a)^k)/pi",
+            "about": "Variance ratio after k stages that see only their neighbour"
+          },
+          "open": {
+            "args": [
+              "k",
+              "m",
+              "a"
+            ],
+            "expr": "1 + 2*m*a*(1 - a)^(k - 1) + 2*m^2*(1 - (1 - a)^k)*a/(2 - a)",
+            "about": "Variance ratio of stage k when all forecast from the till"
+          }
+        },
+        "vars": {
+          "mm": {
+            "expr": "road + 1",
+            "label": "Protection interval",
+            "tex": "m"
+          },
+          "r1": {
+            "expr": "v1[0]/v0[0]",
+            "label": "Shop, measured"
+          },
+          "r2": {
+            "expr": "v2[0]/v0[0]",
+            "label": "Wholesaler, measured"
+          },
+          "r3": {
+            "expr": "v3[0]/v0[0]",
+            "label": "Factory, measured"
+          },
+          "ideal1": {
+            "expr": "open(1, mm, trust)",
+            "label": "Variance ratio of one stage",
+            "tex": "R_1"
+          },
+          "ideal3": {
+            "expr": "share > 0.5 ? open(3, mm, trust) : chain(3, mm, trust)",
+            "label": "Factory, linear theory"
+          }
+        },
+        "nodes": {
+          "owed3": null
+        },
+        "equations": {
+          "rule": null,
+          "one": {
+            "tex": "\\sym{ideal1} = 1 + 2\\sym{mm}\\sym{trust} + \\frac{2\\sym{mm}^2\\sym{trust}^2}{2 - \\sym{trust}}",
+            "about": "Variance of the orders over variance of the sales, for independent sales."
+          }
+        },
+        "readouts": [
+          "r1",
+          "r2",
+          "r3",
+          "ideal1",
+          "ideal3"
+        ],
+        "plots": {
+          "law": {
+            "title": "Variance ratio of the factory",
+            "high": 200,
+            "over": {
+              "z": [
+                1,
+                5
+              ]
+            },
+            "now": "road",
+            "xLabel": "Transport time",
+            "xUnit": "wk",
+            "log": "y",
+            "y": [
+              {
+                "expr": "chain(3, z + 1, trust)",
+                "label": "Sees neighbour's orders",
+                "tone": "accent"
+              },
+              {
+                "expr": "open(3, z + 1, trust)",
+                "label": "Sees the till",
+                "tone": "shop"
+              }
+            ]
+          }
+        },
+        "story": [
+          {
+            "id": "noise",
+            "title": "Smoothing does not smooth the orders",
+            "at": 0,
+            "until": 12.45,
+            "play": true,
+            "set": {
+              "road": 2,
+              "trust": 0.2,
+              "share": 0,
+              "noise": 1,
+              "extra": 0
+            },
+            "show": [
+              "orders",
+              "r1",
+              "r3"
+            ],
+            "ask": {
+              "question": "Sales are independent from week to week, with mean {base:2} and standard deviation {noise:1}. The shop smooths them with $\\alpha = {trust:1}$ and orders up to its target. How does the variance of its orders compare with that of the sales?",
+              "options": [
+                {
+                  "text": "Smaller, because smoothing averages the noise out",
+                  "reply": "The forecast does vary less than the sales. But the order contains the change of the target, and that is the forecast change times the lead time."
+                },
+                {
+                  "text": "Equal, because in the long run it orders what it sells",
+                  "reply": "The means are equal. The variances are not."
+                },
+                {
+                  "text": "Larger",
+                  "right": true,
+                  "reply": "The order replaces the sale and adds the change of the target. Both move the same way in the same week."
+                }
+              ]
+            },
+            "say": "The shop has {r1:3} times the variance of the sales, the factory {r3:3} times. No stage reacts to a trend, because there is none. They react to noise that their forecast takes for news."
+          },
+          {
+            "id": "one",
+            "title": "One stage in closed form",
+            "at": 12.45,
+            "until": 12.45,
+            "set": {
+              "road": 2,
+              "trust": 0.2,
+              "share": 0,
+              "noise": 1,
+              "extra": 0
+            },
+            "show": [
+              "one",
+              "ideal1",
+              "r1"
+            ],
+            "say": "The order is $O_t = D_t + m(F_t - F_{t-1})$, with $m = L + 1$, and $F_t - F_{t-1} = \\alpha(D_t - F_{t-1})$. $D_t$ and $F_{t-1}$ are independent, and $\\mathrm{Var}F = \\sigma^2\\alpha/(2-\\alpha)$. This gives a ratio of {ideal1:3}. The run gives {r1:3}, with whole crates and a finite sample."
+          },
+          {
+            "id": "signal",
+            "title": "Shared demand data and what they leave",
+            "at": 0,
+            "until": 12.45,
+            "play": true,
+            "set": {
+              "road": 2,
+              "trust": 0.2,
+              "share": 1,
+              "noise": 1,
+              "extra": 0
+            },
+            "show": [
+              "law",
+              "share",
+              "r3"
+            ],
+            "ask": {
+              "question": "Now every stage forecasts from the sales at the till. What becomes of the amplification at the factory?",
+              "set": {
+                "share": 0
+              },
+              "options": [
+                {
+                  "text": "It vanishes, because all see the true demand",
+                  "reply": "The signal is now clean. But each stage still changes its own target, and passes that change on as an order."
+                },
+                {
+                  "text": "It stays, but it is much weaker",
+                  "right": true,
+                  "reply": "Each stage still fills its own stock. The gains of the stages no longer multiply."
+                },
+                {
+                  "text": "It stays the same, because the lead times are the same",
+                  "reply": "The lead times are the same. But the signal that each forecast reads is not."
+                }
+              ]
+            },
+            "say": "The measured ratio is {r3:3}. With shared data, stage $k$ orders $D_{t-k+1} + m(F_t - F_{t-k})$: the changes of the forecast add up and stay bounded. With neighbours' orders the filters are in series, and their gains multiply at each frequency. The chart has a logarithmic axis."
+          },
+          {
+            "id": "limit",
+            "title": "Where the linear theory fails",
+            "at": 0,
+            "until": 16.45,
+            "play": true,
+            "set": {
+              "road": 3,
+              "trust": 0.3,
+              "share": 0,
+              "noise": 1,
+              "extra": 0
+            },
+            "show": [
+              "r3",
+              "ideal3",
+              "trust",
+              "road",
+              "seed"
+            ],
+            "say": "The theory allows negative orders. Here it gives {ideal3:3}, but the run gives {r3:3}, because an order stops at zero. Lower the smoothing constant until both come close. Then ask what the calm costs: how late would such a forecast notice a real change?"
+          }
+        ],
+        "checks": [
+          {
+            "about": "No crate is lost: crates in the three stocks and on the road grow only by what comes off the belt, less what customers take home.",
+            "expr": "(max(n1[40], 0) + max(n2[40], 0) + max(n3[40], 0) + sum(k, 0, road - 1, q3[40 - k] + q2[40 - k])) - (max(n1[6], 0) + max(n2[6], 0) + max(n3[6], 0) + sum(k, 0, road - 1, q3[6 - k] + q2[6 - k]))",
+            "equals": "sum(i, 7, 40, o3[i - road - 1] - q1[i])",
+            "tol": 1e-06,
+            "scale": 1
+          },
+          {
+            "about": "Shop: the variance measured in the run is that of the closed form for independent sales.",
+            "with": {
+              "road": 2,
+              "trust": 0.2,
+              "share": 0
+            },
+            "expr": "r1",
+            "equals": "ideal1",
+            "tol": 0.12
+          },
+          {
+            "about": "Factory: three filters in series, from the integral over all frequencies, against the run.",
+            "with": {
+              "road": 2,
+              "trust": 0.2,
+              "share": 0
+            },
+            "expr": "r3",
+            "equals": "chain(3, mm, trust)",
+            "tol": 0.2
+          },
+          {
+            "about": "Factory with shared sales: closed form against the run.",
+            "with": {
+              "road": 2,
+              "trust": 0.2,
+              "share": 1
+            },
+            "expr": "r3",
+            "equals": "open(3, mm, trust)",
+            "tol": 0.2
+          },
+          {
+            "about": "For one stage the integral over the frequencies is the closed form.",
+            "expr": "chain(1, mm, trust)",
+            "equals": "open(1, mm, trust)",
+            "tol": 0.001
+          }
+        ]
+      },
+      "try": {
+        "say": "Shorten the transport to one week and see how much of the variance at the factory goes away.",
+        "patch": {
+          "params": {
+            "road": {
+              "value": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

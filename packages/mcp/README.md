@@ -112,7 +112,8 @@ The server then speaks Streamable HTTP at `http://127.0.0.1:3900/mcp`.
 | `stem_render` | Draws a moment, a story beat, the whole story or several moments, as an image |
 | `stem_describe` | Tells in words what a document holds |
 | `stem_compute` | Works out formulas of the model, for any time and any parameters |
-| `stem_patch` | Changes a document with a JSON Merge Patch, if the result passes the check |
+| `stem_patch` | Changes a document with a JSON Merge Patch, if the result passes the check, and can draw it in the same call |
+| `stem_scaffold` | Gives a small, valid document to start from, for a circuit, a motion, a beam and more |
 
 A tool takes the document as `path`, as `document` (the JSON itself), or as `block` (the id of a bundled block).
 

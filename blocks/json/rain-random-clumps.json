@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "rain-random-clumps",
-  "title": "Which of these two is real rain?",
-  "about": "Two terraces get the same number of drops. On one of them each drop lands anywhere, as in real rain. On the other one a rule places the drops. The drops are drawn too large, and far fewer fall than in a real shower.",
+  "title": "What real chance looks like: rain on the ground",
+  "about": "In real rain no drop knows where the others fell. Each one lands anywhere by chance, on a wet spot as easily as on a dry one. You see two terraces with the same number of drops. On one the drops fall like this, on the other a rule places them. The drops are drawn too large, and a real shower has far more of them.",
   "topics": [
     "probability",
     "statistics",

@@ -1,0 +1,278 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Finance: risk, return and portfolio choice",
+        "Actuarial science: investment and risk theory"
+      ]
+    },
+    "sma": {
+      "courses": [
+        "Mathematics, grade 12: mean and standard deviation of data"
+      ],
+      "patch": {
+        "title": "How mixing two sets of data changes their spread",
+        "about": "The standard deviation tells how far data usually lie from their mean. When two incomes are mixed, each day gets a new value, and so the spread changes too. Two market stalls run for five days. Coin stacks show the income of each stall and of your mix. The brackets run from the lowest to the highest day. The numbers are invented.",
+        "params": {
+          "rho": null,
+          "sB": null,
+          "muB": {
+            "value": 100
+          },
+          "N": {
+            "value": 5,
+            "about": "Days in the run"
+          },
+          "w": {
+            "value": 50,
+            "step": 10
+          },
+          "goods": {
+            "value": 0,
+            "options": [
+              {
+                "value": 0,
+                "label": "Umbrellas"
+              },
+              {
+                "value": 1,
+                "label": "Cold drinks"
+              }
+            ],
+            "label": "The second stall sells"
+          }
+        },
+        "lists": {
+          "g1": null,
+          "g2": null,
+          "c1": null,
+          "c2": null,
+          "d2": null,
+          "z1": null,
+          "z2": null,
+          "A": {
+            "expr": "pick(i, 130, 70, 110, 90, 100)",
+            "about": "Income from the ice cream stall on day i"
+          },
+          "B": {
+            "expr": "goods < 0.5 ? pick(i, 60, 140, 70, 110, 120) : pick(i, 140, 60, 130, 90, 80)",
+            "about": "Income from the second stall on day i"
+          }
+        },
+        "vars": {
+          "r": {
+            "expr": "sum(k, 0, N - 1, (A[k] - muA)*(B[k] - muB))/N/(s1*s2)"
+          },
+          "s1": {
+            "label": "Standard deviation, ice cream",
+            "tex": "s_1"
+          },
+          "s2": {
+            "expr": "sqrt(sum(k, 0, N - 1, (B[k] - muB)^2)/N)",
+            "label": "Standard deviation, second stall",
+            "tex": "s_2"
+          },
+          "sp": {
+            "label": "Standard deviation of your mix",
+            "tex": "s"
+          },
+          "mp": {
+            "label": "Mean of your mix",
+            "tex": "\\bar{x}"
+          }
+        },
+        "time": {
+          "rate": 0.5,
+          "label": "Days"
+        },
+        "nodes": {
+          "loaf": null,
+          "week": {
+            "text": "Day {wk + 1:1}"
+          },
+          "coinsA": {
+            "about": "What the ice cream stall pays today if all your money is in it. One coin in the picture stands for 5."
+          },
+          "coinsB": {
+            "about": "What the second stall pays today if all your money is in it. One coin in the picture stands for 5."
+          },
+          "sunny": {
+            "about": "The weather of this day."
+          },
+          "cloud": {
+            "about": "Clouds and rain: a poor day for ice cream."
+          },
+          "spanA": {
+            "about": "From the lowest to the highest day so far."
+          },
+          "spanB": {
+            "about": "From the lowest to the highest day so far."
+          },
+          "spanM": {
+            "about": "From the lowest to the highest day so far."
+          }
+        },
+        "plots": {
+          "plane": null,
+          "weeks": {
+            "title": "Income each day, coins"
+          }
+        },
+        "readouts": [
+          "mp",
+          "sp",
+          "s1",
+          "s2"
+        ],
+        "equations": {
+          "mean": null,
+          "var": null,
+          "sd": {
+            "tex": "\\sym{sp} = \\sqrt{\\frac{\\sum (x_i - \\bar{x})^2}{n}}",
+            "about": "Take each day's distance from the mean, square it, average the squares, then take the root."
+          }
+        },
+        "checks": [
+          {
+            "about": "The spread counted from the days of the mix equals the one from both spreads and their link.",
+            "expr": "sqrt(sum(k, 0, N - 1, (M[k] - sum(j, 0, N - 1, M[j])/N)^2)/N)",
+            "equals": "sp",
+            "scale": 20,
+            "tol": 1e-05
+          },
+          {
+            "about": "The spread of the ice cream stall, counted from its days, is the one in the text.",
+            "expr": "sqrt(sum(k, 0, N - 1, (A[k] - 100)^2)/N)",
+            "equals": "s1"
+          },
+          {
+            "about": "Both means are 100, so every mix has the mean 100.",
+            "expr": "sum(k, 0, N - 1, M[k])/N",
+            "equals": 100
+          },
+          {
+            "about": "Worked by hand: half and half with umbrellas, the squares add up to 250.",
+            "with": {
+              "w": 50,
+              "goods": 0
+            },
+            "expr": "sp^2*5",
+            "equals": 250
+          }
+        ],
+        "story": [
+          {
+            "id": "data",
+            "title": "Five days, two stalls",
+            "at": 0,
+            "until": 5,
+            "play": true,
+            "set": {
+              "w": 0,
+              "goods": 0
+            },
+            "show": [
+              "weeks"
+            ],
+            "say": "The [blue stack](coinsA) is the income of an ice cream stall on one day. The [orange stack](coinsB) belongs to an umbrella stall. [Your own stack](mixA) is all ice cream for now. The [bracket](spanA) beside a stack runs from its lowest to its highest day. Both stalls earn 100 coins a day on average."
+          },
+          {
+            "id": "spread",
+            "title": "The standard deviation of one stall",
+            "at": 5,
+            "until": 5,
+            "set": {
+              "w": 0,
+              "goods": 0
+            },
+            "show": [
+              "sd"
+            ],
+            "say": "Ice cream paid {A[0]:3}, {A[1]:2}, {A[2]:3}, {A[3]:2} and {A[4]:3} coins. The distances from the mean are 30, -30, 10, -10 and 0. Their squares add up to {5*s1^2:4}, and the average square is {s1^2:3}. So the standard deviation is {s1:2} coins. For umbrellas it is {s2:3}."
+          },
+          {
+            "id": "need",
+            "title": "Each day gets a new value first",
+            "at": 0,
+            "until": 5,
+            "play": true,
+            "set": {
+              "w": 50,
+              "goods": 0
+            },
+            "show": [
+              "weeks",
+              "sp"
+            ],
+            "ask": {
+              "set": {
+                "w": 0,
+                "goods": 0
+              },
+              "question": "The standard deviations are 20 for ice cream and about 30 for umbrellas. Now you put half of your money in each stall. How do you find the standard deviation of the mix?",
+              "options": [
+                {
+                  "text": "Take the average of 20 and 30",
+                  "reply": "That works for means. For a spread it leaves out whether the good days of both stalls fall together."
+                },
+                {
+                  "text": "Add 20 and 30",
+                  "reply": "Then two stalls would always swing more than one. But a good day of one can fill a poor day of the other."
+                },
+                {
+                  "text": "Work out the mix for every day, then find its spread",
+                  "right": true,
+                  "reply": "The two numbers alone are not enough. You need to know which days belong together."
+                }
+              ]
+            },
+            "say": "The mix paid {M[0]:2}, {M[1]:2}, {M[2]:2}, {M[3]:2} and {M[4]:2} coins. The distances are small now, and their squares add up to only {5*sp^2:3}. The standard deviation is {sp:2} coins, less than that of either stall."
+          },
+          {
+            "id": "swap",
+            "title": "Same two spreads, another mix",
+            "at": 0,
+            "until": 5,
+            "play": true,
+            "set": {
+              "w": 50,
+              "goods": 1
+            },
+            "show": [
+              "weeks",
+              "sp"
+            ],
+            "say": "The second stall now sells cold drinks. Its standard deviation is still {s2:3}, but its good days are the sunny ones, like those of ice cream. Nothing cancels any more, and the mix has a standard deviation of {sp:3} coins."
+          },
+          {
+            "id": "own",
+            "title": "Check one mix by hand",
+            "at": 5,
+            "until": 5,
+            "set": {
+              "w": 40,
+              "goods": 0
+            },
+            "show": [
+              "w",
+              "goods",
+              "sp"
+            ],
+            "say": "Choose a share and work out the five values of the mix on paper. Find their standard deviation, then compare with the number here. With umbrellas, which share gives the smallest standard deviation? Is its bracket the shortest too?"
+          }
+        ]
+      },
+      "try": {
+        "say": "Put only 20 % of the money into umbrellas and work out the standard deviation of the five days.",
+        "patch": {
+          "params": {
+            "w": {
+              "value": 20
+            }
+          }
+        }
+      }
+    }
+  }
+}

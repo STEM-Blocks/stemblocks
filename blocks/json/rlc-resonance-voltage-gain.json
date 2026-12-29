@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "rlc-resonance-voltage-gain",
-  "title": "Can a source of 10 V light a lamp that needs 90 V?",
-  "about": "A weak source pushes charge to and fro through a coil, onto the plates of a capacitor and off again. A neon lamp hangs on the capacitor. Everything is slowed down about 170 times. The tiny current of the lamp is left out. The eye cannot follow the real speed, so the lamp fades slowly in the picture when it goes out.",
+  "title": "How resonance raises a voltage",
+  "about": "Push a child on a swing in the right rhythm, and small pushes add up to a large swing. In this circuit a weak source pushes charge to and fro through a coil, onto the plates of a capacitor and off again. When its rhythm fits that of the circuit, this is resonance. A neon lamp shows the voltage at the capacitor, about 170 times slower than in reality.",
   "topics": [
     "electric circuits",
     "AC circuits",
@@ -12,7 +12,7 @@
   ],
   "params": {
     "f": {
-      "label": "Pushes of the source",
+      "label": "Frequency of the source",
       "unit": "Hz",
       "value": 159,
       "min": 80,
@@ -22,7 +22,7 @@
       "about": "How often each second the source pushes to and fro"
     },
     "R": {
-      "label": "Brake of the wire",
+      "label": "Resistance of the loop",
       "unit": "ohm",
       "value": 8,
       "min": 4,
@@ -82,6 +82,24 @@
     }
   },
   "vars": {
+    "XL": {
+      "expr": "w*L",
+      "unit": "ohm",
+      "tex": "X_L",
+      "label": "Reactance of the coil"
+    },
+    "XC": {
+      "expr": "1/(w*C)",
+      "unit": "ohm",
+      "tex": "X_C",
+      "label": "Reactance of the capacitor"
+    },
+    "Z": {
+      "expr": "sqrt(R^2 + X^2)",
+      "unit": "ohm",
+      "tex": "Z",
+      "label": "Impedance of the loop"
+    },
     "w": {
       "expr": "tau*f/k",
       "unit": "1/ms"
@@ -663,11 +681,16 @@
     { "expr": "Uc", "label": "Peak voltage", "unit": "V", "digits": 3 }
   ],
   "equations": {
+    "z": {
+      "tex": "\\sym{Z} = \\sqrt{\\sym{R}^2 + (\\sym{XL} - \\sym{XC})^2}",
+      "about": "The impedance: what the whole loop puts in the way of the current. Coil and capacitor work against each other."
+    },
     "own": {
       "tex": "\\sym{f0} = \\frac{1}{2\\pi\\sqrt{LC}}",
       "about": "The own rhythm of the loop. A larger coil or capacitor makes it slower."
     }
   },
+  "readouts": ["XL", "XC", "Im"],
   "story": [
     {
       "id": "slow",
@@ -714,7 +737,7 @@
     {
       "id": "why",
       "title": "The coil holds the balance",
-      "say": "Where do {round(amp/V1)*V1:1|V} come from? The [coil](coil) has the same voltage as the capacitor, but always the other way round. Together they give almost zero, so around the loop the small push of the source is still all there is.",
+      "say": "Where do {round(amp/V1)*V1:1|V} come from? The [coil](coil) has the same voltage as the capacitor, but always the other way round. Together they give almost zero, so around the loop the small push of the source is still all there is. How strongly a coil or a capacitor holds back an alternating current is called its reactance, in ohms. At this rhythm both are equally large.",
       "set": {
         "f": 159,
         "R": 8
@@ -724,6 +747,40 @@
       "show": [
         "volts"
       ]
+    },
+    {
+      "id": "size",
+      "title": "Only the resistance is left",
+      "at": 60,
+      "until": 78.54,
+      "set": {
+        "f": 159,
+        "R": 8
+      },
+      "show": [
+        "z",
+        "XL",
+        "XC"
+      ],
+      "ask": {
+        "question": "At 159 Hz the reactance of the [coil](coil) is about 100 Ω, and that of the [capacitor](plateT) too. The wire has {R:1}. The source gives 10 V at most. How large does the current get?",
+        "options": [
+          {
+            "text": "About 0.05 A, because 100 + 100 + 8 is 208 Ω",
+            "reply": "The voltages of coil and capacitor are opposite at every moment, so their reactances are subtracted."
+          },
+          {
+            "text": "About 0.1 A, because the capacitor has 100 Ω",
+            "reply": "That would be the capacitor alone at the source. The coil in the same loop cancels it."
+          },
+          {
+            "text": "About 1.25 A, because only 8 Ω is left",
+            "right": true,
+            "reply": "The two reactances cancel, and $I = V/Z$ with $Z = R$."
+          }
+        ]
+      },
+      "say": "The reactances cancel, so $Z = R$ and the current reaches {Im:3}. The same current runs through the [capacitor](plateT), and its voltage is $I X_C$: {Im:3} times {XC:3} gives {Uc:3}."
     },
     {
       "id": "try",
@@ -743,6 +800,16 @@
     }
   ],
   "checks": [
+    {
+      "about": "In step the impedance is only the resistance",
+      "with": {
+        "f": 159,
+        "R": 8
+      },
+      "expr": "Z",
+      "equals": "R",
+      "tol": 0.002
+    },
     {
       "about": "What the source gives is in the coil, in the capacitor or has become heat",
       "at": 60,

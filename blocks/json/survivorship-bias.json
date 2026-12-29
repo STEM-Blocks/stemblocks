@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "survivorship-bias",
-  "title": "Where would you armour the plane?",
-  "about": "A model of 120 flights over a flak zone, not historical numbers. Each plane takes two shots, spread evenly by area over the airframe. The planes that return stamp their holes onto the map of the aircraft.",
+  "title": "How missing data misleads: survivorship bias",
+  "about": "If you can only look at the cases that came through, your data leave out the ones that did not, and those can matter most. In this model 120 flights cross a zone of anti-aircraft fire, and each plane takes two shots, spread evenly over its area. Only the planes that return can stamp their holes onto the map of the aircraft. The numbers are made up, not historical.",
   "topics": [
     "probability and statistics",
     "survivorship bias",
@@ -481,13 +481,36 @@
       "title": "Why deadly hits vanish from the count",
       "at": 10,
       "until": 10,
+      "ask": {
+        "question": "The engine is $11.2\\,\\%$ of the airframe area, and $p_{\\text{eng}} = 0.85$ of engine hits bring a plane down (versus $0.05$ on wings and $0.08$ on body and tail). By Bayes' rule, what share of holes on returning planes should sit on the engine?",
+        "set": {
+          "showAll": 1,
+          "armour": 0,
+          "pEng": 0.85
+        },
+        "options": [
+          {
+            "text": "About 11 %, equal to the engine's share of the area",
+            "reply": "11.2 % is the unconditional share $P(\\text{engine})$ across all flights, before conditioning on survival."
+          },
+          {
+            "text": "About 2 %, because only 15 % of engine hits survive to be counted",
+            "right": true,
+            "reply": "Weighting each zone's area by its survival chance $1 - p$ cuts the engine's observed share from $11.2\\,\\%$ down to $2.0\\,\\%$."
+          },
+          {
+            "text": "About 85 %, because engine hits are the most fatal",
+            "reply": "$p_{\\text{eng}} = 0.85$ is the probability of loss given an engine hit, not the share of returning holes on the engine."
+          }
+        ]
+      },
       "set": {
         "showAll": 1,
         "armour": 0,
         "pEng": 0.85
       },
       "show": ["bias", "bayes"],
-      "say": "The engine is {trueEngShare:2} of the airframe area, so it takes about that share of all shots. Because an engine hit is deadly in this model, only {seenEngPct:2} of the holes on returning planes sit on the engine."
+      "say": "The engine is {trueEngShare:2} of the airframe area, so it takes about that share of all shots. Weighting by survival $1 - p$ predicts {seenEngTheory(pEng):2|%} on returning planes, and this sample shows {seenEngPct:2}."
     },
     {
       "id": "armour-wings",

@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "critical-insulation-radius",
-  "title": "Can a plastic jacket cool a hot cable?",
-  "about": "Two metal rods get the same steady heat, as from a current. One is bare, the other has a plastic jacket. Both start at room temperature and warm up. The heat that moves through the plastic is calculated ring by ring.",
+  "title": "Insulation on a thin cable: the critical radius",
+  "about": "A plastic jacket on a hot wire does two things at once. The plastic holds heat back, but the jacket also makes the outer surface larger, and a larger surface passes heat to the air more easily. Which of the two wins depends on the radius. Here two cables get the same steady heat, one bare and one in plastic, and both start at room temperature.",
   "topics": ["heat transfer", "cylindrical insulation", "convection"],
   "params": {
     "a": {
@@ -227,6 +227,10 @@
         "air": { "expr": "1/(2*pi*b*h)", "label": "Into the air", "unit": "K*m/W", "nodes": ["wrapheat"], "series": ["warm.Tm"] }
       },
       "about": "What holds the heat back on each metre: the plastic, and the step into the air. A thicker jacket raises the first part and lowers the second."
+    },
+    "rcr": {
+      "tex": "r_{\\text{cr}} = \\frac{k}{h}",
+      "about": "Setting dR/db = 0 gives the outer radius where total thermal resistance is smallest."
     }
   },
   "story": [
@@ -266,12 +270,30 @@
     {
       "id": "pipe",
       "title": "A thick pipe gets hotter",
+      "ask": {
+        "question": "For this PVC ($k = 0.17\\text{ W/m}\\cdot\\text{K}$) in still air ($h = 10\\text{ W/m}^2\\cdot\\text{K}$), the critical radius is $r_{\\text{cr}} = k/h = {1000*crit/m1:2|mm}$. Now we wrap a pipe of radius $a = 25\\text{ mm}$. Does the jacket cool or warm the pipe?",
+        "options": [
+          {
+            "text": "It warms the pipe, because $a > r_{\\text{cr}}$",
+            "right": true,
+            "reply": "Since $a = 25\\text{ mm}$ already exceeds $r_{\\text{cr}} = 17\\text{ mm}$, adding insulation increases the total thermal resistance $R$."
+          },
+          {
+            "text": "It cools the pipe, because the outer area still grows",
+            "reply": "The outer area grows, but above $r_{\\text{cr}} = k/h$ the added conduction resistance $\\ln(b/a)/(2\\pi k)$ outweighs the drop in convection resistance."
+          },
+          {
+            "text": "Neither, because $r_{\\text{cr}}$ depends only on the plastic",
+            "reply": "$r_{\\text{cr}} = k/h$ sets the turning point of $R(b)$. Whether insulation cools or warms depends on whether $a$ starts below or above $r_{\\text{cr}}$."
+          }
+        ]
+      },
       "say": "Now {d:2} of the same plastic sit on a pipe 50 mm wide, drawn smaller. The pipe already has a large surface, and the jacket makes it only {area:2} times larger. Now the plastic wins and keeps the heat in: it ends near {20 + settles(dj)/K:2} °C, against {20 + settles(0*mm)/K:2} °C bare.",
       "set": { "a": 0.025, "d": 20 },
       "at": 0,
       "until": 16,
       "play": true,
-      "show": ["a"]
+      "show": ["rcr", "a"]
     },
     {
       "id": "limit",

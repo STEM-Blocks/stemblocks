@@ -1,0 +1,251 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Physics, grade 12: wave-particle duality and double-slit interference"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Quantum physics: de Broglie matter waves and which-path interference"
+      ],
+      "patch": {
+        "title": "Electron energy and fringe spacing in the double slit",
+        "about": "An electron with momentum $p$ behaves like a wave of length $\\lambda = h/p$. Behind two slits its two partial waves $\\psi_1$ and $\\psi_2$ meet, and where their paths differ by half a wave they cancel. The electrons still arrive one by one, as dots, and the waves only set the odds. Here you can change the energy and the slits, or record the path with a detector.",
+        "params": {
+          "E": {
+            "label": "Electron kinetic energy"
+          },
+          "d": {
+            "label": "Slit separation"
+          },
+          "watch": {
+            "label": "Which-path detector"
+          },
+          "E0": {
+            "value": 300
+          }
+        },
+        "nodes": {
+          "waveName": {
+            "text": "$\\psi(x, z)$"
+          },
+          "curveName": {
+            "text": "$P(z) = |\\psi|^2$"
+          }
+        },
+        "legend": [
+          {
+            "value": "lam",
+            "label": "de Broglie wavelength",
+            "tex": "\\lambda",
+            "tone": "field",
+            "sign": "line"
+          },
+          {
+            "value": "gap",
+            "label": "Fringe spacing",
+            "tex": "\\Delta z",
+            "tone": "accent",
+            "sign": "dot"
+          }
+        ],
+        "plots": {
+          "land": {
+            "title": "Screen probability density P(z)",
+            "xLabel": "Screen coordinate z",
+            "y": [
+              {
+                "expr": "chance(z)/best",
+                "label": "P(z) / P(0)",
+                "tone": "accent",
+                "fill": true
+              }
+            ]
+          }
+        },
+        "equations": {
+          "born": {
+            "tex": "P(z) = |\\psi_1 + \\psi_2|^2 = |\\psi_1|^2 + |\\psi_2|^2 + 2|\\psi_1||\\psi_2|\\cos(\\Delta\\phi)",
+            "about": "Coherent superposition: amplitudes add before squaring, creating the interference cross term."
+          },
+          "whichpath": {
+            "tex": "P_{\\text{det}}(z) = |\\psi_1|^2 + |\\psi_2|^2",
+            "about": "With which-path information, probabilities add directly and the cross term vanishes."
+          }
+        },
+        "story": [
+          {
+            "id": "scaling",
+            "title": "Quadrupling E halves lambda and the fringe spacing",
+            "at": 18,
+            "until": 24,
+            "view": {
+              "mode": "2d"
+            },
+            "set": {
+              "E": 1200,
+              "d": 272,
+              "watch": 0,
+              "showEye": 0,
+              "was": 1
+            },
+            "show": [
+              "broglie",
+              "stripes",
+              "lam",
+              "gap"
+            ],
+            "ask": {
+              "set": {
+                "E": 300,
+                "d": 272,
+                "watch": 0,
+                "showEye": 0,
+                "was": 1
+              },
+              "question": "At $E_0 = 300\\text{ eV}$, electrons have $\\lambda_0 = 70.8\\text{ pm}$ and fringe spacing $\\Delta z_0 = 62.5\\,\\mu\\text{m}$ (marked above the screen). If we quadruple the kinetic energy to $E = 1200\\text{ eV}$, what is the new fringe spacing $\\Delta z$?",
+              "options": [
+                {
+                  "text": "$15.6\\,\\mu\\text{m}$ ($\\Delta z_0 / 4$)",
+                  "reply": "That assumes $\\lambda \\propto 1/E$. For non-relativistic electrons, $p = \\sqrt{2mE}$, so $\\lambda = h/p \\propto 1/\\sqrt{E}$."
+                },
+                {
+                  "text": "$31.2\\,\\mu\\text{m}$ ($\\Delta z_0 / 2$)",
+                  "right": true,
+                  "reply": "Quadrupling $E$ doubles momentum $p = \\sqrt{2mE}$, halving $\\lambda = h/p$ and halving $\\Delta z = \\lambda L/d$ to $31.2\\,\\mu\\text{m}$."
+                },
+                {
+                  "text": "$125\\,\\mu\\text{m}$ ($2\\Delta z_0$)",
+                  "reply": "Higher momentum shortens the de Broglie wavelength $\\lambda = h/p$, pulling interference fringes closer together."
+                }
+              ]
+            },
+            "say": "At $E = {E:3}$, $\\lambda = {lam:3}$ and $\\Delta z = {gap:3}$, exactly half the [300 eV marks](old). In the top-down view, the [matter wave](after) crests are twice as dense."
+          },
+          {
+            "id": "born",
+            "title": "Interference comes from the amplitude cross term",
+            "at": 18,
+            "until": 24,
+            "view": {
+              "mode": "3d"
+            },
+            "set": {
+              "E": 600,
+              "d": 272,
+              "watch": 0,
+              "showEye": 0,
+              "was": 0
+            },
+            "show": [
+              "land",
+              "born"
+            ],
+            "say": "Each electron hits the [screen](screen) as a localised dot, yet the ensemble follows $P(z) = |\\psi_1 + \\psi_2|^2$ on [the curve](curve). Where the path difference is $(m + \\tfrac{1}{2})\\lambda$, the cross term cancels $|\\psi_1|^2 + |\\psi_2|^2$."
+          },
+          {
+            "id": "whichpath",
+            "title": "Which-path detection kills the cross term",
+            "at": 0,
+            "until": 24,
+            "view": {
+              "mode": "3d"
+            },
+            "set": {
+              "E": 600,
+              "d": 272,
+              "watch": 1,
+              "showEye": 1,
+              "was": 0
+            },
+            "focus": [
+              "gun",
+              "body",
+              "nose",
+              "foot",
+              "middle",
+              "sides",
+              "lintel",
+              "table",
+              "screen",
+              "dots",
+              "eye",
+              "lens",
+              "glow",
+              "seen",
+              "followed",
+              "halo",
+              "after",
+              "before"
+            ],
+            "show": [
+              "land",
+              "whichpath"
+            ],
+            "ask": {
+              "set": {
+                "E": 600,
+                "d": 272,
+                "watch": 0,
+                "showEye": 1,
+                "was": 0
+              },
+              "question": "We turn on a [which-path detector](eye) at the slits so each electron's slit is recorded. How does the screen probability density $P(z)$ change?",
+              "options": [
+                {
+                  "text": "It stays $|\\psi_1 + \\psi_2|^2$ unless a human reads the detector",
+                  "reply": "Entangling the electron with a distinguishable detector state destroys coherence whether or not anyone reads the record."
+                },
+                {
+                  "text": "It becomes $|\\psi_1|^2 + |\\psi_2|^2$, removing the interference cross term",
+                  "right": true,
+                  "reply": "With path information available, probabilities add instead of amplitudes, leaving a smooth single-slit diffraction envelope."
+                },
+                {
+                  "text": "It collapses into two sharp lines directly behind each slit",
+                  "reply": "Each slit has finite width, so each single-slit wave $\\psi_1$ or $\\psi_2$ still diffracts into a broad envelope."
+                }
+              ]
+            },
+            "say": "The interference cross term vanishes, leaving $P_{\\text{det}}(z) = |\\psi_1|^2 + |\\psi_2|^2$ on the plot. Each [detected electron](seen) propagates from one slit only and [lands](followed) under that single-slit envelope."
+          },
+          {
+            "id": "slitsep",
+            "title": "Slit separation controls fringes inside the envelope",
+            "at": 18,
+            "until": 24,
+            "view": {
+              "mode": "3d"
+            },
+            "set": {
+              "E": 600,
+              "d": 160,
+              "watch": 0,
+              "showEye": 0,
+              "was": 0
+            },
+            "show": [
+              "d",
+              "E",
+              "watch",
+              "land"
+            ],
+            "say": "Narrowing the slit separation to $d = {d:3}$ widens the fringe spacing $\\Delta z = \\lambda L/d$ to {gap:3} while the single-slit diffraction envelope stays fixed. Vary $E$, $d$, and the detector to compare coherent and incoherent sums."
+          }
+        ]
+      },
+      "try": {
+        "say": "Reduce the slit separation to 160 nm and compare the wider fringes inside the unchanged single-slit envelope.",
+        "patch": {
+          "params": {
+            "d": {
+              "value": 160
+            }
+          }
+        }
+      }
+    }
+  }
+}

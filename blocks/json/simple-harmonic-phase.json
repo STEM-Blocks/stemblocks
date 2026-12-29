@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "simple-harmonic-phase",
-  "title": "How do you weigh an astronaut who floats?",
-  "about": "Two people in a space station, each strapped to a chair on a spring. The chairs and the springs are the same. Someone pulls both chairs back and lets them go. Friction on the rails is left out, and the station does not move. Space stations have carried chairs like these since the 1970s.",
+  "title": "How a spring swings, and weighs without gravity",
+  "about": "A spring pulls the chair back towards the middle, the chair shoots past it, and the spring turns it round again. How long one swing takes depends on the stiffness of the spring and on the mass it has to move. That works without any weight, so in a space station such a chair can serve as a scale. Two people sit on equal chairs with equal springs.",
   "topics": [
     "oscillations", "spring", "spring constant",
     "simple harmonic motion",
@@ -55,7 +55,8 @@
       "value": 10,
       "hidden": true,
       "unit": "kg",
-      "about": "Mass of an empty chair"
+      "about": "Mass of an empty chair",
+      "tex": "m_c"
     },
     "m0": {
       "value": 1,
@@ -68,6 +69,11 @@
       "hidden": true,
       "unit": "s",
       "about": "One second"
+    },
+    "secret": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 hides the mass of the person in blue"
     }
   },
   "maps": {
@@ -151,7 +157,8 @@
       "expr": "2*pi*sqrt((m + chair)/k)",
       "unit": "s",
       "label": "Time of a swing of the blue chair",
-      "about": "From the formula. The labels show the time measured in the run"
+      "about": "From the formula. The labels show the time measured in the run",
+      "tex": "T"
     },
     "TB": {
       "expr": "2*pi*sqrt((mB + chair)/k)",
@@ -2129,7 +2136,8 @@
         0.2
       ],
       "side": "right",
-      "text": "{m:2}"
+      "text": "{m:2}",
+      "show": "secret < 0.5 ? 1 : 0"
     },
     "nameB": {
       "type": "label",
@@ -2294,15 +2302,44 @@
         "pull": 0.3,
         "pullB": 0.3,
         "mB": 50,
-        "k": 600
+        "k": 600,
+        "secret": 0
       },
       "show": [
+        "period",
         "m",
         "pull",
         "k",
         "read"
       ],
-      "say": "Change the mass and time a swing. The chair turns that time into kilograms. Then change the pull: the result stays the same. With softer springs each swing takes longer, so it is easier to time."
+      "say": "Change the mass and time a swing. The chair turns that time into kilograms. Then change the pull: the result stays the same. With softer springs each swing takes longer, so it is easier to time.",
+      "ask": {
+        "set": {
+          "secret": 1
+        },
+        "question": "We do not know the mass of the [person in blue](whoA). One swing takes {TA:3}, the springs have a stiffness of {k:3}, and the empty chair has a mass of {chair:2}. What is the mass of the person?",
+        "options": [
+          {
+            "text": "{m:2}",
+            "right": true,
+            "reply": "The period gives the mass that swings, {m + chair:2|kg}. The chair is a part of it."
+          },
+          {
+            "text": "{m + chair:2|kg}",
+            "reply": "That is what the spring moves: the person and the chair. Take the chair away."
+          },
+          {
+            "text": "{k*TA/(2*pi) - chair:3|kg}",
+            "reply": "Here the square is missing. The mass goes with the square of the period: $m = k\\,(T/2\\pi)^2 - m_c$."
+          }
+        ]
+      }
     }
-  ]
+  ],
+  "equations": {
+    "period": {
+      "tex": "\\sym{TA} = 2\\pi\\sqrt{\\dfrac{\\sym{m} + \\sym{chair}}{\\sym{k}}}",
+      "about": "The period of a mass on a spring. The spring moves the person and the chair, so both masses count. The pull is not in it."
+    }
+  }
 }

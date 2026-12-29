@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "mm1-queue-utilization-explosion",
-  "title": "How long is the line at a busy desk?",
-  "about": "Two shops, each with one clerk who serves a person in one minute on average. The same people come to both, only closer together in the front shop. Watch both lines through one afternoon. People turn from blue to red while they wait.",
+  "title": "How a queue grows at a busy desk",
+  "about": "People do not arrive evenly. When several come close together, a line forms, and the clerk can only clear it in the time that is left over. The busier the clerk, the less time is left. You see two shops with one clerk each, who needs one minute per person on average. The same people come to both, only closer together in the front shop, and turn red as they wait.",
   "topics": ["industrial engineering", "operations research", "queueing theory", "Little's law"],
   "maps": {
     "patience": ["#2f6fd0", "#8a7fb0", "#d98a2b", "#c8321e"],
@@ -48,7 +48,7 @@
       "about": "The line moves up when the first one goes to the desk"
     },
     "rho": { "expr": "come/able", "label": "Share of the time that the front clerk works", "tex": "\\rho" },
-    "wait": { "expr": "mean(rho)", "unit": "min", "label": "Mean wait in the long run, front", "tex": "W" },
+    "wait": { "expr": "mean(rho)", "unit": "min", "label": "Mean wait in the long run, front", "tex": "W_q" },
     "waitB": { "expr": "mean(back/able)", "unit": "min", "label": "Mean wait in the long run, back" },
     "freeB": { "expr": "t - calm_use(t)*t", "unit": "min", "label": "Free minutes so far, back clerk" },
     "freeF": { "expr": "t - full_use(t)*t", "unit": "min", "label": "Free minutes so far, front clerk" }
@@ -380,7 +380,7 @@
     {
       "id": "curve",
       "title": "The last few percent cost the most",
-      "say": "With {come*h1:2} people an hour the front clerk works {100*rho:2|%} of the time, and the mean wait in the long run falls to {wait:2|min}. Going from 45 to 54 people adds 6 minutes. Going from 54 to 57 adds 10 more. At 100% there is no end to it. Change the number of people and watch the line.",
+      "say": "The share of the time that a clerk works is $\\rho=\\lambda/\\mu$: people who come in an hour over people who can be served in an hour. In front it is {100*rho:2|%}. The curve shows the long-run mean wait for people who come at random, and it shoots up as $\\rho$ nears 1. Here the mean wait is {wait:2|min}, and with the service itself people spend {wait+hour/able:2|min} in the shop. Little’s law, $L=\\lambda W$, turns that time into people: {come*(wait+hour/able)/hour:2} in the shop on average. Raise the arrival rate. Why must $\\rho<1$?",
       "set": { "come": 54, "luck": 1 },
       "at": 0,
       "until": 200,

@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "pipe-flow-probe",
-  "title": "What happens along a pipe when you open the tap?",
-  "about": "Water runs from a tank through a long level pipe to a tap. Glass tubes stand on the pipe. The water in each tube rises as high as the pressure below it can push. The water speeds up and the levels move as the tap opens.",
+  "title": "How water loses pressure along a pipe",
+  "about": "Water that moves through a pipe rubs against the wall and against itself. This friction uses up pressure bit by bit along the way. Here water runs from a tank through a long level pipe to a tap. The glass tubes on the pipe show the pressure: the water in each one stands as high as the pressure below can push it. The pipe is drawn much too thick.",
   "topics": ["fluid mechanics", "pipe friction", "continuity", "pressure loss"],
   "params": {
     "tap": {
@@ -46,7 +46,8 @@
       "about": "How fast the water in the pipe speeds up"
     },
     "eaten": { "expr": "L*rub(v)", "unit": "m", "label": "Height lost to friction" },
-    "bore": { "expr": "0.36*D/0.05", "about": "Inner radius of the pipe in the picture" }
+    "bore": { "expr": "0.36*D/0.05", "about": "Inner radius of the pipe in the picture" },
+    "f": { "expr": "Re > 2 ? eaten*2*g*D/(L*v^2) : none", "label": "Friction factor (Darcy)", "tex": "f" }
   },
   "fns": {
     "rub": {
@@ -209,7 +210,7 @@
     }
   },
   "legend": [],
-  "readouts": ["v", "eaten", "Re"],
+  "readouts": ["v", "eaten", "Re", "f"],
   "plots": {
     "cost": {
       "title": "What friction takes from the whole pipe",
@@ -225,6 +226,10 @@
     "loss": {
       "tex": "h = f\\,\\frac{\\sym{L}}{\\sym{D}}\\,\\frac{\\sym{v}^2}{2g}",
       "about": "Height lost to friction (Darcy and Weisbach). The factor f changes only slowly with the speed."
+    },
+    "factor": {
+      "tex": "\\sym{Re} = \\frac{\\sym{rho}\\,\\sym{v}\\,\\sym{D}}{\\sym{mu}} \\qquad f = \\frac{64}{Re}\\ (Re < 2300) \\qquad f = \\frac{0.316}{Re^{1/4}}\\ (4000 < Re < 10^5)",
+      "about": "First find the kind of flow, then the factor. The second formula, by Blasius, is for smooth pipes. For rough pipes use the Moody chart."
     }
   },
   "story": [
@@ -266,6 +271,34 @@
       "until": 16,
       "play": true,
       "show": ["v"]
+    },
+    {
+      "id": "factor",
+      "title": "First the Reynolds number, then the factor",
+      "ask": {
+        "question": "The flow is steady. The Reynolds number $Re$ tells whether water flows smoothly or full of eddies, and that decides the friction factor $f$. The smooth pipe is 50 mm wide, and $Re$ is {Re:2}. Which $f$ belongs in the formula for the lost height, $h = f\\frac{L}{D}\\frac{v^2}{2g}$?",
+        "set": { "tap": 1, "D": 0.05, "H": 1 },
+        "options": [
+          {
+            "text": "{64/Re:2}",
+            "reply": "This is $64/Re$, for laminar flow. It ends at about $Re$ = 2300. With this value friction would take only a few centimetres, and the tubes show far more."
+          },
+          {
+            "text": "{0.316/Re^0.25/4:2}",
+            "reply": "This is the factor of Fanning. It is a quarter of the one of Darcy and goes with $4f$ in the formula. Look which one your chart gives."
+          },
+          {
+            "text": "{0.316/Re^0.25:2}",
+            "right": true,
+            "reply": "The flow is full of eddies, and the pipe is smooth. So the formula of Blasius fits."
+          }
+        ]
+      },
+      "say": "With $f$ = {f:2} and {v:3}, friction takes {100*eaten:2|cm} of the {100*H:3|cm}. The last {100*(H - eaten):2|cm} are the velocity head and a small loss at the entrance. If only $H$ is given, you do not know $v$ and so not $f$. Then guess $f$ = 0.02, find $v$, correct $f$ and repeat. Two rounds are enough.",
+      "set": { "tap": 1, "D": 0.05, "H": 1 },
+      "at": 16,
+      "until": 16,
+      "show": ["loss", "factor"]
     },
     {
       "id": "half",

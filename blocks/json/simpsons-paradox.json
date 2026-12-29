@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "simpsons-paradox",
-  "title": "Better in both wards. Better in total?",
-  "about": "A made-up example with two clinics. Their patients lie in a mild and a severe ward. The same people walk into the total on the right, and pale copies stay in the wards.",
+  "title": "How totals can mislead: Simpson's paradox",
+  "about": "A total mixes groups, and the share you see in it depends on how many people come from each group. If one clinic takes in more of the severe cases, its total says as much about its patients as about its care. You see a made-up example: two clinics, each with a mild and a severe ward. The same people then walk into the total on the right.",
   "topics": [
     "probability and statistics",
     "Simpson's paradox",
@@ -260,7 +260,20 @@
   "readouts": ["rateAllA", "rateAllB", "nSevA", "nMildA"],
   "equations": {
     "weighted": {
-      "tex": "\\sym{rateAllA} = \\frac{n_{\\text{mild},A}\\,p_{\\text{mild},A} + \\sym{nSevA}\\,p_{\\text{sev},A}}{N}",
+      "tex": "\\sym{rateAllA} = \\term{mild}{\\frac{n_{\\text{mild},A}}{N}\\,p_{\\text{mild},A}} + \\term{sev}{\\frac{\\sym{nSevA}}{N}\\,p_{\\text{sev},A}}",
+      "terms": {
+        "mild": {
+          "expr": "pct*nMildA*pMildA/N",
+          "label": "Mild ward share",
+          "unit": "%"
+        },
+        "sev": {
+          "expr": "pct*nSevA*pSevA/N",
+          "label": "Severe ward share",
+          "unit": "%"
+        }
+      },
+      "sum": "rateAllA",
       "about": "A combined share is a weighted average of the two wards. Changing how many severe cases enter a clinic shifts the weights without changing either ward's skill."
     }
   },
@@ -287,6 +300,38 @@
       },
       "show": ["weighted"],
       "say": "Severe cases stand below the copper line and mild ones above it. A has {nSevA:1} severe cases and only {nMildA:1} mild ones. B has {nMildB:1} mild and only {nSevB:1} severe. The total of a clinic lies near the share of its fuller ward."
+    },
+    {
+      "id": "crossover",
+      "title": "Even a modest skew flips the lead",
+      "at": 1.2,
+      "until": 8,
+      "ask": {
+        "question": "Clinic A leads by 10 percentage points in both wards ($90\\,\\%$ vs $80\\,\\%$ mild, $40\\,\\%$ vs $30\\,\\%$ severe). Now send $n_{\\text{sev},A} = 50$ of the 80 severe cases to Clinic A and 30 to Clinic B. What is Clinic A's overall recovery rate $R_A$, and which clinic leads?",
+        "set": {
+          "nSevA": 50
+        },
+        "options": [
+          {
+            "text": "65 %, Clinic A leads",
+            "reply": "65 % is the unweighted mean of 90 % and 40 %. Weighting by 30 mild and 50 severe cases pulls A down to 58.8 %, behind B's 61.3 %."
+          },
+          {
+            "text": "58.8 %, Clinic B already leads",
+            "right": true,
+            "reply": "Weighting gives $(30\\times 90 + 50\\times 40)/80 = 58.8\\,\\%$ for A against $61.3\\,\\%$ for B. The two clinics tie at 48 severe cases."
+          },
+          {
+            "text": "58.8 %, Clinic A still leads",
+            "reply": "Clinic A's weighted rate is 58.8 %, while Clinic B gets 50 mild and 30 severe cases for 61.3 %, so the lead has already flipped."
+          }
+        ]
+      },
+      "set": {
+        "nSevA": 50
+      },
+      "show": ["weighted", "rateAllA", "rateAllB"],
+      "say": "With {nSevA:0} severe cases at A, $R_A$ is {rateAllA:3} against $R_B = {rateAllB:3}$. How ill people are decides two things at once: which clinic they go to and how often they get well. Such a hidden cause is called a confounder. Once $n_{\\text{sev},A}$ is above 48, it outweighs the better care of A in the total."
     },
     {
       "id": "fair",

@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "kirchhoff-series-parallel",
-  "title": "Two lamps on one battery: in which circuit is it empty first?",
-  "about": "Three equal batteries run until they are empty. The lamps are all alike, and each is taken as a plain resistance. The green bar is what is left in the battery. Ten hours pass in a few seconds.",
+  "title": "Power in series and parallel circuits",
+  "about": "The power of a lamp is its voltage times its current. In series the lamps share the voltage of the battery and carry the same current. In parallel each gets the full voltage and draws a current of its own. That decides how bright they are and how long the battery lasts. Three equal batteries run until they are empty, ten hours in a few seconds.",
   "topics": [
     "electric circuits",
     "Kirchhoff's laws",
@@ -120,6 +120,11 @@
       "unit": "A",
       "label": "Current of the single lamp"
     },
+    "Ub2": {
+      "expr": "out ? Eb : Ib*R",
+      "unit": "V",
+      "label": "Voltage across the second lamp, or across the gap"
+    },
     "Ib": {
       "expr": "out ? 0*V/R : Eb/(2*R + r)",
       "unit": "A",
@@ -148,6 +153,31 @@
       "expr": "out ? 0*V/R : Uc/R",
       "unit": "A",
       "label": "Current of the upper lamp"
+    },
+    "Rside": {
+      "expr": "R/2",
+      "unit": "ohm",
+      "label": "Total resistance side by side"
+    },
+    "Iside": {
+      "expr": "V/(R/2 + r)",
+      "unit": "A",
+      "label": "First current side by side"
+    },
+    "Irow": {
+      "expr": "V/(2*R + r)",
+      "unit": "A",
+      "label": "First current in a row"
+    },
+    "tSide": {
+      "expr": "Q/Iside",
+      "unit": "h",
+      "label": "Side by side lasts about"
+    },
+    "tRow": {
+      "expr": "Q/Irow",
+      "unit": "h",
+      "label": "The row lasts about"
     },
     "P0": {
       "expr": "(V/(R + r))^2*R",
@@ -770,15 +800,25 @@
       "about": "Where the ways join, the currents add up. This is Kirchhoff's first law."
     },
     "mesh": {
-      "tex": "V_{battery} = V_{lamp 1} + V_{lamp 2}",
-      "about": "Along one way round, the voltages of the lamps add up to that of the battery. This is Kirchhoff's second law."
+      "tex": "\\sym{Eb} = \\term{u1}{I R} + \\term{u2}{I R} + \\term{ur}{I r}",
+      "sum": "Eb",
+      "terms": {
+        "u1": { "expr": "Ib*R", "label": "First lamp", "unit": "V", "nodes": ["lampb1"] },
+        "u2": { "expr": "Ub2", "label": "Second lamp", "unit": "V", "nodes": ["lampb2"] },
+        "ur": { "expr": "Ib*r", "label": "Inside the battery", "unit": "V", "nodes": ["shellb"] }
+      },
+      "about": "Once round the row, the voltages add up to that of the battery. A small part is lost inside the battery. This is Kirchhoff's second law."
+    },
+    "life": {
+      "tex": "t \\approx \\dfrac{Q}{I} = \\dfrac{Q (R_{total} + r)}{V}",
+      "about": "The charge of the battery, divided by the current that it gives. In a row the total resistance is 2R, side by side it is R/2."
     }
   },
   "story": [
     {
       "id": "light",
       "title": "In a row they glow weakly",
-      "say": "In the [row](lampb1) the same charge goes through both lamps. They share the voltage of the battery, so each gets only a quarter of the power. [Side by side](lampc1) each lamp has its own way round, and both are nearly as bright as the single one.",
+      "say": "In the [row](lampb1), so in series, the same charge goes through both lamps. They share the voltage of the battery, so each gets only a quarter of the power. [Side by side](lampc1), so in parallel, each lamp has its own way round, and both are nearly as bright as the single one.",
       "set": {
         "out": 0,
         "R": 6
@@ -790,14 +830,16 @@
     {
       "id": "race",
       "title": "Two ways empty it twice as fast",
-      "say": "Side by side the battery feeds two currents, and it is empty first. In a row there is only one, and it is half as large: weak light, but it still burns when the others are dark.",
+      "say": "Side by side the total resistance is only {Rside:2}, so the battery gives nearly {Iside:2}. Its {Q:2} last about {tSide:2}. In a row it gives {Irow:2} and lasts about {tRow:2}.",
       "set": {
         "out": 0,
         "R": 6
       },
       "at": 0,
       "until": 6,
-      "show": [],
+      "show": [
+        "life"
+      ],
       "ask": {
         "question": "All three batteries are full. We let the lamps burn until they go dark. Which battery is empty first?",
         "options": [
@@ -883,6 +925,17 @@
       },
       "at": 4,
       "expr": "qc > 0.95*Q && qa > 0.85*Q && qb < 0.55*Q"
+    },
+    {
+      "about": "The time that a battery lasts is its charge divided by the first current",
+      "with": {
+        "out": 0,
+        "R": 6
+      },
+      "at": 4,
+      "expr": "qb/Q",
+      "equals": "t/tRow",
+      "tol": 0.03
     },
     {
       "about": "No battery gives more than it holds",

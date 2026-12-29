@@ -53,7 +53,7 @@ pnpm stem check blocks/json/slider-crank.json
 ```
 
 ```txt
-ok   blocks/json/slider-crank.json, 8 laws tested over 25 settings
+ok   blocks/json/slider-crank.json, 10 laws tested over 27 settings
 ```
 
 Kamu bisa memberikan beberapa file sekaligus. Jika ada kesalahan, perintah ini menunjukkan lokasi dan penyebabnya, lalu berhenti dengan exit code 1:
@@ -92,6 +92,7 @@ Gambar yang dihasilkan menampilkan apa yang dilihat pembaca: scene beserta label
 | `--explode 1` | Komponen dibongkar |
 | `--marks` | Nomor pada tiap komponen beserta daftar namanya |
 | `--dark` | Untuk halaman bertema gelap |
+| `--phone` | Seukuran layar ponsel |
 | `--width 900` | Lebar gambar dalam piksel |
 | `--plain` | Hanya scene, tanpa teks |
 
@@ -110,7 +111,7 @@ pnpm stem describe blocks/json/rc-circuit.json
 ```
 
 ```txt
-# Does a capacitor fill up at a steady pace? (rc-circuit)
+# How a capacitor charges (rc-circuit)
 ...
 Parameters:
 - V = 9 V from 3 to 12. Battery voltage
@@ -200,7 +201,7 @@ pnpm stem format time
     ...
 ```
 
-Berikan nama bagian, tipe node, `nodes` untuk kolom yang dimiliki semua node, `paint` untuk warna, garis, dan label, atau `formulas`. Kamu bisa menyebutkan beberapa sekaligus: `pnpm stem format nodes paint spring ghosts`. Tanpa argumen, perintah ini mendaftar semua bagian dan tipe node.
+Berikan nama bagian, tipe node, `nodes` untuk kolom yang dimiliki semua node, `paint` untuk warna, garis, dan label, `formulas`, atau `fluids` untuk air, uap, dan R134a. Kamu bisa menyebutkan beberapa sekaligus: `pnpm stem format nodes paint spring ghosts`. Tanpa argumen, perintah ini mendaftar semua bagian dan tipe node.
 
 ## schema
 

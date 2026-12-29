@@ -1,0 +1,10 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Thermodynamics: air-standard Otto cycle and thermal efficiency"
+      ]
+    }
+  }
+}

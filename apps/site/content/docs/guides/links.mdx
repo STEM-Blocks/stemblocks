@@ -57,6 +57,16 @@ export function CopyMoment() {
 }
 ```
 
+## Share a block of the library
+
+On this site every block has a page of its own. The address can name a school level, so that a class opens the version that is made for it:
+
+```txt
+https://stemblocks.org/blocks/static-friction?level=smp
+```
+
+The levels are `sd`, `smp`, `sma`, `s1` and `s2`, from primary school to master. The page shows which ones the block has. `/blocks?level=smp` lists all blocks for one level. In your own code, [`atLevel`](/docs/reference/core#school-levels) does the same.
+
 ## In Markdown
 
 Give `StemLink` to your Markdown renderer as the component for links. A normal address stays a normal link. This one is `react-markdown`, which you install yourself:
