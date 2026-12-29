@@ -1,0 +1,309 @@
+{
+  "own": "s1",
+  "levels": {
+    "smp": {
+      "courses": [
+        "Science, grade 8: vibration, frequency and sound"
+      ],
+      "patch": {
+        "title": "How a guitar string makes its note",
+        "about": "A guitar string sounds because it swings to and fro and shakes the air. You can change the sound by how far you pull the string, or by touching it lightly with a finger. The chart follows the copper dot on the string. The swing is shown 125 times slower and much too wide.",
+        "params": {
+          "pluck": {
+            "value": 10,
+            "hidden": true
+          },
+          "touch": {
+            "label": "Where the finger touches",
+            "value": 32.5,
+            "min": null,
+            "max": null,
+            "step": null,
+            "options": [
+              {
+                "value": 32.5,
+                "label": "In the middle"
+              },
+              {
+                "value": 21.6667,
+                "label": "At one third"
+              },
+              {
+                "value": 16.25,
+                "label": "At one fourth"
+              }
+            ]
+          },
+          "h": {
+            "hidden": false,
+            "label": "How far the string is pulled",
+            "value": 0.75,
+            "options": [
+              {
+                "value": 0.375,
+                "label": "A little"
+              },
+              {
+                "value": 0.75,
+                "label": "Far"
+              }
+            ]
+          },
+          "from": {
+            "value": 36
+          },
+          "to": {
+            "value": 76
+          },
+          "brake": {
+            "value": 0.2
+          }
+        },
+        "vars": {
+          "dot": {
+            "expr": "touch/2",
+            "unit": "cm",
+            "about": "The dot that the chart follows, halfway between the finger and the bridge"
+          },
+          "up": {
+            "expr": "h*sum(n, 1, 24, amp(n)*sin(n*pi*dot/L))",
+            "label": "Swing of the dot"
+          }
+        },
+        "time": {
+          "duration": 110,
+          "rate": 8
+        },
+        "view": {
+          "aspect": 1.9
+        },
+        "nodes": {
+          "waves": null,
+          "dots": null,
+          "often": null,
+          "quietT": null,
+          "plumb": null,
+          "rest": null,
+          "mark": {
+            "type": "sphere",
+            "at": [
+              "4.1 - S*dot",
+              "up",
+              0.2
+            ],
+            "r": 0.13,
+            "tone": "accent",
+            "about": "The dot that the chart follows."
+          },
+          "string": {
+            "about": "The string."
+          },
+          "bridge": {
+            "about": "The other fixed end. Here the string shakes the body, and the body shakes the air."
+          }
+        },
+        "plots": {
+          "swing": {
+            "title": "Swing of the dot",
+            "range": [
+              -0.8,
+              0.8
+            ],
+            "y": [
+              {
+                "expr": "up",
+                "label": "Dot",
+                "tone": "accent"
+              }
+            ]
+          }
+        },
+        "equations": null,
+        "readouts": null,
+        "story": [
+          {
+            "id": "far",
+            "title": "A wider swing is louder, not higher",
+            "at": 0,
+            "until": 28,
+            "set": {
+              "h": 0.75,
+              "touch": 32.5
+            },
+            "show": [
+              "swing"
+            ],
+            "pin": {
+              "set": {
+                "h": 0.375
+              },
+              "label": "Pulled a little",
+              "scene": false
+            },
+            "ask": {
+              "set": {
+                "h": 0.375
+              },
+              "question": "The [string](string) is pulled a little and let go. Next time we pull it twice as far. How does the sound change?",
+              "options": [
+                {
+                  "text": "It gets louder",
+                  "right": true,
+                  "reply": "The string swings wider, so it shakes the body and the air more strongly."
+                },
+                {
+                  "text": "It gets higher",
+                  "reply": "In daily words a high sound can mean a loud one. Here high means many swings a second, and their number stays."
+                },
+                {
+                  "text": "It gets louder and higher",
+                  "reply": "Louder is right. But compare the two curves: they cross the middle at the same moments."
+                }
+              ]
+            },
+            "say": "The swing is wider, so the sound is louder. But the string still swings {low*f/one:0} times a second. This number is the frequency, {low*f/one:0} hertz, and it decides how high the note is."
+          },
+          {
+            "id": "touch",
+            "title": "Softer, and yet higher",
+            "at": 26,
+            "until": 106,
+            "set": {
+              "h": 0.75,
+              "touch": 32.5
+            },
+            "show": [
+              "swing"
+            ],
+            "ask": {
+              "question": "The string sounds. Now a [finger](tip) touches it lightly in the middle and goes away again. What do you hear then?",
+              "options": [
+                {
+                  "text": "Nothing, the finger stops the string",
+                  "reply": "A whole hand would do that. One light finger only holds the middle still. The two halves go on."
+                },
+                {
+                  "text": "A lower note, because the swing is smaller",
+                  "reply": "A smaller swing makes a softer sound. For the height of the note, count the swings."
+                },
+                {
+                  "text": "A higher note",
+                  "right": true,
+                  "reply": "Each half of the string swings by itself, and a half swings faster than the whole."
+                }
+              ]
+            },
+            "say": "The middle now stands still, and the string swings in two halves. The curve is lower, so the sound is softer. But it swings {low*f/one:0} times a second, twice as often as before. So the note is higher."
+          },
+          {
+            "id": "third",
+            "title": "Three parts, three times as often",
+            "at": 26,
+            "until": 106,
+            "set": {
+              "h": 0.75,
+              "touch": 21.6667
+            },
+            "show": [
+              "swing"
+            ],
+            "ask": {
+              "question": "Next time the finger touches the string at one third of its length. The string then swings in three equal parts. How often does it swing in a second?",
+              "options": [
+                {
+                  "text": "{2*f/one:0} times, as with every touch",
+                  "reply": "That was for two halves. Shorter parts swing faster."
+                },
+                {
+                  "text": "{3*f/one:0} times",
+                  "right": true,
+                  "reply": "Each part is a third of the string and swings three times as often."
+                },
+                {
+                  "text": "About {f/(3*one):0} times, a third of before",
+                  "reply": "The parts are a third as long. But shorter means faster, not slower."
+                }
+              ]
+            },
+            "say": "Three parts, and {low*f/one:0} swings a second. That is 3 × {f/one:0}. The shorter the swinging part, the higher its frequency and the higher the note."
+          },
+          {
+            "id": "yours",
+            "title": "Now find 440 hertz",
+            "at": 0,
+            "until": 106,
+            "set": {
+              "h": 0.75,
+              "touch": 32.5
+            },
+            "show": [
+              "swing",
+              "touch",
+              "h"
+            ],
+            "say": "Many people tune their instruments to a note of 440 hertz. This string gives {low*f/one:0} hertz after a touch in the middle. Which touch gives 440, and why? Then pull the string less far and see what stays."
+          }
+        ],
+        "checks": [
+          {
+            "about": "All waves together make the corner that the pick pulls. Half the way to the pick, the string is pulled half as far.",
+            "expr": "sum(n, 1, 24, a[n - 1]*sin(n*pi*p/2))",
+            "at": 0,
+            "equals": 0.5,
+            "tol": 0.04
+          },
+          {
+            "about": "A pull twice as far changes no frequency before the touch",
+            "expr": "low",
+            "at": 28,
+            "equals": 1,
+            "with": {
+              "h": 0.375
+            }
+          },
+          {
+            "about": "After a touch in the middle the string swings twice as often",
+            "expr": "low",
+            "at": 105,
+            "equals": 2,
+            "with": {
+              "touch": 32.5
+            }
+          },
+          {
+            "about": "At one third three times as often",
+            "expr": "low",
+            "at": 105,
+            "equals": 3,
+            "with": {
+              "touch": 21.6667
+            }
+          },
+          {
+            "about": "At one fourth four times as often",
+            "expr": "low",
+            "at": 105,
+            "equals": 4,
+            "with": {
+              "touch": 16.25
+            }
+          },
+          {
+            "about": "After the touch the middle of the string stands still",
+            "expr": "abs(sum(n, 1, 24, amp(n)*sin(n*pi/2))) < 0.01 ? 1 : 0",
+            "at": 100,
+            "equals": 1,
+            "with": {
+              "touch": 32.5
+            }
+          }
+        ]
+      }
+    },
+    "s1": {
+      "courses": [
+        "Engineering Mathematics: Fourier series"
+      ]
+    }
+  }
+}

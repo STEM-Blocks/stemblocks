@@ -2,22 +2,23 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "bernoulli-venturi-throat",
-  "title": "Water squeezes through a narrow pipe. Does its pressure rise?",
-  "about": "Water flows through a level round pipe, 1 m wide at the inlet. Open tubes show the pressure along the pipe. The water columns are drawn 2.7 times taller than the pipe is to scale. The model ignores friction.",
+  "title": "Bernoulli's law: speed and pressure in a narrow pipe",
+  "about": "Where a pipe gets narrow, the same water has to pass through less room, so it runs faster. Only a difference in pressure can speed it up, and Bernoulli's law links the two. The open tubes show the pressure: the higher the water in a tube, the higher the pressure below it. The columns are drawn 2.7 times too tall, and friction is left out.",
   "topics": [ "fluid mechanics", "Bernoulli’s law" ],
   "params": {
-    "speed": { "value": 1, "unit": "m/s", "label": "Inlet speed", "min": 0.4, "max": 1.1, "step": 0.05 },
+    "speed": { "value": 1, "unit": "m/s", "label": "Inlet speed", "tex": "v_1", "min": 0.4, "max": 1.1, "step": 0.05 },
     "ratio": { "value": 1, "unit": "1", "label": "Throat diameter / inlet diameter", "min": 0.5, "max": 1, "step": 0.05 },
-    "rho": { "value": 1000, "unit": "kg/m^3", "hidden": true },
+    "rho": { "value": 1000, "unit": "kg/m^3", "tex": "\\rho", "hidden": true },
     "g": { "value": 9.81, "unit": "m/s^2", "hidden": true },
     "head": { "value": 1.3, "unit": "m", "hidden": true },
-    "unitLength": { "value": 1, "unit": "m", "hidden": true }
+    "unitLength": { "value": 1, "unit": "m", "hidden": true },
+    "told": { "value": 1, "hidden": true, "about": "0 hides the speed in the throat while a question asks for it" }
   },
   "vars": {
     "q": { "expr": "ratio^2", "unit": "1" },
-    "fast": { "expr": "speed/q", "unit": "m/s", "label": "Throat speed" },
-    "up": { "expr": "rho*g*head", "unit": "Pa", "label": "Inlet gauge pressure" },
-    "down": { "expr": "up+rho*(speed^2-fast^2)/2", "unit": "Pa", "label": "Throat gauge pressure" },
+    "fast": { "expr": "speed/q", "unit": "m/s", "label": "Throat speed", "tex": "v_2" },
+    "up": { "expr": "rho*g*head", "unit": "Pa", "label": "Inlet gauge pressure", "tex": "p_1" },
+    "down": { "expr": "up+rho*(speed^2-fast^2)/2", "unit": "Pa", "label": "Throat gauge pressure", "tex": "p_2" },
     "drop": { "expr": "(up-down)/1000", "unit": "kPa", "label": "Pressure drop" },
     "low": { "expr": "down/(rho*g)", "unit": "m", "label": "Throat water level" },
     "edge": { "expr": "1.3*q+0.95*(1+q)", "unit": "1" }
@@ -40,7 +41,7 @@
     },
     "throatsurface": { "type": "line", "points": [ [ -0.16, "2.7*low", 0 ], [ 0.16, "2.7*low", 0 ] ], "width": 4, "tone": "cold" },
     "throatname": { "type": "label", "at": [ 0, 4.35, 0.4 ], "text": "Throat", "tone": "ink", "show": "ratio < 0.98" },
-    "throatspeed": { "type": "label", "at": [ 0, -0.96, 0.4 ], "text": "{fast}", "tone": "velocity", "show": "ratio < 0.98" },
+    "throatspeed": { "type": "label", "at": [ 0, -0.96, 0.4 ], "text": "{fast}", "tone": "velocity", "show": "ratio < 0.98 && told > 0.5" },
     "outlet-1": { "type": "line", "points": [ [ 3.4899999999999998, 0.5, 0 ], [ 3.4899999999999998, 3.98, 0 ] ], "width": 2, "tone": "muted" },
     "outlet1": { "type": "line", "points": [ [ 3.81, 0.5, 0 ], [ 3.81, 3.98, 0 ] ], "width": 2, "tone": "muted" },
     "outlet": { "type": "box", "at": [ 3.65, "(2.7*head + 0.5)/2", -0.1 ], "size": [ 0.28, "2.7*head - 0.5", 0.03 ], "tone": "cold", "opacity": 0.65 },
@@ -74,12 +75,16 @@
     }
   },
   "readouts": [ "fast", "up", "down", "drop", "low" ],
+  "equations": {
+    "same": { "tex": "A_1\\,\\sym{speed} = A_2\\,\\sym{fast}", "about": "Continuity: as much water passes the throat as comes in, every second." },
+    "bern": { "tex": "\\sym{up} + \\tfrac{1}{2}\\sym{rho}\\,\\sym{speed}^2 = \\sym{down} + \\tfrac{1}{2}\\sym{rho}\\,\\sym{fast}^2", "about": "Bernoulli for a level pipe without friction. Where the speed is higher, the pressure is lower." }
+  },
   "story": [
     {
       "id": "neck",
       "title": "The middle level falls",
       "say": "The dashed line marks the inlet level. The water above the throat reaches only {low:3}. The pressure there is lower by {drop:3}.",
-      "set": { "speed": 1, "ratio": 0.5 },
+      "set": { "speed": 1, "ratio": 0.5, "told": 0 },
       "show": [],
       "at": 0,
       "until": 3,
@@ -88,9 +93,18 @@
     {
       "id": "dots",
       "title": "Watch the specks spread out",
-      "say": "Along each line, the same amount of water lies between two specks. Half the diameter leaves a quarter of the area. So the water must run four times as fast, from {speed} to {fast}, and the specks spread out.",
-      "set": { "speed": 1, "ratio": 0.5 },
-      "show": [],
+      "say": "Along each line, the same amount of water lies between two specks. Half the diameter leaves a quarter of the area. So the water must run four times as fast, from {speed} to {fast}, and the specks spread out. With both speeds, Bernoulli's law gives the drop in pressure: {drop:3}.",
+      "ask": {
+        "question": "The throat is half as wide as the inlet, where the water runs at {speed:2}. How fast does it run in the throat?",
+        "set": { "speed": 1, "ratio": 0.5, "told": 0 },
+        "options": [
+          { "text": "{speed:2}, since the same water passes everywhere", "reply": "The same amount of water passes every second. Through a smaller opening it has to run faster for that." },
+          { "text": "{2*speed:2|m/s}", "reply": "That would be so if speed went with the diameter. What counts is the area, and the area goes with the square of the diameter." },
+          { "text": "{4*speed:2|m/s}", "right": true, "reply": "Half the diameter is a quarter of the area. So the speed is four times as high." }
+        ]
+      },
+      "set": { "speed": 1, "ratio": 0.5, "told": 1 },
+      "show": [ "same", "bern" ],
       "at": 3,
       "until": 5
     },
@@ -98,7 +112,7 @@
       "id": "recover",
       "title": "The outlet level rises again",
       "say": "The pipe widens and the water slows. Pressure rises back to the inlet value because we left out friction. Change the throat diameter and compare the levels.",
-      "set": { "speed": 1, "ratio": 0.5 },
+      "set": { "speed": 1, "ratio": 0.5, "told": 1 },
       "show": [ "ratio", "speed" ],
       "at": 5,
       "until": 8

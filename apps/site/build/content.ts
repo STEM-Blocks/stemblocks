@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { COMMON, DOC, MAPS, MATERIALS, NODES, TONES, type Field, type Fields } from "../../../packages/core/src/spec.ts";
 import { Stem } from "../../../packages/core/src/stem.ts";
+import { atLevel, levelsIn, type Level, type LevelFile } from "../../../packages/core/src/levels.ts";
 import { wholeSkill } from "../../../packages/studio/src/ai/guides.ts";
 import { translate } from "../../../packages/core/src/translate.ts";
 import { GROUPS } from "../src/elements/groups.ts";
@@ -15,12 +16,15 @@ export type Heading = { id: string; text: string; level: number };
 export type DocMeta = { path: string; file: string; title: string; description: string; order: number; group: string; toc: Heading[]; /** There is a page in this language, and not only the English one */ own?: boolean };
 export type FieldRow = { name: string; type: string; doc: string; req: boolean; values?: string[]; fields?: FieldRow[] };
 export type ElementMeta = { type: string; doc: string; group: string; fields: FieldRow[] };
-export type BlockMeta = { id: string; /** What people call the topic and search for. The title asks a question instead */ name: string; title: string; about: string; topics: string[]; aspect: number; nodes: string[] };
+export type BlockMeta = { id: string; /** What people call the topic and search for. The title says what is explained */ name: string; title: string; about: string; topics: string[]; aspect: number; nodes: string[]; /** The school levels it is made for, youngest first, and the one that its document is written for */ levels: Level[]; own: Level };
+/** What the levels of the blocks call them, besides their own level */
+export type LevelTitles = Record<string, Partial<Record<Level, { title: string; about: string }>>>;
 export type Entry = { kind: "Page" | "Docs" | "Section" | "Block" | "Element"; title: string; note: string; url: string; words: string };
 
 const read = (u: URL) => readFileSync(u, "utf8");
 const DOCS = new URL("content/docs/", ROOT);
 const BLOCKS = new URL("blocks/json/", REPO);
+const levelFile = (id: string): LevelFile | undefined => { const u = new URL(`blocks/levels/${id}.json`, REPO); return existsSync(u) ? JSON.parse(read(u)) : undefined; };
 /** The pages of the docs in this language. They have the names of the English ones. */
 const docsIn = (lang: Lang) => (lang === "en" ? DOCS : new URL(`content/${lang}/docs/`, ROOT));
 const list = (u: URL): Record<string, string> => (existsSync(u) ? JSON.parse(read(u)) : {});
@@ -76,9 +80,21 @@ export function blocks(lang: Lang = "en"): BlockMeta[] {
   return readdirSync(BLOCKS).filter((f) => f.endsWith(".json")).map((f) => {
     const en = JSON.parse(read(new URL(f, BLOCKS)));
     const d = lang === "en" ? en : (translate(en, blockWords(en.id, lang)) as typeof en);
-    return { id: d.id, name: called[d.id]?.[lang] ?? called[d.id]?.en ?? d.title, title: d.title, about: d.about.includes("{") ? new Stem(d, { calm: true, locale: lang }).about : d.about, topics: d.topics ?? [], aspect: d.view?.aspect ?? 1.6, nodes: [...new Set(Object.values(d.nodes as Record<string, { type: string }>).map((n) => n.type))].sort() };
+    return { id: d.id, name: called[d.id]?.[lang] ?? called[d.id]?.en ?? d.title, title: d.title, about: aboutOf(d, lang), topics: d.topics ?? [], aspect: d.view?.aspect ?? 1.6, nodes: [...new Set(Object.values(d.nodes as Record<string, { type: string }>).map((n) => n.type))].sort(), levels: levelsOf(d.id).levels, own: levelsOf(d.id).own };
   });
 }
+const aboutOf = (d: { about: string }, lang: Lang): string => (d.about.includes("{") ? new Stem(d as never, { calm: true, locale: lang }).about : d.about);
+/** Until a block has a file of levels, it counts as a block for a first year at university */
+const levelsOf = (id: string): { levels: Level[]; own: Level } => { const f = levelFile(id); return f ? { levels: levelsIn(f), own: f.own } : { levels: ["s1"], own: "s1" }; };
+export const levelTitles = (lang: Lang = "en"): LevelTitles => Object.fromEntries(blocks().flatMap(({ id, own, levels }) => {
+  const f = levelFile(id);
+  if (!f || levels.length < 2) return [];
+  const en = JSON.parse(read(new URL(`${id}.json`, BLOCKS)));
+  return [[id, Object.fromEntries(levels.filter((l) => l !== own).map((l) => {
+    const d = translate(atLevel(en, f, l), blockWords(id, lang)) as unknown as { title: string; about: string };
+    return [l, { title: d.title, about: aboutOf(d, lang) }];
+  }))]];
+}));
 
 const NAMES: Record<Field["t"], string> = { expr: "number or formula", vec: "[x, y, z]", point: "[x, y]", span: "[from, to]", text: "text", string: "name", number: "number", bool: "true or false", enum: "one of", list: "list", map: "names and values", object: "object", any: "any" };
 const typeOf = (x: Field): string => {
@@ -102,11 +118,12 @@ export function elements(): ElementMeta[] {
 export const common = () => rows(COMMON);
 export const sections = () => rows(DOC).filter((r) => r.name !== "$schema");
 
-export function changelog(): { from: string; text: string }[] {
-  const own = ["packages/core/CHANGELOG.md", "packages/react/CHANGELOG.md"].filter((f) => existsSync(new URL(f, REPO)));
-  const from = existsSync(new URL("CHANGELOG.md", REPO)) ? ["CHANGELOG.md"] : own;
-  return from.map((f) => ({ from: f, text: read(new URL(f, REPO)) }));
-}
+/** CHANGELOG.md in its months, with the notes of each kind below it. scripts/changelog.ts writes it. */
+export type Month = { /** "december-2026" */ id: string; /** "2026-12" */ month: string; kinds: { kind: string; text: string }[] };
+export const changelog = (): Month[] => read(new URL("CHANGELOG.md", REPO)).split(/^## /m).slice(1).map((part) => {
+  const [name, ...kinds] = part.split(/\n+### /);
+  return { id: slug(name), month: new Date(`1 ${name.trim()} UTC`).toISOString().slice(0, 7), kinds: kinds.map((k) => ({ kind: k.slice(0, k.indexOf("\n")), text: k.slice(k.indexOf("\n")).trim() })) };
+});
 /** The skill with its guides behind it, as one text to copy. A folder in a project keeps them apart. */
 export const skill = () => {
   const guides = new URL("skills/stemblocks/guides/", REPO);
@@ -115,7 +132,7 @@ export const skill = () => {
 
 export const PAGES: [string, string, string][] = [
   ["/students", "For students", "Understand a formula, check an answer, collect data"], ["/teachers", "For teachers", "Questions, lessons and models for the lecture hall"], ["/developers", "For developers", "Models in your own app"], ["/docs", "Docs", "Install, write and publish a block"], ["/blocks", "Models", "Models that are ready to use"], ["/elements", "Elements", "Every part a scene can hold"],
-  ["/studio", "Studio", "Edit a block in the browser"], ["/download", "Get the app", "For Windows, macOS, Linux and Android"], ["/skills", "Agent skill", "Teach a coding agent to write blocks"], ["/changelog", "Changelog", "What changed in each version"],
+  ["/studio", "Studio", "Edit a block in the browser"], ["/download", "Get the app", "For Windows, macOS, Linux and Android"], ["/skills", "Agent skill", "Teach a coding agent to write blocks"], ["/changelog", "Changelog", "What changed, month by month"],
 ];
 export function search(lang: Lang = "en"): Entry[] {
   const words = siteWords(lang);
@@ -148,10 +165,11 @@ const own = (): string[] => [
 ];
 
 const MODULES: Record<string, () => unknown> = {
-  "virtual:blocks": blocks, "virtual:docs": docs, "virtual:elements": elements, "virtual:search": search, "virtual:changelog": changelog, "virtual:skill": skill,
+  "virtual:blocks": blocks, "virtual:levels": levelTitles, "virtual:docs": docs, "virtual:elements": elements, "virtual:search": search, "virtual:changelog": changelog, "virtual:skill": skill,
   ...Object.fromEntries(langs.filter((l) => l !== "en").flatMap((l) => [
     [`virtual:docs.${l}`, () => docs(l)],
     [`virtual:search.${l}`, () => search(l)],
+    [`virtual:levels.${l}`, () => levelTitles(l)],
     [`virtual:titles.${l}`, () => Object.fromEntries(blocks(l).map((b) => [b.id, { name: b.name, title: b.title, about: b.about }]))],
   ])),
   "virtual:fields": () => ({ common: common(), sections: sections() }),
@@ -167,7 +185,7 @@ export const content = (): Plugin => ({
     return make ? `export default ${JSON.stringify(make())}` : null;
   },
   configureServer(server) {
-    const watched = [DOCS, BLOCKS, ...langs.filter((l) => l !== "en").flatMap((l) => [docsIn(l), new URL(`blocks/${l}/`, REPO), new URL(`src/i18n/${l}`, ROOT)]), new URL("src/i18n/names.json", ROOT), new URL("CHANGELOG.md", REPO), new URL("skills/", REPO)].map((u) => fileURLToPath(u));
+    const watched = [DOCS, BLOCKS, new URL("blocks/levels/", REPO), ...langs.filter((l) => l !== "en").flatMap((l) => [docsIn(l), new URL(`blocks/${l}/`, REPO), new URL(`src/i18n/${l}`, ROOT)]), new URL("src/i18n/names.json", ROOT), new URL("CHANGELOG.md", REPO), new URL("skills/", REPO)].map((u) => fileURLToPath(u));
     server.watcher.add(watched.filter((f) => existsSync(f) && (statSync(f), true)));
     const again = (file: string) => {
       if (!watched.some((w) => file.startsWith(w))) return;

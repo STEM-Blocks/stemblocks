@@ -1,0 +1,495 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Physics, grade 11: thermodynamics of ideal gases"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Thermodynamics: first law for closed and open systems"
+      ],
+      "patch": {
+        "title": "Work in isothermal and adiabatic compression",
+        "about": "Squeezing a gas takes work. In the bare cylinder that energy leaves as heat, and the temperature stays that of the water: isothermal. In the foam no heat gets through, so the energy stays in the gas and heats it: adiabatic. The work is the area under each curve, so the path matters. Here both gases are squeezed slowly up to the same pressure.",
+        "params": {
+          "load": {
+            "label": "Shot in each cup"
+          },
+          "bare": {
+            "value": 0.04
+          },
+          "off": {
+            "options": null
+          }
+        },
+        "time": {
+          "duration": "8*sec"
+        },
+        "states": {
+          "Wf": {
+            "tex": "W_f"
+          },
+          "Hb": {
+            "tex": "Q_b"
+          },
+          "Wb": {
+            "init": 0,
+            "rate": "-P*nR*((Vb*rise/nCp + (T0 - Tb)/bare) - Tb*rise/P)/P",
+            "unit": "mJ",
+            "label": "Work done on the bare gas",
+            "tex": "W_b"
+          },
+          "Fb": {
+            "init": 0,
+            "rate": "Vb*rise",
+            "unit": "mJ",
+            "label": "Compressor work, bare",
+            "tex": "w_b"
+          },
+          "Ff": {
+            "init": 0,
+            "rate": "Vf*rise",
+            "unit": "mJ",
+            "label": "Compressor work, in foam",
+            "tex": "w_f"
+          }
+        },
+        "vars": {
+          "Ub": {
+            "expr": "(nCp - nR)*(Tb - T0)",
+            "unit": "mJ",
+            "label": "Rise of the internal energy, bare"
+          },
+          "Uf": {
+            "expr": "(nCp - nR)*(Tf - T0)",
+            "unit": "mJ",
+            "label": "Rise of the internal energy, in foam"
+          },
+          "Pe": {
+            "expr": "P0 + perkg*load",
+            "unit": "kPa",
+            "label": "Pressure at the end"
+          },
+          "Wiso": {
+            "expr": "P0*V0*ln(Pe/P0)",
+            "unit": "mJ",
+            "label": "Isothermal work"
+          },
+          "Wad": {
+            "expr": "(nCp - nR)*T0*((Pe/P0)^((gamma - 1)/gamma) - 1)",
+            "unit": "mJ",
+            "label": "Adiabatic work"
+          }
+        },
+        "nodes": {
+          "heatf": null,
+          "beadsb": null,
+          "beadsf": null,
+          "level": null,
+          "nameb": {
+            "at": [
+              -2.15,
+              -0.35,
+              0.3
+            ],
+            "text": "Isothermal, {Cb:2}"
+          },
+          "namef": {
+            "at": [
+              2.15,
+              -0.35,
+              0.3
+            ],
+            "text": "Adiabatic, {Cf:2}"
+          },
+          "sumb": {
+            "type": "label",
+            "at": [
+              -1.85,
+              -0.95,
+              0.3
+            ],
+            "side": "bottom",
+            "text": "$W$ {Wb/1000:3|J}",
+            "show": "t > 0.6*sec"
+          },
+          "outb": {
+            "type": "label",
+            "at": [
+              -1.85,
+              -1.5,
+              0.3
+            ],
+            "side": "bottom",
+            "text": "$Q$ {Hb/1000:3|J}",
+            "show": "t > 0.6*sec"
+          },
+          "sumf": {
+            "type": "label",
+            "at": [
+              1.85,
+              -0.95,
+              0.3
+            ],
+            "side": "bottom",
+            "text": "$W$ {Wf/1000:3|J}",
+            "show": "t > 0.6*sec"
+          },
+          "outf": {
+            "type": "label",
+            "at": [
+              1.85,
+              -1.5,
+              0.3
+            ],
+            "side": "bottom",
+            "text": "$Q$ {Hf/1000:2|J}",
+            "show": "t > 0.6*sec"
+          }
+        },
+        "legend": null,
+        "plots": {
+          "pv": {
+            "title": "P–V diagram",
+            "high": 220,
+            "over": {
+              "q": [
+                0,
+                1,
+                50
+              ]
+            },
+            "x": "mix(V0, V0*P0/P, q)",
+            "now": null,
+            "range": [
+              0,
+              260
+            ],
+            "y": [
+              {
+                "expr": "P0*V0/mix(V0, V0*P0/P, q)",
+                "x": "mix(V0, V0*P0/P, q)",
+                "label": "Isothermal",
+                "tone": "cold",
+                "fill": true,
+                "mark": false
+              },
+              {
+                "expr": "P0*(V0/mix(V0, V0*(P0/P)^(1/gamma), q))^gamma",
+                "x": "mix(V0, V0*(P0/P)^(1/gamma), q)",
+                "label": "Adiabatic",
+                "tone": "hot",
+                "fill": true,
+                "mark": false
+              }
+            ],
+            "points": {
+              "b": {
+                "x": "Vb",
+                "y": "P",
+                "label": "{Vb:3}"
+              },
+              "f": {
+                "x": "Vf",
+                "y": "P",
+                "label": "{Vf:3}"
+              }
+            }
+          },
+          "vp": {
+            "title": "Volume against pressure",
+            "high": 220,
+            "over": {
+              "q": [
+                0,
+                1,
+                50
+              ]
+            },
+            "x": "mix(P0, P, q)",
+            "xLabel": "Pressure",
+            "xUnit": "kPa",
+            "yLabel": "Volume",
+            "yUnit": "mL",
+            "range": [
+              0,
+              80
+            ],
+            "y": [
+              {
+                "expr": "V0*(P0/mix(P0, P, q))^(1/gamma)",
+                "label": "Adiabatic",
+                "tone": "hot",
+                "fill": true,
+                "mark": false
+              },
+              {
+                "expr": "V0*P0/mix(P0, P, q)",
+                "label": "Isothermal",
+                "tone": "cold",
+                "fill": true,
+                "mark": false
+              }
+            ]
+          }
+        },
+        "readouts": [
+          "Wb",
+          "Wf",
+          "Hb",
+          "Ub",
+          "Uf",
+          "Fb",
+          "Ff"
+        ],
+        "equations": {
+          "gas": null,
+          "laws": null,
+          "firstb": {
+            "tex": "\\sym{Wb} = \\term{ub}{\\Delta U_b} + \\term{qb}{Q_b}",
+            "sum": "Wb",
+            "terms": {
+              "ub": {
+                "expr": "Ub",
+                "label": "Internal energy",
+                "unit": "mJ"
+              },
+              "qb": {
+                "expr": "Hb",
+                "label": "Heat given off",
+                "unit": "mJ"
+              }
+            },
+            "about": "First law for the bare gas, with the work done on the gas and the heat that leaves it."
+          },
+          "closed": {
+            "tex": "W_{\\text{iso}} = P_0V_0\\ln\\dfrac{P_2}{P_0},\\qquad W_{\\text{ad}} = \\dfrac{P_0V_0}{\\sym{gamma}-1}\\left[\\left(\\dfrac{P_2}{P_0}\\right)^{(\\sym{gamma}-1)/\\sym{gamma}} - 1\\right]",
+            "about": "Work on a closed amount of ideal gas, $-\\int P\\,dV$, without friction."
+          },
+          "open": {
+            "tex": "w = \\int V\\,dP: \\qquad w_{\\text{iso}} = W_{\\text{iso}},\\qquad w_{\\text{ad}} = \\sym{gamma}\\,W_{\\text{ad}}",
+            "about": "Work of a steady compressor on the same amount of gas. It also takes the gas in and pushes it out."
+          }
+        },
+        "story": [
+          {
+            "id": "work",
+            "title": "The gas that shrinks more takes more work",
+            "at": 0,
+            "until": 7.5,
+            "set": {
+              "load": 6,
+              "gamma": 1.6666667,
+              "off": 0
+            },
+            "show": [
+              "pv",
+              "closed"
+            ],
+            "ask": {
+              "question": "Both gases start in the same state, and both are pressed to {Pe:3}. On which gas is more work done?",
+              "options": [
+                {
+                  "text": "The one in foam, because its curve is steeper",
+                  "reply": "That holds for the same change of volume. Here the final pressure is the same, and the gas in foam stops at a larger volume."
+                },
+                {
+                  "text": "The bare one",
+                  "right": true,
+                  "reply": "Its piston goes down further under the same pressures, so the area under its curve is wider."
+                },
+                {
+                  "text": "The same, because the pressures are the same",
+                  "reply": "Work is pressure times change of volume. The pressures agree, the changes of volume do not."
+                }
+              ]
+            },
+            "say": "The bare gas takes {Wb/1000:3|J}, the gas in foam {Wf/1000:3|J}. Work is the area under the curve down to the volume axis."
+          },
+          {
+            "id": "heat",
+            "title": "Constant temperature does not mean no heat",
+            "at": 0,
+            "until": 7.5,
+            "set": {
+              "load": 6,
+              "gamma": 1.6666667,
+              "off": 0
+            },
+            "show": [
+              "firstb",
+              "Hb"
+            ],
+            "ask": {
+              "question": "The bare gas takes up the work under its curve, and its temperature stays the same. How much heat does it give to the water?",
+              "options": [
+                {
+                  "text": "None, 0 J",
+                  "reply": "That mixes up temperature and heat. Without a way out for heat, the work would warm the gas, as in the foam."
+                },
+                {
+                  "text": "As much as the work, {Wiso/1000:3|J}",
+                  "right": true,
+                  "reply": "The internal energy of an ideal gas depends on temperature alone, so $\\Delta U = 0$ and all the work leaves as heat."
+                },
+                {
+                  "text": "The difference to the gas in foam, {(Wiso - Wad)/1000:3|J}",
+                  "reply": "That is the difference between the two works. For the heat, look at the balance of the bare gas alone."
+                }
+              ]
+            },
+            "say": "The arrows show the heat on its way into the water. The bare gas has given off {Hb/1000:3|J} so far, and its internal energy has hardly changed. In foam it is the other way round: all the work of {Wf/1000:3|J} stays as internal energy."
+          },
+          {
+            "id": "flow",
+            "title": "In a compressor with flow the order turns around",
+            "at": 7.5,
+            "until": 7.5,
+            "set": {
+              "load": 6,
+              "gamma": 1.4,
+              "off": 0
+            },
+            "show": [
+              "vp",
+              "open"
+            ],
+            "ask": {
+              "set": {
+                "gamma": 1.6666667
+              },
+              "question": "A compressor in a factory takes air in at {P0:3}, squeezes it, and pushes it out at {Pe:3}, over and over. Its work is $\\int V\\,dP$. Which way is cheaper now?",
+              "options": [
+                {
+                  "text": "Adiabatic, as in the closed cylinder",
+                  "reply": "The closed cylinder leaves out the work of pushing the gas out. Hot gas takes more room, so that part costs more."
+                },
+                {
+                  "text": "Isothermal",
+                  "right": true,
+                  "reply": "Now the area to the pressure axis counts, and the isothermal curve lies closer to that axis."
+                },
+                {
+                  "text": "Both the same, the pressures are the same",
+                  "reply": "The pressures agree, but at each pressure the cooler gas has the smaller volume."
+                }
+              ]
+            },
+            "say": "The areas in the chart are now $\\int V\\,dP$. For the same air, the compressor needs {Fb/1000:3|J} with cooling and {Ff/1000:3|J} without. That is why large compressors cool the air between their stages. The reference for a real one is the isentropic line: adiabatic and without friction."
+          },
+          {
+            "id": "try",
+            "title": "Change the gas and the pressure",
+            "at": 0,
+            "until": 7.5,
+            "set": {
+              "load": 3,
+              "gamma": 1.4,
+              "off": 0
+            },
+            "show": [
+              "load",
+              "gamma",
+              "Wb",
+              "Wf",
+              "pv"
+            ],
+            "say": "With less shot both works shrink, and so does the gap between them. But their ratio does not go to 1: for a very small load $W_f/W_b$ approaches $1/\\gamma$, now {1/gamma:3}. Compare it with the two values here."
+          }
+        ],
+        "checks": [
+          {
+            "about": "In foam the gas follows the adiabatic law, although only its energy balance is solved",
+            "expr": "P*(Vf/V0)^gamma/P0",
+            "equals": 1,
+            "at": 7.5,
+            "tol": 0.001
+          },
+          {
+            "about": "Bare gas stays close to the law of constant temperature",
+            "expr": "P*Vb/(P0*V0)",
+            "equals": 1,
+            "at": 7.5,
+            "tol": 0.001
+          },
+          {
+            "about": "What the bare gas gives off is the work of a squeeze at constant temperature",
+            "expr": "Hb",
+            "equals": "P0*V0*ln(P/P0)",
+            "at": 7.5,
+            "tol": 0.03
+          },
+          {
+            "about": "First law for the jacketed gas: work in less heat out is the energy it holds",
+            "expr": "Wf - Hf",
+            "equals": "(nCp - nR)*(Tf - T0)",
+            "scale": "P0*V0",
+            "tol": 0.002
+          },
+          {
+            "about": "Argon at 2.177 times the pressure reaches 300 K × 2.177^0.4",
+            "expr": "Tf/T0",
+            "equals": 1.365,
+            "at": 7.5,
+            "tol": 0.001,
+            "with": {
+              "load": 6,
+              "gamma": 1.6666667
+            }
+          },
+          {
+            "about": "Work on the bare gas is that of the isothermal law",
+            "expr": "Wb",
+            "equals": "Wiso",
+            "at": 7.5,
+            "tol": 0.01
+          },
+          {
+            "about": "Work on the gas in foam is that of the adiabatic law",
+            "expr": "Wf",
+            "equals": "Wad",
+            "at": 7.5,
+            "tol": 0.002
+          },
+          {
+            "about": "First law for the bare gas",
+            "expr": "Wb - Hb",
+            "equals": "Ub",
+            "scale": "P0*V0",
+            "tol": 0.002
+          },
+          {
+            "about": "Adiabatic flow work is gamma times the closed work",
+            "expr": "Ff",
+            "equals": "gamma*Wad",
+            "at": 7.5,
+            "tol": 0.002
+          },
+          {
+            "about": "For a small load the works stand in the ratio 1 to gamma",
+            "expr": "(nCp - nR)*T0*(1.001^((gamma - 1)/gamma) - 1)/(P0*V0*ln(1.001))",
+            "equals": "1/gamma",
+            "tol": 0.001
+          },
+          {
+            "about": "The order turns around between the closed cylinder and the compressor",
+            "expr": "Wb > Wf && Fb < Ff",
+            "at": 7.5
+          }
+        ]
+      },
+      "try": {
+        "say": "Pour in the most shot and compare the work on the two gases.",
+        "patch": {
+          "params": {
+            "load": {
+              "value": 8
+            }
+          }
+        }
+      }
+    }
+  }
+}

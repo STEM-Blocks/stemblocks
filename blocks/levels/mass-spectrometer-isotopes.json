@@ -1,0 +1,272 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Physics, grade 12: magnetic force on moving charges",
+        "Chemistry, grade 12: isotopes and mass spectrometry"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Electromagnetism: Lorentz force, velocity selector, and mass spectrometry"
+      ],
+      "patch": {
+        "title": "Mass and radius in a magnetic sector",
+        "about": "The voltage $U$ gives every ion of the same charge the same kinetic energy. In the magnetic field $B$ the force stands across the motion and bends it into a circle of radius $r = mv/(qB)$, so the mass decides where the ion lands. Here lithium-6 and lithium-7 fly through a field that points out of the page. Tune $B$ or $U$ to bring one of them into the slit.",
+        "params": {
+          "B": {
+            "label": "Magnetic field",
+            "about": "Uniform magnetic field $B_z$ pointing out of the page ($+\\hat{z}$)."
+          },
+          "U": {
+            "label": "Accelerating potential"
+          }
+        },
+        "vars": {
+          "sep": {
+            "expr": "land7 - land6",
+            "unit": "m",
+            "label": "Isotope separation",
+            "tex": "\\Delta d"
+          },
+          "Esel": {
+            "expr": "vel(A7)*Bs",
+            "unit": "V/m",
+            "label": "Velocity-selector field for Li-7",
+            "tex": "E_{\\text{sel}}"
+          }
+        },
+        "nodes": {
+          "magnetT": {
+            "text": "$B_z = {B:3}$ (out)"
+          },
+          "stripT": {
+            "text": "Ion source ($+e$)"
+          },
+          "push": {
+            "label": "$\\vec{F}_B$"
+          },
+          "fast": {
+            "label": "$\\vec{v}$"
+          },
+          "name7": {
+            "text": "Li-7: {gone7:2}"
+          },
+          "name6": {
+            "text": "Li-6: {gone6:1}"
+          },
+          "holeT": {
+            "text": "Detector: {hits:0}"
+          },
+          "sepLbl": {
+            "type": "label",
+            "at": [
+              "S*(land6 + land7)/2",
+              -0.65,
+              0
+            ],
+            "side": "bottom",
+            "text": "$\\Delta d = {1000*sep:3|mm}$",
+            "tone": "accent",
+            "show": "solo7 > 0.5 && solo6 > 0.5"
+          }
+        },
+        "readouts": [
+          {
+            "expr": "land7",
+            "digits": 4
+          },
+          {
+            "expr": "land6",
+            "digits": 4
+          },
+          {
+            "expr": "sep",
+            "digits": 3
+          },
+          {
+            "expr": "Esel",
+            "digits": 3
+          }
+        ],
+        "equations": {
+          "radius": {
+            "tex": "R = \\frac{m\\,v}{q\\,\\sym{B}} = \\frac{1}{\\sym{B}}\\sqrt{\\frac{2\\,m\\,\\sym{U}}{q}}",
+            "about": "Combining $qU = \\tfrac{1}{2}mv^2$ with $qvB = mv^2/R$ gives $R \\propto \\sqrt{m/q}$."
+          },
+          "lorentz": {
+            "tex": "\\vec{F} = q(\\vec{E} + \\vec{v}\\times\\vec{B}) = 0 \\iff \\vec{E} = -\\vec{v}\\times\\vec{B}",
+            "about": "A crossed electric field cancels the magnetic deflection only at speed $v = E/B$."
+          }
+        },
+        "story": [
+          {
+            "id": "scaling",
+            "title": "Fixed accelerating voltage gives R proportional to sqrt(m)",
+            "at": 0,
+            "until": 3,
+            "set": {
+              "B": 100,
+              "U": 1000,
+              "beam": 0,
+              "solo7": 1,
+              "solo6": 1,
+              "hole": 0
+            },
+            "show": [
+              "radius",
+              "land7",
+              "land6",
+              "sep"
+            ],
+            "ask": {
+              "set": {
+                "B": 100,
+                "U": 1000,
+                "beam": 0,
+                "solo7": 1,
+                "solo6": 0,
+                "hole": 0
+              },
+              "question": "Both lithium-7 ($7.016\\text{ u}$) and lithium-6 ($6.015\\text{ u}$) ions ($+e$) accelerate from rest through $U = 1000\\text{ V}$ into $B = 100\\text{ mT}$. If lithium-7 lands at $d_7 = 241.3\\text{ mm}$, where does lithium-6 land?",
+              "options": [
+                {
+                  "text": "$206.9\\text{ mm}$ ($d_7 \\times 6.015/7.016$)",
+                  "reply": "Linear scaling $R \\propto m$ holds only when both isotopes enter at the same speed (after a velocity selector). Here both share the same kinetic energy $qU$, so the lighter ion is faster."
+                },
+                {
+                  "text": "$223.4\\text{ mm}$ ($d_7 \\sqrt{6.015/7.016}$)",
+                  "right": true,
+                  "reply": "Since $v = \\sqrt{2qU/m}$, the radius $R = mv/(qB)$ scales as $\\sqrt{m}$, giving $241.3\\sqrt{6.015/7.016} = 223.4\\text{ mm}$."
+                },
+                {
+                  "text": "$241.3\\text{ mm}$ (same spot, since both have charge $+e$)",
+                  "reply": "Equal charge and equal kinetic energy do not give equal momentum: $p = \\sqrt{2mqU}$ is larger for the heavier isotope."
+                }
+              ]
+            },
+            "say": "The lighter [lithium-6 ion](one6) leaves at {1000*vel(A6):3|km/s} versus {1000*vel(A7):3|km/s} for [lithium-7](one7), yet its smaller momentum bends tighter, separating the two impacts by [the gap](sepLbl) $\\Delta d = {1000*sep:3|mm}$."
+          },
+          {
+            "id": "selector",
+            "title": "A velocity selector needs E opposite to v cross B",
+            "at": 0.37,
+            "until": 2.6,
+            "set": {
+              "B": 100,
+              "U": 1000,
+              "beam": 0,
+              "solo7": 1,
+              "solo6": 0,
+              "hole": 0
+            },
+            "show": [
+              "lorentz",
+              "Esel",
+              "speed"
+            ],
+            "ask": {
+              "question": "As [the lithium-7 ion](one7) enters the field along $+\\hat{y}$ at $v = 166\\text{ km/s}$ with $\\vec{B} = 100\\text{ mT}\\,\\hat{z}$ (out of the page), $\\vec{F}_B$ points along $+\\hat{x}$. What uniform electric field $\\vec{E}$ makes the net force zero so the ion flies straight?",
+              "options": [
+                {
+                  "text": "$+16.6\\text{ kV/m}\\,\\hat{x}$",
+                  "reply": "A field along $+\\hat{x}$ pushes a positive ion further right, doubling the deflection instead of cancelling $\\vec{F}_B$."
+                },
+                {
+                  "text": "$-16.6\\text{ kV/m}\\,\\hat{x}$",
+                  "right": true,
+                  "reply": "Zero net force requires $\\vec{E} = -\\vec{v}\\times\\vec{B}$, which points along $-\\hat{x}$ with magnitude $vB = (1.66\\times 10^5)(0.100) = 16.6\\text{ kV/m}$."
+                },
+                {
+                  "text": "$-16.6\\text{ kV/m}\\,\\hat{y}$",
+                  "reply": "An electric field along $-\\hat{y}$ slows the ion down rather than opposing the sideways magnetic force along $+\\hat{x}$."
+                }
+              ]
+            },
+            "say": "Without $\\vec{E}$, [the magnetic force](push) stays perpendicular to [velocity](fast) and does zero work, keeping $v = {1000*vel(A7):3|km/s}$ constant. Adding $E_{\\text{sel}} = {Esel:3}$ along $-\\hat{x}$ selects only that speed."
+          },
+          {
+            "id": "tune",
+            "title": "Sweeping B by sqrt(m6/m7) centres Li-6 on the slit",
+            "at": 7,
+            "until": 10,
+            "set": {
+              "B": 92.5,
+              "U": 1000,
+              "beam": 1,
+              "solo7": 0,
+              "solo6": 0,
+              "hole": 1
+            },
+            "show": [
+              "B",
+              "U",
+              "radius"
+            ],
+            "ask": {
+              "set": {
+                "B": 100,
+                "U": 1000,
+                "beam": 1,
+                "solo7": 0,
+                "solo6": 0,
+                "hole": 1
+              },
+              "question": "At $B = 100\\text{ mT}$ and $U = 1000\\text{ V}$, lithium-7 enters the fixed [detector slit](hole). Keeping $U$ fixed, what magnetic field $B$ brings lithium-6 into the same slit?",
+              "options": [
+                {
+                  "text": "$85.7\\text{ mT}$ ($100 \\times 6.015/7.016$)",
+                  "reply": "That assumes $B \\propto m$ at fixed $d$. From $d = (2/B)\\sqrt{2mU/q}$, fixed $d$ and $U$ require $B \\propto \\sqrt{m}$."
+                },
+                {
+                  "text": "$92.6\\text{ mT}$ ($100 \\sqrt{6.015/7.016}$)",
+                  "right": true,
+                  "reply": "Scaling $B$ by $\\sqrt{m_6/m_7} = 0.9259$ expands the lithium-6 semicircle to match the slit at $241.3\\text{ mm}$."
+                },
+                {
+                  "text": "$108.0\\text{ mT}$ ($100 \\sqrt{7.016/6.015}$)",
+                  "reply": "Increasing $B$ shrinks the radius further, pulling lithium-6 even farther short of the slit."
+                }
+              ]
+            },
+            "say": "At $B = {B:3}$, only lithium-6 passes into the [detector cup](hole) while lithium-7 overshoots. Alternatively, holding $B = 100\\text{ mT}$ and raising $U$ by $m_7/m_6$ achieves the same shift."
+          },
+          {
+            "id": "spectrum",
+            "title": "Detector counts give isotopic abundance directly",
+            "at": 0,
+            "until": 10,
+            "set": {
+              "B": 100,
+              "U": 1000,
+              "beam": 1,
+              "solo7": 0,
+              "solo6": 0,
+              "hole": 0
+            },
+            "show": [
+              "B",
+              "U",
+              "sep"
+            ],
+            "say": "With the full plate exposed, {gone6:1} ions of lithium-6 and {gone7:2} ions of lithium-7 separate by {1000*sep:3|mm}. Vary $B$ and $U$ to check how resolution $\\Delta d \\propto \\sqrt{U}/B$ responds."
+          }
+        ]
+      },
+      "try": {
+        "say": "Raise the accelerating potential to 1200 V at 90 mT and check how much wider the isotope separation becomes.",
+        "patch": {
+          "params": {
+            "U": {
+              "value": 1200
+            },
+            "B": {
+              "value": 90
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -11,6 +11,7 @@ group: Reference
 | --- | --- |
 | `@stemblocks/core` | Blok yang berjalan, patch, dan scene di browser |
 | `@stemblocks/core/agent` | [Alat untuk asisten](/docs/agents/page-tools) dan pemeriksa |
+| `@stemblocks/core/vocabs` | `loadVocab` memuat tipe node dari satu bidang ilmu saat dibutuhkan, dan `registerVocab` menambahkan buatanmu sendiri |
 | `@stemblocks/core/svg` | Satu momen sebagai SVG |
 | `@stemblocks/core/node` | Satu momen sebagai PNG, pemeriksa, dan penjelasan format dalam teks. Khusus untuk Node |
 | `@stemblocks/core/schema.json` | JSON Schema |
@@ -90,6 +91,22 @@ console.log(diff(before, after)); // the patch that turns one into the other
 console.log(print(after)); // JSON in the layout of the repository
 ```
 
+## Jenjang sekolah
+
+Banyak blok bawaan punya versi untuk beberapa jenjang: `sd`, `smp`, `sma`, `s1`, dan `s2`. `atLevel` memberikan dokumen untuk salah satunya:
+
+```ts
+import { atLevel, levelsIn, type LevelFile } from "@stemblocks/core";
+import doc from "@stemblocks/blocks/static-friction.json";
+import file from "@stemblocks/blocks/static-friction.levels.json";
+
+const levels = file as LevelFile;
+console.log(levelsIn(levels)); // the levels that this block has
+const forGrade8 = atLevel(doc, levels, "smp");
+```
+
+Jika blok tidak punya jenjang itu, hasilnya adalah dokumen aslinya. `LEVELS` berisi kelima jenjang, dan `isLevel` menguji kata yang datang dari sebuah alamat.
+
 ## Pemeriksaan
 
 ```ts
@@ -111,5 +128,7 @@ Setiap item pada `issues` memiliki `level`, `path`, `message`, dan sering kali `
 `stems()` mendaftar semua blok di halaman, `stemById(id)` mencari satu blok berdasarkan id, dan `onStems(f)` memberi tahu saat daftarnya berubah. Komponen React mendaftarkan dirinya secara otomatis.
 
 ## Lainnya
+
+`translate(doc, words)` mengubah dokumen ke [bahasa lain](/docs/guides/translate#the-bundled-blocks-in-indonesian).
 
 `compileBlock`, `validateDoc`, `parseCite`, `fmt`, `math`, `samplePlot`, dan beberapa fungsi kecil lainnya ikut diekspor karena dipakai oleh paket React. Definisi tipenya menjelaskan cara kerjanya. Selama versi masih 0.x, fungsi-fungsi ini dapat berubah.

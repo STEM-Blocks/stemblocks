@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "limiting-reagent-stoichiometry",
-  "title": "Which is used up first, the heavier or the lighter pile?",
-  "about": "Hydrogen and oxygen react in 2-to-1 kits to make water. Each block stands for an eighth of a mole of molecules. It is drawn with its area proportional to its mass on one common scale, sitting over live balances so you can compare grams and molecule pairs side by side until one tray runs empty.",
+  "title": "How the limiting reagent stops a reaction",
+  "about": "Hydrogen and oxygen always react in the same ratio: two molecules of hydrogen for one of oxygen. When one of the two is used up, the reaction stops, and what is left of the other stays over. The one that runs out is the limiting reagent. Each block is an eighth of a mole, and its area shows its mass. The balances show the grams.",
   "topics": [
     "chemistry",
     "stoichiometry",
@@ -476,7 +476,7 @@
       "title": "The heavier pile runs out",
       "at": 0,
       "until": 4,
-      "ask": {"question": "Two closed tanks hold 4 g of hydrogen and 16 g of oxygen. Each square is as large as its mass. The two gases react and make water. Which tank is empty first?", "set": {"mH": 4, "mO": 16, "peek": 0}, "options": [{"text": "The hydrogen tank. It holds much less", "reply": "Less mass, yes. But the reaction counts molecules, and one of hydrogen weighs only a sixteenth of one of oxygen."}, {"text": "The oxygen tank", "right": true, "reply": "One molecule of oxygen weighs as much as 16 of hydrogen. So there are only a few of them in 16 g."}, {"text": "Both at the same moment", "reply": "That happens with 32 g of oxygen. Here there is only half of it."}]},
+      "ask": {"question": "Two closed tanks hold 4 g of hydrogen and 16 g of oxygen. The larger a block, the larger its mass. The two gases react and make water. Which tank is empty first?", "set": {"mH": 4, "mO": 16, "peek": 0}, "options": [{"text": "The hydrogen tank. It holds much less", "reply": "Less mass, yes. But the reaction counts molecules, and one of hydrogen weighs only a sixteenth of one of oxygen."}, {"text": "The oxygen tank", "right": true, "reply": "One molecule of oxygen weighs as much as 16 of hydrogen. So there are only a few of them in 16 g."}, {"text": "Both at the same moment", "reply": "That happens with 32 g of oxygen. Here there is only half of it."}]},
       "set": {
         "mH": 4,
         "mO": 16,

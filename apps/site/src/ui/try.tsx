@@ -1,17 +1,17 @@
 import type { Stem } from "@stemblocks/core";
 import { useSnap, useStem } from "@stemblocks/react";
 import { useRef, useState } from "react";
-import { TRY } from "../try.ts";
 import { useSay } from "@stemblocks/studio/ui/words";
 import { Outcome, useEdit } from "../home/edit.tsx";
 import { useHydrated } from "@stemblocks/studio/ui/hooks";
 import { pretty } from "./json.ts";
 
 /** The change worth trying, for a reader who does not write JSON: one button does it, and one takes it back. */
-export function Dare({ id }: { id: string }) {
+type Idea = { say: string; patch: unknown };
+export function Dare({ id, idea }: { id: string; idea: Idea }) {
   const stem = useStem(id);
   const here = useHydrated();
-  return stem && here ? <DareButtons id={id} stem={stem} /> : null;
+  return stem && here ? <DareButtons id={id} idea={idea} stem={stem} /> : null;
 }
 /** The settings of a change that only sets values. Such a change needs no new model, so the saved runs and "Reset" stay as they are. */
 const valuesOf = (patch: unknown): Record<string, number> | null => {
@@ -20,10 +20,10 @@ const valuesOf = (patch: unknown): Record<string, number> | null => {
   if (!all.length || Object.keys(rest).length || !all.every(([, p]) => Object.keys(p).join() === "value" && typeof p.value === "number")) return null;
   return Object.fromEntries(all.map(([n, p]) => [n, p.value as number]));
 };
-function DareButtons({ id, stem }: { id: string; stem: Stem }) {
+function DareButtons({ id, idea, stem }: { id: string; idea: Idea; stem: Stem }) {
   const say = useSay();
   const { answer, apply, undo, clear } = useEdit(stem);
-  const values = valuesOf(TRY[id].patch);
+  const values = valuesOf(idea.patch);
   const [state, setState] = useState<"" | "busy" | "done">("");
   const before = useRef<Record<string, number>>({});
   const canUndo = useSnap(stem, (s) => s.canUndo);
@@ -37,7 +37,7 @@ function DareButtons({ id, stem }: { id: string; stem: Stem }) {
     if (values) stem.set(values, 400);
     else {
       setState("busy");
-      const a = await apply(TRY[id].patch);
+      const a = await apply(idea.patch);
       if (!a.ok) return setState("");
     }
     setState("done");
@@ -71,15 +71,14 @@ function DareButtons({ id, stem }: { id: string; stem: Stem }) {
 const toModel = (stem: Stem, id: string) => document.getElementById(id)?.scrollIntoView({ behavior: stem.calm ? "auto" : "smooth", block: "start" });
 
 /** A place to edit a block that is on this page, with the tool that an agent has. */
-export function Try({ id }: { id: string }) {
+export function Try({ id, idea }: { id: string; idea?: Idea }) {
   const stem = useStem(id);
   // On the server there is no running block, so the first render here has none either
   const here = useHydrated();
-  return stem && here ? <Desk key={id} id={id} stem={stem} /> : null;
+  return stem && here ? <Desk key={id} id={id} idea={idea} stem={stem} /> : null;
 }
-function Desk({ id, stem }: { id: string; stem: Stem }) {
+function Desk({ id, idea, stem }: { id: string; idea?: Idea; stem: Stem }) {
   const say = useSay();
-  const idea = TRY[id];
   const first = Object.entries(stem.snap.doc.params ?? {}).find(([, p]) => !p.hidden);
   const { answer, apply, undo, clear } = useEdit(stem);
   const [slip, setSlip] = useState("");

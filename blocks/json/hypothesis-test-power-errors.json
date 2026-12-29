@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "hypothesis-test-power-errors",
-  "title": "Where should the alarm limit stand?",
-  "about": "Two bottle-filling machines run side by side: the top machine is set to its target fill, while the bottom machine overfills by a fixed amount. Each day, n bottles are poured (level differences are drawn enlarged so a few millilitres are easy to see) and weighed together; their daily average drops as a ball onto that machine's pile. Past the copper alarm line the alarm lamp lights up.",
+  "title": "False alarms and missed faults: setting an alarm limit",
+  "about": "Even a good machine does not fill all bottles equally, so its daily average goes up and down. An alarm limit can therefore make two mistakes: stop a good machine, or miss a faulty one. The upper machine is set right, the lower one overfills. Each day n bottles are weighed, and their average drops as a ball. Past the copper line the alarm lamp lights up.",
   "topics": [
     "probability and statistics",
     "hypothesis test",
@@ -480,6 +480,10 @@
   },
   "readouts": ["falseP", "missP", "se"],
   "equations": {
+    "power": {
+      "tex": "\\alpha = P(\\bar x > c \\mid \\mu_0), \\qquad \\beta = P(\\bar x \\leq c \\mid \\mu_0 + \\delta), \\qquad \\text{power} = 1 - \\beta",
+      "about": "Type I error, type II error and power. The power is the share of faulty days that the alarm catches."
+    },
     "se": {
       "tex": "\\sym{se} = \\frac{\\sym{sigma}}{\\sqrt{\\sym{n}}}",
       "about": "The spread (standard error) of a day's mean shrinks with the square root of the number of bottles weighed. Four times as many bottles halve it."
@@ -521,7 +525,7 @@
       },
       "set": { "cut": 503.25, "n": 4, "d": 3, "sweep": 1 },
       "show": ["trade"],
-      "say": "At the higher limit of {strict:5}, false alarms fall to {wrongGEnd:0} while missed faults climb to {wrongBEnd:0} of 100 days. While the two piles overlap, moving the limit lowers one error and raises the other."
+      "say": "At the higher limit of {strict:5}, false alarms fall to {wrongGEnd:0} while missed faults climb to {wrongBEnd:0} of 100 days. While the two piles overlap, moving the limit lowers one error and raises the other. The false alarm is called a type I error, the missed fault a type II error."
     },
     {
       "id": "more",
@@ -538,7 +542,7 @@
       "at": 14,
       "until": 14,
       "set": { "cut": 501.25, "n": 4, "d": 3, "sweep": 0 },
-      "show": ["cut", "n", "d", "trade"],
+      "show": ["cut", "n", "d", "trade", "power"],
       "say": "[Drag the copper handle](grip) left and right, or change the bottles per day and overfill size. Which mistake costs more, stopping a healthy line or shipping overfilled bottles, decides where the limit belongs."
     }
   ],

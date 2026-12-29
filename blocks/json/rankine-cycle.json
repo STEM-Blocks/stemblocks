@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "rankine-cycle",
-  "title": "Can you save the heat that a steam engine throws away?",
-  "about": "A small steam engine. A gas flame boils water in a closed kettle, the steam pushes a wheel, and the wheel lights a lamp. Cold tap water runs through a coil and turns the used steam back into water, and a small pump returns it to the kettle. This is the Rankine cycle, without losses in the wheel, the pump or the pipes. Steam properties follow IAPWS-IF97.",
+  "title": "How a steam power plant works: the Rankine cycle",
+  "about": "Water that boils turns into steam and needs far more room, so it pushes. A power plant lets this steam push a wheel. Behind the wheel, cold water cools the steam until it is water again, and a pump sends it back to the kettle. This round trip is the Rankine cycle, shown here as a small engine without losses that lights a lamp.",
   "topics": ["heat engines", "thermodynamics", "Rankine cycle"],
   "tones": {
     "fire": { "light": "#e2660f", "dark": "#ff9a3d" },
@@ -14,7 +14,16 @@
     "high": { "value": 500, "min": 200, "max": 3000, "step": 100, "unit": "kPa", "hidden": true, "label": "Pressure in the kettle", "tex": "p_{kettle}" },
     "shut": { "value": 999, "unit": "s", "hidden": true, "about": "Moment when the cold tap is closed" },
     "fire": { "value": 4, "unit": "kW", "hidden": true, "label": "Heat from the fire", "tex": "Q_{fire}" },
-    "sup": { "value": 50, "unit": "K", "hidden": true, "about": "How much hotter the steam is than boiling water at its pressure" },
+    "sup": {
+      "value": 50,
+      "unit": "K",
+      "hidden": true,
+      "about": "How much hotter the steam is than boiling water at its pressure",
+      "min": 20,
+      "max": 300,
+      "step": 10,
+      "label": "Superheat"
+    },
     "Tc": { "value": 288.15, "unit": "K", "hidden": true, "label": "Water from the tap" },
     "full": { "value": 5, "unit": "L/min", "hidden": true, "about": "Tap fully open" },
     "see": { "value": 0, "hidden": true, "about": "1 shows the two pressures" },
@@ -43,7 +52,12 @@
     "tri": { "args": ["x"], "expr": "2*abs(wrap(x, 2) - 1) - 1" }
   },
   "vars": {
-    "h3": { "expr": "water_h(high, water_Tsat(high) + sup)", "unit": "kJ/kg", "label": "Enthalpy before the wheel" },
+    "h3": {
+      "expr": "water_h(high, water_Tsat(high) + sup)",
+      "unit": "kJ/kg",
+      "label": "Enthalpy before the wheel",
+      "tex": "h_3"
+    },
     "s3": { "expr": "water_s(high, water_Tsat(high) + sup)", "unit": "kJ/kg/K", "label": "Entropy of the steam" },
     "open": { "expr": "1 - smooth(shut, shut + 0.8*sec, t)", "about": "1 while the tap is open" },
     "f": { "expr": "max(rhow*tap*open, 0.00001*rhow*full)", "unit": "kg/s", "label": "Cold water" },
@@ -55,11 +69,44 @@
     "away": { "expr": "pull(f)*(T - Tc)", "unit": "kW", "label": "Heat into the cold water", "tex": "Q_{cold}" },
     "out": { "expr": "Tc + (T - Tc)*(1 - exp(-UA/(f*cw)))", "unit": "K", "label": "Cold water where it leaves" },
     "best": { "expr": "100*(1 - T/(water_Tsat(high) + sup))", "unit": "%", "label": "Most that any engine could turn into work" },
-    "got": { "expr": "100*eta(low)", "unit": "%", "label": "Share that becomes work" },
+    "got": {
+      "expr": "100*eta(low)",
+      "unit": "%",
+      "label": "Share that becomes work",
+      "tex": "\\eta"
+    },
     "thick": { "expr": "water_v(high, water_Tsat(high) + sup)/water_v_px(low, 1)", "label": "Density of the steam behind the wheel against before it" },
     "flow0": { "expr": "rhow*max(tap, 0.0001*full)", "unit": "kg/s" },
     "Tg": { "expr": "min(Tc + 0.77*fire/pull(flow0), water_Tsat(high) - 3*K1)", "unit": "K", "about": "First guess of the temperature at the start" },
-    "T0": { "expr": "min(Tc + fire*(1 - eta(P(Tg)))/pull(flow0), water_Tsat(high) - 3*K1)", "unit": "K" }
+    "T0": { "expr": "min(Tc + fire*(1 - eta(P(Tg)))/pull(flow0), water_Tsat(high) - 3*K1)", "unit": "K" },
+    "h1": {
+      "expr": "cold(low)",
+      "unit": "kJ/kg",
+      "label": "Water behind the condenser",
+      "tex": "h_1"
+    },
+    "h2": {
+      "expr": "h1 + lift(low)",
+      "unit": "kJ/kg",
+      "label": "Water behind the pump",
+      "tex": "h_2"
+    },
+    "h4": {
+      "expr": "water_h_ps(low, s3)",
+      "unit": "kJ/kg",
+      "label": "Steam behind the wheel",
+      "tex": "h_4"
+    },
+    "s1": {
+      "expr": "water_s_px(low, 0)",
+      "unit": "kJ/kg/K",
+      "label": "Entropy of the water"
+    },
+    "wet": {
+      "expr": "100*(1 - water_x_ps(low, s3))",
+      "unit": "%",
+      "label": "Drops in the steam behind the wheel"
+    }
   },
   "states": {
     "T": {
@@ -341,7 +388,15 @@
     "lvalve": { "type": "label", "at": [-2.9000000000000004, 2.85, 0], "side": "top", "text": "steam blows off", "tone": "warn", "show": "through < 0.8" }
   },
   "legend": [],
-  "readouts": ["got", "best"],
+  "readouts": [
+    "got",
+    "best",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "wet"
+  ],
   "plots": {
     "work": {
       "title": "What the lamp gets from the same fire",
@@ -352,10 +407,83 @@
       "yLabel": "Lamp",
       "yUnit": "kW",
       "y": [{ "expr": "fire*eta(p)*sqrt(max(0, 1 - (p/high)^2))", "label": "Lamp", "tone": "accent", "fill": true }]
+    },
+    "ts": {
+      "title": "T–s diagram",
+      "high": 220,
+      "over": {
+        "q": [
+          0,
+          1,
+          60
+        ]
+      },
+      "x": "s1",
+      "xLabel": "Entropy",
+      "xUnit": "kJ/kg/K",
+      "yLabel": "Temperature",
+      "yUnit": "K",
+      "range": [
+        260,
+        860
+      ],
+      "y": [
+        {
+          "expr": "water_dome_T(q)",
+          "x": "water_dome_s(q)",
+          "label": "Edge of the wet region",
+          "tone": "muted",
+          "mark": false
+        },
+        {
+          "expr": "water_T_ps(high, mix(s1, s3, q))",
+          "x": "mix(s1, s3, q)",
+          "label": "Kettle",
+          "tone": "hot",
+          "mark": false
+        },
+        {
+          "expr": "mix(water_T_ps(high, s3), T, q)",
+          "x": "s3",
+          "label": "Wheel",
+          "tone": "accent",
+          "mark": false
+        },
+        {
+          "expr": "T",
+          "x": "mix(s1, s3, q)",
+          "label": "Condenser",
+          "tone": "cold",
+          "mark": false
+        }
+      ],
+      "points": {
+        "p1": {
+          "x": "s1",
+          "y": "T",
+          "label": "1, 2",
+          "side": "left"
+        },
+        "p3": {
+          "x": "s3",
+          "y": "water_T_ps(high, s3)",
+          "label": "3"
+        },
+        "p4": {
+          "x": "s3",
+          "y": "T",
+          "label": "4",
+          "side": "right"
+        }
+      }
     }
   },
   "equations": {
-    "first": { "tex": "\\sym{fire} = \\sym{lamp} + \\sym{away}", "about": "Heat from the fire is the work plus the heat into the cold water." }
+    "first": { "tex": "\\sym{fire} = \\sym{lamp} + \\sym{away}", "about": "Heat from the fire is the work plus the heat into the cold water." },
+    "eta": {
+      "tex": "\\sym{got} = \\dfrac{(\\sym{h3} - \\sym{h4}) - (\\sym{h2} - \\sym{h1})}{\\sym{h3} - \\sym{h2}}",
+      "about": "Work of the wheel less work of the pump, over the heat from the fire. All of it for each kilogram."
+    }
   },
   "story": [
     {
@@ -371,7 +499,13 @@
         ]
       },
       "say": "The tap was shut after 4 s. The fire burns as before, but the wheel stands still and the lamp is out. All the new steam now blows off through the safety valve. So the cold water did not only take heat away. It kept the engine going.",
-      "set": { "tap": 5, "high": 500, "shut": 4, "see": 0 },
+      "set": {
+        "tap": 5,
+        "high": 500,
+        "shut": 4,
+        "see": 0,
+        "sup": 50
+      },
       "at": 0,
       "until": 28,
       "play": true,
@@ -381,7 +515,13 @@
       "id": "why",
       "title": "Steam pushes only towards less steam",
       "say": "Look at the dots. On the cold coil the steam turns to water and shrinks to almost nothing. That keeps the vessel behind the wheel nearly empty. The pressure there is {low:2} now, against {high:3} in the kettle. Close the tap slowly: steam piles up until it pushes back as hard as the kettle pushes. Water is also easy to send home. The pump never needs more than {1000*fire/heat(P(T0))*lift(P(Tc))/kW1:1} W.",
-      "set": { "tap": 5, "high": 500, "shut": 999, "see": 1 },
+      "set": {
+        "tap": 5,
+        "high": 500,
+        "shut": 999,
+        "see": 1,
+        "sup": 50
+      },
       "at": 0,
       "until": 28,
       "play": true,
@@ -391,7 +531,13 @@
       "id": "warm",
       "title": "Let the drain do some work",
       "say": "You cannot keep this heat in, but you can use it. With only {tap:2} from the tap, the water leaves at {(out - 273.15*K1)/K1:2} °C. From about 60 °C it can heat a house. But the pressure behind the wheel is {low:2} now, and the lamp gets {round(100*lamp/kW1)/100:2} kW. Some power stations heat whole towns this way. Find the flow that gives you warm water and a bright lamp.",
-      "set": { "tap": 0.75, "high": 500, "shut": 999, "see": 1 },
+      "set": {
+        "tap": 0.75,
+        "high": 500,
+        "shut": 999,
+        "see": 1,
+        "sup": 50
+      },
       "at": 0,
       "until": 28,
       "play": true,
@@ -401,11 +547,57 @@
       "id": "high",
       "title": "More from the same fire",
       "say": "There is another way to save heat: more pressure in the kettle. At {high:2} the same fire gives the lamp {lamp:2}, and {away:2} still go into the cold water. With steam of {(water_Tsat(high) + sup - 273.15*K1)/K1:2} °C and a cold vessel of {(T - 273.15*K1)/K1:2} °C, even a perfect engine turns only {best:2} of the heat into work. The rest must always go to a colder place.",
-      "set": { "tap": 5, "high": 3000, "shut": 999, "see": 1 },
+      "set": {
+        "tap": 5,
+        "high": 3000,
+        "shut": 999,
+        "see": 1,
+        "sup": 50
+      },
       "at": 0,
       "until": 28,
       "play": true,
       "show": ["first", "high", "got", "best"]
+    },
+    {
+      "id": "wet",
+      "title": "Entropy tells how wet the steam gets",
+      "set": {
+        "tap": 5,
+        "high": 3000,
+        "shut": 999,
+        "see": 1,
+        "sup": 50
+      },
+      "at": 0,
+      "until": 6,
+      "play": true,
+      "show": [
+        "ts",
+        "eta",
+        "wet",
+        "sup",
+        "high"
+      ],
+      "ask": {
+        "question": "Without losses, the entropy $s$ of the steam stays the same on its way through the wheel. The steam enters with $s$ = {s3:3}. Behind the wheel, at {low:2}, boiling water has {s1:3} and dry steam {water_s_px(low, 1):3|kJ/kg/K}. What share of the steam becomes drops in the wheel?",
+        "options": [
+          {
+            "text": "0%",
+            "reply": "The entropy stays the same, not the state. At the low pressure, dry steam would need a larger entropy."
+          },
+          {
+            "text": "{wet:2}",
+            "right": true,
+            "reply": "The entropy lies between that of water and of dry steam. The missing part, seen from the dry side, is water."
+          },
+          {
+            "text": "{100 - wet:2|%}",
+            "reply": "That is the dryness $x$, the share that is still steam. The drops are the rest."
+          }
+        ]
+      },
+      "say": "In the diagram, point 4 is the steam behind the wheel. It lies inside the wet region, and {wet:2} of the steam is water. Large turbines allow about 12%, because fast drops wear out the blades. Heat the steam further before the wheel, which is called superheating: point 4 moves to the right, and the efficiency, now {got:3}, rises a little too."
     }
   ],
   "checks": [
@@ -444,7 +636,12 @@
       "expr": "lamp/fire > 0.22 && lamp/fire < 0.27",
       "equals": 1,
       "at": 20,
-      "with": { "tap": 5, "high": 500, "shut": 999 }
+      "with": {
+        "tap": 5,
+        "high": 500,
+        "shut": 999,
+        "sup": 50
+      }
     },
     {
       "about": "With the tap shut the wheel stops.",
@@ -460,6 +657,25 @@
       "at": 28,
       "with": { "tap": 5, "high": 500, "shut": 4 },
       "tol": 0.03
+    },
+    {
+      "about": "Entropy stays the same through the wheel: water and steam behind it share it out.",
+      "expr": "s1 + (1 - wet/100)*(water_s_px(low, 1) - s1)",
+      "equals": "s3",
+      "tol": 0.0005,
+      "at": 5,
+      "with": {
+        "high": 3000,
+        "sup": 50,
+        "tap": 5
+      }
+    },
+    {
+      "about": "The four enthalpies give the same efficiency as heat and work of the cycle.",
+      "expr": "100*((h3 - h4) - (h2 - h1))/(h3 - h2)",
+      "equals": "100*eta(low)",
+      "tol": 0.0001,
+      "at": 5
     }
   ]
 }

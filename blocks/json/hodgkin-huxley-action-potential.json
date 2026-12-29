@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "hodgkin-huxley-action-potential",
-  "title": "Does a stronger push make a taller nerve spike?",
-  "about": "A nerve fibre gets a short electric push. Gates in its skin open and close by themselves, and the voltage follows. Here the whole fibre gets the push at once; in a body the spike travels along it. The plug in the picture stands for the plugs of all channels: half way out means that half of them are out, against rest. Solved with the equations that Hodgkin and Huxley measured on a squid.",
+  "title": "How a nerve cell fires",
+  "about": "The skin of a nerve, its membrane, keeps a small voltage between inside and outside. An electric push opens gates in it. Charged sodium runs in and the voltage jumps up; then potassium runs out and it falls back. This is one spike. The plug in the picture stands for the plugs of all sodium channels. Here the whole fibre gets the push at once.",
   "topics": ["biomedical engineering", "neuroscience", "action potential", "Hodgkin-Huxley model"],
   "params": {
     "I": { "value": 40, "min": 0, "max": 60, "step": 2, "unit": "uA/cm^2", "label": "Strength of the push", "tex": "I", "about": "Current into the fibre, for half a millisecond." },
@@ -175,9 +175,9 @@
       "set": { "I": 20, "twice": 0, "gap": 6, "block": 0, "other": 0, "skinOn": 1 },
       "focus": ["skin", "nerve", "salts", "ball", "plugLine", "nNa", "run", "pen", "chart", "kick", "nameX", "nameY"],
       "show": [],
-      "say": "Look closer, at a piece of the skin of the nerve. Inside is 65 mV below outside, and [sodium](salts) waits outside. The push opens some [gates](skin). Sodium runs in and lifts the voltage, and that opens more gates. The rise ends near {ENa:2}, where the voltage holds the sodium back. The push plays no part in that."
+      "say": "Look closer, at a piece of the skin of the nerve. Inside is 65 mV below outside: the resting potential. [Sodium](salts) waits outside. The push opens some [gates](skin). Sodium runs in and lifts the voltage, and that opens more gates. This rise is the depolarization. It ends near {ENa:2}, where the voltage holds the sodium back. The push plays no part in that."
     },
-    { "id": "down", "title": "A plug ends the spike", "at": 3, "until": 6, "set": { "I": 20, "twice": 0, "gap": 6, "block": 0, "other": 0, "skinOn": 1 }, "show": ["gates"], "say": "After a moment the [plug](ball) swings into the sodium channel. The potassium gates are slower and open now. Potassium runs out, and the voltage falls, even a little below rest." },
+    { "id": "down", "title": "A plug ends the spike", "at": 3, "until": 6, "set": { "I": 20, "twice": 0, "gap": 6, "block": 0, "other": 0, "skinOn": 1 }, "show": ["gates"], "say": "After a moment the [plug](ball) swings into the sodium channel. The potassium gates are slower and open now. Potassium runs out, and the voltage falls: the repolarization. For a while it even lies a little below rest, which is the hyperpolarization." },
     {
       "id": "again",
       "title": "Too soon, and nothing happens",
@@ -185,7 +185,7 @@
       "until": 8,
       "set": { "I": 40, "twice": 1, "gap": 6, "block": 0, "other": 0, "skinOn": 1 },
       "show": ["gap"],
-      "say": "The same strong push comes again {gap:1} after the first. No second spike: many [plugs](ball) are still in, and potassium still runs out. So a spike cannot run backwards along the nerve. Set the second push to 14 ms and play to the end: the fibre fires again."
+      "say": "The same strong push comes again {gap:1} after the first. No second spike: many [plugs](ball) are still in, and potassium still runs out. So a spike cannot run backwards along the nerve. This is the refractory period. Set the second push to 14 ms and play to the end: the fibre fires again."
     }
   ],
   "checks": [

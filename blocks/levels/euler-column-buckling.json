@@ -1,0 +1,558 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Mechanics of materials"
+      ]
+    },
+    "s2": {
+      "courses": [
+        "Advanced structural stability"
+      ],
+      "patch": {
+        "title": "Buckling of a column that is not quite straight",
+        "about": "No real column is quite straight, so a load bends it from the start. The bow is a lever arm for the load, and the closer the load comes to Euler's limit, the faster the bow grows. In the end the material yields and the column folds. Here $w$ is how far the middle of a long straw is away from the dashed line of a straight one.",
+        "story": [
+          {
+            "id": "bow",
+            "title": "The load multiplies the bow that is there",
+            "at": 0,
+            "until": 12,
+            "set": {
+              "L": 0.2,
+              "card": 0,
+              "N": 3,
+              "a0": 0.008
+            },
+            "show": [
+              "fraction",
+              "amp"
+            ],
+            "ask": {
+              "question": "The [long straws](longStraws) start with $w_0$ = {w0:2|mm}. Three books bring them to {3*W/limL*100:2|%} of the Euler load. How large does $w$ become?",
+              "options": [
+                {
+                  "text": "It stays at {w0:2|mm}, as the load is below Euler's",
+                  "reply": "That holds only for a perfectly straight column. In a bent one the load has a lever arm from the first moment."
+                },
+                {
+                  "text": "About {w0*(1 + 3*W/limL):2|mm}, it grows in step with the load",
+                  "reply": "The first extra bow does come from the load alone. But it lengthens the lever arm, and that bends the straw again."
+                },
+                {
+                  "text": "About {w0/(1 - 3*W/limL):2|mm}, more than five times as much",
+                  "right": true,
+                  "reply": "Load, bow and lever arm feed each other. Their sum is the factor $1/(1 - P/P_E)$."
+                }
+              ]
+            },
+            "say": "The bow grows by the factor $1/(1 - P/P_E)$, here {1/(1 - 3*W/limL):3}. The straws still stand, but the last {100 - 300*W/limL:2|%} up to the Euler load would bend them without limit in this linear theory."
+          },
+          {
+            "id": "small",
+            "title": "A small bow hardly lowers the greatest load",
+            "at": 0,
+            "until": 12,
+            "set": {
+              "L": 0.2,
+              "card": 0,
+              "N": 4,
+              "a0": 0.008
+            },
+            "show": [
+              "resistance"
+            ],
+            "ask": {
+              "set": {
+                "L": 0.2,
+                "card": 0,
+                "N": 3,
+                "a0": 0.008
+              },
+              "question": "The start bow is only {w0:2|mm}, and yet three books made it more than five times as large. Compared with the Euler load of {limL:3}, how much can these straws carry at most?",
+              "options": [
+                {
+                  "text": "Only about a fifth of it",
+                  "reply": "The factor of five belongs to the bow, not to the load. The bow is still small against the length."
+                },
+                {
+                  "text": "About 81 % of it, the load of three books",
+                  "reply": "Three books still leave the straws in balance, with material to spare. The plastic does not yet give way."
+                },
+                {
+                  "text": "Nearly all of it, within 5 %",
+                  "right": true,
+                  "reply": "The load is large before the bow is. The plastic gives way only when the straw is strongly bent."
+                }
+              ]
+            },
+            "say": "The resistance climbs to {top(0.008):3|N}, {100*top(0.008)/limL:3|%} of the Euler load. It passes Euler a little because strongly bent straws stiffen. Then the plastic yields and the curve drops. Four books weigh {4*W:3|N}, so the tray falls."
+          },
+          {
+            "id": "large",
+            "title": "A large bow lets three books fold the straws",
+            "at": 0,
+            "until": 12,
+            "set": {
+              "L": 0.2,
+              "card": 0,
+              "N": 3,
+              "a0": 0.2
+            },
+            "show": [
+              "resistance"
+            ],
+            "ask": {
+              "question": "Now the [long straws](longStraws) start with $w_0$ = {w0:3|mm}. The same three books come, {3*W/limL*100:2|%} of the Euler load. What happens?",
+              "options": [
+                {
+                  "text": "They stand, for the load is below Euler's",
+                  "reply": "The Euler load is an upper bound for straight straws that never yield. A large bow uses up the strength of the plastic earlier."
+                },
+                {
+                  "text": "They stand, with a bow {1/(1 - 3*W/limL):2} times as large",
+                  "reply": "The linear factor would ask for a bow of {w0/(1 - 3*W/limL):2|mm}, a third of the length. The plastic yields long before."
+                },
+                {
+                  "text": "They fold, and the tray falls",
+                  "right": true,
+                  "reply": "The bending moment reaches what the plastic can bear before the straws find a balance."
+                }
+              ]
+            },
+            "say": "The peak of the resistance is now {top(a0):3|N}, only {100*top(a0)/limL:2|%} of the Euler load. Three books weigh {3*W:3|N}, a little more. So a bow of {100*w0/(L*1000):2|%} of the length costs a fifth of the strength."
+          },
+          {
+            "id": "own",
+            "title": "Which bow can you still allow?",
+            "at": 0,
+            "until": 12,
+            "set": {
+              "L": 0.2,
+              "card": 0,
+              "N": 3,
+              "a0": 0.12
+            },
+            "show": [
+              "a0",
+              "resistance"
+            ],
+            "say": "With $w_0$ = {w0:2|mm} the peak lies at {100*top(a0)/limL:2|%} of the Euler load, and three books stand. Raise the initial slope until the peak sinks to the line of the books. The trays fall from about 11 mm on. Design codes lower the Euler load for this reason."
+          }
+        ],
+        "time": {
+          "rate": 1.5
+        },
+        "params": {
+          "a0": {
+            "hidden": false,
+            "min": 0.004,
+            "max": 0.24,
+            "step": 0.004,
+            "label": "Initial slope at the ends",
+            "about": null
+          },
+          "N": {
+            "value": 3
+          },
+          "card": {
+            "hidden": true
+          }
+        },
+        "vars": {
+          "fraction": {
+            "expr": "loadL/limL",
+            "label": "Load over Euler load",
+            "unit": "1"
+          },
+          "amp": {
+            "expr": "fraction < 1 ? 1/(1-fraction) : none",
+            "label": "Linear amplification",
+            "unit": "1"
+          },
+          "bow": {
+            "expr": "1000*L/dm*0.1*sx(sL, 0.5/m, m)",
+            "label": "Bow at midspan, in mm"
+          },
+          "w0": {
+            "expr": "1000*L/dm*0.1*sx(a0, 0.5/m, m)",
+            "label": "Initial bow at midspan, in mm"
+          }
+        },
+        "nodes": {
+          "longCard": null,
+          "nameL": {
+            "text": "$w$ = {bow:2|mm}"
+          },
+          "chord": {
+            "type": "line",
+            "in": "long",
+            "points": [
+              [
+                -0.62,
+                0,
+                0.4
+              ],
+              [
+                -0.62,
+                "ll*sy(sL, 1, m)",
+                0.4
+              ]
+            ],
+            "dash": true,
+            "width": 2,
+            "tone": "ink",
+            "about": "A straight line between the ends of the straw."
+          }
+        },
+        "plots": {
+          "span": null,
+          "resistance": {
+            "title": "Load that the long straws balance",
+            "over": {
+              "u": [
+                0.004,
+                1.0
+              ]
+            },
+            "x": "1000*L/dm*0.1*sx(u, 0.5/m, m)",
+            "xLabel": "Bow at midspan $w$",
+            "xUnit": "mm",
+            "yUnit": "N",
+            "range": [
+              0,
+              22
+            ],
+            "high": 190,
+            "now": "sL",
+            "y": [
+              {
+                "expr": "u < a0 ? none : holds(u, limL, ayL)",
+                "label": "With this initial bow",
+                "tone": "accent"
+              },
+              {
+                "expr": "u < 0.008 ? none : limL*min(u - 0.008, 1.27*ayL)/(2*bessel_J1(u))",
+                "label": "With 0.5 mm",
+                "tone": "muted",
+                "mark": false
+              },
+              {
+                "expr": "limL",
+                "label": "Euler load",
+                "tone": "ink",
+                "dash": true,
+                "mark": false
+              },
+              {
+                "expr": "loadL",
+                "label": "Books",
+                "tone": "cold",
+                "mark": false
+              }
+            ]
+          }
+        },
+        "readouts": [
+          "fraction",
+          "amp",
+          "bow",
+          "loadL"
+        ],
+        "checks": [
+          {
+            "about": "Euler's load for one pinned straw: pi^2 E I / L^2, times four",
+            "expr": "limL",
+            "equals": 18.156,
+            "with": {
+              "L": 0.2,
+              "card": 0
+            },
+            "tol": 0.002
+          },
+          {
+            "about": "Half the length carries four times the load",
+            "expr": "limS/limL",
+            "equals": 4,
+            "with": {
+              "card": 0
+            }
+          },
+          {
+            "about": "A strip in the middle does the same as cutting in half",
+            "expr": "limL/limS",
+            "equals": 1,
+            "with": {
+              "card": 1
+            }
+          },
+          {
+            "about": "Below the limit the bow settles at its first value divided by 1 - load/limit",
+            "expr": "sL",
+            "at": 12,
+            "equals": "a0/(1 - loadL/limL)",
+            "with": {
+              "L": 0.2,
+              "card": 0,
+              "N": 2,
+              "a0": 0.008
+            },
+            "tol": 0.02
+          },
+          {
+            "about": "Three books stand on the long straws",
+            "expr": "sy(sL, 1, m) > 0.99",
+            "at": 12,
+            "equals": 1,
+            "with": {
+              "L": 0.2,
+              "card": 0,
+              "N": 3,
+              "a0": 0.008
+            }
+          },
+          {
+            "about": "Four books bring the tray down to the stops",
+            "expr": "sy(sL, 1, m)",
+            "at": 7,
+            "equals": "1 - drop",
+            "with": {
+              "L": 0.2,
+              "card": 0,
+              "N": 4,
+              "a0": 0.008
+            },
+            "tol": 0.02
+          },
+          {
+            "about": "Fourteen books stand on the short straws",
+            "expr": "sy(sS, 1, 1) > 0.95",
+            "at": 12,
+            "equals": 1,
+            "with": {
+              "L": 0.2,
+              "N": 14,
+              "a0": 0.008
+            }
+          },
+          {
+            "about": "Fifteen fold them",
+            "expr": "sy(sS, 1, 1)",
+            "at": 12,
+            "equals": "1 - drop",
+            "with": {
+              "L": 0.2,
+              "N": 16,
+              "a0": 0.008
+            },
+            "tol": 0.03
+          },
+          {
+            "about": "With the strip the long straws carry fourteen",
+            "expr": "sy(sL, 1, m) > 0.95",
+            "at": 12,
+            "equals": 1,
+            "with": {
+              "L": 0.2,
+              "card": 1,
+              "N": 14,
+              "a0": 0.008
+            }
+          },
+          {
+            "about": "A straw keeps its length while it bends",
+            "expr": "sum(i, 0, 49, hypot(sx(sL, (i + 1)/50, m) - sx(sL, i/50, m), sy(sL, (i + 1)/50, m) - sy(sL, i/50, m)))",
+            "equals": 1,
+            "tol": 0.003
+          },
+          {
+            "about": "The plastic is far from being crushed when the straws fold",
+            "expr": "crush > 2.5*canS",
+            "equals": 1
+          },
+          {
+            "expr": "holds(a0+2*ayL,limL,ayL)*2*bessel_J1(a0+2*ayL)",
+            "equals": "1.27*ayL*limL",
+            "about": "Yield caps the restoring moment",
+            "with": {
+              "L": 0.2,
+              "card": 0,
+              "N": 3,
+              "a0": 0.06
+            }
+          },
+          {
+            "about": "Three books stand on straws with an initial slope of 0.16",
+            "with": {
+              "L": 0.2,
+              "card": 0,
+              "N": 3,
+              "a0": 0.16
+            },
+            "at": 12,
+            "expr": "sL < a0 + 1.27*ayL"
+          },
+          {
+            "about": "The amplified bow follows the elastic formula under three books",
+            "with": {
+              "L": 0.2,
+              "card": 0,
+              "N": 3,
+              "a0": 0.008
+            },
+            "at": 12,
+            "expr": "sL",
+            "equals": "a0*limL/(limL - 3*W)",
+            "tol": 0.01
+          },
+          {
+            "about": "With an initial slope of 0.2 the trays fall under three books, below the Euler load",
+            "with": {
+              "L": 0.2,
+              "card": 0,
+              "N": 3,
+              "a0": 0.2
+            },
+            "at": 12,
+            "expr": "loadL < 0.82*limL && sy(sL, 1, m) < 0.85"
+          },
+          {
+            "about": "Three books stand on straws with an initial slope of 0.16",
+            "with": {
+              "L": 0.2,
+              "card": 0,
+              "N": 3,
+              "a0": 0.16
+            },
+            "at": 12,
+            "expr": "sL < a0 + 1.27*ayL"
+          },
+          {
+            "about": "The amplified bow follows the elastic formula under three books",
+            "with": {
+              "L": 0.2,
+              "card": 0,
+              "N": 3,
+              "a0": 0.008
+            },
+            "at": 12,
+            "expr": "sL",
+            "equals": "a0*limL/(limL - 3*W)",
+            "tol": 0.01
+          },
+          {
+            "about": "With an initial slope of 0.2 the trays fall under three books, below the Euler load",
+            "with": {
+              "L": 0.2,
+              "card": 0,
+              "N": 3,
+              "a0": 0.2
+            },
+            "at": 12,
+            "expr": "loadL < 0.82*limL && sy(sL, 1, m) < 0.85"
+          },
+          {
+            "about": "Three books stand on straws with an initial slope of 0.16",
+            "with": {
+              "L": 0.2,
+              "card": 0,
+              "N": 3,
+              "a0": 0.16
+            },
+            "at": 12,
+            "expr": "sL < a0 + 1.27*ayL"
+          },
+          {
+            "about": "The amplified bow follows the elastic formula under three books",
+            "with": {
+              "L": 0.2,
+              "card": 0,
+              "N": 3,
+              "a0": 0.008
+            },
+            "at": 12,
+            "expr": "sL",
+            "equals": "a0*limL/(limL - 3*W)",
+            "tol": 0.01
+          },
+          {
+            "about": "With an initial slope of 0.2 the trays fall under three books, below the Euler load",
+            "with": {
+              "L": 0.2,
+              "card": 0,
+              "N": 3,
+              "a0": 0.2
+            },
+            "at": 12,
+            "expr": "loadL < 0.82*limL && sy(sL, 1, m) < 0.85"
+          },
+          {
+            "about": "Three books stand on straws with an initial slope of 0.16",
+            "with": {
+              "L": 0.2,
+              "card": 0,
+              "N": 3,
+              "a0": 0.16
+            },
+            "at": 12,
+            "expr": "sL < a0 + 1.27*ayL"
+          },
+          {
+            "about": "The amplified bow follows the elastic formula under three books",
+            "with": {
+              "L": 0.2,
+              "card": 0,
+              "N": 3,
+              "a0": 0.008
+            },
+            "at": 12,
+            "expr": "sL",
+            "equals": "a0*limL/(limL - 3*W)",
+            "tol": 0.01
+          },
+          {
+            "about": "With an initial slope of 0.2 the trays fall under three books, below the Euler load",
+            "with": {
+              "L": 0.2,
+              "card": 0,
+              "N": 3,
+              "a0": 0.2
+            },
+            "at": 12,
+            "expr": "loadL < 0.82*limL && sy(sL, 1, m) < 0.85"
+          },
+          {
+            "about": "top is the highest point of the resistance curve",
+            "with": {
+              "L": 0.2,
+              "card": 0,
+              "a0": 0.12
+            },
+            "expr": "top(a0) >= holds(a0 + 1.2*ayL, limL, ayL) && top(a0) >= holds(a0 + 1.4*ayL, limL, ayL)"
+          },
+          {
+            "about": "The peak with a large bow is a fifth below the Euler load",
+            "with": {
+              "L": 0.2,
+              "card": 0,
+              "a0": 0.2
+            },
+            "expr": "top(a0)/limL",
+            "equals": 0.7925,
+            "tol": 0.005
+          }
+        ],
+        "fns": {
+          "top": {
+            "args": [
+              "a"
+            ],
+            "expr": "limL*1.27*ayL/(2*bessel_J1(a + 1.27*ayL))",
+            "about": "Greatest load for straws that start with the slope a: there the plastic gives no more moment"
+          }
+        }
+      }
+    }
+  }
+}

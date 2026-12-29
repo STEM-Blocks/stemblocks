@@ -1,0 +1,11 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Statics",
+        "Structural Analysis"
+      ]
+    }
+  }
+}

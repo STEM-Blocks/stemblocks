@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "terzaghi-consolidation-lag",
-  "title": "Why does a building on clay go on sinking for years?",
-  "about": "The same weight stands on two beds of wet clay. At first the water between the grains carries it. The water leaves through sand, the grains come closer and take over the load. The beds are to scale, but the grains are drawn very large and all movement of grains and water is enlarged {enlarge:2} times.",
+  "title": "How clay settles slowly under a building",
+  "about": "Wet clay is grains with water between them. When a weight comes on it, the water carries the load at first, because it cannot get away quickly. It seeps out slowly through the tiny gaps, the grains come closer, and they take over the load. That is why a building goes on sinking for years. Here all movement is enlarged {enlarge:2} times, and the grains are drawn very large.",
   "topics": [
     "soil mechanics",
     "consolidation",
@@ -62,6 +62,11 @@
     "m1": {
       "value": 1,
       "unit": "m",
+      "hidden": true
+    },
+    "year": {
+      "value": 365,
+      "unit": "d",
       "hidden": true
     }
   },
@@ -166,6 +171,14 @@
     "lake": {
       "expr": "H + 0.4*m1",
       "unit": "m"
+    },
+    "TvY": {
+      "expr": "cv*year/H^2",
+      "about": "Time factor after one year, one drain"
+    },
+    "sunkY": {
+      "expr": "finalDrop*degree(TvY)",
+      "about": "Sinking after one year with one drain, in mm"
     }
   },
   "time": {
@@ -693,6 +706,34 @@
           "tone": "ink"
         }
       ]
+    },
+    "iso": {
+      "title": "Pressure of the water in the clay",
+      "over": {
+        "s": [
+          0,
+          "H"
+        ]
+      },
+      "x": "q*pressure(1 - s/H, Tv)",
+      "xLabel": "Excess pressure",
+      "xUnit": "kPa",
+      "yLabel": "Height above the base",
+      "y": [
+        {
+          "expr": "s",
+          "x": "q*pressure(2 - 2*s/H, 4*Tv)",
+          "label": "Two drains",
+          "tone": "accent",
+          "mark": false
+        },
+        {
+          "expr": "s",
+          "label": "One drain",
+          "tone": "ink",
+          "mark": false
+        }
+      ]
     }
   },
   "readouts": [
@@ -751,6 +792,39 @@
           }
         ]
       }
+    },
+    {
+      "id": "year",
+      "title": "The first half goes fast",
+      "at": 0,
+      "until": 365,
+      "set": {
+        "H": 4,
+        "q": 100
+      },
+      "show": [
+        "tv",
+        "iso"
+      ],
+      "ask": {
+        "question": "With one drain the grains carry 90 % after {t90:3}, and the bed sinks {finalDrop:2} mm in the end. How far has it sunk after 365 days, about a quarter of that time?",
+        "options": [
+          {
+            "text": "About a quarter of the way",
+            "reply": "That would be so if it sank evenly. At the start the water next to the sand has a very short way, so it goes fast."
+          },
+          {
+            "text": "More than half of the way",
+            "right": true,
+            "reply": "At first the sinking grows with the square root of time, so a quarter of the time gives about half."
+          },
+          {
+            "text": "Hardly at all, the water still carries the load",
+            "reply": "Deep in the clay it does. But near the sand the grains took over the load long ago."
+          }
+        ]
+      },
+      "say": "The time factor $T_v$ is the time measured by how long the water needs for its way $H_{dr}$ to the sand. $U$ is the share of the sinking that is done. After a year $T_v$ = {TvY:3}, so $U$ = {100*degree(TvY):2} %, and the bed has sunk {sunkY:2} mm. With two drains the way is half as long and $T_v$ four times as large, so $U$ = {100*degree(4*TvY):2} %. The curves show where the pressure is still left."
     },
     {
       "id": "try",
@@ -823,6 +897,18 @@
         "q": 150
       },
       "expr": "hypot(0.17*m1, row*(1 - enlarge*mv*q)) > 0.22*m1"
+    },
+    {
+      "about": "Up to 60 % the share grows with the square root of time",
+      "expr": "degA < 0.6 ? degA : 1",
+      "equals": "degA < 0.6 ? sqrt(4*Tv/pi) : 1",
+      "tol": 0.012
     }
-  ]
+  ],
+  "equations": {
+    "tv": {
+      "tex": "T_v = \\dfrac{c_v\\, t}{H_{dr}^2} \\qquad U \\approx \\sqrt{\\dfrac{4\\,T_v}{\\pi}} \\;\\text{ up to } U = 60\\,\\%",
+      "about": "$H_{dr}$ is the longest way of the water to the sand: the whole thickness with one drain, half of it with two. $U$ is the share of the load on the grains, and also the share of the final sinking."
+    }
+  }
 }

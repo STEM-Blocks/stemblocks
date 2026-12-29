@@ -1,0 +1,597 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Materials science: phase diagrams and the lever rule"
+      ]
+    },
+    "s2": {
+      "courses": [
+        "Solidification: segregation in castings"
+      ],
+      "patch": {
+        "title": "How fast cooling changes an alloy: the Scheil model",
+        "about": "While this alloy freezes, each new layer of a grain takes in less tin than the melt holds, so tin gathers in the melt. In slow cooling, tin spreads through the solid and evens out. In fast cooling, every layer stays as it froze: the Scheil model. You choose between the two. The colour of the grains shows how much tin each layer holds.",
+        "params": {
+          "C0": {
+            "value": 15,
+            "min": 4,
+            "max": 50,
+            "about": "The rest is lead. At most 18.3% can be dissolved in the solid"
+          },
+          "real": null,
+          "quiz": null,
+          "full": null,
+          "fast": {
+            "value": 1,
+            "label": "Tin in the solid",
+            "options": [
+              {
+                "value": 1,
+                "label": "Does not move"
+              },
+              {
+                "value": 0,
+                "label": "Spreads evenly"
+              }
+            ]
+          }
+        },
+        "fns": {
+          "solid": {
+            "args": [
+              "c"
+            ],
+            "expr": "solLead(meltAt(c))",
+            "about": "Tin in the solid that forms from a melt with c % tin"
+          },
+          "melted": {
+            "args": [
+              "c"
+            ],
+            "expr": "c <= C0 ? 1 : exp(-integral(x, C0, c, 1/(x - solid(x))))",
+            "about": "Scheil: share of melt that is left when it holds c % tin"
+          },
+          "meanOf": {
+            "args": [
+              "c"
+            ],
+            "expr": "(C0 - melted(c)*c)/(1 - melted(c))",
+            "about": "Mean tin of all solid that has formed"
+          },
+          "cAt": {
+            "args": [
+              "f"
+            ],
+            "expr": "quantile(x, C0, CE, melted(x)/(x - solid(x)), clamp((1 - f)/(1 - melted(CE)), 0, 1))",
+            "about": "Tin of the melt when the share f of it was left"
+          },
+          "eutS": {
+            "args": [
+              "c"
+            ],
+            "expr": "exp(-integral(x, c, CE, 1/(x - solid(x))))"
+          },
+          "eutL": {
+            "args": [
+              "c"
+            ],
+            "expr": "clamp((c - solLead(TE))/(CE - solLead(TE)), 0, 1)"
+          }
+        },
+        "states": {
+          "ws": {
+            "rate": "t < 4 && T < meltAt(C0) ? (1 - ws)*slope(0, T)*34.25/(liqLead(T) - solLead(T)) : 0",
+            "label": "Solid, added up step by step"
+          }
+        },
+        "vars": {
+          "see": null,
+          "after": null,
+          "cl": null,
+          "cr": null,
+          "wl": null,
+          "CL": {
+            "expr": "T >= meltAt(C0) ? C0 : liqLead(clamp(T, 183, 327))",
+            "unit": "%",
+            "label": "Tin in the melt"
+          },
+          "grown": {
+            "expr": "fast > 0.5 ? 1 - melted(CL) : share(max(T, TE))",
+            "label": "Share of grains"
+          },
+          "left": {
+            "expr": "1 - grown"
+          },
+          "eut": {
+            "expr": "100*(fast > 0.5 ? eutS(C0) : eutL(C0))",
+            "unit": "%",
+            "label": "Eutectic at the end"
+          },
+          "core": {
+            "expr": "solid(C0)",
+            "unit": "%",
+            "label": "Tin in the core of a grain"
+          }
+        },
+        "plots": {
+          "shares": null,
+          "coring": {
+            "title": "Tin in the solid, from the core to the last drop",
+            "over": {
+              "c": [
+                "C0 + 0.001",
+                "CE",
+                80
+              ]
+            },
+            "x": "100*(1 - melted(c))",
+            "xLabel": "Part of the weight that is solid",
+            "xUnit": "%",
+            "yUnit": "%",
+            "range": [
+              0,
+              20
+            ],
+            "now": "CL",
+            "y": [
+              {
+                "expr": "solid(c)",
+                "label": "Tin does not move",
+                "unit": "%",
+                "tone": "accent"
+              },
+              {
+                "expr": "min(C0, solLead(TE))",
+                "label": "Tin spreads evenly",
+                "unit": "%",
+                "tone": "ink",
+                "dash": true,
+                "mark": false
+              }
+            ]
+          },
+          "euts": {
+            "title": "Eutectic at the end, for each alloy",
+            "over": {
+              "C0": [
+                4,
+                50,
+                60
+              ]
+            },
+            "xLabel": "Tin in the alloy",
+            "yUnit": "%",
+            "range": [
+              0,
+              80
+            ],
+            "y": [
+              {
+                "expr": "100*eutS(C0)",
+                "label": "Scheil",
+                "unit": "%",
+                "tone": "accent"
+              },
+              {
+                "expr": "100*eutL(C0)",
+                "label": "Lever rule",
+                "unit": "%",
+                "tone": "ink",
+                "dash": true
+              }
+            ]
+          }
+        },
+        "readouts": [
+          "CL",
+          "core",
+          "eut"
+        ],
+        "equations": {
+          "tin": null,
+          "scheil": {
+            "tex": "(1 - f_s)\\,dC_L = (C_L - C_s)\\,df_s \\;\\Rightarrow\\; f_L = \\exp\\left(-\\int_{C_0}^{C_L}\\frac{dC}{C - C_s}\\right)",
+            "about": "Scheil and Gulliver: the melt stays mixed, and the solid keeps what it took up. With a constant $k = C_s/C_L$ it becomes $C_s = kC_0(1-f_s)^{k-1}$."
+          }
+        },
+        "story": [
+          {
+            "id": "last",
+            "title": "The last melt always reaches the eutectic",
+            "at": 0,
+            "until": 6,
+            "set": {
+              "C0": 15,
+              "fast": 1
+            },
+            "show": [
+              "fast",
+              "eut"
+            ],
+            "ask": {
+              "question": "This alloy has {C0:2} tin. By the phase diagram it is all solid at 226 °C, as one phase. Now it cools so fast that tin cannot move in the solid. What is between the grains at the end?",
+              "options": [
+                {
+                  "text": "Nothing, since {C0:2} is less than the 18.3% that lead can hold",
+                  "reply": "That limit counts when the whole grain can adjust. Here the core stays poor in tin, so the tin collects in the melt."
+                },
+                {
+                  "text": "The last melt freezes at 226 °C, a little richer in tin",
+                  "reply": "At 226 °C the diagram expects the whole solid to hold 15% tin. The cores hold far less, so melt is left over."
+                },
+                {
+                  "text": "Stripes of eutectic",
+                  "right": true,
+                  "reply": "Each new layer takes less tin than the melt has. So the melt gets richer until it reaches {CE:3}."
+                }
+              ]
+            },
+            "say": "The lever rule gives no eutectic at all, but here it is {eut:2|%} of the weight. The [mean of the solid](mean) lies far to the left of the solidus, and the melt must hold the missing tin. In a casting, these films melt at {TE:3}, long before the diagram says so."
+          },
+          {
+            "id": "core",
+            "title": "Each grain keeps its history",
+            "at": 0,
+            "until": 4,
+            "set": {
+              "C0": 15,
+              "fast": 1
+            },
+            "show": [
+              "coring",
+              "scheil"
+            ],
+            "ask": {
+              "set": {
+                "C0": 15,
+                "fast": 1
+              },
+              "question": "The first solid of this alloy forms at {Tliq:3}. How much tin does the core of a [grain](cores) hold after fast cooling?",
+              "options": [
+                {
+                  "text": "{C0:2}, as the alloy",
+                  "reply": "That is the mean of the whole alloy. The core froze first, from a melt that had this much, and took only a part of it."
+                },
+                {
+                  "text": "{core:2}",
+                  "right": true,
+                  "reply": "Go from the liquidus at {C0:2} straight across to the solidus. The core keeps that value."
+                },
+                {
+                  "text": "18.3%, the most that lead can hold",
+                  "reply": "Only the outermost layer comes to that, when the melt has reached the eutectic."
+                }
+              ]
+            },
+            "say": "The core has {core:2} tin and the rim 18.3%. This is called coring. The lever rule needs one value for the whole grain, and the dashed line shows it. Real castings lie between the two curves, near Scheil when $Dt_f/\\lambda^2$ is small: $D$ for tin in the solid, $t_f$ the time of freezing, $\\lambda$ the distance of the branches."
+          },
+          {
+            "id": "where",
+            "title": "Dilute alloys are judged worst",
+            "at": 6,
+            "until": 6,
+            "set": {
+              "C0": 40,
+              "fast": 1
+            },
+            "show": [
+              "euts",
+              "C0",
+              "fast"
+            ],
+            "ask": {
+              "set": {
+                "C0": 15,
+                "fast": 1
+              },
+              "question": "With {C0:2} tin the lever rule misses all of the eutectic. How wrong is it for an alloy with 40% tin?",
+              "options": [
+                {
+                  "text": "Much more wrong, since far more eutectic forms",
+                  "reply": "More eutectic does form, but the lever rule expects most of it too."
+                },
+                {
+                  "text": "Only a few percent of the weight",
+                  "right": true,
+                  "reply": "Only about half freezes before the eutectic, and that half holds nearly the tin that the lever rule expects."
+                },
+                {
+                  "text": "Not at all, above 18.3% both agree",
+                  "reply": "The grains are cored here too, so the melt still holds more than the lever rule says."
+                }
+              ]
+            },
+            "say": "Scheil gives {100*eutS(C0):3|%} of eutectic, the lever rule {100*eutL(C0):3|%}. The gap is widest near the limit of solubility, where the lever rule says none. Set the tin to 18%, then let it spread evenly. That is what a long heat treatment below {TE:3} does to a casting."
+          }
+        ],
+        "checks": [
+          {
+            "about": "Freezing step by step without giving tin back arrives at the integral of Scheil",
+            "with": {
+              "fast": 1
+            },
+            "expr": "ws",
+            "equals": "grown",
+            "tol": 0.004,
+            "scale": "1"
+          },
+          {
+            "about": "The tin in the layers and in the melt add up to the tin of the alloy",
+            "with": {
+              "fast": 1
+            },
+            "expr": "integral(x, C0, CE, solid(x)*melted(x)/(x - solid(x))) + eutS(C0)*CE",
+            "equals": "C0",
+            "tol": 0.003
+          },
+          {
+            "about": "Scheil never gives less eutectic than the lever rule",
+            "expr": "eutS(C0) >= eutL(C0)"
+          },
+          {
+            "about": "Below the limit of solubility the lever rule gives no eutectic, Scheil does",
+            "with": {
+              "C0": 15
+            },
+            "expr": "eutL(C0) < 0.000001 && eutS(C0) > 0.05"
+          },
+          {
+            "about": "Mean tin of the solid is less than the solid at the rim",
+            "with": {
+              "fast": 1
+            },
+            "expr": "t > 3 && t < 4 ? meanOf(CL) < solLead(T) : 1"
+          },
+          {
+            "about": "Stripes hold the tin of the last melt",
+            "expr": "leadIn*solLead(TE) + (1 - leadIn)*solTin(TE)",
+            "equals": "CE"
+          },
+          {
+            "about": "The first grains that are drawn cover their share of the picture",
+            "expr": "integral(q, 0, pi/4, 4*big^2/(cos(q)^sq + sin(q)^sq)^(2/sq))",
+            "equals": "grown",
+            "scale": "1",
+            "tol": 0.002
+          }
+        ],
+        "tones": {
+          "solder": null,
+          "board": null,
+          "cover": null
+        },
+        "maps": {
+          "tinned": [
+            "#1f3f73",
+            "#4a6fa5",
+            "#a9c1e2",
+            "#f3f6fb"
+          ]
+        },
+        "nodes": {
+          "grains": null,
+          "grainsT": null,
+          "edges": {
+            "type": "line",
+            "in": "mic",
+            "repeat": {
+              "i": 16
+            },
+            "let": {
+              "free": "0.8*max(0, 0.5 - big)"
+            },
+            "at": [
+              "-1.5 + (i % 4) + free*(2*rand(i, 1) - 1)",
+              "-1.5 + floor(i/4) + free*(2*rand(i, 2) - 1)",
+              0.13
+            ],
+            "curve": {
+              "over": {
+                "q": [
+                  0,
+                  "2*pi",
+                  40
+                ]
+              },
+              "at": [
+                "max(big, 0.001)*cos(q)/(abs(cos(q))^sq + abs(sin(q))^sq)^(1/sq)",
+                "max(big, 0.001)*sin(q)/(abs(cos(q))^sq + abs(sin(q))^sq)^(1/sq)",
+                0
+              ]
+            },
+            "tone": "ink",
+            "width": 1.5,
+            "show": "grown > 0.01"
+          },
+          "lid": null,
+          "lidQ": null,
+          "board": null,
+          "pad": null,
+          "pin": null,
+          "drop": null,
+          "dropL": null,
+          "pinL": null,
+          "ring": null,
+          "zoomL": null,
+          "rMix": null,
+          "rSolid": null,
+          "bar": null,
+          "foot": null,
+          "wqL": null,
+          "pcL0": null,
+          "wtL0": null,
+          "pcL1": null,
+          "wtL1": null,
+          "pcL2": null,
+          "wtL2": null,
+          "wqR": null,
+          "pcR0": null,
+          "wtR0": null,
+          "pcR1": null,
+          "wtR1": null,
+          "pcR2": null,
+          "wtR2": null,
+          "endL": null,
+          "endR": null,
+          "dot": null,
+          "chart": {
+            "show": null
+          },
+          "nameX": {
+            "show": null
+          },
+          "nameY": {
+            "show": null
+          },
+          "inMelt": {
+            "show": null
+          },
+          "inLead": {
+            "show": null
+          },
+          "liqA": {
+            "show": null
+          },
+          "liqB": {
+            "show": null
+          },
+          "solA": {
+            "show": null
+          },
+          "solB": {
+            "show": null
+          },
+          "flat": {
+            "show": null
+          },
+          "rMelt": {
+            "show": null
+          },
+          "way": {
+            "show": null
+          },
+          "cores": {
+            "type": "extrude",
+            "in": "mic",
+            "repeat": {
+              "i": 16,
+              "k": 7
+            },
+            "let": {
+              "s": "grown*(7 - k)/7",
+              "n": "2 + 4*s",
+              "b": "max(0.001, sqrt(s/(4*gamma_fn(1 + 1/n)^2/gamma_fn(1 + 2/n))))",
+              "free": "0.8*max(0, 0.5 - big)"
+            },
+            "at": [
+              "-1.5 + (i % 4) + free*(2*rand(i, 1) - 1)",
+              "-1.5 + floor(i/4) + free*(2*rand(i, 2) - 1)",
+              "0.02 + 0.02*k"
+            ],
+            "curve": {
+              "over": {
+                "q": [
+                  0,
+                  "2*pi",
+                  32
+                ]
+              },
+              "at": [
+                "b*cos(q)/(abs(cos(q))^n + abs(sin(q))^n)^(1/n)",
+                "b*sin(q)/(abs(cos(q))^n + abs(sin(q))^n)^(1/n)"
+              ]
+            },
+            "depth": 0.02,
+            "outline": false,
+            "color": "fast > 0.5 ? solid(cAt(1 - s)) : solLead(max(T, TE))",
+            "map": "tinned",
+            "range": [
+              0,
+              "18.3"
+            ],
+            "key": [
+              "No tin",
+              "18.3% tin"
+            ],
+            "show": "grown > 0.01",
+            "about": "Grains of lead-rich solid. The colour is the tin that each layer took up when it froze."
+          },
+          "rim": {
+            "type": "sphere",
+            "in": "map",
+            "at": [
+              "0.054*solLead(clamp(T, 183, 327))",
+              "0.014*(T - 50)",
+              0.2
+            ],
+            "r": 0.08,
+            "tone": "lead",
+            "show": "grown > 0.004 && t <= 4",
+            "about": "Solid that forms at this moment, at the rim of the grains."
+          },
+          "liquid": {
+            "type": "sphere",
+            "in": "map",
+            "at": [
+              "0.054*CL",
+              "0.014*(max(T, TE) - 50)",
+              0.2
+            ],
+            "r": 0.1,
+            "tone": "melt",
+            "show": "left > 0.002 && frozen < 0.99",
+            "about": "The melt that is left."
+          },
+          "mean": {
+            "type": "line",
+            "in": "map",
+            "curve": {
+              "over": {
+                "c": [
+                  "C0 + 0.01",
+                  "max(CL, C0 + 0.02)",
+                  40
+                ]
+              },
+              "at": [
+                "0.054*meanOf(c)",
+                "0.014*(meltAt(c) - 50)",
+                0.15
+              ]
+            },
+            "tone": "accent",
+            "width": 3,
+            "show": "fast > 0.5 && grown > 0.01",
+            "about": "Mean tin of all solid so far. In slow cooling it lies on the solidus."
+          },
+          "meanL": {
+            "type": "label",
+            "in": "map",
+            "at": [
+              "0.054*meanOf(max(CL, C0 + 0.02)) + 0.15",
+              "0.014*(max(T, TE) - 50) - 0.3",
+              0.3
+            ],
+            "side": "right",
+            "text": "Mean of the solid",
+            "tone": "accent",
+            "labelSize": 0.85,
+            "show": "fast > 0.5 && grown > 0.1"
+          }
+        }
+      },
+      "try": {
+        "say": "Take only 5% tin. The lever rule expects one even solid, yet a thin film of eutectic is left between the grains.",
+        "patch": {
+          "params": {
+            "C0": {
+              "value": 5
+            }
+          }
+        }
+      }
+    }
+  }
+}

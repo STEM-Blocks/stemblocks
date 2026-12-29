@@ -1,0 +1,318 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Chemistry, grade 11: buffer solutions and pH"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "General chemistry: buffers, Henderson-Hasselbalch, and titration curves"
+      ],
+      "patch": {
+        "title": "Buffer capacity along a titration curve",
+        "about": "A buffer holds the pH because its weak acid HA and its base A⁻ take up what you add. The pH follows from the ratio of the two (Henderson-Hasselbalch). Buffer capacity β says how much strong base it takes to raise the pH by one. Here water and a phosphate-like buffer (pKa 7.20) are titrated side by side from pH 7.00.",
+        "vars": {
+          "vEqBase": {
+            "expr": "mass*(1 - share(7))/(cb/molL)*mL1",
+            "unit": "mL",
+            "label": "Equivalence volume (NaOH)",
+            "tex": "V_{\\mathrm{eq}}"
+          },
+          "vEqAcid": {
+            "expr": "mass*share(7)/(cb/molL)*mL1",
+            "unit": "mL",
+            "label": "Equivalence volume (HCl)",
+            "tex": "V_{\\mathrm{eq,acid}}"
+          },
+          "vHalf": {
+            "expr": "mass*(0.5 - share(7))/(cb/molL)*mL1",
+            "unit": "mL",
+            "label": "Volume to pH = pKa",
+            "tex": "V_{1/2}"
+          },
+          "betaBuf": {
+            "expr": "ln(10)*mass*share(pB)*(1 - share(pB))",
+            "label": "Buffer capacity, mmol per pH",
+            "tex": "\\beta"
+          }
+        },
+        "nodes": {
+          "phPkaTick": {
+            "type": "line",
+            "points": [
+              [
+                -0.16,
+                "phY(pKa)",
+                0.04
+              ],
+              [
+                0.16,
+                "phY(pKa)",
+                0.04
+              ]
+            ],
+            "width": 2.2,
+            "tone": "accent",
+            "about": "pH = pKa (7.20), where [A-] = [HA] and buffer capacity peaks."
+          },
+          "lblPairs": {
+            "text": "HA {acid:2} · A⁻ {base:2} mmol"
+          }
+        },
+        "plots": {
+          "curve": {
+            "title": "Titration curve: pH vs volume added",
+            "x": "added",
+            "xLabel": "Added",
+            "range": [
+              0,
+              14
+            ],
+            "y": [
+              {
+                "expr": "pW",
+                "label": "Water",
+                "tone": "velocity"
+              },
+              {
+                "expr": "pB",
+                "label": "Buffer",
+                "tone": "accent"
+              }
+            ]
+          },
+          "capPlot": {
+            "title": "Buffer capacity $\\beta = 2.303\\,n_{\\mathrm{tot}}\\,\\alpha(1 - \\alpha)$",
+            "x": "added",
+            "xLabel": "Added",
+            "range": [
+              0,
+              3.2
+            ],
+            "y": [
+              {
+                "expr": "betaBuf",
+                "label": "Capacity",
+                "tone": "accent"
+              }
+            ],
+            "yLabel": "mmol per pH unit"
+          }
+        },
+        "readouts": [
+          "pW",
+          "pB",
+          "ratioAB",
+          "betaBuf"
+        ],
+        "equations": {
+          "capEq": {
+            "tex": "\\sym{betaBuf} = \\frac{dn_b}{d\\mathrm{pH}} \\approx 2.303\\,n_{\\mathrm{tot}}\\,\\alpha(1 - \\alpha)",
+            "about": "Van Slyke buffer capacity: peaks at $\\alpha = 0.5$ ($\\text{pH} = \\text{p}K_a$) and collapses as $\\alpha \\to 0$ or $1$."
+          }
+        },
+        "story": [
+          {
+            "id": "half",
+            "title": "Buffer capacity peaks at pH = pKa",
+            "at": 0,
+            "until": 2.83,
+            "ask": {
+              "set": {
+                "kind": 1,
+                "c": 0.1,
+                "bars": 1
+              },
+              "question": "The right beaker holds $5.00\\text{ mmol}$ of buffer ($\\text{p}K_a = {pKa:3}$) at $\\text{pH} = 7.00$, with $n_{\\text{HA}} = {acid0:3}\\text{ mmol}$ and $n_{\\text{A}^-} = {base0:3}\\text{ mmol}$. As $0.10\\text{ M}$ NaOH is added, at which pH is the buffer capacity $\\beta = dn_b/d\\text{pH}$ largest?",
+              "options": [
+                {
+                  "text": "At $\\text{pH} = 7.00$, because the solution is neutral",
+                  "reply": "Neutrality does not maximise $\\beta$. Buffer capacity goes with $\\alpha(1 - \\alpha)$, where $\\alpha$ is the share of the buffer that is $\\text{A}^-$."
+                },
+                {
+                  "text": "At $\\text{pH} = \\text{p}K_a = 7.20$, where $[\\text{A}^-] = [\\text{HA}]$",
+                  "right": true,
+                  "reply": "The product $\\alpha(1 - \\alpha)$ peaks at $\\alpha = 0.5$, giving the flattest titration slope at $\\text{pH} = \\text{p}K_a$."
+                },
+                {
+                  "text": "At the equivalence point, where all HA has reacted",
+                  "reply": "Once HA is exhausted, $\\alpha \\to 1$ and $\\beta$ collapses, producing the steepest pH jump."
+                }
+              ]
+            },
+            "set": {
+              "kind": 1,
+              "c": 0.1,
+              "bars": 1
+            },
+            "play": true,
+            "show": [
+              "hh",
+              "capEq",
+              "capPlot"
+            ],
+            "say": "Adding {vHalf:3} of NaOH equalises $n_{\\text{HA}} = n_{\\text{A}^-} = 2.50\\text{ mmol}$, reaching $\\text{pH} = \\text{p}K_a = {pKa:3}$ and the peak of the buffer capacity: $\\beta = {betaBuf:3}\\text{ mmol}$ per pH unit."
+          },
+          {
+            "id": "region",
+            "title": "Henderson-Hasselbalch in the buffer region",
+            "at": 2.83,
+            "until": 7,
+            "set": {
+              "kind": 1,
+              "c": 0.1,
+              "bars": 1
+            },
+            "play": true,
+            "show": [
+              "hh",
+              "curve",
+              "ratioAB"
+            ],
+            "say": "At {added:2} added, stoichiometry leaves $n_{\\text{HA}} = {acid:3}\\text{ mmol}$ and $n_{\\text{A}^-} = {base:3}\\text{ mmol}$ ($[\\text{A}^-]/[\\text{HA}] = {ratioAB:3}$). Henderson-Hasselbalch gives $\\text{pH} = 7.20 + \\log_{10}({ratioAB:3}) = {pB:3}$, while plain water sits at {pW:3}."
+          },
+          {
+            "id": "equiv",
+            "title": "Conjugate-base hydrolysis lifts the equivalence pH above 7",
+            "at": 7,
+            "until": 15.33,
+            "ask": {
+              "set": {
+                "kind": 1,
+                "c": 0.1,
+                "bars": 2
+              },
+              "question": "At the equivalence point ($V_{\\text{eq}} = {vEqBase:3}$ of $0.10\\text{ M}$ NaOH), all $3.07\\text{ mmol}$ of HA have been converted to $\\text{A}^-$. What is the pH at equivalence?",
+              "options": [
+                {
+                  "text": "$\\text{pH} = 7.00$, because acid and base are stoichiometrically equal",
+                  "reply": "Only strong acid + strong base gives $\\text{pH} = 7$; here $\\text{A}^-$ is a weak base that hydrolyses water."
+                },
+                {
+                  "text": "$\\text{pH} = 7.20$, equal to $\\text{p}K_a$",
+                  "reply": "$\\text{pH} = \\text{p}K_a$ holds where $[\\text{A}^-] = [\\text{HA}]$, not at the equivalence point."
+                },
+                {
+                  "text": "$\\text{pH} \\approx 10.0$, basic from $\\text{A}^-$ hydrolysis",
+                  "right": true,
+                  "reply": "At equivalence the beaker holds $5.00\\text{ mmol}$ of weak base $\\text{A}^-$ ($K_b = K_w/K_a = 10^{-6.80}$), giving $\\text{pH} \\approx 10.0$."
+                }
+              ]
+            },
+            "set": {
+              "kind": 1,
+              "c": 0.1,
+              "bars": 2
+            },
+            "play": true,
+            "show": [
+              "curve",
+              "capPlot",
+              "c"
+            ],
+            "say": "As $V$ approaches $V_{\\text{eq}} = {vEqBase:3}$, $\\beta$ collapses and $\\text{pH}$ climbs sharply through {pB:3}. Henderson-Hasselbalch breaks down here because $[\\text{HA}] \\to 0$ and $\\text{A}^-$ hydrolysis governs the pH."
+          },
+          {
+            "id": "asymmetry",
+            "title": "Buffer concentration scales both capacity and equivalence volume",
+            "at": 0,
+            "until": 20,
+            "set": {
+              "kind": -1,
+              "c": 0.1,
+              "bars": 2
+            },
+            "play": true,
+            "show": [
+              "curve",
+              "capPlot",
+              "c",
+              "kind"
+            ],
+            "say": "Switch to strong acid (HCl) or lower the buffer concentration $c$. Because $n_{\\text{A}^-,0} < n_{\\text{HA},0}$, the acid equivalence volume ({vEqAcid:3}) is smaller than the base one ({vEqBase:3}), and halving $c$ halves both $\\beta$ and $V_{\\text{eq}}$."
+          }
+        ],
+        "checks": [
+          {
+            "about": "Exact charge balance holds in the buffer before the cliff (t = 9 s)",
+            "expr": "mass*share(pB) + (V/mL1)*net(pB) - mass*share(7)",
+            "equals": "kind*(cb/molL)*(added/mL1)",
+            "at": 9,
+            "scale": "1",
+            "tol": 0.02
+          },
+          {
+            "about": "Exact charge balance still holds after HA runs out (t = 19 s)",
+            "expr": "mass*share(pB) + (V/mL1)*net(pB) - mass*share(7)",
+            "equals": "kind*(cb/molL)*(added/mL1)",
+            "at": 19,
+            "scale": "1",
+            "tol": 0.02
+          },
+          {
+            "about": "Total buffer pair count HA + A⁻ is conserved at every moment",
+            "expr": "cntHA + cntA",
+            "equals": "10*mass",
+            "at": 12,
+            "tol": 0.001
+          },
+          {
+            "about": "20 mL of 0.1 M NaOH in 50 mL water gives exact pH 12.456",
+            "expr": "pW",
+            "equals": 12.456,
+            "at": 10,
+            "with": {
+              "kind": 1
+            },
+            "tol": 0.001
+          },
+          {
+            "about": "When [A⁻] = [HA] (ratio = 1), buffer pH equals pKa = 7.2",
+            "expr": "pB",
+            "equals": 7.2,
+            "at": 2.8284,
+            "with": {
+              "kind": 1,
+              "c": 0.1
+            },
+            "tol": 0.02
+          },
+          {
+            "about": "At the NaOH equivalence point, conjugate-base hydrolysis gives pH near 9.99",
+            "expr": "pB",
+            "equals": 9.988,
+            "at": 15.328,
+            "with": {
+              "kind": 1,
+              "c": 0.1
+            },
+            "tol": 0.005
+          },
+          {
+            "about": "Buffer capacity at pH = pKa equals ln(10)/4 * n_tot",
+            "expr": "betaBuf",
+            "equals": "ln(10)/4*mass",
+            "at": 2.8284,
+            "with": {
+              "kind": 1,
+              "c": 0.1
+            },
+            "tol": 0.02
+          }
+        ]
+      },
+      "try": {
+        "say": "Cut buffer concentration to 0.04 mol/L and watch both peak capacity β and equivalence volume drop proportionally.",
+        "patch": {
+          "params": {
+            "c": {
+              "value": 0.04
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "standing-wave-harmonics",
-  "title": "Stop the plate of a microwave oven. Where does the chocolate melt?",
-  "about": "Drops of chocolate lie on the plate of a microwave oven, 37 cm wide. The roof and the door are taken off here. The waves run to and fro between the left and the right wall. A real oven has waves in all directions, so it makes spots in place of rows. The chocolate passes no heat on, and everything runs four times faster.",
+  "title": "How standing waves form in a microwave oven",
+  "about": "The two metal walls of a microwave oven throw waves back, so waves run both ways and add up. At some places they always cancel, at others they strengthen each other. The pattern stays where it is: this is a standing wave. Chocolate drops on the plate melt where the wave swings strongly. Here the waves run only between the left and the right wall.",
   "topics": [
     "waves",
     "standing waves",

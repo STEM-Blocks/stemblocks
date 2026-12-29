@@ -1,0 +1,279 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Advanced Mathematics, grade 12: confidence intervals and repeated sampling"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Probability and Statistics: z and t intervals, sample size and hypothesis duality"
+      ],
+      "patch": {
+        "title": "Confidence intervals with Student's t, and sample size",
+        "about": "A confidence interval is the sample mean plus and minus a margin, which shrinks with $\\sqrt{n}$. When $\\sigma$ is unknown, you estimate it from the same few values, and Student's $t$ allows for that with a larger multiplier than the normal $z$. Each of the forty nets here is one interval for the same true mean $\\mu$, the place of the fish.",
+        "params": {
+          "useZ": {
+            "value": 0,
+            "label": "Multiplier",
+            "options": [
+              { "value": 0, "label": "Student t (unknown σ)" },
+              { "value": 1, "label": "Normal z (naive)" }
+            ],
+            "about": "Use the exact Student t quantile for unknown sigma, or the normal z quantile to see small-sample under-coverage."
+          },
+          "targetE": {
+            "value": 0.45,
+            "min": 0.25,
+            "max": 1.0,
+            "step": 0.05,
+            "unit": "m",
+            "label": "Target margin of error",
+            "tex": "E",
+            "about": "Desired half-width of the confidence interval for sample-size planning."
+          },
+          "showTarget": {
+            "value": 0,
+            "hidden": true,
+            "about": "1 shows the target margin of error band around the true mean."
+          },
+          "showLimit": {
+            "value": 0,
+            "hidden": true,
+            "about": "1 shows a reference limit mu0 to illustrate CI-hypothesis test duality."
+          }
+        },
+        "lists": {
+          "half": {
+            "count": 40,
+            "expr": "(useZ > 0.5 ? zCrit : tVal)*sd[i]/sqrt(n)",
+            "about": "Half-width of net i using either Student's t quantile or the normal z quantile."
+          }
+        },
+        "vars": {
+          "mult": {
+            "expr": "useZ > 0.5 ? zCrit : tVal",
+            "label": "Critical multiplier"
+          },
+          "nReq": {
+            "expr": "ceil((zCrit*sigma/targetE)^2)",
+            "label": "Required sample size n"
+          },
+          "mu0": {
+            "expr": "5.6*m1",
+            "unit": "m",
+            "label": "Reference limit μ₀"
+          },
+          "rejCount": {
+            "expr": "shown > 0 ? sum(j, 0, shown - 1, abs(xbar[j] - mu0) > half[j] ? 1 : 0) : 0",
+            "label": "Nets excluding μ₀"
+          }
+        },
+        "nodes": {
+          "targetBandL": {
+            "type": "line",
+            "points": [["-S*targetE", 2.7, 0.02], ["-S*targetE", -2.7, 0.02]],
+            "width": 1.5,
+            "dash": true,
+            "tone": "muted",
+            "opacity": 0.85,
+            "show": "reveal && showTarget",
+            "legend": "none",
+            "about": "Left edge of the target margin of error band."
+          },
+          "targetBandR": {
+            "type": "line",
+            "points": [["S*targetE", 2.7, 0.02], ["S*targetE", -2.7, 0.02]],
+            "width": 1.5,
+            "dash": true,
+            "tone": "muted",
+            "opacity": 0.85,
+            "show": "reveal && showTarget",
+            "legend": "none",
+            "about": "Right edge of the target margin of error band."
+          },
+          "limitLine": {
+            "type": "line",
+            "points": [["S*(mu0 - mu)", 2.86, 0.03], ["S*(mu0 - mu)", -2.72, 0.03]],
+            "width": 1.8,
+            "dash": true,
+            "tone": "netMiss",
+            "opacity": 0.9,
+            "show": "reveal && showLimit",
+            "legend": "none",
+            "about": "Reference limit mu0 = 5.6 m. Any net that fails to cross this line rejects H0: mu = 5.6 m."
+          },
+          "limitLabel": {
+            "type": "label",
+            "at": ["S*(mu0 - mu) + 0.15", 2.94, 0.22],
+            "side": "right",
+            "text": "Limit 5.6 m",
+            "tone": "netMiss",
+            "show": "reveal && showLimit"
+          }
+        },
+        "readouts": [
+          "catchPct",
+          "avgWidth",
+          "mult",
+          "tVal",
+          "nReq",
+          "rejCount"
+        ],
+        "equations": {
+          "nFormula": {
+            "tex": "n_{\\text{req}} = \\left\\lceil\\left(\\frac{z^*\\,\\sigma}{\\sym{targetE}}\\right)^2\\right\\rceil",
+            "about": "Minimum sample size needed to achieve target margin of error E at the chosen confidence level."
+          }
+        },
+        "plots": {
+          "marginVsN": {
+            "title": "Expected margin of error E vs sample size n",
+            "over": { "k": [4, 40, 36] },
+            "now": "n",
+            "xLabel": "Sample size n",
+            "yUnit": "m",
+            "y": [
+              { "expr": "tcrit(zCrit, k - 1)*sigma/sqrt(k)", "label": "Student t margin", "tone": "netHit" },
+              { "expr": "zCrit*sigma/sqrt(k)", "label": "Normal z margin", "tone": "muted", "dash": true },
+              { "expr": "targetE", "label": "Target", "tone": "fish", "dash": true, "mark": false }
+            ]
+          }
+        },
+        "checks": [
+          {
+            "about": "Student t quantile for 95 % confidence and df = 9 (n = 10) matches exact 2.262157",
+            "expr": "tcrit(norm_inv(0.975), 9)",
+            "equals": 2.262157,
+            "tol": 0.001
+          },
+          {
+            "about": "Student t quantile for 99 % confidence and df = 19 (n = 20) matches exact 2.860935",
+            "expr": "tcrit(norm_inv(0.995), 19)",
+            "equals": 2.860935,
+            "tol": 0.001
+          },
+          {
+            "about": "Caught plus missed equals all 40 landed throws and matches the riverbed pile count",
+            "at": 16,
+            "expr": "caught + missed == 40 && means_count() == (reveal > 0.5 ? 40 : 0)",
+            "equals": 1
+          },
+          {
+            "about": "At day 1 and n = 10, real Student-t throws catch 38 of 40 at 95 % confidence",
+            "at": 16,
+            "with": { "n": 10, "conf": 95, "seed": 1, "useZ": 0 },
+            "expr": "caught",
+            "equals": 38,
+            "tol": 0.0001
+          },
+          {
+            "about": "Raising confidence to 99 % widens every net by the exact t ratio while leaving the riverbed averages unchanged",
+            "at": 16,
+            "with": { "n": 10, "conf": 99, "seed": 1, "useZ": 0 },
+            "expr": "avgWidth / (2*tcrit(norm_inv(0.995), 9)/sqrt(10)*sum(j, 0, 39, sd[j])/40)",
+            "equals": 1,
+            "tol": 0.0001
+          },
+          {
+            "about": "Quadrupling n from 10 to 40 at 95 % shrinks average net width by more than half",
+            "at": 16,
+            "with": { "n": 40, "conf": 95, "seed": 1, "useZ": 0 },
+            "expr": "avgWidth < 0.72*m1",
+            "equals": 1
+          },
+          {
+            "about": "Required sample size for E = 0.45 m, sigma = 1 m at 95 % is 19",
+            "with": { "conf": 95, "targetE": 0.45 },
+            "expr": "nReq",
+            "equals": 19
+          },
+          {
+            "about": "At n = 4 and 95 %, naive normal z catches strictly fewer fish than Student t",
+            "at": 16,
+            "with": { "n": 4, "conf": 95, "seed": 1, "useZ": 1 },
+            "expr": "caught < 35",
+            "equals": 1
+          }
+        ],
+        "story": [
+          {
+            "id": "t-vs-z",
+            "title": "Using z instead of t under-covers at small n",
+            "at": 16,
+            "until": 16,
+            "ask": {
+              "question": "With only $n = 4$ soundings and unknown $\\sigma$, each net estimates spread from $s$. Suppose you replace Student's $t_3 = 3.18$ with the normal quantile $z^* = 1.96$. What happens to the 95 % capture rate?",
+              "set": { "n": 4, "conf": 95, "seed": 1, "useZ": 0, "reveal": 1, "showW": 1, "showTarget": 0, "showLimit": 0 },
+              "options": [
+                {
+                  "text": "It stays at 95 %, because the measurements are normal",
+                  "reply": "Even with normal data, estimating $\\sigma$ by $s$ adds extra uncertainty. Using $z^*$ ignores the variability of $s$ and makes nets too narrow."
+                },
+                {
+                  "text": "It drops well below 95 %, because narrow sample spreads $s$ shrink nets too far",
+                  "right": true,
+                  "reply": "Switching to $z^*$ shrinks every net by $1.96 / 3.18$, causing extra orange misses when $s$ happens to underestimate $\\sigma$."
+                },
+                {
+                  "text": "It rises above 95 %, because $z^*$ is more exact than $t$",
+                  "reply": "$z^*$ is smaller than $t_3$, so it produces narrower nets that miss more often."
+                }
+              ]
+            },
+            "set": { "n": 4, "conf": 95, "seed": 1, "useZ": 1, "reveal": 1, "showW": 1, "showTarget": 0, "showLimit": 0 },
+            "show": ["useZ", "catchPct", "tVal", "ci"],
+            "say": "With $n = 4$ and naive $z^* = {zCrit:3}$, only {caught:0} of 40 nets catch the fish ({catchPct:0}), far below 95 %. Switch the multiplier back to Student's $t_3 = {tVal:3}$ to restore nominal coverage."
+          },
+          {
+            "id": "sqrt-n",
+            "title": "Halving the margin of error takes four times the data",
+            "at": 16,
+            "until": 16,
+            "ask": {
+              "question": "At $n = 10$ and 95 % confidence, the average net width is about $1.4\\text{ m}$. Roughly how many soundings $n$ are needed to cut the average width in half?",
+              "set": { "n": 10, "conf": 95, "seed": 1, "useZ": 0, "targetE": 0.45, "reveal": 1, "showW": 1, "showTarget": 0, "showLimit": 0 },
+              "options": [
+                {
+                  "text": "About $n = 20$ (twice as many soundings)",
+                  "reply": "Margin of error scales as $1/\\sqrt{n}$, not $1/n$. Doubling $n$ cuts the width by only $1/\\sqrt{2} \\approx 0.71$."
+                },
+                {
+                  "text": "About $n = 40$ (four times as many soundings)",
+                  "right": true,
+                  "reply": "Because $E \\propto 1/\\sqrt{n}$, halving the width requires $2^2 = 4$ times the sample size (and slightly less once $t_{n-1}$ approaches $z^*$)."
+                },
+                {
+                  "text": "About $n = 100$ (ten times as many soundings)",
+                  "reply": "Ten times the data would divide the width by $\\sqrt{10} \\approx 3.16$, much more than half."
+                }
+              ]
+            },
+            "set": { "n": 40, "conf": 95, "seed": 1, "useZ": 0, "targetE": 0.45, "reveal": 1, "showW": 1, "showTarget": 0, "showLimit": 0 },
+            "show": ["n", "avgWidth", "marginVsN", "ci"],
+            "say": "Quadrupling $n$ from 10 to {n:0} shrinks the average net width to {avgWidth:2} and narrows the [riverbed averages](means) by half. On the plot, the $t$ and $z$ curves also merge as $n$ grows."
+          },
+          {
+            "id": "sample-size",
+            "title": "Planning n for a target margin of error E",
+            "at": 16,
+            "until": 16,
+            "set": { "n": 20, "conf": 95, "seed": 1, "useZ": 0, "targetE": 0.45, "reveal": 1, "showW": 1, "showTarget": 1, "showLimit": 0 },
+            "show": ["targetE", "n", "nReq", "marginVsN", "nFormula"],
+            "say": "The dashed vertical lines mark the target half-width $\\pm E = \\pm {targetE:2}$. Solving $z^* \\sigma / \\sqrt{n} \\le E$ gives $n_{\\text{req}} = {nReq:0}$. Adjust the target margin of error to see how steeply $n_{\\text{req}}$ climbs as $E$ shrinks."
+          },
+          {
+            "id": "limit-duality",
+            "title": "Checking a reference limit with the interval",
+            "at": 16,
+            "until": 16,
+            "set": { "n": 16, "conf": 95, "seed": 1, "useZ": 0, "targetE": 0.45, "reveal": 1, "showW": 0, "showTarget": 0, "showLimit": 1 },
+            "show": ["n", "conf", "rejCount", "rate"],
+            "say": "A two-sided 95 % confidence interval is equivalent to an $\\alpha = 0.05$ hypothesis test. Against the dashed [reference limit](limitLine) at $\\mu_0 = 5.6\\text{ m}$ (off by $0.6\\text{ m}$ from the true fish), {rejCount:0} of 40 nets exclude $\\mu_0$ and reject $H_0: \\mu = 5.6\\text{ m}$."
+          }
+        ]
+      }
+    }
+  }
+}

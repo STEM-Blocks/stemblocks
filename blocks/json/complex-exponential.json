@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "complex-exponential",
-  "title": "Keep the lighthouse at your side. Where does your ship go?",
-  "about": "A captain steers by one rule: the lighthouse always stays at the same angle to the left of the bow. The ship makes 18 km an hour and starts {R/km:0} km from the light. Ship, tower and rocks are drawn much too large.",
+  "title": "How Euler's formula turns a number",
+  "about": "Multiplying a number by $i$ turns its arrow by a right angle. So if a point always moves in the direction of $i$ times its position, it moves across its arrow. Euler's formula $e^{i\\varphi}$ tells where that leads. Here the arrow runs from a lighthouse to a ship, and the captain keeps the lighthouse at the same angle to the left of the bow.",
   "topics": [
     "complex numbers",
     "Euler's formula"
@@ -576,6 +576,38 @@
       "legend": "none",
       "about": "The lighthouse, seen from the coast."
     },
+    "negOne": {
+      "type": "line",
+      "points": [
+        [
+          -1,
+          0.04,
+          2.86
+        ],
+        [
+          -1,
+          0.04,
+          3.14
+        ]
+      ],
+      "width": 2,
+      "tone": "accent",
+      "legend": "none",
+      "show": "hold > 89.5 ? 1 : 0",
+      "about": "The mark at x = -1 km on the coast."
+    },
+    "negOneLbl": {
+      "type": "label",
+      "at": [
+        -1,
+        0.06,
+        3.26
+      ],
+      "side": "bottom",
+      "text": "-1 km",
+      "tone": "accent",
+      "show": "hold > 89.5 ? 1 : 0"
+    },
     "drop": {
       "type": "line",
       "points": [
@@ -616,14 +648,24 @@
   "legend": [],
   "plots": {
     "coastP": {
-      "title": "East or west of the lighthouse",
+      "title": "Real and imaginary parts of z",
       "y": [
-        "x"
+        {
+          "expr": "x",
+          "label": "Re(z) = x"
+        },
+        {
+          "expr": "y",
+          "label": "Im(z) = y",
+          "tone": "accent"
+        }
       ]
     }
   },
   "readouts": [
-    "r"
+    "r",
+    "x",
+    "y"
   ],
   "equations": {
     "euler": {
@@ -677,6 +719,9 @@
       "set": {
         "hold": 90
       },
+      "show": [
+        "euler"
+      ],
       "ask": {
         "question": "A captain wants to pass a [lighthouse](tower). \"Keep it exactly to our left, all the time,\" the captain says. The [ship](shipHull) steers so and never stops. Where does it go?",
         "options": [
@@ -695,63 +740,74 @@
           }
         ]
       },
-      "say": "The [line](sight) from the lighthouse to the ship is a number with two parts, east and north. Mathematicians write it as one number z. To turn an arrow by a right angle, they multiply it by i. So \"always to the side\" means: the change of z always points along i times z. That is the rule of $e^{i\\varphi}$, and its path is a circle."
+      "say": "The [line](sight) from the lighthouse to the ship is the complex position $z = x + iy$. Multiplying by $i$ rotates a vector by $90^\\circ$, so keeping velocity perpendicular to $z$ gives $\\frac{dz}{dt} = i\\omega z$ with $\\omega = v/R = {v/R:2|rad/h}$. Its solution is $z(t) = R\\,e^{i\\omega t}$, a circle of constant modulus $R$."
     },
     {
       "id": "near",
-      "title": "Ten degrees less, and it ends on the rocks",
+      "title": "One full turn shrinks the modulus exponentially",
       "at": 0,
-      "until": 0.75,
+      "until": 0.4286,
       "set": {
         "hold": 80
       },
+      "show": [
+        "spiral",
+        "r"
+      ],
       "ask": {
-        "question": "Now the captain keeps the [lighthouse](tower) a little further in front, at 80° instead of 90°. What does the ship do?",
+        "question": "Now the captain holds $\\alpha = 80^\\circ$, so the path follows $z(\\varphi) = 2\\,e^{(i - \\cot\\alpha)\\varphi}$ in km (with $\\cot 80^\\circ \\approx 0.176$). What is the modulus $|z|$ after one full turn ($\\varphi = 2\\pi$)?",
         "options": [
           {
-            "text": "It sails a circle again, only a smaller one",
-            "reply": "On a circle the lighthouse is exactly to the side. At 80° the ship always comes a little nearer, on the small rounds too."
+            "text": "$1.68\\text{ km}$, from $2\\,e^{-\\cot 80^\\circ}$",
+            "reply": "That evaluates at $\\varphi = 1\\text{ rad}$ instead of one full turn $\\varphi = 2\\pi\\text{ rad}$."
           },
           {
-            "text": "It runs onto the rocks in less than an hour",
+            "text": "$0.66\\text{ km}$, from $2\\,e^{-2\\pi\\cot 80^\\circ}$",
             "right": true,
-            "reply": "A part of its way always points to the lighthouse. That part is small, but it never stops."
+            "reply": "The imaginary part $i\\varphi$ only rotates $z$; the real part $-\\varphi\\cot\\alpha$ shrinks the modulus to $2\\,e^{-2\\pi\\cot 80^\\circ} \\approx 0.66\\text{ km}$."
           },
           {
-            "text": "It passes the lighthouse and sails away",
-            "reply": "Then the lighthouse would get behind the ship. The rule does not let it."
+            "text": "$6.06\\text{ km}$, from $2\\,e^{+2\\pi\\cot 80^\\circ}$",
+            "reply": "A positive real exponent grows outward. Because $\\alpha < 90^\\circ$ points partly inward, the real part is $-\\cot\\alpha < 0$."
           }
         ]
       },
-      "say": "After {60*stuck/hour:0} minutes the ship is on the rocks. In each round the distance shrinks to {100*each:0} % of what it was. The power of e now has two parts: the part with i turns the ship, and the part without i makes the distance smaller."
+      "say": "After one full turn ($\\varphi = 2\\pi$), the [ship](shipHull) returns to the east axis at $|z| = {r:2}$, which is {100*each:0} % of $R = 2\\text{ km}$. Continuing on, it hits the rocks in {60*stuck/hour:0} minutes."
     },
     {
       "id": "coast",
-      "title": "From the side, the circle is a cosine",
+      "title": "Find the argument where Re(z) = -1 km",
       "at": 0,
-      "until": 1.4,
+      "until": 0.2327,
       "set": {
         "hold": 90
       },
       "show": [
+        "euler",
         "coastP",
-        "hold"
+        "hold",
+        "x",
+        "y"
       ],
       "ask": {
-        "question": "The ship sails its circle again, always equally fast. Somebody on the [coast](coast) far in the south sees only how far east or west it is. How does [this point](seen) move?",
+        "question": "Back on the circle $z = 2\\,e^{i\\varphi}$, at which argument $\\varphi$ in the first half-turn does the [coast projection](seen) reach $\\text{Re}(z) = -1\\text{ km}$, and what is $\\text{Im}(z)$ there?",
         "options": [
           {
-            "text": "To and fro, always equally fast",
-            "reply": "The ship is equally fast. But at the far left and right it sails north or south, and from the coast that looks like standing still."
+            "text": "$\\varphi = \\pi/3$ ($60^\\circ$), with $\\text{Im}(z) = \\sqrt{3}\\text{ km}$",
+            "reply": "At $\\varphi = \\pi/3$, $\\cos(\\pi/3) = +0.5$, giving $\\text{Re}(z) = +1\\text{ km}$ east, not $-1\\text{ km}$ west."
           },
           {
-            "text": "To and fro, slowly at the ends and fast in the middle",
+            "text": "$\\varphi = 2\\pi/3$ ($120^\\circ$), with $\\text{Im}(z) = \\sqrt{3}\\text{ km}$",
             "right": true,
-            "reply": "At the ends the ship sails straight away from the coast or towards it. In the middle all of its speed goes to the side."
+            "reply": "Solving $2\\cos\\varphi = -1$ gives $\\varphi = 2\\pi/3$, where $\\text{Im}(z) = 2\\sin(2\\pi/3) = \\sqrt{3}\\text{ km}$."
+          },
+          {
+            "text": "$\\varphi = 5\\pi/6$ ($150^\\circ$), with $\\text{Im}(z) = 1\\text{ km}$",
+            "reply": "That swaps sine and cosine: at $5\\pi/6$, $\\text{Re}(z) = -\\sqrt{3}\\text{ km}$ and $\\text{Im}(z) = 1\\text{ km}$."
           }
         ]
       },
-      "say": "The [point](seen) follows a cosine. How far north the ship is follows a sine, a quarter of a round later. Both are parts of one number: $e^{i\\varphi} = \\cos\\varphi + i\\sin\\varphi$. Now change the angle and watch the swing get smaller."
+      "say": "At $\\varphi = 2\\pi/3$, Euler's formula gives $\\text{Re}(z) = {x:2}$ at the [-1 km mark](negOne) and $\\text{Im}(z) = {y:3}$ north. Lower the angle to watch both waves damp as the ship spirals inward."
     }
   ]
 }

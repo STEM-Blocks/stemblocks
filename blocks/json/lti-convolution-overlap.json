@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "lti-convolution-overlap",
-  "title": "When is a leaking bucket fullest?",
-  "about": "Someone opens a tap over a bucket with a hole, and closes it again. Each half second of water has its own colour, so that you can see how much of it is still there. In a real bucket the water mixes, and the layers only keep the books. The hole leads into a long thin pipe, so the leak is in proportion to the level.",
+  "title": "How convolution works, with a leaking bucket",
+  "about": "The water in a leaking bucket is what is left of all the water poured in before. Each portion shrinks as time passes, so old water counts less than new. Adding up what is left of every portion is a convolution. Here someone opens a tap and closes it again. Each half second of water keeps its own colour, although in a real bucket it would mix.",
   "topics": [
     "signals and systems",
     "convolution",
@@ -403,6 +403,10 @@
     "leak"
   ],
   "equations": {
+    "imp": {
+      "tex": "h(t) = e^{-\\sym{k}\\,t}\\,u(t)",
+      "about": "Impulse response of the leaky bucket: causal (zero for t < 0) and stable for k > 0."
+    },
     "conv": {
       "tex": "y(t) = \\int_0^t x(\\tau)\\,h(t - \\tau)\\,d\\tau",
       "about": "What was poured at each earlier time, times what is left of it now, added up."
@@ -446,14 +450,34 @@
       "id": "share",
       "title": "The oldest water is mostly gone",
       "at": 0,
-      "until": 4,
+      "until": 3,
       "set": {
         "shape": 0,
         "k": 0.5,
         "rule": 1
       },
-      "show": [],
-      "say": "Now the tap runs evenly for three seconds. Each colour is one half second, and all of them leak away at the same share per second. So little is left of the oldest and most of the newest. The [dashed line](curve) tells which part is left, and it moves along with the present."
+      "ask": {
+        "question": "The tap pours steadily at $1\\text{ L/s}$ for $3\\text{ s}$, so $3\\text{ L}$ in total. The bucket leaks with $k = 0.5\\text{ s}^{-1}$: of the water poured in at one moment, the share $h(t) = e^{-0.5t}u(t)$ is still there a time $t$ later. (The step $u(t)$ is 0 before the pouring and 1 after it.) How much water is in the bucket at $t = 3\\text{ s}$?",
+        "options": [
+          {
+            "text": "About $3.0\\text{ L}$, because all three seconds of water are still inside",
+            "reply": "Water leaks out from the first moment onward, so older layers have shrunk by $e^{-k(t - \\tau)}$."
+          },
+          {
+            "text": "About $1.55\\text{ L}$, from $\\int_0^3 e^{-0.5(3 - \\tau)}\\,d\\tau$",
+            "right": true,
+            "reply": "Integrating the flipped impulse response $h(t - \\tau)$ over the $3\\text{ s}$ pulse gives $(1 - e^{-1.5})/0.5 \\approx 1.55\\text{ L}$."
+          },
+          {
+            "text": "About $0.67\\text{ L}$, which is $3\\,e^{-1.5}$",
+            "reply": "Only the water poured at $\\tau = 0$ has leaked for the full $3\\text{ s}$; newer layers have had less time to leak."
+          }
+        ]
+      },
+      "show": [
+        "imp"
+      ],
+      "say": "Now the tap runs evenly for three seconds, leaving {y:3} in the bucket at $t = 3\\text{ s}$. Each colour is one half second, and all of them decay at the rate $k$. The share $h$ that is left is called the impulse response. The [dashed line](curve) shows it flipped, $h(t - \\tau)$, for water poured at the time $\\tau$: new water counts almost fully, old water much less."
     },
     {
       "id": "sum",

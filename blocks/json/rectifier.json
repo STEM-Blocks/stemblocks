@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "rectifier",
-  "title": "Why does a charger still glow after you unplug it?",
-  "about": "A charger with its lid off. The transformer brings the voltage of the socket down. The diode lets current through in one direction only, and the capacitor stores charge for the lamp. The picture is 25 times slower than the real thing.",
+  "title": "How a charger turns AC into DC",
+  "about": "The current from the socket changes direction all the time, but a phone or this lamp needs it to flow one way. The transformer first brings the voltage down. Then a diode, a one-way gate, lets current through in one direction only. That leaves pushes with gaps between them, so a capacitor stores charge from each push. You see a charger with its lid off, 25 times slower than in reality.",
   "topics": [
     "electric circuits",
     "electronics",
@@ -898,6 +898,7 @@
       "expr": "burst > 0.08*T && burst < 0.14*T",
       "with": {
         "C": 1,
+        "R": 300,
         "tp": 1000,
         "len": 120
       },
@@ -908,6 +909,7 @@
       "expr": "burst > 0.14*T",
       "with": {
         "C": 0.1,
+        "R": 300,
         "tp": 1000,
         "len": 120
       },

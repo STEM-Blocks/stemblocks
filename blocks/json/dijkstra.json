@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "dijkstra",
-  "title": "A short road reaches home first. Can the search stop?",
-  "about": "A delivery rider leaves the shop on a town map where every street has its own travel time. A blue wave spreads out along the streets at the clock's pace, crossing one minute mark per minute, so clogged streets fill slowly and clear roads fill fast. Follow when each corner is settled and see when the search stops. The ride at the end is shown much faster than it is.",
+  "title": "How a map app finds the shortest route: Dijkstra's algorithm",
+  "about": "Dijkstra's algorithm searches all roads at once, like a wave that runs out from the shop. Where the wave first reaches a corner, it has found the shortest time to it, and that corner is settled. Each mark on a street is one minute, so a jammed street takes the wave long. Once the search is done, the rider sets off, much faster than in reality.",
   "topics": [
     "informatics",
     "graphs",

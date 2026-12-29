@@ -1,0 +1,415 @@
+{
+  "own": "smp",
+  "levels": {
+    "smp": {
+      "courses": [
+        "Science, grade 8: lenses and image formation"
+      ]
+    },
+    "sma": {
+      "courses": [
+        "Physics, grade 11: geometric optics and thin lenses"
+      ],
+      "patch": {
+        "title": "Image size and place in a convex lens",
+        "about": "A converging lens bends the rays from each point of an object so that they meet again in one point behind it. All these points form the image. How far away and how large it is depends on how far the object stands from the lens. $F$ is the focal point, here $f = 15$ cm from the lens, and $2F$ is twice as far. The image distance is $s'$, and the magnification is $|M| = s'/s$.",
+        "params": {
+          "s": {
+            "label": "Object distance"
+          },
+          "place": {
+            "label": "Screen distance"
+          }
+        },
+        "vars": {
+          "sharp": {
+            "label": "Image distance"
+          },
+          "big": {
+            "label": "Magnification",
+            "tex": "|M|"
+          }
+        },
+        "nodes": {
+          "lens": {
+            "focal": true
+          },
+          "nL": {
+            "text": "Object"
+          },
+          "nS": {
+            "text": "Real image"
+          },
+          "mark2FL": {
+            "type": "label",
+            "at": [
+              -3,
+              0.85,
+              0.2
+            ],
+            "side": "top",
+            "text": "2F",
+            "tone": "muted"
+          },
+          "mark2FR": {
+            "type": "label",
+            "at": [
+              3,
+              0.85,
+              0.2
+            ],
+            "side": "top",
+            "text": "2F'",
+            "tone": "muted"
+          }
+        },
+        "plots": {
+          "imageVsS": {
+            "title": "Sharp image distance s' vs object distance s",
+            "over": {
+              "s": [
+                20,
+                40
+              ]
+            },
+            "now": "s",
+            "xLabel": "Object distance",
+            "y": [
+              {
+                "expr": "sharp",
+                "label": "Image distance",
+                "unit": "cm",
+                "tone": "accent"
+              },
+              {
+                "expr": "s",
+                "label": "As far as the object",
+                "unit": "cm",
+                "tone": "muted",
+                "dash": true
+              }
+            ],
+            "range": [
+              0,
+              65
+            ]
+          }
+        },
+        "equations": {
+          "mag": {
+            "tex": "|M| = \\frac{\\sym{sharp}}{\\sym{s}}",
+            "about": "Lateral magnification of a real image. When $s < 2f$, $s' > s$ and the image is larger than the object."
+          }
+        },
+        "story": [
+          {
+            "id": "far",
+            "title": "Beyond 2F: a smaller real image",
+            "at": 0,
+            "until": 4,
+            "set": {
+              "s": 40,
+              "act": 2,
+              "place": 24,
+              "down": 0
+            },
+            "show": [
+              "sharp",
+              "big",
+              "lens",
+              "mag"
+            ],
+            "say": "Place the [object](letter) at $s = {s:2}$, beyond $2f = 30$ cm. The sharp [image](frontS) forms closer, at $s' = {sharp:2}$, so magnification is $|M| = {big:2}$: inverted and smaller."
+          },
+          {
+            "id": "between",
+            "title": "Inside 2F: the image grows larger",
+            "at": 0,
+            "until": 4,
+            "set": {
+              "s": 24,
+              "act": 2,
+              "place": 40,
+              "down": 0
+            },
+            "show": [
+              "sharp",
+              "big",
+              "imageVsS",
+              "mag"
+            ],
+            "ask": {
+              "question": "At $s = 30$ cm ($2F$), the image has $s' = 30$ cm and $|M| = 1$. Now move the [object](letter) closer to $s = 24$ cm (between $F$ and $2F$). What happens to the sharp image?",
+              "set": {
+                "s": 30,
+                "act": 2,
+                "place": 30,
+                "down": 0
+              },
+              "options": [
+                {
+                  "text": "It moves closer to the lens and shrinks",
+                  "reply": "Since $\\frac{1}{s} + \\frac{1}{s'} = \\frac{1}{f}$ is fixed, a smaller $s$ makes $1/s$ larger, so $1/s'$ must shrink and $s'$ grows."
+                },
+                {
+                  "text": "It moves farther from the lens and grows larger",
+                  "right": true,
+                  "reply": "At $s = 24$ cm, $s' = 40$ cm and $|M| = s'/s = 1.67$. Between $F$ and $2F$, the real image is magnified."
+                },
+                {
+                  "text": "It stays at 30 cm because the focal length is fixed",
+                  "reply": "Only parallel rays meet at $F$. Closer objects send steeper rays, so the lens brings them together farther back."
+                }
+              ]
+            },
+            "say": "At $s = {s:2}$, the sharp [image](frontS) moves out to $s' = {sharp:2}$ and grows to $|M| = {big:2}$ times the object. On the graph, the curve rises above $s' = s$ whenever $s < 2f$."
+          },
+          {
+            "id": "aperture",
+            "title": "Blocking the lens dims, never crops",
+            "at": 0,
+            "until": 6.8,
+            "set": {
+              "s": 24,
+              "act": 1,
+              "place": 40,
+              "down": 0
+            },
+            "show": [
+              "light",
+              "lens"
+            ],
+            "say": "Does covering half the [lens](lens) cut off half of this magnified image? No: every lens patch refracts rays from the whole object to $s' = {sharp:2}$. Only the brightness falls, now {light:2}."
+          },
+          {
+            "id": "explore",
+            "title": "Test both sides of 2F",
+            "at": 0,
+            "until": 8,
+            "set": {
+              "s": 25,
+              "act": 2,
+              "place": 37.5,
+              "down": 0
+            },
+            "show": [
+              "s",
+              "place",
+              "imageVsS",
+              "lens",
+              "mag"
+            ],
+            "say": "Drag the [object](letter) across $2f = 30$ cm and refocus the [screen](screen). Notice how $s'$ climbs steeply as $s$ nears $f = 15$ cm; inside $F$, rays diverge and form a virtual image."
+          }
+        ]
+      },
+      "try": {
+        "say": "Move the object to 23 cm and set the screen to 43 cm to see nearly 2x magnification.",
+        "patch": {
+          "params": {
+            "s": {
+              "value": 23
+            },
+            "place": {
+              "value": 43
+            }
+          }
+        }
+      }
+    },
+    "s1": {
+      "courses": [
+        "Introductory Physics / Optics: thin lens, Newton's form and depth of field"
+      ],
+      "patch": {
+        "title": "Lens opening and depth of field",
+        "about": "A lens brings the rays from one object point together in one point, at the image distance $s'$. If the screen stands at another distance $d$, it cuts the cone of rays where it is still wide, and the point becomes a blur spot. The spot grows with the distance from focus and with the width of the open lens. Here you move the screen and close part of the lens.",
+        "params": {
+          "s": {
+            "label": "Object distance"
+          },
+          "place": {
+            "label": "Screen distance",
+            "tex": "d"
+          },
+          "down": {
+            "label": "Aperture stop",
+            "tex": "c"
+          }
+        },
+        "vars": {
+          "d": {
+            "label": "Screen distance"
+          },
+          "sharp": {
+            "label": "Gaussian focus"
+          },
+          "blur": {
+            "label": "Blur width, open aperture",
+            "tex": "b"
+          },
+          "light": {
+            "label": "Transmitted flux"
+          }
+        },
+        "nodes": {
+          "lens": {
+            "focal": true
+          },
+          "nL": {
+            "text": "Object"
+          },
+          "nG": {
+            "text": "Aperture"
+          },
+          "nS": {
+            "text": "Image plane"
+          }
+        },
+        "plots": {
+          "defocus": {
+            "title": "Blur width vs screen position",
+            "over": {
+              "place": [
+                15,
+                45
+              ]
+            },
+            "now": "place",
+            "xLabel": "Screen distance, d",
+            "y": [
+              {
+                "expr": "7.44*cm*abs(1 - place/sharp)",
+                "label": "Full-aperture blur",
+                "unit": "cm",
+                "tone": "accent"
+              },
+              {
+                "expr": "3.72*cm*abs(1 - place/sharp)",
+                "label": "Half-aperture blur",
+                "unit": "cm",
+                "tone": "muted",
+                "dash": true
+              }
+            ],
+            "range": [
+              0,
+              6
+            ]
+          }
+        },
+        "equations": {
+          "newton": {
+            "tex": "(\\sym{s} - \\sym{f})(\\sym{sharp} - \\sym{f}) = \\sym{f}^2",
+            "about": "Newton's form of the thin-lens law, valid in the paraxial (small-angle) regime."
+          },
+          "coc": {
+            "tex": "\\sym{blur} = D_{\\text{eff}}\\frac{|\\sym{d} - \\sym{sharp}|}{\\sym{sharp}}",
+            "about": "Geometric blur diameter scales linearly with defocus $|d - s'|$ and open aperture width $D_{\\text{eff}}$."
+          }
+        },
+        "story": [
+          {
+            "id": "paraxial",
+            "title": "Gaussian focus and Newton's form",
+            "at": 0,
+            "until": 4,
+            "set": {
+              "s": 30,
+              "act": 0,
+              "place": 30,
+              "down": 0
+            },
+            "show": [
+              "d",
+              "blur",
+              "lens",
+              "newton"
+            ],
+            "say": "A ray that meets the lens at height $a$ above the axis is bent by the angle $a/f$. That makes all rays from one object point meet at $s' = {sharp:2}$. The lens equation $\\frac{1}{s}+\\frac{1}{s'}=\\frac{1}{f}$ says this, and Newton's form $(s-f)(s'-f)=f^2$ says the same. Both hold for rays close to the axis, where $\\sin\\theta \\approx \\theta$. Steep rays at the edge of a real lens miss that point: this is spherical aberration."
+          },
+          {
+            "id": "defocus",
+            "title": "Defocus creates a geometric blur spot",
+            "at": 0,
+            "until": 4,
+            "set": {
+              "s": 30,
+              "act": 2,
+              "place": 42,
+              "down": 0
+            },
+            "show": [
+              "d",
+              "blur",
+              "defocus",
+              "coc"
+            ],
+            "say": "Move the [screen](screen) past focus to $d = {d:2}$. Each patch of the [lens](lens) still projects a sharp letter, but the copies separate by $b = {blur:2}$, growing linearly with $|d - s'|$."
+          },
+          {
+            "id": "stopdown",
+            "title": "Stopping down trades flux for depth of field",
+            "at": 0,
+            "until": 4,
+            "set": {
+              "s": 30,
+              "act": 2,
+              "place": 42,
+              "down": 8.5
+            },
+            "show": [
+              "light",
+              "coc"
+            ],
+            "ask": {
+              "question": "The screen is misfocused at $d = 42$ cm ($s' = 30$ cm), so the image is blurred. Now a stop blocks the upper two-thirds of the [lens](lens). What happens on the [screen](screen)?",
+              "set": {
+                "s": 30,
+                "act": 2,
+                "place": 42,
+                "down": 0
+              },
+              "options": [
+                {
+                  "text": "The blur stays the same, and the image just gets dimmer",
+                  "reply": "Blocking upper rays removes the most displaced copies on the screen, shrinking the spread of the remaining copies."
+                },
+                {
+                  "text": "The image becomes both sharper and dimmer",
+                  "right": true,
+                  "reply": "Only rays through a narrow open strip remain, reducing the circle of confusion while cutting transmitted flux."
+                },
+                {
+                  "text": "The top of the letter disappears, and the rest stays blurred",
+                  "reply": "Each lens patch forms the full letter; blocking patches removes whole displaced copies rather than cropping the letter."
+                }
+              ]
+            },
+            "say": "With the aperture stopped down by {down:2}, the [image](frontS) gets sharper, while transmitted flux drops to {light:2}. This geometric trade-off between brightness and depth of field governs every camera and eye."
+          },
+          {
+            "id": "explore",
+            "title": "Balance aperture, flux and defocus",
+            "at": 0,
+            "until": 8,
+            "set": {
+              "s": 24,
+              "act": 2,
+              "place": 32,
+              "down": 6
+            },
+            "show": [
+              "s",
+              "place",
+              "down",
+              "defocus",
+              "coc"
+            ],
+            "say": "Vary object distance $s$, screen position $d$, and stop $c$. Verify that reducing the open aperture shrinks the blur at any defocus $|d - s'|$, at the cost of lower flux."
+          }
+        ]
+      }
+    }
+  }
+}

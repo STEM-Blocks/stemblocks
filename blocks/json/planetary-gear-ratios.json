@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "planetary-gear-ratios",
-  "title": "The engine only turns one way. How can the car go backwards?",
-  "about": "One set of gears in an automatic car. The engine turns one part of it, a brake holds another part still, and the third part drives the wheels. The rest of the gearbox is left out, and the car moves less than it really would for each turn.",
+  "title": "How a planetary gear drives forwards and backwards",
+  "about": "A planetary gear has three parts that share the same teeth: a middle gear, an outer ring, and a plate that carries the small planet gears between them. Turn one, hold another still, and the third has to move. Which one you hold decides how fast it turns, and which way. Here an engine turns one part, a brake holds one, and the last drives the wheels of a car.",
   "topics": [
     "kinematics",
     "machine elements",
@@ -807,7 +807,9 @@
         "Ns": 20,
         "lever": 0
       },
-      "show": [],
+      "show": [
+        "willis"
+      ],
       "ask": {
         "question": "Now the brake holds the [outer ring](ring), and the [red plate](carrier) drives the wheels. The ring has {Nr:2} teeth, the [middle gear](sun) has {Ns:2}. How often must the engine turn for one turn of the plate?",
         "set": {
@@ -865,8 +867,6 @@
         "lever": 0
       },
       "show": [
-        "hold",
-        "Ns",
         "willis"
       ],
       "say": "Now the middle gear is held, and the engine turns the plate. The ring makes {To:2} turns while the engine makes {Te:2}: a fast gear for the motorway. Choose what to hold, and watch the car."

@@ -1,0 +1,606 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Physics, grade 11: rotational energy"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Engineering Mechanics: rigid-body dynamics"
+      ],
+      "patch": {
+        "title": "Friction on a rolling body",
+        "about": "A body rolls only because friction at the contact gives it a torque. The steeper the ramp, the more friction it needs, and the surface can give only so much. Beyond that limit the body slips. Here are a ball, a drum and a ring of 1 kg each on a rough ramp. The arrows show the friction, and the name of a body says when it slips.",
+        "params": {
+          "Rr": {
+            "hidden": true
+          },
+          "ice": null,
+          "bars": null,
+          "arrows": {
+            "value": 1,
+            "hidden": true,
+            "about": "1 shows the friction"
+          },
+          "q": {
+            "value": 0.8,
+            "tex": "q"
+          },
+          "slant": {
+            "hidden": false,
+            "min": 10,
+            "max": 38,
+            "step": 1,
+            "label": "Slant of the ramp, in degrees",
+            "tex": "\\theta",
+            "about": null
+          },
+          "mu": {
+            "value": 0.2,
+            "min": 0.1,
+            "max": 0.6,
+            "step": 0.05,
+            "label": "Coefficient of friction",
+            "tex": "\\mu"
+          },
+          "one_N": {
+            "value": 1,
+            "unit": "N",
+            "hidden": true
+          },
+          "one_v": {
+            "value": 1,
+            "unit": "m/s",
+            "hidden": true
+          }
+        },
+        "vars": {
+          "lanes": "3",
+          "Tice": null,
+          "need": {
+            "expr": "k[2]*sn/((1 + k[2])*cs)",
+            "label": "Coefficient that the ring needs",
+            "tex": "\\mu_\\text{min}"
+          },
+          "limR": {
+            "expr": "lim(2)",
+            "label": "Limit angle of the ring, in degrees",
+            "tex": "\\theta_\\text{max}"
+          },
+          "aRing": {
+            "expr": "slips(2) > 0.5 ? g*(sn - mu*cs) : pull/(1 + k[2])",
+            "unit": "m/s^2",
+            "label": "Acceleration of the ring"
+          }
+        },
+        "fns": {
+          "fall": null,
+          "lim": {
+            "args": [
+              "n"
+            ],
+            "expr": "atan(mu*(1 + k[n])/k[n])*180/pi",
+            "about": "Steepest slope on which a body still rolls without slipping, in degrees"
+          },
+          "slips": {
+            "args": [
+              "n"
+            ],
+            "expr": "k[n]*sn > mu*cs*(1 + k[n]) ? 1 : 0"
+          },
+          "hold": {
+            "args": [
+              "n"
+            ],
+            "expr": "s[n] < foot - bend(rad[n])*m1 ? (slips(n) > 0.5 ? mu*m*g*cs : m*pull*k[n]/(1 + k[n])) : mu*m*g*tanh((v[n] - w[n])/(0.05*one_v))",
+            "about": "Friction on a body, up the ramp"
+          }
+        },
+        "states": {
+          "v": {
+            "rate": "i > 2 ? 0*pull : s[i] < foot - bend(rad[i])*m1 ? pull - hold(i)/m : -hold(i)/m"
+          },
+          "w": {
+            "count": 4,
+            "init": 0,
+            "unit": "m/s",
+            "rate": "i > 2 ? 0*pull : hold(i)/(m*k[i])",
+            "label": "Speed of the rim about the middle"
+          },
+          "turn": {
+            "count": 4,
+            "init": 0,
+            "unit": "m",
+            "rate": "w[i]"
+          }
+        },
+        "lists": {
+          "k": {
+            "expr": "i == 0 ? 0.4 : i == 1 ? 0.5 : (1 + q^2)/2",
+            "about": "Share of the mass that counts for turning, I/(m r^2): solid ball, solid drum, ring with a hole"
+          }
+        },
+        "nodes": {
+          "ball": {
+            "rot": [
+              0,
+              0,
+              "-turn[0]/m1/rad[0]"
+            ]
+          },
+          "ballF": {
+            "type": "arrow",
+            "at": [
+              "px(((foot - s[0])/m1), rad[0]) - ((foot - s[0])/m1 > bend(rad[0]) ? rad[0]*sn : 0)",
+              "py(((foot - s[0])/m1), rad[0]) - rad[0]*((foot - s[0])/m1 > bend(rad[0]) ? cs : 1) + 0.05",
+              "z0 + 0.48"
+            ],
+            "vec": [
+              "-hold(0)*((foot - s[0])/m1 > bend(rad[0]) ? cs : 1)",
+              "(foot - s[0])/m1 > bend(rad[0]) ? hold(0)*sn : 0*hold(0)",
+              "0*hold(0)"
+            ],
+            "len": 0.6,
+            "r": 0.045,
+            "tone": "force",
+            "show": "arrows > 0.5 && abs(hold(0)) > 0.05*one_N ? 1 : 0",
+            "legend": "none",
+            "about": "Friction from the ramp. It is the only force that can turn the body."
+          },
+          "ballSlip": {
+            "type": "label",
+            "at": [
+              4.72,
+              0.1,
+              "z0 + 0.0"
+            ],
+            "side": "right",
+            "tone": "warn",
+            "text": "Ball slips",
+            "show": "arrows > 0.5 && t > 0 && slips(0) > 0.5 ? 1 : 0"
+          },
+          "ballTop": null,
+          "ballGo": null,
+          "ballTurn": null,
+          "drum": {
+            "rot": [
+              0,
+              0,
+              "-turn[1]/m1/rad[1]"
+            ]
+          },
+          "drumF": {
+            "type": "arrow",
+            "at": [
+              "px(((foot - s[1])/m1), rad[1]) - ((foot - s[1])/m1 > bend(rad[1]) ? rad[1]*sn : 0)",
+              "py(((foot - s[1])/m1), rad[1]) - rad[1]*((foot - s[1])/m1 > bend(rad[1]) ? cs : 1) + 0.05",
+              "z0 + 1.4 + 0.45"
+            ],
+            "vec": [
+              "-hold(1)*((foot - s[1])/m1 > bend(rad[1]) ? cs : 1)",
+              "(foot - s[1])/m1 > bend(rad[1]) ? hold(1)*sn : 0*hold(1)",
+              "0*hold(0)"
+            ],
+            "len": 0.6,
+            "r": 0.045,
+            "tone": "force",
+            "show": "arrows > 0.5 && abs(hold(1)) > 0.05*one_N ? 1 : 0",
+            "legend": "none",
+            "about": "Friction from the ramp. It is the only force that can turn the body."
+          },
+          "drumSlip": {
+            "type": "label",
+            "at": [
+              4.72,
+              0.1,
+              "z0 + 1.4"
+            ],
+            "side": "right",
+            "tone": "warn",
+            "text": "Drum slips",
+            "show": "arrows > 0.5 && t > 0 && slips(1) > 0.5 ? 1 : 0"
+          },
+          "drumTop": null,
+          "drumGo": null,
+          "drumTurn": null,
+          "ring": {
+            "rot": [
+              0,
+              0,
+              "-turn[2]/m1/rad[2]"
+            ]
+          },
+          "ringF": {
+            "type": "arrow",
+            "at": [
+              "px(((foot - s[2])/m1), rad[2]) - ((foot - s[2])/m1 > bend(rad[2]) ? rad[2]*sn : 0)",
+              "py(((foot - s[2])/m1), rad[2]) - rad[2]*((foot - s[2])/m1 > bend(rad[2]) ? cs : 1) + 0.05",
+              "z0 + 2.8 + 0.45"
+            ],
+            "vec": [
+              "-hold(2)*((foot - s[2])/m1 > bend(rad[2]) ? cs : 1)",
+              "(foot - s[2])/m1 > bend(rad[2]) ? hold(2)*sn : 0*hold(2)",
+              "0*hold(0)"
+            ],
+            "len": 0.6,
+            "r": 0.045,
+            "tone": "force",
+            "show": "arrows > 0.5 && abs(hold(2)) > 0.05*one_N ? 1 : 0",
+            "label": "{hold(2):2|N}",
+            "legend": "none",
+            "about": "Friction from the ramp. It is the only force that can turn the body."
+          },
+          "ringSlip": {
+            "type": "label",
+            "at": [
+              4.72,
+              0.1,
+              "z0 + 2.8"
+            ],
+            "side": "right",
+            "tone": "warn",
+            "text": "Ring slips",
+            "show": "arrows > 0.5 && t > 0 && slips(2) > 0.5 ? 1 : 0"
+          },
+          "ringTop": null,
+          "ringGo": null,
+          "ringTurn": null,
+          "ballName": {
+            "show": "arrows > 0.5 && t > 0 && slips(0) > 0.5 ? 0 : 1"
+          },
+          "drumName": {
+            "show": "arrows > 0.5 && t > 0 && slips(1) > 0.5 ? 0 : 1"
+          },
+          "ringName": {
+            "show": "arrows > 0.5 && t > 0 && slips(2) > 0.5 ? 0 : 1"
+          },
+          "ice": null,
+          "icebody": null,
+          "iceTop": null,
+          "iceGo": null,
+          "goName": null,
+          "goName2": null,
+          "ramp": {
+            "about": "One wide ramp with a rough surface."
+          }
+        },
+        "time": {
+          "duration": "1.1*Tring",
+          "rate": 0.4
+        },
+        "view": {
+          "center": [
+            0.1,
+            0.65,
+            0
+          ],
+          "width": 12.2
+        },
+        "readouts": [
+          "need",
+          "limR",
+          "aRing"
+        ],
+        "plots": {
+          "speed": {
+            "title": "Speeds of the ring",
+            "y": [
+              {
+                "expr": "v[2]",
+                "label": "Centre, v",
+                "tone": "accent",
+                "unit": "m/s"
+              },
+              {
+                "expr": "w[2]",
+                "label": "Rim about the centre",
+                "tone": "cold",
+                "unit": "m/s"
+              }
+            ]
+          }
+        },
+        "equations": {
+          "speedup": null,
+          "newton": {
+            "tex": "mg\\sin\\theta - F = ma, \\qquad Fr = I\\alpha, \\qquad a = \\alpha r",
+            "about": "Along the ramp, about the centre, and rolling without slipping. The last one holds only while the grip is enough."
+          },
+          "limit": {
+            "tex": "F = \\frac{\\kappa}{1+\\kappa}\\,mg\\sin\\theta \\le \\mu\\,mg\\cos\\theta \\;\\Rightarrow\\; \\tan\\theta_{\\max} = \\mu\\,\\frac{1+\\kappa}{\\kappa}, \\qquad \\kappa = \\frac{I}{mr^2}",
+            "about": "$\\kappa$ is 0.4 for the ball, 0.5 for the drum and $(1+q^2)/2$ for the ring."
+          }
+        },
+        "story": [
+          {
+            "id": "way",
+            "title": "Friction points up the ramp",
+            "at": 0.3,
+            "until": 1.2,
+            "set": {
+              "q": 0.8,
+              "slant": 20,
+              "mu": 0.2,
+              "arrows": 1
+            },
+            "show": [
+              "newton"
+            ],
+            "ask": {
+              "set": {
+                "arrows": 0
+              },
+              "question": "The [ring](ring) rolls down faster and faster without slipping. Which way does the friction at the contact act on it?",
+              "options": [
+                {
+                  "text": "Down the ramp, it drives the ring on",
+                  "reply": "Then its torque would turn the ring backwards. Gravity drives the ring on."
+                },
+                {
+                  "text": "Up the ramp",
+                  "right": true,
+                  "reply": "Weight and normal force pass through the centre. So only friction can make the ring turn faster, and for that it has to point up the ramp."
+                },
+                {
+                  "text": "It is zero, the contact point is at rest",
+                  "reply": "At rest means static friction, not no friction. Without it the ring would slide down without turning."
+                }
+              ]
+            },
+            "say": "Here friction is {hold(2):3|N}. It does two things: it holds the centre back and it turns the ring. The acceleration is {aRing:3} instead of $g\\sin\\theta$ = {pull:3}."
+          },
+          {
+            "id": "need",
+            "title": "Less grip than tan θ will do",
+            "at": 0.3,
+            "until": 1.6,
+            "set": {
+              "q": 0.8,
+              "slant": 20,
+              "mu": 0.2,
+              "arrows": 1
+            },
+            "show": [
+              "newton",
+              "need"
+            ],
+            "ask": {
+              "question": "The slope is {slant:0}°, and the ring has a moment of inertia $I = {k[2]:2}\\,mr^2$. We call the number in front $\\kappa$: it says how far out the mass sits. What is the smallest coefficient of friction with which the ring does not slip?",
+              "options": [
+                {
+                  "text": "{sn/cs:3}",
+                  "reply": "That is $\\tan\\theta$, the value for a block at rest. The ring speeds up, so friction does not have to balance the whole pull."
+                },
+                {
+                  "text": "{k[2]*sn/cs:3}",
+                  "reply": "Here $a = g\\sin\\theta$ went into the torque equation. But friction makes $a$ smaller than that."
+                },
+                {
+                  "text": "{need:3}",
+                  "right": true,
+                  "reply": "From $F = \\kappa ma$ and $mg\\sin\\theta - F = ma$ follows $F$. Divide it by $mg\\cos\\theta$."
+                }
+              ]
+            },
+            "say": "The ring needs {need:3}, and the ramp offers {mu:2}, so it rolls. The ball gets by with {0.4/1.4*sn/cs:3}, for it is easier to turn. The mass and the radius cancel."
+          },
+          {
+            "id": "steep",
+            "title": "The ring slips first",
+            "at": 0,
+            "until": 1.35,
+            "set": {
+              "q": 0.8,
+              "slant": 28,
+              "mu": 0.2,
+              "arrows": 1
+            },
+            "show": [
+              "limit",
+              "speed"
+            ],
+            "ask": {
+              "set": {
+                "slant": 20,
+                "arrows": 0
+              },
+              "question": "We raise the ramp from 20° to 28°. The coefficient stays 0.2, and $\\tan 28°$ is 0.53. Which bodies slip now?",
+              "options": [
+                {
+                  "text": "All three, because 0.53 is more than 0.2",
+                  "reply": "That test is for a block. A rolling body slips only when $\\tan\\theta$ passes $\\mu(1+\\kappa)/\\kappa$."
+                },
+                {
+                  "text": "Only the ring",
+                  "right": true,
+                  "reply": "Its $\\kappa$ is the largest, so it needs the most friction to keep up with its own fall."
+                },
+                {
+                  "text": "Only the ball, it is the fastest",
+                  "reply": "Speed does not matter here. The ball needs the least friction of the three."
+                }
+              ]
+            },
+            "say": "With $\\mu$ = 0.2 the ring slips above {lim(2):3}°, the drum above {lim(1):3}° and the ball above {lim(0):3}°. Now friction is stuck at $\\mu mg\\cos\\theta$ = {mu*m*g*cs:3|N}. The rim turns at {w[2]:3}, while the centre moves at {v[2]:3}. $a = \\alpha r$ no longer holds."
+          },
+          {
+            "id": "yours",
+            "title": "Find the limit for a ring without a hole",
+            "at": 0,
+            "until": 1.3,
+            "set": {
+              "q": 0,
+              "slant": 28,
+              "mu": 0.15,
+              "arrows": 1
+            },
+            "show": [
+              "limit",
+              "slant",
+              "q",
+              "mu"
+            ],
+            "say": "The hole is closed, so $\\kappa = 1/2$ as for the drum, and $\\mu$ is only {mu:2}. Work out $\\theta_{\\max}$ from the formula. Then set the ramp one degree below it and one degree above it, and see if the ring slips."
+          }
+        ],
+        "checks": [
+          {
+            "about": "What the height gives goes into going forward and turning, until the foot",
+            "at": 1.5,
+            "expr": "m*v[0]^2/2*(1 + k[0]) + m*v[2]^2/2*(1 + k[2])",
+            "equals": "m*g*sn*(s[0] + s[2])",
+            "tol": 0.002,
+            "with": {
+              "slant": 20,
+              "mu": 0.2
+            }
+          },
+          {
+            "about": "The ball crosses the line when the formula says",
+            "at": 1.5,
+            "expr": "s[0]",
+            "equals": "run*(t/Tball)^2",
+            "tol": 0.002,
+            "with": {
+              "slant": 20,
+              "mu": 0.2
+            }
+          },
+          {
+            "about": "A thin ring and a solid ball: the times are as the square root of 10 to 7",
+            "with": {
+              "slant": 20,
+              "mu": 0.2,
+              "q": 0.95
+            },
+            "expr": "(Tring/Tball)^2*1.4",
+            "equals": "1 + (1 + 0.95^2)/2"
+          },
+          {
+            "about": "A solid drum speeds up with two thirds of the pull",
+            "at": 1,
+            "expr": "v[1]",
+            "equals": "2*pull*t/3",
+            "tol": 0.002,
+            "with": {
+              "slant": 20,
+              "mu": 0.2
+            }
+          },
+          {
+            "about": "The ring turns as hard as many thin rims from the hole to the edge",
+            "expr": "integral(r, q, 1, 2*r^3)/integral(r, q, 1, 2*r)",
+            "equals": "k[2]",
+            "tol": 0.002,
+            "with": {
+              "slant": 20,
+              "mu": 0.2
+            }
+          },
+          {
+            "about": "A ball turns as hard as thin slices from pole to pole",
+            "expr": "integral(z, -1, 1, (1 - z^2)^2/2)/integral(z, -1, 1, 1 - z^2)",
+            "equals": "k[0]",
+            "tol": 0.002,
+            "with": {
+              "slant": 20,
+              "mu": 0.2
+            }
+          },
+          {
+            "about": "The size of the ring does not change its time",
+            "at": 1.9,
+            "expr": "s[2]",
+            "equals": "pull/(1 + k[2])*t^2/2",
+            "with": {
+              "slant": 20,
+              "mu": 0.2,
+              "Rr": 0.25
+            },
+            "tol": 0.002
+          },
+          {
+            "about": "Without a hole the ring ties with the drum",
+            "with": {
+              "slant": 20,
+              "mu": 0.2,
+              "q": 0
+            },
+            "expr": "Tring",
+            "equals": "Tdrum"
+          },
+          {
+            "about": "Slipping, the centre obeys Newton with friction at its limit",
+            "at": 1.2,
+            "expr": "v[2]",
+            "equals": "g*(sn - mu*cs)*t",
+            "tol": 0.002,
+            "with": {
+              "slant": 28,
+              "mu": 0.2,
+              "q": 0.8
+            }
+          },
+          {
+            "about": "Slipping, the rim lags behind the centre",
+            "at": 1.2,
+            "expr": "w[2]",
+            "equals": "mu*g*cs/k[2]*t",
+            "tol": 0.002,
+            "with": {
+              "slant": 28,
+              "mu": 0.2,
+              "q": 0.8
+            }
+          },
+          {
+            "about": "The energy that is missing is friction times the way that slips",
+            "at": 1.2,
+            "expr": "m*g*sn*s[2] - m*v[2]^2/2 - k[2]*m*w[2]^2/2",
+            "equals": "mu*m*g*cs*(s[2] - turn[2])",
+            "tol": 0.005,
+            "with": {
+              "slant": 28,
+              "mu": 0.2,
+              "q": 0.8
+            }
+          },
+          {
+            "about": "Below the limit the ring rolls: rim and centre are equally fast",
+            "at": 1.2,
+            "expr": "w[2]",
+            "equals": "v[2]",
+            "tol": 0.002,
+            "with": {
+              "slant": 23,
+              "mu": 0.2,
+              "q": 0.8
+            }
+          },
+          {
+            "about": "At 28 degrees only the ring slips",
+            "expr": "slips(2) > 0.5 && slips(1) < 0.5 && slips(0) < 0.5 ? 1 : 0",
+            "equals": 1,
+            "with": {
+              "slant": 28,
+              "mu": 0.2,
+              "q": 0.8
+            }
+          }
+        ]
+      },
+      "try": {
+        "say": "Let the ramp be 38° steep with a coefficient of 0.2. Now even the ball slips.",
+        "patch": {
+          "params": {
+            "slant": {
+              "value": 38
+            }
+          }
+        }
+      }
+    }
+  }
+}

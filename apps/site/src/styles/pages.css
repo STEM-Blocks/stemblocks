@@ -26,12 +26,14 @@
   .sift button small { font-size: 0.8125rem; }
   .sift button:hover { color: var(--foreground); }
   .sift button[aria-pressed="true"] { color: var(--foreground); }
+  .sift > div:last-child { flex: 1 0 100%; }
   .sift label { position: relative; flex: 0 1 18rem; }
   .sift label .icon { position: absolute; left: 0.75rem; top: 50%; translate: 0 -50%; color: var(--muted-foreground); }
   .sift input { width: 100%; min-height: 2.5rem; padding: 0 0.75rem 0 2.375rem; border: 0; border-radius: var(--radius); background: var(--muted); color: inherit; font: inherit; font-size: 0.9375rem; }
   .sift input::placeholder { color: var(--muted-foreground); }
   .shelf { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(2rem, 3.5vw, 3rem) var(--gap); }
   .shelf > li { min-width: 0; }
+  .shelf .wake-head { flex-direction: column; } .shelf .wake-head small { flex: none; white-space: normal; }
   .subject .page-head { margin-bottom: clamp(2rem, 4vw, 3rem); }
   .subject .page-head > p { max-width: 68ch; }
   .subject .wake h2 { font-size: 0.875rem; line-height: 1.4; letter-spacing: 0; color: var(--muted-foreground); }
@@ -50,6 +52,12 @@
   .trail { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.75rem; margin: -1rem 0 1.25rem; }
   .trail > .button { flex: none; }
   .trail > span, .trail a:not(.button) { color: var(--muted-foreground); }
+  .levels { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.5rem; min-height: 2.5rem; margin: 0 0 1rem; }
+  .levels nav { display: flex; gap: 1.25rem; overflow-x: auto; scrollbar-width: none; }
+  .levels a { display: inline-flex; align-items: center; min-height: 2.5rem; white-space: nowrap; text-decoration: none; color: var(--muted-foreground); border-bottom: 2px solid transparent; transition: color var(--quick); }
+  .levels a:hover { color: var(--foreground); }
+  .levels a[aria-current] { color: var(--foreground); border-bottom-color: currentColor; }
+  .levels p { color: var(--muted-foreground); font-size: 0.9375rem; }
   .block-page > [data-slot="stem"] [data-slot="stem-scene"], .block-wait .still { view-transition-name: scene; }
   .block-wait { min-height: 70vh; } .block-wait h1 { font-size: clamp(1.75rem, 1.125rem + 1.8vw, 2.75rem); margin-bottom: 1rem; } .block-wait .still { width: min(100%, 60rem); }
   .pair, .source { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem var(--gap); align-items: start; margin-top: clamp(4rem, 8vw, 7rem); }
@@ -149,6 +157,7 @@
   @media (width < 38rem) {
     .shelf, .gallery .shelf { grid-template-columns: minmax(0, 1fr); }
     .wake-head { flex-wrap: wrap; }
+    .sift label { order: 1; }
     .wake-head small { flex: 0 1 auto; white-space: normal; }
     .sift { position: static; } .sift label { flex: 1 1 100%; }
   }

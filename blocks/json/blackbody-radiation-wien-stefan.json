@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "blackbody-radiation-wien-stefan",
-  "title": "How much of a bulb's energy is light?",
-  "about": "A dimmer slowly turns up a light bulb. The filament heats up until it gives off all the power it gets. Each ball that flies away is an equal portion of energy, with a wavelength drawn from Planck's law. Coloured balls are visible light, grey ones are infrared.",
+  "title": "How hot things glow: blackbody radiation",
+  "about": "Every warm thing sends out energy as waves. The hotter it is, the more it sends out and the shorter the waves get, until some of them are light that you can see. Here a dimmer slowly turns up a light bulb. Each ball that flies away is an equal portion of energy: coloured balls are visible light, grey ones are infrared, which you feel as heat.",
   "topics": ["heat transfer", "thermal physics", "blackbody radiation", "Stefan-Boltzmann law", "Wien displacement law"],
   "maps": {
     "sunny": ["#ffdf8a", "#ffe9ad"],
@@ -247,12 +247,31 @@
     {
       "id": "sun",
       "title": "The Sun is hot enough",
+      "ask": {
+        "set": { "power": 60, "sun": 1, "seen": 0 },
+        "question": "The Sun's surface is at {T:4}, about twice as hot as the 2800 K filament whose peak was near 1000 nm. By Wien's law ($\\lambda_{\\max} T = 2.9\\text{ mm}\\cdot\\text{K}$), where is the Sun's strongest wavelength?",
+        "options": [
+          {
+            "text": "Near {10*round(peak/10):2} nm, inside visible light",
+            "right": true,
+            "reply": "Doubling the temperature halves the peak wavelength, moving it from infrared right into the visible band."
+          },
+          {
+            "text": "Near {20*round(peak/10):2} nm, still in the infrared",
+            "reply": "In Wien's law, $\\lambda_{\\max}$ is inversely proportional to $T$, so a hotter body peaks at a shorter wavelength, not the same one."
+          },
+          {
+            "text": "Near {40*round(peak/10):2} nm, even farther in the infrared",
+            "reply": "Doubling $T$ halves $\\lambda_{\\max}$, rather than doubling it."
+          }
+        ]
+      },
       "say": "The surface of the Sun has {T:4}. Now the top of the curve lies in the visible band, and {100*vis:2|%} of the energy is light. The small pink balls are ultraviolet. No metal can stand such heat: tungsten melts at 3695 K. LEDs make their light in another way, without a hot body.",
       "set": { "power": 60, "sun": 1, "seen": 1 },
       "at": 0,
       "until": 16,
       "play": true,
-      "show": ["spectrum"]
+      "show": ["spectrum", "wien"]
     }
   ],
   "checks": [

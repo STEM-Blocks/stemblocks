@@ -16,12 +16,13 @@ Static pages, made with React Router in framework mode, Vite and MDX. Every addr
 | --- | --- |
 | `/`, `/students`, `/teachers`, `/developers` | `src/routes/front.tsx` with `ask.tsx`, `students.tsx`, `teachers.tsx` and `developers.tsx`. Their parts are in `src/front` |
 | `/docs`, `/docs/*` | `src/routes/docs.tsx`, with the pages from `content/docs/**/*.mdx` |
-| `/blocks`, `/blocks/:id` | `src/routes/blocks.tsx`, `block.tsx`, with the documents from `/blocks/json` |
+| `/blocks`, `/blocks/:id` | `src/routes/blocks.tsx`, `block.tsx`, with the documents from `/blocks/json`. `?level=smp` filters the gallery, and opens a block at that [school level](../../docs/LEVELS.md): `src/levels.ts`, `src/ui/sift.tsx` |
 | `/subjects/:slug` | `src/routes/subject.tsx`, with the texts in `src/subjects.ts` and the blocks of each category from `packages/studio/src/catalog.ts` |
 | `/elements`, `/elements/:type` | `src/routes/elements.tsx`, `element.tsx`, from `packages/core/src/spec.ts` |
 | `/studio` | `src/routes/studio.tsx` loads `src/studio.tsx`, only in the browser. That file gives `@stemblocks/studio` what the site has |
-| `/changelog` | `CHANGELOG.md` in the root, or those of the packages |
-| `/skills` | `skills/stemblocks/SKILL.md` |
+| `/download` | `src/routes/download.tsx`, with the newest releases of the apps |
+| `/changelog` | `src/routes/changelog.tsx`, from `CHANGELOG.md` in the root, which `pnpm changelog` makes from `/changes` |
+| `/skills` | `src/routes/skills.tsx`, from `skills/stemblocks/SKILL.md` |
 
 `/?b=id`, the old address of a block, leads to `/blocks/id`.
 
@@ -61,7 +62,7 @@ They need no import.
 
 | Component | What it does |
 | --- | --- |
-| `<Block id="gyroscope" hide={["story", "plots"]} />` | A live block of the library. `<Live>` is the same. `hide` takes the parts of `StemBlock`: title, views, keys, player, story, controls, readouts, plots, equations |
+| `<Block id="gyroscope" hide={["story", "plots"]} />` | A live block of the library. `<Live>` is the same. `hide` takes the parts of `StemBlock`: title, views, mini, keys, legend, player, story, controls, trials, readouts, plots, equations, units |
 | `<Element type="spring" />` | The demo of an element, with controls and a snippet that follows them |
 | `<Fields element="spring" />`, `<Fields section="params" />`, `<Fields common />` | A table of fields, made from `spec.ts`. Do not write such a table by hand |
 | `<Note title="...">`, `<Note kind="care" title="...">` | Something to know, or something that can go wrong |
@@ -103,15 +104,10 @@ The Studio is the package `packages/studio`, and the desktop app uses it too. `s
 
 `scripts/stills.ts` draws every block and element in both themes with the painter of the library, into `public/stills` (not in git). `src/stills.ts` says which moment a card shows. The page of a block opens at its start, also while it loads, so the best moment may show the answer to its first question. An element gets its page from `spec.ts` by itself. Its demo is in `src/elements/demos.ts`: a new type without a demo shows its fields only.
 
-## The pages
+## Parts of the pages
 
-| Page | File | What it reuses |
-| --- | --- | --- |
-| Home | `src/home`: `machine.tsx` (the engine), `rig.ts` (how it comes apart), `agent.tsx`, `list.tsx`, `edit.tsx` | One engine for three chapters. Agent and edits call the real tools of `@stemblocks/core/agent` |
-| Blocks | `src/routes/blocks.tsx`, `block.tsx` | `Wake` (`src/ui/wake.tsx`): a still that runs when it is pointed at. One at a time |
-| Elements | `src/routes/elements.tsx`, `element.tsx` | Fields come from `spec.ts`. The demo of a new type goes in `src/elements/demos.ts`. Without one, its page shows the fields only |
-| Changelog | `src/routes/changelog.tsx` | The `CHANGELOG.md` of each package, or the one in the root |
-| Skill | `src/routes/skills.tsx` | `skills/stemblocks/SKILL.md` |
+- `src/front` has the sections of the front pages, and `src/home` the live ones for developers: the conversation with an agent, the edits and the short document. They call the real tools of `@stemblocks/core/agent`.
+- `Wake` (`src/ui/wake.tsx`) is a still that runs when it is pointed at. One runs at a time.
 
 A new block needs nothing here: it gets a page, a still and a place in the search. Give it a moment for its still in `src/stills.ts`, and an edit worth trying in `src/try.ts`.
 

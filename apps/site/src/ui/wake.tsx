@@ -13,7 +13,7 @@ export const live = () => (got ??= keep(import("./live.tsx")));
 const LiveScene = lazy(() => live().then((m) => ({ default: m.LiveScene })));
 const LiveElement = lazy(() => import("./live-element.tsx").then((m) => ({ default: m.LiveElement })));
 /** Loads what a page with a live block needs, so that it is there when the page opens. */
-export const ready = (id: string | undefined, lang: Lang) => void Promise.all([live(), import("./try.tsx"), id && docOf(id, lang)]).catch(() => {});
+export const ready = (id: string | undefined, lang: Lang, level?: string) => void Promise.all([live(), import("./try.tsx"), id && docOf(id, lang, level)]).catch(() => {});
 
 // One scene runs at a time on a page of pictures: the one that is pointed at
 let awake: string | null = null;
@@ -34,7 +34,7 @@ const slow = () => {
 const useAwake = (id: string) => useSyncExternalStore((f) => (all.add(f), () => all.delete(f)), () => awake === id, () => false);
 
 /** A link with a picture that starts to move when it is pointed at. Without a mouse it is the one in the middle of the screen. */
-export function Wake({ to, name, block, element, aspect, className, head, children, now }: { to: To; /** Of the picture */ name: string; block?: string; element?: string; aspect: number; className?: string; head?: ReactNode; children?: ReactNode; now?: boolean }) {
+export function Wake({ to, name, block, level, element, aspect, className, head, children, now }: { to: To; /** Of the picture */ name: string; block?: string; /** The school level that the page behind it opens at */ level?: string; element?: string; aspect: number; className?: string; head?: ReactNode; children?: ReactNode; now?: boolean }) {
   const lang = useLang();
   const on = useAwake(name);
   const going = useGoing(to);
@@ -54,12 +54,12 @@ export function Wake({ to, name, block, element, aspect, className, head, childr
   const mouse = (e: PointerEvent) => e.pointerType === "mouse";
   return (
     <Link ref={box} to={to} viewTransition prefetch="intent" className={`wake ${className ?? ""}`} data-awake={on || undefined}
-      onPointerEnter={(e) => { if (mouse(e)) wake(name, 110); ready(block, lang); }} onPointerLeave={(e) => mouse(e) && wake(null, 80)}
-      onFocus={(e: FocusEvent) => { if (e.currentTarget.matches(":focus-visible")) wake(name, 110); ready(block, lang); }} onBlur={() => wake(null, 80)}>
+      onPointerEnter={(e) => { if (mouse(e)) wake(name, 110); ready(block, lang, level); }} onPointerLeave={(e) => mouse(e) && wake(null, 80)}
+      onFocus={(e: FocusEvent) => { if (e.currentTarget.matches(":focus-visible")) wake(name, 110); ready(block, lang, level); }} onBlur={() => wake(null, 80)}>
       {head}
       <span className="wake-show" style={going ? { viewTransitionName: "scene" } : undefined}>
         <Still name={name} aspect={aspect} now={now} />
-        {on && !calm && <Suspense>{block ? <LiveScene id={block} /> : element ? <LiveElement type={element} /> : null}</Suspense>}
+        {on && !calm && <Suspense>{block ? <LiveScene id={block} level={level} /> : element ? <LiveElement type={element} /> : null}</Suspense>}
       </span>
       {children}
     </Link>

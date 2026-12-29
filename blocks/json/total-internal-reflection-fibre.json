@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "total-internal-reflection-fibre",
-  "title": "How tightly can you bend a glass fibre?",
-  "about": "Light runs through a glass fibre, half a millimetre thick, as 300 small packets. At the wall each packet stays in or goes out, with the chance that the laws of reflection give for its angle. The glass around the core reaches beyond the picture. Light is of course far faster than drawn.",
+  "title": "How light stays inside an optical fibre",
+  "about": "Light that meets the wall of a glass fibre at a flat enough angle cannot get out: all of it is thrown back into the glass. This is total internal reflection, and it happens only if the layer outside has a lower refractive index than the core. So the light goes from wall to wall along the fibre. It is drawn as 300 small packets, far slower than real light.",
   "topics": [
     "optics",
     "total internal reflection",
@@ -425,7 +425,7 @@
     {
       "id": "wide",
       "title": "No mirror, and still nothing gets out",
-      "say": "A [laser](lamp) sends light into the [core](core). The packets meet the outer wall again and again. There is no mirror, only a lighter glass outside. Yet not one packet is lost.",
+      "say": "A [laser](lamp) sends light into the [core](core). The packets meet the outer wall again and again. There is no mirror, only another glass outside, with a lower refractive index. Yet not one packet is lost.",
       "set": {
         "bend": 10,
         "n2": 1.458
@@ -467,7 +467,7 @@
     {
       "id": "cliff",
       "title": "A sharp limit",
-      "say": "The light meets the wall at {wall:3}° to its normal. From {limit:3}° on, all light is sent back. A few degrees less, and most of it goes out. So a fibre bears a wide bend without any loss, and then fails at once.",
+      "say": "Angles are counted from the normal, the line straight out of the wall. The light meets the wall at {wall:3}°. From {limit:3}° on, all light is sent back. A few degrees less, and most of it goes out. So a fibre bears a wide bend without any loss, and then fails at once.",
       "set": {
         "bend": 5,
         "n2": 1.458
@@ -489,9 +489,11 @@
       },
       "at": 0,
       "until": 9,
+      "ask": {"set":{"bend":4,"n2":1.458},"question":"Now the layer outside is a clear plastic with an index of 1.36, and the core keeps its 1.52. From which angle to the normal does the wall send back all light?","options":[{"text":"From about 63°","right":true,"reply":"$\\sin\\theta_c = 1.36/1.52$. A larger step between the two layers makes the limit smaller."},{"text":"From about 27°","reply":"That is the angle to the wall itself. The law of refraction counts from the normal."},{"text":"From no angle at all","reply":"That happens with the ratio upside down: 1.52/1.36 is above 1. Light goes from the core outwards, so $n_2$ stands on top."}]},
       "show": [
         "n2",
-        "bend"
+        "bend",
+        "limit"
       ]
     }
   ],

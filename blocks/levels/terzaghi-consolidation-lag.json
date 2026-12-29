@@ -1,0 +1,553 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Soil mechanics: consolidation and settlement"
+      ]
+    },
+    "s2": {
+      "courses": [
+        "Advanced soil mechanics: radial consolidation and vertical drains"
+      ],
+      "patch": {
+        "title": "Vertical drains and sideways flow in the settlement of clay",
+        "about": "Clay settles only as fast as its water can leave, and that depends mostly on how far the water has to go. Vertical drains shorten the way: the water flows sideways to the nearest drain and up through it. Both beds have sand on top, and the right one also has drains, each for a cylinder of clay around it. The plate is stiff (Barron's equal strain), and movement is enlarged {enlarge:2} times.",
+        "params": {
+          "H": {
+            "min": 2,
+            "max": 5
+          },
+          "q": {
+            "hidden": true
+          },
+          "year": null,
+          "D": {
+            "value": 1.3,
+            "min": 0.8,
+            "max": 3,
+            "step": 0.1,
+            "unit": "m",
+            "label": "Distance between the drains",
+            "tex": "D_e"
+          },
+          "kr": {
+            "value": 3,
+            "min": 1,
+            "max": 5,
+            "step": 0.5,
+            "label": "Clay against ring: permeability ratio",
+            "tex": "k_h/k_s",
+            "about": "How many times less permeable the disturbed ring around a drain is"
+          },
+          "ch": {
+            "value": 0.02,
+            "unit": "m^2/d",
+            "hidden": true,
+            "about": "Sideways consolidation, twice as fast as upwards: clay is laid down in layers"
+          },
+          "dw": {
+            "value": 0.066,
+            "unit": "m",
+            "hidden": true,
+            "about": "Diameter of a round drain that does the same as the flat strip"
+          },
+          "ds": {
+            "value": 0.198,
+            "unit": "m",
+            "hidden": true,
+            "about": "Diameter of the ring that was disturbed when the strip was pushed in"
+          }
+        },
+        "fns": {
+          "sinkB": null,
+          "shape": {
+            "args": [
+              "r"
+            ],
+            "expr": "r <= dw/2 ? 0 : r < ds/2 ? kr*(ln(2*r/dw) - (r^2 - dw^2/4)*2/D^2)/F : (ln(2*r/ds) - (r^2 - ds^2/4)*2/D^2 + kr*(ln(ds/dw) - (ds^2 - dw^2)/(2*D^2)))/F",
+            "about": "Pressure at the distance r from a drain, against the mean of its cylinder"
+          },
+          "wet": {
+            "args": [
+              "y",
+              "r"
+            ],
+            "expr": "clamp(pressure(1 - y/H, Tv)*(1 - degR)*shape(r), 0, 1)",
+            "about": "Share of the load on the water, sideways and upwards together"
+          },
+          "sinkC": {
+            "args": [
+              "y"
+            ],
+            "expr": "enlarge*mv*q*H*(y/H - (1 - degR)*(y/H - below(1 - y/H, Tv, 1)))",
+            "about": "How far the clay at height y has gone down with drains"
+          }
+        },
+        "vars": {
+          "t90two": null,
+          "degB": null,
+          "TvY": null,
+          "sunkY": null,
+          "F": {
+            "expr": "ln(D/dw) - 0.75 + (kr - 1)*ln(ds/dw)",
+            "label": "Resistance on the way to a drain",
+            "tex": "F"
+          },
+          "Th": {
+            "expr": "ch*t/D^2",
+            "about": "Time in the measure of the spacing"
+          },
+          "degR": {
+            "expr": "1 - exp(-8*Th/F)",
+            "about": "Share of the sideways flow alone, by Barron"
+          },
+          "degC": {
+            "expr": "1 - (1 - degA)*(1 - degR)"
+          },
+          "shareB": {
+            "expr": "100*degC",
+            "label": "Load on the grains, with drains, in %"
+          },
+          "topB": {
+            "expr": "H - sinkC(H)"
+          },
+          "t90r": {
+            "expr": "ln(10)*D^2*F/(8*ch)",
+            "unit": "d",
+            "label": "Sideways alone: 90 % after"
+          },
+          "t90ideal": {
+            "expr": "ln(10)*D^2*(ln(D/dw) - 0.75)/(8*ch)",
+            "unit": "d"
+          },
+          "ring": {
+            "expr": "100*(ds/D)^2",
+            "about": "Share of the clay that lies in the ring, in %"
+          },
+          "Lam": {
+            "expr": "(8*ch/(D^2*F))/(pi^2/4*cv/H^2)",
+            "label": "Sideways against upwards",
+            "tex": "\\Lambda"
+          }
+        },
+        "time": {
+          "rate": 25,
+          "duration": 400
+        },
+        "equations": {
+          "tv": null,
+          "join": {
+            "tex": "1 - U = (1 - U_v)(1 - U_r) \\qquad U_r = 1 - e^{-8 c_h t/(D_e^2 F)}",
+            "about": "What is left on the water is the product of what each way leaves (Carrillo). $U_v$ is Terzaghi's share for the way up, $U_r$ Barron's share for the way to the drains."
+          },
+          "res": {
+            "tex": "\\sym{F} = \\term{n}{\\ln\\frac{D_e}{d_w}} - \\term{c}{\\tfrac{3}{4}} + \\term{s}{\\left(\\frac{k_h}{k_s} - 1\\right)\\ln\\frac{d_s}{d_w}}",
+            "sum": "F",
+            "terms": {
+              "n": {
+                "expr": "ln(D/dw)",
+                "label": "Spacing"
+              },
+              "c": {
+                "expr": "-0.75",
+                "label": "Mean over the cylinder"
+              },
+              "s": {
+                "expr": "(kr - 1)*ln(ds/dw)",
+                "label": "Disturbed ring",
+                "nodes": [
+                  "ringB"
+                ]
+              }
+            },
+            "about": "The thickness of the clay does not stand in it. The drain itself is taken to carry any amount of water."
+          },
+          "lam": {
+            "tex": "\\sym{Lam} = \\dfrac{8 c_h / (D_e^2 F)}{\\pi^2 c_v / (4 H^2)}",
+            "about": "How fast the pressure falls sideways, against how fast it falls upwards at the end. Above 1 the drains lead, below 1 the sand on top."
+          }
+        },
+        "plots": {
+          "iso": null,
+          "share": {
+            "y": [
+              {
+                "expr": "shareB",
+                "label": "With drains, %",
+                "tone": "accent"
+              },
+              {
+                "expr": "shareA",
+                "label": "Sand on top only, %",
+                "tone": "ink"
+              }
+            ]
+          },
+          "side": {
+            "title": "Water pressure around one drain",
+            "over": {
+              "r": [
+                "dw/2",
+                "D/2"
+              ]
+            },
+            "xLabel": "Distance from the drain",
+            "yLabel": "Against the mean",
+            "y": [
+              {
+                "expr": "shape(r)",
+                "label": "Pressure",
+                "tone": "accent",
+                "mark": false
+              }
+            ],
+            "points": {
+              "edge": {
+                "x": "ds/2",
+                "y": "shape(ds/2)",
+                "label": "Edge of the ring",
+                "side": "top"
+              }
+            }
+          }
+        },
+        "readouts": [
+          {
+            "expr": "t90",
+            "label": "Sand on top only: 90 % after",
+            "digits": 3
+          },
+          {
+            "expr": "t90r",
+            "digits": 3
+          },
+          {
+            "expr": "Lam",
+            "digits": 2
+          }
+        ],
+        "nodes": {
+          "lower": null,
+          "pipe": null,
+          "pipeDrops": null,
+          "titleA": {
+            "text": "Sand on top"
+          },
+          "titleB": {
+            "text": "With drains"
+          },
+          "waterB": null,
+          "mapB": {
+            "type": "fieldmap",
+            "at": [
+              2.4,
+              0,
+              -0.2
+            ],
+            "x": [
+              -1.95,
+              1.95
+            ],
+            "y": [
+              0,
+              "topB"
+            ],
+            "n": 120,
+            "value": "wet(py*m1*H/topB, abs(px*m1 - D*round(px*m1/D)))",
+            "map": "wet",
+            "range": [
+              0,
+              1
+            ],
+            "levels": 0,
+            "scale": "none",
+            "about": "Water between the grains. Dark blue: it carries the whole load."
+          },
+          "grainsB": {
+            "let": {
+              "y": "(r + 0.5)*row",
+              "x0": "(0.34*(c - 5) + 0.17*(r % 2) - 0.085)*m1"
+            },
+            "at": [
+              "2.4*m1 + x0",
+              "y - sinkC(y)",
+              0
+            ],
+            "color": "1 - wet(y, abs(x0 - D*round(x0/D)))"
+          },
+          "dropsB": {
+            "repeat": {
+              "r": 10,
+              "c": 9
+            },
+            "let": {
+              "v": null,
+              "y": "(r + rand(c, r + 50))/10*H",
+              "x0": "(0.43*(c - 4) + 0.3*(rand(c, r + 80) - 0.5))*m1",
+              "r0": "abs(x0 - D*round(x0/D))",
+              "left": "D^2/4 - (D^2/4 - r0^2)*exp(enlarge*mv*q*degC/pore)"
+            },
+            "at": [
+              "2.4*m1 + D*round(x0/D) + (x0 > D*round(x0/D) ? 1 : -1)*sqrt(max(0*m1^2, left))",
+              "y - sinkC(y)",
+              0.3
+            ],
+            "show": "left > dw^2/4 && abs(D*round(x0/D) + (x0 > D*round(x0/D) ? 1 : -1)*sqrt(max(0*m1^2, left))) < 1.9*m1",
+            "about": "Drops of water. They move sideways to the nearest drain."
+          },
+          "ringB": {
+            "type": "box",
+            "repeat": {
+              "j": 5
+            },
+            "at": [
+              "2.4*m1 + D*(j - 2)",
+              "topB/2",
+              0.12
+            ],
+            "size": [
+              "ds",
+              "topB",
+              0.05
+            ],
+            "tone": "ink",
+            "opacity": 0.35,
+            "show": "abs(D*(j - 2)) < 1.9*m1 && kr > 1",
+            "about": "Ring of clay that was disturbed when the drain was pushed in. It lets less water through."
+          },
+          "stripB": {
+            "type": "box",
+            "repeat": {
+              "j": 5
+            },
+            "at": [
+              "2.4*m1 + D*(j - 2)",
+              "topB/2",
+              0.2
+            ],
+            "size": [
+              "dw",
+              "topB",
+              0.05
+            ],
+            "tone": "sand",
+            "show": "abs(D*(j - 2)) < 1.9*m1",
+            "about": "Drain: a plastic strip in a filter. Water rises in it without resistance."
+          },
+          "upB": {
+            "type": "sphere",
+            "repeat": {
+              "j": 5,
+              "i": 5
+            },
+            "at": [
+              "2.4*m1 + D*(j - 2)",
+              "topB*fract(5*degC + i/5)",
+              0.35
+            ],
+            "r": 0.05,
+            "tone": "drop",
+            "show": "abs(D*(j - 2)) < 1.9*m1 && degC > 0.01 && degC < 0.97",
+            "about": "Water on its way up in a drain"
+          },
+          "cupB": {
+            "points": [
+              [
+                0.45,
+                "H + 0.8*m1",
+                0.1
+              ],
+              [
+                0.45,
+                0,
+                0.1
+              ],
+              [
+                4.35,
+                0,
+                0.1
+              ],
+              [
+                4.35,
+                "H + 0.8*m1",
+                0.1
+              ]
+            ]
+          }
+        },
+        "story": [
+          {
+            "id": "thick",
+            "title": "The thickness nearly drops out",
+            "at": 0,
+            "until": 90,
+            "set": {
+              "H": 4,
+              "q": 100,
+              "D": 1.3,
+              "kr": 3
+            },
+            "show": [
+              "share",
+              "join"
+            ],
+            "ask": {
+              "set": {
+                "H": 2
+              },
+              "question": "The drains stand {D:2} apart in a bed 2 m thick. Now the bed becomes 4 m thick, with the drains as far apart as before. What happens to the time until the grains of the right bed carry 90 % of the weight?",
+              "options": [
+                {
+                  "text": "It becomes four times as long, as in the left bed",
+                  "reply": "That is Terzaghi's law for the way up. Here most of the water goes sideways, and that way has not changed."
+                },
+                {
+                  "text": "It doubles, because twice as much water must leave",
+                  "reply": "The drains are twice as long too, so each metre of drain has as much to do as before."
+                },
+                {
+                  "text": "It grows only a little",
+                  "right": true,
+                  "reply": "The longest way is now half of the distance between two drains."
+                }
+              ]
+            },
+            "say": "The left bed needs {t90:3}, four times as long as at 2 m. On the right the sideways flow alone reaches 90 % after {t90r:3}, with any thickness. The length that counts is no longer the thickness $H$, but $D_e$, the width of the clay cylinder that one drain serves."
+          },
+          {
+            "id": "ring",
+            "title": "A thin ring doubles the time",
+            "at": 0,
+            "until": 60,
+            "set": {
+              "H": 4,
+              "q": 100,
+              "D": 1.3,
+              "kr": 3
+            },
+            "pin": {
+              "set": {
+                "kr": 1
+              },
+              "label": "Undisturbed clay",
+              "scene": false
+            },
+            "show": [
+              "side",
+              "res"
+            ],
+            "ask": {
+              "set": {
+                "kr": 1
+              },
+              "question": "Pushing in a drain disturbs a [ring](ringB) of clay {100*ds/m1:2} cm wide, and makes it {3:1} times less permeable. The ring holds {ring:2} % of the clay. How much longer do the drains need?",
+              "options": [
+                {
+                  "text": "Only a few percent, the ring is so small",
+                  "reply": "It holds little clay, but all of the water has to pass it, through the smallest area."
+                },
+                {
+                  "text": "About twice as long",
+                  "right": true,
+                  "reply": "The pressure falls most just there, where the flow is squeezed together."
+                },
+                {
+                  "text": "{3:1} times as long, like the permeability",
+                  "reply": "That would be so if all of the clay were disturbed."
+                }
+              ]
+            },
+            "say": "The factor $F$ measures the resistance on the way to a drain. The ring raises it from {ln(D/dw) - 0.75:3} to {F:3}, and the time from {t90ideal:3} to {t90r:3}. Most of the pressure is lost in the ring. So the way of pushing in the drains counts as much as their spacing."
+          },
+          {
+            "id": "limit",
+            "title": "When are the drains not worth it?",
+            "at": 0,
+            "until": 200,
+            "set": {
+              "H": 2,
+              "q": 100,
+              "D": 3,
+              "kr": 3
+            },
+            "show": [
+              "share",
+              "lam",
+              "D",
+              "H",
+              "kr"
+            ],
+            "say": "The number $\\Lambda$ compares how fast the pressure falls sideways to the drains with how fast it falls upwards to the sand. In this thin bed with drains far apart, $\\Lambda$ = {Lam:2}. Below 1 the way up is the faster one, and the drains only help a little. Bring them closer, or make the bed thicker: $\\Lambda$ grows with $H^2$ and falls a little faster than $1/D_e^2$."
+          }
+        ],
+        "checks": [
+          {
+            "about": "With one drain the grains carry 90 % at T = 0.848, the value in the tables",
+            "expr": "degree(T90)",
+            "equals": 0.9,
+            "tol": 0.003
+          },
+          {
+            "about": "The bed sinks by what its layers lose under the load on the grains",
+            "at": 300,
+            "expr": "sinkA(H)",
+            "equals": "enlarge*mv*q*H*integral(z, 0, 1, 1 - pressure(z, Tv))",
+            "tol": 0.02
+          },
+          {
+            "about": "The pressure of the water follows the equation of consolidation",
+            "at": 300,
+            "expr": "(pressure(0.5, Tv + 0.001) - pressure(0.5, Tv - 0.001))/0.002",
+            "equals": "(pressure(0.51, Tv) - 2*pressure(0.5, Tv) + pressure(0.49, Tv))/0.0001",
+            "scale": 1,
+            "tol": 0.03
+          },
+          {
+            "about": "The water above the plate is as deep as the bed has sunk",
+            "at": 400,
+            "expr": "above(H + sinkA(H)*(1/pore - 1), topA) - topA - 0.32*m1",
+            "equals": "sinkA(H)",
+            "tol": 0.001
+          },
+          {
+            "about": "The mean pressure over the cylinder of a drain is the mean of Barron",
+            "expr": "integral(r, dw/2, ds/2, 2*r*shape(r))/((D^2 - dw^2)/4) + integral(r, ds/2, D/2, 2*r*shape(r))/((D^2 - dw^2)/4)",
+            "equals": 1,
+            "tol": 0.02
+          },
+          {
+            "about": "Outside the ring the sideways flow takes away what the clay gives off (equation of radial consolidation)",
+            "expr": "D^2*((shape(0.4*D + 0.01*m1) - 2*shape(0.4*D) + shape(0.4*D - 0.01*m1))/(0.01*m1)^2 + (shape(0.4*D + 0.01*m1) - shape(0.4*D - 0.01*m1))/(0.02*m1)/(0.4*D))",
+            "equals": "-8/F",
+            "tol": 0.01
+          },
+          {
+            "about": "The same flow passes the edge of the ring on both sides",
+            "expr": "(shape(ds/2 + 0.0001*m1) - shape(ds/2))*kr",
+            "equals": "shape(ds/2) - shape(ds/2 - 0.0001*m1)",
+            "scale": 0.002,
+            "tol": 0.02
+          },
+          {
+            "about": "The bed with drains sinks by what its layers lose under the load on the grains",
+            "at": 60,
+            "expr": "sinkC(H)",
+            "equals": "enlarge*mv*q*H*degC",
+            "tol": 0.01
+          }
+        ]
+      },
+      "try": {
+        "say": "Put the drains twice as far apart. The time for the sideways flow grows more than four times.",
+        "patch": {
+          "params": {
+            "D": {
+              "value": 2.6
+            }
+          }
+        }
+      }
+    }
+  }
+}

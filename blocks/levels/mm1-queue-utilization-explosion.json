@@ -1,0 +1,334 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Operations research: queues"
+      ]
+    },
+    "s2": {
+      "courses": [
+        "Advanced queueing theory"
+      ],
+      "patch": {
+        "title": "One shared line for two servers: the M/M/2 queue",
+        "about": "When each clerk has their own line, one can stand free while people still wait at the other. With one shared line, the next free clerk always takes the first person. Here both layouts get the same Poisson arrivals and the same service times. In the separate lines, each customer picks a clerk at random and stays there.",
+        "time": {
+          "rate": 14
+        },
+        "nodes": {
+          "calm": {
+            "at": [
+              3,
+              0,
+              -4
+            ]
+          },
+          "calmfloor": null,
+          "calmcounter": null,
+          "calmclerkbody": null,
+          "calmclerkhead": null,
+          "calmwaitbody": null,
+          "calmwaithead": null,
+          "calmnowbody": null,
+          "calmnowhead": null,
+          "calmoutbody": null,
+          "calmouthead": null,
+          "calmname": null,
+          "full": {
+            "at": [
+              3,
+              0,
+              1
+            ]
+          },
+          "fullfloor": null,
+          "fullcounter": null,
+          "fullclerkbody": null,
+          "fullclerkhead": null,
+          "fullwaitbody": null,
+          "fullwaithead": null,
+          "fullnowbody": null,
+          "fullnowhead": null,
+          "fulloutbody": null,
+          "fullouthead": null,
+          "fullname": null,
+          "split": {
+            "type": "queue",
+            "servers": 2,
+            "lines": "each",
+            "arrive": "2*come/hour",
+            "work": "able/hour",
+            "workSpread": "cv",
+            "seed": "day",
+            "columns": 14,
+            "rows": 1,
+            "at": [
+              3,
+              0,
+              -4
+            ],
+            "legend": "none"
+          },
+          "splitLabel": {
+            "type": "label",
+            "text": "Separate · {split_waiting(t):1} waiting",
+            "at": [
+              -10.5,
+              0.25,
+              -4
+            ],
+            "side": "right"
+          },
+          "pool": {
+            "type": "queue",
+            "servers": 2,
+            "lines": "one",
+            "arrive": "2*come/hour",
+            "work": "able/hour",
+            "workSpread": "cv",
+            "seed": "day",
+            "columns": 14,
+            "rows": 1,
+            "at": [
+              3,
+              0,
+              1
+            ],
+            "legend": "none"
+          },
+          "poolLabel": {
+            "type": "label",
+            "text": "Shared · {pool_waiting(t):1} waiting",
+            "at": [
+              -10.5,
+              0.25,
+              1
+            ],
+            "side": "right"
+          }
+        },
+        "maps": null,
+        "params": {
+          "come": {
+            "hidden": false,
+            "value": 54,
+            "label": "Arrivals per clerk per hour"
+          },
+          "cv": {
+            "value": 1,
+            "min": 0,
+            "max": 1,
+            "step": 0.1,
+            "label": "Service time coefficient of variation"
+          }
+        },
+        "vars": {
+          "pk": {
+            "expr": "mean(rho)*(1+cv^2)/2",
+            "unit": "min",
+            "label": "Separate lines, steady state"
+          },
+          "erlang": {
+            "expr": "hour/able*rho^2/(1-rho^2)",
+            "unit": "min",
+            "label": "Shared line, exponential service"
+          },
+          "observed": {
+            "expr": "pool_mean_wait(t)",
+            "unit": "min",
+            "label": "Shared line, completed visits"
+          },
+          "ded": {
+            "expr": "split_mean_wait(t)",
+            "unit": "min",
+            "label": "Separate lines, completed visits"
+          }
+        },
+        "readouts": [
+          "pk",
+          "ded",
+          "observed"
+        ],
+        "equations": {
+          "wait": null,
+          "law": {
+            "tex": "W_{q}=\\frac{\\rho(1+C_s^2)}{2\\mu(1-\\rho)}",
+            "about": "Pollaczek–Khinchine for each independently routed line with first come, first served."
+          }
+        },
+        "plots": {
+          "curve": null,
+          "line": {
+            "title": "Mean wait of customers who have left",
+            "range": null,
+            "yUnit": "min",
+            "y": [
+              {
+                "expr": "ded",
+                "tone": "force",
+                "label": "Separate"
+              },
+              {
+                "expr": "observed",
+                "tone": "accent",
+                "label": "Shared"
+              }
+            ]
+          }
+        },
+        "checks": [
+          {
+            "about": "Little's law for this day: people in the line, summed over time, are all the waiting that they did.",
+            "expr": "full_mean_waiting(240)*240",
+            "equals": "sum(i, 0, 299, full_arrive(i) <= 240 ? (full_start(i) <= 240 ? full_start(i) : 240) - full_arrive(i) : 0)",
+            "at": 240,
+            "tol": 1e-06,
+            "scale": 1
+          },
+          {
+            "about": "The chance of k people is (1 - rho) rho^k. The mean line from it, over the arrival rate, is the mean wait.",
+            "with": {
+              "luck": 1
+            },
+            "expr": "sum(k, 1, 900, (k - 1)*(1 - rho)*rho^k)/(come/hour)",
+            "equals": "wait",
+            "tol": 0.001
+          },
+          {
+            "about": "From 75 % to 95 % busy the wait is 19/3 times as long.",
+            "expr": "mean(0.95)/mean(0.75)",
+            "equals": "19/3",
+            "tol": 1e-06,
+            "with": {
+              "luck": 1
+            }
+          },
+          {
+            "about": "Nobody waits when everything goes like clockwork.",
+            "with": {
+              "luck": 0
+            },
+            "expr": "full_mean_wait(t) < 0.000001"
+          },
+          {
+            "about": "The picture stands in order: the first in the line came before the last.",
+            "expr": "full_waiting(t) < 2 || full_arrive(gone_full) < full_arrive(gone_full + full_waiting(t) - 1)",
+            "equals": 1,
+            "at": 200
+          },
+          {
+            "about": "The back clerk works for about the share that the rates say.",
+            "with": {
+              "luck": 1
+            },
+            "expr": "calm_use(240)",
+            "equals": 0.75,
+            "at": 240,
+            "tol": 0.2
+          },
+          {
+            "expr": "pk",
+            "equals": "rho*hour/(2*able*(1-rho))",
+            "tol": 1e-05,
+            "with": {
+              "cv": 0
+            },
+            "about": "Constant service halves the exponential wait."
+          },
+          {
+            "expr": "pk",
+            "equals": "wait",
+            "tol": 1e-05,
+            "with": {
+              "cv": 1
+            },
+            "about": "Exponential service recovers the single server wait."
+          },
+          {
+            "expr": "erlang",
+            "equals": "(2*rho)^2/(2*(1-rho))/(1+2*rho+(2*rho)^2/(2*(1-rho)))*hour/(2*(able-come))",
+            "tol": 1e-05,
+            "about": "The pooled wait follows the Erlang C normalization."
+          },
+          {
+            "expr": "pool_arrived(t)",
+            "equals": "split_arrived(t)",
+            "at": 200,
+            "about": "Both layouts receive the same arrivals."
+          },
+          {
+            "expr": "pool_busy(t) + pool_waiting(t)",
+            "equals": "pool_arrived(t)-pool_served(t)",
+            "at": 180,
+            "about": "Every arrival waits, receives service or has departed."
+          }
+        ],
+        "story": [
+          {
+            "id": "pooling",
+            "title": "Idle capacity across lines",
+            "say": "Random splitting gives independent M/M/1 lines. Each has $\\rho={rho:2}$ and mean wait {pk:2}. For M/M/2, Erlang C gives $P(\\mathrm{wait})=2\\rho^2/(1+\\rho)$. Divide by spare capacity $2\\mu(1-\\rho)$ to get {erlang:2}.",
+            "at": 0,
+            "until": 160,
+            "set": {
+              "come": 54,
+              "cv": 1
+            },
+            "show": [
+              "line",
+              "pk"
+            ],
+            "ask": {
+              "question": "With exponential service, which layout has the lower stationary mean wait?",
+              "options": [
+                {
+                  "text": "Equal means",
+                  "reply": "Equal utilisation can hide an idle clerk beside a busy line."
+                },
+                {
+                  "text": "The shared line",
+                  "reply": "Either clerk can take the next customer.",
+                  "right": true
+                }
+              ]
+            }
+          },
+          {
+            "id": "fixed",
+            "title": "Remove service variance",
+            "say": "Arrivals stay random, but now every service takes equally long. Each separate line becomes an M/D/1 queue, with a mean wait of {pk:2}. Before, a few very long services filled much of the time, so many people arrived during one of them. That no longer happens.",
+            "at": 0,
+            "until": 240,
+            "set": {
+              "come": 54,
+              "cv": 0
+            },
+            "show": [
+              "law",
+              "line"
+            ]
+          },
+          {
+            "id": "sample",
+            "title": "Where Erlang C stops applying",
+            "say": "Each service now has a fixed part and a random part, and $C_s$ sets how much of it is random. The Pollaczek–Khinchine formula still holds for each separate line. For the shared line Erlang C no longer holds, because it needs exponential service, so read the simulated wait. Take it with care: the run starts empty and counts only finished visits.",
+            "at": 0,
+            "until": 240,
+            "set": {
+              "come": 51,
+              "cv": 0.5
+            },
+            "show": [
+              "cv",
+              "come",
+              "ded",
+              "observed",
+              "line"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

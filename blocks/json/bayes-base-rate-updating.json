@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "bayes-base-rate-updating",
-  "title": "A good test rings. Is the part really bad?",
-  "about": "A thousand parts run through a scanner. It finds 95 % of the bad parts and also gives an alarm for a few good ones. Parts with an alarm fall into the box. Chance decides for each part, so a batch can differ a little from the calculated mean. The second scanner errs independently of the first.",
+  "title": "How Bayes' theorem reads an alarm",
+  "about": "A scanner makes mistakes, so an alarm can be right or false. How far you can trust it depends on the scanner, but also on how many bad parts there are to find. Bayes' theorem puts the two together. Here a thousand parts run through, and those with an alarm fall into the box. Chance decides for each part, so batches differ a little.",
   "topics": [
     "probability and statistics",
     "Bayes theorem",

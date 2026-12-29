@@ -1,0 +1,11 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Multivariable calculus: spherical coordinates and arc length",
+        "Electromagnetics: spherical coordinate systems"
+      ]
+    }
+  }
+}

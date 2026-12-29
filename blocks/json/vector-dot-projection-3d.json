@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "vector-dot-projection-3d",
-  "title": "How much of a sideways pull moves the cart?",
-  "about": "Two equal carts stand on rails. Two drones pull them equally hard, one straight along the track, the other at an angle. The rails hold each cart on its track. Friction is left out.",
+  "title": "How a slanted pull moves a cart: the dot product",
+  "about": "A cart on rails can only move along the track. If you pull it at an angle, only the part of your pull that points along the track moves it. The rest presses the wheels against the rail. The dot product picks out that useful part. Two drones pull two equal carts equally hard, one straight along the track, the other at an angle.",
   "topics": [
     "linear algebra",
     "vectors",

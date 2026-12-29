@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "maxwell-arrhenius-tail",
-  "title": "Two glow sticks, one in cold water, one in warm. Which still glows in the morning?",
-  "about": "A glow stick shines while two liquids in it react. Every reaction gives one flash of light. The model takes one barrier of 50 kJ/mol for it, a usual size, and a stick that lasts some hours at room temperature. The glow is drawn as the eye sees it: a tenth of the light still looks almost half as bright.",
+  "title": "How warmth speeds up a reaction",
+  "about": "Molecules react only when they collide hard enough to get over an energy barrier. In warm water a few more of them are that fast, so more react every second. A glow stick makes this visible: each reaction between its two liquids gives one flash of light. One stick stands in ice water, one in warm water, and hours pass in seconds.",
   "topics": ["chemistry", "chemical kinetics", "Maxwell distribution", "Arrhenius law"],
   "params": {
     "T": {"value": 40, "min": 0, "max": 60, "step": 5, "unit": "degC", "label": "Water in the right glass"},
@@ -92,7 +92,7 @@
   },
   "story": [
     {"id": "night", "title": "The cold one lasts", "at": 0, "until": 12, "set": {"T": 40, "Ea": 50, "map": 0}, "show": ["light"], "ask": {"question": "Two fresh glow sticks stand in the dark, one in ice water and one in water of {T:2}. Which one still glows in the morning, after 12 hours?", "set": {"T": 40, "Ea": 50, "map": 0}, "options": [{"text": "The warm one, because heat gives it energy", "reply": "Heat does make it brighter. But then its liquids are used up sooner. The light comes from them, not from the water."}, {"text": "The cold one", "right": true, "reply": "In the cold its liquids react slowly, so they last."}, {"text": "Both go out together", "reply": "They hold the same liquids. But warm ones react much faster, and then they are used up."}]}, "say": "The warm stick starts much brighter, because its liquids react {faster:2} times as fast. But after 12 hours it is used up. The cold one still has {100*exp(-kc*12*h1):2} % of its liquids left. So put a glow stick in the freezer to save it."},
-    {"id": "why", "title": "Only the fastest few can react", "at": 0.6, "until": 4, "set": {"T": 40, "Ea": 50, "map": 1}, "show": [], "say": "Why does 35 degrees do so much? The molecules move only {100*(speed - 1):2} % faster, and the two curves look almost alike. But a hit counts only if it gets over the [barrier](wall). Out of a billion molecules {nc:0} can do it in the cold, and {nh:0} in the warm."},
+    {"id": "why", "title": "Only the fastest few can react", "at": 0.6, "until": 4, "set": {"T": 40, "Ea": 50, "map": 1}, "show": [], "say": "The warm glass is only 35 degrees warmer. Why does that do so much? The molecules move only {100*(speed - 1):2} % faster, and the two curves look almost alike. But a hit counts only if it gets over the [barrier](wall). Out of a billion molecules {nc:0} can do it in the cold, and {nh:0} in the warm."},
     {"id": "try", "title": "Move the barrier", "at": 0, "until": 6, "set": {"T": 20, "Ea": 46, "map": 1}, "show": ["T", "Ea", "arrhenius"], "say": "Pull the [barrier](wall) to the left, as a catalyst does, and both sticks get brighter without any heat. Or warm the right glass: around room temperature, 10 degrees more make a reaction with this barrier about {pace(kelvin(30*K1), Ea)/pace(kelvin(20*K1), Ea):2} times as fast."}
   ],
   "checks": [

@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "three-phase-neutral-cancellation",
-  "title": "Three houses share one return wire. What flows in it?",
-  "about": "Three sources push one after the other, a third of a swing apart. Each feeds one house, and all houses share one wire back. Everything is slowed down about 140 times. The lamps are taken as plain resistances of 100 W at 230 V.",
+  "title": "How three-phase currents add up in the neutral wire",
+  "about": "Three-phase power comes from three equal sources that swing one after the other, a third of a swing apart. Each feeds one house, and all three houses share one wire back, the neutral. What flows in that wire at any moment is the sum of the three currents, with their signs. Everything runs about 140 times slower than in reality.",
   "topics": [
     "electric power",
     "three-phase",
@@ -117,7 +117,8 @@
     "iA": {
       "expr": "gA*(vA - mid)",
       "unit": "A",
-      "label": "Current of house A"
+      "label": "Current of house A",
+      "tex": "i_A"
     },
     "uB": {
       "expr": "(gB > 0/R ? vB - mid : 0*Vp)/Vp",
@@ -126,7 +127,8 @@
     "iB": {
       "expr": "gB*(vB - mid)",
       "unit": "A",
-      "label": "Current of house B"
+      "label": "Current of house B",
+      "tex": "i_B"
     },
     "uC": {
       "expr": "(gC > 0/R ? vC - mid : 0*Vp)/Vp",
@@ -135,7 +137,20 @@
     "iC": {
       "expr": "gC*(vC - mid)",
       "unit": "A",
-      "label": "Current of house C"
+      "label": "Current of house C",
+      "tex": "i_C"
+    },
+    "iN": {
+      "expr": "iA + iB + iC",
+      "unit": "A",
+      "label": "Neutral current",
+      "tex": "i_N"
+    },
+    "I1": {
+      "expr": "Vp/sqrt(2)/R",
+      "unit": "A",
+      "label": "One-lamp RMS current",
+      "tex": "I_1"
     },
     "G": {
       "expr": "gA + gB + gC",
@@ -976,17 +991,85 @@
       "labelSize": 1.15
     }
   },
+  "plots": {
+    "currents": {
+      "title": "Line currents and neutral return",
+      "y": [
+        {
+          "expr": "iA",
+          "tone": "muted",
+          "label": "Phase A"
+        },
+        {
+          "expr": "iB",
+          "tone": "warn",
+          "label": "Phase B"
+        },
+        {
+          "expr": "iC",
+          "tone": "accent",
+          "label": "Phase C"
+        },
+        {
+          "expr": "iN",
+          "tone": "field",
+          "label": "Neutral"
+        }
+      ],
+      "about": "The three phase currents are shifted by 120 degrees. The neutral carries their sum at every instant."
+    }
+  },
   "equations": {
     "zero": {
       "tex": "\\sym{iA} + \\sym{iB} + \\sym{iC} = 0",
       "about": "At every moment the three equal currents add up to nothing."
+    },
+    "neutral": {
+      "tex": "\\sym{iN} = \\term{a}{\\sym{iA}} \\term{b}{+ \\sym{iB}} \\term{c}{+ \\sym{iC}}",
+      "sum": "iN",
+      "terms": {
+        "a": {
+          "expr": "iA",
+          "label": "Phase A",
+          "unit": "A",
+          "nodes": [
+            "beadsInA"
+          ],
+          "series": [
+            "currents.iA"
+          ]
+        },
+        "b": {
+          "expr": "iB",
+          "label": "Phase B",
+          "unit": "A",
+          "nodes": [
+            "beadsInB"
+          ],
+          "series": [
+            "currents.iB"
+          ]
+        },
+        "c": {
+          "expr": "iC",
+          "label": "Phase C",
+          "unit": "A",
+          "nodes": [
+            "beadsInC"
+          ],
+          "series": [
+            "currents.iC"
+          ]
+        }
+      },
+      "about": "By Kirchhoff's current law, the neutral carries the instantaneous sum of the three phase currents."
     }
   },
   "story": [
     {
       "id": "all",
       "title": "The return wire comes to rest",
-      "say": "The three sources push one after the other. When charge comes out of one house, the other two take it in. So it goes to and fro between the houses, and the [return wire](ret1) stands still.",
+      "say": "The three sources push one after the other, $120^\\circ$ apart. When charge leaves one house, the other two take it in, so $i_A + i_B + i_C = 0$ and the [return wire](ret1) stands still.",
       "set": {
         "on": 3,
         "nC": 1,
@@ -995,6 +1078,7 @@
       "at": 0,
       "until": 60,
       "show": [
+        "currents",
         "zero"
       ],
       "ask": {
@@ -1005,16 +1089,16 @@
         "options": [
           {
             "text": "Three times as much",
-            "reply": "That would be so if all three pushed together. Watch the return wire."
+            "reply": "That would happen if all three phases pushed in step. Because they are shifted by $120^\\circ$, their currents cancel."
           },
           {
             "text": "As much as before",
-            "reply": "Watch the return wire."
+            "reply": "The two added phases do not sit idle; together their currents oppose phase A at every instant."
           },
           {
             "text": "Nothing",
             "right": true,
-            "reply": "Yes. Watch the return wire."
+            "reply": "Three equal currents shifted by $120^\\circ$ sum to zero at every instant, leaving no return current."
           }
         ]
       }
@@ -1022,7 +1106,7 @@
     {
       "id": "cut",
       "title": "Cut it, and all lamps burn on",
-      "say": "We cut the [return wire](ret1), and no lamp notices. This is why long power lines have three wires and not six.",
+      "say": "We cut the [return wire](ret1), and no lamp notices. The neutral point, where the three houses are joined, stays at $0\\text{ V}$ all by itself. This is why balanced transmission lines need three conductors instead of six.",
       "set": {
         "on": 3,
         "nC": 1,
@@ -1033,9 +1117,48 @@
       "show": []
     },
     {
+      "id": "unbal",
+      "title": "Only the excess returns in the neutral",
+      "say": "One lamp on phase C still cancels with A and B, leaving only the three extra lamps to return through the [neutral](ret1). The RMS neutral current is $3 I_1 = {In:3}$.",
+      "set": {
+        "on": 3,
+        "nC": 4,
+        "cut": 0
+      },
+      "at": 0,
+      "until": 60,
+      "show": [
+        "currents",
+        "neutral"
+      ],
+      "ask": {
+        "set": {
+          "on": 3,
+          "nC": 1,
+          "cut": 0
+        },
+        "question": "Keep the [return wire](ret1) intact, and turn on $4$ lamps in house C while A and B keep $1$ lamp each ($I_1 = {I1:2}$ per lamp). What RMS current flows in the neutral?",
+        "options": [
+          {
+            "text": "About {6*I1:2|A}, the sum of all six lamps",
+            "reply": "Currents shifted by $120^\\circ$ add as phasors, not as plain magnitudes. One lamp in each phase still cancels out."
+          },
+          {
+            "text": "About {4*I1:2|A}, all four lamps of house C",
+            "reply": "One of house C's four lamps balances houses A and B, so only the excess above the balanced load returns."
+          },
+          {
+            "text": "About {3*I1:2|A}, only the three extra lamps",
+            "right": true,
+            "reply": "One lamp per phase cancels to zero, leaving $(4 - 1)I_1 = 3I_1$ in the neutral."
+          }
+        ]
+      }
+    },
+    {
       "id": "lost",
-      "title": "Unequal houses need it",
-      "say": "Now {nC:1} lamps burn in [house C](houseC). Without the return wire the voltage no longer splits evenly: [A](lampA) and B get {PA:3} in a lamp for 100 W and will soon burn out, while C is dim. Mend the wire, and it carries the difference.",
+      "title": "An open neutral shifts the voltages",
+      "say": "Now cut the [return wire](ret1) with {nC:1} lamps in [house C](houseC). The point where the houses are joined no longer stays at 0 V, so the voltages shift. The 100 W lamps in [A](lampA) and B now get {PA:3} each, while those in C dim to {PC:2}. Vary the lamps in C and mend the wire to see the neutral take the difference.",
       "set": {
         "on": 3,
         "nC": 4,

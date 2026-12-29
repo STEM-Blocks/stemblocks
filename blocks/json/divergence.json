@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "divergence",
-  "title": "Two flows speed up. In which one does a patch grow?",
-  "about": "Water speeds up in a nozzle, and air speeds up over a flame. Follow a marked patch in each. How fast a patch grows is the divergence.",
+  "title": "Divergence: how a flow spreads out",
+  "about": "Mark a small patch in a flow and let it drift along. If the flow spreads out, the patch grows, and the divergence says how fast, as a share of its size. Speeding up along the way is only half of the story: the flow may also close in from the sides. Here water runs through a nozzle and air over a flame.",
   "topics": [ "vector calculus", "divergence", "fluid flow" ],
   "time": { "duration": "max(stayA, stayB) - 0.35*sec", "rate": 0.3, "unit": "s" },
   "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.35 },
@@ -185,6 +185,24 @@
       "until": 0.74,
       "set": { "heat": 1, "narrow": 1 },
       "focus": [ "dotsA", "patchA", "wallA", "nameA", "sizeA" ],
+      "ask": {
+        "question": "Along the nozzle, the water stretches at $\\partial v_x/\\partial x = {stretch:2}$. Because water keeps its area ($\\operatorname{div}\\vec v = 0$), what is the sideways rate $\\partial v_y/\\partial y$?",
+        "options": [
+          {
+            "text": "$-1\\text{ s}^{-1}$, equal and opposite to the stretch",
+            "right": true,
+            "reply": "For an incompressible flow, $\\partial v_x/\\partial x + \\partial v_y/\\partial y = 0$, so the sideways squeeze matches the lengthwise stretch."
+          },
+          {
+            "text": "$0\\text{ s}^{-1}$, because water flows mostly along the pipe",
+            "reply": "If $\\partial v_y/\\partial y$ were zero, the area would grow as the water stretches. The narrowing wall pushes the water inward."
+          },
+          {
+            "text": "$+1\\text{ s}^{-1}$, matching the speed-up along the pipe",
+            "reply": "A positive $\\partial v_y/\\partial y$ would mean the patch widens while lengthening, giving a divergence of $2\\text{ s}^{-1}$."
+          }
+        ]
+      },
       "show": [ "div", "stretch", "squeeze" ],
       "say": "The water is stretched along its way at {stretch} and squeezed from the sides at {squeeze}. The sum is zero. This sum is called the divergence. Look at the dots: they move apart along the way and closer together across it, so each patch of the same size holds as many as before."
     },

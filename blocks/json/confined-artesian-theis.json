@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "confined-artesian-theis",
-  "title": "Can your neighbour's pump dry up your well?",
-  "about": "A farm starts a strong pump in a deep layer of sand. A neighbour hundreds of metres away takes water from the same sand through a short pipe. The pressure in the sand falls as Theis calculated it, and the water in the sand moves at its true speed. Heights are drawn about 19 times larger than distances, and the wells are far too wide.",
+  "title": "How pumping one well lowers the water in another",
+  "about": "A pump in deep sand lowers the water pressure around its well. This hollow of low pressure grows outwards and lowers the level in every other well that reaches the same sand. Theis worked out how deep it is at each distance and time. Here a farm pumps, and a neighbour has a short pipe into the same sand. Heights are drawn about 19 times larger than distances.",
   "topics": ["groundwater", "wells", "confined aquifer", "Theis equation"],
   "maps": {
     "home": ["#c8321e", "#b05a8a", "#2467c8"],
@@ -55,7 +55,8 @@
     "V": { "expr": "Q*t", "unit": "m^3", "label": "Water pumped", "tex": "V" },
     "taken": { "expr": "sqrt(V/(pi*bs*por))", "unit": "m", "label": "The farm's water came from within" },
     "runs": { "expr": "sn < hang ? 1 : 0", "about": "1 while the neighbour's pipe reaches the water" },
-    "xn": { "expr": "sx*far" }
+    "xn": { "expr": "sx*far" },
+    "t0": { "expr": "far^2*S/(2.25*T)", "unit": "h", "about": "Where the straight line of Cooper and Jacob meets zero" }
   },
   "fns": {
     "uu": { "args": ["r", "q"], "expr": "r^2*S/(4*T*q)" },
@@ -225,6 +226,26 @@
         { "expr": "-hang", "label": "End of the pipe", "tone": "hot", "dash": true, "mark": false }
       ]
     },
+    "jacob": {
+      "title": "Drop at the neighbour, time in powers of ten",
+      "over": { "q": [0.02, 100, 160] },
+      "now": "t",
+      "log": "x",
+      "xLabel": "Time since the pump started",
+      "xUnit": "h",
+      "yLabel": "Drop",
+      "yUnit": "m",
+      "range": [0, 3],
+      "y": [
+        { "expr": "s(far, q)", "label": "Theis", "tone": "cold" },
+        { "expr": "q > t0 ? Q/(4*pi*T)*ln(q/t0) : none", "label": "Straight line", "tone": "ink", "dash": true, "mark": false }
+      ],
+      "points": {
+        "t0": { "x": "t0", "y": 0, "label": "$t_0$" },
+        "a": { "x": "day/10", "y": "s(far, day/10)", "label": "{s(far, day/10):3|m}" },
+        "b": { "x": "day", "y": "s(far, day)", "label": "{s(far, day):3|m}" }
+      }
+    },
     "dist": {
       "title": "Drop of the level at each distance",
       "over": { "r": [1, 400] },
@@ -244,6 +265,10 @@
     "theis": {
       "tex": "s = \\frac{\\sym{Q}}{4\\pi \\sym{T}} \\int_u^\\infty \\frac{e^{-x}}{x}\\,dx, \\quad u = \\frac{\\sym{far}^2 \\sym{S}}{4 \\sym{T} t}",
       "about": "Theis. The drop is proportional to the pumping. Distance and time only count together, as r²/t."
+    },
+    "slope": {
+      "tex": "s \\approx \\frac{2.30\\,\\sym{Q}}{4\\pi \\sym{T}} \\log_{10}\\frac{t}{t_0}, \\quad t_0 = \\frac{\\sym{far}^2 \\sym{S}}{2.25\\,\\sym{T}}",
+      "about": "Cooper and Jacob. It holds when u is below about 0.05: late, or close to the well."
     }
   },
   "story": [
@@ -287,6 +312,7 @@
       "view": { "center": [0, -5.2, 0], "zoom": 3.2 },
       "show": ["taken", "V"]
     },
+    {"id":"test","title":"The slope of a pumping test gives T","ask":{"question":"Another place, another sand. The farm pumps {Q:2}, and we watch a well {far:2} away. From 2.4 h to 24 h its level drops by another {s(far, day) - s(far, day/10):3|m}. The transmissivity $T$ tells how easily water passes through the whole layer of sand. How large is it here?","set":{"Q":80,"far":120,"T":20},"options":[{"text":"About 9 m²/h","reply":"That comes from $Q/(4\\pi\\,\\Delta s)$. The drop grows with the natural logarithm of time, and ten times the time gives $\\ln 10 = 2.30$."},{"text":"About 20 m²/h","right":true,"reply":"Ten times the time adds $\\Delta s = 2.30\\,Q/(4\\pi T)$, so $T = 2.30\\,Q/(4\\pi\\,\\Delta s)$."},{"text":"About 40 m²/h","reply":"That has $2\\pi$ in place of $4\\pi$. $2\\pi$ belongs to two wells in a steady flow, not to one well over time."}]},"say":"On this time axis the late drop lies on a straight line. Its slope gives the transmissivity $T$ = {T:2}. The line meets zero at $t_0$ = {60*t0:2|min}. That gives the storativity, which tells how much water the sand gives up when its pressure falls: $S = 2.25\\,T t_0/r^2$ = {S:1}. In the first minutes the straight line does not hold yet, so do not fit those points.","set":{"Q":80,"far":120,"T":20,"near":0},"at":0,"until":24,"play":true,"show":["jacob","slope"]},
     {
       "id": "far",
       "title": "How far away is safe?",
@@ -350,6 +376,13 @@
       "expr": "s(far, 5*hr) < hang && s(far, 6*hr) > hang",
       "equals": 1,
       "with": { "Q": 80, "far": 240, "T": 12 }
+    },
+    {
+      "about": "Late in the test, the straight line of Cooper and Jacob gives the drop of Theis.",
+      "expr": "Q/(4*pi*T)*ln(day/t0)",
+      "equals": "s(far, day)",
+      "tol": 0.01,
+      "with": { "Q": 80, "far": 120, "T": 20 }
     },
     { "about": "With half the pumping the tap runs all day.", "expr": "runs", "equals": 1, "at": 24, "with": { "Q": 40, "far": 240, "T": 12 } }
   ]

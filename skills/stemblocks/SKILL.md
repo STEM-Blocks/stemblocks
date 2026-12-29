@@ -10,8 +10,8 @@ A block is one JSON document (model + scene). Use `pnpm stem <command>` in this 
 ## Before you write
 
 Answer in one line each:
-1. What does the student get wrong? Title = insight ("The deepest sag is not under the load", not "Beam deflection").
-2. Best picture: build moving machines; lead with flat schemes for plants/circuits; put relations in `plots` (never hand-draw charts—use `axes` in scenes).
+1. Which mechanism confuses the student, and what do they get wrong about it? The `title` names the mechanism in plain words ("How a capacitor charges"), never a question or a teaser: people come for the mechanism, so the name must say what is explained. Questions belong in `ask`. The `about` first says how the thing works, then what is on the screen.
+2. Best picture: build moving machines; lead with flat schemes for plants/circuits; put relations in `plots` (never hand-draw charts: use `axes` in scenes).
 3. Which quantity must be visible, and where on the object?
 4. Which law would fail if the model were wrong? That becomes a `check`.
 
@@ -28,7 +28,7 @@ Read only needed sections of examples (`pnpm stem read blocks/json/collision.jso
 
 ## The model
 
-- Compute what the picture shows—never fake threshold shapes with `? :` when a state or balance equation produces them (`blocks/json/euler-column-buckling.json`).
+- Compute what the picture shows, never fake threshold shapes with `? :` when a state or balance equation produces them (`blocks/json/euler-column-buckling.json`).
 - `states` integrate ODEs (`init`, `rate`); `events` switch at zero crossings (`label`/`about` marks the time bar). `vars` are formulas (any order); `fns` are functions or tables; `lists` run once per setting; `fields` solve 1D PDEs (`heat`, `wave`, `quantum`).
 - `equations` link scene parts, plot curves and symbols. Wrap composite terms in `\term{id}{...}` and declare `terms` (`expr`, `label`, `unit`, optional `nodes`/`series`) plus `sum` so `check` verifies the identity and enables live "Show numbers" bars (`"look": "eq.term"` highlights in a beat).
 - Give every quantity a `unit`. Angles are radians (`a*pi/180`). Products need `*`; powers use `^`.
@@ -39,10 +39,10 @@ Read only needed sections of examples (`pnpm stem read blocks/json/collision.jso
 
 - Axes: x right, y up, z toward reader. Omit `view.center`/`view.width` for auto-framing. Use `"view": { "mini": "top" }` (`front`/`top`/`side`) only when 3D depth/angles are easily confused.
 - Put moving assemblies in a `group` (`at`, `rot`, children `in` it). Reuse sub-assemblies via `parts` (`guides/parts-and-styles-of-your-own.md`) or `repeat`.
-- `material` sets look; `tone` sets semantic colour (`force`, `velocity`, `hot`, `cold`, `accent`—reserve copper/`accent` for the focal quantity; accepts state formulas like `"pick(k, cold, warn, accent)"`). `color` + `map` + `range` + `key` maps continuous values.
+- `material` sets look; `tone` sets semantic colour (`force`, `velocity`, `hot`, `cold`, `accent`; reserve copper/`accent` for the focal quantity; accepts state formulas like `"pick(k, cold, warn, accent)"`). `color` + `map` + `range` + `key` maps continuous values.
 - `cut` opens interiors (`guides/probes-and-cutaways.md`); `explode` separates parts; `drag` adjusts parameters (`"drag": { "tip": true }` on an `arrow` solves 1–2 parameters backwards).
 - Places (`at`, `from`, `to`) can name nodes/ports (`"pump.out"`, `"beam.from"`). Use `"only": "2d"` or `"3d"` for view-specific helpers. Every element has a 2D drawing look (`outline: false` merges same-colour shapes). Use `sweep` for extruded paths, thin `line` callouts for labels, and `about` on meaningful parts.
-- Judge the picture without text: keep one layout across the story and ≤ ~8 visible labels. Legend auto-lists arrows/machines (`"legend": "none"` hides helpers; never repeat an arrow's variable in top-level `legend[]` or it appears twice; `labelAt`/`side` moves arrow labels). Omit `ui` unless asked; `log` picks Trials columns; `units` sets unit-switcher options (`degC` for temps, `K` for differences, `{v}` in prose); `view.scale` enables ruler/protractor when true to scale. Check mobile with `--beats --phone`.
+- Judge the picture without text: keep one layout across the story and ≤ ~8 visible labels. Legend auto-lists arrows/machines (`"legend": "none"` hides helpers; never repeat an arrow's variable in top-level `legend[]` or it appears twice; `labelAt`/`side` moves arrow labels). Omit `ui` unless asked; `log` picks the columns in the table of saved runs; `units` sets unit-switcher options (`degC` for temps, `K` for differences, `{v}` in prose); `view.scale` enables ruler/protractor when true to scale. Check mobile with `--beats --phone`.
 - **Auto-layout**: type coordinates only where geometry matters. Use `"layout": "row" | "column" | "grid"` (with `gap`, `align`, `columns`, `wrap: true`) on a `group`, or `"at": { "right" | "left" | "above" | "below": "node" }`. Connected circuits/plants/signals auto-place when `at` is omitted.
 
 ## Edit, compute & data

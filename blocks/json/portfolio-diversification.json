@@ -1,0 +1,1183 @@
+{
+  "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "portfolio-diversification",
+  "title": "How the swings of two incomes add up in a mix",
+  "about": "A mix of two incomes rises and falls with both of them, so its swing depends on when each one has its good weeks. Here you split your money between two market stalls whose sales depend on the weather. Coin stacks show what each stall pays in a week and what your mix pays. Brackets mark the lowest and highest weeks. All numbers are invented.",
+  "topics": [
+    "finance",
+    "portfolio theory",
+    "diversification",
+    "correlation",
+    "standard deviation"
+  ],
+  "tones": {
+    "ice": {
+      "light": "#1f6fb5",
+      "dark": "#6fb2ea"
+    },
+    "other": {
+      "light": "#b4530f",
+      "dark": "#f09a5a"
+    },
+    "sunny": {
+      "light": "#b07800",
+      "dark": "#f2c230"
+    },
+    "cloud": {
+      "light": "#7a828c",
+      "dark": "#8f97a1"
+    }
+  },
+  "params": {
+    "w": {
+      "value": 35,
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "%",
+      "label": "Money in the second stall",
+      "tex": "w",
+      "about": "The rest is in the ice cream stall."
+    },
+    "rho": {
+      "value": -0.6,
+      "min": -1,
+      "max": 1,
+      "step": 0.1,
+      "label": "How the two stalls swing together",
+      "tex": "\\rho",
+      "about": "The correlation. -1: always opposite. 0: nothing to do with each other. 1: always together. The second stall sells umbrellas, bread or cold drinks to match."
+    },
+    "sB": {
+      "value": 35,
+      "min": 10,
+      "max": 40,
+      "step": 5,
+      "label": "Swing of the second stall, coins",
+      "tex": "\\sigma_B",
+      "about": "Standard deviation of its weekly income."
+    },
+    "muA": {
+      "value": 100,
+      "hidden": true,
+      "label": "Mean income, ice cream stall, coins",
+      "tex": "\\mu_A"
+    },
+    "sA": {
+      "value": 20,
+      "hidden": true,
+      "label": "Swing of the ice cream stall, coins",
+      "tex": "\\sigma_A"
+    },
+    "muB": {
+      "value": 120,
+      "hidden": true,
+      "label": "Mean income, second stall, coins",
+      "tex": "\\mu_B"
+    },
+    "N": {
+      "value": 24,
+      "hidden": true,
+      "about": "Weeks in the run"
+    }
+  },
+  "lists": {
+    "g1": {
+      "count": 24,
+      "expr": "rnorm(i, 11)",
+      "about": "Fixed random draws, the same every time"
+    },
+    "g2": {
+      "count": 24,
+      "expr": "rnorm(i, 12)"
+    },
+    "c1": {
+      "count": 24,
+      "expr": "g1[i] - sum(k, 0, 23, g1[k])/24"
+    },
+    "z1": {
+      "count": 24,
+      "expr": "c1[i]/sqrt(sum(k, 0, 23, c1[k]^2)/24)",
+      "about": "The weather of each week, with mean 0 and standard deviation 1 over the run"
+    },
+    "c2": {
+      "count": 24,
+      "expr": "g2[i] - sum(k, 0, 23, g2[k])/24"
+    },
+    "d2": {
+      "count": 24,
+      "expr": "c2[i] - z1[i]*sum(k, 0, 23, c2[k]*z1[k])/24",
+      "about": "The part that has nothing to do with the weather"
+    },
+    "z2": {
+      "count": 24,
+      "expr": "d2[i]/sqrt(sum(k, 0, 23, d2[k]^2)/24)"
+    },
+    "A": {
+      "count": 24,
+      "expr": "muA + s1*z1[i]",
+      "about": "Income from the ice cream stall in week i"
+    },
+    "B": {
+      "count": 24,
+      "expr": "muB + s2*(r*z1[i] + sqrt(max(0, 1 - r^2))*z2[i])",
+      "about": "Income from the second stall. It has exactly the correlation of the control with the first."
+    },
+    "M": {
+      "count": 24,
+      "expr": "(1 - w/100)*A[i] + w/100*B[i]",
+      "about": "Income from the mix"
+    },
+    "loA": {
+      "count": 24,
+      "expr": "i > 0 ? min(loA[i - 1], A[i]) : A[i]"
+    },
+    "hiA": {
+      "count": 24,
+      "expr": "i > 0 ? max(hiA[i - 1], A[i]) : A[i]"
+    },
+    "loB": {
+      "count": 24,
+      "expr": "i > 0 ? min(loB[i - 1], B[i]) : B[i]"
+    },
+    "hiB": {
+      "count": 24,
+      "expr": "i > 0 ? max(hiB[i - 1], B[i]) : B[i]"
+    },
+    "loM": {
+      "count": 24,
+      "expr": "i > 0 ? min(loM[i - 1], M[i]) : M[i]"
+    },
+    "hiM": {
+      "count": 24,
+      "expr": "i > 0 ? max(hiM[i - 1], M[i]) : M[i]"
+    }
+  },
+  "fns": {
+    "swing": {
+      "args": [
+        "u"
+      ],
+      "expr": "sqrt(max(0, ((1 - u)*s1)^2 + (u*s2)^2 + 2*u*(1 - u)*r*s1*s2))",
+      "about": "Standard deviation of a mix with the share u in the second stall"
+    },
+    "gain": {
+      "args": [
+        "u"
+      ],
+      "expr": "(1 - u)*muA + u*muB",
+      "about": "Mean income of that mix"
+    }
+  },
+  "vars": {
+    "r": {
+      "expr": "rho",
+      "tex": "\\rho",
+      "label": "Correlation"
+    },
+    "s1": {
+      "expr": "sA",
+      "tex": "\\sigma_A",
+      "label": "Swing of the ice cream stall, coins"
+    },
+    "s2": {
+      "expr": "sB",
+      "tex": "\\sigma_B",
+      "label": "Swing of the second stall, coins"
+    },
+    "wk": {
+      "expr": "clamp(floor(t + 0.000001), 0, N - 1)",
+      "about": "Number of the week, from 0"
+    },
+    "pv": {
+      "expr": "max(wk - 1, 0)"
+    },
+    "sw": {
+      "expr": "smooth(0, 0.35, t - wk)",
+      "about": "The stacks change at the start of a week, then rest"
+    },
+    "a": {
+      "expr": "mix(A[pv], A[wk], sw)",
+      "label": "Ice cream only, coins"
+    },
+    "b": {
+      "expr": "mix(B[pv], B[wk], sw)",
+      "label": "Second stall only, coins"
+    },
+    "m": {
+      "expr": "(1 - w/100)*a + w/100*b",
+      "label": "Your mix, coins"
+    },
+    "sun": {
+      "expr": "clamp(0.5 + 0.45*(a - muA)/s1, 0, 1)",
+      "about": "How sunny the week is"
+    },
+    "sp": {
+      "expr": "swing(w/100)",
+      "tex": "\\sigma_p",
+      "label": "Swing of your mix, coins"
+    },
+    "mp": {
+      "expr": "gain(w/100)",
+      "tex": "\\mu_p",
+      "label": "Mean of your mix, coins"
+    },
+    "plain": {
+      "expr": "(1 - w/100)*s1 + w/100*s2",
+      "label": "Average of the two swings, coins"
+    },
+    "best": {
+      "expr": "clamp((s1^2 - r*s1*s2)/max(0.000001, s1^2 + s2^2 - 2*r*s1*s2), 0, 1)",
+      "tex": "w^*",
+      "label": "Share with the smallest swing"
+    }
+  },
+  "time": {
+    "duration": "N",
+    "rate": 1.2,
+    "unit": "1",
+    "label": "Weeks"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.9,
+    "phone": 1.45
+  },
+  "nodes": {
+    "ground": {
+      "type": "box",
+      "at": [
+        0,
+        -0.07,
+        -0.3
+      ],
+      "size": [
+        13,
+        0.12,
+        0.4
+      ],
+      "tone": "muted",
+      "opacity": 0.4,
+      "legend": "none",
+      "about": "The market square."
+    },
+    "postA1": {
+      "type": "box",
+      "at": [
+        -6.1000000000000005,
+        1.35,
+        -0.2
+      ],
+      "size": [
+        0.1,
+        2.7,
+        0.1
+      ],
+      "material": "wood",
+      "legend": "none"
+    },
+    "postA2": {
+      "type": "box",
+      "at": [
+        -3.7,
+        1.35,
+        -0.2
+      ],
+      "size": [
+        0.1,
+        2.7,
+        0.1
+      ],
+      "material": "wood",
+      "legend": "none"
+    },
+    "roofA": {
+      "type": "box",
+      "at": [
+        -4.9,
+        2.75,
+        -0.1
+      ],
+      "size": [
+        2.8,
+        0.36,
+        0.4
+      ],
+      "round": 0.05,
+      "tone": "ice",
+      "legend": "none",
+      "about": "The roof of the stall has the colour of its coins."
+    },
+    "deskA": {
+      "type": "box",
+      "at": [
+        -4.9,
+        0.45,
+        -0.1
+      ],
+      "size": [
+        2.5,
+        0.9,
+        0.4
+      ],
+      "round": 0.04,
+      "material": "wood",
+      "legend": "none",
+      "about": "The counter of the stall."
+    },
+    "postB1": {
+      "type": "box",
+      "at": [
+        3.7,
+        1.35,
+        -0.2
+      ],
+      "size": [
+        0.1,
+        2.7,
+        0.1
+      ],
+      "material": "wood",
+      "legend": "none"
+    },
+    "postB2": {
+      "type": "box",
+      "at": [
+        6.1000000000000005,
+        1.35,
+        -0.2
+      ],
+      "size": [
+        0.1,
+        2.7,
+        0.1
+      ],
+      "material": "wood",
+      "legend": "none"
+    },
+    "roofB": {
+      "type": "box",
+      "at": [
+        4.9,
+        2.75,
+        -0.1
+      ],
+      "size": [
+        2.8,
+        0.36,
+        0.4
+      ],
+      "round": 0.05,
+      "tone": "other",
+      "legend": "none",
+      "about": "The roof of the stall has the colour of its coins."
+    },
+    "deskB": {
+      "type": "box",
+      "at": [
+        4.9,
+        0.45,
+        -0.1
+      ],
+      "size": [
+        2.5,
+        0.9,
+        0.4
+      ],
+      "round": 0.04,
+      "material": "wood",
+      "legend": "none",
+      "about": "The counter of the stall."
+    },
+    "cone": {
+      "type": "extrude",
+      "repeat": {
+        "i": 3
+      },
+      "at": [
+        "-4.9 - 0.7 + 0.7*i",
+        0.92,
+        0
+      ],
+      "points": [
+        [
+          -0.03,
+          0
+        ],
+        [
+          0.03,
+          0
+        ],
+        [
+          0.17,
+          0.5
+        ],
+        [
+          -0.17,
+          0.5
+        ]
+      ],
+      "depth": 0.1,
+      "material": "wood",
+      "legend": "none",
+      "about": "Ice cream. It sells best when the sun shines."
+    },
+    "scoop": {
+      "type": "sphere",
+      "repeat": {
+        "i": 3
+      },
+      "at": [
+        "-4.9 - 0.7 + 0.7*i",
+        1.52,
+        0.05
+      ],
+      "r": 0.2,
+      "tone": "ice",
+      "legend": "none",
+      "about": "Ice cream. It sells best when the sun shines."
+    },
+    "stick": {
+      "type": "line",
+      "repeat": {
+        "i": 2
+      },
+      "points": [
+        [
+          "4.9 - 0.55 + 1.1*i",
+          1.8,
+          0.1
+        ],
+        [
+          "4.9 - 0.55 + 1.1*i",
+          1.05,
+          0.1
+        ],
+        [
+          "4.9 - 0.47 + 1.1*i",
+          0.97,
+          0.1
+        ],
+        [
+          "4.9 - 0.39 + 1.1*i",
+          1.05,
+          0.1
+        ]
+      ],
+      "tone": "ink",
+      "width": 2.6,
+      "show": "r < -0.25",
+      "legend": "none",
+      "about": "Umbrellas. They sell best when it rains."
+    },
+    "umbrella": {
+      "type": "cylinder",
+      "repeat": {
+        "i": 2
+      },
+      "at": [
+        "4.9 - 0.55 + 1.1*i",
+        1.55,
+        0
+      ],
+      "r": 0.5,
+      "h": 0.1,
+      "axis": "z",
+      "arc": [
+        0,
+        "pi"
+      ],
+      "tone": "other",
+      "show": "r < -0.25",
+      "legend": "none",
+      "about": "Umbrellas. They sell best when it rains."
+    },
+    "loaf": {
+      "type": "box",
+      "repeat": {
+        "i": 3
+      },
+      "at": [
+        "4.9 - 0.75 + 0.75*i",
+        1.1,
+        0
+      ],
+      "size": [
+        0.6,
+        0.34,
+        0.3
+      ],
+      "round": 0.15,
+      "material": "wood",
+      "show": "abs(r) <= 0.25",
+      "legend": "none",
+      "about": "Bread. People buy it in any weather."
+    },
+    "bottle": {
+      "type": "box",
+      "repeat": {
+        "i": 4
+      },
+      "at": [
+        "4.9 - 0.75 + 0.5*i",
+        1.2,
+        0
+      ],
+      "size": [
+        0.26,
+        0.55,
+        0.2
+      ],
+      "round": 0.05,
+      "tone": "other",
+      "show": "r > 0.25",
+      "legend": "none",
+      "about": "Cold drinks. Like ice cream, they sell best in the sun."
+    },
+    "neck": {
+      "type": "box",
+      "repeat": {
+        "i": 4
+      },
+      "at": [
+        "4.9 - 0.75 + 0.5*i",
+        1.58,
+        0
+      ],
+      "size": [
+        0.11,
+        0.24,
+        0.1
+      ],
+      "tone": "other",
+      "show": "r > 0.25",
+      "legend": "none"
+    },
+    "ray": {
+      "type": "line",
+      "repeat": {
+        "i": 10
+      },
+      "points": [
+        [
+          "0 + 0.62*cos(tau*i/10)",
+          "5.75 + 0.62*sin(tau*i/10)",
+          -0.2
+        ],
+        [
+          "0 + (0.64 + 0.22*sun)*cos(tau*i/10)",
+          "5.75 + (0.64 + 0.22*sun)*sin(tau*i/10)",
+          -0.2
+        ]
+      ],
+      "tone": "sunny",
+      "width": 3,
+      "show": "smooth(0.3, 0.5, sun)",
+      "legend": "none"
+    },
+    "sunny": {
+      "type": "sphere",
+      "at": [
+        0,
+        5.75,
+        -0.3
+      ],
+      "r": 0.48,
+      "tone": "sunny",
+      "show": "smooth(0.25, 0.35, sun)",
+      "legend": "none",
+      "about": "The weather of this week: more sun, more ice cream."
+    },
+    "cloud": {
+      "type": "sphere",
+      "repeat": {
+        "i": 4
+      },
+      "at": [
+        "-0.25 + 0.38*i",
+        "5.4 + 0.17*(i > 0.5 && i < 2.5)",
+        0.1
+      ],
+      "r": "0.3 + 0.08*(i > 0.5 && i < 2.5)",
+      "tone": "cloud",
+      "show": "1 - smooth(0.52, 0.6, sun)",
+      "outline": false,
+      "legend": "none",
+      "about": "Clouds and rain: a poor week for ice cream."
+    },
+    "rain": {
+      "type": "line",
+      "repeat": {
+        "i": 7
+      },
+      "points": [
+        [
+          "-0.37 + 0.24*i",
+          "5.02 - 0.5*fract(2*t + 0.37*i)",
+          0.1
+        ],
+        [
+          "-0.43 + 0.24*i",
+          "4.86 - 0.5*fract(2*t + 0.37*i)",
+          0.1
+        ]
+      ],
+      "tone": "cold",
+      "width": 2.6,
+      "show": "sun < 0.4",
+      "legend": "none"
+    },
+    "you": {
+      "type": "person",
+      "at": [
+        -0.95,
+        0,
+        0
+      ],
+      "height": 1.9,
+      "dir": "right",
+      "tone": "ink",
+      "legend": "none",
+      "about": "You. Your money is split between the two stalls."
+    },
+    "coinsA": {
+      "type": "box",
+      "repeat": {
+        "i": 44
+      },
+      "at": [
+        -2.75,
+        "0 + 0.11*i + 0.05*clamp(a/5 - i, 0, 1)",
+        0.05
+      ],
+      "size": [
+        0.86,
+        "0.001 + 0.092*clamp(a/5 - i, 0, 1)",
+        0.3
+      ],
+      "round": 0.012,
+      "tone": "ice",
+      "show": "a/5 > i + 0.02",
+      "legend": "none",
+      "about": "What the ice cream stall pays this week if all your money is in it. One coin in the picture stands for 5."
+    },
+    "coinsB": {
+      "type": "box",
+      "repeat": {
+        "i": 44
+      },
+      "at": [
+        2.55,
+        "0 + 0.11*i + 0.05*clamp(b/5 - i, 0, 1)",
+        0.05
+      ],
+      "size": [
+        0.86,
+        "0.001 + 0.092*clamp(b/5 - i, 0, 1)",
+        0.3
+      ],
+      "round": 0.012,
+      "tone": "other",
+      "show": "b/5 > i + 0.02",
+      "legend": "none",
+      "about": "What the second stall pays this week if all your money is in it. One coin in the picture stands for 5."
+    },
+    "mixA": {
+      "type": "box",
+      "repeat": {
+        "i": 44
+      },
+      "at": [
+        0,
+        "0 + 0.11*i + 0.05*clamp((1 - w/100)*a/5 - i, 0, 1)",
+        0.05
+      ],
+      "size": [
+        0.86,
+        "0.001 + 0.092*clamp((1 - w/100)*a/5 - i, 0, 1)",
+        0.3
+      ],
+      "round": 0.012,
+      "tone": "ice",
+      "show": "(1 - w/100)*a/5 > i + 0.02",
+      "legend": "none",
+      "about": "The part of your income that comes from the ice cream stall."
+    },
+    "mixB": {
+      "type": "box",
+      "repeat": {
+        "i": 44
+      },
+      "at": [
+        0,
+        "0.022*(1 - w/100)*a + 0.11*i + 0.05*clamp(w/100*b/5 - i, 0, 1)",
+        0.05
+      ],
+      "size": [
+        0.86,
+        "0.001 + 0.092*clamp(w/100*b/5 - i, 0, 1)",
+        0.3
+      ],
+      "round": 0.012,
+      "tone": "other",
+      "show": "w/100*b/5 > i + 0.02",
+      "legend": "none",
+      "about": "The part of your income that comes from the second stall."
+    },
+    "spanA": {
+      "type": "line",
+      "points": [
+        [
+          -2.22,
+          "0.022*loA[wk]",
+          0.1
+        ],
+        [
+          -2.1,
+          "0.022*loA[wk]",
+          0.1
+        ],
+        [
+          -2.1,
+          "0.022*hiA[wk] + 0.001",
+          0.1
+        ],
+        [
+          -2.22,
+          "0.022*hiA[wk] + 0.001",
+          0.1
+        ]
+      ],
+      "tone": "ink",
+      "width": 2.6,
+      "legend": "none",
+      "about": "From the lowest to the highest week so far. A long bracket means a large swing."
+    },
+    "spanB": {
+      "type": "line",
+      "points": [
+        [
+          3.08,
+          "0.022*loB[wk]",
+          0.1
+        ],
+        [
+          3.2,
+          "0.022*loB[wk]",
+          0.1
+        ],
+        [
+          3.2,
+          "0.022*hiB[wk] + 0.001",
+          0.1
+        ],
+        [
+          3.08,
+          "0.022*hiB[wk] + 0.001",
+          0.1
+        ]
+      ],
+      "tone": "ink",
+      "width": 2.6,
+      "legend": "none",
+      "about": "From the lowest to the highest week so far. A long bracket means a large swing."
+    },
+    "spanM": {
+      "type": "line",
+      "points": [
+        [
+          0.53,
+          "0.022*loM[wk]",
+          0.1
+        ],
+        [
+          0.65,
+          "0.022*loM[wk]",
+          0.1
+        ],
+        [
+          0.65,
+          "0.022*hiM[wk] + 0.001",
+          0.1
+        ],
+        [
+          0.53,
+          "0.022*hiM[wk] + 0.001",
+          0.1
+        ]
+      ],
+      "tone": "ink",
+      "width": 2.6,
+      "legend": "none",
+      "about": "From the lowest to the highest week so far. A long bracket means a large swing."
+    },
+    "nameA": {
+      "type": "label",
+      "at": [
+        -4.9,
+        -0.5,
+        0.2
+      ],
+      "text": "Ice cream {a:2}",
+      "tone": "ice"
+    },
+    "nameB": {
+      "type": "label",
+      "at": [
+        4.9,
+        -0.5,
+        0.2
+      ],
+      "text": "Second stall {b:2}",
+      "tone": "other"
+    },
+    "nameM": {
+      "type": "label",
+      "at": [
+        0,
+        -0.5,
+        0.2
+      ],
+      "text": "Your mix {m:2}",
+      "tone": "ink",
+      "labelSize": 1.1
+    },
+    "week": {
+      "type": "label",
+      "at": [
+        -1.05,
+        5.75,
+        0.2
+      ],
+      "side": "left",
+      "text": "Week {wk + 1:1}",
+      "tone": "ink"
+    }
+  },
+  "legend": [],
+  "plots": {
+    "weeks": {
+      "title": "Income each week, coins",
+      "future": false,
+      "high": 180,
+      "range": [
+        0,
+        220
+      ],
+      "y": [
+        {
+          "expr": "a",
+          "label": "Ice cream",
+          "tone": "ice"
+        },
+        {
+          "expr": "b",
+          "label": "Second stall",
+          "tone": "other"
+        },
+        {
+          "expr": "m",
+          "label": "Your mix",
+          "tone": "ink"
+        }
+      ]
+    },
+    "plane": {
+      "title": "Every possible mix",
+      "high": 230,
+      "over": {
+        "u": [
+          0,
+          1,
+          100
+        ]
+      },
+      "x": "swing(u)",
+      "xLabel": "Swing, coins",
+      "yLabel": "Mean income, coins",
+      "range": [
+        95,
+        125
+      ],
+      "y": [
+        {
+          "expr": "gain(u)",
+          "label": "Real mixes",
+          "tone": "accent",
+          "mark": false
+        },
+        {
+          "expr": "gain(u)",
+          "x": "(1 - u)*s1 + u*s2",
+          "label": "If swings only averaged",
+          "tone": "muted",
+          "dash": true,
+          "mark": false
+        },
+        {
+          "expr": "125 + 0*u",
+          "to": 95,
+          "x": "u*s1",
+          "label": "Calmer than ice cream alone",
+          "tone": "ice",
+          "mark": false
+        }
+      ],
+      "points": {
+        "pa": {
+          "x": "s1",
+          "y": "muA",
+          "label": "Ice cream"
+        },
+        "pb": {
+          "x": "s2",
+          "y": "muB",
+          "label": "Second stall"
+        },
+        "pm": {
+          "x": "sp",
+          "y": "mp",
+          "label": "Your mix"
+        }
+      }
+    }
+  },
+  "readouts": [
+    "mp",
+    "sp",
+    "plain"
+  ],
+  "equations": {
+    "mean": {
+      "tex": "\\sym{mp} = (1-w)\\,\\sym{muA} + w\\,\\sym{muB}",
+      "about": "The mean income is a plain weighted average."
+    },
+    "var": {
+      "tex": "\\sym{sp}^2 = \\term{one}{(1-w)^2\\sigma_A^2} + \\term{two}{w^2\\sigma_B^2} + \\term{both}{2w(1-w)\\rho\\sigma_A\\sigma_B}",
+      "sum": "sp^2",
+      "terms": {
+        "one": {
+          "expr": "((1 - w/100)*s1)^2",
+          "label": "Ice cream alone",
+          "nodes": [
+            "mixA"
+          ]
+        },
+        "two": {
+          "expr": "(w/100*s2)^2",
+          "label": "Second stall alone",
+          "nodes": [
+            "mixB"
+          ]
+        },
+        "both": {
+          "expr": "2*w/100*(1 - w/100)*r*s1*s2",
+          "label": "Swinging together"
+        }
+      },
+      "about": "The last term is below zero when the stalls swing in opposite ways. Then it takes swing away."
+    }
+  },
+  "story": [
+    {
+      "id": "meet",
+      "title": "Two stalls and the weather",
+      "at": 0,
+      "until": 6,
+      "play": true,
+      "set": {
+        "w": 0,
+        "rho": -0.6,
+        "sB": 35
+      },
+      "show": [
+        "weeks"
+      ],
+      "say": "The [ice cream stall](coinsA) pays well in sunny weeks. The [umbrella stall](coinsB) pays well in rainy ones. Each stack shows what you would get in a week with all your money in that stall. The [bracket](spanA) beside it runs from the lowest to the highest week so far. For now all your money is in ice cream, so [your own stack](mixA) is the same as the blue one."
+    },
+    {
+      "id": "add",
+      "title": "More swing in, less swing out",
+      "at": 0,
+      "until": 24,
+      "play": true,
+      "set": {
+        "w": 35,
+        "rho": -0.6,
+        "sB": 35
+      },
+      "show": [
+        "weeks",
+        "sp"
+      ],
+      "ask": {
+        "set": {
+          "w": 0,
+          "rho": -0.6,
+          "sB": 35
+        },
+        "question": "Your income from ice cream swings by about 20 coins around its average. The umbrella stall swings by 35, so it is the wilder one. You move 35 % of your money there. What happens to the swing of your income?",
+        "options": [
+          {
+            "text": "It grows, because something wilder came in",
+            "reply": "The umbrella stall is wilder on its own. But its good weeks fall mostly in the poor weeks of ice cream."
+          },
+          {
+            "text": "It lands between 20 and 35",
+            "reply": "That is the average of the two swings. It would be right if both stalls rose and fell at the same time."
+          },
+          {
+            "text": "It falls below 20",
+            "right": true,
+            "reply": "The two stalls often move in opposite ways, so part of their swings cancels."
+          }
+        ]
+      },
+      "say": "Your bracket is now the shortest of the three. The swing of the mix is {sp:2} coins, less than the {s1:2} of ice cream alone. Swing here means the standard deviation: the typical distance from the average. Finance calls it risk."
+    },
+    {
+      "id": "why",
+      "title": "One part shrinks while the other grows",
+      "at": 0,
+      "until": 8,
+      "play": true,
+      "set": {
+        "w": 35,
+        "rho": -0.6,
+        "sB": 35
+      },
+      "show": [
+        "var"
+      ],
+      "say": "Look inside [your stack](mixB). In a rainy week the blue part shrinks and the orange part grows, so the top hardly moves. Correlation $\\rho$ measures how far two incomes move together, from -1 to 1. Here $\\rho = {r:1}$, so the last term is negative and takes swing away."
+    },
+    {
+      "id": "same",
+      "title": "Two stalls that love the same weather",
+      "at": 0,
+      "until": 24,
+      "play": true,
+      "set": {
+        "w": 35,
+        "rho": 0.9,
+        "sB": 35
+      },
+      "show": [
+        "weeks",
+        "sp"
+      ],
+      "ask": {
+        "set": {
+          "w": 35,
+          "rho": -0.6,
+          "sB": 35
+        },
+        "question": "Now the second stall sells cold drinks. It also does well in the sun, so $\\rho = 0.9$. Its average and its swing stay the same, and so does your 35 %. What does the mix do now?",
+        "options": [
+          {
+            "text": "It stays calm, because the money is still in two places",
+            "reply": "Two places help only if they do not have their poor weeks together."
+          },
+          {
+            "text": "It swings more than ice cream alone",
+            "right": true,
+            "reply": "Both stalls are high together and low together, so little cancels."
+          },
+          {
+            "text": "It pays more on average",
+            "reply": "The average depends only on the shares and the two averages. None of these has changed."
+          }
+        ]
+      },
+      "say": "The mix now swings by {sp:3} coins, more than the {s1:2} of ice cream alone. The plain average of both swings is {plain:3}, and the mix is almost there. The number of stalls is the same as before. What changed is when their poor weeks come."
+    },
+    {
+      "id": "plane",
+      "title": "The curve of all mixes",
+      "at": 24,
+      "until": 24,
+      "set": {
+        "w": 35,
+        "rho": -0.6,
+        "sB": 35
+      },
+      "show": [
+        "plane",
+        "w"
+      ],
+      "say": "Each point of the curve is one way to split the money. Further left means less swing, and higher means more income on average. The curve bends left of the dashed line because swings cancel. Move the share and follow your dot. The mix furthest left has {100*best:2|%} in umbrellas. Below that point the curve turns back: same swing, less income. The part above it is the efficient frontier."
+    },
+    {
+      "id": "limit",
+      "title": "When a wilder stall stops helping",
+      "at": 0,
+      "until": 24,
+      "play": true,
+      "set": {
+        "w": 20,
+        "rho": 0.3,
+        "sB": 35
+      },
+      "show": [
+        "plane",
+        "rho",
+        "w",
+        "sB"
+      ],
+      "say": "Raise $\\rho$ until the curve no longer enters the blue area. That happens at $\\rho = \\sigma_A/\\sigma_B = {s1/s2:2}$. Then change the swing of the second stall and find the new limit. This is a model of chance with 24 fixed weeks, no advice on money. Real averages, swings and correlations are not known beforehand, and they change."
+    }
+  ],
+  "checks": [
+    {
+      "about": "The standard deviation counted from the 24 weekly incomes of the mix is the one of the formula.",
+      "expr": "sqrt(sum(k, 0, N - 1, (M[k] - sum(j, 0, N - 1, M[j])/N)^2)/N)",
+      "equals": "sp",
+      "scale": 20,
+      "tol": 1e-05
+    },
+    {
+      "about": "The mean counted from the weeks is the weighted mean.",
+      "expr": "sum(k, 0, N - 1, M[k])/N",
+      "equals": "mp"
+    },
+    {
+      "about": "The weekly incomes have exactly the correlation of the control.",
+      "expr": "sum(k, 0, N - 1, (A[k] - muA)*(B[k] - muB))/N/(s1*s2)",
+      "equals": "r",
+      "scale": 1,
+      "tol": 1e-05
+    },
+    {
+      "about": "With perfect opposites, shares in the ratio of the swings give the same income every week.",
+      "with": {
+        "rho": -1,
+        "sB": 30,
+        "w": 40
+      },
+      "expr": "hiM[23] - loM[23]",
+      "equals": 0,
+      "scale": 100,
+      "tol": 1e-05
+    },
+    {
+      "about": "When both always move together, swings only average.",
+      "with": {
+        "rho": 1
+      },
+      "expr": "sp",
+      "equals": "plain"
+    },
+    {
+      "about": "No other mix swings less than the one of the formula.",
+      "expr": "swing(best) <= swing(clamp(best + 0.02, 0, 1)) + 0.000001 && swing(best) <= swing(clamp(best - 0.02, 0, 1)) + 0.000001"
+    },
+    {
+      "about": "A little of a wilder stall helps only while the correlation is below the ratio of the swings.",
+      "expr": "abs(r - s1/s2) < 0.01 || s2 < s1 || (swing(0.001) < s1) == (r < s1/s2)"
+    }
+  ]
+}

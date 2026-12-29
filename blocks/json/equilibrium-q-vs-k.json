@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "equilibrium-q-vs-k",
-  "title": "You squeeze a brown gas. Does it stay darker?",
-  "about": "Two closed syringes hold the same gas. Brown NO₂ molecules join in pairs, which have no colour, and the pairs break again. The lower syringe is pressed or heated. The colour, the pairs and the brown molecules follow from the same rate law. The real reaction is over in microseconds, here it is slowed down greatly. While it is pressed, the gas is kept at one temperature.",
+  "title": "How a chemical equilibrium shifts: Le Chatelier's principle",
+  "about": "Two reactions run at once in this gas: brown NO₂ molecules join in colourless pairs, and pairs break up again. At equilibrium both are equally fast, so the colour stays the same. Press or heat the gas, and one of them gets ahead until both are equally fast again. Here you do that to the lower of two equal syringes. The reaction is slowed down greatly.",
   "topics": ["chemistry", "chemical equilibrium", "Le Chatelier principle", "reaction kinetics"],
   "maps": {
     "brown": ["#f7f1e6", "#e0b27c", "#b5651d", "#6b3209"],
@@ -300,7 +300,7 @@
     {
       "id": "heat",
       "title": "Heat moves the goal itself",
-      "say": "Now the room stays, and the lower syringe is heated to {T1:3}. Heat breaks pairs, and the gas turns {darkEnd:2} times as brown. Pressing left K as it was, and Q came back to it. Only the temperature changes K. Cool the syringe instead, and the gas gets much paler.",
+      "say": "Now the room stays, and the lower syringe is heated to {T1:3}. Heat breaks pairs, and the gas turns {darkEnd:2} times as brown. The quotient Q is the concentration of NO₂ squared, divided by that of the pairs. At equilibrium it always has the same value, K. Pressing changed only Q, and it came back to K. Temperature changes K itself. Cool the syringe instead, and the gas gets much paler.",
       "set": { "v": 1, "T1": 360 },
       "at": 0,
       "until": 20,

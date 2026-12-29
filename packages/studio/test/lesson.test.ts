@@ -94,11 +94,11 @@ const block = (id: string): StemDoc => JSON.parse(readFileSync(new URL(`../../..
 const docs = [block("gyroscope"), block("dijkstra"), doc, block("beam-deflection")];
 const counts = docs.map((d) => stepsOf(d).length);
 test("next goes through every step of every model once, and stops at the end", () => {
-  assert.deepEqual(counts, [7, 4, 1, 4]);
+  assert.deepEqual(counts, [8, 4, 1, 4]);
   const way: Place[] = [first()];
   while (!atEnd(way.at(-1)!, counts)) way.push(next(way.at(-1)!, counts));
-  assert.equal(way.length, 7 + 4 + 1 + 4 + 1);
-  assert.deepEqual([way[6], way[7], way[11], way.at(-1)], [{ item: 0, step: 6 }, { item: 1, step: 0 }, { item: 2, step: 0 }, { item: 4, step: 0 }]);
+  assert.equal(way.length, 8 + 4 + 1 + 4 + 1);
+  assert.deepEqual([way[7], way[8], way[12], way.at(-1)], [{ item: 0, step: 7 }, { item: 1, step: 0 }, { item: 2, step: 0 }, { item: 4, step: 0 }]);
   assert.deepEqual(next(way.at(-1)!, counts), way.at(-1));
   // And the same way back
   const back = [way.at(-1)!];

@@ -25,7 +25,7 @@ declare module "virtual:search" {
   export default list;
 }
 declare module "virtual:changelog" {
-  const list: { from: string; text: string }[];
+  const list: import("../build/content.ts").Month[];
   export default list;
 }
 declare module "virtual:skill" {
@@ -50,5 +50,13 @@ declare module "virtual:search.id" {
 }
 declare module "virtual:titles.id" {
   const titles: import("./i18n/pack.ts").Titles;
+  export default titles;
+}
+declare module "virtual:levels" {
+  const titles: import("../build/content.ts").LevelTitles;
+  export default titles;
+}
+declare module "virtual:levels.id" {
+  const titles: import("../build/content.ts").LevelTitles;
   export default titles;
 }

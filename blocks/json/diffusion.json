@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "diffusion",
-  "title": "Sugar lies at the bottom of the tea. When is the top sweet, if nobody stirs?",
-  "about": "A glass of tea at room temperature, cut open. The sugar has just dissolved and lies in a thin layer at the bottom. The tea stands perfectly still and is equally warm everywhere. In a real kitchen small currents help a little. The dots show some of the sugar, drawn far too large.",
+  "title": "How diffusion works: Fick's law",
+  "about": "Sugar spreads in still tea because its molecules wander about by themselves. More of them leave a crowded place than come back to it, so on the whole sugar moves to where there is less. Fick's law says how fast: the sharper the difference, the stronger the flow. You see a glass cut open, with all the sugar at the bottom. The dots are drawn far too large.",
   "topics": [
     "chemistry",
     "diffusion",

@@ -1,0 +1,11 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Signals and Systems: LTI systems, impulse response and convolution",
+        "Linear Systems: flip-shift-multiply overlap integral"
+      ]
+    }
+  }
+}

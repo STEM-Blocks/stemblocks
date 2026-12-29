@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "spherical-coordinates",
-  "title": "Two planes fly to Alaska. Which one lands first?",
-  "about": "Oslo and Anchorage both lie near 60° north. The model puts both exactly there. Two planes make 900 km/h and start together. There is no wind. The land is drawn with dots that lie equally close on the real Earth.",
+  "title": "How spherical coordinates locate a place on Earth",
+  "about": "A place on Earth is fixed by two angles: one measured from the pole, and one round the axis. But the same angle round the axis is not the same distance everywhere, because the circles round the pole differ in size. A flat map hides this. Two planes fly from Oslo to Anchorage at 900 km/h, without wind, on a globe and on the map. The dots of land are evenly spaced on the real Earth.",
   "topics": [
     "spherical coordinates",
     "vector analysis"
@@ -855,7 +855,27 @@
         "apart": 161,
         "mid": -70
       },
+      "ask": {
+        "question": "At $75^\\circ\\text{ N}$, the polar angle from the North Pole is $\\theta = 15^\\circ$ ($\\sin 15^\\circ \\approx 0.26$). One degree of longitude is {pi/180*Re/one:0} km at the equator. Using $s = r\\sin\\theta\\,\\Delta\\varphi$, how long is one degree of longitude here?",
+        "options": [
+          {
+            "text": "About {pi/180*Re*sin(th)/one:0} km, scaled by $\\sin\\theta$",
+            "right": true,
+            "reply": "A circle of constant latitude has radius $r\\sin\\theta$, so each degree of longitude shrinks by $\\sin 15^\\circ \\approx 0.26$."
+          },
+          {
+            "text": "About {pi/180*Re*cos(th)/one:0} km, scaled by $\\cos\\theta$",
+            "reply": "$\\cos\\theta$ gives the height along the axis, not the radius of the latitude circle. The radius is $r\\sin\\theta$."
+          },
+          {
+            "text": "Still {pi/180*Re/one:0} km, because every degree is the same",
+            "reply": "Every degree of latitude is {pi/180*Re/one:0} km, but circles of latitude shrink toward the pole as $r\\sin\\theta$."
+          }
+        ]
+      },
       "show": [
+        "along",
+        "place",
         "lat",
         "apart"
       ],

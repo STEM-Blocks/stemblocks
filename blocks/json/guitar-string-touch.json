@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "guitar-string-touch",
-  "title": "Touch a sounding string. What do you hear?",
-  "about": "The lowest A string of a guitar, 100 times slower than it is. It swings {f/one:0} times a second. Its height is drawn much too large. Below it are the first six waves that it is made of. To make the small ones visible, the second is drawn 2 times larger, the third 3 times, and so on. How strongly the finger brakes is an example.",
+  "title": "Harmonics of a guitar string: the Fourier series",
+  "about": "A plucked string does many swings at once: as a whole, in two halves, in three parts and so on. These are its harmonics, and their sum is the shape you see, a Fourier series. Where you pluck decides how strong each one is, and a finger brakes only those that move under it. The first six are drawn below the string, the small ones enlarged.",
   "topics": [
     "Fourier series",
     "waves",
@@ -689,5 +689,11 @@
         "touch": 16.5
       }
     }
-  ]
+  ],
+  "equations": {
+    "plucked": {
+      "tex": "b_n=\\frac{2\\sin(n\\pi p)}{n^2\\pi^2 p(1-p)}",
+      "about": "Project the triangular displacement of unit height onto each sine mode. The pick lies at fraction $p$ of the length from the bridge. Which coefficients vanish for a central pluck?"
+    }
+  }
 }

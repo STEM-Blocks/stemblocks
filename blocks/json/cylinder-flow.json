@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "cylinder-flow",
-  "title": "Does a storm press a round roof down?",
-  "about": "A greenhouse of foil on round hoops, cut open and seen from the side. A storm rises from the left, and the foil goes where the air pushes it. The model has no friction, and its air flows as if the foil kept its round shape. Real air leaves the roof behind the top and swirls there, so that part is made of boards here, and the real pull at the top is weaker.",
+  "title": "How wind pushes and lifts a round roof",
+  "about": "Wind that meets a round roof is stopped at the front and presses on it. To get over the top, the air has to hurry, and where air speeds up its pressure falls. So the wind does not press equally everywhere. Here a storm blows from the left on a greenhouse of foil. The model leaves out friction, so the real forces at the top are weaker.",
   "topics": [
     "fluid mechanics",
     "Bernoulli",
@@ -531,6 +531,10 @@
     "lift"
   ],
   "equations": {
+    "cp": {
+      "tex": "C_p = \\frac{p - p_\\infty}{\\tfrac{1}{2}\\rho U^2} = 1 - \\left(\\frac{v}{U}\\right)^2 = 1 - 4\\sin^2\\theta",
+      "about": "On the roof itself, without friction. $\\theta$ is counted from the ground on the side of the wind."
+    },
     "bernoulli": {
       "tex": "\\term{stat}{p} + \\term{dyn}{\\tfrac{1}{2}\\sym{rho}\\,v^2} = \\text{the same along a line}",
       "sum": "0.5*rho*wind^2",
@@ -603,10 +607,35 @@
         "qx": 0,
         "qy": 3.45
       },
+      "ask": {
+        "set": {
+          "U": 25,
+          "door": 0,
+          "paint": 0,
+          "quiver": 0
+        },
+        "question": "Without friction the air runs at $v = 2U\\sin\\theta$ along the round roof. The wind has {U:2}, and far away the pressure is that of the open air. How far below it is the pressure at the top?",
+        "options": [
+          {
+            "text": "{0.5*rho*U^2:3|Pa}",
+            "reply": "This is $\\tfrac{1}{2}\\rho U^2$, the pressure that the wind has at the front. At the top the speed is $2U$, and it counts as a square."
+          },
+          {
+            "text": "{1.5*rho*U^2:4|Pa}",
+            "right": true,
+            "reply": "Bernoulli between far away and the top gives $\\tfrac{1}{2}\\rho(4U^2 - U^2)$, so $C_p = -3$."
+          },
+          {
+            "text": "{2*rho*U^2:4|Pa}",
+            "reply": "This is $\\tfrac{1}{2}\\rho(2U)^2$. But the air had a speed far away too, and that part has to be taken off."
+          }
+        ]
+      },
       "show": [
-        "bernoulli"
+        "bernoulli",
+        "cp"
       ],
-      "say": "The air has to get over the roof, through less room, so it hurries. Over the top it is twice as fast as the wind, {2*U:2|m/s}. Air gets faster only where the pressure ahead of it is lower. So the [map](map) is blue there, and the [mark](mark) reads {-mark_value():3|Pa} less than in the open air. In front, where the air is stopped, it is red."
+      "say": "The air has to get over the roof, through less room, so it hurries. At the top it runs at {2*U:2|m/s}, and the [map](map) is blue there: low pressure. The number $C_p$ compares the pressure with $\\tfrac{1}{2}\\rho U^2$, the most that the wind can push with. In front, where the air is stopped, $C_p = 1$. At the top $C_p = -3$. The [mark](mark), a little above the roof, still reads {-mark_value():3|Pa} less than in the open air. Behind the top the formula fails, because real air leaves the roof there."
     },
     {
       "id": "door",

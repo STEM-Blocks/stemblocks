@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "contours",
-  "title": "Two raindrops land side by side. Where do they end?",
-  "about": "Rain falls on a hill beside a hollow. Each line on the ground joins places of the same height, one line for every metre. From straight above, the lines are the map. Each drop runs down the steepest way. So it crosses every contour line at a right angle. Each drop stands for all the rain on its patch. Its speed is set in proportion to the slope, and nothing sinks into the ground. The heights are drawn twice as tall as they are.",
+  "title": "How to read a contour map",
+  "about": "A contour line joins places of the same height. Where the lines lie close together, the height changes within a short distance, so the ground is steep. Here rain falls on a hill beside a hollow, with one line for every metre. Each drop runs down the steepest way and so crosses every line at a right angle. The heights are drawn twice as tall as they are.",
   "topics": [ "geomatics", "contour maps", "gradient" ],
   "time": { "duration": 150, "rate": 13, "tol": 0.0003, "unit": "s" },
   "view": { "mode": "3d", "modes": [ "3d" ], "pitch": 48, "yaw": 0, "width": 12.4, "aspect": 1.35, "phone": 1 },
@@ -166,7 +166,7 @@
   },
   "tones": { "red": "#c92a2a", "yellow": "#b8860b", "blue": "#2f7fc4" },
   "maps": { "earth": [ "#5f8f6b", "#a9c08a", "#e6dcae", "#c99f6b", "#8d6243" ], "dye": [ "#c92a2a", "#b8860b", "#2f7fc4" ] },
-  "readouts": [ "deep", "water" ],
+  "readouts": [ "deep", "water", "steep" ],
   "story": [
     {
       "id": "pair",
@@ -195,7 +195,7 @@
       "at": 0,
       "until": 60,
       "set": { "mark": -14.5, "rain": 50, "ditch": 0 },
-      "show": [],
+      "show": [ "steep" ],
       "view": { "pitch": 89, "width": 15 },
       "say": "From straight above, the ground is a map. Along a contour line the ground is level, so nothing pulls the water that way. It goes straight across, the shortest way to the next line down. Where the lines lie close, the ground is steep and the drops are fast."
     },
@@ -207,7 +207,7 @@
       "set": { "mark": -14.5, "rain": 50, "ditch": 1 },
       "show": [ "ditch", "mark", "rain" ],
       "view": { "pitch": 89, "width": 15 },
-      "say": "On a map, the rings of a hill and of a hollow look alike. The water tells them apart: it leaves the one and gathers in the other. A ditch opens the rings of the hollow, and the pond is gone. Close it again and send more rain."
+      "say": "On a map, the rings of a hill and of a hollow look alike. The water tells them apart: it leaves the one and gathers in the other. Now somebody has dug a ditch through the rim of the hollow. The water runs out through it, so the rings are open and the pond is gone. Close the ditch again and send more rain."
     }
   ],
   "checks": [

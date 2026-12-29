@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "tunnelling",
-  "title": "How can a needle feel atoms without touching them?",
-  "about": "The point of a very fine needle glides over a piece of gold. Between them is empty space. A battery pulls at the electrons, far too weakly to tear them out of the needle. Each blue dot stands for very many electrons.",
+  "title": "How a tunnelling microscope feels atoms",
+  "about": "An electron is also a wave, and a wave does not end sharply at the surface of a metal. It fades out over a very short way into the empty space outside. If another metal is close enough, a little of the wave still reaches it. Here a very fine needle glides over gold, and the current across the gap tells how near the atoms are.",
   "topics": [
     "quantum mechanics",
     "tunnelling",
@@ -146,6 +146,11 @@
     "drop": {
       "expr": "I/Iup",
       "about": "By this factor the current falls when the needle is lifted a little"
+    },
+    "flatT": {
+      "expr": "exp(-2*kap*d)",
+      "label": "Rectangular barrier transmission estimate",
+      "unit": "1"
     }
   },
   "states": {
@@ -295,12 +300,16 @@
   },
   "legend": [],
   "readouts": [
-    "I"
+    "I",
+    "flatT"
   ],
   "plots": {
     "I": {
       "title": "Current while the needle glides",
-      "range": [0, "2.4*I1*exp(-2*kap*(d - d1))"],
+      "range": [
+        0,
+        "2.4*I1*exp(-2*kap*(d - d1))"
+      ],
       "future": false,
       "y": [
         {
@@ -375,7 +384,8 @@
         "d": 0.6
       },
       "show": [
-        "I"
+        "I",
+        "flatT"
       ],
       "ask": {
         "question": "The needle was {d1:1} above the gold. Now it is {lift:1} higher, about a third of the width of an atom. How much of the current is left?",
@@ -395,7 +405,7 @@
           }
         ]
       },
-      "say": "Far fewer electrons cross now: only {I:2} are left. That is why the needle feels single atoms: a tiny change in height changes the current a lot."
+      "say": "The wave of the electron fades with the length $d$ of its way as $e^{-\\kappa d}$, and $\\kappa$ says how fast. The chance to get across is the square of that. For a straight way of {d:2} it is about {flatT:3}. The current also includes ways to neighbouring atoms."
     },
     {
       "id": "own",

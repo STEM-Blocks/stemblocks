@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "derivative-secant-to-tangent",
-  "title": "Can you brake and fool a speed camera?",
-  "about": "A car comes to a speed camera. Its driver sees it too late and brakes hard, just as the first photo is taken. The camera takes a second photo a little later and divides: the distance between the photos by the time between them. The picture runs at half speed.",
+  "title": "From average speed to speed at one moment: the derivative",
+  "about": "One photo cannot show how fast a car is. A speed camera needs two: it divides the distance between them by the time between them. That gives an average over this time, and making the time shorter and shorter leads to the speed at one moment, the derivative. Here the driver brakes hard just as the first photo is taken. The picture runs at half speed.",
   "topics": [
     "calculus",
     "derivatives",
@@ -698,7 +698,7 @@
         "h",
         "way"
       ],
-      "say": "Bring the second photo closer to the first. In the chart the dashed line through both photos turns, until it only touches the curve. Its slope is the speed at the first photo."
+      "say": "The dashed line through both photos is a secant. Its slope is {mean:2}. Shorten the interval. The secant approaches the tangent at the first photo, whose slope is {v0:2}."
     }
   ],
   "tones": {

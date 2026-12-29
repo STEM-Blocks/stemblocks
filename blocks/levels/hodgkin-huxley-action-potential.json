@@ -1,0 +1,1254 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Biology, grade 11: nerves and the action potential"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Neurobiology and bioelectricity: ion currents of the membrane"
+      ],
+      "patch": {
+        "title": "How ion channels shape the action potential",
+        "about": "Each kind of ion pulls the membrane towards its own voltage, sodium up to $E_{Na}$, potassium down. Which one wins depends on the channels that are open, and these open and close with the voltage. Here you can take sodium out of the sea water around the fibre and send a second push. The plug shows $h$, the inactivation of the sodium channels, against rest.",
+        "params": {
+          "I": {
+            "value": 20,
+            "max": 100,
+            "label": "First push"
+          },
+          "I2": {
+            "value": 40,
+            "min": 0,
+            "max": 200,
+            "step": 5,
+            "unit": "uA/cm^2",
+            "label": "Second push",
+            "tex": "I_2",
+            "hidden": true
+          },
+          "gap": {
+            "min": 5,
+            "max": 14,
+            "hidden": true
+          },
+          "block": {
+            "hidden": true
+          },
+          "Nao": {
+            "value": 440,
+            "min": 60,
+            "max": 440,
+            "step": 20,
+            "unit": "mM",
+            "label": "Sodium outside",
+            "tex": "[Na]_o",
+            "about": "Sea water has 440 mM. What is taken out is replaced by a salt that cannot pass the channels."
+          },
+          "Nai": {
+            "value": 55,
+            "unit": "mM",
+            "hidden": true,
+            "label": "Sodium inside"
+          },
+          "UT": {
+            "value": 24.08,
+            "unit": "mV",
+            "hidden": true,
+            "label": "RT/F at 6.3 °C"
+          },
+          "ENa": null,
+          "E0": {
+            "value": 50.07,
+            "unit": "mV",
+            "hidden": true,
+            "label": "Sodium equilibrium in full sea water"
+          }
+        },
+        "fns": {
+          "push": {
+            "expr": "(t >= 1 && t < 1.5 ? a : 0*a) + (two > 0.5 && t >= 1 + gap && t < 1.5 + gap ? I2 : 0*a)"
+          },
+          "need": {
+            "args": [
+              "g"
+            ],
+            "table": {
+              "x": [
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                14
+              ],
+              "y": [
+                364,
+                156,
+                102,
+                73.1,
+                54.7,
+                42.2,
+                33.1,
+                26.4,
+                17.5
+              ],
+              "input": "ms",
+              "output": "uA/cm^2"
+            },
+            "about": "Smallest second push that fires, from separate Runge-Kutta runs"
+          }
+        },
+        "states": {
+          "V2": {
+            "rate": "(push(20, 0) - (gNa*m2^3*h2*(V2 - E0) + iK(V2, n2) + iL(V2)))/Cm"
+          },
+          "fired": {
+            "init": 0,
+            "unit": "1",
+            "rate": "0/ut",
+            "label": "Spikes so far"
+          }
+        },
+        "events": [
+          {
+            "when": "V - 0*uV",
+            "dir": "up",
+            "set": {
+              "fired": "fired + 1"
+            },
+            "slow": false
+          }
+        ],
+        "vars": {
+          "ENa": {
+            "expr": "UT*ln(Nao/Nai)",
+            "unit": "mV",
+            "label": "Equilibrium potential of sodium",
+            "tex": "E_{Na}"
+          },
+          "given": {
+            "expr": "I*clamp(t - 1, 0, 0.5) + I2*(twice > 0.5 ? clamp(t - 1 - gap, 0, 0.5) : 0)"
+          },
+          "Vbal": {
+            "expr": "(condNa*ENa + condK*EK + gL*EL)/(condNa + condK + gL)",
+            "unit": "mV",
+            "label": "Voltage at which the ion currents cancel"
+          }
+        },
+        "nodes": {
+          "skin": {
+            "about": "A piece of the membrane, much enlarged, with one channel of each kind."
+          },
+          "salts": {
+            "per": 30,
+            "kinds": [
+              {
+                "name": "Na+",
+                "up": "Nao",
+                "down": "Nai",
+                "tone": "hot"
+              },
+              {
+                "name": "K+",
+                "up": 20,
+                "down": 400,
+                "tone": "cold"
+              }
+            ],
+            "about": "Ions on both sides of the membrane of a squid. Each dot stands for 30 mM."
+          },
+          "ball": {
+            "about": "Inactivation of the sodium channel. It is half way out when $h$ is half of its value at rest."
+          },
+          "nNa": {
+            "text": "Na⁺, {Nao:3} outside"
+          },
+          "nK": {
+            "text": "K⁺"
+          },
+          "nameX": {
+            "at": [
+              3.6,
+              -1.3,
+              0
+            ]
+          },
+          "ghostL": {
+            "text": "440 mM outside"
+          },
+          "nowL": {
+            "text": "{Nao:3} outside"
+          },
+          "ghostRun": {
+            "about": "The run in full sea water"
+          },
+          "eLine": {
+            "type": "line",
+            "in": "plane",
+            "points": [
+              [
+                0,
+                "5*(ENa/uV + 90)/150",
+                0
+              ],
+              [
+                5,
+                "5*(ENa/uV + 90)/150",
+                0
+              ]
+            ],
+            "dash": true,
+            "tone": "hot",
+            "width": 2,
+            "about": "Equilibrium potential of sodium. Above it sodium would run out."
+          },
+          "eName": {
+            "type": "label",
+            "in": "plane",
+            "at": [
+              5.08,
+              "5*(ENa/uV + 90)/150",
+              0
+            ],
+            "side": "right",
+            "text": "$E_{Na}$",
+            "tone": "hot"
+          }
+        },
+        "plots": {
+          "gates": {
+            "title": "Conductances of the membrane"
+          },
+          "flows": {
+            "title": "Ion currents, positive is outward",
+            "y": [
+              {
+                "expr": "iNa(V, m, h)",
+                "label": "Sodium",
+                "tone": "hot"
+              },
+              {
+                "expr": "iK(V, n)",
+                "label": "Potassium",
+                "tone": "cold"
+              }
+            ],
+            "xLabel": "Time",
+            "future": false
+          },
+          "second": {
+            "title": "Second push that is needed",
+            "over": {
+              "g": [
+                5,
+                14
+              ]
+            },
+            "now": "gap",
+            "xLabel": "Gap between the pushes",
+            "xUnit": "ms",
+            "yUnit": "uA/cm^2",
+            "range": [
+              0,
+              250
+            ],
+            "y": [
+              {
+                "expr": "need(g)",
+                "label": "Threshold",
+                "tone": "accent"
+              }
+            ],
+            "points": {
+              "you": {
+                "x": "gap",
+                "y": "I2",
+                "label": "Yours"
+              }
+            }
+          }
+        },
+        "readouts": [
+          {
+            "expr": "V",
+            "digits": 3
+          },
+          {
+            "expr": "h",
+            "digits": 2
+          },
+          {
+            "expr": "ENa",
+            "digits": 3
+          }
+        ],
+        "equations": {
+          "nernst": {
+            "tex": "\\sym{ENa} = \\frac{RT}{F}\\,\\ln\\frac{\\sym{Nao}}{\\sym{Nai}}",
+            "about": "Nernst. At this voltage sodium has no reason to go either way."
+          },
+          "top": {
+            "tex": "\\dot V = 0: \\quad V = \\frac{g_{Na}m^3h\\,E_{Na} + g_K n^4 E_K + g_L E_L}{g_{Na}m^3h + g_K n^4 + g_L}",
+            "about": "At the top the voltage is the mean of the three equilibrium potentials, weighted with the conductances of that moment."
+          }
+        },
+        "story": [
+          {
+            "id": "sodium",
+            "title": "Less sodium outside, a lower spike",
+            "at": 0,
+            "until": 10,
+            "set": {
+              "I": 20,
+              "I2": 40,
+              "gap": 6,
+              "block": 0,
+              "Nao": 220,
+              "twice": 0,
+              "other": 1,
+              "skinOn": 1
+            },
+            "show": [
+              "nernst"
+            ],
+            "ask": {
+              "set": {
+                "Nao": 440
+              },
+              "question": "A stronger push does not lift the top of the spike. Now we replace half of the sodium in the [sea water](salts), and push as before. What does the new spike look like against the grey one?",
+              "options": [
+                {
+                  "text": "The same, because a spike is all or nothing",
+                  "reply": "All or nothing is about the push. The full height itself depends on the sodium that waits outside."
+                },
+                {
+                  "text": "About half as tall, since half of the sodium is left",
+                  "reply": "The voltage follows the logarithm of the ratio, not the amount. Half the sodium takes $\\ln 2 \\cdot 24$ mV off $E_{Na}$."
+                },
+                {
+                  "text": "Lower by about 17 mV, and a little later",
+                  "right": true,
+                  "reply": "That is $\\ln 2$ times 24 mV, the change of $E_{Na}$."
+                }
+              ]
+            },
+            "say": "$E_{Na}$ has come down from {E0:2} to {ENa:2}, and the top of the spike came down with it, by about as much. So the top is set by the sodium battery, not by the push. This is how sodium was found to carry the spike."
+          },
+          {
+            "id": "top",
+            "title": "At the top the currents cancel",
+            "at": 0,
+            "until": 3.11,
+            "set": {
+              "I": 20,
+              "I2": 40,
+              "gap": 6,
+              "block": 0,
+              "Nao": 440,
+              "twice": 0,
+              "other": 0,
+              "skinOn": 1
+            },
+            "show": [
+              "flows",
+              "top"
+            ],
+            "ask": {
+              "question": "The spike rises and turns around below the [dashed line](eLine) of $E_{Na}$. At the very top, how large is the sum of the ion currents?",
+              "options": [
+                {
+                  "text": "Largest, because the voltage is highest",
+                  "reply": "The current sets how fast the voltage changes, $C\\,\\dot V = -\\sum I$, not how high it is."
+                },
+                {
+                  "text": "Zero: potassium and the leak carry out what sodium brings in",
+                  "right": true,
+                  "reply": "At the top $\\dot V = 0$, and the push is over. So the ion currents add up to zero, although each one is large."
+                },
+                {
+                  "text": "Zero, because sodium has reached equilibrium and stops",
+                  "reply": "Then the top would touch the dashed line. It stays below, so sodium still runs in."
+                }
+              ]
+            },
+            "say": "Sodium brings in {-iNa(V, m, h):3|uA/cm^2} and potassium carries out {iK(V, n):3|uA/cm^2}. With conductances of {condNa:3} and {condK:3} the weighted mean gives {Vbal:3}. The top stays {ENa - V:2|mV} below $E_{Na}$, because the potassium channels have begun to open."
+          },
+          {
+            "id": "refractory",
+            "title": "Eight milliseconds later the threshold is still high",
+            "at": 0,
+            "until": 14,
+            "set": {
+              "I": 40,
+              "I2": 80,
+              "gap": 8,
+              "block": 0,
+              "Nao": 440,
+              "twice": 1,
+              "other": 0,
+              "skinOn": 1
+            },
+            "show": [
+              "second",
+              "h"
+            ],
+            "ask": {
+              "set": {
+                "I2": 40
+              },
+              "question": "Two pushes of 40, with 8 ms between them: only the first one fires. We make the second push twice as strong. What happens?",
+              "options": [
+                {
+                  "text": "Nothing, the sodium channels are all shut until rest is reached",
+                  "reply": "That is so in the first milliseconds. By now many channels have lost their plug again."
+                },
+                {
+                  "text": "A second spike, since the threshold is only raised",
+                  "right": true,
+                  "reply": "This is the relative refractory period: fewer channels are ready and potassium still leaks out, so more push is needed."
+                },
+                {
+                  "text": "A second spike, twice as high as the first",
+                  "reply": "The push only decides if the fibre fires. Its height comes from $E_{Na}$ and the open channels."
+                }
+              ]
+            },
+            "say": "A nerve at rest fires from a push of 14 on. But {gap:1} after a spike, a second one needs about {need(gap):2|uA/cm^2}. After 5 ms it would need more than 300, which no nerve gets: there the fibre is as good as dead to any push. Move the gap and the second push, and test the curve."
+          },
+          {
+            "id": "fail",
+            "title": "How little sodium is enough?",
+            "at": 0,
+            "until": 10,
+            "set": {
+              "I": 20,
+              "I2": 40,
+              "gap": 6,
+              "block": 0,
+              "Nao": 220,
+              "twice": 0,
+              "other": 1,
+              "skinOn": 1
+            },
+            "show": [
+              "Nao",
+              "I",
+              "ENa"
+            ],
+            "say": "Take out more sodium, step by step. The spike gets lower and later, and somewhere below 140 mM a push of 20 no longer fires at all. Then try a push of 30: it fires again, but the top stays low. The push decides if, the sodium decides how high."
+          }
+        ],
+        "checks": [
+          {
+            "about": "At rest the currents cancel, so nothing moves before the push",
+            "expr": "V",
+            "equals": -65,
+            "at": 0.9,
+            "tol": 0.002,
+            "with": {
+              "block": 0,
+              "Nao": 440
+            }
+          },
+          {
+            "about": "Charge is kept: what the push gives and the ions carry away is what the skin holds",
+            "expr": "Cm*(V - V0)",
+            "equals": "given - qNa - qK - qL",
+            "scale": "100",
+            "tol": 0.002
+          },
+          {
+            "about": "At the top the voltage is the weighted mean of the equilibrium potentials",
+            "expr": "V",
+            "equals": "Vbal",
+            "at": 3.105,
+            "tol": 0.01,
+            "with": {
+              "I": 20,
+              "twice": 0,
+              "block": 0,
+              "Nao": 440
+            }
+          },
+          {
+            "about": "With half the sodium the top is at 22.7 mV, from a separate Runge-Kutta solution",
+            "expr": "V",
+            "equals": 22.7,
+            "at": 3.63,
+            "tol": 0.02,
+            "with": {
+              "I": 20,
+              "twice": 0,
+              "block": 0,
+              "Nao": 220
+            }
+          },
+          {
+            "about": "With 100 mM outside a push of 20 does not fire",
+            "expr": "fired",
+            "equals": 0,
+            "at": 25,
+            "with": {
+              "I": 20,
+              "twice": 0,
+              "block": 0,
+              "Nao": 100
+            }
+          },
+          {
+            "about": "After 8 ms a second push just below the threshold curve does not fire",
+            "expr": "fired",
+            "equals": 1,
+            "at": 25,
+            "with": {
+              "I": 40,
+              "twice": 1,
+              "gap": 8,
+              "I2": 70,
+              "block": 0,
+              "Nao": 440
+            }
+          },
+          {
+            "about": "Just above the curve it does",
+            "expr": "fired",
+            "equals": 2,
+            "at": 25,
+            "with": {
+              "I": 40,
+              "twice": 1,
+              "gap": 8,
+              "I2": 80,
+              "block": 0,
+              "Nao": 440
+            }
+          },
+          {
+            "about": "The same at 12 ms: 25 is not enough",
+            "expr": "fired",
+            "equals": 1,
+            "at": 25,
+            "with": {
+              "I": 40,
+              "twice": 1,
+              "gap": 12,
+              "I2": 25,
+              "block": 0,
+              "Nao": 440
+            }
+          },
+          {
+            "about": "At 12 ms 30 is enough",
+            "expr": "fired",
+            "equals": 2,
+            "at": 25,
+            "with": {
+              "I": 40,
+              "twice": 1,
+              "gap": 12,
+              "I2": 30,
+              "block": 0,
+              "Nao": 440
+            }
+          }
+        ]
+      },
+      "try": {
+        "say": "Raise the first push to 60. The spike comes sooner, but its top hardly moves.",
+        "patch": {
+          "params": {
+            "I": {
+              "value": 60
+            }
+          }
+        }
+      }
+    },
+    "s2": {
+      "courses": [
+        "Computational neuroscience: excitability and bifurcations"
+      ],
+      "patch": {
+        "title": "Rest and repetitive firing in the Hodgkin-Huxley model",
+        "about": "A steady current can leave a nerve at rest or make it fire again and again. Which of the two happens depends on the strength of the current and can also depend on how the nerve was started. Here two equal fibres get the same current. The upper one gets a short kick after 5 ms, the lower one only the faint noise that every nerve has.",
+        "params": {
+          "I": null,
+          "block": {
+            "hidden": true
+          },
+          "twice": null,
+          "other": null,
+          "skinOn": null,
+          "Idc": {
+            "value": 8,
+            "min": 0,
+            "max": 20,
+            "step": 0.5,
+            "unit": "uA/cm^2",
+            "label": "Steady current",
+            "tex": "I"
+          },
+          "gap": {
+            "value": 26,
+            "min": 16,
+            "max": 36,
+            "step": 0.5,
+            "hidden": true,
+            "unit": "ms",
+            "label": "Second kick comes after"
+          },
+          "I2": {
+            "value": 0,
+            "min": 0,
+            "max": 20,
+            "step": 1,
+            "unit": "uA/cm^2",
+            "hidden": true,
+            "label": "Second kick"
+          },
+          "kick1": {
+            "value": 20,
+            "unit": "uA/cm^2",
+            "hidden": true,
+            "label": "First kick"
+          },
+          "perS": {
+            "value": 1,
+            "unit": "Hz",
+            "hidden": true
+          },
+          "noise": {
+            "value": 0.5,
+            "unit": "uA/cm^2",
+            "hidden": true,
+            "label": "Noise at the lower nerve"
+          }
+        },
+        "fns": {
+          "push": {
+            "args": [
+              "a",
+              "b"
+            ],
+            "expr": "(t >= 5 && t < 5.5 ? a : 0*a) + (t >= 5 + gap && t < 5.5 + gap ? b : 0*a)"
+          },
+          "Iss": {
+            "args": [
+              "v"
+            ],
+            "expr": "gNa*(1 - block/100)*(aM(v)/(aM(v) + bM(v)))^3*aH(v)/(aH(v) + bH(v))*(v - ENa) + gK*(aN(v)/(aN(v) + bN(v)))^4*(v - EK) + iL(v)",
+            "about": "Current of all ions when every gate has settled at the voltage v"
+          },
+          "near": {
+            "args": [
+              "v"
+            ],
+            "expr": "v - (Iss(v) - Idc)*0.02*uV/(Iss(v + 0.01*uV) - Iss(v - 0.01*uV))",
+            "about": "One step of Newton towards the rest at this current"
+          },
+          "rate": {
+            "args": [
+              "i"
+            ],
+            "table": {
+              "x": [
+                6.3,
+                6.5,
+                7,
+                8,
+                9,
+                10,
+                12,
+                15,
+                20
+              ],
+              "y": [
+                52.4,
+                55.1,
+                58.3,
+                62.5,
+                65.6,
+                68.3,
+                72.9,
+                78.7,
+                86.5
+              ],
+              "input": "uA/cm^2",
+              "output": "Hz"
+            },
+            "about": "Firing rate in the long run, from separate Runge-Kutta runs"
+          }
+        },
+        "vars": {
+          "Vr": {
+            "expr": "near(near(near(near(near(V0 + 5*uV)))))",
+            "unit": "mV",
+            "label": "Rest at this current"
+          },
+          "given": null,
+          "cx": {
+            "expr": "5*t/80"
+          },
+          "plug": null,
+          "openNa": null,
+          "openK": null,
+          "condNa": null,
+          "condK": null,
+          "pace": {
+            "unit": "Hz",
+            "expr": "gapT > 0.1*ut && t - last < 25*ut ? 1000*perS*ut/gapT : none",
+            "label": "Spikes per second, upper nerve"
+          }
+        },
+        "states": {
+          "V": {
+            "init": "Vr",
+            "rate": "(Idc + push(kick1, I2) - (iNa(V, m, h) + iK(V, n) + iL(V)))/Cm",
+            "label": "Voltage of the upper nerve"
+          },
+          "m": {
+            "init": "aM(Vr)/(aM(Vr) + bM(Vr))"
+          },
+          "h": {
+            "init": "aH(Vr)/(aH(Vr) + bH(Vr))"
+          },
+          "n": {
+            "init": "aN(Vr)/(aN(Vr) + bN(Vr))"
+          },
+          "V2": {
+            "init": "Vr",
+            "rate": "(Idc + push(noise, 0*I2) - (iNa(V2, m2, h2) + iK(V2, n2) + iL(V2)))/Cm",
+            "label": "Voltage of the lower nerve"
+          },
+          "m2": {
+            "init": "aM(Vr)/(aM(Vr) + bM(Vr))"
+          },
+          "h2": {
+            "init": "aH(Vr)/(aH(Vr) + bH(Vr))"
+          },
+          "n2": {
+            "init": "aN(Vr)/(aN(Vr) + bN(Vr))"
+          },
+          "qNa": null,
+          "qK": null,
+          "qL": null,
+          "fired": {
+            "init": 0,
+            "unit": "1",
+            "rate": "0/ut",
+            "label": "Spikes of the upper nerve"
+          },
+          "fired2": {
+            "init": 0,
+            "unit": "1",
+            "rate": "0/ut",
+            "label": "Spikes of the lower nerve"
+          },
+          "last": {
+            "init": 0,
+            "unit": "ms",
+            "rate": "0"
+          },
+          "gapT": {
+            "init": 0,
+            "unit": "ms",
+            "rate": "0"
+          }
+        },
+        "events": [
+          {
+            "when": "V - 0*uV",
+            "dir": "up",
+            "set": {
+              "fired": "fired + 1",
+              "gapT": "last > 0.1*ut ? t - last : 0*ut",
+              "last": "t"
+            },
+            "slow": false
+          },
+          {
+            "when": "V2 - 0*uV",
+            "dir": "up",
+            "set": {
+              "fired2": "fired2 + 1"
+            },
+            "slow": false
+          }
+        ],
+        "time": {
+          "duration": 80,
+          "rate": 8
+        },
+        "nodes": {
+          "skin": null,
+          "salts": null,
+          "plugLine": null,
+          "ball": null,
+          "nNa": null,
+          "nK": null,
+          "nIn": null,
+          "zoomA": null,
+          "zoomB": null,
+          "ghostL": null,
+          "nowL": null,
+          "restL": null,
+          "mark1": null,
+          "mark2": null,
+          "nameX": null,
+          "nerve": {
+            "from": [
+              -5.9,
+              2,
+              0
+            ],
+            "to": [
+              -1.2,
+              2,
+              0
+            ],
+            "about": "The nerve that gets a kick after 5 ms."
+          },
+          "nerve2": {
+            "type": "neuron",
+            "from": [
+              -5.9,
+              -0.9,
+              0
+            ],
+            "to": [
+              -1.2,
+              -0.9,
+              0
+            ],
+            "v": "V2/uV",
+            "size": 0.42,
+            "thick": 0.13,
+            "range": [
+              -80,
+              40
+            ],
+            "about": "The nerve that is left alone."
+          },
+          "n1": {
+            "type": "label",
+            "at": [
+              -3.2,
+              2.55,
+              0
+            ],
+            "text": "With a kick",
+            "tone": "accent"
+          },
+          "n2": {
+            "type": "label",
+            "at": [
+              -3.2,
+              -0.35,
+              0
+            ],
+            "text": "Left alone",
+            "tone": "cold"
+          },
+          "kick": {
+            "at": [
+              -4.2,
+              0.95,
+              0
+            ],
+            "vec": [
+              0,
+              0.8,
+              0
+            ],
+            "show": "abs(push(kick1, I2)/(1*kick1)) > 0.01",
+            "label": "Kick",
+            "about": "A current that lasts half a millisecond."
+          },
+          "chart": {
+            "x": [
+              0,
+              80
+            ],
+            "step": [
+              20,
+              50
+            ]
+          },
+          "nameT": {
+            "type": "label",
+            "in": "plane",
+            "at": [
+              3.6,
+              -0.95,
+              0
+            ],
+            "text": "Time, ms"
+          },
+          "k1": {
+            "type": "line",
+            "in": "plane",
+            "points": [
+              [
+                "5*5.25/80",
+                0.02,
+                0
+              ],
+              [
+                "5*5.25/80",
+                0.4,
+                0
+              ]
+            ],
+            "width": 4,
+            "tone": "accent",
+            "show": "t > 5",
+            "about": "The first kick"
+          },
+          "k2": {
+            "type": "line",
+            "in": "plane",
+            "points": [
+              [
+                "5*(5.25 + gap)/80",
+                0.02,
+                0
+              ],
+              [
+                "5*(5.25 + gap)/80",
+                0.4,
+                0
+              ]
+            ],
+            "width": 4,
+            "tone": "accent",
+            "show": "I2 > 0*I2 && t > 5 + gap",
+            "about": "The second kick"
+          },
+          "ghost": {
+            "r": 0.09,
+            "tone": "cold",
+            "show": null,
+            "about": "The lower nerve now"
+          },
+          "ghostRun": {
+            "future": null,
+            "tone": "cold",
+            "show": null,
+            "about": "The lower nerve so far"
+          },
+          "run": {
+            "tone": "accent",
+            "width": 2.5
+          },
+          "pen": {
+            "tone": "accent"
+          }
+        },
+        "plots": {
+          "gates": null,
+          "orbit": {
+            "title": "Loop and rest point",
+            "x": "V",
+            "xLabel": "Voltage inside",
+            "xUnit": "mV",
+            "yLabel": "Potassium gates $n$",
+            "range": [
+              0.3,
+              0.8
+            ],
+            "high": 190,
+            "future": false,
+            "y": [
+              {
+                "expr": "n",
+                "x": "V",
+                "label": "With a kick",
+                "tone": "accent"
+              }
+            ],
+            "points": {
+              "rest": {
+                "x": "Vr",
+                "y": "aN(Vr)/(aN(Vr) + bN(Vr))",
+                "label": "Rest"
+              }
+            }
+          },
+          "fi": {
+            "title": "Firing rate in the long run",
+            "over": {
+              "i": [
+                0,
+                20,
+                200
+              ]
+            },
+            "now": "Idc",
+            "xLabel": "Steady current",
+            "xUnit": "uA/cm^2",
+            "yUnit": "Hz",
+            "range": [
+              0,
+              100
+            ],
+            "y": [
+              {
+                "expr": "i < 6.3 ? none : rate(clamp(i, 6.3, 20))",
+                "label": "Keeps firing",
+                "tone": "accent"
+              },
+              {
+                "expr": "i < 9.78 ? 0 : none",
+                "label": "Stays at rest",
+                "tone": "cold"
+              }
+            ]
+          }
+        },
+        "readouts": [
+          "pace",
+          "Vr"
+        ],
+        "equations": {
+          "sum": null,
+          "still": {
+            "tex": "I = g_{Na}m_\\infty^3h_\\infty(V-E_{Na}) + g_K n_\\infty^4(V-E_K) + g_L(V-E_L)",
+            "about": "Rest at the current $I$, with every gate settled. In this model it has one solution at every current, so rest never vanishes. It only loses its stability."
+          }
+        },
+        "story": [
+          {
+            "id": "same",
+            "title": "The past decides, not the current",
+            "at": 0,
+            "until": 80,
+            "play": true,
+            "set": {
+              "Idc": 8,
+              "I2": 0,
+              "gap": 26
+            },
+            "show": [
+              "orbit"
+            ],
+            "ask": {
+              "question": "Both nerves carry a steady {Idc:1|uA/cm^2} and lie still. The [upper one](nerve) gets one short kick. What does it do after its first spike?",
+              "options": [
+                {
+                  "text": "It goes back to rest like the lower one, since the current is the same",
+                  "reply": "That holds below about 6.3. Here the way back from a spike misses the rest point and leads into the next spike."
+                },
+                {
+                  "text": "It fires on and on",
+                  "right": true,
+                  "reply": "For this current there is a rest and also a closed loop of firing. The kick moved the nerve from the one to the other."
+                },
+                {
+                  "text": "It fires with spikes that get smaller and smaller",
+                  "reply": "Small swings around rest do fade like that. A full spike lands on the loop, which draws all runs near it to one size."
+                }
+              ]
+            },
+            "say": "The same nerve and the same current have two lasting states: rest at {Vr:3}, or about {rate(clamp(Idc, 6.3, 20)):2|Hz}. In the chart the run goes round a closed loop, and the rest point lies beside it. Which one you get depends on where you start."
+          },
+          {
+            "id": "hopf",
+            "title": "Firing starts at full pace",
+            "at": 0,
+            "until": 80,
+            "play": true,
+            "set": {
+              "Idc": 14,
+              "I2": 0,
+              "gap": 26
+            },
+            "show": [
+              "fi",
+              "still"
+            ],
+            "ask": {
+              "set": {
+                "Idc": 8
+              },
+              "question": "Now watch the lower nerve, with its faint noise only. We raise the current until its rest gives way. At what rate does it begin to fire?",
+              "options": [
+                {
+                  "text": "From zero upwards, very slowly at first",
+                  "reply": "That happens when the rest point vanishes and leaves a slow passage behind. Here rest is still there, only unstable."
+                },
+                {
+                  "text": "At once with well over 50 Hz",
+                  "right": true,
+                  "reply": "The loop exists long before rest gives way, and it already has its pace."
+                },
+                {
+                  "text": "At a fixed rate that no current can change",
+                  "reply": "The rate does rise with the current, from about 52 Hz to 86 Hz in this chart."
+                }
+              ]
+            },
+            "say": "At {Idc:2|uA/cm^2} the noise grows from swing to swing until the lower nerve fires too. Rest loses its stability near 9.8, a subcritical Hopf bifurcation, while the firing loop exists from 6.3 on. Between the two both states are possible. So the rate jumps from 0 to about 68 Hz."
+          },
+          {
+            "id": "silence",
+            "title": "A small kick at the right moment silences the nerve",
+            "at": 0,
+            "until": 80,
+            "play": true,
+            "set": {
+              "Idc": 8,
+              "I2": 10,
+              "gap": 26
+            },
+            "show": [
+              "orbit"
+            ],
+            "ask": {
+              "set": {
+                "I2": 0
+              },
+              "question": "Back to {8:1|uA/cm^2}, with the upper nerve firing. We give it a second kick, half as strong as the first, in the middle between two spikes. What can this do?",
+              "options": [
+                {
+                  "text": "Only an extra spike, since a kick excites",
+                  "reply": "Late in the pause it does. In the middle the gates are not ready for a spike."
+                },
+                {
+                  "text": "Nothing lasting: the loop always wins",
+                  "reply": "The loop wins only outside a small region around rest. A kick can throw the nerve into it."
+                },
+                {
+                  "text": "It can stop the firing for good",
+                  "right": true,
+                  "reply": "It lands close to rest, and rest is stable at this current."
+                }
+              ]
+            },
+            "say": "The kick put the run beside the rest point, and from there it spirals in. This was predicted from the equations and then seen in a real squid nerve. It is a test for two states: a nerve with one state only could not be silenced this way."
+          },
+          {
+            "id": "hunt",
+            "title": "How exact must the moment be?",
+            "at": 0,
+            "until": 80,
+            "play": true,
+            "set": {
+              "Idc": 8,
+              "I2": 10,
+              "gap": 22
+            },
+            "show": [
+              "orbit",
+              "gap",
+              "I2",
+              "Idc"
+            ],
+            "say": "With {gap:3} between the kicks the firing goes on, only shifted. Search the moments that silence it: they fill about two of the 16 ms between spikes. Then set the current to 10. Now no kick can bring silence that lasts, because rest itself has become unstable."
+          }
+        ],
+        "checks": [
+          {
+            "about": "The start is a true rest: the settled ion currents equal the steady current",
+            "expr": "Iss(Vr)",
+            "equals": "Idc",
+            "tol": 0.0001,
+            "scale": 1
+          },
+          {
+            "about": "Before the kick nothing moves",
+            "expr": "V",
+            "equals": "Vr",
+            "at": 4.9,
+            "tol": 0.0001
+          },
+          {
+            "about": "At 4 one kick gives one spike",
+            "expr": "fired",
+            "equals": 1,
+            "at": 80,
+            "with": {
+              "Idc": 4,
+              "I2": 0
+            }
+          },
+          {
+            "about": "At 8 the kicked nerve fires on, with spikes 16 ms apart",
+            "expr": "gapT",
+            "equals": 16,
+            "at": 80,
+            "tol": 0.01,
+            "with": {
+              "Idc": 8,
+              "I2": 0
+            }
+          },
+          {
+            "about": "The measured pace is that of the curve at 15",
+            "expr": "pace",
+            "equals": 78.7,
+            "at": 80,
+            "tol": 0.01,
+            "with": {
+              "Idc": 15,
+              "I2": 0
+            }
+          },
+          {
+            "about": "At 8 the lower nerve stays at rest",
+            "expr": "fired2",
+            "equals": 0,
+            "at": 80,
+            "with": {
+              "Idc": 8
+            }
+          },
+          {
+            "about": "At 14 it cannot",
+            "expr": "fired2 > 0",
+            "at": 80,
+            "with": {
+              "Idc": 14
+            }
+          },
+          {
+            "about": "The kick after 26 ms ends the firing",
+            "expr": "fired",
+            "equals": 2,
+            "at": 80,
+            "with": {
+              "Idc": 8,
+              "I2": 10,
+              "gap": 26
+            }
+          },
+          {
+            "about": "After 22 ms it does not",
+            "expr": "fired > 3",
+            "at": 80,
+            "with": {
+              "Idc": 8,
+              "I2": 10,
+              "gap": 22
+            }
+          }
+        ]
+      },
+      "try": {
+        "say": "Set the current to 5. The kick still gives a spike, but the firing dies out.",
+        "patch": {
+          "params": {
+            "Idc": {
+              "value": 5
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "acid-base-buffer-curve",
-  "title": "The same drops fall into two green liquids. Which one turns blue?",
-  "about": "Two burettes drip the same strong solution into two beakers that both start at pH 7: plain water on the left, and a weak acid HA paired with A⁻ on the right. A shared pH scale stands between them, while pair bars below count HA, A⁻, and free OH⁻ or H⁺ before and after drops arrive.",
+  "title": "How a buffer keeps the pH steady",
+  "about": "A buffer is a mix of a weak acid HA and its partner A⁻. HA catches added base (OH⁻), and A⁻ catches added acid (H⁺), so only a few of them stay free to change the pH. Here the same solution drips into plain water on the left and into a buffer on the right. The bars below count the particles before and after.",
   "topics": [
     "chemistry",
     "acid-base titration",
@@ -556,7 +556,7 @@
     {
       "id": "pairs",
       "title": "Compare the pairs before and after",
-      "say": "Look below the beakers against the dashed start lines. Each dot stands for 0.1 mmol. Water gained {freeW:0} dots of free OH⁻. In the buffer, HA dropped from {cntHA0:0} to {cntHA:0} while A⁻ rose from {cntA0:0} to {cntA:0}: [A⁻]/[HA] shifted only from {ratio0:2} to {ratioAB:2}, so pH moved barely half a unit.",
+      "say": "Look below the beakers. Each dot stands for 0.1 mmol, and the dashed lines show the start. Water gained {freeW:0} dots of free OH⁻. In the buffer, HA dropped from {cntHA0:0} to {cntHA:0}, while A⁻ rose from {cntA0:0} to {cntA:0}. The pH of a buffer follows the ratio [A⁻]/[HA]. It went only from {ratio0:2} to {ratioAB:2}, so the pH moved barely half a unit.",
       "set": { "kind": 1, "c": 0.1, "bars": 1 },
       "at": 0,
       "until": 7,
@@ -566,7 +566,7 @@
     {
       "id": "end",
       "title": "Until the HA bar runs dry",
-      "say": "Let it drip to {added:2}. Once the [HA bar](barHA) empties near {10*(c/molL)*(start/mL1)*(1 - share(7)):2} mL, free OH⁻ builds up and the buffer pH pointer rockets up to join water. Drag the [buffer supply handle](dragC) left to see a weaker buffer fail sooner.",
+      "say": "Let it drip to {added:2}. The [HA](barHA) is used up after about {10*(c/molL)*(start/mL1)*(1 - share(7)):2} mL. From then on nothing catches the OH⁻, and the pH of the buffer shoots up to that of the water. Drag the [buffer supply handle](dragC) left to see a weaker buffer fail sooner.",
       "set": { "kind": 1, "c": 0.1, "bars": 2 },
       "at": 0,
       "until": 20,
@@ -576,7 +576,7 @@
     {
       "id": "acid",
       "title": "The A⁻ bar catches strong acid too",
-      "say": "Now strong acid drips into both. Water turns yellow at once, while the buffer turns A⁻ back into HA. Because A⁻ started shorter ({cntA0:0} vs {cntHA0:0}), the A⁻ bar empties sooner, near {10*(c/molL)*(start/mL1)*share(7):2} mL.",
+      "say": "Now strong acid drips into both. Water turns yellow at once, while the buffer turns A⁻ back into HA. The buffer had less A⁻ than HA from the start ({cntA0:0} against {cntHA0:0} dots). So its A⁻ is used up sooner, after about {10*(c/molL)*(start/mL1)*share(7):2} mL of acid.",
       "set": { "kind": -1, "c": 0.1, "bars": 2 },
       "at": 0,
       "until": 20,

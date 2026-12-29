@@ -70,7 +70,7 @@ export function CompareWalls() {
 
 `stem.pin()` pins what is on the screen, `stem.unpin()` lets it go, and `stem.snap.pin` tells what is pinned. An [address](/docs/guides/links) can carry a pin too: `stem:tunnelling?w=0.8&pin=w:0.4`.
 
-If you build the block from its parts, add `StemPin` for a button without the table, `StemSave` and `StemTrials` for saved runs, and `StemPinned` for the line that says what is pinned. An assistant pins with [`stem_control`](/docs/agents/page-tools#stem_control).
+If you build the block from its parts, add `StemPin` for a button without the table, `StemSave` and `StemTrials` for saved runs, and `StemPinned` for the line that says what is pinned. An assistant pins with [`stem_control`](/docs/agents/page-tools#stem-control).
 
 ## Saved runs
 
@@ -89,4 +89,4 @@ An optional `log` list chooses the exact columns of the table, in the same shape
 "log": ["d", { "expr": "lossB", "label": "Bare pipe" }, { "expr": "lossJ", "label": "With insulation" }]
 ```
 
-In code a saved run is called a trial. `stem.saveTrial()`, `stem.applyTrial(id)`, `stem.removeTrial(id)` and `stem.clearTrials()` control the table, and `StemTrials` renders it on its own. An assistant reading the current moment sees the saved trials automatically.
+In code a saved run is called a trial. `stem.saveTrial()`, `stem.applyTrial(id)`, `stem.removeTrial(id)` and `stem.clearTrials()` control the table, and `StemTrials` renders it on its own. An assistant reading the current moment sees the saved runs automatically.

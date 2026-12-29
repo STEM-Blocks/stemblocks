@@ -53,7 +53,7 @@ pnpm stem check blocks/json/slider-crank.json
 ```
 
 ```txt
-ok   blocks/json/slider-crank.json, 8 laws tested over 25 settings
+ok   blocks/json/slider-crank.json, 10 laws tested over 27 settings
 ```
 
 You can give several files. With a mistake, it says where and why, and ends with exit code 1:
@@ -92,6 +92,7 @@ The picture shows what a reader sees: the scene with its labels, and the plots. 
 | `--explode 1` | Taken apart |
 | `--marks` | Numbers on the parts, and a list of what they are |
 | `--dark` | For a dark page |
+| `--phone` | The size of a phone |
 | `--width 900` | Width in pixels |
 | `--plain` | Only the scene, without words |
 
@@ -110,7 +111,7 @@ pnpm stem describe blocks/json/rc-circuit.json
 ```
 
 ```txt
-# Does a capacitor fill up at a steady pace? (rc-circuit)
+# How a capacitor charges (rc-circuit)
 ...
 Parameters:
 - V = 9 V from 3 to 12. Battery voltage
@@ -200,7 +201,7 @@ pnpm stem format time
     ...
 ```
 
-Give it a section, a node type, `nodes` for the fields that all nodes share, `paint` for colour, lines and labels, or `formulas`. It takes several at once: `pnpm stem format nodes paint spring ghosts`. Without a word, it lists all sections and node types.
+Give it a section, a node type, `nodes` for the fields that all nodes share, `paint` for colour, lines and labels, `formulas`, or `fluids` for water, steam and R134a. It takes several at once: `pnpm stem format nodes paint spring ghosts`. Without a word, it lists all sections and node types.
 
 ## schema
 

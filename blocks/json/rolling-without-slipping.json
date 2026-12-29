@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "rolling-without-slipping",
-  "title": "Does every part of a train go forwards?",
-  "about": "A wheel of a train with a piece of the coach, about a hundred times slower than it is. The rim beside the rail keeps the train on the track. It is 3 cm deep on a real train and drawn 14 cm deep here, so that you can follow the yellow spot of paint. The number at the spot is its speed along the track.",
+  "title": "How each point of a rolling wheel moves",
+  "about": "A rolling wheel does two things at once: it travels with the train, and it turns. At each point of the wheel the two motions add up, so every point has a speed of its own. On this train wheel, about a hundred times slower than real, follow the yellow spot: the number beside it is its speed along the track. The rim beside the rail is drawn too deep.",
   "topics": [
     "rotation",
     "velocity",
@@ -766,7 +766,7 @@
         "low",
         "high"
       ],
-      "say": "Move the spot. Outside of the rail its path has a loop, on the rail a sharp point, further in only a wave. At the axle it is a straight line."
+      "say": "Move the spot along the wheel. Further out than the rail, its path makes a loop. Just at the edge that runs on the rail, the loop shrinks to a sharp point. Closer to the axle only a wave is left, and at the axle a straight line."
     }
   ]
 }

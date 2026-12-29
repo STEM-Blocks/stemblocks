@@ -1,0 +1,228 @@
+{
+  "own": "sma",
+  "levels": {
+    "smp": {
+      "courses": [
+        "Science, grade 8: average speed"
+      ],
+      "patch": {
+        "title": "Average speed between two moments",
+        "about": "Average speed is the distance divided by the time it took. A speed camera measures it with two photos of a braking car. The orange marks show where the front of the car was in each photo. The driver brakes at the first flash.",
+        "time": {
+          "rate": 0.32
+        },
+        "params": {
+          "v0": {
+            "value": 10
+          },
+          "h": {
+            "min": 0.5,
+            "max": 1,
+            "step": 0.5
+          }
+        },
+        "plots": null,
+        "equations": {
+          "d": {
+            "tex": "\\sym{mean}=\\frac{\\sym{far}}{\\sym{h}}",
+            "about": "Divide the distance travelled by the time taken."
+          }
+        },
+        "nodes": {
+          "speed": {
+            "text": "{mean:1}"
+          },
+          "way": {
+            "label": "{far:0}"
+          }
+        },
+        "readouts": [
+          "far",
+          "h",
+          "mean"
+        ],
+        "story": [
+          {
+            "id": "read",
+            "title": "Read the marks",
+            "say": "The car travels {far:0} in {h:0}. Divide the distance by the time. The sign shows the average speed, {mean:1}.",
+            "at": 0,
+            "until": 1.35,
+            "set": {
+              "h": 1
+            },
+            "show": [
+              "d"
+            ]
+          },
+          {
+            "id": "early",
+            "title": "An earlier photo",
+            "say": "The car covers {far:0} in {h:1}. The driver has had less time to slow down. Compare the readings by changing the time between flashes.",
+            "at": 0,
+            "until": 0.85,
+            "set": {
+              "h": 0.5
+            },
+            "show": [
+              "h",
+              "mean"
+            ],
+            "ask": {
+              "question": "The camera now takes the second photo halfway through the old interval. How will the average speed change?",
+              "options": [
+                {
+                  "text": "Lower",
+                  "reply": "The distance is shorter, but the car covers more than half the distance in half the time."
+                },
+                {
+                  "text": "Higher",
+                  "reply": "The shorter interval leaves out the slowest part of the trip.",
+                  "right": true
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "sma": {
+      "courses": [
+        "Advanced mathematics, grade 12: derivatives"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Calculus: mean value theorem"
+      ],
+      "patch": {
+        "title": "The derivative as a limit, and the mean value theorem",
+        "about": "The slope of the secant between two photos is the average speed. Let the time $h$ between them shrink to zero, and the secant turns into the tangent: its slope is the derivative, the speed at that moment. The mean value theorem looks the other way. It says that at some moment between the photos the car had exactly the average speed. Here the car brakes evenly.",
+        "time": {
+          "rate": 0.23
+        },
+        "params": {
+          "a": {
+            "hidden": false,
+            "min": 4,
+            "max": 8,
+            "step": 1,
+            "label": "Braking deceleration"
+          }
+        },
+        "nodes": {
+          "speed": {
+            "text": "{mean:2}"
+          },
+          "live": {
+            "type": "label",
+            "at": [
+              "(s-nose)/m1",
+              1.8,
+              1.4
+            ],
+            "text": "{v:2}",
+            "side": "top"
+          }
+        },
+        "vars": {
+          "match": {
+            "expr": "h/2",
+            "unit": "s",
+            "label": "Time of agreement"
+          }
+        },
+        "readouts": [
+          "v",
+          "mean",
+          "match"
+        ],
+        "plots": {
+          "way": {
+            "y": [
+              {
+                "expr": "pos(q)",
+                "label": "Car",
+                "unit": "m",
+                "tone": "velocity"
+              },
+              {
+                "expr": "mean*q",
+                "label": "Line through both photos",
+                "tone": "accent",
+                "dash": true,
+                "mark": false
+              },
+              {
+                "expr": "pos(match) + mean*(q-match)",
+                "tone": "force",
+                "label": "Parallel tangent"
+              }
+            ]
+          }
+        },
+        "story": [
+          {
+            "id": "sec",
+            "title": "Find the secant slope",
+            "say": "Under steady braking the car covers $s(t)=v_0t-at^2/2$. Divide this by the time $h$ between the photos, and the average speed is $v_0-ah/2$, here {mean:2}. What happens to it as $h$ shrinks to zero?",
+            "at": 0,
+            "until": 1.31,
+            "set": {
+              "a": 8,
+              "h": 1
+            },
+            "show": [
+              "way",
+              "d"
+            ]
+          },
+          {
+            "id": "match",
+            "title": "A parallel tangent",
+            "say": "The position has no jumps on $[0,h]$ and a speed at every moment between. That is all the mean value theorem needs: at some moment the speed equals the average speed. To find it, set the two equal: $v_0-at=v_0-ah/2$. At {match:2} after the flash the speed is {v:2}, equal to {mean:2}.",
+            "at": 0.3,
+            "until": 0.8,
+            "set": {
+              "a": 8,
+              "h": 1
+            },
+            "show": [
+              "mean",
+              "v"
+            ],
+            "ask": {
+              "question": "When during constant braking does the speed equal the secant slope?",
+              "options": [
+                {
+                  "text": "At the second photo",
+                  "reply": "The final speed is the smallest in the interval."
+                },
+                {
+                  "text": "Halfway between photos",
+                  "reply": "Equal time steps give equal drops in speed.",
+                  "right": true
+                }
+              ]
+            }
+          },
+          {
+            "id": "law",
+            "title": "What fixes the instant?",
+            "say": "Vary the deceleration. The tangent stays parallel to the secant at $h/2$ because velocity is linear in time. The theorem alone does not specify the midpoint.",
+            "at": 0,
+            "until": 1.51,
+            "set": {
+              "a": 5,
+              "h": 1.2
+            },
+            "show": [
+              "a",
+              "way"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

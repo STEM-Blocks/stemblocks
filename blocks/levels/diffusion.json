@@ -1,0 +1,1459 @@
+{
+  "own": "sma",
+  "levels": {
+    "sd": {
+      "courses": [
+        "Science, grade 5: mixtures and dissolving"
+      ],
+      "patch": {
+        "title": "How sugar spreads in tea without stirring",
+        "about": "The brown dots are tiny bits of sugar in a glass of tea. They never stand still, so the sugar slowly spreads. Each box on the right is one day.",
+        "params": {
+          "depth": {
+            "label": "How much tea?",
+            "value": 4,
+            "min": null,
+            "max": null,
+            "step": null,
+            "options": [
+              {
+                "value": 2,
+                "label": "A little"
+              },
+              {
+                "value": 4,
+                "label": "Half a glass"
+              },
+              {
+                "value": 8,
+                "label": "A full glass"
+              }
+            ]
+          },
+          "mark": {
+            "value": 1
+          }
+        },
+        "nodes": {
+          "last": null,
+          "topT": null,
+          "trail": null,
+          "ball": null,
+          "tea": {
+            "about": "The tea. Dark tea is sweet."
+          },
+          "days": {
+            "tone": "7*r + c + 1 <= t/day1 ? accent : muted",
+            "opacity": "7*r + c + 1 <= t/day1 ? 1 : 7*r + c < T/day1 ? 0.3 : 0"
+          },
+          "sugar": {
+            "about": "Sugar in the tea. The real bits are far too small to see."
+          }
+        },
+        "time": {
+          "rate": 2
+        },
+        "plots": null,
+        "equations": null,
+        "readouts": null,
+        "story": [
+          {
+            "id": "day",
+            "title": "After one day the top has none",
+            "at": 0,
+            "until": 1,
+            "set": {
+              "depth": 4
+            },
+            "show": [],
+            "ask": {
+              "question": "The [sugar](sugar) lies at the bottom. Nobody stirs. Where is it after one day?",
+              "options": [
+                {
+                  "text": "All still at the bottom",
+                  "reply": "Look closely. Some dots have moved up a little."
+                },
+                {
+                  "text": "A little way up",
+                  "right": true,
+                  "reply": "Sugar in tea moves by itself, but very slowly."
+                },
+                {
+                  "text": "Everywhere in the tea",
+                  "reply": "That takes much longer. The top has no dots yet."
+                }
+              ]
+            },
+            "say": "Some sugar has moved up a little. But the top of the tea is not sweet yet."
+          },
+          {
+            "id": "weeks",
+            "title": "It takes two weeks",
+            "at": 1,
+            "until": 14,
+            "set": {
+              "depth": 4
+            },
+            "show": [],
+            "ask": {
+              "question": "When will there be sugar everywhere, also at the top?",
+              "options": [
+                {
+                  "text": "One day later",
+                  "reply": "Count the boxes on the right."
+                },
+                {
+                  "text": "After about two weeks",
+                  "right": true,
+                  "reply": "The dots go up and down. So they get to the top slowly."
+                },
+                {
+                  "text": "Never, somebody has to stir",
+                  "reply": "Stirring is much faster. But the sugar also gets there by itself."
+                }
+              ]
+            },
+            "say": "Two weeks have passed. Now the dots are everywhere, and nobody has stirred. With a spoon it takes a few seconds. That is why we stir."
+          },
+          {
+            "id": "less",
+            "title": "Less tea, a shorter way",
+            "at": 0,
+            "until": 3.4,
+            "set": {
+              "depth": 2
+            },
+            "show": [
+              "depth"
+            ],
+            "say": "With a little tea the sugar is at the top after {t90/day1:0} days. It has a shorter way to go. Now take a full glass and count the weeks."
+          }
+        ]
+      }
+    },
+    "smp": {
+      "courses": [
+        "Science, grade 8: particles and diffusion"
+      ],
+      "patch": {
+        "title": "How moving particles spread sugar in tea",
+        "about": "Particles of sugar never rest: they wander through the tea by chance. This wandering spreads the sugar, even when nobody stirs. The dots are 160 particles, drawn far too large, and the dashed line is at half the depth. Each box on the right is one day.",
+        "params": {
+          "depth": {
+            "value": 6,
+            "min": 3,
+            "max": 8,
+            "step": 1
+          },
+          "mark": {
+            "value": 1
+          },
+          "one": {
+            "value": 0
+          },
+          "D": null,
+          "D25": {
+            "value": 4.49e-05,
+            "hidden": true,
+            "unit": "m^2/d",
+            "about": "How fast sugar spreads in water at 25 °C: 5.2e-10 m² in a second"
+          },
+          "warm": {
+            "label": "Temperature of the tea",
+            "value": 1,
+            "options": [
+              {
+                "value": 0.55,
+                "label": "5 °C"
+              },
+              {
+                "value": 1,
+                "label": "25 °C"
+              },
+              {
+                "value": 2.1,
+                "label": "60 °C"
+              }
+            ],
+            "about": "Warm water is thinner and its particles move faster. So sugar spreads about 2.1 times as fast at 60 °C as at 25 °C."
+          }
+        },
+        "vars": {
+          "D": {
+            "expr": "D25*warm",
+            "unit": "m^2/d",
+            "about": "How fast sugar spreads at this temperature"
+          },
+          "nUp": {
+            "expr": "sum(i, 0, 159, zz(i) > 0.5 ? 1 : 0)",
+            "label": "Particles above the line"
+          },
+          "cool": {
+            "expr": "160*(0.5 - H/layer*sum(n, 1, 20, 2/(n*pi)^2*sin(n*pi*layer/H)*sin(n*pi/2)*exp(-n^2*slow/warm*t)))",
+            "about": "Particles above the line on this day in tea at 25 °C, on average"
+          }
+        },
+        "nodes": {
+          "last": null,
+          "topT": null,
+          "trail": null,
+          "ball": null,
+          "days": {
+            "tone": "7*r + c + 1 <= t/day1 ? accent : muted",
+            "opacity": "7*r + c + 1 <= t/day1 ? 1 : 7*r + c < T/day1 ? 0.3 : 0"
+          },
+          "sugar": {
+            "about": "Some of the sugar. Each dot moves by chance, up as often as down."
+          },
+          "half": {
+            "type": "line",
+            "points": [
+              [
+                -1.95,
+                "0.5*sc*H",
+                0.1
+              ],
+              [
+                1.95,
+                "0.5*sc*H",
+                0.1
+              ]
+            ],
+            "width": 2.5,
+            "dash": true,
+            "tone": "ink",
+            "legend": "none",
+            "about": "Half the depth of the tea."
+          },
+          "upT": {
+            "type": "label",
+            "at": [
+              -2.0,
+              "0.75*sc*H",
+              0.1
+            ],
+            "side": "left",
+            "text": "{nUp:0} above",
+            "labelSize": 1.1
+          },
+          "downT": {
+            "type": "label",
+            "at": [
+              -2.0,
+              "0.25*sc*H",
+              0.1
+            ],
+            "side": "left",
+            "text": "{160 - nUp:0} below",
+            "labelSize": 1.1
+          },
+          "table": {
+            "at": [
+              1.05,
+              -0.13,
+              0
+            ],
+            "size": [
+              8.0,
+              0.14,
+              0.6
+            ]
+          }
+        },
+        "time": {
+          "rate": 3
+        },
+        "equations": null,
+        "readouts": null,
+        "plots": {
+          "deep": null,
+          "count": {
+            "title": "Particles above and below the line",
+            "range": [
+              0,
+              160
+            ],
+            "y": [
+              {
+                "expr": "160 - nUp",
+                "label": "Below",
+                "tone": "muted"
+              },
+              {
+                "expr": "nUp",
+                "label": "Above",
+                "tone": "accent"
+              }
+            ]
+          }
+        },
+        "story": [
+          {
+            "id": "cross",
+            "title": "More go up, because more are below",
+            "at": 0,
+            "until": 8,
+            "set": {
+              "depth": 6,
+              "warm": 1
+            },
+            "show": [
+              "count"
+            ],
+            "ask": {
+              "question": "Each [particle](sugar) moves by chance, up as often as down. Which way do more of them cross the [dashed line](half) in the first days?",
+              "options": [
+                {
+                  "text": "Upwards",
+                  "right": true,
+                  "reply": "Many particles below can cross, and hardly any above can come back."
+                },
+                {
+                  "text": "The same number each way",
+                  "reply": "The chance is the same for each particle. But almost all the particles are on one side of the line."
+                },
+                {
+                  "text": "None, sugar is heavy and stays down",
+                  "reply": "Grains of sugar do sink. But dissolved particles are knocked about by the water all the time."
+                }
+              ]
+            },
+            "say": "After 8 days {nUp:0} of the 160 particles are above the line. No particle knows where sugar is missing. More go up only because more are below. This spreading is called diffusion."
+          },
+          {
+            "id": "even",
+            "title": "Half and half, and they still move",
+            "at": 8,
+            "until": 32,
+            "set": {
+              "depth": 6,
+              "warm": 1
+            },
+            "show": [
+              "count"
+            ],
+            "ask": {
+              "question": "The particles go on wandering for weeks. How does it end?",
+              "options": [
+                {
+                  "text": "All of them end up above the line",
+                  "reply": "When many are above, many can also come down again."
+                },
+                {
+                  "text": "They stop when the sugar is spread evenly",
+                  "reply": "The numbers settle, but the particles do not. Watch the dots."
+                },
+                {
+                  "text": "About half are above, and all still move",
+                  "right": true,
+                  "reply": "Then as many go up as come down."
+                }
+              ]
+            },
+            "say": "Now {nUp:0} are above and {160 - nUp:0} below. As many cross upwards as downwards, so the numbers only go up and down a little. The particles never stop."
+          },
+          {
+            "id": "hot",
+            "title": "Warm tea is quicker",
+            "at": 0,
+            "until": 8,
+            "set": {
+              "depth": 6,
+              "warm": 2.1
+            },
+            "show": [
+              "count"
+            ],
+            "ask": {
+              "set": {
+                "warm": 1
+              },
+              "question": "We start again, now with tea that is kept at 60 °C. How many particles are above the line after 8 days?",
+              "options": [
+                {
+                  "text": "As many as at 25 °C",
+                  "reply": "In warm water the particles move faster. So they get further in the same time."
+                },
+                {
+                  "text": "More than at 25 °C",
+                  "right": true,
+                  "reply": "Faster particles spread faster."
+                },
+                {
+                  "text": "Fewer, the heat drives them apart in all directions",
+                  "reply": "They do go in all directions, but so they did before. Now each of them is faster."
+                }
+              ]
+            },
+            "say": "After 8 days {nUp:0} particles are above the line. At 25 °C it is only about {cool:0} on average. The higher the temperature, the faster the particles move and the faster the sugar spreads."
+          },
+          {
+            "id": "yours",
+            "title": "Warmer or less deep: what helps more?",
+            "at": 0,
+            "until": 8,
+            "set": {
+              "depth": 6,
+              "warm": 1
+            },
+            "show": [
+              "count",
+              "depth",
+              "warm"
+            ],
+            "say": "Without help {nUp:0} particles are above the line after 8 days. First warm the tea to 60 °C. Then go back to 25 °C and make it half as deep. Half the depth helps more, because each particle has a much shorter way to wander."
+          }
+        ],
+        "checks": [
+          {
+            "about": "The formula for the sweetness agrees with sugar that is passed on from slice to slice, at the bottom.",
+            "expr": "t > 0.05*T ? conc(H/40) : 0.5",
+            "equals": "t > 0.05*T ? C[0] : 0.5",
+            "tol": 0.01
+          },
+          {
+            "about": "The same at the top.",
+            "expr": "t > 0.3*T ? conc(H - H/40) : 0.5",
+            "equals": "t > 0.3*T ? C[19] : 0.5",
+            "tol": 0.01
+          },
+          {
+            "about": "No sugar gets lost.",
+            "expr": "sum(k, 0, 19, C[k])/20",
+            "equals": "layer/H"
+          },
+          {
+            "about": "The dots wander as far as the law says: the share in the upper half agrees.",
+            "expr": "abs(sum(i, 0, 159, zz(i) > 0.5 ? 1 : 0)/160 - (0.5 - H/layer*sum(n, 1, 20, 2/(n*pi)^2*sin(n*pi*layer/H)*sin(n*pi/2)*exp(-n^2*slow*t)))) < 0.13 ? 1 : 0",
+            "equals": 1
+          },
+          {
+            "about": "At the day that is named the top is 90 % as sweet.",
+            "expr": "(1 - 2*flat*exp(-slow*t90))/(1 + 2*flat*exp(-slow*t90))",
+            "equals": 0.9
+          },
+          {
+            "about": "At 60 °C the sugar is even about 2.1 times as soon.",
+            "expr": "t90*warm*D25*pi^2/H^2",
+            "equals": "ln(2*flat*1.9/0.1)",
+            "with": {
+              "warm": 2.1
+            }
+          },
+          {
+            "about": "After 8 days more particles are above in warm tea than on average at 25 °C.",
+            "expr": "nUp > cool ? 1 : 0",
+            "at": 8,
+            "equals": 1,
+            "with": {
+              "warm": 2.1,
+              "depth": 6
+            }
+          },
+          {
+            "about": "Half the depth helps more than 60 °C.",
+            "expr": "nUp > 65 ? 1 : 0",
+            "at": 8,
+            "equals": 1,
+            "with": {
+              "warm": 1,
+              "depth": 3
+            }
+          }
+        ]
+      }
+    },
+    "sma": {
+      "courses": [
+        "Biology, grade 11: diffusion distance"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Mass Transfer"
+      ],
+      "patch": {
+        "title": "Diffusion in a layer: the series solution",
+        "about": "Diffusion evens out narrow bumps in a concentration sooner than wide ones, because the sugar has a shorter way to go. So you write the profile as a sum of cosine modes and let each die away at its own rate. Here the sugar starts in a layer of 4 mm at the bottom of still tea. The copper curve is the concentration divided by its mean.",
+        "params": {
+          "depth": {
+            "value": 6,
+            "min": 2,
+            "max": 10,
+            "tex": "H"
+          },
+          "modes1": {
+            "value": 0,
+            "hidden": true,
+            "about": "1 draws the first mode alone"
+          }
+        },
+        "vars": {
+          "tau1": {
+            "expr": "1/slow",
+            "unit": "d",
+            "label": "Time constant of the first mode",
+            "tex": "\\tau_1"
+          },
+          "Fo": {
+            "expr": "D*t/H^2",
+            "label": "Fourier number",
+            "tex": "\\mathrm{Fo}"
+          },
+          "t90": {
+            "tex": "t_{90}"
+          },
+          "second": {
+            "expr": "abs(sin(2*pi*layer/H)/(pi*layer/H))*exp(-4*slow*t)",
+            "label": "Second mode, against the mean"
+          }
+        },
+        "fns": {
+          "conc": {
+            "expr": "layer/H + sum(n, 1, 40, 2/(n*pi)*sin(n*pi*layer/H)*cos(n*pi*z/H)*exp(-n^2*slow*max(t, 0.06*day1)))"
+          }
+        },
+        "nodes": {
+          "days": null,
+          "last": null,
+          "sugar": null,
+          "trail": null,
+          "ball": null,
+          "dayT": null,
+          "topT": null,
+          "axisV": {
+            "type": "line",
+            "points": [
+              [
+                2.45,
+                0,
+                0
+              ],
+              [
+                2.45,
+                "sc*H",
+                0
+              ]
+            ],
+            "width": 2,
+            "tone": "muted",
+            "legend": "none",
+            "about": "The height in the glass, as on the left."
+          },
+          "axisH": {
+            "type": "line",
+            "points": [
+              [
+                2.45,
+                0,
+                0
+              ],
+              [
+                4.8500000000000005,
+                0,
+                0
+              ]
+            ],
+            "width": 2,
+            "tone": "muted",
+            "legend": "none"
+          },
+          "unit": {
+            "type": "line",
+            "points": [
+              [
+                "2.45 + 0.8*(1)",
+                0,
+                0
+              ],
+              [
+                "2.45 + 0.8*(1)",
+                "sc*H",
+                0
+              ]
+            ],
+            "width": 2,
+            "tone": "muted",
+            "dash": true,
+            "legend": "none",
+            "about": "The value 1."
+          },
+          "unitT": {
+            "type": "label",
+            "at": [
+              "2.45 + 0.8*(1)",
+              -0.22,
+              0
+            ],
+            "side": "bottom",
+            "text": "1"
+          },
+          "zeroT": {
+            "type": "label",
+            "at": [
+              2.45,
+              -0.22,
+              0
+            ],
+            "side": "bottom",
+            "text": "0"
+          },
+          "real": {
+            "type": "line",
+            "curve": {
+              "over": {
+                "q": [
+                  0,
+                  1,
+                  60
+                ]
+              },
+              "at": [
+                "2.45 + 0.8*min(3, max(0, conc(H*q)/(layer/H)))",
+                "sc*H*q",
+                0.05
+              ]
+            },
+            "width": 4,
+            "tone": "accent",
+            "legend": "none",
+            "about": "Concentration at each height, divided by its mean."
+          },
+          "onlyOne": {
+            "type": "line",
+            "curve": {
+              "over": {
+                "q": [
+                  0,
+                  1,
+                  60
+                ]
+              },
+              "at": [
+                "2.45 + 0.8*min(3, max(0, 1 + 2*flat*exp(-slow*t)*cos(pi*q)))",
+                "sc*H*q",
+                0.1
+              ]
+            },
+            "width": 2.5,
+            "tone": "ink",
+            "legend": "none",
+            "about": "The mean and the first mode only.",
+            "dash": true,
+            "show": "modes1"
+          },
+          "panelT": {
+            "type": "label",
+            "at": [
+              3.6500000000000004,
+              "sc*H + 0.12",
+              0
+            ],
+            "side": "top",
+            "text": "Concentration / mean"
+          }
+        },
+        "maps": {
+          "grain": null
+        },
+        "time": {
+          "rate": 3
+        },
+        "plots": {
+          "deep": null,
+          "modes": {
+            "title": "Amplitude of each mode, against the mean",
+            "range": [
+              0,
+              2
+            ],
+            "y": [
+              {
+                "expr": "2*flat*exp(-slow*t)",
+                "label": "First mode",
+                "tone": "accent"
+              },
+              {
+                "expr": "second",
+                "label": "Second mode",
+                "tone": "cold"
+              }
+            ]
+          }
+        },
+        "readouts": [
+          "Fo",
+          "tau1",
+          "t90"
+        ],
+        "equations": {
+          "far": null,
+          "fick": null,
+          "series": {
+            "tex": "\\frac{c}{\\bar c} = 1 + \\sum_{n=1}^{\\infty} A_n\\,e^{-n^2 t/\\tau_1}\\cos\\frac{n\\pi z}{H}, \\qquad \\tau_1 = \\frac{H^2}{\\pi^2 D}",
+            "about": "Each cosine has a zero slope at both ends. For a thin layer at the bottom all $A_n$ start close to 2."
+          }
+        },
+        "story": [
+          {
+            "id": "ends",
+            "title": "Closed ends make the curve upright there",
+            "at": 3,
+            "until": 10,
+            "set": {
+              "depth": 6,
+              "modes1": 0
+            },
+            "show": [
+              "series"
+            ],
+            "ask": {
+              "question": "No sugar passes through the bottom or the surface of the [tea](tea). Which condition does the concentration $c$ meet at both ends?",
+              "options": [
+                {
+                  "text": "$c = 0$, because no sugar gets out",
+                  "reply": "That would hold if the sugar were taken away at the end at once. Here it stays in the glass."
+                },
+                {
+                  "text": "$\\partial c/\\partial z = 0$",
+                  "right": true,
+                  "reply": "The flux is $-D\\,\\partial c/\\partial z$, and a closed end lets none through."
+                },
+                {
+                  "text": "$c$ stays at its first value",
+                  "reply": "Nothing holds it there. The bottom loses sugar to the layers above it."
+                }
+              ]
+            },
+            "say": "The [curve](real) stands upright at the bottom and at the surface: no slope, no flux. Cosines with a whole number of half waves in the depth $H$ do that. The mean, 1 in the picture, stays, because no sugar is lost."
+          },
+          {
+            "id": "rates",
+            "title": "The second mode dies four times as fast",
+            "at": 0,
+            "until": 8,
+            "set": {
+              "depth": 6,
+              "modes1": 0
+            },
+            "show": [
+              "series",
+              "modes",
+              "tau1"
+            ],
+            "ask": {
+              "question": "The first mode falls to 37 % of its start in {tau1/day1:1} days. How long does the second mode take for that?",
+              "options": [
+                {
+                  "text": "{tau1/day1/2:1} days",
+                  "reply": "The wave is half as long. But Fick's second law takes the slope of a slope, so the length counts twice."
+                },
+                {
+                  "text": "{tau1/day1/4:1} days",
+                  "right": true,
+                  "reply": "The rate grows with $n^2$, here 4."
+                },
+                {
+                  "text": "{tau1/day1:1} days, $D$ is the same",
+                  "reply": "$D$ is the same, but the sugar has only half as far to go from a hill to a valley."
+                }
+              ]
+            },
+            "say": "Mode $n$ dies at the rate $n^2/\\tau_1$. After 8 days the second mode is down to {100*second:2} % of the mean, while the first still has {200*flat*exp(-slow*t):2} %."
+          },
+          {
+            "id": "one",
+            "title": "From Fo = 0.2 on, one term will do",
+            "at": 0,
+            "until": 16.04,
+            "set": {
+              "depth": 6,
+              "modes1": 1
+            },
+            "show": [
+              "series",
+              "Fo"
+            ],
+            "ask": {
+              "set": {
+                "modes1": 0
+              },
+              "question": "You want to calculate with the first mode alone and be wrong by less than 1 % of the mean. From which Fourier number $\\mathrm{Fo} = Dt/H^2$ on is that allowed?",
+              "options": [
+                {
+                  "text": "From the start, the first mode is the largest",
+                  "reply": "At the start all modes are about equally large. It takes many of them to draw a thin layer."
+                },
+                {
+                  "text": "About 0.2",
+                  "right": true,
+                  "reply": "The second mode is then $2e^{-4\\pi^2\\mathrm{Fo}}$, less than a thousandth of the mean."
+                },
+                {
+                  "text": "About 2, when the tea is even",
+                  "reply": "By then the first mode has died too, and nothing is left to calculate."
+                }
+              ]
+            },
+            "say": "The dashed curve has the mean and the first mode only. At $\\mathrm{Fo} = {Fo:2}$ it lies on the full solution, for the second mode has only {100*second:1} % left. Go back to the first days, and the two curves part."
+          },
+          {
+            "id": "solve",
+            "title": "How deep may the tea be?",
+            "at": 0,
+            "until": 31,
+            "set": {
+              "depth": 6,
+              "modes1": 1
+            },
+            "show": [
+              "series",
+              "t90",
+              "depth"
+            ],
+            "say": "With one term the top has 90 % of the sugar at the bottom when $2e^{-t/\\tau_1} = 1/19$. For {depth:0} that gives {t90/day1:2} days. Work out the depth for which it takes at most 8 days, then set it and check."
+          }
+        ],
+        "checks": [
+          {
+            "about": "The formula for the sweetness agrees with sugar that is passed on from slice to slice, at the bottom.",
+            "expr": "t > 0.05*T ? conc(H/40) : 0.5",
+            "equals": "t > 0.05*T ? C[0] : 0.5",
+            "tol": 0.01
+          },
+          {
+            "about": "The same at the top.",
+            "expr": "t > 0.3*T ? conc(H - H/40) : 0.5",
+            "equals": "t > 0.3*T ? C[19] : 0.5",
+            "tol": 0.01
+          },
+          {
+            "about": "No sugar gets lost.",
+            "expr": "sum(k, 0, 19, C[k])/20",
+            "equals": "layer/H"
+          },
+          {
+            "about": "The dots wander as far as the law says: the share in the upper half agrees.",
+            "expr": "abs(sum(i, 0, 159, zz(i) > 0.5 ? 1 : 0)/160 - (0.5 - H/layer*sum(n, 1, 20, 2/(n*pi)^2*sin(n*pi*layer/H)*sin(n*pi/2)*exp(-n^2*slow*t)))) < 0.13 ? 1 : 0",
+            "equals": 1
+          },
+          {
+            "about": "At the day that is named the top is 90 % as sweet.",
+            "expr": "(1 - 2*flat*exp(-slow*t90))/(1 + 2*flat*exp(-slow*t90))",
+            "equals": 0.9
+          },
+          {
+            "about": "The series starts as the layer and keeps the mean.",
+            "expr": "integral(z, 0*H, H, conc(z))/H",
+            "equals": "layer/H",
+            "at": 6,
+            "tol": 0.003
+          },
+          {
+            "about": "At Fo = 0.2 one term is right to a thousandth of the mean.",
+            "expr": "abs(conc(H)*H/layer - (1 - 2*flat*exp(-slow*t))) < 0.001 ? 1 : 0",
+            "at": 16.04,
+            "equals": 1,
+            "with": {
+              "depth": 6
+            }
+          },
+          {
+            "about": "After one day one term is wrong by more than the mean itself.",
+            "expr": "abs(conc(0*H)*H/layer - (1 + 2*flat*exp(-slow*t))) > 1 ? 1 : 0",
+            "at": 1,
+            "equals": 1,
+            "with": {
+              "depth": 6
+            }
+          },
+          {
+            "about": "A depth of 3 cm is even within 8 days, 4 cm is not.",
+            "expr": "t90 < 8*day1 && t90*(4/3)^2 > 8*day1 ? 1 : 0",
+            "equals": 1,
+            "with": {
+              "depth": 3
+            }
+          }
+        ]
+      }
+    },
+    "s2": {
+      "courses": [
+        "Reaction Engineering: diffusion with reaction"
+      ],
+      "patch": {
+        "title": "Diffusion with a reaction: the Damköhler number",
+        "about": "Two things happen at once here: a dissolved substance spreads by diffusion, and a reaction uses it up. The Damköhler number compares their speeds. It starts at the bottom of a still column and reacts everywhere at the rate $k_r c$. The copper curve is the profile divided by its mean, so it shows only the shape.",
+        "params": {
+          "depth": {
+            "label": "Depth of the liquid",
+            "min": 2,
+            "max": 8,
+            "tex": "H"
+          },
+          "kr": {
+            "value": 0.05,
+            "min": 0,
+            "max": 0.2,
+            "step": 0.005,
+            "unit": "1/d",
+            "label": "Rate constant of the reaction",
+            "tex": "k_r"
+          },
+          "fed": {
+            "value": 0,
+            "hidden": true,
+            "about": "1 keeps the bottom saturated"
+          }
+        },
+        "fns": {
+          "at": {
+            "args": [
+              "q"
+            ],
+            "expr": "q < 0.025 ? (fed > 0.5 ? mix(1, B[0], q/0.025) : B[0]) : q > 0.975 ? B[19] : B[q*20 - 0.5]",
+            "about": "Concentration at a share q of the depth"
+          }
+        },
+        "states": {
+          "B": {
+            "count": 20,
+            "init": "clamp(layer/(H/20) - i, 0, 1)",
+            "rate": "D/(H/20)^2*((i > 0 ? B[i - 1] - B[i] : 2*fed*(1 - B[i])) + (i < 19 ? B[i + 1] - B[i] : 0)) - kr*B[i]"
+          }
+        },
+        "vars": {
+          "mean": {
+            "expr": "sum(j, 0, 19, B[j])/20"
+          },
+          "remain": {
+            "expr": "mean*H/layer",
+            "label": "Share that is left"
+          },
+          "Da": {
+            "expr": "kr/slow",
+            "label": "Damköhler number",
+            "tex": "\\mathrm{Da}_1"
+          },
+          "phi": {
+            "expr": "sqrt(kr*H^2/D)",
+            "label": "Thiele modulus",
+            "tex": "\\phi"
+          },
+          "reach": {
+            "expr": "100*sqrt(D/max(kr, 1e-9/day1))/m1",
+            "label": "Reach of the substance, in cm"
+          },
+          "t90": {
+            "label": "Mixed to 90 % after",
+            "tex": "t_\\text{mix}"
+          },
+          "gone": {
+            "expr": "kr > 0 ? ln(10)/kr : none",
+            "unit": "d",
+            "label": "90 % used up after",
+            "tex": "t_\\text{gone}"
+          },
+          "eta": {
+            "expr": "phi > 0 ? tanh(phi)/phi : 1",
+            "label": "Effectiveness factor",
+            "tex": "\\eta"
+          }
+        },
+        "nodes": {
+          "days": null,
+          "last": null,
+          "sugar": null,
+          "trail": null,
+          "ball": null,
+          "dayT": null,
+          "axisV": {
+            "type": "line",
+            "points": [
+              [
+                2.45,
+                0,
+                0
+              ],
+              [
+                2.45,
+                "sc*H",
+                0
+              ]
+            ],
+            "width": 2,
+            "tone": "muted",
+            "legend": "none",
+            "about": "The height in the glass, as on the left."
+          },
+          "axisH": {
+            "type": "line",
+            "points": [
+              [
+                2.45,
+                0,
+                0
+              ],
+              [
+                4.8500000000000005,
+                0,
+                0
+              ]
+            ],
+            "width": 2,
+            "tone": "muted",
+            "legend": "none"
+          },
+          "unit": {
+            "type": "line",
+            "points": [
+              [
+                "2.45 + 0.8*(fed > 0.5 ? 3 : 1)",
+                0,
+                0
+              ],
+              [
+                "2.45 + 0.8*(fed > 0.5 ? 3 : 1)",
+                "sc*H",
+                0
+              ]
+            ],
+            "width": 2,
+            "tone": "muted",
+            "dash": true,
+            "legend": "none",
+            "about": "The value 1."
+          },
+          "unitT": {
+            "type": "label",
+            "at": [
+              "2.45 + 0.8*(fed > 0.5 ? 3 : 1)",
+              -0.22,
+              0
+            ],
+            "side": "bottom",
+            "text": "1"
+          },
+          "zeroT": {
+            "type": "label",
+            "at": [
+              2.45,
+              -0.22,
+              0
+            ],
+            "side": "bottom",
+            "text": "0"
+          },
+          "tea": {
+            "color": "at(z)",
+            "about": "Darker liquid holds more of the substance."
+          },
+          "topT": {
+            "text": "{100*remain:2} % left",
+            "show": "1 - fed"
+          },
+          "now": {
+            "type": "line",
+            "curve": {
+              "over": {
+                "q": [
+                  0,
+                  1,
+                  60
+                ]
+              },
+              "at": [
+                "2.45 + 0.8*min(3, max(0, at(q)*H/layer))",
+                "sc*H*q",
+                0.03
+              ]
+            },
+            "width": 3,
+            "tone": "cold",
+            "legend": "none",
+            "about": "Concentration, divided by its mean at the start.",
+            "show": "1 - fed"
+          },
+          "norm": {
+            "type": "line",
+            "curve": {
+              "over": {
+                "q": [
+                  0,
+                  1,
+                  60
+                ]
+              },
+              "at": [
+                "2.45 + 0.8*min(3, max(0, fed > 0.5 ? 3*at(q) : at(q)/mean))",
+                "sc*H*q",
+                0.05
+              ]
+            },
+            "width": 4,
+            "tone": "accent",
+            "legend": "none",
+            "about": "Profile, divided by its mean now, or by the value at the bottom."
+          },
+          "steady": {
+            "type": "line",
+            "curve": {
+              "over": {
+                "q": [
+                  0,
+                  1,
+                  60
+                ]
+              },
+              "at": [
+                "2.45 + 0.8*min(3, max(0, 3*cosh(phi*(1 - q))/cosh(phi)))",
+                "sc*H*q",
+                0.1
+              ]
+            },
+            "width": 2.5,
+            "tone": "ink",
+            "legend": "none",
+            "about": "Steady solution with a fixed value at the bottom.",
+            "dash": true,
+            "show": "fed > 0.5 && t > 0.3*T ? 1 : 0"
+          },
+          "bed": {
+            "type": "box",
+            "at": [
+              0,
+              0.05,
+              0.1
+            ],
+            "size": [
+              3.0,
+              0.1,
+              0.2
+            ],
+            "tone": "ink",
+            "show": "fed",
+            "legend": "none",
+            "about": "Undissolved substance. It keeps the liquid beside it saturated."
+          },
+          "nowT": {
+            "type": "label",
+            "at": [
+              3.346,
+              "0.93*sc*H",
+              0
+            ],
+            "side": "right",
+            "text": "Blue: against the start",
+            "tone": "cold",
+            "labelSize": 0.85,
+            "show": "fed < 0.5 && kr > 0 && t > 12*day1 ? 1 : 0"
+          },
+          "panelT": {
+            "type": "label",
+            "at": [
+              3.6500000000000004,
+              "sc*H + 0.12",
+              0
+            ],
+            "side": "top",
+            "text": "Profile / its mean now",
+            "show": "1 - fed"
+          },
+          "panelF": {
+            "type": "label",
+            "at": [
+              3.6500000000000004,
+              "sc*H + 0.12",
+              0
+            ],
+            "side": "top",
+            "text": "Profile / value at the bottom",
+            "show": "fed"
+          }
+        },
+        "maps": {
+          "grain": null
+        },
+        "time": {
+          "rate": 6
+        },
+        "readouts": [
+          "Da",
+          "t90",
+          "gone",
+          "phi"
+        ],
+        "plots": {
+          "deep": null,
+          "loss": {
+            "title": "Top against bottom, and what is left",
+            "range": [
+              0,
+              1
+            ],
+            "y": [
+              {
+                "expr": "B[19]/B[0]",
+                "label": "Top / bottom",
+                "tone": "accent"
+              },
+              {
+                "expr": "min(1, remain)",
+                "label": "Left",
+                "tone": "cold"
+              }
+            ]
+          }
+        },
+        "equations": {
+          "far": null,
+          "fick": null,
+          "reaction": {
+            "tex": "\\frac{\\partial c}{\\partial t} = D\\frac{\\partial^2 c}{\\partial z^2} - k_r c \\;\\Rightarrow\\; c = e^{-k_r t}\\,c_{\\text{passive}}, \\qquad \\mathrm{Da}_1 = \\frac{k_r H^2}{\\pi^2 D}",
+            "about": "Without supply and with a uniform first-order loss, the reaction splits off as a common factor."
+          },
+          "thiele": {
+            "tex": "\\frac{c}{c_0} = \\frac{\\cosh[\\phi(1 - z/H)]}{\\cosh\\phi}, \\qquad \\phi = H\\sqrt{\\frac{k_r}{D}}, \\qquad \\eta = \\frac{\\tanh\\phi}{\\phi}",
+            "about": "Steady state with a fixed concentration $c_0$ at the bottom and a closed top."
+          }
+        },
+        "story": [
+          {
+            "id": "shape",
+            "title": "The reaction leaves the shape alone",
+            "at": 0,
+            "until": 25,
+            "set": {
+              "depth": 8,
+              "kr": 0.05,
+              "fed": 0
+            },
+            "show": [
+              "loss",
+              "reaction"
+            ],
+            "ask": {
+              "set": {
+                "kr": 0
+              },
+              "question": "Without the reaction the top reaches 90 % of the bottom after {t90/day1:2} days. Now the substance also reacts, with $k_r$ = 0.05 per day. When does the top reach 90 % of the bottom?",
+              "options": [
+                {
+                  "text": "Sooner, the reaction eats most at the bottom",
+                  "reply": "It takes most there in amount. But it takes the same share at every height, and shares decide the ratio."
+                },
+                {
+                  "text": "At the same time",
+                  "right": true,
+                  "reply": "Every height loses the same share, so the ratio of two heights does not feel it."
+                },
+                {
+                  "text": "Later, little is left to diffuse upwards",
+                  "reply": "Less diffuses upwards, but the top also needs less to match a poorer bottom."
+                }
+              ]
+            },
+            "say": "After 25 days only {100*remain:2} % is left, and the [blue curve](now) has shrunk. Divided by its mean, the [profile](norm) is the one without a reaction. The loss is the common factor $e^{-k_r t}$."
+          },
+          {
+            "id": "number",
+            "title": "Used up and mixed at Da = 0.63",
+            "at": 0,
+            "until": 56.6,
+            "set": {
+              "depth": 8,
+              "kr": 0.04,
+              "fed": 0
+            },
+            "show": [
+              "loss",
+              "reaction",
+              "Da",
+              "t90",
+              "gone",
+              "kr"
+            ],
+            "ask": {
+              "set": {
+                "kr": 0.05
+              },
+              "question": "The number $\\mathrm{Da}_1$ divides the rate of the reaction by the rate at which the first mode dies, so by the rate of mixing. Call the substance used up when 10 % is left, and mixed when the top has 90 % of the bottom. At which $\\mathrm{Da}_1$ do both happen on the same day?",
+              "options": [
+                {
+                  "text": "1, for then the two rates are equal",
+                  "reply": "The rates are equal at 1. But one process has to fall by a factor of 10 and the other by a factor of 38."
+                },
+                {
+                  "text": "About 0.6",
+                  "right": true,
+                  "reply": "$\\ln 10$ against $\\ln 38$: the reaction needs fewer time constants, so it may be slower."
+                },
+                {
+                  "text": "About 6, with $H^2/D$ as the time for mixing",
+                  "reply": "That leaves out the $\\pi^2$ of the slowest mode. $H^2/D$ is far longer than the real time for mixing."
+                }
+              ]
+            },
+            "say": "Here $\\mathrm{Da}_1 = {Da:2}$: used up after {gone/day1:2} days, mixed after {t90/day1:2}. In general it takes $\\mathrm{Da}_1 = \\ln 10/\\ln 38$, about 0.63. Above that, the substance is gone before it has mixed. Raise $k_r$ and watch which curve gets there first."
+          },
+          {
+            "id": "fed",
+            "title": "With a supply the shape does change",
+            "at": 0,
+            "until": 58,
+            "set": {
+              "depth": 8,
+              "kr": 0.05,
+              "fed": 1
+            },
+            "show": [
+              "thiele",
+              "phi"
+            ],
+            "ask": {
+              "question": "Now a [bed](bed) of undissolved substance keeps the bottom saturated for months. The reaction goes on as before. What does the top reach in the end, against the bottom?",
+              "options": [
+                {
+                  "text": "The same as the bottom, it only takes time",
+                  "reply": "Without a reaction, yes. Here the substance is used up on its way, and time does not change that."
+                },
+                {
+                  "text": "A fixed share, about a seventh",
+                  "right": true,
+                  "reply": "Diffusion from below and the reaction come into balance at every height."
+                },
+                {
+                  "text": "Nothing, the reaction uses up all of it",
+                  "reply": "The supply never ends, so something always gets there. For a much deeper column it would be close to nothing."
+                }
+              ]
+            },
+            "say": "Now the profile stays curved for ever. Before it reacts, the substance gets about $\\sqrt{D/k_r}$ = {reach:2} cm far. The number $\\phi$ is the depth divided by this reach, here $\\phi = {phi:3}$. So the top keeps {100*at(1):2} % of the bottom, and the column works as if only {100*eta:2} % of it took part."
+          },
+          {
+            "id": "design",
+            "title": "Bring half of it to the top",
+            "at": 0,
+            "until": 14,
+            "set": {
+              "depth": 4,
+              "kr": 0.1,
+              "fed": 1
+            },
+            "show": [
+              "thiele",
+              "phi",
+              "depth",
+              "kr"
+            ],
+            "say": "The top should keep at least half of the bottom, so $\\cosh\\phi \\le 2$ and $\\phi$ at most 1.32. Here $\\phi = {phi:3}$. By what factor must $k_r$ fall, and by what factor the depth instead? Set each and check: the dashed curve is where it ends."
+          }
+        ],
+        "checks": [
+          {
+            "about": "The formula for the sweetness agrees with sugar that is passed on from slice to slice, at the bottom.",
+            "expr": "t > 0.05*T ? conc(H/40) : 0.5",
+            "equals": "t > 0.05*T ? C[0] : 0.5",
+            "tol": 0.01
+          },
+          {
+            "about": "The same at the top.",
+            "expr": "t > 0.3*T ? conc(H - H/40) : 0.5",
+            "equals": "t > 0.3*T ? C[19] : 0.5",
+            "tol": 0.01
+          },
+          {
+            "about": "No sugar gets lost.",
+            "expr": "sum(k, 0, 19, C[k])/20",
+            "equals": "layer/H"
+          },
+          {
+            "about": "The dots wander as far as the law says: the share in the upper half agrees.",
+            "expr": "abs(sum(i, 0, 159, zz(i) > 0.5 ? 1 : 0)/160 - (0.5 - H/layer*sum(n, 1, 20, 2/(n*pi)^2*sin(n*pi*layer/H)*sin(n*pi/2)*exp(-n^2*slow*t)))) < 0.13 ? 1 : 0",
+            "equals": 1
+          },
+          {
+            "about": "At the day that is named the top is 90 % as sweet.",
+            "expr": "(1 - 2*flat*exp(-slow*t90))/(1 + 2*flat*exp(-slow*t90))",
+            "equals": 0.9
+          },
+          {
+            "about": "Without supply only the reaction takes mass out.",
+            "expr": "remain",
+            "equals": "exp(-kr*t)",
+            "tol": 0.002,
+            "with": {
+              "fed": 0
+            }
+          },
+          {
+            "about": "The reaction multiplies the profile without it by one factor.",
+            "expr": "B[0]",
+            "equals": "C[0]*exp(-kr*t)",
+            "tol": 0.002,
+            "with": {
+              "fed": 0
+            }
+          },
+          {
+            "about": "The normalised profile does not feel the reaction.",
+            "expr": "B[19]/mean",
+            "equals": "C[19]*H/layer",
+            "tol": 0.002,
+            "at": 25,
+            "with": {
+              "kr": 0.1,
+              "fed": 0
+            }
+          },
+          {
+            "about": "At Da = ln 10/ln 38 the substance is used up when it has mixed, for a thin layer.",
+            "expr": "gone/t90*Da",
+            "equals": "ln(10)/ln(38*flat)",
+            "tol": 0.001,
+            "with": {
+              "kr": 0.05
+            }
+          },
+          {
+            "about": "With a supply the profile ends as the steady solution says.",
+            "expr": "B[10]",
+            "equals": "cosh(phi*(1 - 10.5/20))/cosh(phi)",
+            "tol": 0.01,
+            "at": 58,
+            "with": {
+              "fed": 1,
+              "kr": 0.1,
+              "depth": 8
+            }
+          },
+          {
+            "about": "The top as well.",
+            "expr": "B[19]",
+            "equals": "cosh(phi*0.5/20)/cosh(phi)",
+            "tol": 0.02,
+            "at": 58,
+            "with": {
+              "fed": 1,
+              "kr": 0.1,
+              "depth": 8
+            }
+          },
+          {
+            "about": "The flux at the bottom feeds the whole reaction in the end: the effectiveness factor.",
+            "expr": "mean",
+            "equals": "eta",
+            "tol": 0.01,
+            "at": 58,
+            "with": {
+              "fed": 1,
+              "kr": 0.1,
+              "depth": 8
+            }
+          }
+        ]
+      }
+    }
+  }
+}

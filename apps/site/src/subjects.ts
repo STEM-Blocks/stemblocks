@@ -9,6 +9,8 @@ export const SUBJECTS: readonly Subject[] = [
     about: word("Springs, strings and waves in motion. See two carts pass their energy back and forth, find the frequency at which a tower sways most, and touch a guitar string to see which waves are left. Change the stiffness or the damping and compare the curves.") },
   { slug: "civil-and-earth", field: "Civil and Earth", title: word("Civil engineering and earth science simulations"),
     about: word("Structures, soil and water. Drive a truck over a bridge, load a column until it buckles, let rain into a slope, and pump a well to see how far the water level falls. The models use the methods of a first course: influence lines, slices, consolidation and the Theis equation.") },
+  { slug: "environment-and-weather", field: "Environment and weather", title: word("Environment and weather simulations"),
+    about: word("Weather, rivers, seas and living stocks. Let air loose on a weather map and see it bend along the isobars, follow dirty water down a river until its oxygen returns, and fish a bay a little too hard. Move the place on Earth, the temperature or the catch, and see what recovers and what does not.") },
   { slug: "materials", field: "Materials", title: word("Materials science simulations"),
     about: word("How a material carries a load, conducts heat or freezes. Twist a stick of chalk until it cracks, compare a solid shaft with a tube, and cool a drop of solder through its phase diagram. Other models go down to the bond between two atoms and the channel of a transistor.") },
   { slug: "fluid-mechanics", field: "Fluids", title: word("Fluid mechanics simulations"),
@@ -31,6 +33,8 @@ export const SUBJECTS: readonly Subject[] = [
     about: word("Chance that you can repeat as often as you like. Shuffle data to get a p-value, draw samples until their averages form a bell, and cast confidence intervals like nets. Well-known traps are here too, such as Simpson’s paradox and survivorship bias.") },
   { slug: "industrial-engineering", field: "Industry", title: word("Industrial engineering simulations"),
     about: word("Queues, quality and planning. Fill a desk to the point where the line explodes, find the mix of products that earns the most, and see what happens when a worker corrects a machine that was not broken.") },
+  { slug: "economics-and-society", field: "Economics and society", title: word("Economics and society simulations"),
+    about: word("How prices, money and people move. Put a tax on a cup of a drink and see who really pays it, let a healthy firm run out of cash, follow a small rise in sales back to the factory, and watch a population grow after births have fallen. The numbers are invented, and the mechanisms are those of a first course.") },
   { slug: "computer-science", field: "Computing", title: word("Computer science and data simulations"),
     about: word("Algorithms and data, one step at a time. Follow Dijkstra’s algorithm over a map, race two ways to sort, and rebuild a photo from a few numbers.") },
 ];

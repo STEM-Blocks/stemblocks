@@ -1,0 +1,689 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Physics, grade 12: electric field and electric potential"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Electromagnetic Fields: Gauss's law and conductors",
+        "Physics for engineers: electrostatics"
+      ],
+      "patch": {
+        "title": "Gauss's law for a thick metal shell",
+        "about": "Gauss's law links the field on a closed surface to the charge inside it. If the charge is spread evenly round a centre, the field is equally strong all over a sphere, and the law gives it at once. Here a point charge sits in a thick shell. The dashed circle is such an imagined sphere with the radius $r$. Copper dots are positive charge, blue dots negative.",
+        "params": {
+          "V": null,
+          "at": null,
+          "R": null,
+          "tau0": null,
+          "ready": null,
+          "w": null,
+          "qs": null,
+          "loose": null,
+          "why": null,
+          "far": null,
+          "N": null,
+          "V0": null,
+          "q": {
+            "value": 2,
+            "min": -4,
+            "max": 4,
+            "step": 0.5,
+            "unit": "uC",
+            "label": "Point charge in the middle",
+            "tex": "q"
+          },
+          "Q": {
+            "value": 3,
+            "min": -4,
+            "max": 4,
+            "step": 0.5,
+            "unit": "uC",
+            "label": "Charge given to the shell",
+            "tex": "Q"
+          },
+          "r": {
+            "value": 0.4,
+            "min": 0.3,
+            "max": 1.4,
+            "step": 0.01,
+            "unit": "m",
+            "label": "Radius of the Gaussian surface",
+            "tex": "r"
+          },
+          "kind": {
+            "value": 0,
+            "label": "Shell",
+            "options": [
+              {
+                "value": 0,
+                "label": "Metal"
+              },
+              {
+                "value": 1,
+                "label": "Plastic, charged all through"
+              }
+            ]
+          },
+          "a": {
+            "value": 0.6,
+            "hidden": true,
+            "unit": "m",
+            "label": "Inner radius",
+            "tex": "a"
+          },
+          "b": {
+            "value": 0.9,
+            "hidden": true,
+            "unit": "m",
+            "label": "Outer radius",
+            "tex": "b"
+          },
+          "seen": {
+            "value": 1,
+            "hidden": true,
+            "about": "1 shows where the charge of the shell sits"
+          },
+          "q1": {
+            "value": 1,
+            "hidden": true,
+            "unit": "uC"
+          },
+          "E1": {
+            "value": 1,
+            "hidden": true,
+            "unit": "kV/m"
+          }
+        },
+        "fns": {
+          "field": null,
+          "wall": null,
+          "inWall": {
+            "args": [
+              "x"
+            ],
+            "expr": "kind > 0.5 ? q + Q*(x^3 - a^3)/(b^3 - a^3) : 0*q",
+            "about": "Charge inside a sphere that runs through the wall"
+          },
+          "enc": {
+            "args": [
+              "x"
+            ],
+            "expr": "x < a ? q : x < b ? inWall(x) : q + Q",
+            "about": "Charge inside a sphere with the radius x"
+          },
+          "layer": {
+            "args": [
+              "c0",
+              "x"
+            ],
+            "expr": "integral(c, -1, 1, (x - c0*c)/(x^2 + c0^2 - 2*x*c0*c)^1.5)*kc/2",
+            "about": "Field of a thin sphere with unit charge and the radius c0, added up piece by piece with Coulomb's law"
+          }
+        },
+        "states": null,
+        "time": null,
+        "vars": {
+          "Vp": null,
+          "Vn": null,
+          "Eo": null,
+          "Ei": null,
+          "Ep": null,
+          "lift": null,
+          "liftP": null,
+          "leanP": null,
+          "leanO": null,
+          "px5": null,
+          "off": null,
+          "nearA": null,
+          "farA": null,
+          "ratio": null,
+          "qe": {
+            "expr": "enc(r)",
+            "unit": "uC",
+            "label": "Enclosed charge",
+            "tex": "q_{\\text{enc}}"
+          },
+          "E": {
+            "expr": "kc*qe/r^2",
+            "unit": "kV/m",
+            "label": "Field on the surface",
+            "tex": "E"
+          },
+          "qa": {
+            "expr": "kind > 0.5 ? 0*q : -q",
+            "unit": "uC",
+            "label": "Charge on the inner side"
+          },
+          "qb": {
+            "expr": "kind > 0.5 ? 0*q : Q + q",
+            "unit": "uC",
+            "label": "Charge on the outer side"
+          }
+        },
+        "view": {
+          "aspect": 1.2,
+          "phone": 1.05
+        },
+        "tones": null,
+        "maps": {
+          "sign": [
+            "#2f78c4",
+            "#c4541b"
+          ]
+        },
+        "nodes": {
+          "back": null,
+          "shell": null,
+          "post": null,
+          "floor": null,
+          "seat": null,
+          "bench": null,
+          "person": null,
+          "charge": null,
+          "outer": null,
+          "inner": null,
+          "stick": null,
+          "rod": null,
+          "strip": null,
+          "farRay": null,
+          "farCap": null,
+          "nearRay": null,
+          "nearCap": null,
+          "farName": null,
+          "nearName": null,
+          "volts": null,
+          "metal": {
+            "type": "cylinder",
+            "at": [
+              0,
+              0,
+              0
+            ],
+            "r": "b",
+            "inner": "a",
+            "h": 0.06,
+            "axis": "z",
+            "tone": "muted",
+            "show": "1 - kind",
+            "about": "The metal shell. Its charge can move freely."
+          },
+          "plastic": {
+            "type": "cylinder",
+            "at": [
+              0,
+              0,
+              0
+            ],
+            "r": "b",
+            "inner": "a",
+            "h": 0.06,
+            "axis": "z",
+            "tone": "muted",
+            "opacity": 0.3,
+            "show": "kind",
+            "about": "The plastic shell. Its charge is stuck, evenly through the whole wall."
+          },
+          "point": {
+            "type": "sphere",
+            "at": [
+              0,
+              0,
+              0.1
+            ],
+            "r": 0.07,
+            "color": "q > 0*q1 ? 1 : -1",
+            "map": "sign",
+            "range": [
+              -1,
+              1
+            ],
+            "about": "The point charge."
+          },
+          "dotsA": {
+            "type": "sphere",
+            "repeat": {
+              "k": 28
+            },
+            "let": {
+              "g": "tau*(k + 0.5)/28"
+            },
+            "at": [
+              "(a + 0.035*m1)*cos(g)",
+              "(a + 0.035*m1)*sin(g)",
+              0.1
+            ],
+            "r": "0.018*m1*sqrt(abs(qa)/q1)",
+            "color": "qa > 0*q1 ? 1 : -1",
+            "map": "sign",
+            "range": [
+              -1,
+              1
+            ],
+            "show": "(seen > 0.5 && kind < 0.5) && abs(qa) > 0.01*q1 ? 1 : 0",
+            "about": "Charge on the inner side of the metal."
+          },
+          "dotsB": {
+            "type": "sphere",
+            "repeat": {
+              "k": 40
+            },
+            "let": {
+              "g": "tau*(k + 0.5)/40"
+            },
+            "at": [
+              "(b - 0.035*m1)*cos(g)",
+              "(b - 0.035*m1)*sin(g)",
+              0.1
+            ],
+            "r": "0.018*m1*sqrt(abs(qb)/q1)",
+            "color": "qb > 0*q1 ? 1 : -1",
+            "map": "sign",
+            "range": [
+              -1,
+              1
+            ],
+            "show": "(seen > 0.5 && kind < 0.5) && abs(qb) > 0.01*q1 ? 1 : 0",
+            "about": "Charge on the outer side of the metal."
+          },
+          "dotsV": {
+            "type": "sphere",
+            "repeat": {
+              "i": 3,
+              "k": 32
+            },
+            "let": {
+              "g": "tau*(k + 0.5*i)/32"
+            },
+            "at": [
+              "(a + (b - a)*(i + 0.5)/3)*cos(g)",
+              "(a + (b - a)*(i + 0.5)/3)*sin(g)",
+              0.1
+            ],
+            "r": "0.018*m1*sqrt(abs(Q)/q1)",
+            "color": "Q > 0*q1 ? 1 : -1",
+            "map": "sign",
+            "range": [
+              -1,
+              1
+            ],
+            "show": "kind > 0.5 && abs(Q) > 0.01*q1 ? 1 : 0",
+            "about": "Charge spread evenly through the plastic."
+          },
+          "gauss": {
+            "type": "line",
+            "curve": {
+              "over": {
+                "u": [
+                  0,
+                  "tau",
+                  90
+                ]
+              },
+              "at": [
+                "r*cos(u)",
+                "r*sin(u)",
+                0.2
+              ]
+            },
+            "closed": true,
+            "dash": true,
+            "width": 3,
+            "tone": "ink",
+            "about": "The Gaussian surface. It is only imagined."
+          },
+          "grip": {
+            "type": "sphere",
+            "at": [
+              "r*cos(0.6)",
+              "r*sin(0.6)",
+              0.2
+            ],
+            "r": 0.03,
+            "tone": "ink",
+            "about": "A point on the Gaussian surface."
+          },
+          "rName": {
+            "type": "label",
+            "at": [
+              "r*cos(0.6)",
+              "r*sin(0.6)",
+              0.3
+            ],
+            "side": "right",
+            "text": "$r$ = {r:2}"
+          },
+          "field": {
+            "type": "arrow",
+            "repeat": {
+              "k": 8
+            },
+            "let": {
+              "g": "tau*k/8"
+            },
+            "at": [
+              "r*cos(g)",
+              "r*sin(g)",
+              0.25
+            ],
+            "vec": [
+              "E*cos(g)",
+              "E*sin(g)",
+              0
+            ],
+            "len": 0.004,
+            "r": 0.012,
+            "tone": "field",
+            "show": "abs(E) > 0.5*E1 ? 1 : 0",
+            "label": null,
+            "about": "Electric field on the Gaussian surface"
+          },
+          "qName": {
+            "type": "label",
+            "at": [
+              0,
+              -0.1,
+              0.3
+            ],
+            "side": "bottom",
+            "text": "$q$ = {q:2}"
+          },
+          "shellName": {
+            "type": "label",
+            "at": [
+              0,
+              -1.5,
+              0.3
+            ],
+            "side": "center",
+            "text": "Shell: $Q$ = {Q:2}"
+          }
+        },
+        "plots": {
+          "field": null,
+          "volts": null,
+          "gauss": {
+            "title": "Field against the distance from the middle",
+            "over": {
+              "x": [
+                0.3,
+                1.4
+              ]
+            },
+            "now": "r",
+            "xLabel": "Distance",
+            "xUnit": "m",
+            "yUnit": "kV/m",
+            "y": [
+              {
+                "expr": "kc*enc(x)/x^2",
+                "label": "$E$",
+                "tone": "field",
+                "unit": "kV/m"
+              }
+            ]
+          }
+        },
+        "readouts": [
+          "qe",
+          "E",
+          "qa",
+          "qb"
+        ],
+        "equations": {
+          "point": null,
+          "volt": null,
+          "gauss": {
+            "tex": "E \\cdot 4\\pi \\sym{r}^2 = \\frac{\\sym{qe}}{\\varepsilon_0}",
+            "about": "Gauss's law. By symmetry the field has the same size everywhere on the sphere, so the flux is field times area."
+          },
+          "sides": {
+            "tex": "q_{\\text{inner}} = -\\sym{q}, \\quad q_{\\text{outer}} = \\sym{Q} + \\sym{q}",
+            "about": "For a metal shell. The first follows from a zero field in the metal, the second because the total stays $Q$."
+          },
+          "volume": {
+            "tex": "\\sym{qe} = \\sym{q} + \\sym{Q}\\,\\frac{\\sym{r}^3 - \\sym{a}^3}{\\sym{b}^3 - \\sym{a}^3}",
+            "about": "For charge spread evenly through the wall: the share of the volume that lies inside the Gaussian surface."
+          }
+        },
+        "story": [
+          {
+            "id": "cavity",
+            "title": "Only the enclosed charge counts",
+            "set": {
+              "q": 2,
+              "Q": 3,
+              "r": 0.4,
+              "kind": 0,
+              "seen": 0
+            },
+            "show": [
+              "gauss",
+              "qe",
+              "E"
+            ],
+            "ask": {
+              "question": "The [point charge](point) is {q:2}, and the [shell](metal) was given {Q:2}. The [Gaussian surface](gauss) shrinks into the hollow, to 0.40 m. Which charge do you put into Gauss's law to get the field there?",
+              "set": {
+                "q": 2,
+                "Q": 3,
+                "r": 0.75,
+                "kind": 0,
+                "seen": 0
+              },
+              "options": [
+                {
+                  "text": "5 µC, all the charge there is",
+                  "reply": "The charge of the shell lies outside this surface. By symmetry its pushes cancel at every point inside."
+                },
+                {
+                  "text": "2 µC",
+                  "right": true,
+                  "reply": "Only the point charge lies inside the surface."
+                },
+                {
+                  "text": "3 µC, the shell surrounds it",
+                  "reply": "What surrounds the surface from outside sends as much flux in as out."
+                }
+              ]
+            },
+            "say": "The surface encloses {qe:2}, so $E = k q/r^2$ = {E:3}. The [arrows](field) have the same length all round. That symmetry is the condition: without it the law still holds, but it no longer gives you $E$."
+          },
+          {
+            "id": "wall",
+            "title": "The inner side takes minus q",
+            "set": {
+              "q": 2,
+              "Q": 3,
+              "r": 0.75,
+              "kind": 0,
+              "seen": 1
+            },
+            "show": [
+              "sides",
+              "qe",
+              "qa",
+              "qb"
+            ],
+            "ask": {
+              "question": "Now the [surface](gauss) runs through the metal. Nothing moves any more, so the field in the metal is zero. How much charge sits on the inner side of the shell?",
+              "set": {
+                "q": 2,
+                "Q": 3,
+                "r": 0.4,
+                "kind": 0,
+                "seen": 0
+              },
+              "options": [
+                {
+                  "text": "0 µC, all 3 µC go to the outside",
+                  "reply": "That holds for an empty hollow. Here the point charge would then still make a field in the metal."
+                },
+                {
+                  "text": "+1.5 µC, half of it on each side",
+                  "reply": "Then the surface would enclose 3.5 µC, and the field in the metal would not be zero."
+                },
+                {
+                  "text": "−2 µC",
+                  "right": true,
+                  "reply": "The enclosed charge has to be zero, and the point charge brings +2 µC."
+                }
+              ]
+            },
+            "say": "No field on the surface means no enclosed charge: $q + q_{\\text{inner}} = 0$. So the inner side has {qa:2}. The shell as a whole still has {Q:2}, which leaves {qb:2} for the outer side."
+          },
+          {
+            "id": "cancel",
+            "title": "Neutral is not the same as no field",
+            "set": {
+              "q": 2,
+              "Q": -2,
+              "r": 1.2,
+              "kind": 0,
+              "seen": 1
+            },
+            "show": [
+              "Q",
+              "gauss",
+              "E"
+            ],
+            "ask": {
+              "question": "The [surface](gauss) now lies outside the shell. You may choose the charge $Q$ of the shell. For which $Q$ is the field outside zero? The point charge stays at {q:2}.",
+              "set": {
+                "q": 2,
+                "Q": 3,
+                "r": 1.2,
+                "kind": 0,
+                "seen": 1
+              },
+              "options": [
+                {
+                  "text": "0 µC, neutral metal shields its inside",
+                  "reply": "A neutral shell gets −2 µC inside and +2 µC outside. Seen from outside, the field is as if the shell were not there."
+                },
+                {
+                  "text": "−2 µC",
+                  "right": true,
+                  "reply": "The surface then encloses $q + Q = 0$."
+                },
+                {
+                  "text": "−5 µC, to cancel its 3 µC as well",
+                  "reply": "$Q$ is the whole charge of the shell, so the 3 µC are already replaced."
+                }
+              ]
+            },
+            "say": "With $Q$ = {Q:2} the surface encloses {qe:2|uC}, and the arrows are gone. All of $Q$ now sits on the inner side. An earthed shell takes on just this charge by itself."
+          },
+          {
+            "id": "plastic",
+            "title": "Plastic keeps its charge in place",
+            "set": {
+              "q": 2,
+              "Q": 3,
+              "r": 0.75,
+              "kind": 1,
+              "seen": 1
+            },
+            "show": [
+              "gauss",
+              "volume",
+              "qe",
+              "E"
+            ],
+            "ask": {
+              "question": "The shell is now [plastic](plastic), with 3 µC spread evenly through its wall. The [surface](gauss) grows to 0.75 m, halfway through the wall from 0.60 m to 0.90 m. How much charge does it enclose then?",
+              "set": {
+                "q": 2,
+                "Q": 3,
+                "r": 0.4,
+                "kind": 1,
+                "seen": 1
+              },
+              "options": [
+                {
+                  "text": "0 µC, as in the metal",
+                  "reply": "The charge in metal moves until the field is zero. In plastic it cannot move."
+                },
+                {
+                  "text": "3.2 µC",
+                  "right": true,
+                  "reply": "The outer half of the wall has more volume, so less than half of the 3 µC lies inside."
+                },
+                {
+                  "text": "3.5 µC, half of the wall",
+                  "reply": "Half the thickness is not half the volume. The volume grows with $r^3$."
+                },
+                {
+                  "text": "5 µC",
+                  "reply": "The outer part of the wall lies outside the surface."
+                }
+              ]
+            },
+            "say": "The share of the volume is $(r^3 - a^3)/(b^3 - a^3)$ = {(r^3 - a^3)/(b^3 - a^3):2}. So $q_{\\text{enc}}$ = {qe:3} and $E$ = {E:3}. The curve has no jump here. In metal it jumps at both sides, where the charge sits in a thin layer."
+          }
+        ],
+        "checks": [
+          {
+            "about": "A sphere of charge makes no field inside, by Coulomb's law",
+            "expr": "layer(b, 0.4*m1) + kc/b^2",
+            "equals": "kc/b^2",
+            "tol": 0.002
+          },
+          {
+            "about": "In the metal the point charge and the inner side cancel, by Coulomb's law",
+            "with": {
+              "kind": 0,
+              "q": 2,
+              "Q": 3
+            },
+            "expr": "kc*q/(0.75*m1)^2 + qa*layer(a, 0.75*m1) + qb*layer(b, 0.75*m1) + 100*E1",
+            "equals": "100*E1",
+            "tol": 0.002
+          },
+          {
+            "about": "Outside, all charges together give the field of Gauss's law",
+            "with": {
+              "kind": 0,
+              "q": 2,
+              "Q": 3
+            },
+            "expr": "kc*q/(1.2*m1)^2 + qa*layer(a, 1.2*m1) + qb*layer(b, 1.2*m1)",
+            "equals": "kc*enc(1.2*m1)/(1.2*m1)^2",
+            "tol": 0.002
+          },
+          {
+            "about": "The charge of the metal shell stays what it was given",
+            "with": {
+              "kind": 0
+            },
+            "expr": "qa + qb + 10*q1",
+            "equals": "Q + 10*q1",
+            "tol": 1e-06
+          },
+          {
+            "about": "In plastic the enclosed charge is the density added up over the volume",
+            "with": {
+              "kind": 1
+            },
+            "expr": "q + integral(x, 0.6, 0.75, 4*pi*x^2*m1^3*Q/(4/3*pi*(b^3 - a^3))) + 10*q1",
+            "equals": "enc(0.75*m1) + 10*q1",
+            "tol": 0.001
+          }
+        ]
+      },
+      "try": {
+        "say": "Turn the point charge negative. Which way does the field point in the hollow, and which way outside?",
+        "patch": {
+          "params": {
+            "q": {
+              "value": -2
+            }
+          }
+        }
+      }
+    }
+  }
+}

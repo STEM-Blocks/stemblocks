@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "beam-deflection",
-  "title": "Why does a pile break the plank?",
-  "about": "Two equal wooden planks get the same sandbags, one after the other. On the upper plank they go on one pile, on the lower one they lie spread out. The planks bend as real ones would, nothing is enlarged. Only the round picture, a look into the upper plank, draws the bend 60 times stronger. The colour shows how hard the wood is pulled or squeezed, and a plank breaks when the wood reaches its strength.",
+  "title": "How a beam bends and breaks under a load",
+  "about": "Weight bends a plank: its lower fibres are pulled longer and its upper ones squeezed shorter. How hard depends on the weight and on where it lies, because each support works on the plank like a lever. Here one plank gets its sandbags in a pile, the other gets them spread out. The colour shows how hard the wood is strained. Only the round picture enlarges the bend.",
   "topics": ["mechanics of materials", "civil engineering", "bending", "deflection", "stress"],
   "tones": {
     "sack": { "light": "#a87838", "dark": "#d3a868" }
@@ -400,7 +400,7 @@
           { "text": "The pile stands in the middle, so the wood is bent most there. To both sides it gets less, down to nothing at the supports." }
         ]
       },
-      "say": "Look into the wood below the pile. The lower [fibres](fibres) are pulled longer (orange), the upper ones are squeezed shorter (blue). Each support pushes up and bends the plank like a lever, hardest below the pile. With {countP:1} bags the pile has used up {100*useP:2|%} of the strength. The spread bags use only {100*useS:2|%}, because they sit on the lever and push half of the turning back. Drag the ring to a support, where the wood is hardly bent.",
+      "say": "Look into the wood below the pile. The lower [fibres](fibres) are pulled longer (orange), the upper ones are squeezed shorter (blue). Each support pushes up and bends the plank like a lever, hardest below the pile. With {countP:1} bags the pile has used up {100*useP:2|%} of the strength. The spread bags use only {100*useS:2|%}, because many of them lie closer to a support and bend the middle less. Drag the ring to a support, where the wood is hardly bent.",
       "set": { "a": 2, "h": 0.04, "look": 2 },
       "play": true,
       "show": ["bend", "arm", "look"]

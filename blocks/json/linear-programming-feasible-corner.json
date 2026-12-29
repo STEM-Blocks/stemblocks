@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "linear-programming-feasible-corner",
-  "title": "Only tables, only chairs, or a mix: what earns the most?",
-  "about": "A workshop has a shelf of paint and a rack of wood. It plans its orders one piece at a time, until a shelf is empty. Then it swaps a table for two chairs as long as that earns more.",
+  "title": "How to find the best mix: linear programming",
+  "about": "A workshop makes tables and chairs. Both use paint and wood, and there is only so much of each. Linear programming finds the mix that earns the most with what is there. Here the workshop plans its orders one piece at a time, until a shelf is empty. Then it swaps a table for two chairs as long as that earns more.",
   "topics": ["operations research", "industrial engineering", "linear programming", "optimisation"],
   "tones": {
     "timber": { "light": "#8a5a2b", "dark": "#c59058" },
@@ -142,6 +142,15 @@
       "at": 0,
       "until": 6,
       "set": { "c1": 50, "c2": 10, "paint": 6, "wood": 8, "edgeMark": 0, "mapOn": 1 },
+      "ask": {
+        "question": "The prices change. A table now earns 50 coins and a chair only 10. Work out the profit at the corners of the [green part](can). Which plan is the best one now?",
+        "set": { "c1": 50, "c2": 10, "paint": 6, "wood": 8, "edgeMark": 0, "mapOn": 1 },
+        "options": [
+          { "text": "2 tables and 4 chairs, where both shelves are empty", "reply": "This was the best corner before. Now it earns only $2 \\cdot 50 + 4 \\cdot 10 = 140$ coins." },
+          { "text": "4 tables and no chairs", "right": true, "reply": "This corner earns $4 \\cdot 50 = 200$ coins. The others earn 140 and 60." },
+          { "text": "6 tables and no chairs", "reply": "That would earn 300 coins. But 6 tables need 12 planks, so this point lies outside the green part." }
+        ]
+      },
       "show": ["c1", "c2"],
       "say": "Now a table earns {c1:2} coins and a chair only {c2:2}. Crossing out 1 table for 2 chairs would lose coins. So the board stops as soon as wood runs dry, at {wx:1} tables and {wy:1} chairs for {top:3} coins. That is still a corner."
     },

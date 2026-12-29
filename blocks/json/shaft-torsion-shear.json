@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "shaft-torsion-shear",
-  "title": "Which turns further, a solid bar or a tube?",
-  "about": "Two steel bars of the same length and the same weight are clamped in a wall and twisted by the same rising torque. One is solid, the other is a tube. The grid on the steel turns with it, and the colour is the shear stress.",
+  "title": "How a shaft twists: solid and hollow",
+  "about": "When you twist a bar, each slice of it turns a little further than the one before, and the steel between them is sheared. How much a piece of steel helps to hold the torque depends on its distance from the axis. You see a solid bar and a tube of the same length and weight under the same rising torque. The colour is the shear stress.",
   "topics": ["mechanics of materials", "torsion"],
   "params": {
     "T": {
@@ -242,10 +242,11 @@
       "xLabel": "Distance from the middle",
       "xUnit": "mm",
       "yUnit": "MPa",
-      "range": [0, 150],
+      "range": [0, 200],
       "y": [
         { "expr": "d <= R*1000 ? abs(tauS(d/1000)) : none", "label": "Solid bar", "tone": "ink", "unit": "MPa" },
-        { "expr": "d >= hole*Rt*1000 ? tauT(d/1000) : none", "label": "Tube", "tone": "accent", "unit": "MPa" }
+        { "expr": "d >= hole*Rt*1000 ? tauT(d/1000) : none", "label": "Tube", "tone": "accent", "unit": "MPa" },
+        { "expr": "T > yieldS && d <= R*1000 ? now*d/1000/Js/1e6 : none", "label": "Formula for the solid bar", "tone": "muted", "dash": true, "unit": "MPa" }
       ]
     },
     "path": {
@@ -260,6 +261,10 @@
     }
   },
   "equations": {
+    "twist": {
+      "tex": "\\varphi = \\frac{\\sym{T}\\,L}{G\\,J}",
+      "about": "The turn of the free end in radians, as long as the steel does not yield. L is the length and G the shear modulus."
+    },
     "stress": {
       "tex": "\\tau = \\frac{\\sym{T}\\,r}{J}",
       "about": "In a bar that has not yielded, the stress grows in step with the distance r from the middle."
@@ -272,18 +277,31 @@
       "title": "The same steel, the same torque",
       "ask": {
         "question": "Both bars hold the same amount of steel. The same torque now twists the right end of each. Which end turns further?",
-        "set": { "T": 5500, "hole": 0.8 },
+        "set": {
+          "T": 5500,
+          "hole": 0.8
+        },
         "options": [
-          { "text": "The solid bar", "right": true, "reply": "It turns {stiffer:2} times as far as the tube, although both weigh the same." },
+          {
+            "text": "The solid bar",
+            "right": true,
+            "reply": "It turns {stiffer:2} times as far as the tube, although both weigh the same."
+          },
           {
             "text": "The tube, because it is empty inside",
             "reply": "The empty middle costs almost nothing. Its steel sits further out, where it holds best."
           },
-          { "text": "Both the same", "reply": "The weight is the same. But where the steel sits matters more than how much there is." }
+          {
+            "text": "Both the same",
+            "reply": "The weight is the same. But where the steel sits matters more than how much there is."
+          }
         ]
       },
       "say": "Watch the [painted line](solidpaint) wind around the solid bar. The [tube](tubeskin) hardly turns. The colour shows the stress in the steel, from blue to red. The turn is drawn {big:2} times larger than it is.",
-      "set": { "T": 5500, "hole": 0.8 },
+      "set": {
+        "T": 5500,
+        "hole": 0.8
+      },
       "at": 0,
       "until": 5,
       "play": true,
@@ -292,37 +310,146 @@
     {
       "id": "why",
       "title": "Steel in the middle does little",
-      "say": "Look at the [end of the solid bar](solidend). The rim is stressed, the middle hardly at all. In the middle the steel barely moves when the bar turns. In the tube [all of the steel](tubeend) sits far out. There it has a long arm, so a small stress holds the same torque.",
-      "set": { "T": 5500, "hole": 0.8 },
+      "say": "The stress is $\\tau = Tr/J$: it grows with the distance $r$ from the axis, and $J$ is large when much steel sits far out. At the rim of the [solid bar](solidend) it is {T*R/Js/1e6:3|MPa}, and towards the middle it falls to zero. So the steel in the middle hardly helps. In the tube [all of the steel](tubeend) sits far out, with a long lever arm. There {T*Rt/Jt/1e6:2|MPa} at the rim are enough to hold the same torque.",
+      "set": {
+        "T": 5500,
+        "hole": 0.8
+      },
       "at": 0,
       "until": 5,
-      "view": { "yaw": 54, "pitch": 14, "zoom": 0.88 },
-      "show": ["across", "stress"]
+      "view": {
+        "yaw": 54,
+        "pitch": 14,
+        "zoom": 0.88
+      },
+      "show": [
+        "across",
+        "stress"
+      ],
+      "ask": {
+        "question": "The solid bar is 60 mm thick and carries {T}. How large is the shear stress at its rim?",
+        "options": [
+          {
+            "text": "{T*2*R/Js/1e6:2|MPa}",
+            "reply": "That puts the full thickness of 60 mm in place of r. The formula needs the distance from the middle, which is 30 mm."
+          },
+          {
+            "text": "{T*R/Js/1e6:2|MPa}",
+            "right": true,
+            "reply": "With r = 30 mm, $J = \\pi r^4/2$ and $\\tau = Tr/J$ this follows. For a solid bar it is the same as $16T/(\\pi d^3)$."
+          },
+          {
+            "text": "{T*R/(2*Js)/1e6:2|MPa}",
+            "reply": "That is the mean of the middle and the rim. The stress grows in step with the distance, so the rim has twice as much."
+          }
+        ]
+      }
     },
     {
       "id": "yield",
-      "title": "Too much torque leaves a twist behind",
-      "say": "Now the torque rises to {T}. Above {100*round(yieldS/100):2|N*m} the rim of the solid bar yields, and the bar turns faster and faster. When the torque goes, {turnS(8)*180/pi:2|deg} of the twist stays. The tube would only yield at {1000*round(yieldT/1000):2|N*m}, so it springs back.",
-      "set": { "T": 8000, "hole": 0.8 },
-      "at": 0,
-      "until": 9,
-      "play": true,
-      "view": { "yaw": 38, "pitch": 16 },
-      "show": ["path", "T"]
-    },
-    {
-      "id": "bore",
-      "title": "How thin should the wall be?",
-      "say": "The tube always keeps its weight. A larger bore makes it wider and stiffer: now {stiffer:2} times as stiff as the solid bar. Why not go on? A very thin wall crumples like a drink can. This model does not calculate that.",
-      "set": { "T": 5500, "hole": 0.6 },
+      "title": "Where the formula stops",
+      "say": "The dashed line is $Tr/J$. The real stress stops at {Y/1e6:3|MPa}, and the yielded ring grows inwards. So first compare the rim with the yield stress: here the formula holds up to {100*round(yieldS/100):2|N*m}.",
+      "set": {
+        "T": 8000,
+        "hole": 0.8
+      },
       "at": 0,
       "until": 5,
       "play": true,
-      "view": { "yaw": 38, "pitch": 16 },
-      "show": ["hole", "stiffer"]
+      "view": {
+        "yaw": 54,
+        "pitch": 14,
+        "zoom": 0.88
+      },
+      "show": [
+        "across",
+        "stress"
+      ],
+      "ask": {
+        "question": "Now the torque rises to {T}. For the rim of the solid bar $Tr/J$ then gives more than the yield stress of this steel. How large is the stress at the rim really?",
+        "options": [
+          {
+            "text": "{T*R/Js/1e6:3|MPa}, as the formula says",
+            "reply": "The formula assumes that stress and strain grow together. Once the steel yields, that no longer holds."
+          },
+          {
+            "text": "{Y/1e6:3|MPa}",
+            "right": true,
+            "reply": "The rim holds its yield stress and no more. The steel further in takes the rest of the torque."
+          },
+          {
+            "text": "Zero, because the rim no longer holds",
+            "reply": "Mild steel that yields still holds its stress. It only gives way further without holding more."
+          }
+        ]
+      }
+    },
+    {
+      "id": "left",
+      "title": "Too much torque leaves a twist behind",
+      "say": "The torque goes, and the bar springs back along a straight line. But {turnS(8)*180/pi:2|deg} of the twist stays, because the rim has yielded. The tube would only yield at {1000*round(yieldT/1000):2|N*m}, so it springs back fully.",
+      "set": {
+        "T": 8000,
+        "hole": 0.8
+      },
+      "at": 5,
+      "until": 9,
+      "play": true,
+      "view": {
+        "yaw": 38,
+        "pitch": 16
+      },
+      "show": [
+        "path",
+        "T"
+      ]
+    },
+    {
+      "id": "bore",
+      "title": "How large must the bore be?",
+      "say": "The end of the tube may turn by at most 0.45°. With a bore of {hole:2} it turns {T*L/(G*Jt)*180/pi:2|deg}. A larger bore gives a larger $J$ for the same weight. Find the smallest bore that is stiff enough. A very thin wall could crumple like a drink can, and this formula does not see that.",
+      "set": {
+        "T": 5500,
+        "hole": 0.6
+      },
+      "at": 0,
+      "until": 5,
+      "play": true,
+      "view": {
+        "yaw": 38,
+        "pitch": 16
+      },
+      "show": [
+        "hole",
+        "degT",
+        "twist"
+      ]
     }
   ],
   "checks": [
+    {
+      "about": "The rim stress is that of the short formula for a solid shaft.",
+      "expr": "T*R/Js",
+      "equals": "16*T/(pi*(2*R)^3)"
+    },
+    {
+      "about": "Beyond the yield point the formula gives more than the rim really holds.",
+      "expr": "now*R/Js/1e6 > tauS(R)*1.2 && abs(tauS(R) - Y/1e6) < 0.01",
+      "equals": 1,
+      "at": 5,
+      "with": {
+        "T": 8000
+      }
+    },
+    {
+      "about": "Below the yield point the turn follows the formula.",
+      "expr": "phiS",
+      "equals": "T*L/(G*Js)",
+      "at": 5,
+      "with": {
+        "T": 5500
+      }
+    },
     { "about": "Both bars hold the same amount of steel.", "expr": "integral(r, hole*Rt, Rt, 2*pi*r)", "equals": "pi*R^2" },
     { "about": "The solid bar resists as all its rings together.", "expr": "Js", "equals": "integral(r, 0, R, 2*pi*r^3)", "scale": "Js" },
     {

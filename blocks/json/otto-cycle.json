@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "otto-cycle",
-  "title": "Two engines, the same fuel. Which one gets stuck?",
-  "about": "Two engines burn the same fuel in every turn and wind up equal weights. One squeezes its gas to a quarter of its room before it burns, the other to a tenth. This is the ideal Otto cycle: the fuel burns at once at the top, the gas is changed at the bottom, and no heat goes into the walls. Bearings turn without friction. A catch holds an engine that gets stuck.",
+  "title": "How a petrol engine makes work: the Otto cycle",
+  "about": "A petrol engine squeezes gas, burns fuel in it, and lets the hot gas push the piston back out. The push gives more work than the squeezing took, and what is left over turns the wheel. Two engines burn the same fuel and lift equal weights, but one squeezes its gas to a quarter of its room, the other to a tenth. Friction and heat lost to the walls are left out.",
   "topics": [ "heat engines", "thermodynamics", "Otto cycle" ],
   "time": { "duration": "2.4*sec", "rate": 0.2, "unit": "s" },
   "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.55, "phone": 1.2 },
@@ -233,11 +233,47 @@
       "say": "Look at the [gas](engA) at the bottom of each stroke. On the left it leaves at {outA:3}, on the right at {outB:3}. A gas that was squeezed small has further to spread out, and it cools by doing work. What leaves hot is lost."
     },
     {
+      "id": "share",
+      "title": "The squeeze sets the share of work",
+      "at": 0,
+      "until": 2.3,
+      "set": {
+        "rA": 4,
+        "Q": 575,
+        "load": 335
+      },
+      "show": [
+        "rA",
+        "gain",
+        "eta"
+      ],
+      "say": "The compression ratio $r$ says how many times smaller the gas gets before it burns: {rA:0} on the left and {rB:0} on the right. It sets the efficiency $\\eta$, the share of the heat that becomes work: {100*share(rA):3|%} on the left and {100*share(rB):3|%} on the right. The formula is $\\eta = 1 - r^{1-\\gamma}$. The number $\\gamma$ = {k:2} belongs to air and says how strongly it heats up when it is squeezed."
+    },
+    {
       "id": "fuel",
       "title": "Save the left engine",
       "at": 0,
       "until": 2.3,
       "set": { "rA": 4, "Q": 800, "load": 335 },
+      "ask": {
+        "set": { "rA": 4, "Q": 575, "load": 335 },
+        "question": "At compression ratio $r = 4$ ($\\gamma = 1.4$), the efficiency is $\\eta = 1 - r^{1-\\gamma} = {100*share(rA):3|%}$. We raise the fuel heat $Q$ from 575 J to 800 J so the left engine can lift the 335 J weight. What happens to $\\eta$?",
+        "options": [
+          {
+            "text": "It stays {100*share(rA):3|%}, while net work $W = \\eta Q$ rises to {800*share(rA):3|J}",
+            "right": true,
+            "reply": "Ideal Otto efficiency $\\eta = 1 - r^{1-\\gamma}$ depends only on $r$ and $\\gamma$. More fuel gives more work at the same efficiency."
+          },
+          {
+            "text": "It rises, because the engine now produces enough work to turn",
+            "reply": "Work $W$ rises because $Q$ is larger, but the fraction $W/Q$ stays fixed at $1 - r^{1-\\gamma}$."
+          },
+          {
+            "text": "It drops, because more fuel means a hotter exhaust",
+            "reply": "Both work and exhaust heat scale in proportion to $Q$, so their ratio stays unchanged."
+          }
+        ]
+      },
       "show": [ "rA", "Q", "load", "gain", "eta" ],
       "say": "With {Q:3} of heat in each turn the left engine lives, but it burns far more fuel for the same job. Go back to 575 J and let it squeeze harder instead. Real petrol engines stop at 10 to 14, because the mixture would catch fire by itself."
     }

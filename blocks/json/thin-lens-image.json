@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "thin-lens-image",
-  "title": "Cover half a lens. What is left of the picture?",
-  "about": "A glowing letter, a lens and a screen. The screen moves until the picture is sharp. Then a card covers part of the lens. The lens is thin and free of errors, and seven patches stand for its whole area.",
+  "title": "How a lens makes an image",
+  "about": "Every point of a glowing letter sends light in all directions. A lens bends the light that hits it, so that the rays from one point meet again in one point. Where they meet, a screen shows a sharp picture. Here the screen moves until it gets there, and seven patches stand for the whole lens.",
   "topics": [ "optics", "lenses", "ray optics", "geometric optics" ],
   "time": { "duration": 8, "rate": 1, "unit": "s" },
   "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.45 },
@@ -278,7 +278,7 @@
       "until": 8,
       "set": { "s": 24, "act": 2, "place": 30, "down": 0 },
       "show": [ "s", "place", "down", "lens" ],
-      "say": "Bring the [letter](letter) closer, and the sharp place moves away: now it is at {sharp:2}. Then set the screen wrong and cover the lens. One patch alone has nothing to disagree with, so its picture looks sharper. That is why a small opening forgives a wrong distance."
+      "say": "Bring the [letter](letter) closer, and the sharp place moves away: now it is at {sharp:2}. Then set the screen wrong and cover the lens. With one patch left there is only one picture, so nothing lies beside it to blur it. That is why a small opening forgives a wrong distance."
     }
   ],
   "checks": [

@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "kitchen-scale-bridge",
-  "title": "How does a kitchen scale feel half a kilo?",
-  "about": "A kitchen scale, opened. Its plate stands on the end of a metal bar. A thin metal strip is glued on the bar and stretches when the bar bends. The strip is one arm of a bridge of four resistors. The bending is drawn {big:2} times too large. How fast the soup warms the bar is an example, and so is how strongly the strip reacts to warmth.",
+  "title": "How a digital scale weighs: strain gauge and Wheatstone bridge",
+  "about": "What you put on a kitchen scale bends a metal bar inside. A thin metal strip glued on the bar is stretched with it, and that changes its electrical resistance. A bridge of four resistors compares the strip with the others and turns the difference into a voltage. The bending is drawn {big:2} times too large. How strongly warmth acts on the strip is an example.",
   "topics": [
     "electrical measurement",
     "strain gauge",
@@ -60,6 +60,7 @@
     "GF": {
       "value": 2,
       "hidden": true,
+      "tex": "G_F",
       "about": "How much more the resistance changes than the length, as shares. About 2 for the usual metal strips"
     },
     "al": {
@@ -187,7 +188,8 @@
     },
     "strain": {
       "expr": "6*m*kg*g*arm/(E*wid*hi^2)",
-      "label": "Stretch of the strip, as a share"
+      "label": "Stretch of the strip, as a share",
+      "tex": "\\varepsilon"
     },
     "sag": {
       "expr": "S*big*4*m*kg*g*len^3/(E*wid*hi^3)",
@@ -723,6 +725,10 @@
     "bridge": {
       "tex": "\\sym{V} = \\sym{Vs}\\left(\\frac{\\sym{R4}}{\\sym{R3} + \\sym{R4}} - \\frac{\\sym{R2}}{\\sym{R1} + \\sym{R2}}\\right)",
       "about": "Only shares count. If two arms on the same side grow by the same share, nothing changes."
+    },
+    "lin": {
+      "tex": "\\sym{V} \\approx \\frac{\\sym{Vs}}{4}\\,\\sym{GF}\\,\\sym{strain}",
+      "about": "Quarter-bridge small-strain sensitivity at room temperature: output is one quarter of the supply voltage times the relative resistance change."
     }
   },
   "story": [
@@ -736,7 +742,8 @@
         "second": 0
       },
       "show": [
-        "bridge"
+        "bridge",
+        "lin"
       ],
       "ask": {
         "question": "Sugar runs into the [bowl](bowl) and bends a metal bar. A [strip](top) glued on the bar gets longer, and its resistance grows. It starts at 120 Ω. How much will it have with half a kilo?",
@@ -827,6 +834,10 @@
           {
             "text": "In the arm opposite the first strip",
             "reply": "There the warmth of both adds up. And the load cancels, because one is stretched and the other squeezed. Try it: the scale would weigh the warmth and not the soup."
+          },
+          {
+            "text": "Either arm works, because both strips feel the same warmth",
+            "reply": "Warmth cancels only when the two strips sit in adjacent arms on the same divider. In the opposite arm their thermal shifts add while the load cancels."
           }
         ]
       },

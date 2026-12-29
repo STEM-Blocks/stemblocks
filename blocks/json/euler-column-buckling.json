@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "euler-column-buckling",
-  "title": "How many books can four drinking straws carry?",
-  "about": "Two trays stand on four drinking straws each. One set is cut to half the length. Books are laid on, one by one, until the straws fold.",
+  "title": "How a slender column buckles",
+  "about": "A short stick under a load gets crushed. A slender one gives way earlier: it bows out sideways, although the material could still take more. Each bit of bow gives the load a longer lever arm, which bends the stick further. Here two trays stand on four drinking straws each, and one set is cut to half the length. Books are laid on until the straws fold.",
   "topics": [
     "mechanics of materials",
     "stability"
@@ -672,7 +672,10 @@
         "card": 0,
         "N": 4
       },
-      "show": [],
+      "show": [
+        "euler",
+        "canL"
+      ],
       "say": "The [long straws](longStraws) carry {floor(canL):1} books. With one more they bow out, slowly at first. Each bit of bow gives the weight a longer arm to bend them further, and so they fold. The [short ones](shortStraws) carry the same four books and stay straight."
     },
     {
@@ -719,8 +722,8 @@
         "N": 14
       },
       "show": [
-        "card",
-        "N"
+        "canL",
+        "canS"
       ],
       "say": "Now the long straws go through a [strip](longCard) at half height. It carries no weight. It only keeps the middle from going sideways, so each half acts like a short straw. The long straws now hold {nL:1} books too. That is why scaffolds and tall masts are tied halfway."
     }

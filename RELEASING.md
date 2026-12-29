@@ -6,11 +6,12 @@ For maintainers. All packages have the same version. [Changesets](https://change
 
 1. Pull requests with changesets reach `main`.
 2. The workflow opens or updates the pull request **Version packages**. It has the new versions and changelogs.
-3. In that pull request, move the entries under "Unreleased" in [CHANGELOG.md](CHANGELOG.md) to a heading with the version and the date.
-4. Start the checks. GitHub does not run them on a pull request that a workflow made. Close it and open it again, and they run.
-5. Merge. The workflow tests, builds and packs. If the environment `npm` has a reviewer, approve the job.
-6. It publishes to npm with provenance, adds a tag for each package, and makes the GitHub releases.
-7. Look at the packages on npm, and install one in an empty project.
+3. Start the checks. GitHub does not run them on a pull request that a workflow made. Close it and open it again, and they run.
+4. Merge. The workflow tests, builds and packs. If the environment `npm` has a reviewer, approve the job.
+5. It publishes to npm with provenance, adds a tag for each package, and makes the GitHub releases.
+6. Look at the packages on npm, and install one in an empty project.
+
+[CHANGELOG.md](CHANGELOG.md) in the root goes by date and not by version, so a release changes nothing in it. [CONTRIBUTING.md](CONTRIBUTING.md#changelog) says how it is made.
 
 The job that may publish does not build anything. It only takes the packed files from the job before. There is no npm token in this repository.
 
@@ -55,7 +56,7 @@ The secrets `ANDROID_KEYSTORE` (a PKCS 12 file in base64) and `ANDROID_KEYSTORE_
 A package must exist on npm before it can have a trusted publisher. So the first version goes out by hand.
 
 1. Make the organisation `stemblocks` on [npmjs.com](https://www.npmjs.com/org/create), and switch on two-factor authentication.
-2. Leave the version at 0.1.0, and make sure that `.changeset` holds no changesets. One would raise the version. Write what changed under 0.1.0 in [CHANGELOG.md](CHANGELOG.md) instead. Nothing is published by the workflow, because the variable `NPM_PUBLISH` is not set.
+2. Leave the version at 0.1.0, and make sure that `.changeset` holds no changesets. One would raise the version. What changed until then is in `changes`. Nothing is published by the workflow, because the variable `NPM_PUBLISH` is not set.
 3. On your own computer, from a clean `main`:
 
    ```sh
@@ -73,7 +74,7 @@ A package must exist on npm before it can have a trusted publisher. So the first
    - `ON_NPM` in `apps/site/src/release.ts` to `true`. The site, its docs and the Studio then show the npm commands.
    - `onNpm` in `apps/desktop/src/host.ts` to `true`, for the desktop app. Its next version shows them.
    - The note and "In your own React project" in the README, and its section about the MCP server.
-   - The first line under 0.1.0 in the changelog, and in the roadmap "nothing is on npm yet" and "The first release on npm".
+   - In the roadmap, "nothing is on npm yet" and "The first release on npm".
    - The note under "Changesets" in [CONTRIBUTING.md](CONTRIBUTING.md): take it out.
    - `date-released` in [CITATION.cff](CITATION.cff), to the day of the release.
 

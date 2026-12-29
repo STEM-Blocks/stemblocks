@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "collision",
-  "title": "The red ball drops. Where does the white ball go?",
-  "about": "A shot on a small pool table. The white ball slides without rolling and meets the red one off centre. The two touch for only a moment, and that moment decides both paths.",
+  "title": "How momentum passes from ball to ball",
+  "about": "When two balls touch, each pushes the other along the line through their centres. That short push passes momentum from the white ball to the red one, and the white ball keeps the rest. So the place where they touch decides both paths. You see a shot on a small pool table where the white ball hits the red one off centre. It slides without rolling.",
   "topics": [
     "dynamics",
     "impact",
@@ -781,7 +781,9 @@
         "xr": -0.05,
         "tri": 1
       },
-      "show": [],
+      "show": [
+        "keep"
+      ],
       "view": {
         "mode": "2d"
       },

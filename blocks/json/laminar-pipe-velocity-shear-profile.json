@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "laminar-pipe-velocity-shear-profile",
-  "title": "Why does a slightly narrower pipe pass so much less?",
-  "about": "The same oil is pushed equally hard through two pipes. The lower one is only a little narrower. Watch the cups.",
+  "title": "How liquid flows in a narrow pipe: Poiseuille's law",
+  "about": "The liquid at the wall of a pipe stands still, and each layer holds back the next one. Only far from the wall can it run fast. So a pipe that is a little narrower slows all of it, and blood in a narrow vessel behaves much the same. Here the same oil is pushed equally hard through two pipes, and cups catch what comes out.",
   "topics": [
     "fluid mechanics",
     "laminar flow",
@@ -94,6 +94,11 @@
       "value": 0,
       "hidden": true,
       "about": "Shows the speed in the middle"
+    },
+    "free": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 shows the forces on the oil of the upper pipe"
     }
   },
   "vars": {
@@ -152,6 +157,18 @@
       "expr": "100*(1 - R2/R1)",
       "unit": "%",
       "label": "Narrower by"
+    },
+    "tw": {
+      "expr": "G*R1/2",
+      "unit": "Pa",
+      "tex": "\\tau_w",
+      "label": "Shear stress at the upper wall"
+    },
+    "Re": {
+      "expr": "rho*(v2/2)*(2*R2)/mu/1000",
+      "unit": "1",
+      "tex": "Re",
+      "label": "Reynolds number, lower pipe"
     }
   },
   "fns": {
@@ -463,9 +480,111 @@
       "side": "right",
       "tone": "ink",
       "text": "Radius {R2:2}"
+    },
+    "push1": {
+      "type": "arrow",
+      "repeat": {
+        "i": 5
+      },
+      "at": [
+        "0.35",
+        "2.2 + 0.42*(i - 2)",
+        0.4
+      ],
+      "vec": [
+        "0.6*G/(0.5)*1",
+        0,
+        0
+      ],
+      "len": 1,
+      "r": 0.05,
+      "tone": "force",
+      "show": "free > 0.5",
+      "legend": "none",
+      "about": "What the higher pressure at the left pushes with, more than the pressure at the right."
+    },
+    "drag1": {
+      "type": "arrow",
+      "repeat": {
+        "i": 6,
+        "j": 2
+      },
+      "at": [
+        "2.6 + 1.15*i",
+        "2.2 + (2*j - 1)*(R1/u5 - 0.13)",
+        0.4
+      ],
+      "vec": [
+        "-0.6*tw/(1.25)",
+        0,
+        0
+      ],
+      "len": 1,
+      "r": 0.04,
+      "tone": "ink",
+      "show": "free > 0.5",
+      "legend": "none",
+      "about": "Shear stress of the wall. It holds the oil back."
+    },
+    "pushName": {
+      "type": "label",
+      "at": [
+        1.35,
+        2.2,
+        0.5
+      ],
+      "side": "right",
+      "tone": "force",
+      "text": "Pressure",
+      "show": "free > 0.5"
+    },
+    "dragName": {
+      "type": "label",
+      "at": [
+        5.6,
+        1.62,
+        0.5
+      ],
+      "side": "center",
+      "tone": "ink",
+      "text": "Drag of the wall",
+      "show": "free > 0.5"
     }
   },
   "plots": {
+    "across": {
+      "title": "Across the upper pipe, from the middle to the wall",
+      "over": {
+        "r": [
+          0,
+          "R1"
+        ]
+      },
+      "xLabel": "Distance from the middle",
+      "xUnit": "mm",
+      "yLabel": "Speed",
+      "yUnit": "mm/s",
+      "y": [
+        {
+          "expr": "v1*(1 - (r/R1)^2)",
+          "label": "Speed",
+          "unit": "mm/s",
+          "tone": "velocity"
+        },
+        {
+          "expr": "G*r/2",
+          "label": "Shear stress",
+          "unit": "Pa",
+          "tone": "ink",
+          "axis": "right"
+        }
+      ],
+      "right": {
+        "label": "Shear stress",
+        "unit": "Pa"
+      },
+      "now": "R1"
+    },
     "radius": {
       "title": "Flow against radius",
       "over": {
@@ -506,6 +625,10 @@
     "fast"
   ],
   "equations": {
+    "balance": {
+      "tex": "G\\,L\\,\\pi r^2 = \\tau\\,2\\pi r L \\;\\Rightarrow\\; \\tau = \\tfrac{1}{2} G r = -\\mu\\,\\frac{du}{dr}",
+      "about": "Forces on a core of radius $r$ and length $L$. $G$ is the fall in pressure per metre. The conditions are $u = 0$ at the wall and a finite speed in the middle."
+    },
     "law": {
       "tex": "\\sym{Q2} = \\frac{\\pi\\,\\sym{R2}^4\\,\\sym{k}\\,\\sym{G}}{8\\,\\sym{mu}}",
       "about": "Hagen-Poiseuille law. Area gives $R^2$ and speed gives another $R^2$, so flow goes with $R^4$."
@@ -523,7 +646,8 @@
           "R2": 4,
           "k": 1,
           "mu": 200,
-          "arrows": 0
+          "arrows": 0,
+          "free": 0
         },
         "options": [
           {
@@ -545,7 +669,8 @@
         "R2": 4,
         "k": 1,
         "mu": 200,
-        "arrows": 0
+        "arrows": 0,
+        "free": 0
       },
       "show": [
         "V1",
@@ -562,7 +687,8 @@
         "R2": 4,
         "k": 1,
         "mu": 200,
-        "arrows": 0
+        "arrows": 0,
+        "free": 0
       },
       "show": [],
       "say": "Follow the [line of dye](dye1). Oil at the [wall](top1) stands still, and each layer holds back the next one. Only far from a wall can the oil go fast."
@@ -576,13 +702,57 @@
         "R2": 4,
         "k": 1,
         "mu": 200,
-        "arrows": 1
+        "arrows": 1,
+        "free": 0
       },
       "show": [
         "fast",
         "area"
       ],
-      "say": "In the narrow pipe the middle is closer to the wall, so it reaches only {fast:2} of the speed. The area is also {area:2}. Multiply the two and you get {share:2}."
+      "say": "In the narrow pipe the middle is closer to the wall, so the oil there reaches only {fast:2} of the speed in the wide pipe. The opening also has only {area:2} of the area. Multiply the two and you get {share:2}."
+    },
+    {
+      "id": "stress",
+      "title": "The push of the pressure is held by the wall",
+      "at": 0,
+      "until": 0,
+      "set": {
+        "R2": 4,
+        "k": 1,
+        "mu": 200,
+        "arrows": 0,
+        "free": 1
+      },
+      "show": [
+        "balance",
+        "across"
+      ],
+      "ask": {
+        "set": {
+          "R2": 4,
+          "k": 1,
+          "mu": 200,
+          "arrows": 0,
+          "free": 1
+        },
+        "question": "Take the oil in the upper pipe as one body, {R1:2} in radius. Along each metre the [pressure](push1) falls by {G:2}, and the oil does not speed up. How large is the [shear stress](drag1) at the wall?",
+        "options": [
+          {
+            "text": "{mu*v1/R1/1000:3|Pa}",
+            "reply": "This is $\\mu v_1/R_1$, as if the speed grew evenly from the wall to the middle. The profile is a parabola, and at the wall it is twice as steep."
+          },
+          {
+            "text": "{G*R1/2:3|Pa}",
+            "right": true,
+            "reply": "The pressure acts on the round face $\\pi R^2$, the stress on the wall $2\\pi R L$. What remains is $GR/2$."
+          },
+          {
+            "text": "{G*R1:3|Pa}",
+            "reply": "This misses the 2. The face has the area $\\pi R^2$, but the wall has $2\\pi R$ for each metre."
+          }
+        ]
+      },
+      "say": "The pressure on the round face pushes, and the friction along the side holds back. This balance holds for a core of any radius $r$, so the stress is $\\tau = Gr/2$, where $G$ is the pressure drop per metre: zero in the middle and {tw:3} at the wall. With $\\tau = -\\mu\\,du/dr$ and $u = 0$ at the wall, one integration gives the parabola. The balance itself holds for any liquid in steady flow. Only the second step needs a constant viscosity $\\mu$."
     },
     {
       "id": "fourth",
@@ -593,7 +763,8 @@
         "R2": 3,
         "k": 1,
         "mu": 200,
-        "arrows": 0
+        "arrows": 0,
+        "free": 0
       },
       "show": [
         "radius",
@@ -617,14 +788,15 @@
         "R2": 4,
         "k": 2.4,
         "mu": 200,
-        "arrows": 0
+        "arrows": 0,
+        "free": 0
       },
       "show": [
         "k",
         "R2",
         "V2"
       ],
-      "say": "Pushed {k:2} times as hard, the 4 mm pipe nearly keeps up with the wide one. Now set the lower pipe to 3 mm. How hard must you push to fill both cups together?"
+      "say": "Pushed {k:2} times as hard, the 4 mm pipe nearly keeps up with the wide one. Now set the lower pipe to 3 mm. How hard must you push to fill both cups together? The law holds only for laminar flow, up to about $Re$ = 2300. Here $Re$ is {Re:2}, so it holds."
     }
   ],
   "checks": [
@@ -639,6 +811,12 @@
       "expr": "pi*R2^2*k*G",
       "equals": "2*pi*R2*mu*(2*v2/R2)/1000",
       "scale": "pi*R2^2*k*G"
+    },
+    {
+      "about": "The slope of the speed at the wall gives the stress of the force balance",
+      "expr": "mu*(v1*(1 - (0.999)^2))/(0.001*R1)/1000",
+      "equals": "tw",
+      "tol": 0.001
     },
     {
       "about": "Flow share is area share times speed share",

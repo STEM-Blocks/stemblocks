@@ -1,0 +1,638 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Ocean and coastal engineering: linear wave theory"
+      ]
+    },
+    "s2": {
+      "courses": [
+        "Coastal hydrodynamics: Stokes waves and mass transport"
+      ],
+      "patch": {
+        "title": "Stokes drift: how waves carry a float along",
+        "about": "In the simplest theory, water under a wave goes round in closed loops. In truth it moves a little faster at the top of its loop than at the bottom, so the way forward and the way back need not cancel. What is left over after each wave is the Stokes drift. A float and three grains deeper down start on the dashed line, and each draws its path.",
+        "params": {
+          "run": {
+            "value": 12
+          },
+          "xS": {
+            "value": -3.5,
+            "unit": "m",
+            "hidden": true,
+            "about": "Where the bodies start"
+          },
+          "H": {
+            "value": 4
+          },
+          "back": {
+            "value": 0,
+            "label": "The water is",
+            "options": [
+              {
+                "value": 0,
+                "label": "Open sea"
+              },
+              {
+                "value": 1,
+                "label": "A closed tank"
+              }
+            ]
+          },
+          "m1": {
+            "value": 1,
+            "unit": "m",
+            "hidden": true
+          }
+        },
+        "vars": {
+          "aMidX": null,
+          "aMidY": null,
+          "aBedX": null,
+          "aBedY": null,
+          "aSurfX": null,
+          "aSurfY": null,
+          "boatX": null,
+          "boatHeel": null,
+          "eps": {
+            "expr": "k*A",
+            "unit": "1",
+            "label": "Steepness",
+            "tex": "kA"
+          },
+          "Ur": {
+            "expr": "A^2*w/(2*H*tanh(kH))",
+            "unit": "m/s",
+            "label": "Current back in a closed tank",
+            "tex": "U"
+          },
+          "drift": {
+            "expr": "us(0) - back*Ur",
+            "unit": "m/s",
+            "label": "Drift at the surface",
+            "tex": "u_s"
+          },
+          "seen": {
+            "expr": "t > 0 ? (x0 - xS)/max(t, T/20) : 0*c",
+            "unit": "m/s",
+            "label": "Mean speed of the float so far"
+          },
+          "d0": {
+            "expr": "H - ln(sinh(2*kH)/(2*kH) + sqrt((sinh(2*kH)/(2*kH))^2 - 1))/(2*k)",
+            "unit": "m",
+            "label": "Depth without drift",
+            "tex": "d_0"
+          }
+        },
+        "fns": {
+          "us": {
+            "args": [
+              "d"
+            ],
+            "expr": "A^2*w*k*cosh(2*k*(H - d))/(2*sinh(kH)^2)",
+            "about": "Stokes drift at the depth d"
+          }
+        },
+        "states": {
+          "x0": {
+            "init": "xS",
+            "rate": "A*w*cosh(k*(z0 + H))/sinh(kH)*cos(k*(x0 - xS) - w*t) - back*Ur",
+            "unit": "m"
+          },
+          "z0": {
+            "init": "-0*H + A*sinh(k*H*(1 - 0))/sinh(kH)",
+            "rate": "A*w*sinh(k*(z0 + H))/sinh(kH)*sin(k*(x0 - xS) - w*t)",
+            "unit": "m"
+          },
+          "x1": {
+            "init": "xS",
+            "rate": "A*w*cosh(k*(z1 + H))/sinh(kH)*cos(k*(x1 - xS) - w*t) - back*Ur",
+            "unit": "m"
+          },
+          "z1": {
+            "init": "-0.12*H + A*sinh(k*H*(1 - 0.12))/sinh(kH)",
+            "rate": "A*w*sinh(k*(z1 + H))/sinh(kH)*sin(k*(x1 - xS) - w*t)",
+            "unit": "m"
+          },
+          "x2": {
+            "init": "xS",
+            "rate": "A*w*cosh(k*(z2 + H))/sinh(kH)*cos(k*(x2 - xS) - w*t) - back*Ur",
+            "unit": "m"
+          },
+          "z2": {
+            "init": "-0.35*H + A*sinh(k*H*(1 - 0.35))/sinh(kH)",
+            "rate": "A*w*sinh(k*(z2 + H))/sinh(kH)*sin(k*(x2 - xS) - w*t)",
+            "unit": "m"
+          },
+          "x3": {
+            "init": "xS",
+            "rate": "A*w*cosh(k*(z3 + H))/sinh(kH)*cos(k*(x3 - xS) - w*t) - back*Ur",
+            "unit": "m"
+          },
+          "z3": {
+            "init": "-0.88*H + A*sinh(k*H*(1 - 0.88))/sinh(kH)",
+            "rate": "A*w*sinh(k*(z3 + H))/sinh(kH)*sin(k*(x3 - xS) - w*t)",
+            "unit": "m"
+          }
+        },
+        "time": {
+          "rate": 2
+        },
+        "nodes": {
+          "boat": null,
+          "boatBody": null,
+          "rower": null,
+          "boatName": null,
+          "orbits": null,
+          "bedrock": null,
+          "trail0": {
+            "type": "trail",
+            "at": [
+              "x0",
+              "z0",
+              0.2
+            ],
+            "last": 30,
+            "width": 3,
+            "tone": "accent",
+            "about": "The path since the start."
+          },
+          "float": {
+            "type": "sphere",
+            "at": [
+              "x0",
+              "z0",
+              0.25
+            ],
+            "r": 0.17,
+            "tone": "accent",
+            "about": "The float at the surface."
+          },
+          "trail1": {
+            "type": "trail",
+            "at": [
+              "x1",
+              "z1",
+              0.2
+            ],
+            "last": 30,
+            "width": 2,
+            "tone": "ink",
+            "about": "The path since the start."
+          },
+          "upper": {
+            "type": "sphere",
+            "at": [
+              "x1",
+              "z1",
+              0.25
+            ],
+            "r": 0.12,
+            "tone": "ink",
+            "about": "A grain a little below the surface."
+          },
+          "trail2": {
+            "type": "trail",
+            "at": [
+              "x2",
+              "z2",
+              0.2
+            ],
+            "last": 30,
+            "width": 2,
+            "tone": "ink",
+            "about": "The path since the start."
+          },
+          "middle": {
+            "type": "sphere",
+            "at": [
+              "x2",
+              "z2",
+              0.25
+            ],
+            "r": 0.12,
+            "tone": "ink",
+            "about": "A grain in the middle depths."
+          },
+          "trail3": {
+            "type": "trail",
+            "at": [
+              "x3",
+              "z3",
+              0.2
+            ],
+            "last": 30,
+            "width": 2,
+            "tone": "moment",
+            "about": "The path since the start."
+          },
+          "lower": {
+            "type": "sphere",
+            "at": [
+              "x3",
+              "z3",
+              0.25
+            ],
+            "r": 0.12,
+            "tone": "moment",
+            "about": "A grain close to the seabed."
+          },
+          "ocean": {
+            "wave": "A*cos(k*(x - xS) - w*t)"
+          },
+          "start": {
+            "type": "line",
+            "points": [
+              [
+                "xS",
+                "-H",
+                0.15
+              ],
+              [
+                "xS",
+                "1.1",
+                0.15
+              ]
+            ],
+            "tone": "muted",
+            "dash": true,
+            "width": 2,
+            "about": "Here all of them started."
+          },
+          "wall": {
+            "type": "box",
+            "at": [
+              6.15,
+              "0.5 - H/2",
+              0
+            ],
+            "size": [
+              0.3,
+              "H + 1",
+              3
+            ],
+            "material": "concrete",
+            "show": "back > 0.5",
+            "about": "The end wall of the tank."
+          },
+          "wallL": {
+            "type": "box",
+            "at": [
+              -6.15,
+              "0.5 - H/2",
+              0
+            ],
+            "size": [
+              0.3,
+              "H + 1",
+              3
+            ],
+            "material": "concrete",
+            "show": "back > 0.5",
+            "about": "The other end of the tank."
+          },
+          "still": {
+            "type": "line",
+            "points": [
+              [
+                -5.9,
+                "-d0",
+                0.15
+              ],
+              [
+                5.9,
+                "-d0",
+                0.15
+              ]
+            ],
+            "tone": "warn",
+            "dash": true,
+            "width": 2,
+            "show": "back > 0.5 && t > 0",
+            "about": "At this depth the drift and the current back cancel."
+          },
+          "moved": {
+            "type": "dimension",
+            "from": [
+              "xS",
+              0.95,
+              0.2
+            ],
+            "to": [
+              "x0",
+              0.95,
+              0.2
+            ],
+            "label": "{x0 - xS:2|m}",
+            "show": "x0 - xS > 0.6 || x0 - xS < -0.6",
+            "about": "How far the float has come."
+          }
+        },
+        "readouts": [
+          "drift",
+          "seen",
+          "c",
+          "eps",
+          "d0"
+        ],
+        "plots": {
+          "profile": {
+            "title": "Drift against depth",
+            "over": {
+              "z": [
+                0,
+                "H"
+              ]
+            },
+            "yLabel": "Mean speed of the water",
+            "yUnit": "m/s",
+            "y": [
+              {
+                "expr": "us(z) - back*Ur",
+                "label": "Drift",
+                "unit": "m/s",
+                "tone": "accent"
+              },
+              {
+                "expr": "0*c",
+                "label": "No drift",
+                "unit": "m/s",
+                "tone": "muted",
+                "dash": true,
+                "mark": false
+              }
+            ],
+            "points": {
+              "zero": {
+                "x": "back > 0.5 ? d0 : none",
+                "y": "0*c",
+                "label": "{d0:2}",
+                "side": "top"
+              }
+            }
+          },
+          "speed": null,
+          "square": {
+            "title": "Drift at the surface against the amplitude",
+            "over": {
+              "A": [
+                0,
+                0.4
+              ]
+            },
+            "xLabel": "Wave amplitude",
+            "yLabel": "Drift",
+            "y": [
+              {
+                "expr": "drift",
+                "unit": "m/s",
+                "tone": "accent"
+              }
+            ]
+          }
+        },
+        "equations": {
+          "orbits": null,
+          "stokes": {
+            "tex": "u_s(d) = \\frac{A^2\\omega k}{2}\\,\\frac{\\cosh 2k(H-d)}{\\sinh^2 kH}",
+            "about": "Stokes drift, of second order in the steepness $kA$. In deep water it becomes $c\\,(kA)^2 e^{-2kd}$."
+          },
+          "tank": {
+            "tex": "\\int_0^H u_s\\,\\mathrm{d}d = \\frac{A^2\\omega}{2\\tanh kH} = U H",
+            "about": "In a closed tank as much water has to come back as the waves carry forward. Here the current $U$ back is taken as equal at all depths."
+          }
+        },
+        "checks": [
+          {
+            "about": "The run ends after whole periods",
+            "expr": "cos(w*tEnd)",
+            "equals": 1
+          },
+          {
+            "about": "The wave is small enough for this theory: the Ursell number stays below 26",
+            "expr": "2*A*L^2/H^3 < 26"
+          },
+          {
+            "about": "The wave is lower than one that would break (Miche), also in shallow water",
+            "expr": "2*A/(0.142*L*tanh(kH)) < 0.9 && 2*A/H < 0.78"
+          },
+          {
+            "about": "The dispersion relation holds",
+            "expr": "w^2",
+            "equals": "g*k*tanh(k*H)"
+          },
+          {
+            "about": "A gentle wave carries the surface float as Stokes says",
+            "with": {
+              "A": 0.15,
+              "L": 9,
+              "H": 4,
+              "back": 0
+            },
+            "expr": "t > 0.97*tEnd ? (x0 - xS)/(us(0*H)*t) : 1",
+            "equals": 1,
+            "tol": 0.12
+          },
+          {
+            "about": "In the closed tank the net flow is zero",
+            "expr": "integral(d, 0, H, us(d) - Ur)",
+            "equals": 0,
+            "scale": "Ur*H",
+            "tol": 0.002
+          },
+          {
+            "about": "At the depth without drift both speeds are equal",
+            "expr": "us(d0)",
+            "equals": "Ur"
+          },
+          {
+            "about": "The grain near the bed goes back in the tank and forward in the open sea",
+            "with": {
+              "H": 4,
+              "L": 9,
+              "A": 0.4
+            },
+            "expr": "t > 0.97*tEnd ? (back > 0.5 ? x3 < xS : x3 > xS) : 1 > 0"
+          }
+        ],
+        "story": [
+          {
+            "id": "loop",
+            "title": "The loops do not close",
+            "at": 0,
+            "until": 12,
+            "set": {
+              "A": 0.4,
+              "L": 9,
+              "H": 4,
+              "back": 0
+            },
+            "ask": {
+              "question": "The crests run to the right at {c:2}. In linear theory every water particle goes around a closed loop. Where is the [float](float) after five waves?",
+              "options": [
+                {
+                  "text": "Back on the dashed line, five loops later",
+                  "reply": "This holds to first order in the wave height. The loops miss closing by a term with the square of the height."
+                },
+                {
+                  "text": "A few metres to the right",
+                  "right": true,
+                  "reply": "Each loop ends a little ahead of where it began. The steps add up."
+                },
+                {
+                  "text": "Five wavelengths to the right, with the crests",
+                  "reply": "The shape of the wave travels that far. The water moves with it only for a moment under each crest."
+                }
+              ]
+            },
+            "say": "After {t:3} the float has come {x0 - xS:2|m}. That is {seen:2} on average, against {c:3} for the crests. The [grain near the bed](lower) has hardly moved on.",
+            "show": [
+              "seen",
+              "c"
+            ]
+          },
+          {
+            "id": "why",
+            "title": "Forward is faster and lasts longer",
+            "at": 0,
+            "until": 5,
+            "set": {
+              "A": 0.4,
+              "L": 9,
+              "H": 4,
+              "back": 0
+            },
+            "view": {
+              "at": "start",
+              "zoom": 1.7,
+              "center": [
+                -2,
+                -0.6,
+                0
+              ]
+            },
+            "say": "The float goes forward under a crest, where it is high and the water moves faster. It goes back in the trough, where it is lower and slower. It also runs with the crest, so the forward part lasts longer. Both effects have the size $(kA)^2 c$, and together they give {drift:2}.",
+            "show": [
+              "stokes",
+              "profile"
+            ]
+          },
+          {
+            "id": "square",
+            "title": "Half the height, a quarter of the drift",
+            "at": 0,
+            "until": 12,
+            "set": {
+              "A": 0.2,
+              "L": 9,
+              "H": 4,
+              "back": 0
+            },
+            "pin": {
+              "set": {
+                "A": 0.4
+              },
+              "label": "Amplitude 0.4 m"
+            },
+            "ask": {
+              "set": {
+                "A": 0.4
+              },
+              "question": "With an amplitude of 0.4 m the float drifts at {us(0*H)*(0.4*m1/A)^2:2|m/s}. The waves become half as high, 0.2 m, with the same length. How fast does the float drift now?",
+              "options": [
+                {
+                  "text": "At about {us(0*H)*(0.4*m1/A)^2/2:2|m/s}, half as fast",
+                  "reply": "The speed of the water in its loop is halved, that is true. But the difference between forward and back is also halved."
+                },
+                {
+                  "text": "At about {us(0*H)*(0.4*m1/A)^2/4:2|m/s}, a quarter",
+                  "right": true,
+                  "reply": "The drift is the speed in the loop times the size of the loop. Both are halved."
+                },
+                {
+                  "text": "As fast as before, since $c$ is the same",
+                  "reply": "The wave speed depends on length and depth and has not changed. But the drift depends on the steepness as well."
+                }
+              ]
+            },
+            "say": "The drift goes with $A^2$, like the energy of the wave. Now it is {drift:2}. That is why a storm carries oil and plastic, and a calm swell hardly does.",
+            "show": [
+              "square"
+            ]
+          },
+          {
+            "id": "tank",
+            "title": "In a closed tank the lower water goes back",
+            "at": 0,
+            "until": 12,
+            "set": {
+              "A": 0.4,
+              "L": 9,
+              "H": 4,
+              "back": 1
+            },
+            "ask": {
+              "set": {
+                "back": 0
+              },
+              "question": "In the open sea all four bodies drift to the right. Now the same waves run in a closed tank, with an absorber at the end and a wall behind it. Where does the [grain near the bed](lower) go?",
+              "options": [
+                {
+                  "text": "To the right too, only more slowly than in the sea",
+                  "reply": "Then water would pile up at the end wall without end. A slope of the surface would soon push it back."
+                },
+                {
+                  "text": "To the left",
+                  "right": true,
+                  "reply": "The water that the waves carry forward near the surface has to return, and it returns through the whole depth."
+                },
+                {
+                  "text": "It stays, because nothing drifts in a tank",
+                  "reply": "Only the sum over the depth is zero. The surface still goes forward and the lower water back."
+                }
+              ]
+            },
+            "say": "The [grain near the bed](lower) drifts back, while the float still goes forward at {drift:2}. The current back is {Ur:2}. Near the real bed, friction adds a thin layer that streams forward, which this model leaves out.",
+            "show": [
+              "profile",
+              "tank"
+            ]
+          },
+          {
+            "id": "own",
+            "title": "Where does the drift turn around?",
+            "at": 0,
+            "until": 12,
+            "set": {
+              "A": 0.4,
+              "L": 9,
+              "H": 2.6,
+              "back": 1
+            },
+            "show": [
+              "H",
+              "L",
+              "d0",
+              "profile"
+            ],
+            "say": "Above the [dashed level](still), at {d0:2}, the water goes forward, and below it goes back. Raise the water depth to 6 m, more than twice as deep: the level sinks only to about 1.5 m, because the drift fades within a fraction of the wavelength. Now find a wavelength that brings it below 1.7 m."
+          }
+        ]
+      },
+      "try": {
+        "say": "Stay in the closed tank and make the waves longer. The layer that goes forward becomes thicker.",
+        "patch": {
+          "params": {
+            "back": {
+              "value": 1
+            },
+            "L": {
+              "value": 13
+            }
+          }
+        }
+      }
+    }
+  }
+}

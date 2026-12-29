@@ -1,6 +1,6 @@
 {
-  "What happens to a house when the water below it is pumped away?": "Apa yang terjadi pada rumah saat air di bawahnya dipompa keluar?",
-  "A house stands on soft wet clay. Next door a pump takes water from the sand below the clay. Rain keeps the top wet, so all the weight stays. The movement is to scale. The grains are drawn very large. Clay and pump are examples, not one real place.": "Sebuah rumah berdiri di atas lempung basah yang lunak. Di sebelahnya, sebuah pompa menyedot air dari lapisan pasir di bawah lempung. Hujan menjaga bagian atas tetap basah, jadi seluruh beratnya tidak berubah. Gerakannya sesuai skala, sedangkan butirannya digambar sangat besar. Lempung dan pompa ini sekadar contoh, bukan satu lokasi nyata.",
+  "How pumping groundwater makes land sink": "Cara pemompaan air tanah membuat tanah amblas",
+  "In wet clay two things carry the weight above: the grains, and the water between them. A pump in the sand below lowers the pressure of this water, and some of it slowly leaves the clay. Then the grains have to carry more, and they move closer together. Here a house stands on such clay. The movement is to scale, and the grains are drawn very large.": "Di dalam lempung basah, dua hal memikul beban di atasnya: butirannya dan air di antaranya. Pompa di pasir di bawahnya menurunkan tekanan air ini, dan sebagian air perlahan meninggalkan lempung. Akibatnya butiran harus memikul lebih banyak beban dan makin merapat. Di sini sebuah rumah berdiri di atas lempung seperti itu. Gerakannya sesuai skala, dan butirannya digambar sangat besar.",
   "How far the pump lowers the water": "Seberapa dalam pompa menurunkan air",
   "Pump stops after": "Pompa berhenti setelah",
   "How much soft clay gets thinner when its grains carry ten times the load for the first time, as a share": "Seberapa banyak lempung lunak menipis saat butirannya memikul sepuluh kali beban untuk pertama kali, sebagai fraksi",
@@ -66,7 +66,9 @@
   "Grains {100*dry/total:0} %": "Butiran {100*dry/total:0} %",
   "Ground under the house": "Tanah di bawah rumah",
   "Height": "Ketinggian",
-  "The effective stress. Only the load on the grains presses them together. It can grow although the weight stays the same.": "Tegangan efektif. Hanya beban pada butiran yang menekan butiran agar merapat. Nilainya bisa naik meski total beratnya tetap.",
+  "Effective stress on grains": "Tegangan efektif pada butiran",
+  "Pore water pressure": "Tekanan air pori",
+  "Terzaghi's effective stress: total stress is shared between the grains and the pore water. Only the load on the grains presses them together.": "Tegangan efektif Terzaghi: tegangan total dibagi antara butiran dan air pori. Hanya beban pada butiran yang menekannya hingga merapat.",
   "The water had carried a part of the house": "Air ikut memikul sebagian beban rumah",
   "A factory pumps water out of the [sand](deepsand) deep under a [house](house). The house does not get heavier, and rain keeps the ground wet. What does the house do?": "Sebuah pabrik memompa air dari [pasir](deepsand) jauh di bawah sebuah [rumah](house). Rumah tidak bertambah berat, dan hujan menjaga tanah tetap basah. Apa yang terjadi pada rumah itu?",
   "Nothing, because the weight is the same": "Tidak terjadi apa-apa, karena beratnya sama",
@@ -85,5 +87,13 @@
   "The water takes back its old share, but so far the ground has risen by only {100*(was - sunk):1|cm}. The grains stay close together. Cities that pumped too much for years cannot undo it.": "Air kembali memikul bagiannya seperti semula, tetapi sejauh ini tanah hanya naik {100*(was - sunk):1|cm}. Butiran tetap rapat. Kota yang menyedot air tanah berlebihan selama bertahun-tahun tidak bisa mengembalikannya seperti dulu.",
   "Only pumping less helps, and early": "Hanya mengurangi pompa sejak dini yang membantu",
   "Here the pump lowers the water by {drop:0}. After {t/y1:0} years the house is {100*sunk:2|cm} lower. Now lower the water by 15 m again, but stop the pump sooner. Clay lets its water out slowly, so each year less saves some of the height.": "Di sini pompa menurunkan air sebesar {drop:0}. Setelah {t/y1:0} tahun, rumah turun {100*sunk:2|cm}. Sekarang turunkan lagi air sebesar 15 m, tetapi hentikan pompa lebih cepat. Lempung melepas airnya perlahan, jadi setiap tahun lebih cepat berhenti menyelamatkan sebagian ketinggian tanah.",
-  "Stop the pump after five years, and see how far the house still sinks.": "Hentikan pompa setelah lima tahun, lalu lihat seberapa dalam rumah masih amblas."
+  "Stop the pump after five years, and see how far the house still sinks.": "Hentikan pompa setelah lima tahun, lalu lihat seberapa dalam rumah masih amblas.",
+  "Soil mechanics: effective stress and consolidation settlement": "Mekanika Tanah: tegangan efektif dan penurunan konsolidasi",
+  "At the middle of the clay all the weight above makes the total stress $\\sigma = {total:3}$. The water carries a part of it, the pore pressure $u = {wet:3}$. The grains carry the rest, the effective stress $\\sigma' = \\sigma - u$. Pumping lowers the head there by $2.75\\text{ m}$ ($\\Delta u = -{0.55*drop*gw:2|kPa}$). What does $\\sigma'$ become?": "Di bagian tengah lempung, seluruh berat di atasnya menimbulkan tegangan total $\\sigma = {total:3}$. Air memikul sebagian, yaitu tekanan air pori $u = {wet:3}$. Butiran memikul sisanya, yaitu tegangan efektif $\\sigma' = \\sigma - u$. Pemompaan menurunkan tinggi tekan di sana sebesar $2.75\\text{ m}$ ($\\Delta u = -{0.55*drop*gw:2|kPa}$). Menjadi berapa $\\sigma'$?",
+  "It rises to {dry + 0.55*drop*gw:3|kPa}, while $\\sigma$ stays {total:3}": "Naik menjadi {dry + 0.55*drop*gw:3|kPa}, sementara $\\sigma$ tetap {total:3}",
+  "Total stress $\\sigma$ stays constant because the ground remains saturated. Every kilopascal lost from pore pressure $u$ transfers directly to $\\sigma'$.": "Tegangan total $\\sigma$ tetap karena tanah tetap jenuh air. Setiap kilopascal yang hilang dari tekanan air pori $u$ langsung berpindah ke $\\sigma'$.",
+  "It falls to {dry - 0.55*drop*gw:3|kPa}, because water was removed": "Turun menjadi {dry - 0.55*drop*gw:3|kPa}, karena air disedot keluar",
+  "Rain keeps the soil saturated, so total stress $\\sigma$ stays {total:3}. Lowering $u$ increases $\\sigma' = \\sigma - u$.": "Hujan menjaga tanah tetap jenuh, sehingga tegangan total $\\sigma$ tetap {total:3}. Penurunan $u$ justru menaikkan $\\sigma' = \\sigma - u$.",
+  "It stays {dry:3}, because the house weight has not changed": "Tetap {dry:3}, karena berat rumah tidak berubah",
+  "Effective stress is $\\sigma - u$, not $\\sigma$ alone. A drop in $u$ raises $\\sigma'$ even when the house weight is unchanged.": "Tegangan efektif adalah $\\sigma - u$, bukan $\\sigma$ saja. Penurunan $u$ menaikkan $\\sigma'$ meskipun berat rumah tidak berubah."
 }

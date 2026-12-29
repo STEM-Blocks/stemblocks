@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "regression-to-the-mean",
-  "title": "Did shouting really fix the worst landings?",
-  "about": "Thirty student pilots fly two landings. Each landing score combines a pilot's steady skill with fresh luck of the day (wind and gusts). Watch the worst five and the best five from Landing 1 to Landing 2, and see whether shouting or praise changes a single score.",
+  "title": "How luck fades: regression to the mean",
+  "about": "A score is part skill and part luck. A very good or very bad score usually has a lot of luck in it, and next time the luck is drawn afresh while the skill stays. Here thirty student pilots land twice, and gusts of wind are their luck. In between, an instructor shouts at the worst five and praises the best five.",
   "topics": [
     "probability and statistics",
     "regression to the mean",
@@ -815,6 +815,30 @@
       "title": "More luck pulls the slope flatter",
       "at": 0,
       "until": 10,
+      "ask": {
+        "question": "Raise the share of luck to $80\\,\\%$, so the correlation between rounds is $\\rho = 1 - 0.80 = 0.20$ and the class mean is $\\mu = 60$. A pilot scores $X_1 = 90$ on Landing 1. What is the expected Landing 2 score $\\mathbb{E}[X_2 \\mid X_1 = 90]$?",
+        "set": {
+          "talk": 0,
+          "luck": 80,
+          "showSkill": 0,
+          "seed": 1
+        },
+        "options": [
+          {
+            "text": "90, because the pilot proved high skill on Landing 1",
+            "reply": "At 80 % luck, most of the 30-point surplus above 60 came from good luck, which resets on Landing 2."
+          },
+          {
+            "text": "84, keeping 80 % of the gap above 60",
+            "reply": "80 % is the share of luck, not the correlation. Multiply the gap $(90 - 60)$ by $\\rho = 1 - 0.80 = 0.20$, not by $0.80$."
+          },
+          {
+            "text": "66, keeping only 20 % of the 30-point gap above 60",
+            "right": true,
+            "reply": "$\\mathbb{E}[X_2 \\mid X_1 = 90] = 60 + 0.20(90 - 60) = 66$. High luck pulls extreme scores sharply back toward the mean."
+          }
+        ]
+      },
       "set": {
         "talk": 0,
         "luck": 80,
@@ -822,7 +846,7 @@
         "seed": 1
       },
       "show": ["drift", "regEq", "rXY", "luck"],
-      "say": "At {luck:0} luck the correlation drops to {rXY:2} (exact theory {rho:2}). The worst 5 jump by {gainLow:3} points and the best 5 fall by {abs(gainHigh):3} points. On the chart, the expected line tilts flatter than the dashed no-change line by the exact factor 1 minus luck."
+      "say": "At {luck:0} luck the correlation drops to {rXY:2}, where theory gives {rho:2}. The worst 5 jump by {gainLow:3} points and the best 5 fall by {abs(gainHigh):3} points. The dashed line in the chart is for scores that do not change. The line of the expected scores is flatter: its slope is 1 minus the share of luck."
     },
     {
       "id": "spread",

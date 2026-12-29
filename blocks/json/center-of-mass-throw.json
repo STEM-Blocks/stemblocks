@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "center-of-mass-throw",
-  "title": "Can you clear a bar that is higher than your centre of mass ever gets?",
-  "about": "A high jumper, just after the feet have left the ground, eight times slower than it is. The cross marks the centre of mass of the whole body. The body is five stiff parts with joints that the muscles bend. Its turning follows from the spin at the start. There is no air drag, and touching the bar does not slow the body.",
+  "title": "How the centre of mass moves in a high jump",
+  "about": "The centre of mass is the mean place of all the mass of a body. Once a high jumper has left the ground, only gravity pulls, so this point flies in a curve like a thrown stone. The jumper can still change the shape of the body around it. The cross marks the centre of mass. The jump runs eight times slower than it is.",
   "topics": [
     "mechanics",
     "dynamics",

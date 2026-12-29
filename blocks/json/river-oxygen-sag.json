@@ -1,0 +1,861 @@
+{
+  "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "river-oxygen-sag",
+  "title": "How waste drains and restores oxygen in a river",
+  "about": "Bacteria feed on organic waste from a discharge pipe and use dissolved oxygen, while fresh oxygen enters through the water surface. A water parcel drifts downstream with waste dots, oxygen dots and surface aeration, above an oxygen chart and fish living where oxygen is enough.",
+  "topics": [
+    "environmental engineering",
+    "water quality",
+    "Streeter-Phelps",
+    "dissolved oxygen",
+    "river self-purification"
+  ],
+  "tones": {
+    "waste": {
+      "light": "#7a4b1e",
+      "dark": "#d49a5a",
+      "about": "Organic waste (BOD)"
+    },
+    "oxygen": {
+      "light": "#0e7490",
+      "dark": "#67e8f9",
+      "about": "Dissolved oxygen"
+    },
+    "fish": {
+      "light": "#1e3a5f",
+      "dark": "#e2e8f0",
+      "about": "Fish living where oxygen is enough"
+    }
+  },
+  "maps": {
+    "river": [
+      [0, "#8a6236"],
+      [0.28, "#94784d"],
+      [0.42, "#879a96"],
+      [0.65, "#4c9bd6"],
+      [1, "#1e6bb8"]
+    ]
+  },
+  "parts": {
+    "fish": {
+      "about": "A river fish, present where dissolved oxygen stays at or above 4 mg/L.",
+      "nodes": {
+        "body": {
+          "type": "extrude",
+          "points": [
+            [0.24, 0],
+            [0.14, 0.09],
+            [-0.02, 0.11],
+            [-0.14, 0.05],
+            [-0.25, 0.11],
+            [-0.20, 0],
+            [-0.25, -0.11],
+            [-0.14, -0.05],
+            [-0.02, -0.11],
+            [0.14, -0.09]
+          ],
+          "depth": 0.05,
+          "tone": "fish",
+          "legend": "none"
+        },
+        "eye": {
+          "type": "sphere",
+          "at": [0.13, 0.025, 0.04],
+          "r": 0.022,
+          "tone": "ink",
+          "legend": "none"
+        }
+      }
+    }
+  },
+  "params": {
+    "L0": {
+      "value": 22,
+      "min": 5,
+      "max": 40,
+      "step": 1,
+      "label": "Waste load at outfall",
+      "tex": "L_0",
+      "unit": "mg/L",
+      "about": "Initial ultimate biochemical oxygen demand (BOD) right after mixing with the river"
+    },
+    "T": {
+      "value": 20,
+      "min": 10,
+      "max": 35,
+      "step": 1,
+      "label": "Water temperature",
+      "tex": "T",
+      "unit": "degC",
+      "about": "Temperature of the river water"
+    },
+    "kr20": {
+      "value": 0.45,
+      "min": 0.2,
+      "max": 1.2,
+      "step": 0.05,
+      "label": "Reaeration rate at 20 °C",
+      "tex": "k_{r,20}",
+      "unit": "1/d",
+      "about": "How quickly oxygen enters from the air: around 0.25 for a slow deep river, 0.45 for a medium river, 1.0 for shallow rapids"
+    },
+    "v": {
+      "value": 0.2,
+      "min": 0.15,
+      "max": 0.5,
+      "step": 0.05,
+      "label": "River speed",
+      "tex": "v",
+      "unit": "m/s",
+      "about": "Average downstream flow speed of the river"
+    },
+    "kd20": {
+      "value": 0.25,
+      "unit": "1/d",
+      "hidden": true,
+      "tex": "k_{d,20}",
+      "about": "Deoxygenation rate constant at 20 °C (base e)"
+    },
+    "D0": {
+      "value": 1,
+      "unit": "mg/L",
+      "hidden": true,
+      "tex": "D_0",
+      "about": "Initial oxygen deficit right after mixing at the outfall"
+    },
+    "DOcrit": {
+      "value": 4,
+      "unit": "mg/L",
+      "hidden": true,
+      "about": "Minimum dissolved oxygen needed by river fish"
+    },
+    "Xmax": {
+      "value": 100,
+      "unit": "km",
+      "hidden": true,
+      "about": "Length of river shown downstream of the outfall"
+    },
+    "Tref": {
+      "value": 20,
+      "unit": "degC",
+      "hidden": true,
+      "about": "Reference temperature for rate constants"
+    },
+    "dT1": {
+      "value": 1,
+      "unit": "degC",
+      "hidden": true,
+      "about": "Unit temperature step"
+    },
+    "Tzero": {
+      "value": -273.15,
+      "unit": "degC",
+      "hidden": true,
+      "about": "Absolute zero in degrees Celsius"
+    },
+    "DO1": {
+      "value": 1,
+      "unit": "mg/L",
+      "hidden": true,
+      "about": "Unit concentration"
+    },
+    "d1": {
+      "value": 1,
+      "unit": "d",
+      "hidden": true,
+      "about": "Unit day"
+    },
+    "km1": {
+      "value": 1,
+      "unit": "km",
+      "hidden": true,
+      "about": "Unit kilometre"
+    },
+    "reveal": {
+      "value": 1,
+      "hidden": true,
+      "about": "1 shows the full downstream profile; 0 hides the future profile while a prediction is waiting"
+    }
+  },
+  "states": {
+    "L": {
+      "init": "L0",
+      "rate": "-kd*L",
+      "unit": "mg/L",
+      "tex": "L",
+      "label": "Remaining waste (BOD)"
+    },
+    "D": {
+      "init": "D0",
+      "rate": "kd*L - kr*D",
+      "unit": "mg/L",
+      "tex": "D",
+      "label": "Oxygen deficit"
+    }
+  },
+  "vars": {
+    "Tk": {
+      "expr": "(T - Tzero)/dT1",
+      "unit": "1",
+      "about": "Absolute temperature as a pure number in kelvin"
+    },
+    "DOsat": {
+      "expr": "DO1*exp(-139.34411 + 157570.1/Tk - 66423080/Tk^2 + 12438000000/Tk^3 - 862194900000/Tk^4)",
+      "unit": "mg/L",
+      "tex": "DO_{\\text{sat}}",
+      "label": "Full oxygen (saturation)"
+    },
+    "kd": {
+      "expr": "kd20*1.047^((T - Tref)/dT1)",
+      "unit": "1/d",
+      "tex": "k_d",
+      "label": "Bacterial decay rate"
+    },
+    "kr": {
+      "expr": "kr20*1.024^((T - Tref)/dT1)",
+      "unit": "1/d",
+      "tex": "k_r",
+      "label": "Reaeration rate"
+    },
+    "DO0": {
+      "expr": "max(0*DO1, DOsat - D0)",
+      "unit": "mg/L",
+      "tex": "DO_0",
+      "label": "Oxygen at outfall"
+    },
+    "DO": {
+      "expr": "max(0*DO1, DOsat - D)",
+      "unit": "mg/L",
+      "tex": "DO",
+      "label": "Dissolved oxygen"
+    },
+    "xNow": {
+      "expr": "86.4*v*t",
+      "unit": "km",
+      "tex": "x",
+      "label": "Parcel distance"
+    },
+    "tcArg": {
+      "expr": "(kr/kd)*(1 - D0*(kr - kd)/(kd*L0))",
+      "unit": "1",
+      "about": "Argument of the logarithm in the critical travel time formula"
+    },
+    "tc": {
+      "expr": "kd*L0 <= kr*D0 ? 0*d1 : (abs(kr - kd)*d1 < 0.001 ? max(0*d1, (1 - D0/L0)/kr) : max(0*d1, ln(max(1e-6, tcArg))/(kr - kd)))",
+      "unit": "d",
+      "tex": "t_c",
+      "label": "Time to lowest oxygen"
+    },
+    "xc": {
+      "expr": "86.4*v*tc",
+      "unit": "km",
+      "tex": "x_c",
+      "label": "Distance to lowest oxygen"
+    },
+    "Dc": {
+      "expr": "DofT(tc)",
+      "unit": "mg/L",
+      "tex": "D_c",
+      "label": "Largest oxygen deficit"
+    },
+    "DOmin": {
+      "expr": "max(0*DO1, DOsat - Dc)",
+      "unit": "mg/L",
+      "tex": "DO_{\\min}",
+      "label": "Lowest oxygen"
+    },
+    "rDecay": {
+      "expr": "kd*L",
+      "unit": "mg/(L*d)",
+      "tex": "k_d L",
+      "label": "Oxygen used by bacteria"
+    },
+    "rAir": {
+      "expr": "kr*D",
+      "unit": "mg/(L*d)",
+      "tex": "k_r D",
+      "label": "Oxygen returned from air"
+    },
+    "dDdt": {
+      "expr": "rDecay - rAir",
+      "unit": "mg/(L*d)",
+      "tex": "\\frac{dD}{dt}",
+      "label": "Net rate of oxygen loss"
+    },
+    "kdTc": {
+      "expr": "kd*L0*exp(-kd*tc)",
+      "unit": "mg/(L*d)",
+      "label": "Balanced rate at critical point"
+    },
+    "krTc": {
+      "expr": "kr*Dc",
+      "unit": "mg/(L*d)",
+      "label": "Reaeration rate at critical point"
+    }
+  },
+  "fns": {
+    "LofT": {
+      "args": ["tau"],
+      "expr": "L0*exp(-kd*tau)",
+      "about": "Analytical remaining BOD at travel time tau"
+    },
+    "DofT": {
+      "args": ["tau"],
+      "expr": "abs(kr - kd)*d1 < 0.001 ? (kd*L0*tau + D0)*exp(-kr*tau) : (kd*L0/(kr - kd))*(exp(-kd*tau) - exp(-kr*tau)) + D0*exp(-kr*tau)",
+      "about": "Analytical Streeter-Phelps oxygen deficit at travel time tau"
+    },
+    "DOofT": {
+      "args": ["tau"],
+      "expr": "max(0*DO1, DOsat - DofT(tau))",
+      "about": "Analytical dissolved oxygen at travel time tau"
+    },
+    "Lof": {
+      "args": ["s"],
+      "expr": "LofT(s/(86.4*v))",
+      "about": "Analytical remaining BOD at distance s (km)"
+    },
+    "Dof": {
+      "args": ["s"],
+      "expr": "DofT(s/(86.4*v))",
+      "about": "Analytical oxygen deficit at distance s (km)"
+    },
+    "DOof": {
+      "args": ["s"],
+      "expr": "DOofT(s/(86.4*v))",
+      "about": "Analytical dissolved oxygen at distance s (km)"
+    }
+  },
+  "checks": [
+    {
+      "about": "ODE remaining waste matches the exponential decay law at the end of the river",
+      "expr": "L",
+      "equals": "LofT(t)",
+      "scale": "L0",
+      "tol": 0.005
+    },
+    {
+      "about": "ODE oxygen deficit matches the closed-form Streeter-Phelps solution",
+      "expr": "D",
+      "equals": "DofT(t)",
+      "scale": "DOsat",
+      "tol": 0.005
+    },
+    {
+      "about": "At the critical point, bacterial oxygen use equals atmospheric reaeration",
+      "expr": "kdTc",
+      "equals": "krTc",
+      "scale": "kd*L0",
+      "tol": 0.002,
+      "with": { "L0": 22, "T": 20, "kr20": 0.45, "v": 0.2 }
+    },
+    {
+      "about": "Lowest oxygen occurs downstream of the outfall and is strictly lower than at the pipe",
+      "expr": "DOmin < DO0 - 1*DO1 && xc > 10*km1",
+      "with": { "L0": 22, "T": 20, "kr20": 0.45, "v": 0.2 }
+    },
+    {
+      "about": "Warm water at 30 °C makes the sag worse than at 20 °C and moves the worst spot upstream",
+      "expr": "DOmin < 1.2*DO1 && xc < 40*km1",
+      "with": { "L0": 22, "T": 30, "kr20": 0.45, "v": 0.2 }
+    },
+    {
+      "about": "Far downstream the river self-purifies back toward saturation oxygen",
+      "expr": "DOofT(50*d1)",
+      "equals": "DOsat",
+      "scale": "DOsat",
+      "tol": 0.005
+    }
+  ],
+  "time": {
+    "duration": "Xmax/(86.4*v)",
+    "rate": 0.85,
+    "unit": "d",
+    "label": "Travel time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 1.55
+  },
+  "nodes": {
+    "bed": {
+      "type": "stratum",
+      "kind": "sand",
+      "at": [4.6, 0, 0],
+      "width": 11.2,
+      "top": 0.45,
+      "thick": 0.42,
+      "legend": "none",
+      "about": "Sandy riverbed underneath the flowing river"
+    },
+    "upstreamWater": {
+      "type": "box",
+      "at": [-0.5, 1.38, -0.08],
+      "size": [1.0, 1.86, 0.06],
+      "color": "DO0",
+      "map": "river",
+      "range": [0, 12],
+      "outline": false,
+      "legend": "none",
+      "about": "Clean river water arriving from upstream before the outfall pipe"
+    },
+    "riverSlices": {
+      "type": "box",
+      "repeat": { "i": 40 },
+      "at": ["0.125 + i*0.25", 1.38, -0.08],
+      "size": [0.27, 1.86, 0.06],
+      "color": "reveal > 0.5 ? DOof((i*2.5 + 1.25)*km1) : (i*2.5 <= xNow/km1 ? DOof((i*2.5 + 1.25)*km1) : DO0)",
+      "map": "river",
+      "range": [0, 12],
+      "key": ["0 mg/L", "12 mg/L"],
+      "outline": false,
+      "legend": "none",
+      "about": "River water coloured by dissolved oxygen along the 100 km reach"
+    },
+    "surface": {
+      "type": "water",
+      "kind": "sea",
+      "above": "bed",
+      "level": 2.32,
+      "wave": "0.035*sin(2.4*x - 4.5*t/d1)",
+      "opacity": 0.14,
+      "legend": "none",
+      "about": "Flowing river surface where oxygen enters from the air"
+    },
+    "pipe": {
+      "type": "pipe",
+      "from": [-1.15, 2.02, 0.06],
+      "to": [-0.08, 2.02, 0.06],
+      "r": 0.15,
+      "tone": "waste",
+      "moved": "2.5*t/d1",
+      "legend": "none",
+      "about": "Wastewater outfall pipe discharging organic waste into the river at 0 km"
+    },
+    "outfallLbl": {
+      "type": "label",
+      "at": [-0.62, 2.62, 0.1],
+      "text": "Outfall",
+      "tone": "waste",
+      "legend": "none"
+    },
+    "fishRow": {
+      "type": "fish",
+      "repeat": { "i": 9 },
+      "at": [
+        "1.15 + i*1.05",
+        "1.12 + 0.34*sin(2.2*i + 0.7) + 0.04*sin(3*t/d1 + i)",
+        0.04
+      ],
+      "show": "reveal > 0.5 ? DOof((11.5 + i*10.5)*km1) >= DOcrit : 1",
+      "about": "River fish that stay only where dissolved oxygen is at least 4 mg/L"
+    },
+    "parcel": {
+      "type": "group",
+      "at": ["(xNow/km1)/10", 1.38, 0.14],
+      "about": "A marked slice of river water drifting downstream with the flow"
+    },
+    "parcelO2": {
+      "type": "compartment",
+      "in": "parcel",
+      "at": [0, 0, 0],
+      "size": [0.88, 1.84],
+      "level": 0,
+      "count": 0,
+      "tone": "ink",
+      "opacity": 0.14,
+      "legend": "none",
+      "about": "Frame of the drifting water parcel"
+    },
+    "parcelO2Dots": {
+      "type": "particles",
+      "kind": "gas",
+      "in": "parcel",
+      "from": [0, 0, 0.04],
+      "size": [0.74, 1.66],
+      "count": "round(40*DO/(12*DO1))",
+      "r": 0.048,
+      "speed": 0.14,
+      "material": "white",
+      "seed": 19,
+      "legend": "none",
+      "about": "Light dots inside the drifting parcel showing dissolved oxygen"
+    },
+    "parcelWaste": {
+      "type": "particles",
+      "kind": "gas",
+      "in": "parcel",
+      "from": [0, 0, 0.03],
+      "size": [0.74, 1.66],
+      "count": "round(44*L/(40*DO1))",
+      "r": 0.044,
+      "speed": 0.12,
+      "tone": "waste",
+      "seed": 7,
+      "legend": "none",
+      "about": "Brown dots inside the drifting parcel showing remaining organic waste (BOD)"
+    },
+    "airIn": {
+      "type": "exchange",
+      "in": "parcel",
+      "from": [0, 1.62, 0.06],
+      "to": [0, 0.96, 0.06],
+      "rate": "rAir*d1/DO1",
+      "max": 12,
+      "width": 0.34,
+      "moved": "2.2*t/d1",
+      "tone": "oxygen",
+      "legend": "none",
+      "about": "Oxygen entering the parcel from the air through the water surface (k_r D)"
+    },
+    "decayOut": {
+      "type": "exchange",
+      "in": "parcel",
+      "from": [0, -0.84, 0.06],
+      "to": [0, -1.28, 0.06],
+      "rate": "rDecay*d1/DO1",
+      "max": 12,
+      "width": 0.34,
+      "moved": "2.2*t/d1",
+      "tone": "waste",
+      "legend": "none",
+      "about": "Oxygen consumed inside the parcel by bacteria eating waste (k_d L)"
+    },
+    "airLbl": {
+      "type": "label",
+      "in": "parcel",
+      "at": ["(xNow/km1) > 65 ? -1.1 : 1.1", 1.32, 0.1],
+      "text": "Air gives",
+      "tone": "oxygen",
+      "legend": "none"
+    },
+    "useLbl": {
+      "type": "label",
+      "in": "parcel",
+      "at": ["(xNow/km1) > 65 ? -1.35 : 1.35", -1.08, 0.1],
+      "text": "Bacteria use",
+      "tone": "waste",
+      "legend": "none"
+    },
+    "chart": {
+      "type": "axes",
+      "system": "cartesian",
+      "at": [0, -3.28, 0],
+      "x": [0, 105],
+      "y": [0, 13.5],
+      "size": [10.5, 2.7],
+      "origin": [0, 0],
+      "step": [25, 4],
+      "grid": ["xy"],
+      "names": ["km", "DO [mg/L]"],
+      "heads": "none",
+      "legend": "none",
+      "about": "Dissolved oxygen along the river, aligned directly under the water"
+    },
+    "satLine": {
+      "type": "line",
+      "points": [
+        [0, "-3.28 + (DOsat/DO1)*0.2", 0.04],
+        [10, "-3.28 + (DOsat/DO1)*0.2", 0.04]
+      ],
+      "width": 1.6,
+      "dash": true,
+      "tone": "oxygen",
+      "opacity": 0.7,
+      "legend": "none",
+      "about": "Saturation dissolved oxygen for this water temperature"
+    },
+    "satLbl": {
+      "type": "label",
+      "at": [8.6, "-3.28 + (DOsat/DO1)*0.2 + 0.25", 0.08],
+      "text": "Full {DOsat:2}",
+      "tone": "oxygen",
+      "legend": "none"
+    },
+    "fishLine": {
+      "type": "line",
+      "points": [
+        [0, "-3.28 + (DOcrit/DO1)*0.2", 0.04],
+        [10, "-3.28 + (DOcrit/DO1)*0.2", 0.04]
+      ],
+      "width": 1.6,
+      "dash": true,
+      "tone": "warn",
+      "opacity": 0.8,
+      "legend": "none",
+      "about": "Minimum oxygen level needed by fish (4 mg/L)"
+    },
+    "fishLbl": {
+      "type": "label",
+      "at": [8.8, "-3.28 + (DOcrit/DO1)*0.2 + 0.25", 0.08],
+      "text": "Fish limit",
+      "tone": "warn",
+      "legend": "none"
+    },
+    "doCurve": {
+      "type": "line",
+      "curve": {
+        "over": { "s": [0, 100, 80] },
+        "at": [
+          "(reveal > 0.5 ? s : min(s, max(0.5, xNow/km1)))/10",
+          "-3.28 + (DOof((reveal > 0.5 ? s : min(s, max(0.5, xNow/km1)))*km1)/DO1)*0.2",
+          0.07
+        ]
+      },
+      "width": 3,
+      "tone": "cold",
+      "legend": "none",
+      "about": "Dissolved oxygen profile along the river (Streeter-Phelps sag curve)"
+    },
+    "critGuide": {
+      "type": "line",
+      "points": [
+        ["(xc/km1)/10", 0.45, 0.04],
+        ["(xc/km1)/10", "-3.28 + (DOmin/DO1)*0.2", 0.04]
+      ],
+      "width": 1.4,
+      "dash": true,
+      "tone": "accent",
+      "opacity": 0.7,
+      "show": "reveal > 0.5 && xc > 1*km1 && xc < 99*km1",
+      "legend": "none",
+      "about": "Vertical guide linking the worst spot on the curve to the river above"
+    },
+    "critDot": {
+      "type": "sphere",
+      "at": ["(xc/km1)/10", "-3.28 + (DOmin/DO1)*0.2", 0.1],
+      "r": 0.095,
+      "tone": "accent",
+      "show": "reveal > 0.5 && xc > 1*km1 && xc < 99*km1",
+      "legend": "none",
+      "about": "Critical point where dissolved oxygen reaches its minimum"
+    },
+    "critLbl": {
+      "type": "label",
+      "at": [
+        "min(6.4, max(2.2, (xc/km1)/10))",
+        "DOmin < 2*DO1 ? -2.08 : -3.28 + (DOmin/DO1)*0.2 - 0.36",
+        0.12
+      ],
+      "text": "Lowest {DOmin:2}",
+      "tone": "accent",
+      "show": "reveal > 0.5 && xc > 1*km1 && xc < 99*km1",
+      "legend": "none"
+    },
+    "nowGuide": {
+      "type": "line",
+      "points": [
+        ["(xNow/km1)/10", 0.45, 0.05],
+        ["(xNow/km1)/10", "-3.28 + (DO/DO1)*0.2", 0.05]
+      ],
+      "width": 1.5,
+      "tone": "ink",
+      "opacity": 0.45,
+      "legend": "none",
+      "about": "Line linking the drifting parcel to its oxygen reading on the chart"
+    },
+    "nowDot": {
+      "type": "sphere",
+      "at": ["(xNow/km1)/10", "-3.28 + (DO/DO1)*0.2", 0.11],
+      "r": 0.085,
+      "tone": "ink",
+      "legend": "none",
+      "about": "Current dissolved oxygen of the drifting water parcel"
+    }
+  },
+  "plots": {
+    "rates": {
+      "title": "Two competing rates",
+      "over": { "s": [0, 100, 80] },
+      "xLabel": "Distance",
+      "xUnit": "km",
+      "yLabel": "Oxygen rate",
+      "yUnit": "mg/(L*d)",
+      "now": "xNow/km1",
+      "y": [
+        {
+          "expr": "kd*Lof(s*km1)",
+          "label": "Used by bacteria ($k_d L$)",
+          "tone": "waste",
+          "unit": "mg/(L*d)"
+        },
+        {
+          "expr": "kr*Dof(s*km1)",
+          "label": "Returned by air ($k_r D$)",
+          "tone": "oxygen",
+          "unit": "mg/(L*d)"
+        }
+      ],
+      "points": {
+        "crit": {
+          "x": "xc/km1",
+          "y": "kdTc",
+          "label": "Equal at {xc:0}"
+        }
+      },
+      "about": "Where the brown bacteria curve drops below the blue air curve, dissolved oxygen stops falling and begins to recover."
+    }
+  },
+  "equations": {
+    "balance": {
+      "tex": "\\sym{dDdt} = \\term{use}{\\sym{kd}\\,\\sym{L}} - \\term{air}{\\sym{kr}\\,\\sym{D}}",
+      "sum": "dDdt",
+      "terms": {
+        "use": {
+          "expr": "rDecay",
+          "label": "Used by bacteria",
+          "unit": "mg/(L*d)",
+          "nodes": ["decayOut"],
+          "series": ["rates.kd*Lof(s*km1)"]
+        },
+        "air": {
+          "expr": "-rAir",
+          "label": "Returned by air",
+          "unit": "mg/(L*d)",
+          "nodes": ["airIn"],
+          "series": ["rates.kr*Dof(s*km1)"]
+        }
+      },
+      "about": "Oxygen deficit grows while bacterial consumption exceeds surface aeration, and shrinks once aeration wins."
+    }
+  },
+  "readouts": [
+    "DO",
+    "DOmin",
+    "xc",
+    "DOsat",
+    "L"
+  ],
+  "story": [
+    {
+      "id": "meet",
+      "title": "A water parcel leaves the pipe",
+      "at": 0,
+      "until": 0,
+      "set": {
+        "L0": 22,
+        "T": 20,
+        "kr20": 0.45,
+        "v": 0.2,
+        "reveal": 0
+      },
+      "show": [],
+      "say": "Clean river water flows left to right past the [outfall pipe](pipe), which adds organic waste. Inside the [water parcel](parcel), brown dots show waste and white dots show dissolved oxygen. Below the river sits the oxygen chart, and fish live only where oxygen stays at least 4 mg/L."
+    },
+    {
+      "id": "where",
+      "title": "Lowest oxygen lies downstream",
+      "at": 0,
+      "until": 5.5,
+      "set": {
+        "L0": 22,
+        "T": 20,
+        "kr20": 0.45,
+        "v": 0.2,
+        "reveal": 1
+      },
+      "show": ["DOmin", "xc"],
+      "ask": {
+        "set": {
+          "L0": 22,
+          "T": 20,
+          "kr20": 0.45,
+          "v": 0.2,
+          "reveal": 0
+        },
+        "question": "The [water parcel](parcel) now drifts downstream from the [outfall pipe](pipe). Where along the river will dissolved oxygen reach its lowest level?",
+        "options": [
+          {
+            "text": "Right at the outfall pipe, where waste is highest",
+            "reply": "Waste is highest at the pipe, so many people expect oxygen to be lowest there. Bacteria need time to break down the waste, so oxygen keeps falling as the parcel travels."
+          },
+          {
+            "text": "Many kilometres downstream, after bacteria have been eating",
+            "right": true,
+            "reply": "Bacteria consume oxygen faster than air replaces it, so oxygen drops for kilometres before aeration catches up and turns the curve around."
+          },
+          {
+            "text": "At the far end of the river, because waste never stops",
+            "reply": "The waste is gradually eaten up. Once little waste remains, oxygen entering from the air wins and the river recovers."
+          }
+        ]
+      },
+      "say": "Dissolved oxygen falls to {DOmin:2} at {xc:2} downstream, turning the water murky and clearing out the fish in the middle stretch. Near the pipe the fish still have {DO0:2}, and far downstream the river recovers."
+    },
+    {
+      "id": "balance",
+      "title": "Where the two rates meet",
+      "at": 2.7536,
+      "until": 2.7536,
+      "set": {
+        "L0": 22,
+        "T": 20,
+        "kr20": 0.45,
+        "v": 0.2,
+        "reveal": 1
+      },
+      "show": ["rates", "balance"],
+      "say": "Look at the two arrows on the [parcel](parcel) and the rate chart beside it: the top arrow shows air putting oxygen back ($k_r D$), and the bottom arrow shows bacteria using it up ($k_d L$). Upstream of {xc:2}, bacterial use $k_d L$ is larger than surface aeration $k_r D$, so oxygen falls. Right at {xc:2}, both rates equal {kdTc:2} and the curve turns around."
+    },
+    {
+      "id": "warm",
+      "title": "Warm water hits oxygen twice",
+      "at": 0,
+      "until": 5.5,
+      "set": {
+        "L0": 22,
+        "T": 30,
+        "kr20": 0.45,
+        "v": 0.2,
+        "reveal": 1
+      },
+      "pin": {
+        "set": { "T": 20 },
+        "label": "20 °C river"
+      },
+      "show": ["DOsat", "DOmin", "xc"],
+      "ask": {
+        "set": {
+          "L0": 22,
+          "T": 20,
+          "kr20": 0.45,
+          "v": 0.2,
+          "reveal": 1
+        },
+        "question": "Summer warms the river from $20\\,^\\circ\\text{C}$ to $30\\,^\\circ\\text{C}$ with the same waste load. What happens to the lowest oxygen and where it occurs?",
+        "options": [
+          {
+            "text": "Only the starting oxygen drops, shifting the sag straight down",
+            "reply": "Warm water does hold less oxygen, which lowers the start. It also speeds up bacterial decay faster than aeration, making the dip deeper and pulling it upstream."
+          },
+          {
+            "text": "Oxygen drops further and the worst spot moves closer to the pipe",
+            "right": true,
+            "reply": "Warm water holds less oxygen at saturation and speeds up bacteria ($1.047^{\\Delta T}$) faster than aeration ($1.024^{\\Delta T}$), so the dip is both deeper and closer."
+          },
+          {
+            "text": "Warm water mixes faster, so oxygen recovers and the dip gets shallower",
+            "reply": "Aeration does rise slightly in warm water, but bacterial consumption rises much faster while oxygen solubility drops."
+          }
+        ]
+      },
+      "say": "At $30\\,^\\circ\\text{C}$, full oxygen drops to {DOsat:2} and faster decay pulls the worst spot upstream to {xc:2}, leaving only {DOmin:2}. The fishless stretch widens sharply."
+    },
+    {
+      "id": "try",
+      "title": "Keep the river safe for fish",
+      "at": 0,
+      "until": 5.5,
+      "set": {
+        "L0": 22,
+        "T": 25,
+        "kr20": 0.45,
+        "v": 0.2,
+        "reveal": 1
+      },
+      "show": ["L0", "kr20", "T", "v"],
+      "say": "In a warm $25\\,^\\circ\\text{C}$ river, this waste load leaves only {DOmin:2} at {xc:2}. Use the controls to lift oxygen back above 4 mg/L everywhere so all the fish return: cut the waste load $L_0$, or raise aeration $k_{r,20}$ as shallow rapids do. The model leaves out algae, the mud on the river bed and mixing along the river."
+    }
+  ]
+}

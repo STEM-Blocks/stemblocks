@@ -55,7 +55,7 @@ const INDEX: [string, string, string][] = [
   [word("Agent skill and MCP"), word("Let an assistant write, check and draw a block"), "/skills"],
   [word("React and core API"), word("All components, and the scene without React"), "/docs/reference/react"],
   [word("Document format"), word("Every field, with its JSON schema"), "/docs/reference/document"],
-  [word("Changelog"), word("What changed in each version"), "/changelog"],
+  [word("Changelog"), word("What changed, month by month"), "/changelog"],
 ];
 const COMMAND = ON_NPM ? "pnpm add @stemblocks/react" : `git clone ${REPO}`;
 export default function Build() {

@@ -1,0 +1,1024 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Physics, grade 11: refraction and total internal reflection"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Waves and optics: numerical aperture of a fibre"
+      ],
+      "patch": {
+        "title": "Numerical aperture: how a fibre takes in light",
+        "about": "A fibre keeps light only if it meets the wall at a flat enough angle. Light that enters the end too steeply meets the wall too steeply as well, and leaks out. So there is a cone of directions that the fibre can carry, and the numerical aperture is the sine of its half angle in air. The dashed lines show this cone for a straight fibre.",
+        "params": {
+          "bend": null,
+          "straight": {
+            "value": 1,
+            "hidden": true,
+            "about": "1 makes the fibre straight"
+          },
+          "Rb": {
+            "value": 10,
+            "min": 3,
+            "max": 14,
+            "step": 0.1,
+            "unit": "mm",
+            "hidden": true,
+            "label": "Radius of the bend",
+            "tex": "R"
+          },
+          "aim": {
+            "value": 22,
+            "min": 0,
+            "max": 40,
+            "step": 1,
+            "unit": "deg",
+            "label": "Tilt of the laser in air",
+            "tex": "\\theta_0"
+          },
+          "n2": {
+            "hidden": false
+          },
+          "unitdeg": {
+            "value": 1,
+            "unit": "deg",
+            "hidden": true
+          }
+        },
+        "lists": {
+          "b": {
+            "expr": "(bend + 0.12*mm*(rand(i, 1) - 0.5))*cos(tilt + (rand(i, 2) - 0.5)*0.05)"
+          },
+          "from": {
+            "expr": "start(b[i], (bend + 0.12*mm*(rand(i, 1) - 0.5))*sin(tilt + (rand(i, 2) - 0.5)*0.05))"
+          }
+        },
+        "vars": {
+          "bend": {
+            "expr": "straight > 0.5 ? 2000*mm : Rb",
+            "unit": "mm"
+          },
+          "aimr": {
+            "expr": "aim/(1*unitdeg)*pi/180"
+          },
+          "tilt": {
+            "expr": "asin(sin(aimr)/n1)",
+            "about": "Tilt inside the core, after refraction at the end"
+          },
+          "NA": {
+            "expr": "sqrt(n1^2 - n2^2)",
+            "label": "Numerical aperture",
+            "tex": "\\mathrm{NA}"
+          },
+          "open": {
+            "expr": "asin(min(1, NA))*180/pi",
+            "label": "Largest tilt in air, in degrees"
+          },
+          "Rmid": {
+            "expr": "w*n2/(n1 - n2)",
+            "unit": "mm",
+            "label": "Smallest radius for light along the middle"
+          },
+          "Redge": {
+            "expr": "w*(n1 + n2)/(n1 - n2)",
+            "unit": "mm",
+            "label": "Smallest radius for light along the inner wall"
+          },
+          "wall": null
+        },
+        "nodes": {
+          "lamp": {
+            "at": [
+              "-1.75*cos(aimr)",
+              "-1.75*sin(aimr)",
+              0
+            ],
+            "rot": [
+              0,
+              0,
+              "aimr"
+            ],
+            "about": "Laser in air. Its light is refracted at the end of the fibre."
+          },
+          "beam": {
+            "type": "line",
+            "points": [
+              [
+                "-1.2*cos(aimr)",
+                "-1.2*sin(aimr)",
+                0.1
+              ],
+              [
+                0,
+                0,
+                0.1
+              ]
+            ],
+            "tone": "light",
+            "width": 4,
+            "about": "Light on its way through the air"
+          },
+          "cone": {
+            "type": "line",
+            "repeat": {
+              "j": 2
+            },
+            "points": [
+              [
+                0,
+                0,
+                0.05
+              ],
+              [
+                "-2.3*cos(open*pi/180)",
+                "(2*j - 1)*2.3*sin(open*pi/180)",
+                0.05
+              ]
+            ],
+            "dash": true,
+            "tone": "ink",
+            "width": 1.8,
+            "show": "aim > 0*aim",
+            "about": "Edge of the cone of directions that a straight fibre carries"
+          },
+          "coneL": {
+            "type": "label",
+            "at": [
+              "-2.3*cos(open*pi/180)",
+              "2.3*sin(open*pi/180) + 0.3",
+              0.3
+            ],
+            "text": "$\\theta_{max}$",
+            "tone": "ink",
+            "show": "aim > 0*aim"
+          },
+          "nEnd": {
+            "at": [
+              "straight > 0.5 ? 12 : (bend/mm)*sin(len/bend) + 2.3*cos(len/bend)",
+              "straight > 0.5 ? -1.6 : -bend/mm + bend/mm*cos(len/bend) - 1.15*sin(len/bend)",
+              0.4
+            ]
+          },
+          "nLost": {
+            "at": [
+              "straight > 0.5 ? 2.2 : 0.3",
+              -1.6,
+              0.4
+            ]
+          }
+        },
+        "plots": {
+          "cliff": null,
+          "accept": {
+            "title": "What the straight fibre keeps",
+            "over": {
+              "a": [
+                0,
+                40,
+                160
+              ]
+            },
+            "now": "aim",
+            "xLabel": "Tilt of the laser in air",
+            "xUnit": "deg",
+            "yUnit": "%",
+            "range": [
+              0,
+              100
+            ],
+            "y": [
+              {
+                "expr": "100*refl(sqrt(1 - (sin(a*pi/180)/n1)^2))",
+                "label": "Sent back at each meeting with the wall, %",
+                "tone": "accent"
+              }
+            ]
+          }
+        },
+        "readouts": [
+          "NA",
+          "open",
+          "limit",
+          "Rmid",
+          "Redge"
+        ],
+        "equations": {
+          "aperture": {
+            "tex": "\\sin\\theta_0 = \\sym{n1}\\cos\\theta_c = \\sqrt{\\sym{n1}^2 - \\sym{n2}^2} = \\sym{NA}",
+            "about": "Snell at the end of the fibre, together with the limit angle at the wall."
+          },
+          "bent": {
+            "tex": "\\frac{\\sym{Rb}}{\\sym{Rb} + \\sym{w}} \\geq \\frac{\\sym{n2}}{\\sym{n1}} \\quad\\Rightarrow\\quad \\sym{Rb} \\geq \\frac{\\sym{w}\\,\\sym{n2}}{\\sym{n1} - \\sym{n2}}",
+            "about": "Light that runs along the middle meets the outer wall with $\\sin\\theta = R/(R + w)$. $w$ is half the thickness of the core."
+          }
+        },
+        "story": [
+          {
+            "id": "cone",
+            "title": "The end of the fibre has a cone of its own",
+            "at": 0,
+            "until": 9,
+            "play": true,
+            "set": {
+              "straight": 1,
+              "Rb": 10,
+              "aim": 22,
+              "n2": 1.458
+            },
+            "show": [
+              "aperture"
+            ],
+            "ask": {
+              "set": {
+                "aim": 0
+              },
+              "question": "The core has $n_1$ = {n1:3}, the layer outside $n_2$ = {n2:4}. At the wall the limit angle is {limit:3}°. The laser stands in air. How far may we tilt it before a straight fibre loses light?",
+              "options": [
+                {
+                  "text": "16°",
+                  "reply": "That is the angle to the axis inside the core, 90° less 73.6°. At the end the light is refracted, so in air the angle is larger."
+                },
+                {
+                  "text": "25°",
+                  "right": true,
+                  "reply": "Inside, the light may run 16.4° off the axis. Snell at the end gives $\\sin\\theta_0 = 1.52\\,\\sin 16.4°$ = 0.43."
+                },
+                {
+                  "text": "74°",
+                  "reply": "That is the limit angle itself. It is counted from the normal of the side wall, not from the axis of the fibre."
+                }
+              ]
+            },
+            "say": "The laser is tilted by {aim:2}, close to the edge of the cone, and nothing is lost. The numerical aperture is {NA:3}, which gives {open:3}°. Only the two indices count: a thicker core has the same cone."
+          },
+          {
+            "id": "over",
+            "title": "A few degrees outside the cone",
+            "at": 0,
+            "until": 9,
+            "play": true,
+            "set": {
+              "straight": 1,
+              "Rb": 10,
+              "aim": 32,
+              "n2": 1.458
+            },
+            "show": [
+              "accept",
+              "aim"
+            ],
+            "say": "Now the laser stands at {aim:2}. At one meeting with the wall {100*refl(sqrt(1 - (sin(aimr)/n1)^2)):2} % come back. After three meetings that is less than a thousandth. So the edge of the cone is sharp in a long fibre, although one wall alone would still reflect a little."
+          },
+          {
+            "id": "radius",
+            "title": "The smallest bend follows from the same angle",
+            "at": 0,
+            "until": 9,
+            "play": true,
+            "set": {
+              "straight": 0,
+              "Rb": 5.9,
+              "aim": 0,
+              "n2": 1.458
+            },
+            "show": [
+              "bent",
+              "Rmid"
+            ],
+            "ask": {
+              "set": {
+                "Rb": 12
+              },
+              "question": "Now the laser shines along the middle, and we bend the fibre. The core is 0.5 mm thick. At which radius $R$ of its middle line does this light begin to get out?",
+              "options": [
+                {
+                  "text": "About 12 mm",
+                  "reply": "That takes the whole thickness. Light in the middle is only half of it, 0.25 mm, away from the outer wall."
+                },
+                {
+                  "text": "About 6 mm",
+                  "right": true,
+                  "reply": "The light goes straight on and meets the outer wall with $\\sin\\theta = R/(R + w)$. This has to stay above $n_2/n_1$."
+                },
+                {
+                  "text": "About 0.24 mm",
+                  "reply": "That is $w\\,n_2/n_1$. The condition holds for $R/(R + w)$, and $R$ stands above and below."
+                }
+              ]
+            },
+            "say": "For light exactly in the middle the limit is {Rmid:3}. The beam is a little wide, so at {Rb:2} its inner part already gets out: {lost:0} packets so far. A fibre that is filled with light up to its inner wall needs {Redge:3}."
+          },
+          {
+            "id": "design",
+            "title": "Choose the outer layer for a bend of 4 mm",
+            "at": 0,
+            "until": 9,
+            "play": true,
+            "set": {
+              "straight": 0,
+              "Rb": 4,
+              "aim": 0,
+              "n2": 1.458
+            },
+            "show": [
+              "n2",
+              "bent",
+              "Rmid",
+              "NA"
+            ],
+            "say": "At {Rb:2} nearly all is lost. Lower $n_2$ until the limit {Rmid:3} is below the bend with some room, and play again. The aperture {NA:3} grows with it, so the fibre also takes light from a wider cone. The price comes in long lines: steep light needs more time."
+          }
+        ],
+        "checks": [
+          {
+            "about": "Light straight at the wall: ((n1 - n2)/(n1 + n2))²",
+            "expr": "refl(0)",
+            "equals": "((n1 - n2)/(n1 + n2))^2"
+          },
+          {
+            "about": "At the edge of the cone the light meets the wall just at the limit angle",
+            "expr": "sqrt(1 - (sin(open*pi/180)/n1)^2)",
+            "equals": "n2/n1",
+            "tol": 0.000001
+          },
+          {
+            "about": "Inside the cone a straight fibre loses nothing",
+            "with": {
+              "straight": 1,
+              "aim": 22,
+              "n2": 1.458
+            },
+            "at": 9,
+            "expr": "lost == 0 && through > 130"
+          },
+          {
+            "about": "Outside it nearly all is lost",
+            "with": {
+              "straight": 1,
+              "aim": 32,
+              "n2": 1.458
+            },
+            "at": 9,
+            "expr": "lost > 240 && through < 5"
+          },
+          {
+            "about": "At the smallest radius the middle ray meets the outer wall at the limit angle",
+            "expr": "Rmid/(Rmid + w)",
+            "equals": "n2/n1",
+            "tol": 0.000001
+          },
+          {
+            "about": "The same for a ray along the inner wall",
+            "expr": "(Redge - w)/(Redge + w)",
+            "equals": "n2/n1",
+            "tol": 0.000001
+          },
+          {
+            "about": "A little above the smallest radius, with room for the width of the beam, nothing is lost",
+            "with": {
+              "straight": 0,
+              "Rb": 8,
+              "aim": 0,
+              "n2": 1.458
+            },
+            "at": 9,
+            "expr": "lost == 0 && through > 150"
+          },
+          {
+            "about": "Below it most is lost",
+            "with": {
+              "straight": 0,
+              "Rb": 4,
+              "aim": 0,
+              "n2": 1.458
+            },
+            "at": 9,
+            "expr": "lost > 260"
+          },
+          {
+            "about": "The way to the end leads to the end",
+            "expr": "turned(b[7], stop[7]) - turned(b[7], from[7])",
+            "equals": "len/bend",
+            "tol": 0.0001
+          }
+        ]
+      },
+      "try": {
+        "say": "Tilt the laser to 27°, just outside the cone, and see how much still comes through.",
+        "patch": {
+          "params": {
+            "aim": {
+              "value": 27
+            }
+          }
+        }
+      }
+    },
+    "s2": {
+      "courses": [
+        "Photonics: waveguide modes and dispersion"
+      ],
+      "patch": {
+        "title": "Modes and pulse spreading in a light guide",
+        "about": "In a thin core, light is a wave that has to fit between the walls, so only certain angles are possible: the modes. Light at different angles goes ways of different length, and so a short flash spreads out as it travels. You see two flashes in a straight, flat guide, a core between two layers. Angles are drawn three times too large, so the spreading looks about nine times too strong.",
+        "params": {
+          "bend": null,
+          "n2": {
+            "value": 1.46,
+            "hidden": false,
+            "min": 1.44,
+            "max": 1.476,
+            "step": 0.002,
+            "label": "Refractive index of the layer outside",
+            "about": "Pure quartz glass, about"
+          },
+          "n1": {
+            "value": 1.48,
+            "about": "Quartz glass with germanium",
+            "hidden": true
+          },
+          "w": {
+            "value": 0.8,
+            "unit": "1",
+            "about": "Half the core as it is drawn"
+          },
+          "len": {
+            "value": 13,
+            "unit": "1",
+            "about": "Length as it is drawn"
+          },
+          "mm": null,
+          "speed": {
+            "value": 3.5,
+            "unit": "1/s"
+          },
+          "last": null,
+          "a": {
+            "value": 9,
+            "min": 1,
+            "max": 10,
+            "step": 0.1,
+            "unit": "um",
+            "label": "Half the thickness of the core",
+            "tex": "a"
+          },
+          "lam": {
+            "value": 1.55,
+            "min": 0.8,
+            "max": 1.6,
+            "step": 0.05,
+            "unit": "um",
+            "label": "Wavelength",
+            "tex": "\\lambda"
+          },
+          "prof": {
+            "value": 0,
+            "hidden": true,
+            "about": "1 draws the field across the guide"
+          },
+          "more": {
+            "value": 3,
+            "hidden": true,
+            "about": "How much larger the angles are drawn"
+          },
+          "c0": {
+            "value": 0.000299792458,
+            "unit": "km/ns",
+            "hidden": true,
+            "about": "Speed of light in a vacuum"
+          },
+          "km": {
+            "value": 1,
+            "unit": "km",
+            "hidden": true
+          },
+          "ns": {
+            "value": 1,
+            "unit": "ns",
+            "hidden": true
+          }
+        },
+        "lists": {
+          "b": null,
+          "from": null,
+          "leave": null,
+          "stop": null,
+          "F": {
+            "count": 256,
+            "expr": "i - 16*floor(i/16) < 0.5 ? pi/2 : F[i - 1] + (V*cos(F[i - 1]) - F[i - 1] - floor(i/16)*pi/2)/(V*sin(F[i - 1]) + 1)",
+            "about": "Newton steps to the phase of each mode, from V cos f = f + m pi/2"
+          }
+        },
+        "fns": {
+          "refl": null,
+          "hits": null,
+          "leg": null,
+          "period": null,
+          "start": null,
+          "half": null,
+          "along": null,
+          "inturn": null,
+          "turned": null,
+          "arrive": null,
+          "back": null,
+          "um": {
+            "args": [
+              "m"
+            ],
+            "expr": "m < M ? V*cos(F[16*m + 15]) : 0",
+            "about": "Phase across half the core for the mode m"
+          },
+          "ang": {
+            "args": [
+              "m"
+            ],
+            "expr": "asin(um(m)/(V/NA*n1))",
+            "about": "Angle of the mode m to the axis"
+          },
+          "late": {
+            "args": [
+              "m"
+            ],
+            "expr": "km*n1/c0*(1/cos(ang(m)) - 1)",
+            "about": "Delay after one kilometre against light along the axis, by the longer way of the ray"
+          },
+          "field": {
+            "args": [
+              "r"
+            ],
+            "expr": "abs(r) < 1 ? cos(um(0)*r) : cos(um(0))*exp(-w0*(abs(r) - 1))",
+            "about": "Field of the first mode. r is the place against half the core"
+          }
+        },
+        "vars": {
+          "Ro": null,
+          "Ri": null,
+          "wall": null,
+          "limit": null,
+          "through": null,
+          "lost": null,
+          "NA": {
+            "expr": "sqrt(n1^2 - n2^2)",
+            "label": "Numerical aperture",
+            "tex": "\\mathrm{NA}"
+          },
+          "V": {
+            "expr": "2*pi*a/lam*NA",
+            "label": "Normalised frequency",
+            "tex": "V"
+          },
+          "M": {
+            "expr": "min(16, 1 + floor(2*V/pi))",
+            "label": "Angles that the guide carries",
+            "tex": "M"
+          },
+          "w0": {
+            "expr": "V*sin(F[15])"
+          },
+          "depth": {
+            "expr": "a/w0",
+            "unit": "um",
+            "label": "Reach of the field outside",
+            "tex": "\\delta"
+          },
+          "outside": {
+            "expr": "cos(um(0))^2/w0/(1 + sin(2*um(0))/(2*um(0)) + cos(um(0))^2/w0)",
+            "label": "Share of the power outside the core"
+          },
+          "spread": {
+            "expr": "late(M - 1) - late(0)",
+            "unit": "ns",
+            "label": "Spread after one kilometre"
+          },
+          "rays": {
+            "expr": "km*n1/c0*(n1/n2 - 1)",
+            "unit": "ns",
+            "label": "Spread if every angle up to the limit is there"
+          },
+          "acut": {
+            "expr": "lam/(4*NA)",
+            "unit": "um",
+            "label": "Largest half thickness for one angle"
+          }
+        },
+        "time": {
+          "duration": 4.4
+        },
+        "view": {
+          "aspect": 2.3,
+          "phone": 1.5
+        },
+        "nodes": {
+          "core": null,
+          "edgeO": null,
+          "edgeI": null,
+          "lamp": null,
+          "meter": null,
+          "meterBox": null,
+          "packets": null,
+          "nEnd": null,
+          "nLost": null,
+          "clad": {
+            "type": "box",
+            "at": [
+              "len/2",
+              0,
+              -0.4
+            ],
+            "size": [
+              "len",
+              "5*w",
+              0.05
+            ],
+            "round": 0,
+            "tone": "cold",
+            "opacity": 0.1,
+            "outline": false,
+            "about": "Glass outside, with the lower index"
+          },
+          "body": {
+            "type": "box",
+            "at": [
+              "len/2",
+              0,
+              -0.3
+            ],
+            "size": [
+              "len",
+              "2*w",
+              0.05
+            ],
+            "round": 0,
+            "tone": "cold",
+            "opacity": 0.3,
+            "about": "Core of the guide"
+          },
+          "pack": {
+            "type": "sphere",
+            "repeat": {
+              "i": 240
+            },
+            "let": {
+              "p": "i - 2*floor(i/2)",
+              "m": "floor(i/2) - M*floor(floor(i/2)/M)",
+              "th": "more*ang(m)",
+              "s": "speed*t - 0.9*p - 0.1*rand(i, 1)",
+              "sg": "rand(i, 2) < 0.5 ? -1 : 1"
+            },
+            "at": [
+              "s*cos(th)",
+              "w*(2*bounce((sg*s*sin(th)/w + 0.9*(2*rand(i, 3) - 1) + 1)/2 + 4) - 1)",
+              0.1
+            ],
+            "r": 0.07,
+            "tone": "p < 0.5 ? hot : velocity",
+            "show": "s > 0 && s*cos(th) < len && prof < 0.5",
+            "about": "Packets of light: the first flash orange, the second blue."
+          },
+          "shape": {
+            "type": "line",
+            "curve": {
+              "over": {
+                "r": [
+                  -2.5,
+                  2.5,
+                  160
+                ]
+              },
+              "at": [
+                "2 + 3.2*field(r)",
+                "w*r",
+                0.2
+              ]
+            },
+            "tone": "light",
+            "width": 4,
+            "show": "prof",
+            "about": "Strength of the field across the guide, for the first angle"
+          },
+          "axisL": {
+            "type": "line",
+            "points": [
+              [
+                2,
+                "-2.5*w",
+                0.2
+              ],
+              [
+                2,
+                "2.5*w",
+                0.2
+              ]
+            ],
+            "tone": "muted",
+            "width": 1.2,
+            "show": "prof"
+          },
+          "shapeL": {
+            "type": "label",
+            "at": [
+              5.5,
+              0,
+              0.3
+            ],
+            "side": "right",
+            "text": "Field, {2*a:2|um} core",
+            "tone": "light",
+            "show": "prof"
+          },
+          "nCore": {
+            "type": "label",
+            "at": [
+              0.3,
+              "1.75*w",
+              0.3
+            ],
+            "side": "right",
+            "text": "Core {2*a:2|um} thick, angles: {M:0}",
+            "tone": "ink",
+            "show": "prof < 0.5"
+          },
+          "n2L": {
+            "type": "label",
+            "at": [
+              "len - 0.3",
+              "-1.75*w",
+              0.3
+            ],
+            "side": "left",
+            "text": "$n_2$ = {n2:4}",
+            "tone": "muted"
+          },
+          "n1L": {
+            "type": "label",
+            "at": [
+              "len - 0.3",
+              0,
+              0.3
+            ],
+            "side": "left",
+            "text": "$n_1$ = {n1:4}",
+            "tone": "muted",
+            "show": "prof"
+          }
+        },
+        "plots": {
+          "cliff": null,
+          "arrive": {
+            "title": "When the light of one flash comes out after 1 km",
+            "over": {
+              "m": [
+                0,
+                15
+              ]
+            },
+            "xLabel": "Later than along the axis",
+            "xUnit": "ns",
+            "yUnit": "%",
+            "range": [
+              0,
+              100
+            ],
+            "y": [
+              {
+                "expr": "m < M ? 100/M : none",
+                "x": "m < M ? late(m) : 0*ns",
+                "as": "stems",
+                "label": "Share of each angle",
+                "tone": "accent"
+              },
+              {
+                "expr": "m < 1 ? 45 : none",
+                "x": "m < 1 ? rays : 0*ns",
+                "as": "stems",
+                "label": "Limit angle",
+                "tone": "muted"
+              }
+            ]
+          },
+          "count": {
+            "title": "Angles that the guide carries",
+            "over": {
+              "h": [
+                0.2,
+                10,
+                400
+              ]
+            },
+            "now": "a/lam*1.55",
+            "xLabel": "Half the thickness of the core, in µm at 1.55 µm",
+            "range": [
+              0,
+              8
+            ],
+            "y": [
+              {
+                "expr": "1 + floor(4*h/1.55*NA)",
+                "label": "Angles",
+                "tone": "accent"
+              }
+            ]
+          }
+        },
+        "readouts": [
+          "V",
+          "M",
+          "spread",
+          "depth",
+          "outside"
+        ],
+        "equations": {
+          "limit": null,
+          "mode": {
+            "tex": "\\sym{V} = \\frac{2\\pi \\sym{a}}{\\sym{lam}}\\sqrt{\\sym{n1}^2 - \\sym{n2}^2}, \\qquad \\sym{M} = 1 + \\left\\lfloor \\frac{2\\sym{V}}{\\pi} \\right\\rfloor",
+            "about": "Number of angles in a flat guide. A round fibre has one mode, in two polarisations, below $V = 2.405$."
+          },
+          "delay": {
+            "tex": "\\Delta t = \\frac{\\sym{n1} L}{c}\\left(\\frac{\\sym{n1}}{\\sym{n2}} - 1\\right)",
+            "about": "Delay of light at the limit angle against light along the axis, over the length $L$."
+          }
+        },
+        "story": [
+          {
+            "id": "blur",
+            "title": "Steep light comes later",
+            "at": 0,
+            "until": 3.6,
+            "play": true,
+            "set": {
+              "a": 9,
+              "lam": 1.55,
+              "prof": 0
+            },
+            "show": [
+              "arrive",
+              "delay"
+            ],
+            "ask": {
+              "question": "Two [short flashes](pack) go in. Every packet is totally reflected, and all have the same speed $c/n_1$ along their own way. In what order does the light of one flash come out?",
+              "options": [
+                {
+                  "text": "All together, since nothing is lost and the speed is the same",
+                  "reply": "The speed is the same along the way. But a zigzag way is longer."
+                },
+                {
+                  "text": "The steepest last",
+                  "right": true,
+                  "reply": "Its way is longer by $1/\\cos\\theta$."
+                },
+                {
+                  "text": "The steepest first, because it hits the walls more often",
+                  "reply": "A reflection gives no push. More of them only mean a longer way."
+                }
+              ]
+            },
+            "say": "The two colours have run into each other, although no light was lost. In the real guide the {M:0} angles come out over {spread:2} after 1 km. The limit angle would give {rays:2}. So about ten million flashes in a second is the most that such a line can keep apart."
+          },
+          {
+            "id": "modes",
+            "title": "A thinner core allows fewer angles",
+            "at": 0,
+            "until": 3.6,
+            "play": true,
+            "set": {
+              "a": 4.5,
+              "lam": 1.55,
+              "prof": 0
+            },
+            "show": [
+              "count",
+              "mode"
+            ],
+            "ask": {
+              "set": {
+                "a": 9
+              },
+              "question": "The two indices stay, so the limit angle stays. We make the core half as thick. How many of the {M:0} angles does it still carry?",
+              "options": [
+                {
+                  "text": "All of them, since the limit angle has not changed",
+                  "reply": "For rays that would hold. But light is a wave: only those angles last whose waves repeat after one round between the walls."
+                },
+                {
+                  "text": "About half",
+                  "right": true,
+                  "reply": "The steps between allowed angles are about $\\lambda/(4 n_1 a)$. In half the core they are twice as wide."
+                },
+                {
+                  "text": "About a quarter",
+                  "reply": "That is the rule for a round core, where the area counts, $M \\approx V^2/2$. This guide is flat."
+                }
+              ]
+            },
+            "say": "Now there are {M:0}. The number $V$, here {V:3}, says how thick the core is for this wavelength and these two indices. Each $\\pi/2$ of it brings one more angle. The spread only falls to {spread:2}, because the steepest one still runs near the limit. To make the flash short again, all but one have to go."
+          },
+          {
+            "id": "tail",
+            "title": "Totally reflected, and yet outside",
+            "at": 2.5,
+            "until": 2.5,
+            "set": {
+              "a": 1.5,
+              "lam": 1.55,
+              "prof": 1
+            },
+            "show": [
+              "depth",
+              "outside",
+              "V"
+            ],
+            "ask": {
+              "set": {
+                "prof": 0
+              },
+              "question": "The core is only {2*a:2|um} thick now, and one angle is left. This light is totally reflected at both walls. How strong is its field just outside the core?",
+              "options": [
+                {
+                  "text": "Zero, since all light is sent back",
+                  "reply": "No energy flows outwards. But a field cannot jump to zero at a wall between two kinds of glass."
+                },
+                {
+                  "text": "As strong as just inside, and it dies out within some µm",
+                  "right": true,
+                  "reply": "The field goes on without a jump and falls as $e^{-x/\\delta}$. It carries no energy away from the core."
+                },
+                {
+                  "text": "As strong as inside, and it goes on without an end",
+                  "reply": "That would be light that gets out. Above the limit angle no wave can run away in the outer glass."
+                }
+              ]
+            },
+            "say": "The field reaches {depth:2} into the outer glass, and {100*outside:2} % of the power runs there. So the picture of a ray that turns at the wall fails in a thin core. The outer glass must be clean and much thicker than this reach."
+          },
+          {
+            "id": "single",
+            "title": "As thick as possible, with one angle only",
+            "at": 0,
+            "until": 3.6,
+            "play": true,
+            "set": {
+              "a": 2.5,
+              "lam": 1.55,
+              "prof": 0
+            },
+            "show": [
+              "a",
+              "lam",
+              "M",
+              "spread",
+              "outside"
+            ],
+            "say": "With {M:0} angles the flashes still fall apart by {spread:2} per km. Make the core thinner until one is left, but not more than needed: the thinner it is, the more light runs outside. Then set the wavelength to 0.85 µm. The same guide has more than one angle again."
+          }
+        ],
+        "checks": [
+          {
+            "about": "The slope of the field has no jump at the wall, which is the condition for a mode",
+            "expr": "um(0)*sin(um(0)) - w0*cos(um(0))",
+            "equals": 0,
+            "scale": "1",
+            "tol": 0.000001
+          },
+          {
+            "about": "Phase and decay belong to the same V",
+            "expr": "um(0)^2 + w0^2",
+            "equals": "V^2",
+            "tol": 0.000001
+          },
+          {
+            "about": "Every angle is below the limit angle",
+            "expr": "cos(ang(M - 1)) > n2/n1"
+          },
+          {
+            "about": "The modes spread less than all rays up to the limit",
+            "expr": "spread < rays"
+          },
+          {
+            "about": "Just below the cutoff thickness there is one angle, just above two",
+            "expr": "1 + floor(4*0.999*acut/lam*NA) + 10*floor(1 + 4*1.001*acut/lam*NA)",
+            "equals": 21
+          },
+          {
+            "about": "The share outside agrees with adding up the field",
+            "expr": "integral(r, 1, 1 + 14/w0, field(r)^2)/(integral(r, 0, 1, field(r)^2) + integral(r, 1, 1 + 14/w0, field(r)^2))",
+            "equals": "outside",
+            "tol": 0.001
+          }
+        ]
+      },
+      "try": {
+        "say": "Make the outer glass 1.476. The flashes stay together much better.",
+        "patch": {
+          "params": {
+            "n2": {
+              "value": 1.476
+            }
+          }
+        }
+      }
+    }
+  }
+}

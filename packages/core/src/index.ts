@@ -2,6 +2,7 @@ export { compileBlock, compiled, infoOf, inLocale, StemError, validateDoc, type 
 export { light, dark, type Theme } from "./look.ts";
 export type { CLegend, Sign } from "./legend.ts";
 export { applyPatch, diff, merge, print, type Patch } from "./patch.ts";
+export { atLevel, isLevel, LEVELS, levelsIn, type Level, type LevelEntry, type LevelFile } from "./levels.ts";
 export { sentences, translate, type Dictionary } from "./translate.ts";
 export { markerOf, samplePlot, stacks, ticks, ticksAcross, type CPlot, type Curves } from "./plot.ts";
 export { bars, baseOf, edges, inside, layout, open, seen, spot, under, sizeOf, stretches, type Chart, type PointName } from "./chart.ts";

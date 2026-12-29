@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "p-value-shuffling",
-  "title": "Plants with compost grew taller. Could that be luck?",
-  "about": "Twelve potted seedlings on a greenhouse bench: six grown in compost (copper pots) and six in plain soil (slate pots). Keep every plant's height fixed and shuffle only which tray each pot sits in 400 times. Each shuffle drops a ball onto the pile below; the p-value is the share of pure shuffles that reach or pass the real gap.",
+  "title": "What a p-value means, shown by shuffling",
+  "about": "Two groups always differ a little by luck, even if the treatment does nothing. To see how much luck can do, shuffle who belongs to which group and measure the gap again, many times. The p-value is the share of shuffles whose gap is at least as large as the real one. Here twelve seedlings, six of them grown in compost, change trays at random, and each shuffle drops one ball on the pile.",
   "topics": [
     "probability and statistics",
     "p-value",
@@ -77,6 +77,11 @@
       "args": ["b"],
       "expr": "pct*sum(i, 0, 399, (diff0[i] + (kA[i]/3 - 1)*(b/cm1)) >= (obs0 + b/cm1 - 1e-5) ? 1 : 0)/400",
       "about": "Exact 400-shuffle p-value (in %) when true extra growth is b."
+    },
+    "tTail10": {
+      "args": ["x"],
+      "expr": "1 - (0.5 + 0.5*(x/sqrt(x^2 + 10))*(1 + 0.5*(10/(x^2 + 10)) + (3/8)*(10/(x^2 + 10))^2 + (5/16)*(10/(x^2 + 10))^3 + (35/128)*(10/(x^2 + 10))^4))",
+      "about": "Exact one-sided upper-tail p-value of Student's t distribution with 10 degrees of freedom."
     }
   },
   "lists": {
@@ -213,6 +218,26 @@
     "pFullPct": {
       "expr": "pct*pFull",
       "unit": "%"
+    },
+    "sp": {
+      "expr": "cm1*sqrt((sum(j, 0, 5, (h[j] - meanRealA/cm1)^2) + sum(j, 6, 11, (h[j] - meanRealB/cm1)^2))/10)",
+      "unit": "cm",
+      "label": "Pooled SD",
+      "tex": "s_p"
+    },
+    "tStat": {
+      "expr": "(obsDiff/sp)*sqrt(3)",
+      "label": "Two-sample t (df = 10)",
+      "tex": "t"
+    },
+    "pTVal": {
+      "expr": "tTail10(tStat)",
+      "label": "Pooled t-test p-value"
+    },
+    "pTPct": {
+      "expr": "pct*pTVal",
+      "unit": "%",
+      "label": "Pooled t-test p-value (%)"
     }
   },
   "time": {
@@ -470,11 +495,15 @@
       ]
     }
   },
-  "readouts": ["obsDiff", "nExt", "pVal", "pPct"],
+  "readouts": ["obsDiff", "nExt", "pVal", "pPct", "tStat", "pTVal"],
   "equations": {
     "pval": {
       "tex": "p = \\frac{\\text{shuffles with } \\Delta_{\\text{shuf}} \\ge \\sym{obsDiff}}{400}",
       "about": "The p-value assumes compost does nothing, mixes the pot labels at random, and counts how often pure shuffling gives a gap at least as large as the real one."
+    },
+    "ttest": {
+      "tex": "\\sym{tStat} = \\frac{\\sym{obsDiff}}{\\sym{sp}\\sqrt{\\frac{1}{6} + \\frac{1}{6}}}",
+      "about": "Pooled two-sample t-statistic with 10 degrees of freedom, whose upper tail gives the formula p-value beside the shuffled one."
     }
   },
   "story": [
@@ -505,6 +534,19 @@
       },
       "show": ["pVal"],
       "say": "These are twelve other plants, and their compost was useless: it adds {boost:1}. Still, by luck they are {obsDiff:2} apart, and p is {pPct:2} again. A small p says that a gap is rare by luck. It does not say that luck is ruled out."
+    },
+    {
+      "id": "ttest",
+      "title": "The pooled t-test formula beside the shuffles",
+      "at": 12,
+      "until": 12,
+      "set": {
+        "boost": 4.5,
+        "scatter": 3.2,
+        "batch": 0
+      },
+      "show": ["tStat", "pTVal", "pVal", "ttest"],
+      "say": "A formula can do nearly the same without shuffling: the two-sample t-test. It divides the gap by the scatter of the plants, here a pooled spread of $s_p = {sp:2}$, and gets $t = {tStat:2}$. With 12 plants and 2 averages, $10$ degrees of freedom are left. That gives $p_t = {pTPct:2}$, close to the shuffled $p = {pFullPct:2}$. Both lie below the usual limit of $5\\,\\%$, so both speak against the idea that the compost does nothing."
     },
     {
       "id": "explore",
@@ -574,6 +616,18 @@
       "with": { "boost": 4.5, "scatter": 5, "batch": 0 },
       "at": 12,
       "expr": "pVal > 0.08"
+    },
+    {
+      "about": "Exact df = 10 Student t upper tail at t = 2.228139 equals 0.025",
+      "expr": "tTail10(2.228139)",
+      "equals": 0.025,
+      "tol": 0.0001
+    },
+    {
+      "about": "On Batch A with 4.5 cm boost, pooled t-test p-value agrees closely with the shuffled p-value",
+      "with": { "boost": 4.5, "scatter": 3.2, "batch": 0 },
+      "at": 12,
+      "expr": "abs(pTVal - pVal) < 0.01"
     }
   ]
 }

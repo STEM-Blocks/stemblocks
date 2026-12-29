@@ -32,7 +32,9 @@ Node runs the TypeScript sources directly, so tests and the command line need no
 | `pnpm build` | Builds the packages |
 | `pnpm build:site` | Builds the site |
 | `pnpm check:words` | Lists what is not in Indonesian yet, and fails when a translation has lost a value or a link |
+| `pnpm check:levels` | Checks the school levels of the blocks. With names of blocks it also checks the physics of each level |
 | `pnpm check:docs` | Checks links in the Markdown files, and the list of blocks in the README |
+| `pnpm changelog` | Writes CHANGELOG.md from the files in `changes` |
 | `pnpm stem help` | The command line for blocks |
 
 ## Map of the repository
@@ -40,6 +42,8 @@ Node runs the TypeScript sources directly, so tests and the command line need no
 | Folder | What is in it |
 | --- | --- |
 | `blocks/json` | The blocks, one JSON document each |
+| `blocks/levels`, `blocks/id` | What changes in a block for each [school level](docs/LEVELS.md), and its [Indonesian](docs/TRANSLATING.md) |
+| `changes` | What users notice, one file for each change |
 | `packages/core` | The engine: format, formulas, units, solver, scene, painters, checker, command line |
 | `packages/react` | The React components |
 | `packages/mcp` | The MCP server for assistants |
@@ -49,7 +53,7 @@ Node runs the TypeScript sources directly, so tests and the command line need no
 | `packages/data` | Constants, units and properties of materials, with their sources |
 | `apps/site` | The site |
 | `skills` | Instructions for coding agents |
-| `docs` | Pictures and logos |
+| `docs` | Pictures and logos, and the guides for levels and translations |
 | `.github`, `scripts` | Workflows, templates and small tools |
 
 [AGENTS.md](AGENTS.md) names the file for each part of the engine. [DESIGN.md](DESIGN.md) has the rules for looks and words.
@@ -59,14 +63,15 @@ Node runs the TypeScript sources directly, so tests and the command line need no
 A block explains one thing that students often get wrong. [The skill](skills/stemblocks/SKILL.md) is the full guide, for people as well as for agents. In short:
 
 1. **Answer four questions.** What do students get wrong? Which real object shows it? Which quantity must be visible? Which law would fail if the model were wrong?
-2. **Start from a close example.** Copy a file in `blocks/json`. The file name and the `id` are the same. VS Code completes the fields for you.
+2. **Start from a close example.** Copy a file in `blocks/json`. The file name and the `id` are the same. VS Code completes the fields for you. The `title` names the mechanism in plain words, such as "How a capacitor charges", and is never a question: people come because a mechanism confuses them. The `about` first says how the thing works, then what is on the screen.
 3. **Write the model first:** `params`, `states`, `vars` and `checks`. Run `pnpm stem check blocks/json/my-block.json` until it passes. `pnpm stem format` explains every field.
 4. **Test your checks.** Break an equation on purpose, for example with a wrong sign. If `check` still passes, the check proves nothing. Find a better one.
 5. **Build the scene,** and look at it: `pnpm stem render blocks/json/my-block.json --t 1.2 -o out.png`. Try every view.
 6. **Tell the story** in four to six beats. Let the reader predict something first. Look at all of them: `pnpm stem render blocks/json/my-block.json --beats -o story.png`.
 7. **Put it on the site.** Give it a place in `FIRST` in `packages/studio/src/catalog.ts`, and a change worth trying in `TRY` in `apps/site/src/try.ts`. Without a list in `blocks/id` its page stays English in Indonesian too: see [docs/TRANSLATING.md](docs/TRANSLATING.md).
-8. **Add a row** to the table in [README.md](README.md#the-blocks).
-9. Run `pnpm check` and `pnpm check:docs`, and add a changeset for `@stemblocks/blocks`.
+8. **Give it its school levels** in `blocks/levels`: at least the one that it is written for. See [docs/LEVELS.md](docs/LEVELS.md).
+9. **Add a row** to the table in [README.md](README.md#the-blocks), and a file in [`changes`](#changelog).
+10. Run `pnpm check`, `pnpm check:levels my-block` and `pnpm check:docs`.
 
 Numbers in a text come from the model, as `{name}`. Do not type them. Use your own words and your own picture, not those of a book or a website. Name the source of values that matter in the pull request.
 
@@ -103,20 +108,34 @@ If a reader can see your change, add a picture before and after to the pull requ
 
 Pictures for the documentation go to `docs`, as PNG and at most 1300 pixels wide. `pnpm stem render` makes them.
 
-## Changesets
+## Changelog
 
-> [!NOTE]
-> Until 0.1.0 is on npm, add no changeset. Write a line under 0.1.0 in [CHANGELOG.md](CHANGELOG.md) instead.
+`changes` holds one small file for each change that a user can notice on the site, in the Studio, in the apps, in a block or in the document format. The name begins with the date, such as `changes/2026-12-28-new-address.md`:
 
-A change that users of a package can notice needs a changeset:
+```md
+---
+date: 2026-12-28
+kind: better
+where: site, blocks
+---
 
-```sh
-pnpm changeset
+One or two sentences for the person who uses it: what is different now, and what they have to do.
 ```
 
-Choose the packages and the size of the change, and write one or two sentences for the people who use the package. While the version is 0.x, take `minor` for new features and for changes that break something, and `patch` for the rest. All packages move to the same version together.
+- `kind` is `new`, `better`, `fixed` or `breaking`. Breaking means that somebody has to do something.
+- `where` is one or more of `site`, `studio`, `blocks`, `format`, `desktop`, `android` and `agents`. `blocks` is also how a block looks and works, and `format` is also the checker and the command line.
+- `pull` is the number of the pull request, if you know it.
 
-Changes to the site, tests, workflows and guides need none. If you are not sure, leave it out and say so. A maintainer will add it.
+`pnpm changelog` checks the files and writes [CHANGELOG.md](CHANGELOG.md) from them. Commit both. If CHANGELOG.md has a merge conflict, run it again.
+
+Tests, workflows, guides and code that nobody notices need no file. If you are not sure, leave it out and say so.
+
+### Changesets
+
+The npm packages have versions, so a change in one of them also needs a changeset once 0.1.0 is on npm: `pnpm changeset`. Choose the packages and the size of the change. While the version is 0.x, take `minor` for new features and for changes that break something, and `patch` for the rest. All packages move to the same version together.
+
+> [!NOTE]
+> 0.1.0 is not on npm yet. Until then, add no changeset.
 
 ## Commits and pull requests
 

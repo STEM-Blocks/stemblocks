@@ -7,13 +7,13 @@ group: Guides
 
 A reader who thinks in km/h should not have to work out what 25 m/s means. Every block that has such a unit gives a small list of its units, folded away with the values, plots and equations. Nothing has to be written for it.
 
-Each row says what the unit is made of, first in the words that define it and then in the seven base units: 1 kPa = 1000 N/m² = 1000 kg/(m·s²). Where people really use another unit, the row has a choice. One press changes every value with that unit in the block: settings, values, the legend, names in the scene, the axes and points of the plots, the trials, the words of the story, and what a screen reader says.
+Each row says what the unit is made of, first in the words that define it and then in the seven base units: 1 kPa = 1000 N/m² = 1000 kg/(m·s²). Where people really use another unit, the row has a choice. One press changes every value with that unit in the block: settings, values, the legend, names in the scene, the axes and points of the plots, the saved runs, the words of the story, and what a screen reader says.
 
 ```json live title="braking.json" wrap
 {
   "stem": 1,
   "id": "docs-braking",
-  "title": "Twice as fast needs four times the road",
+  "title": "How speed sets the braking distance",
   "about": "A car brakes with all wheels until it stands still.",
   "params": {
     "v0": { "value": 20, "min": 5, "max": 40, "step": 1, "label": "Speed", "tex": "v_0", "unit": "m/s" },
@@ -42,7 +42,7 @@ Press km/h below the values. In a [whole block](/blocks/projectile-independence)
 
 ## Only the screen changes
 
-The model, its checks, saved trials, pins, addresses and edits keep the units of the document. A setting that is typed as 90 km/h is kept as 25 m/s.
+The model, its checks, saved runs, pins, addresses and edits keep the units of the document. A setting that is typed as 90 km/h is kept as 25 m/s.
 
 Equations with **Show numbers** also keep the units of the document. An equation such as `p*V = n*R*T` is only right in those.
 

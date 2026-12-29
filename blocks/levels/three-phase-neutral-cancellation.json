@@ -1,0 +1,11 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Electric Circuits: balanced and unbalanced three-phase wye loads",
+        "Power Systems: neutral return current and open-neutral voltage shift"
+      ]
+    }
+  }
+}

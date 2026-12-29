@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "cardiac-cycle-pressure-valves",
-  "title": "What opens and shuts the valves of the heart?",
-  "about": "The left half of the heart, cut open, in slow motion. The atrium fills the ventricle, and the ventricle pumps blood into the aorta. Two valves let the blood go one way only. Each drop stands for 3 mL. The drops keep their order, but real blood swirls and mixes. The thin cords that hold the mitral flaps, and the nerves that change the heart rate, are left out.",
+  "title": "How the heart pumps: pressure and valves",
+  "about": "Blood flows from higher to lower pressure. When a heart chamber squeezes, its pressure rises, and when it rests, the pressure falls. These differences push the valves open and shut, so the blood goes one way only. You see the left half of the heart in slow motion: the atrium fills the ventricle, and the ventricle pumps blood into the aorta.",
   "topics": ["biology", "heart", "blood pressure", "valves", "circulation"],
 
   "params": {

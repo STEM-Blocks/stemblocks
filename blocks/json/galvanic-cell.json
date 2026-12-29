@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "galvanic-cell",
-  "title": "What happens to a battery without its salt bridge?",
-  "about": "A zinc and copper cell lights a lamp. Take the salt bridge out and see what the current does. A round picture shows the atoms at a plate, drawn far too large.",
+  "title": "How a battery works: the galvanic cell",
+  "about": "Zinc gives electrons away more easily than copper. The electrons run through the wire and the lamp to the copper plate, where copper ions take them up. On the zinc side new ions go into the water. The salt bridge joins the two beakers and lets ions move between them. You can take it out. The round picture shows the atoms at a plate, drawn far too large.",
   "topics": [
     "chemistry",
     "electrochemistry",

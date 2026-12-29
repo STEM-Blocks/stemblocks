@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "double-integral",
-  "title": "One cut takes a corner off the cheese. How much is it?",
-  "about": "A wire cuts straight through three corners of a block of cheese. The corner piece is cut into square sticks. They melt one by one in a glass pan that is as wide, as deep and as high as the block.",
+  "title": "How a double integral adds up a volume",
+  "about": "To measure a piece with a slanted top, cut it into thin upright sticks. Each has a small base and its own height, and that is easy to work out. Add the sticks along one row, then add the rows: this is a double integral. Here a wire cuts the corner off a block of cheese. The sticks melt into a pan as large as the block.",
   "topics": [
     "multivariable calculus",
     "double integrals"
@@ -28,6 +28,11 @@
       "value": 0,
       "hidden": true,
       "about": "1 marks the thin half of the corner piece"
+    },
+    "strip": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 highlights one fixed-x row of sticks summed by the inner integral"
     },
     "a": {
       "value": 10,
@@ -228,7 +233,9 @@
   "legend": [],
   "readouts": [
     "level",
-    "full"
+    "full",
+    "all",
+    "exact"
   ],
   "nodes": {
     "board": {
@@ -588,7 +595,7 @@
         "B/n*0.96"
       ],
       "opacity": "gone(m) > 0.98 ? 0 : 1",
-      "color": "half > 0.5 && col(m) + 0.5 > n/2 ? 1 : 0.25",
+      "color": "(half > 0.5 && col(m) + 0.5 > n/2) || (strip > 0.5 && col(m) == floor(n/4)) ? 1 : 0.25",
       "map": "cut",
       "range": [
         0,
@@ -762,6 +769,10 @@
     "int": {
       "tex": "V = \\int_0^{a}\\!\\int_0^{b(1 - x/a)} \\sym{c}\\left(1 - \\tfrac{x}{a} - \\tfrac{y}{b}\\right) dy\\,dx = \\tfrac{1}{6}\\,a\\,b\\,\\sym{c}",
       "about": "The inner integral adds one row of ever thinner sticks and gives the area of a slice. The outer one adds the slices."
+    },
+    "rev": {
+      "tex": "V = \\int_0^{b}\\!\\int_0^{a(1 - y/b)} \\sym{c}\\left(1 - \\tfrac{x}{a} - \\tfrac{y}{b}\\right) dx\\,dy = \\tfrac{1}{6}\\,a\\,b\\,\\sym{c}",
+      "about": "Reversing the integration order integrates x from 0 to a(1 - y/b) first, then y from 0 to b, giving the same volume."
     }
   },
   "checks": [
@@ -806,7 +817,8 @@
       "set": {
         "n": 8,
         "c": 7,
-        "half": 0
+        "half": 0,
+        "strip": 0
       },
       "ask": {
         "question": "A [wire](wire) goes straight through three corners of a block of cheese and takes off the fourth one between them. How much of the cheese is in this corner piece?",
@@ -829,50 +841,60 @@
       "say": "How do you measure a piece with a slanted top? Cut it into [sticks](sticks), and add them row by row. The melted cheese fills {100*all/(a*b*c):0} % of the [pan](walls), nearly up to the lowest line at one sixth. This adding in two directions is a double integral."
     },
     {
-      "id": "thin",
-      "title": "The thin half holds only an eighth",
+      "id": "limits",
+      "title": "The upper limit of y depends on x",
       "at": 3.55,
-      "until": 6.24,
+      "until": 7.4,
       "set": {
         "n": 8,
         "c": 7,
-        "half": 1
+        "half": 0,
+        "strip": 1
       },
+      "show": [
+        "sum",
+        "int",
+        "exact"
+      ],
       "ask": {
-        "question": "We cut the corner piece again, in the middle of its length. The dark [sticks](sticks) are the thin half. How much of the piece is in them?",
+        "question": "The dark [row of sticks](sticks) sits at a fixed $x$ over the triangular base $x/a + y/b \\le 1$. To set up the integral in the order $dy\\,dx$, what are the limits of the inner integral over $y$?",
         "options": [
           {
-            "text": "About a quarter",
-            "reply": "That would be right for a flat triangle. Here the thin half is also less high."
+            "text": "From $y = 0$ to $y = b$, the full depth of the block",
+            "reply": "Constant limits $0$ to $b$ cover the entire rectangle $a \\times b$. Here the base is a triangle, so the row shortens as $x$ grows."
           },
           {
-            "text": "About an eighth",
+            "text": "From $y = 0$ to $y = b(1 - x/a)$, stopping at the slanted edge",
             "right": true,
-            "reply": "The thin half is a small copy of the piece: half as long, half as deep and half as high. Half of a half of a half is an eighth."
+            "reply": "Solving $x/a + y/b = 1$ for $y$ gives the upper limit $y = b(1 - x/a)$ for each fixed $x$."
           },
           {
-            "text": "Nearly a half",
-            "reply": "It is half of the length. But its slices are much smaller than those on the other side."
+            "text": "From $y = 0$ to $y = a(1 - x/b)$, swapping $a$ and $b$",
+            "reply": "Check the endpoints: at $x = 0$ the row spans the depth $b$, and at $x = a$ it shrinks to $0$, which gives $b(1 - x/a)$."
           }
         ]
       },
-      "say": "The thin half gives only {100*thinS:0} % of all the sticks. The inner sum adds one row, and the rows get much larger towards the tall side. So the outer sum gets most of it from there."
+      "say": "Integrating $z = c(1 - x/a - y/b)$ from $y = 0$ to $b(1 - x/a)$ gives the slice area $A(x) = \\frac{1}{2}bc(1 - x/a)^2$. Integrating $A(x)$ from $x = 0$ to $a$ evaluates to $V = \\frac{1}{6}abc = {exact:3}$."
     },
     {
       "id": "fine",
-      "title": "Thinner sticks, and a different block",
+      "title": "Reverse the order, and refine the sticks",
       "at": 0,
       "until": 13.5,
       "set": {
         "n": 16,
         "c": 7,
-        "half": 0
+        "half": 0,
+        "strip": 0
       },
       "show": [
+        "rev",
         "n",
-        "c"
+        "c",
+        "all",
+        "exact"
       ],
-      "say": "The tops of the sticks are flat, and the cut is not. With 8 sticks on each side the sum misses {100/8^2:1} % of the piece, with 16 only {100/16^2:1} %. The integral is the end of this. Now change the height of the block. The pan is always one sixth full."
+      "say": "With $n = {n:0}$ sticks per side, the Riemann sum gives {all:3}, missing {100/n^2:1} % of the exact value {exact:3}. Reversing the order to $\\int_0^b\\!\\int_0^{a(1 - y/b)} c\\left(1 - \\frac{x}{a} - \\frac{y}{b}\\right) dx\\,dy$ integrates along $x$ first and still yields $\\frac{1}{6}abc$. Change $n$ or $c$ to verify."
     }
   ]
 }

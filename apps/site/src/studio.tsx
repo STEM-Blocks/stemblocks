@@ -12,7 +12,11 @@ const hostIn = (lang: Lang): Host => ({
   kind: "web",
   lang,
   blocks: entriesIn(lang),
-  block: (id) => docOf(id, lang),
+  // A link from the page of a block brings the level that was open there
+  block: (id) => {
+    const q = new URLSearchParams(location.search);
+    return docOf(id, lang, q.get("block") === id ? q.get("level") : null);
+  },
   still: (id, theme) => url(`/stills/${lang === "en" ? "" : `${lang}-`}${id}-${theme}.webp`),
   skill,
   page: () => location.href,

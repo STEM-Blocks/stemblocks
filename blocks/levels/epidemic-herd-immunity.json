@@ -1,0 +1,186 @@
+{
+  "own": "s1",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Biology, grade 11: the immune system and vaccination",
+        "Mathematics, grade 11: models of growth"
+      ],
+      "patch": {
+        "title": "How enough vaccinated people stop an epidemic",
+        "about": "A vaccinated person does not catch the infection and does not pass it on. Each one is a dead end for it. This town has 150 people. At the back you see how many others one ill person infects. The infection is invented.",
+        "params": {
+          "R0": {
+            "value": 5,
+            "label": "Infected by one, with no one immune",
+            "options": [
+              {
+                "value": 2,
+                "label": "2 others"
+              },
+              {
+                "value": 2.5,
+                "label": "2.5 others"
+              },
+              {
+                "value": 5,
+                "label": "5 others"
+              }
+            ],
+            "min": null,
+            "max": null,
+            "step": null
+          },
+          "v": {
+            "value": 60
+          },
+          "D": {
+            "hidden": true
+          }
+        },
+        "time": {
+          "rate": 3
+        },
+        "plots": {
+          "all": null
+        },
+        "readouts": [
+          "Re"
+        ],
+        "equations": {
+          "re": null
+        },
+        "story": [
+          {
+            "id": "none",
+            "title": "A town without a vaccine",
+            "say": "Each figure is one person. [Blue](keySbody) is at risk of catching the infection, [red](keyIbody) is ill, and [grey](keyRbody) has recovered. Somebody who falls ill on the first day infects {R0:1} others, and each of those infects more. After {t:1} already {nC:3} of {N:3} people have caught it.",
+            "set": {
+              "R0": 5,
+              "D": 5,
+              "chain": 1,
+              "v": 0
+            },
+            "at": 0,
+            "until": 8,
+            "play": true,
+            "show": [
+              "wave"
+            ]
+          },
+          {
+            "id": "sixty",
+            "title": "More than half is not always enough",
+            "ask": {
+              "question": "The same infection comes to a town where 60 % of the people are vaccinated. One ill person would infect 5 others if nobody were immune. What happens?",
+              "set": {
+                "R0": 5,
+                "D": 5,
+                "chain": 0,
+                "v": 60
+              },
+              "options": [
+                {
+                  "text": "No wave, because more than half are protected",
+                  "reply": "Half is no magic number. Count how many of the five can still catch it."
+                },
+                {
+                  "text": "A smaller wave still comes",
+                  "right": true,
+                  "reply": "Of every five people they meet, two can still catch it. So one ill person makes two."
+                },
+                {
+                  "text": "The same wave, only among fewer people",
+                  "reply": "Those without a vaccine also meet fewer ill people, so a smaller share of them falls ill."
+                }
+              ]
+            },
+            "say": "Look at the [row at the back](metbody). At the start three of the five are [vaccinated](keyVbody), and two catch it. Two is more than one, so the number of ill people grew. It reached {iTop:2}. Then too few people were left to infect.",
+            "set": {
+              "R0": 5,
+              "D": 5,
+              "chain": 1,
+              "v": 60
+            },
+            "at": 0,
+            "until": 40,
+            "play": true,
+            "show": [
+              "wave"
+            ]
+          },
+          {
+            "id": "eighty",
+            "title": "One for one is the limit",
+            "say": "Now 80 % are vaccinated. Of five people, only one can catch it, so an ill person at most replaces themselves. The number of ill people only goes down. If one person infects $R_0$ others, the share $1 - 1/R_0$ must be immune. Here $1 - 1/5$ is {need:2}.",
+            "set": {
+              "R0": 5,
+              "D": 5,
+              "chain": 1,
+              "v": 80
+            },
+            "at": 0,
+            "until": 40,
+            "play": true,
+            "show": [
+              "wave",
+              "crit"
+            ]
+          },
+          {
+            "id": "others",
+            "title": "Who else is protected",
+            "say": "In this town {N - V:2} people have no vaccine. Yet {nS:2} of them never caught the infection. It died out before it reached them. This is herd immunity. It helps people who cannot be vaccinated, such as some with a weak immune system.",
+            "set": {
+              "R0": 5,
+              "D": 5,
+              "chain": 1,
+              "v": 80
+            },
+            "at": 40,
+            "until": 60,
+            "play": true,
+            "show": [
+              "Re"
+            ]
+          },
+          {
+            "id": "own",
+            "title": "Another infection, another share",
+            "say": "This infection spreads less: one ill person infects {R0:2} others at the start. Work out the share $1 - 1/R_0$ first. Then find it with the control, where the number of ill people just stops growing. The model takes a vaccine that always works.",
+            "set": {
+              "R0": 2.5,
+              "D": 5,
+              "chain": 1,
+              "v": 30
+            },
+            "at": 0,
+            "until": 90,
+            "play": true,
+            "show": [
+              "v",
+              "R0",
+              "wave"
+            ]
+          }
+        ]
+      },
+      "try": {
+        "say": "Vaccinate 70 % instead of 80 %, and see whether a wave comes after all.",
+        "patch": {
+          "params": {
+            "v": {
+              "value": 70
+            }
+          }
+        }
+      }
+    },
+    "s1": {
+      "courses": [
+        "Epidemiology: spread of infectious diseases",
+        "Mathematical biology: compartment models"
+      ]
+    }
+  }
+}

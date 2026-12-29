@@ -1,0 +1,220 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Geography, grade 10: contour maps and slope"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Multivariable calculus: gradient and directional derivative",
+        "Geomatics: terrain gradient and flow lines"
+      ],
+      "patch": {
+        "title": "The gradient and the contour lines",
+        "about": "The gradient $\\nabla H$ is an arrow on the map. It points the way the ground rises fastest, and its length says how steep it is there. Water runs the opposite way, so its path crosses every level curve at a right angle. Here the red drop carries both arrows, one uphill and one downhill. The level curves are 1 m apart in height.",
+        "params": {
+          "mark": {
+            "label": "Start east of centre",
+            "about": "Horizontal starting coordinate of the red drop."
+          },
+          "rain": {
+            "hidden": true
+          }
+        },
+        "vars": {
+          "hx": {
+            "expr": "east(x[0], y[0])/10",
+            "label": "East slope",
+            "tex": "\\partial H/\\partial x"
+          },
+          "hy": {
+            "expr": "north(x[0], y[0])/10",
+            "label": "North slope",
+            "tex": "\\partial H/\\partial y"
+          },
+          "hRed": {
+            "expr": "H(x[0], y[0])*met",
+            "unit": "m",
+            "label": "Height at red drop",
+            "tex": "H"
+          }
+        },
+        "readouts": [
+          "hx",
+          "hy",
+          "steep",
+          "hRed"
+        ],
+        "equations": {
+          "grad": {
+            "tex": "\\nabla H = \\left(\\frac{\\partial H}{\\partial x},\\; \\frac{\\partial H}{\\partial y}\\right)",
+            "about": "The gradient points in the direction of steepest ascent and its length gives the maximum slope."
+          },
+          "dir": {
+            "tex": "D_{\\hat{u}} H = \\nabla H \\cdot \\hat{u} = |\\nabla H|\\cos\\theta",
+            "about": "The directional derivative along a unit vector is the projection of the gradient onto it."
+          }
+        },
+        "plots": {
+          "gradPlot": {
+            "title": "Gradient magnitude along the red drop",
+            "yLabel": "Slope",
+            "y": [
+              {
+                "expr": "steep",
+                "label": "Slope",
+                "tex": "|\\nabla H|",
+                "tone": "accent"
+              }
+            ]
+          }
+        },
+        "nodes": {
+          "nameH": null,
+          "nameP": null,
+          "gradUp": {
+            "type": "arrow",
+            "in": "land",
+            "at": [
+              "x[0]",
+              "y[0]",
+              "0.2*H(x[0], y[0]) + 0.1"
+            ],
+            "vec": [
+              "east(x[0], y[0])/3",
+              "north(x[0], y[0])/3",
+              0
+            ],
+            "r": 0.06,
+            "tone": "force",
+            "label": "$\\nabla H$",
+            "show": "abs(x[0]) < 5 && abs(y[0]) < 3.5 && steep > 0.02",
+            "about": "Gradient vector pointing uphill, perpendicular to the level curve."
+          },
+          "gradDown": {
+            "type": "arrow",
+            "in": "land",
+            "at": [
+              "x[0]",
+              "y[0]",
+              "0.2*H(x[0], y[0]) + 0.1"
+            ],
+            "vec": [
+              "-east(x[0], y[0])/3",
+              "-north(x[0], y[0])/3",
+              0
+            ],
+            "r": 0.06,
+            "tone": "velocity",
+            "label": "$-\\nabla H$",
+            "show": "abs(x[0]) < 5 && abs(y[0]) < 3.5 && steep > 0.02",
+            "about": "Steepest descent direction followed by the drop."
+          }
+        },
+        "story": [
+          {
+            "id": "dirderiv",
+            "title": "Zero change along a level curve",
+            "at": 0,
+            "until": 40,
+            "set": {
+              "mark": -20,
+              "rain": 50,
+              "ditch": 0
+            },
+            "view": {
+              "pitch": 89,
+              "width": 14
+            },
+            "ask": {
+              "question": "At the red drop's start, $\\partial H/\\partial x = {hx:3}$ and $\\partial H/\\partial y = {hy:3}$. What is the directional derivative $D_{\\hat{u}} H$ along the level curve through this point?",
+              "options": [
+                {
+                  "text": "0, because $H$ does not change along a level curve",
+                  "right": true,
+                  "reply": "Along a level curve $dH = \\nabla H \\cdot d\\vec{r} = 0$, so the gradient is perpendicular to the curve."
+                },
+                {
+                  "text": "{steep:3}, the magnitude of the gradient",
+                  "reply": "That is the maximum rate of climb, perpendicular to the level curve, not along it."
+                },
+                {
+                  "text": "{hx + hy:3}, the sum of both partial derivatives",
+                  "reply": "Partial derivatives combine through a dot product $\\nabla H \\cdot \\hat{u}$, not a plain sum."
+                }
+              ]
+            },
+            "show": [
+              "grad",
+              "dir",
+              "hx",
+              "hy",
+              "steep"
+            ],
+            "say": "The [uphill arrow](gradUp) $\\nabla H$ points straight across the level curves, where $\\theta = 0$ maximises $D_{\\hat{u}} H = |\\nabla H|\\cos\\theta$. The drop follows the [downhill arrow](gradDown) $-\\nabla H$, and its current slope is {steep:3}."
+          },
+          {
+            "id": "critical",
+            "title": "Two places where the gradient vanishes",
+            "at": 0,
+            "until": 150,
+            "set": {
+              "mark": -14.5,
+              "rain": 50,
+              "ditch": 0
+            },
+            "view": {
+              "pitch": 48,
+              "width": 12.4
+            },
+            "ask": {
+              "question": "Both the hilltop and the bottom of the hollow have $\\nabla H = \\vec{0}$. Why do the drops gather in the hollow instead of staying on the hilltop?",
+              "options": [
+                {
+                  "text": "Around the hollow, $\\nabla H$ points outward so $-\\nabla H$ points inward",
+                  "right": true,
+                  "reply": "A local minimum curves upward in every direction, making it an attractor for steepest descent."
+                },
+                {
+                  "text": "Because $\\nabla H$ is negative in the hollow and positive on the hill",
+                  "reply": "At both critical points $\\nabla H = \\vec{0}$. It is the curvature around them that differs."
+                },
+                {
+                  "text": "Because the hollow lies at a lower height than the hill",
+                  "reply": "Adding a constant to $H$ shifts all heights without changing $\\nabla H$ or the flow."
+                }
+              ]
+            },
+            "show": [
+              "gradPlot"
+            ],
+            "say": "Watch the slope curve as the red drop leaves the ridge. Near the hilltop $|\\nabla H|$ starts small, peaks where the contours pack tightly, and falls again on the gentler flank."
+          },
+          {
+            "id": "separatrix",
+            "title": "Open the hollow and locate the divide",
+            "at": 0,
+            "until": 150,
+            "set": {
+              "mark": -14.5,
+              "rain": 50,
+              "ditch": 1
+            },
+            "view": {
+              "pitch": 89,
+              "width": 15
+            },
+            "show": [
+              "mark",
+              "ditch",
+              "gradPlot"
+            ],
+            "say": "Now a ditch cuts through the rim of the hollow. The hollow is no longer a local minimum, so no closed level curve traps the flow. Move the starting point across the ridge and find the watershed, also called the separatrix: there, nearby paths part."
+          }
+        ]
+      }
+    }
+  }
+}

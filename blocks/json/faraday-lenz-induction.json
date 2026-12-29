@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "faraday-lenz-induction",
-  "title": "A magnet does not stick to copper. How does it fall through a copper pipe?",
-  "about": "Two equal strong magnets are let go at the same moment above two pipes, {100*len/m1:0} cm long. One pipe is plastic, the other is copper. Nothing touches the walls, and there is no air drag. The pipes are cut open here, and drawn three times too wide. Everything runs in real time.",
+  "title": "How a copper pipe slows a magnet: Lenz's law",
+  "about": "A falling magnet changes the magnetic field in the copper around it, and a changing field drives currents. These currents are magnets themselves and work against the fall: that is Lenz's law. In plastic no current can run. Here two equal magnets are let go at the same moment above two pipes, {100*len/m1:0} cm long. The pipes are cut open and drawn three times too wide.",
   "topics": [
     "electromagnetism",
     "induction"

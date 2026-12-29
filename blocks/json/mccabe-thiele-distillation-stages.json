@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "mccabe-thiele-distillation-stages",
-  "title": "Can more trays replace the heat in a distillation?",
-  "about": "A distillation column separates a half-and-half boiling feed of benzene and toluene. Benzene boils more easily than toluene. Hot vapour rises through stacked trays while condensed liquid returns down from the top. Watch what the real column makes as trays and return flow change, then see how the McCabe-Thiele stairs count the trays for a chosen goal.",
+  "title": "How a distillation column separates two liquids",
+  "about": "Benzene boils more easily than toluene, so the vapour above a boiling mixture holds more benzene than the liquid. A distillation column repeats this step on every tray: vapour rises, meets liquid that runs back down, and gets richer in benzene each time. You see the column with its two jars of product. The McCabe-Thiele stairs beside it count the trays, one step for each.",
   "topics": [
     "chemical engineering",
     "distillation",
@@ -570,6 +570,10 @@
       "tex": "y = \\frac{\\sym{alpha}\\,x}{1 + (\\sym{alpha} - 1)\\,x}",
       "about": "Vapour and liquid leaving one ideal tray"
     },
+    "limit": {
+      "tex": "\\sym{Rmin} = \\frac{\\sym{xD} - y_F}{y_F - \\sym{zF}}, \\quad y_F = \\frac{\\sym{alpha}\\,\\sym{zF}}{1 + (\\sym{alpha} - 1)\\,\\sym{zF}}",
+      "about": "Smallest reflux for a boiling feed. The upper line then meets the equilibrium curve just at the feed."
+    },
     "up": {
       "tex": "y = \\frac{\\sym{R}}{\\sym{R} + 1}\\,x + \\frac{\\sym{xD}}{\\sym{R} + 1}",
       "about": "Between two trays above the feed: benzene going up equals benzene coming down plus top product"
@@ -583,7 +587,7 @@
       "until": 8.5,
       "set": { "alpha": 2.5, "xD": 0.95, "R": 4, "showChart": 0, "growTrays": 0 },
       "show": ["nRun", "boiled"],
-      "say": "A {100*zF:1|%} boiling feed enters the middle of the [column](column), split half to the top jar and half to the bottom jar. Returning {R:2} times the top product down the trays boils {boiled:2} times the top product in the pot. With {nRun:0} trays the jars reach {100*xDrun:3|%} and {100*xBrun:2|%}, beating the {100*xD:2|%} and {100*xB:1|%} goals."
+      "say": "A boiling feed with {100*zF:1|%} benzene enters the middle of the [column](column). Half of it leaves at the top and half at the bottom. Part of the condensed vapour is poured back down the trays: here {R:2} times as much as the top jar gets, so the pot has to boil {boiled:2} times the top product. With {nRun:0} trays the top jar reaches {100*xDrun:3|%} benzene and the bottom jar {100*xBrun:2|%}. The goals were {100*xD:2|%} and {100*xB:1|%}."
     },
     {
       "id": "pinch",
@@ -593,11 +597,15 @@
       "set": { "alpha": 2.5, "xD": 0.95, "R": 0.9, "showChart": 0, "growTrays": 1 },
       "ask": {
         "set": { "alpha": 2.5, "xD": 0.95, "R": 1.5, "showChart": 0, "growTrays": 0 },
-        "question": "Cutting return flow from 4 to 1.5 times the top product halved the boiler heat, and 12 trays still beat the 95% top and 5% bottom goals. Now we cut the return further to 0.9. Can adding enough trays still reach 95% at the top and 5% at the bottom?",
+        "question": "Less return flow saves heat. At 1.5 times the top product in place of 4, the boiler needs half as much, and 12 trays still beat the goals: 95% benzene at the top and 5% at the bottom. Now we cut the return further, to 0.9. Can adding enough trays still reach both goals?",
         "options": [
           {
             "text": "Yes, enough trays will still reach 95% and 5%",
             "reply": "More trays worked down to 1.5, so this feels natural. Yet at 0.9 the trays round the middle feed all settle at {100*zF:1|%}, and even 40 trays stop at {100*xD40:3|%} top and {100*xB40:2|%} bottom."
+          },
+          {
+            "text": "Only the top goal, because the return flow feeds the trays above",
+            "reply": "The two products share one feed. Whatever the top misses in benzene ends up in the bottom jar, so both goals fail together."
           },
           {
             "text": "No, even endless trays miss both goals",
@@ -607,7 +615,7 @@
         ]
       },
       "show": ["R", "nRun", "boiled", "Rmin"],
-      "say": "Watch trays climb from 6 to {nRun:0}. Trays round the middle feed all turn the same {100*zF:1|%} green, while the [top](topCup) and [bottom](botCup) jars stop moving at {100*xDrun:3|%} and {100*xBrun:2|%}, never passing {100*xDceil:3|%}. For this {100*zF:1|%} feed, {100*xD:2|%} goal and volatility {alpha:2}, reflux must stay above {Rmin:3}."
+      "say": "Watch the trays grow from 6 to {nRun:0}. Those round the feed all turn the same green, {100*zF:1|%} benzene, so they no longer separate anything. The [top](topCup) and [bottom](botCup) jars stop at {100*xDrun:3|%} and {100*xBrun:2|%}, and the top can never pass {100*xDceil:3|%}. The return flow divided by the top product is called the reflux ratio. For the goal of {100*xD:2|%} and a volatility of {alpha:2} it has to stay above {Rmin:3}."
     },
     {
       "id": "stairs",
@@ -615,7 +623,25 @@
       "at": 0,
       "until": 9,
       "set": { "alpha": 2.5, "xD": 0.95, "R": 4, "showChart": 1, "growTrays": 0 },
-      "show": ["nRun"],
+      "ask": {
+        "question": "The return flow is {R:1} times the top product. The [upper blue line](upper) is the benzene balance between two trays above the feed. What is its slope, liquid over vapour?",
+        "options": [
+          {
+            "text": "4",
+            "reply": "That is liquid over top product, $L/D$. Then the line would leave the diagram: it has to be flatter than the diagonal here."
+          },
+          {
+            "text": "0.8",
+            "right": true,
+            "reply": "The vapour carries the return and the product, 4 + 1 parts, and the liquid carries 4. So the slope is $R/(R + 1)$."
+          },
+          {
+            "text": "1.25",
+            "reply": "That is vapour over liquid, upside down. Above the feed more vapour rises than liquid falls, so the slope is below 1."
+          }
+        ]
+      },
+      "show": ["nRun", "up"],
       "say": "The McCabe-Thiele diagram designs a column for a chosen goal. Each step of the [copper stairs](stairs) between the black equilibrium curve and the blue operating lines is one stage: {steps:0} steps from {100*xD:2|%} to {100*xB:1|%} give {traysDes:0} trays plus the heated pot."
     },
     {
@@ -624,8 +650,8 @@
       "at": 0,
       "until": 20,
       "set": { "alpha": 2.5, "xD": 0.95, "R": 0.9, "showChart": 1, "growTrays": 0 },
-      "show": ["R", "alpha", "bill"],
-      "say": "At reflux {R:2}, the design stairs starting from {100*xD:2|%} never get past the crossing near {100*xPinch:2|%}, showing that no column can meet the goal. The real {nRun:0}-tray column beside it runs at {100*xDrun:3|%} top and {100*xBrun:2|%} bottom. Slide reflux above {Rmin:3} (the limit for this feed, goal and volatility {alpha:2}) to trade trays against boiler heat."
+      "show": ["R", "alpha", "bill", "limit"],
+      "say": "At reflux {R:2} the design stairs start at {100*xD:2|%} and never get past {100*xPinch:2|%}. There the blue line crosses the black curve, and the steps shrink to nothing. So no column can meet the goal. The real column beside it, with {nRun:0} trays, gives {100*xDrun:3|%} at the top and {100*xBrun:2|%} at the bottom. Slide the reflux above {Rmin:3}, the limit for a volatility of {alpha:2}: more reflux means fewer trays, but more heat for the boiler."
     }
   ],
   "checks": [

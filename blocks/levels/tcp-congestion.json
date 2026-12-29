@@ -1,0 +1,232 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Computer networks: transport layer and congestion control"
+      ]
+    },
+    "sma": {
+      "courses": [
+        "Informatics, grade 11: computer networks and the internet"
+      ],
+      "patch": {
+        "title": "How a file travels as packets and shares a road",
+        "about": "The internet cuts a file into small packets and sends them one after another. The other end confirms what has arrived, so the sender knows whether it can send more. Here computer A sends a file through a narrow road. Packets that cannot pass yet wait in a buffer. Later a second computer uses the same road.",
+        "params": {
+          "x0": {
+            "hidden": true,
+            "value": 16
+          },
+          "y0": {
+            "value": 1
+          },
+          "join": {
+            "value": 40
+          },
+          "rule": {
+            "hidden": true
+          },
+          "Bf": {
+            "label": "Places in the waiting room"
+          },
+          "R": {
+            "label": "Packets the narrow road passes"
+          }
+        },
+        "time": {
+          "duration": 14,
+          "rate": 0.35
+        },
+        "plots": {
+          "plane": null,
+          "saw": {
+            "y": [
+              {
+                "expr": "xa + 0",
+                "label": "A",
+                "tone": "sendA"
+              },
+              {
+                "expr": "xb + 0",
+                "label": "B",
+                "tone": "sendB"
+              }
+            ]
+          }
+        },
+        "equations": {
+          "up": null,
+          "down": null,
+          "limit": null,
+          "waiting": null,
+          "time": {
+            "tex": "\\text{time} = \\frac{\\text{packets in the file}}{\\text{packets a second}}",
+            "about": "The slowest part of the way sets the number below the line."
+          }
+        },
+        "readouts": [
+          "va",
+          "vb"
+        ],
+        "checks": [
+          {
+            "about": "Until B starts, A fills the road and never passes more than its capacity.",
+            "expr": "va <= R*1.1 && W[2*39 + 1] == 0"
+          },
+          {
+            "about": "Each halving after B has joined cuts the gap in two.",
+            "expr": "abs(W[2*120] - W[2*120 + 1])",
+            "equals": "abs(W[80] - W[81])/2^(Ev[119] - Ev[39])",
+            "scale": 16,
+            "tol": 1e-05
+          },
+          {
+            "about": "In the end each computer gets half of what passes.",
+            "with": {
+              "R": 200,
+              "Bf": 20
+            },
+            "expr": "sum(j, 100, 125, W[2*j])/sum(j, 100, 125, D[j])",
+            "equals": "R/2",
+            "tol": 0.05
+          },
+          {
+            "about": "The longest wait is a full buffer over the capacity.",
+            "expr": "wait <= Bf/R + 0.0000001*tr && q >= 0"
+          }
+        ],
+        "story": [
+          {
+            "id": "cut",
+            "title": "A file in small pieces",
+            "at": 0,
+            "until": 2.4,
+            "play": true,
+            "set": {
+              "R": 200,
+              "Bf": 20
+            },
+            "show": [],
+            "say": "[Computer A](backA) sends a photo album, cut into packets. Every small square is one packet. The [narrow road](road) passes only {R*sec:3} packets a second. Packets that come faster wait in the [buffer](box). After each full round, A dares to have one more packet on the way."
+          },
+          {
+            "id": "lose",
+            "title": "Send it again, but slower",
+            "at": 2.6,
+            "until": 4.4,
+            "play": true,
+            "set": {
+              "R": 200,
+              "Bf": 20
+            },
+            "show": [
+              "saw"
+            ],
+            "ask": {
+              "set": {
+                "R": 200,
+                "Bf": 20
+              },
+              "question": "A sends more and more. Soon the buffer is full, and a packet is thrown away. What does computer A do then?",
+              "options": [
+                {
+                  "text": "It starts the whole file again",
+                  "reply": "Each packet has a number. So A knows which one is missing and need not repeat the rest."
+                },
+                {
+                  "text": "It carries on, and the file arrives with a hole",
+                  "reply": "A file with a hole would be broken. The other end tells A which number is missing."
+                },
+                {
+                  "text": "It sends that packet again and slows down",
+                  "right": true,
+                  "reply": "The missing confirmation is the sign that the road is too full."
+                }
+              ]
+            },
+            "say": "The lost packets lie in the [tray](tray), and A sends them again. It also has only half as many packets on the way. Then it grows step by step until the next loss. In this way A finds out what the road can carry, because nobody tells it."
+          },
+          {
+            "id": "time",
+            "title": "How long a file takes",
+            "at": 4.4,
+            "until": 4.4,
+            "set": {
+              "R": 200,
+              "Bf": 20
+            },
+            "show": [
+              "time"
+            ],
+            "say": "One packet carries about 1500 bytes. An album of 3 MB is 2000 packets. At {R*sec:3} packets a second it takes {2000/(R*sec):2} seconds. A faster computer would not help, because the narrow road sets the pace. Lost packets are few and add only a little."
+          },
+          {
+            "id": "join",
+            "title": "A second computer joins",
+            "at": 5.2,
+            "until": 14,
+            "play": true,
+            "set": {
+              "R": 200,
+              "Bf": 20
+            },
+            "show": [
+              "saw"
+            ],
+            "ask": {
+              "set": {
+                "R": 200,
+                "Bf": 20
+              },
+              "question": "A has the road to itself. Now [computer B](backB) starts a file as well, with only one packet at first. How much of the road does A keep?",
+              "options": [
+                {
+                  "text": "All of it, because A was there first",
+                  "reply": "The road does not remember who came first. Packets of both wait in the same buffer."
+                },
+                {
+                  "text": "About half, after some seconds",
+                  "right": true,
+                  "reply": "B grows as well, and each loss takes more from A than from B."
+                },
+                {
+                  "text": "Nothing until B is done",
+                  "reply": "Packets of both computers can travel one behind the other. Look at the colours on the narrow road."
+                }
+              ]
+            },
+            "say": "A has {round(xa):1} packets on the way and B {round(xb):1}. After a loss both send half as many. The one with more gives up more, so the two come closer. That is why a film at home can slow down when somebody else starts a download."
+          },
+          {
+            "id": "own",
+            "title": "A wider road or a larger buffer",
+            "at": 0,
+            "until": 14,
+            "play": true,
+            "set": {
+              "R": 200,
+              "Bf": 20
+            },
+            "show": [
+              "R",
+              "Bf",
+              "saw"
+            ],
+            "say": "Somebody wants to speed up both files. Try a wider road first, then a larger buffer. Watch the squares on the narrow road: how many pass, and how close they are. The buffer holds packets for a while, but it does not pass them faster."
+          }
+        ]
+      },
+      "try": {
+        "say": "Let the road pass 100 packets a second. How long does the album of 2000 packets take now?",
+        "patch": {
+          "params": {
+            "R": {
+              "value": 100
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -2,8 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "michaelis-menten-enzyme-inhibition",
-  "title": "A fake part blocks an enzyme. Can the real one win it back?",
-  "about": "Twelve copies of an enzyme work on a substrate. One kind of inhibitor sits in the pocket of the substrate, another in a pocket of its own. Substrate is added as time runs.",
+  "title": "How an enzyme works, and how it gets blocked",
+  "about": "An enzyme has a pocket into which one kind of molecule fits, its substrate. There it turns the substrate into product, lets go and takes the next one. An inhibitor is a molecule that disturbs this: one kind sits in the same pocket, another in a side pocket of its own. You see twelve copies of one enzyme, and a curve of their speed as more substrate is added.",
   "topics": [
     "biochemistry",
     "bioprocess engineering",
@@ -912,7 +912,7 @@
         "lb",
         "I"
       ],
-      "say": "The look-alike moves the curve to the right: half speed now needs {half(I, 0):2|mM} and not {Km:1}. The side pocket lowers the ceiling to {100/a:2|%}. Flipping the speed formula upside down gives $1/\\text{speed} = (1/V_{\\max}) + (K_m/V_{\\max})(1/[S])$, a straight line in $1/[S]$ whose left-edge height is $1/V_{\\max}$, so lines meeting on the left share the same top speed."
+      "say": "The look-alike moves the curve to the right: half speed now needs {half(I, 0):2|mM} and not {Km:1}. The side pocket lowers the ceiling to {100/a:2|%}. The second chart turns both axes upside down: one over the speed, against one over the substrate. That makes the curves straight: $1/\\text{speed} = (1/V_{\\max}) + (K_m/V_{\\max})(1/[S])$. A line starts on the left at $1/V_{\\max}$, one over the top speed. So lines that meet there have the same top speed."
     }
   ],
   "checks": [

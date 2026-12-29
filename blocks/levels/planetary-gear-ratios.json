@@ -1,0 +1,463 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Theory of machines"
+      ]
+    },
+    "smp": {
+      "courses": [
+        "Mathematics, grade 7: ratios"
+      ],
+      "patch": {
+        "title": "How gears slow a wheel down",
+        "about": "Gears push each other round with their teeth. Here the small [middle gear](sun) turns four grey gears. They roll along inside the black ring, which stays still, and take the red plate with them. The black dot shows how far the plate has gone.",
+        "story": [
+          {
+            "id": "count",
+            "title": "Four turns in, one turn out",
+            "at": 0,
+            "until": 8,
+            "set": {
+              "hold": 0,
+              "Ns": 20,
+              "lever": 0,
+              "turns": 4
+            },
+            "show": [],
+            "ask": {
+              "question": "The [middle gear](sun) will make 4 full turns. How often does the [red plate](carrier) go round in that time?",
+              "options": [
+                {
+                  "text": "4 times, because the gears are joined",
+                  "reply": "The gears do move together. But the grey ones have to roll along the whole ring, and that is a long way."
+                },
+                {
+                  "text": "Once",
+                  "right": true,
+                  "reply": "The grey gears roll slowly along the ring, and the plate goes with them."
+                },
+                {
+                  "text": "More than 4 times, because the plate is larger",
+                  "reply": "A larger part has a longer way to go for one turn. So it turns more slowly, not faster."
+                }
+              ]
+            },
+            "say": "The [black dot](carrierDot) is back at the start mark. The plate makes 1 turn for every 4 turns of the middle gear. We write this ratio as 4 : 1."
+          },
+          {
+            "id": "six",
+            "title": "The ratio stays the same",
+            "at": 0,
+            "until": 8,
+            "set": {
+              "hold": 0,
+              "Ns": 20,
+              "lever": 0,
+              "turns": 6
+            },
+            "show": [],
+            "ask": {
+              "question": "Now the [middle gear](sun) makes 6 turns. How many turns does the [red plate](carrier) make?",
+              "options": [
+                {
+                  "text": "3 turns, because 4 was 3 more than 1",
+                  "reply": "This keeps the difference the same. But in a ratio you divide: 6 turns, with 4 for each turn of the plate."
+                },
+                {
+                  "text": "1.5 turns",
+                  "right": true,
+                  "reply": "The first 4 turns give 1 turn. The other 2 give half a turn."
+                },
+                {
+                  "text": "1 turn, because 6 holds only one full 4",
+                  "reply": "The plate does not wait for the next full 4. It moves on all the time."
+                }
+              ]
+            },
+            "say": "The dot stops opposite the start mark, after 1.5 turns. You find it by dividing: 6 ÷ 4 = 1.5."
+          },
+          {
+            "id": "back",
+            "title": "From the plate back to the middle gear",
+            "at": 0,
+            "until": 8,
+            "set": {
+              "hold": 0,
+              "Ns": 20,
+              "lever": 0,
+              "turns": 8
+            },
+            "show": [],
+            "ask": {
+              "set": {
+                "hold": 0,
+                "Ns": 20,
+                "lever": 0,
+                "turns": 4
+              },
+              "question": "The [red plate](carrier) should make 2 full turns. How often must the [middle gear](sun) turn?",
+              "options": [
+                {
+                  "text": "5 times, one more than for 1 turn",
+                  "reply": "One more turn of the middle gear moves the plate by only a quarter of a turn."
+                },
+                {
+                  "text": "Half a turn, because 2 ÷ 4 = 0.5",
+                  "reply": "Here you have to multiply. The middle gear always turns more often than the plate."
+                },
+                {
+                  "text": "8 times",
+                  "right": true,
+                  "reply": "Every turn of the plate needs 4 turns of the middle gear, so 2 need 2 × 4."
+                }
+              ]
+            },
+            "say": "Twice the turns on one side need twice the turns on the other: 8 : 2 is the same ratio as 4 : 1."
+          },
+          {
+            "id": "own",
+            "title": "Where does the dot stop?",
+            "at": 0,
+            "until": 8,
+            "set": {
+              "hold": 0,
+              "Ns": 20,
+              "lever": 0,
+              "turns": 5
+            },
+            "show": [
+              "turns"
+            ],
+            "say": "With 5 turns, the plate makes 1.25 turns, because each turn moves it by a quarter. Choose another number and say where the dot will stop. Only 4 and 8 bring it back to the start mark."
+          }
+        ],
+        "time": {
+          "rate": 1
+        },
+        "params": {
+          "hold": {
+            "hidden": true
+          },
+          "Ns": {
+            "hidden": true
+          },
+          "n1": null,
+          "turns": {
+            "value": 4,
+            "min": 1,
+            "max": 8,
+            "step": 1,
+            "label": "Turns of the middle gear"
+          },
+          "span": {
+            "value": 8,
+            "unit": "s",
+            "hidden": true
+          }
+        },
+        "vars": {
+          "n1": {
+            "expr": "turns/span",
+            "unit": "1/s"
+          }
+        },
+        "parts": {
+          "speed": null,
+          "name": null
+        },
+        "equations": null,
+        "legend": null,
+        "nodes": {
+          "engine": null,
+          "wheels": null,
+          "holdSun": null,
+          "holdCarrier": null,
+          "lever": null,
+          "vSun": null,
+          "vPin": null,
+          "tips": null,
+          "still": null,
+          "stillName": null,
+          "car": null,
+          "road": null,
+          "start": null,
+          "flag": null,
+          "carrierDot": {
+            "material": null,
+            "tone": "ink",
+            "r": "1.35*mod"
+          },
+          "startMark": {
+            "type": "extrude",
+            "at": [
+              "(rr + 5.2*mod)*cos(pi/4)",
+              "(rr + 5.2*mod)*sin(pi/4)",
+              0.5
+            ],
+            "rot": [
+              0,
+              0,
+              "pi/4"
+            ],
+            "depth": 0.1,
+            "points": [
+              [
+                -0.15,
+                0
+              ],
+              [
+                0.75,
+                0.42
+              ],
+              [
+                0.75,
+                -0.42
+              ]
+            ],
+            "tone": "ink",
+            "about": "The dot on the red plate starts here."
+          },
+          "startName": {
+            "type": "label",
+            "at": [
+              "(rr + 9.6*mod)*cos(pi/4)",
+              "(rr + 9.6*mod)*sin(pi/4)",
+              0.5
+            ],
+            "text": "Start",
+            "side": "right"
+          },
+          "ringName": {
+            "type": "label",
+            "at": [
+              -6.4,
+              7,
+              1.4
+            ],
+            "text": "Outer ring",
+            "side": "right"
+          },
+          "ringLine": {
+            "type": "line",
+            "points": [
+              [
+                "(rr + 2.6*mod)*cos(3*pi/4)",
+                "(rr + 2.6*mod)*sin(3*pi/4)",
+                0.95
+              ],
+              [
+                -6.6,
+                7,
+                1.4
+              ]
+            ],
+            "width": 1.5
+          },
+          "sunLine": {
+            "type": "line",
+            "points": [
+              [
+                "-0.45*rs",
+                "-0.5*rs",
+                0.95
+              ],
+              [
+                -6.6,
+                -9,
+                1.4
+              ]
+            ],
+            "width": 1.5
+          },
+          "sunEnd": {
+            "type": "sphere",
+            "at": [
+              "-0.45*rs",
+              "-0.5*rs",
+              0.95
+            ],
+            "r": 0.1,
+            "tone": "ink"
+          },
+          "plateLine": {
+            "type": "line",
+            "points": [
+              [
+                "rc*cos(-0.95)",
+                "rc*sin(-0.95)",
+                0.95
+              ],
+              [
+                2.6,
+                -7.7,
+                1.4
+              ]
+            ],
+            "width": 1.5
+          },
+          "plateEnd": {
+            "type": "sphere",
+            "at": [
+              "rc*cos(-0.95)",
+              "rc*sin(-0.95)",
+              0.95
+            ],
+            "r": 0.1,
+            "tone": "ink"
+          },
+          "sunMany": {
+            "type": "label",
+            "at": [
+              -6.3999999999999995,
+              -9,
+              1.4
+            ],
+            "text": "Middle gear: {Ts:2} turns",
+            "side": "right",
+            "show": "abs(Ts - 1) > 0.004 && abs(Ts - round(Ts)) > 0.004"
+          },
+          "sunWhole": {
+            "type": "label",
+            "at": [
+              -6.3999999999999995,
+              -9,
+              1.4
+            ],
+            "text": "Middle gear: {Ts:0} turns",
+            "side": "right",
+            "show": "abs(Ts - 1) > 0.004 && abs(Ts - round(Ts)) <= 0.004"
+          },
+          "sunOne": {
+            "type": "label",
+            "at": [
+              -6.3999999999999995,
+              -9,
+              1.4
+            ],
+            "text": "Middle gear: 1 turn",
+            "side": "right",
+            "show": "abs(Ts - 1) <= 0.004"
+          },
+          "plateMany": {
+            "type": "label",
+            "at": [
+              2.8000000000000003,
+              -7.7,
+              1.4
+            ],
+            "text": "Red plate: {Tc:2} turns",
+            "side": "right",
+            "show": "!(abs(Tc - round(Tc)) < 0.004) && !(abs(4*Tc - round(4*Tc)) < 0.01 && abs(2*Tc - round(2*Tc)) > 0.01)"
+          },
+          "plateQuarter": {
+            "type": "label",
+            "at": [
+              2.8000000000000003,
+              -7.7,
+              1.4
+            ],
+            "text": "Red plate: {Tc:3} turns",
+            "side": "right",
+            "show": "abs(4*Tc - round(4*Tc)) < 0.01 && abs(2*Tc - round(2*Tc)) > 0.01"
+          },
+          "plateWhole": {
+            "type": "label",
+            "at": [
+              2.8000000000000003,
+              -7.7,
+              1.4
+            ],
+            "text": "Red plate: {Tc:0} turns",
+            "side": "right",
+            "show": "abs(Tc - round(Tc)) < 0.004 && !(abs(Tc - 1) < 0.004)"
+          },
+          "plateOne": {
+            "type": "label",
+            "at": [
+              2.8000000000000003,
+              -7.7,
+              1.4
+            ],
+            "text": "Red plate: 1 turn",
+            "side": "right",
+            "show": "abs(Tc - 1) < 0.004"
+          }
+        },
+        "checks": [
+          {
+            "about": "Ring held: 4 turns of the sun for one of the carrier (Shigley, ch. 13)",
+            "expr": "ws/wc",
+            "equals": 4,
+            "with": {
+              "hold": 0,
+              "Ns": 20
+            }
+          },
+          {
+            "about": "Carrier held: 3 turns of the sun for one of the ring, backwards (Shigley, ch. 13)",
+            "expr": "ws/wr",
+            "equals": -3,
+            "with": {
+              "hold": 1,
+              "Ns": 20
+            }
+          },
+          {
+            "about": "Where a planet meets the ring, both teeth move equally fast",
+            "expr": "wc*rc + wp*rp",
+            "equals": "wr*rr",
+            "scale": "tau*n1*rr"
+          },
+          {
+            "about": "Where a planet meets the sun, both teeth move equally fast",
+            "expr": "wc*rc - wp*rp",
+            "equals": "ws*rs",
+            "scale": "tau*n1*rr"
+          },
+          {
+            "about": "The pin moves with the mean of the two speeds beside it",
+            "expr": "vc",
+            "equals": "(vs + vr)/2",
+            "scale": "tau*n1*rr"
+          },
+          {
+            "about": "The planets fit between sun and ring",
+            "expr": "rs + 2*rp",
+            "equals": "rr"
+          },
+          {
+            "about": "With the ring held, the engine turns once more than the teeth alone would ask.",
+            "with": {
+              "hold": 0
+            },
+            "expr": "each",
+            "equals": "Nr/Ns + 1"
+          },
+          {
+            "about": "Six turns of the middle gear bring the plate round one and a half times",
+            "with": {
+              "hold": 0,
+              "Ns": 20,
+              "turns": 6
+            },
+            "at": 8,
+            "expr": "Tc",
+            "equals": 1.5
+          }
+        ]
+      },
+      "try": {
+        "say": "Let the middle gear turn 7 times. Where does the dot stop?",
+        "patch": {
+          "params": {
+            "turns": {
+              "value": 7
+            }
+          }
+        }
+      }
+    }
+  }
+}

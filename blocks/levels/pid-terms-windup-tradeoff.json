@@ -1,0 +1,488 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Control systems: PID control and steady-state error"
+      ]
+    },
+    "s2": {
+      "courses": [
+        "Robust control: sensitivity and loop shaping"
+      ],
+      "patch": {
+        "title": "Limits of feedback: the sensitivity function",
+        "about": "Feedback corrects an error only after it has seen it, and the valve and the float add a delay of their own. Against a slow disturbance that hardly matters, but against a fast one the correction can arrive at the wrong moment. The sensitivity function says, for each rhythm, how much of the swing is left. Here people draw water in a steady rhythm, and the orange dashed line is a second tank with a fixed valve.",
+        "params": {
+          "Kp": {
+            "value": 10,
+            "min": 2,
+            "max": 50,
+            "step": 1,
+            "about": null
+          },
+          "Ki": {
+            "value": 5,
+            "min": 0,
+            "max": 25,
+            "step": 0.5,
+            "about": null
+          },
+          "Td": {
+            "value": 8,
+            "min": 0.8,
+            "max": 10,
+            "step": 0.1,
+            "unit": "min",
+            "label": "Time from one large draw to the next",
+            "tex": "T_d"
+          },
+          "wob": {
+            "value": 9,
+            "hidden": true,
+            "unit": "L/min",
+            "about": "How much the use goes up and down"
+          },
+          "guard": {
+            "value": 1,
+            "hidden": true
+          },
+          "start": {
+            "value": 60
+          },
+          "other": {
+            "value": 1
+          },
+          "u1": {
+            "value": 1,
+            "hidden": true,
+            "unit": "1/min"
+          }
+        },
+        "fns": {
+          "dRe": {
+            "args": [
+              "w"
+            ],
+            "expr": "-w*(c1*w - c3*w^3)"
+          },
+          "dIm": {
+            "args": [
+              "w"
+            ],
+            "expr": "w*(c0 - c2*w^2)"
+          },
+          "Sf": {
+            "args": [
+              "w"
+            ],
+            "expr": "sqrt((dRe(w)^2 + dIm(w)^2)/((dRe(w) + b*Ki)^2 + (dIm(w) + b*Kp*w)^2))",
+            "about": "Swing of the level with the controller over the swing without it, at the angular frequency w"
+          }
+        },
+        "vars": {
+          "wd": {
+            "expr": "tau/Td",
+            "unit": "1/min",
+            "label": "Angular frequency of the draws",
+            "tex": "\\omega"
+          },
+          "draw": {
+            "expr": "wob*sin(wd*t)",
+            "unit": "L/min",
+            "label": "Extra draw"
+          },
+          "flowOut": {
+            "expr": "qout*sqrt(max(0, h/want)) + draw"
+          },
+          "b": {
+            "expr": "qmax/100/area",
+            "unit": "cm/min",
+            "about": "How fast the level rises for each percent of the valve"
+          },
+          "c0": {
+            "expr": "qout/(2*area*want)",
+            "unit": "1/min",
+            "about": "How fast the tank finds its level by itself"
+          },
+          "c1": {
+            "expr": "1 + c0*(tv + tf)"
+          },
+          "c2": {
+            "expr": "tv + tf + c0*tv*tf",
+            "unit": "min"
+          },
+          "c3": {
+            "expr": "tv*tf",
+            "unit": "min^2"
+          },
+          "Sd": {
+            "expr": "Sf(wd)",
+            "label": "Swing against no control",
+            "tex": "|S|"
+          },
+          "M0": {
+            "expr": "20*sum(i, 1, 200, (Sf(0.05*i*u1)/20)^60)^(1/60)",
+            "about": "A first guess of the peak, a little too high"
+          },
+          "Ms": {
+            "expr": "M0*sum(i, 1, 200, (Sf(0.05*i*u1)/M0)^800)^(1/800)",
+            "label": "Peak of the swing ratio",
+            "tex": "M_s"
+          },
+          "Kc": {
+            "expr": "((c2*c1 + sqrt(max((c2*c1)^2 - 4*c3*c2^2*b*Ki, 0*c2^2)))/(2*c3) - c0)/b",
+            "unit": "1/cm",
+            "label": "Gain at the limit",
+            "tex": "K_u"
+          },
+          "Tc": {
+            "expr": "tau*sqrt(c2/(c0 + b*Kc))",
+            "unit": "min",
+            "label": "Time of one swing at the limit",
+            "tex": "T_u"
+          },
+          "e2": null,
+          "raw2": null
+        },
+        "states": {
+          "pos": {
+            "init": 60
+          },
+          "I": {
+            "init": 60
+          },
+          "h2": {
+            "init": "want + wob/area*wd/(c0^2 + wd^2)",
+            "rate": "(qmax*0.6 - qout*sqrt(max(0, h2/want)) - draw - weir*max(0, h2 - rim))/area"
+          },
+          "pos2": null,
+          "hm2": null,
+          "I2": null
+        },
+        "time": {
+          "duration": 16,
+          "rate": 1.2
+        },
+        "nodes": {
+          "over": null,
+          "ghost": {
+            "about": "Level of a second tank with the same outlet and the same draws. Its valve stays 60 % open."
+          },
+          "jet": {
+            "r": "0.075*sqrt(clamp(flowOut/qout, 0, 4))"
+          }
+        },
+        "plots": {
+          "fill": null,
+          "level": {
+            "title": "Level of the water",
+            "range": [
+              50,
+              70
+            ],
+            "y": [
+              {
+                "expr": "h",
+                "label": "With controller",
+                "tone": "velocity"
+              },
+              {
+                "expr": "h2",
+                "label": "Fixed valve",
+                "tone": "warn",
+                "dash": true
+              }
+            ]
+          },
+          "valve": {
+            "title": "Opening of the valve, in percent",
+            "range": [
+              0,
+              100
+            ],
+            "y": [
+              {
+                "expr": "pos",
+                "label": "Valve",
+                "tone": "force"
+              }
+            ]
+          },
+          "sens": {
+            "title": "Swing with the controller, over the swing without it",
+            "over": {
+              "wx": [
+                0.3,
+                12,
+                200
+              ]
+            },
+            "x": "wx",
+            "xLabel": "Angular frequency of the draws",
+            "xUnit": "1/min",
+            "now": "wd",
+            "log": "y",
+            "high": 200,
+            "y": [
+              {
+                "expr": "Sf(wx*u1)",
+                "label": "$|S|$",
+                "tone": "accent"
+              },
+              {
+                "expr": "1",
+                "label": "No help, no harm",
+                "tone": "muted",
+                "dash": true,
+                "mark": false
+              }
+            ]
+          }
+        },
+        "readouts": [
+          "Sd",
+          "Ms",
+          "Kc",
+          "Tc"
+        ],
+        "equations": {
+          "pi": null,
+          "S": {
+            "tex": "S(s) = \\frac{1}{1 + L(s)}, \\qquad L(s) = \\frac{b\\,(K_p + K_i/s)}{(s + a)(T_v s + 1)(T_f s + 1)}",
+            "about": "$L$ is the loop around controller, valve, tank and float. $T_v$ is the lag of the valve and $T_f$ that of the float, and $a$ and $b$ belong to the tank near 60 cm. $M_s$ is the highest value of $|S|$."
+          },
+          "bode": {
+            "tex": "\\int_0^\\infty \\ln|S(i\\omega)|\\,\\mathrm{d}\\omega = 0",
+            "about": "Bode's integral, for a stable loop whose tank, valve and float are stable by themselves. Each area below 1 is paid for with an equal area above 1."
+          }
+        },
+        "checks": [
+          {
+            "about": "No water is lost: what came in is in the tank, ran out or was spilled",
+            "expr": "came*unitA",
+            "equals": "area*(h - start) + left*unitA + wasted",
+            "scale": "100*unitA",
+            "tol": 0.0005
+          },
+          {
+            "about": "The run swings as far as the loop formula says, after the start has died away",
+            "with": {
+              "Kp": 10,
+              "Ki": 5,
+              "Td": 2,
+              "start": 60,
+              "wob": 9
+            },
+            "expr": "t > 13 ? sqrt((h - want)^2 + ((qmax*pos/100 - flowOut - spill)/area/wd)^2) : Sd*wob/area/sqrt(c0^2 + wd^2)",
+            "equals": "Sd*wob/area/sqrt(c0^2 + wd^2)",
+            "tol": 0.06
+          },
+          {
+            "about": "Bode's integral is zero, whatever the gains",
+            "with": {
+              "Kp": 10,
+              "Ki": 5
+            },
+            "expr": "integral(x, 0.000001, 0.02, ln(Sf(x*u1))) + integral(x, 0.02, 0.5, ln(Sf(x*u1))) + integral(x, 0.5, 12, ln(Sf(x*u1))) + integral(x, 12, 300, ln(Sf(x*u1)))",
+            "equals": 0,
+            "scale": 1,
+            "tol": 0.05
+          },
+          {
+            "about": "Bode's integral is zero, with twice the gain too",
+            "with": {
+              "Kp": 20,
+              "Ki": 5
+            },
+            "expr": "integral(x, 0.000001, 0.02, ln(Sf(x*u1))) + integral(x, 0.02, 0.5, ln(Sf(x*u1))) + integral(x, 0.5, 12, ln(Sf(x*u1))) + integral(x, 12, 300, ln(Sf(x*u1)))",
+            "equals": 0,
+            "scale": 1,
+            "tol": 0.05
+          },
+          {
+            "about": "The gain at the limit puts the loop on the edge of the Routh condition",
+            "expr": "(c2*c1 - c3*(c0 + b*Kc))*(c0 + b*Kc)",
+            "equals": "c2^2*b*Ki",
+            "scale": "c1*c1",
+            "tol": 0.001
+          },
+          {
+            "about": "At the limit the loop just turns its own swing around: L is -1",
+            "with": {
+              "Ki": 0
+            },
+            "expr": "dRe(tau/Tc)^2 + (dIm(tau/Tc) + b*Kc*tau/Tc)^2",
+            "equals": 0,
+            "scale": "u1^2",
+            "tol": 0.0001
+          }
+        ],
+        "story": [
+          {
+            "id": "slow",
+            "title": "Fast draws swing more with the controller",
+            "at": 0,
+            "until": 12,
+            "set": {
+              "Kp": 10,
+              "Ki": 5,
+              "Td": 2,
+              "wob": 9,
+              "guard": 1,
+              "start": 60
+            },
+            "show": [
+              "level",
+              "Sd"
+            ],
+            "ask": {
+              "set": {
+                "Td": 8
+              },
+              "question": "When the large draws come every 8 minutes, the controller cuts the swing to about a quarter of that in the tank with the fixed valve. Now they come every 2 minutes, just as strong. How far does the controlled level swing?",
+              "options": [
+                {
+                  "text": "Again a quarter of the swing with the fixed valve",
+                  "reply": "The gains have not changed, but the rhythm has. The lags of valve and float are now a larger part of each swing."
+                },
+                {
+                  "text": "As far as with the fixed valve, since the controller is too slow to matter",
+                  "reply": "That comes only at much faster rhythms. Here the valve still moves a lot, but late."
+                },
+                {
+                  "text": "About twice as far as with the fixed valve",
+                  "right": true,
+                  "reply": "The valve answers so late that it often lets in water when the draw is already falling. Then it pushes the swing."
+                }
+              ]
+            },
+            "say": "The level swings {Sd:2} times as far as with the [fixed valve](ghost). Lags of valve and float turn the correction around, and what should damp the swing feeds it."
+          },
+          {
+            "id": "bed",
+            "title": "Push the curve down here, and it rises there",
+            "at": 0,
+            "until": 12,
+            "set": {
+              "Kp": 20,
+              "Ki": 5,
+              "Td": 8,
+              "wob": 9,
+              "guard": 1,
+              "start": 60
+            },
+            "pin": {
+              "set": {
+                "Kp": 10
+              },
+              "label": "$K_p$ = 10"
+            },
+            "show": [
+              "sens",
+              "bode"
+            ],
+            "ask": {
+              "set": {
+                "Kp": 10
+              },
+              "question": "For each rhythm, $|S|$ is the swing with the controller over the swing with the fixed valve. We double the P gain $K_p$ from 10 to 20, and the slow draws every 8 minutes disturb the level only half as much as before. What happens to the highest value of $|S|$, which was about 2?",
+              "options": [
+                {
+                  "text": "It is halved as well",
+                  "reply": "More gain divides $S = 1/(1 + L)$ only where the answer of the loop, $L$, is still in step. Near the peak $L$ is close to $-1$, and more gain brings it closer."
+                },
+                {
+                  "text": "It stays, and only the slow side changes",
+                  "reply": "The two sides are tied together. The area of $\\ln|S|$ below zero has to equal the area above it."
+                },
+                {
+                  "text": "It rises above 3",
+                  "right": true,
+                  "reply": "What the curve gains at slow rhythms it pays for at faster ones."
+                }
+              ]
+            },
+            "say": "At 8 minutes $|S|$ is now {Sd:2}, but its peak has grown to {Ms:3}. The axis of $|S|$ is logarithmic, so the areas above and below 1 are equal. Engineers call it the waterbed."
+          },
+          {
+            "id": "edge",
+            "title": "Beyond the limit the swing never ends",
+            "at": 0,
+            "until": 10,
+            "set": {
+              "Kp": 50,
+              "Ki": 5,
+              "Td": 8,
+              "wob": 0,
+              "guard": 1,
+              "start": 57
+            },
+            "show": [
+              "valve",
+              "Kc",
+              "Tc"
+            ],
+            "ask": {
+              "set": {
+                "Kp": 10
+              },
+              "question": "Nobody draws extra water now, and the level starts 3 cm too low. With $K_p$ = 10 it settles. We raise $K_p$ to 50, above the limit of {Kc:3}. What will the level do?",
+              "options": [
+                {
+                  "text": "Come back faster and rest",
+                  "reply": "The first rise is faster. But the valve answers a swing so late and so strongly that the swing keeps itself alive."
+                },
+                {
+                  "text": "Swing on for ever, but only a little",
+                  "right": true,
+                  "reply": "The loop is unstable, yet the valve cannot open beyond 100 % or below 0 %. That keeps the swing small."
+                },
+                {
+                  "text": "Swing wider and wider until the tank runs over",
+                  "reply": "The linear equations say so. The valve ends that growth, because it can only go from shut to fully open."
+                }
+              ]
+            },
+            "say": "The controller asks for far too much and then for far too little, about once every {Tc:2}, and the valve never rests. The level moves by less than two centimetres either way, but such a valve soon wears out. The gain at the limit and this time are what the Ziegler-Nichols rules start from."
+          },
+          {
+            "id": "own",
+            "title": "Find gains that a real tank forgives",
+            "at": 0,
+            "until": 16,
+            "set": {
+              "Kp": 20,
+              "Ki": 5,
+              "Td": 8,
+              "wob": 9,
+              "guard": 1,
+              "start": 60
+            },
+            "show": [
+              "sens",
+              "Kp",
+              "Ki",
+              "Sd",
+              "Ms"
+            ],
+            "say": "A common rule asks for a peak $M_s$ of at most 1.7, so that small errors in the model do no harm. Here it is {Ms:3}. Lower both gains until the peak fits, but keep the slow swing at 8 minutes at about half of that with the fixed valve. With $K_p$ = 6 and $K_i$ = 3 both are met."
+          }
+        ]
+      },
+      "try": {
+        "say": "Let the draws come every 1.4 minutes and raise the P gain to 20. The controller makes the waves more than three times as large.",
+        "patch": {
+          "params": {
+            "Td": {
+              "value": 1.4
+            },
+            "Kp": {
+              "value": 20
+            }
+          }
+        }
+      }
+    }
+  }
+}

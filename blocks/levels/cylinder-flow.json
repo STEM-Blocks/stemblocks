@@ -1,0 +1,646 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Fluid mechanics: flow without friction round a cylinder"
+      ]
+    },
+    "s2": {
+      "courses": [
+        "Advanced fluid mechanics: boundary layers and separation"
+      ],
+      "patch": {
+        "title": "How air leaves a round cable: boundary layer separation",
+        "about": "Friction slows the air right at a wall, in a thin boundary layer. While the air outside speeds up, it drags this layer along. Where the pressure rises again, the slow air runs out of push, and the layer leaves the wall. Here wind blows from the left over the upper half of a bridge cable, 10 cm thick. The layer is drawn 40 times too thick.",
+        "params": {
+          "door": null,
+          "qx": null,
+          "qy": null,
+          "bay": null,
+          "T": null,
+          "g": null,
+          "paint": null,
+          "quiver": null,
+          "end": null,
+          "met": null,
+          "sec": null,
+          "U": {
+            "label": "Wind",
+            "value": 5,
+            "min": 2,
+            "max": 25,
+            "about": null
+          },
+          "R": {
+            "value": 0.05,
+            "label": "Radius of the cable"
+          },
+          "outer": {
+            "value": 0,
+            "label": "Speed outside the layer",
+            "options": [
+              {
+                "value": 0,
+                "label": "Without friction"
+              },
+              {
+                "value": 1,
+                "label": "As measured"
+              }
+            ]
+          },
+          "mu": {
+            "value": 1.8e-05,
+            "unit": "Pa*s",
+            "hidden": true,
+            "label": "Viscosity of air",
+            "tex": "\\mu"
+          },
+          "sp": {
+            "value": 1.79962,
+            "hidden": true,
+            "about": "Angle at which the criterion is met, for the flow without friction. A check proves it"
+          },
+          "sm": {
+            "value": 1.37211,
+            "hidden": true,
+            "about": "The same for the measured speed"
+          }
+        },
+        "fns": {
+          "u": null,
+          "v": null,
+          "p": null,
+          "height": null,
+          "skin": null,
+          "out": null,
+          "fx": null,
+          "fy": null,
+          "Ue": {
+            "args": [
+              "x"
+            ],
+            "expr": "outer > 0.5 ? 1.814*x - 0.271*x^3 - 0.0471*x^5 : 2*sin(x)",
+            "about": "Speed outside the layer against the wind. The measured one is the fit of Hiemenz, up to the place where the layer leaves"
+          },
+          "dUe": {
+            "args": [
+              "x"
+            ],
+            "expr": "outer > 0.5 ? 1.814 - 0.813*x^2 - 0.2355*x^4 : 2*cos(x)"
+          },
+          "mom": {
+            "args": [
+              "x"
+            ],
+            "expr": "0.45*integral(q, 0, x, Ue(q)^5)/Ue(x)^6",
+            "about": "Thwaites: momentum thickness squared, times U/(nu R)"
+          },
+          "lam": {
+            "args": [
+              "x"
+            ],
+            "expr": "mom(x)*dUe(x)",
+            "about": "Thwaites' parameter. The wall stress is zero at -0.09"
+          },
+          "thick": {
+            "args": [
+              "x"
+            ],
+            "expr": "sqrt(2*mom(x)/Re)",
+            "about": "Momentum thickness as a share of the radius"
+          },
+          "Cp": {
+            "args": [
+              "x"
+            ],
+            "expr": "1 - Ue(min(x, phis))^2",
+            "about": "Pressure at the wall. Behind the place where the layer leaves it stays as it is there"
+          }
+        },
+        "vars": {
+          "wind": null,
+          "from": null,
+          "inside": null,
+          "crest": null,
+          "front": null,
+          "over": null,
+          "rise": null,
+          "dent": null,
+          "full": null,
+          "lift": null,
+          "mass": null,
+          "Re": {
+            "expr": "2*rho*U*R/mu",
+            "label": "Reynolds number",
+            "tex": "Re"
+          },
+          "phis": {
+            "expr": "outer > 0.5 ? sm : sp",
+            "label": "Angle where the layer leaves"
+          },
+          "phi": {
+            "expr": "max(0.05, phis*clamp(t/8, 0, 1))"
+          },
+          "done": {
+            "expr": "t > 7.99 ? 1 : 0"
+          },
+          "deg": {
+            "expr": "phis*180/pi",
+            "unit": "deg",
+            "label": "The layer leaves at",
+            "tex": "\\theta_s"
+          },
+          "CD": {
+            "expr": "integral(x, 0, phis, Cp(x)*cos(x)) - Cp(phis)*sin(phis)",
+            "label": "Drag coefficient from the pressure",
+            "tex": "C_D"
+          }
+        },
+        "states": null,
+        "tones": null,
+        "nodes": {
+          "map": null,
+          "air": null,
+          "speed": null,
+          "ground": null,
+          "room": null,
+          "hoop": null,
+          "foil": null,
+          "boards": null,
+          "roll": null,
+          "gardener": null,
+          "plants": null,
+          "stems": null,
+          "leaves": null,
+          "pull": null,
+          "pullName": null,
+          "mark": null,
+          "wake": {
+            "type": "extrude",
+            "curve": {
+              "over": {
+                "b": [
+                  0,
+                  2,
+                  60
+                ]
+              },
+              "at": [
+                "b <= 1 ? -3*cos(phis + b*(pi - phis)) : b < 1.001 ? 3 : b < 1.32 ? 7 : 7 - (b - 4/3)*1.5*(7 + 3*cos(phis))",
+                "b <= 1 ? 3*sin(phis + b*(pi - phis)) : b < 1.001 ? 0 : b < 1.32 ? 0 : 3*sin(phis)"
+              ]
+            },
+            "at": [
+              0,
+              0,
+              -0.2
+            ],
+            "depth": 0.02,
+            "tone": "muted",
+            "opacity": 0.3,
+            "show": "done > 0.5",
+            "about": "Wake. The air turns slowly in eddies here, and the pressure is nearly the same everywhere. The model does not compute the eddies."
+          },
+          "lines": {
+            "type": "streamlines",
+            "x": [
+              -7,
+              7
+            ],
+            "y": [
+              0,
+              6
+            ],
+            "where": "hypot(px, py) > 3.01 && (px < -3*cos(phis) || done < 0.5)",
+            "field": [
+              "1 - 9*(px^2 - py^2)/(px^2 + py^2)^2",
+              "-18*px*py/(px^2 + py^2)^2"
+            ],
+            "from": "left",
+            "gap": 0.75,
+            "run": "0.6*t",
+            "show": "outer < 0.5",
+            "about": "Paths of the air without friction."
+          },
+          "body": {
+            "type": "extrude",
+            "curve": {
+              "over": {
+                "b": [
+                  0,
+                  "pi",
+                  60
+                ]
+              },
+              "at": [
+                "-(3)*cos(b)",
+                "(3)*sin(b)"
+              ]
+            },
+            "depth": 0.1,
+            "material": "steel",
+            "about": "Upper half of the cable, cut across."
+          },
+          "axis": {
+            "type": "line",
+            "points": [
+              [
+                -7,
+                0,
+                0.2
+              ],
+              [
+                7,
+                0,
+                0.2
+              ]
+            ],
+            "tone": "muted",
+            "dash": true,
+            "width": 1.5,
+            "about": "Line of symmetry. Below it the picture is the same."
+          },
+          "layer": {
+            "type": "extrude",
+            "curve": {
+              "over": {
+                "b": [
+                  0,
+                  2,
+                  120
+                ]
+              },
+              "at": [
+                "b <= 1 ? -3*cos(max(b, 0.02)*phi) : -(3 + 120*thick(max(2 - b, 0.02)*phi))*cos(max(2 - b, 0.02)*phi)",
+                "b <= 1 ? 3*sin(max(b, 0.02)*phi) : (3 + 120*thick(max(2 - b, 0.02)*phi))*sin(max(2 - b, 0.02)*phi)"
+              ]
+            },
+            "at": [
+              0,
+              0,
+              0.15
+            ],
+            "depth": 0.03,
+            "tone": "accent",
+            "about": "Boundary layer. Its momentum thickness is drawn 40 times too large."
+          },
+          "edge": {
+            "type": "arrow",
+            "repeat": {
+              "i": 6
+            },
+            "let": {
+              "a": "0.3 + 0.3*i"
+            },
+            "at": [
+              "-3.75*cos(a)",
+              "3.75*sin(a)",
+              0.4
+            ],
+            "vec": [
+              "0.65*Ue(a)*sin(a)",
+              "0.65*Ue(a)*cos(a)",
+              0
+            ],
+            "len": 1,
+            "r": 0.05,
+            "tone": "velocity",
+            "legend": "none",
+            "show": "outer > 0.5 && a < phis",
+            "about": "Speed of the air outside the layer, as measured."
+          },
+          "spot": {
+            "type": "sphere",
+            "at": [
+              "-3*cos(phi)",
+              "3*sin(phi)",
+              0.5
+            ],
+            "r": 0.13,
+            "tone": "force",
+            "about": "How far along the wall the layer is computed. It stops where the wall stress falls to zero."
+          },
+          "ray": {
+            "type": "line",
+            "points": [
+              [
+                0,
+                0,
+                0.3
+              ],
+              [
+                "-3*cos(phi)",
+                "3*sin(phi)",
+                0.3
+              ]
+            ],
+            "tone": "force",
+            "width": 1.5
+          },
+          "name": {
+            "type": "label",
+            "at": [
+              0,
+              0.95,
+              0.5
+            ],
+            "side": "center",
+            "text": "{phi*180/pi:3|deg} from the front",
+            "tone": "force",
+            "show": "t > 0.5"
+          },
+          "say": {
+            "type": "label",
+            "at": [
+              "-3*cos(phis) + 0.35",
+              "3*sin(phis) + 1.1",
+              0.5
+            ],
+            "side": "right",
+            "text": "Leaves the wall",
+            "tone": "force",
+            "show": "done > 0.5"
+          },
+          "wakeName": {
+            "type": "label",
+            "at": [
+              5.2,
+              1.2,
+              0.5
+            ],
+            "side": "center",
+            "text": "Wake",
+            "show": "done > 0.5"
+          }
+        },
+        "time": {
+          "duration": 9,
+          "rate": 1.5
+        },
+        "readouts": [
+          "Re",
+          "deg",
+          "CD"
+        ],
+        "equations": {
+          "bernoulli": null,
+          "cp": null,
+          "thw": {
+            "tex": "\\lambda = \\frac{0.45}{U_e^6}\\frac{dU_e}{dx}\\int_0^x U_e^5\\,dx \\qquad \\lambda = -0.09:\\ \\tau_w = 0",
+            "about": "Thwaites. $U_e(x)$ is the speed outside the laminar layer. Where it falls, the pressure rises and slows the layer. Viscosity has cancelled out."
+          }
+        },
+        "plots": {
+          "lambda": {
+            "title": "How near the layer is to leaving",
+            "over": {
+              "x": [
+                0.05,
+                1.95
+              ]
+            },
+            "x": "x*180/pi",
+            "xLabel": "Angle from the front",
+            "xUnit": "deg",
+            "range": [
+              -0.15,
+              0.1
+            ],
+            "now": "phi",
+            "y": [
+              {
+                "expr": "lam(x)",
+                "label": "$\\lambda$",
+                "tone": "accent"
+              },
+              {
+                "expr": "-0.09",
+                "label": "Limit",
+                "tone": "force",
+                "dash": true,
+                "mark": false
+              }
+            ]
+          },
+          "press": {
+            "title": "Pressure along the wall",
+            "over": {
+              "x": [
+                0,
+                "pi",
+                120
+              ]
+            },
+            "x": "x*180/pi",
+            "xLabel": "Angle from the front",
+            "xUnit": "deg",
+            "range": [
+              -3.2,
+              1.2
+            ],
+            "now": "phi",
+            "y": [
+              {
+                "expr": "Cp(x)",
+                "label": "$C_p$ with a wake",
+                "tone": "accent"
+              },
+              {
+                "expr": "1 - 4*sin(x)^2",
+                "label": "$C_p$ without friction",
+                "tone": "muted",
+                "dash": true
+              }
+            ]
+          }
+        },
+        "story": [
+          {
+            "id": "leave",
+            "title": "A rising pressure stops the layer soon",
+            "at": 0,
+            "until": 8,
+            "set": {
+              "U": 5,
+              "outer": 0
+            },
+            "show": [
+              "lambda",
+              "thw"
+            ],
+            "ask": {
+              "question": "Take the outer flow without friction, $U_e = 2U\\sin\\theta$. Up to 90° it speeds up, and behind that the pressure rises. Where does the laminar [layer](layer) leave the wall?",
+              "options": [
+                {
+                  "text": "At 90°, as soon as the pressure starts to rise",
+                  "reply": "The layer still has momentum there. It takes some way against the pressure to stop it at the wall."
+                },
+                {
+                  "text": "Shortly behind 90°",
+                  "right": true,
+                  "reply": "A laminar layer gets little momentum from outside. A small rise in pressure is enough to stop it at the wall."
+                },
+                {
+                  "text": "Near 180°, where the outer flow comes to rest",
+                  "reply": "The outer flow could go that far. The layer has lost momentum to the wall and stops much earlier."
+                }
+              ]
+            },
+            "say": "Thwaites' method gives {deg:4|deg}. The [curve](spot) reaches the limit only a little after it turns negative. But on a real cable in this wind, the layer leaves at about 80°, before the widest place."
+          },
+          {
+            "id": "outer",
+            "title": "The wake changes the flow in front of it",
+            "at": 0,
+            "until": 8,
+            "set": {
+              "U": 5,
+              "outer": 1
+            },
+            "show": [
+              "press",
+              "CD",
+              "outer"
+            ],
+            "ask": {
+              "set": {
+                "U": 5,
+                "outer": 0
+              },
+              "question": "The method says {deg:3|deg}, the experiment about 80°. Which part of the calculation causes most of this error?",
+              "options": [
+                {
+                  "text": "Thwaites' method, since it is only an approximation",
+                  "reply": "An exact solution of the layer equations for the same outer flow gives about 105°. The method is off by a degree or two."
+                },
+                {
+                  "text": "The speed outside the layer",
+                  "right": true,
+                  "reply": "The formula $2U\\sin\\theta$ knows nothing of a wake. The wide wake pushes the flow aside, and the highest speed lies before 90°."
+                },
+                {
+                  "text": "The viscosity of the air",
+                  "reply": "It cancels out of $\\lambda$. The thickness of the layer depends on it, but this angle does not."
+                }
+              ]
+            },
+            "say": "With the measured speed the same method gives {deg:3|deg}. So layer and outer flow have to be found together. Behind that angle the pressure stays low, and this gives a drag coefficient of {CD:2}. The flow without a layer gives zero. Measurements give about 1.2, since the real pressure in the wake is a little higher."
+          },
+          {
+            "id": "wind",
+            "title": "More wind makes the layer thinner, not later",
+            "at": 8,
+            "until": 8,
+            "set": {
+              "U": 20,
+              "outer": 1
+            },
+            "show": [
+              "U",
+              "Re",
+              "deg",
+              "lambda"
+            ],
+            "pin": {
+              "set": {
+                "U": 5
+              },
+              "label": "Wind of 5 m/s",
+              "scene": true
+            },
+            "ask": {
+              "set": {
+                "U": 5,
+                "outer": 1
+              },
+              "question": "The wind grows from 5 to 20 m/s. The layer stays laminar. What happens to the place where it leaves?",
+              "options": [
+                {
+                  "text": "It moves back, since the air has more momentum",
+                  "reply": "The air has more momentum, but the rise in pressure grows in the same proportion."
+                },
+                {
+                  "text": "It moves forward, since the pressure rises more steeply",
+                  "reply": "The rise is steeper, but the faster air also carries more momentum against it."
+                },
+                {
+                  "text": "It stays, and only the thickness changes",
+                  "right": true,
+                  "reply": "Both sides of the balance grow with $U^2$. Viscosity sets the thickness alone."
+                }
+              ]
+            },
+            "say": "The angle stays at {deg:3|deg}. The layer is half as thick, because it goes with $1/\\sqrt{Re}$. The model ends near $Re = 3\\times10^5$: there the layer turns turbulent before it leaves. It then holds on to about 120°, and the drag falls to about a third. Set the highest wind and see how near $Re$ comes."
+          }
+        ],
+        "checks": [
+          {
+            "about": "Without friction outside, the layer meets the criterion of Thwaites at the angle that is given",
+            "with": {
+              "outer": 0
+            },
+            "expr": "lam(sp)",
+            "equals": -0.09,
+            "tol": 0.001
+          },
+          {
+            "about": "The same for the measured speed",
+            "with": {
+              "outer": 1
+            },
+            "expr": "lam(sm)",
+            "equals": -0.09,
+            "tol": 0.001
+          },
+          {
+            "about": "Known result: 103.1 degrees for the flow without friction",
+            "with": {
+              "outer": 0
+            },
+            "expr": "deg/1",
+            "equals": 103.1,
+            "tol": 0.002
+          },
+          {
+            "about": "With the measured speed it leaves before the widest place, near the measured 80 degrees",
+            "with": {
+              "outer": 1
+            },
+            "expr": "phis*180/pi > 76 && phis*180/pi < 82"
+          },
+          {
+            "about": "At the front the method agrees with the stagnation flow: 0.075",
+            "expr": "lam(0.02)",
+            "equals": 0.075,
+            "tol": 0.002
+          },
+          {
+            "about": "The momentum balance of Thwaites along the wall",
+            "expr": "(mom(1.001)*Ue(1.001)^6 - mom(0.999)*Ue(0.999)^6)/0.002",
+            "equals": "0.45*Ue(1)^5",
+            "tol": 0.001
+          },
+          {
+            "about": "Without a wake there is no drag",
+            "expr": "integral(x, 0, pi, (1 - 4*sin(x)^2)*cos(x))",
+            "equals": 0,
+            "scale": "1"
+          },
+          {
+            "about": "The drag is near the measured 1.2",
+            "with": {
+              "outer": 1
+            },
+            "expr": "CD > 0.9 && CD < 1.5"
+          },
+          {
+            "about": "The layer stays laminar in this range",
+            "expr": "Re < 300000"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,654 @@
+{
+  "own": "s1",
+  "levels": {
+    "sd": {
+      "courses": [
+        "Science, grade 5: heat"
+      ],
+      "patch": {
+        "title": "How a meatball warms up inside",
+        "about": "Hot soup warms a meatball bit by bit. The heat needs time to get through the meat. We cut two meatballs open: blue is cold, orange is hot.",
+        "params": {
+          "out": {
+            "value": 75,
+            "hidden": true
+          },
+          "wide": {
+            "hidden": true
+          },
+          "h": {
+            "hidden": true
+          },
+          "both": {
+            "value": 1
+          },
+          "wide2": {
+            "label": "Width of the right meatball",
+            "value": 4,
+            "unit": "cm",
+            "options": [
+              {
+                "value": 4,
+                "label": "4 cm"
+              },
+              {
+                "value": 6,
+                "label": "6 cm"
+              },
+              {
+                "value": 8,
+                "label": "8 cm"
+              }
+            ]
+          }
+        },
+        "fns": {
+          "area2": {
+            "args": [
+              "j"
+            ],
+            "expr": "4*pi*(j*dr2)^2"
+          },
+          "room2": {
+            "args": [
+              "j"
+            ],
+            "expr": "4/3*pi*dr2^3*((j + 1)^3 - j^3)"
+          },
+          "warm": {
+            "args": [
+              "r"
+            ],
+            "expr": "r <= dr2/2 ? mix(Tc2, Tb[0], (r/(dr2/2))^2) : r >= R2 - dr2/2 ? mix(Tb[11], skin2, (r - R2 + dr2/2)/(dr2/2)) : Tb[r/dr2 - 0.5]",
+            "about": "Temperature in the right meatball at a distance from its middle"
+          }
+        },
+        "vars": {
+          "R2": {
+            "expr": "wide2*cm/2",
+            "unit": "m"
+          },
+          "dr2": {
+            "expr": "R2/12",
+            "unit": "m"
+          },
+          "Ts2": {
+            "expr": "(hn*Tn + 2*k/dr2*Tb[11])/(hn + 2*k/dr2)",
+            "unit": "K"
+          },
+          "skin2": {
+            "expr": "early < 3 ? min(Ts2, Tw - (Tw - T0)*exp(min(early, 3)^2)*erfc(min(early, 3))) : Ts2",
+            "unit": "K"
+          },
+          "Tc2": {
+            "expr": "Tb[0] - (Tb[1] - Tb[0])/8",
+            "unit": "K"
+          },
+          "gain2": {
+            "expr": "hn*area2(12)*(Tn - Ts2)",
+            "unit": "W"
+          },
+          "ba": null
+        },
+        "states": {
+          "Tl": null,
+          "Tb": {
+            "count": 12,
+            "init": "T0",
+            "unit": "K",
+            "rate": "mi*((i == 0 ? 0*gain2 : k*area2(i)*(Tb[max(i - 1, 0)] - Tb[i])/dr2) - (i == 11 ? -gain2 : k*area2(i + 1)*(Tb[i] - Tb[min(i + 1, 11)])/dr2))/(c*room2(i))"
+          },
+          "ready2": {
+            "init": 0,
+            "unit": "min",
+            "rate": 0
+          }
+        },
+        "events": [
+          {
+            "when": "Tc - Td",
+            "dir": "up",
+            "label": "Big one done",
+            "set": {
+              "ready": "t"
+            }
+          },
+          {
+            "when": "Tc2 - Td - 0.002*K",
+            "dir": "up",
+            "label": "Right one done",
+            "set": {
+              "ready2": "t"
+            }
+          }
+        ],
+        "time": {
+          "duration": 45,
+          "rate": 2
+        },
+        "nodes": {
+          "midT": null,
+          "skinT": null,
+          "aluT": null,
+          "board": null,
+          "foil": null,
+          "broth": {
+            "about": "Hot soup. It stays hot all the time."
+          },
+          "bubbles": {
+            "about": "Bubbles in the hot soup."
+          },
+          "stove": {
+            "about": "The stove keeps the soup hot."
+          },
+          "meat": {
+            "key": [
+              "Cold",
+              "Hot"
+            ],
+            "about": "The big meatball, cut open."
+          },
+          "alu": {
+            "point": [
+              "-0.7 + S*R2*q*cos(th)",
+              "0.1 + S*R2*q*sin(th)",
+              0
+            ],
+            "over": {
+              "q": [
+                0,
+                1,
+                24
+              ]
+            },
+            "color": "warm(R2*q)",
+            "about": "The right meatball, cut open."
+          },
+          "nameM": {
+            "text": "{wide:0}"
+          },
+          "nameA": {
+            "text": "{wide2:0}"
+          }
+        },
+        "plots": null,
+        "equations": null,
+        "readouts": null,
+        "story": [
+          {
+            "id": "edge",
+            "title": "The edge gets hot first",
+            "at": 0,
+            "until": 2,
+            "set": {
+              "wide2": 4
+            },
+            "show": [],
+            "ask": {
+              "question": "Two cold meatballs go into hot soup. Where does the orange colour come first?",
+              "options": [
+                {
+                  "text": "In the middle",
+                  "reply": "The soup does not touch the middle. Look where it does touch the meat."
+                },
+                {
+                  "text": "At the edge",
+                  "right": true,
+                  "reply": "The hot soup touches the meat there."
+                },
+                {
+                  "text": "Everywhere at once",
+                  "reply": "The heat has to go in from outside. That takes time."
+                }
+              ]
+            },
+            "say": "The hot soup touches the edge, so the edge is hot first. Inside, both balls are still blue and cold."
+          },
+          {
+            "id": "small",
+            "title": "The small one wins",
+            "at": 2,
+            "until": 12,
+            "set": {
+              "wide2": 4
+            },
+            "show": [],
+            "ask": {
+              "question": "The soup is the same for both. Which middle gets hot first?",
+              "options": [
+                {
+                  "text": "That of the [big ball](meat)",
+                  "reply": "More soup touches it. But its middle is far away from the soup."
+                },
+                {
+                  "text": "That of the [small ball](alu)",
+                  "right": true,
+                  "reply": "The heat has a short way to go there."
+                },
+                {
+                  "text": "Both at the same time",
+                  "reply": "The soup is the same. But the way to the middle is not."
+                }
+              ]
+            },
+            "say": "After 12 minutes the small ball is hot all through. The middle of the big ball is still blue. The heat has a longer way to go there."
+          },
+          {
+            "id": "cut",
+            "title": "Why do cooks cut food small?",
+            "at": 0,
+            "until": 45,
+            "set": {
+              "wide2": 4
+            },
+            "show": [
+              "wide2"
+            ],
+            "say": "The small ball was done after {ready2:0}. The big one needed {ready:0}. So cooks cut food small, and it is ready sooner. Now make the right ball bigger. How long does its middle stay blue?"
+          }
+        ],
+        "checks": [
+          {
+            "about": "Nothing is lost in the big ball: the heat in the shells is the heat that went in.",
+            "expr": "sum(j, 0, 11, c*room(j)*(Tm[j] - T0))/got",
+            "at": 40,
+            "equals": 1,
+            "tol": 0.001
+          },
+          {
+            "about": "In the small ball the middle follows the exact solution for a ball. Its first term has the root 3.02430 of x/tan(x) = 1 - Bi, with Bi = 26.67.",
+            "expr": "(Tw - Tc2)/(Tw - T0)",
+            "at": 10,
+            "equals": "4*(sin(3.02430) - 3.02430*cos(3.02430))/(2*3.02430 - sin(2*3.02430))*exp(-3.02430^2*k*mi*t/(c*R2^2))",
+            "tol": 0.02,
+            "with": {
+              "wide2": 4
+            }
+          },
+          {
+            "about": "After 12 minutes the small ball is done and the big one is still cold in the middle.",
+            "expr": "Tc2 > Td && Tc < 20*K ? 1 : 0",
+            "at": 12,
+            "equals": 1,
+            "with": {
+              "wide2": 4
+            }
+          },
+          {
+            "about": "Half as wide is done in about a quarter of the time.",
+            "expr": "abs(ready2/ready - 0.25) < 0.03 ? 1 : 0",
+            "at": 45,
+            "equals": 1,
+            "with": {
+              "wide2": 4
+            }
+          },
+          {
+            "about": "Two balls of the same size are done together.",
+            "expr": "ready2",
+            "at": 45,
+            "equals": "ready",
+            "tol": 0.001,
+            "with": {
+              "wide2": 8
+            }
+          }
+        ]
+      }
+    },
+    "smp": {
+      "courses": [
+        "Science, grade 7: conduction"
+      ],
+      "patch": {
+        "title": "How heat moves through a meatball",
+        "about": "Heat goes through a meatball layer by layer: each layer of meat passes it on to the next. That takes time, so one part can be hot while another is still cold. The meatball is cut open: colours show the temperature, and longer arrows mean more heat.",
+        "params": {
+          "h": {
+            "hidden": true
+          },
+          "wide": {
+            "hidden": true
+          },
+          "both": null,
+          "arrows": {
+            "value": 1,
+            "hidden": true,
+            "about": "1 shows the arrows"
+          }
+        },
+        "fns": {
+          "way": {
+            "args": [
+              "j"
+            ],
+            "expr": "j > 11.5 ? 0.42*tanh(1.2*gain/(area(12)*qs)) : 0.42*tanh(1.2*k*(Tm[j] - Tm[j - 1])/dr/qs)",
+            "about": "Length of an arrow, as a share of the radius. It grows with the heat that crosses this layer, ever more slowly"
+          }
+        },
+        "vars": {
+          "qs": {
+            "expr": "1000*one_h*K",
+            "unit": "W/m^2"
+          },
+          "ba": null,
+          "bi": null,
+          "X": {
+            "expr": "mix(-2.3, 3.2, smooth(0.25, 0.8, go))"
+          }
+        },
+        "states": {
+          "Tl": null
+        },
+        "time": {
+          "rate": 3
+        },
+        "nodes": {
+          "alu": null,
+          "aluT": null,
+          "nameA": null,
+          "nameM": null,
+          "pot": {
+            "let": {
+              "W": "2.5"
+            }
+          },
+          "broth": {
+            "size": [
+              4.9,
+              3.55,
+              0.3
+            ]
+          },
+          "bubbles": {
+            "width": 4.6
+          },
+          "stove": {
+            "size": [
+              4.2,
+              0.2,
+              0.6
+            ]
+          },
+          "board": {
+            "show": null
+          },
+          "skinT": {
+            "show": "1"
+          },
+          "inside": {
+            "type": "arrow",
+            "repeat": {
+              "n": 8
+            },
+            "let": {
+              "an": "(n + 0.5)*tau/8",
+              "f": "way(7)"
+            },
+            "at": [
+              "X + (0.6 + 0.5*f)*S*R*cos(an)",
+              "Y + (0.6 + 0.5*f)*S*R*sin(an)",
+              0.15
+            ],
+            "vec": [
+              "-f*S*R*cos(an)",
+              "-f*S*R*sin(an)",
+              0
+            ],
+            "r": 0.028,
+            "tone": "ink",
+            "legend": "none",
+            "show": "arrows > 0.5 && abs(f) > 0.03 && (go < 0.01 || go > 0.99) ? 1 : 0",
+            "about": "Heat that goes through the meat. This is conduction: hot meat warms the colder meat beside it."
+          },
+          "across": {
+            "type": "arrow",
+            "repeat": {
+              "n": 8
+            },
+            "let": {
+              "an": "(n + 0.5)*tau/8",
+              "f": "way(12)"
+            },
+            "at": [
+              "X + (1.0 + 0.5*f)*S*R*cos(an)",
+              "Y + (1.0 + 0.5*f)*S*R*sin(an)",
+              0.15
+            ],
+            "vec": [
+              "-f*S*R*cos(an)",
+              "-f*S*R*sin(an)",
+              0
+            ],
+            "r": 0.028,
+            "tone": "ink",
+            "legend": "none",
+            "show": "arrows > 0.5 && abs(f) > 0.03 && (go < 0.01 || go > 0.99) ? 1 : 0",
+            "about": "Heat that goes through the skin."
+          }
+        },
+        "plots": {
+          "across": null
+        },
+        "equations": null,
+        "readouts": null,
+        "story": [
+          {
+            "id": "in",
+            "title": "Heat goes from hot to cold",
+            "at": 4,
+            "until": 15,
+            "set": {
+              "out": 25,
+              "arrows": 1
+            },
+            "show": [],
+            "view": {
+              "at": "broth",
+              "zoom": 1.45
+            },
+            "ask": {
+              "set": {
+                "arrows": 0,
+                "out": 25
+              },
+              "question": "The [meatball](meat) has been in hot broth for four minutes. Its edge is hot, its middle is cold. Which way does heat go inside the meat?",
+              "options": [
+                {
+                  "text": "From the middle out, because the cold leaves",
+                  "reply": "There is no cold that could flow. The middle gets warmer because heat arrives."
+                },
+                {
+                  "text": "From the edge to the middle",
+                  "right": true,
+                  "reply": "Heat goes by itself from the hotter place to the colder one."
+                },
+                {
+                  "text": "Nowhere, only metal lets heat through",
+                  "reply": "Metal does it much better. But meat lets heat through as well, slowly."
+                }
+              ]
+            },
+            "say": "The arrows point inwards, from hot to cold. Heat that goes through a material like this is called conduction. Meat conducts slowly: after 15 minutes the edge has {skin/K:0} °C and the middle only {Tc/K:0} °C."
+          },
+          {
+            "id": "board",
+            "title": "The middle still gets warmer",
+            "at": 24.9,
+            "until": 32,
+            "set": {
+              "out": 25,
+              "arrows": 1
+            },
+            "show": [
+              "mid"
+            ],
+            "ask": {
+              "set": {
+                "arrows": 0
+              },
+              "question": "After 25 minutes the middle has {asked/K:0} °C. Now we take the ball out and wrap it in foil. What does the middle do next?",
+              "options": [
+                {
+                  "text": "It cools at once, there is no more broth",
+                  "reply": "The edge does cool. But the middle does not touch the air. It touches meat that is hotter."
+                },
+                {
+                  "text": "It stays at this temperature",
+                  "reply": "That would need the same temperature all around it. The layers outside are much hotter."
+                },
+                {
+                  "text": "It gets warmer",
+                  "right": true,
+                  "reply": "The outer layers are still hotter, so heat still goes inwards."
+                }
+              ]
+            },
+            "say": "The outer layers are hotter than the middle, so the inner arrows still point inwards. Without any broth the middle has gone up to {Tc/K:0} °C. The edge has cooled down to {skin/K:0} °C."
+          },
+          {
+            "id": "turn",
+            "title": "Then the arrows turn round",
+            "at": 32,
+            "until": 70,
+            "set": {
+              "out": 25,
+              "arrows": 1
+            },
+            "show": [
+              "mid"
+            ],
+            "ask": {
+              "question": "The middle cannot go on getting warmer for ever. When does it stop?",
+              "options": [
+                {
+                  "text": "When it is as hot as the broth was",
+                  "reply": "The outer layers have to share their heat with the middle. All together they stay below 95 °C."
+                },
+                {
+                  "text": "When the layers around it are no longer hotter",
+                  "right": true,
+                  "reply": "Without a difference in temperature no heat goes in."
+                },
+                {
+                  "text": "When the ball has lost all its heat",
+                  "reply": "The ball is still far hotter than the kitchen when the middle starts to cool."
+                }
+              ]
+            },
+            "say": "The middle got to {top/K:0} °C at most. Then the layers around it were no hotter than the middle itself. Now the arrows inside point outwards, and the whole ball cools."
+          },
+          {
+            "id": "early",
+            "title": "How early can you take it out?",
+            "at": 0,
+            "until": 70,
+            "set": {
+              "out": 18,
+              "arrows": 1
+            },
+            "show": [
+              "mid",
+              "out"
+            ],
+            "say": "Minced meat is done when its middle reaches {Td/K:0} °C, the dashed line. Taken out after {out:0}, it gets only to {max(top, left)/K:0} °C. Find the earliest time that is enough. The heat of the outer layers does the rest."
+          }
+        ],
+        "checks": [
+          {
+            "about": "Nothing is lost: the heat in the shells is the heat that went in.",
+            "expr": "sum(j, 0, 11, c*room(j)*(Tm[j] - T0))/got",
+            "at": 40,
+            "equals": 1,
+            "tol": 0.001
+          },
+          {
+            "about": "In the pot the middle follows the exact solution for a ball. Its first term has the root 3.08275 of x/tan(x) = 1 - Bi.",
+            "expr": "(Tw - Tc)/(Tw - T0)",
+            "at": 40,
+            "equals": "4*(sin(3.08275) - 3.08275*cos(3.08275))/(2*3.08275 - sin(2*3.08275))*exp(-3.08275^2*k*mi*t/(c*R^2))",
+            "tol": 0.02,
+            "with": {
+              "out": 75,
+              "wide": 8,
+              "h": 600
+            }
+          },
+          {
+            "about": "After ten minutes the middle is still cold.",
+            "expr": "Tc < 12*K && Ts > 85*K ? 1 : 0",
+            "at": 10,
+            "equals": 1,
+            "with": {
+              "out": 25,
+              "wide": 8,
+              "h": 600
+            }
+          },
+          {
+            "about": "Out of the pot the middle climbs by more than 20 degrees.",
+            "expr": "Tc > 65*K ? 1 : 0",
+            "at": 48,
+            "equals": 1,
+            "with": {
+              "out": 25,
+              "wide": 8,
+              "h": 600
+            }
+          },
+          {
+            "about": "Half as wide is done in about a quarter of the time.",
+            "expr": "abs(ready/one - 43/4) < 1 ? 1 : 0",
+            "at": 60,
+            "equals": 1,
+            "with": {
+              "out": 75,
+              "wide": 4,
+              "h": 600
+            }
+          },
+          {
+            "about": "Three times the heat from the broth saves less than two minutes.",
+            "expr": "abs(ready/one - 41.7) < 1 ? 1 : 0",
+            "at": 60,
+            "equals": 1,
+            "with": {
+              "out": 75,
+              "wide": 8,
+              "h": 1800
+            }
+          },
+          {
+            "about": "The arrows inside turn round when the middle is hottest.",
+            "expr": "t < out ? 1 : way(1)*(Tm[1] - Tm[0]) >= 0 ? 1 : 0",
+            "at": 60,
+            "equals": 1
+          },
+          {
+            "about": "Late on the board heat goes outwards everywhere.",
+            "expr": "way(7) < 0 && way(12) < 0 ? 1 : 0",
+            "at": 68,
+            "equals": 1,
+            "with": {
+              "out": 25
+            }
+          },
+          {
+            "about": "Just after the pot heat goes inwards inside and outwards at the skin.",
+            "expr": "way(7) > 0 && way(12) < 0 ? 1 : 0",
+            "at": 30,
+            "equals": 1,
+            "with": {
+              "out": 25
+            }
+          }
+        ]
+      }
+    },
+    "s1": {
+      "courses": [
+        "Heat Transfer"
+      ]
+    }
+  }
+}

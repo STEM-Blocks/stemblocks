@@ -1,0 +1,324 @@
+{
+  "own": "s1",
+  "levels": {
+    "s1": {
+      "courses": [
+        "Dynamic meteorology: geostrophic balance",
+        "Physical geography: atmosphere and climate"
+      ]
+    },
+    "sma": {
+      "courses": [
+        "Geography, grade 10: atmosphere, pressure and wind"
+      ],
+      "try": {
+        "say": "Put the Low exactly on the equator and see whether the air still turns around it.",
+        "patch": {
+          "params": {
+            "lat": {
+              "value": 0
+            }
+          }
+        }
+      },
+      "patch": {
+        "title": "How air turns around a low-pressure area",
+        "about": "Air is pushed towards low pressure, but the turning of the Earth bends its path. North and south of the equator it bends to different sides. You look down on the sea. The lines join places with equal pressure, and each dot is a parcel of air.",
+        "params": {
+          "lat": {
+            "value": -30,
+            "min": null,
+            "max": null,
+            "step": null,
+            "label": "Where on Earth",
+            "options": [
+              {
+                "value": 30,
+                "label": "North of the equator"
+              },
+              {
+                "value": 0,
+                "label": "On the equator"
+              },
+              {
+                "value": -30,
+                "label": "South of the equator"
+              }
+            ],
+            "about": "30 degrees north, 0 or 30 degrees south"
+          },
+          "dP": null,
+          "dC": {
+            "value": -18,
+            "unit": "hPa",
+            "label": "In the middle is a",
+            "options": [
+              {
+                "value": -18,
+                "label": "Low"
+              },
+              {
+                "value": 5,
+                "label": "High"
+              }
+            ],
+            "about": "The Low is 18 hPa under the normal pressure, the High 5 hPa above it. Real Highs are weaker than strong Lows too"
+          },
+          "k": {
+            "value": 3e-05,
+            "options": null,
+            "hidden": true,
+            "label": "Friction",
+            "about": "Friction over the sea"
+          },
+          "s": {
+            "value": 400,
+            "about": "Size of the Low"
+          },
+          "sx": null,
+          "xL": null,
+          "yL": null,
+          "u1": {
+            "value": 330
+          }
+        },
+        "fns": {
+          "p": {
+            "expr": "p0 + dC*hill(x, y)"
+          },
+          "hill": {
+            "expr": "exp(-(x^2 + y^2)/(2*s^2))",
+            "about": "Shape of the Low or the High"
+          },
+          "gx": {
+            "expr": "-dC/s^2*x*hill(x, y)"
+          },
+          "gy": {
+            "expr": "-dC/s^2*y*hill(x, y)"
+          }
+        },
+        "states": {
+          "X": {
+            "init": "km1*(dC < 0 ? 1 : 0.45)*pick(i, -771, 526, 181, -399, -219, 360, 886, -966, 693, 186, -93, -721)"
+          },
+          "Y": {
+            "init": "km1*(dC < 0 ? 1 : 0.45)*pick(i, -202, 138, 487, 342, -433, -309, -113, 186, 499, -501, 250, -519)"
+          }
+        },
+        "vars": {
+          "pL": {
+            "expr": "p0 + dC",
+            "label": "Pressure in the middle"
+          },
+          "pH": null,
+          "cross": null,
+          "tilt": null,
+          "F": null,
+          "vg": null,
+          "P": {
+            "label": "Pressure force on 1 kg of air"
+          },
+          "C": {
+            "label": "Coriolis force on 1 kg of air"
+          },
+          "turned": {
+            "expr": "X[0]*V[0] - Y[0]*U[0]",
+            "unit": "km*m/s",
+            "about": "Above zero when the copper parcel goes round anticlockwise"
+          }
+        },
+        "nodes": {
+          "map": {
+            "range": [
+              990,
+              1022
+            ]
+          },
+          "low": {
+            "at": [
+              3.85,
+              2.2,
+              0.3
+            ],
+            "side": "left",
+            "text": "Low in the middle",
+            "show": "dC < 0",
+            "about": "The Low. The pressure is smallest here."
+          },
+          "high": {
+            "at": [
+              3.85,
+              2.2,
+              0.3
+            ],
+            "side": "left",
+            "text": "High in the middle",
+            "show": "dC > 0",
+            "about": "The High. The pressure is largest here."
+          },
+          "drag": null
+        },
+        "readouts": [
+          "w"
+        ],
+        "equations": null,
+        "story": [
+          {
+            "id": "map",
+            "title": "A Low over the sea",
+            "at": 0,
+            "until": 1,
+            "set": {
+              "lat": -30,
+              "dC": -18
+            },
+            "show": [],
+            "say": "You look down on the sea, south of the equator. All places on one line have the same pressure, and in the middle it is lowest. The dots are parcels of air. The [copper one](parcel) starts from rest, and the [pressure force](push) sets it off towards the [Low](low)."
+          },
+          {
+            "id": "round",
+            "title": "In a spiral, clockwise",
+            "at": 0,
+            "until": 24,
+            "set": {
+              "lat": -30,
+              "dC": -18
+            },
+            "show": [],
+            "ask": {
+              "set": {
+                "lat": -30,
+                "dC": -18
+              },
+              "question": "The pressure force always points to the [Low](low). How will the [copper parcel](parcel) get there, south of the equator?",
+              "options": [
+                {
+                  "text": "Straight in",
+                  "reply": "It would, if the Earth did not turn. But moving air is pulled to the side."
+                },
+                {
+                  "text": "In a spiral, clockwise",
+                  "right": true,
+                  "reply": "South of the equator moving air is pulled to its left. So it misses the middle on that side and goes round clockwise."
+                },
+                {
+                  "text": "In a spiral, anticlockwise",
+                  "reply": "That is the way north of the equator, where the pull is to the right. Here it is to the left."
+                }
+              ]
+            },
+            "say": "The [Coriolis force](turn) pulls moving air to its left here. So the air passes the Low and goes round it, clockwise, while friction lets it come closer and closer. The wind here is {3.6*w:2|km/h}. On a photo from space the clouds show this spiral."
+          },
+          {
+            "id": "north",
+            "title": "North of the equator it is the mirror image",
+            "at": 0,
+            "until": 24,
+            "set": {
+              "lat": 30,
+              "dC": -18
+            },
+            "show": [
+              "lat"
+            ],
+            "say": "The same Low, but north of the equator. Now the [Coriolis force](turn) pulls to the right of the motion, and all the air goes round anticlockwise. So here the wind at your back means that the Low is on your left, and in the south on your right."
+          },
+          {
+            "id": "high",
+            "title": "Out of a High, the other way round",
+            "at": 0,
+            "until": 20,
+            "set": {
+              "lat": -30,
+              "dC": 5
+            },
+            "show": [],
+            "ask": {
+              "set": {
+                "lat": -30,
+                "dC": 5
+              },
+              "question": "We are south of the equator again, but now the pressure in the middle is [high](high). How will the air move?",
+              "options": [
+                {
+                  "text": "Outwards, and round clockwise as before",
+                  "reply": "It does go outwards. But air that leaves the middle and is pulled to its left goes round the other way."
+                },
+                {
+                  "text": "Outwards, and round anticlockwise",
+                  "right": true,
+                  "reply": "The pressure force points outwards now, and the pull to the left is the same."
+                },
+                {
+                  "text": "Inwards, and round anticlockwise",
+                  "reply": "The pressure force points from high to low pressure, so here it pushes away from the middle."
+                }
+              ]
+            },
+            "say": "The air leaves the High and is pulled to its left again. So it goes round anticlockwise. In a High the air flows away near the ground, and new air sinks from above. That is why the weather there is mostly dry."
+          },
+          {
+            "id": "equator",
+            "title": "On the equator nothing turns it",
+            "at": 0,
+            "until": 24,
+            "set": {
+              "lat": 0,
+              "dC": -18
+            },
+            "show": [
+              "lat",
+              "dC"
+            ],
+            "say": "On the equator there is no sideways pull for the wind. The air runs straight into the Low and out again, and the Low soon fills up. So tropical storms, which need air that turns, do not form right on the equator. Now choose a place and a centre, and say first which way the air will turn."
+          }
+        ],
+        "checks": [
+          {
+            "about": "The Coriolis force does no work: what the pressure gives is motion energy or lost to friction",
+            "expr": "w^2/2 + lost",
+            "equals": "100*(p((dC < 0 ? 1 : 0.45)*-771*km1, (dC < 0 ? 1 : 0.45)*-202*km1) - p(X[0], Y[0]))/rho",
+            "scale": 500,
+            "tol": 0.001
+          },
+          {
+            "about": "South of the equator air goes round a Low clockwise",
+            "with": {
+              "lat": -30,
+              "dC": -18
+            },
+            "at": 15,
+            "expr": "turned < 0"
+          },
+          {
+            "about": "North of the equator it goes round anticlockwise",
+            "with": {
+              "lat": 30,
+              "dC": -18
+            },
+            "at": 15,
+            "expr": "turned > 0"
+          },
+          {
+            "about": "Round a High it is the other way",
+            "with": {
+              "lat": -30,
+              "dC": 5
+            },
+            "at": 30,
+            "expr": "turned > 0"
+          },
+          {
+            "about": "On the equator it does not turn",
+            "with": {
+              "lat": 0
+            },
+            "expr": "turned",
+            "equals": 0,
+            "scale": 1
+          }
+        ]
+      }
+    }
+  }
+}

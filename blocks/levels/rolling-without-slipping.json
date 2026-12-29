@@ -1,0 +1,265 @@
+{
+  "own": "sma",
+  "levels": {
+    "sma": {
+      "courses": [
+        "Physics, grade 11: rolling motion"
+      ]
+    },
+    "s1": {
+      "courses": [
+        "Introductory mechanics: rolling without slipping",
+        "Engineering dynamics: instantaneous centre of zero velocity"
+      ],
+      "patch": {
+        "title": "Velocity in rolling: the instant centre",
+        "about": "A wheel that rolls without slipping stands still for an instant where it touches the rail. At that instant the whole wheel turns about this contact point, the instant centre. So the velocity of any point is perpendicular to the line from the contact, and it grows with the length of that line. The red dot marks the instant centre, the dashed line leads to the yellow spot, and the arrow is its velocity.",
+        "params": {
+          "showV": {
+            "value": 1,
+            "hidden": true
+          }
+        },
+        "vars": {
+          "rIC": {
+            "expr": "hypot(sx - X, sy)",
+            "unit": "m",
+            "label": "Distance from contact point",
+            "tex": "r_{\\text{IC}}"
+          },
+          "vMag": {
+            "expr": "hypot(vx, vy)",
+            "unit": "m/s",
+            "label": "Speed of the spot",
+            "tex": "|\\vec{v}_P|"
+          },
+          "vxBot": {
+            "expr": "v*(1 - a/R)",
+            "unit": "m/s",
+            "label": "Horizontal velocity at bottom",
+            "tex": "v_{x,\\text{bot}}"
+          }
+        },
+        "readouts": [
+          "v",
+          "spin",
+          "rIC",
+          "vMag"
+        ],
+        "equations": {
+          "noslip": {
+            "tex": "\\sym{v} = \\sym{spin}\\,\\sym{R}",
+            "about": "No-slip rolling locks the axle speed to the wheel's angular velocity and tread radius."
+          },
+          "iczv": {
+            "tex": "\\sym{vMag} = \\sym{spin}\\,\\sym{rIC}",
+            "about": "Every point on the wheel instantaneously rotates about the rail contact point, perpendicular to its radius from contact."
+          }
+        },
+        "plots": {
+          "vx": null,
+          "vPlot": {
+            "title": "Instantaneous speed of the spot",
+            "future": false,
+            "y": [
+              {
+                "expr": "vMag",
+                "label": "Spot speed",
+                "tex": "|\\vec{v}_P|",
+                "tone": "velocity"
+              },
+              {
+                "expr": "v",
+                "label": "Axle speed",
+                "tex": "v",
+                "dash": true,
+                "tone": "muted"
+              }
+            ],
+            "yLabel": "Speed"
+          }
+        },
+        "nodes": {
+          "icDot": {
+            "type": "sphere",
+            "at": [
+              "X/m1",
+              0,
+              0.28
+            ],
+            "r": 0.045,
+            "tone": "force",
+            "about": "Instantaneous centre of zero velocity where the tread touches the rail."
+          },
+          "icLabel": {
+            "type": "label",
+            "at": [
+              "X/m1",
+              -0.18,
+              0.3
+            ],
+            "side": "bottom",
+            "text": "IC ($v=0$)",
+            "tone": "force"
+          },
+          "icLine": {
+            "type": "line",
+            "points": [
+              [
+                "X/m1",
+                0,
+                0.27
+              ],
+              [
+                "sx/m1",
+                "sy/m1",
+                0.27
+              ]
+            ],
+            "dash": true,
+            "width": 2.4,
+            "tone": "force",
+            "show": "rIC > 0.02*m1",
+            "legend": "none",
+            "about": "Radius vector from the instantaneous centre to the spot."
+          },
+          "vAxle": {
+            "type": "arrow",
+            "at": [
+              "X/m1",
+              "R/m1",
+              0.29
+            ],
+            "vec": [
+              0.3,
+              0,
+              0
+            ],
+            "r": 0.016,
+            "tone": "ink",
+            "label": "$v$",
+            "about": "Velocity of the axle."
+          },
+          "go": {
+            "show": "showV > 0.5 && hypot(vx, vy) > 0.02*v ? 1 : 0"
+          },
+          "spotName": {
+            "text": "{vMag:3}",
+            "show": "showV > 0.5"
+          },
+          "train": {
+            "text": "Axle $v = {v:3}$"
+          }
+        },
+        "story": [
+          {
+            "id": "side",
+            "title": "Speed at the side of the rim",
+            "at": 0.01704,
+            "until": 0.01704,
+            "set": {
+              "speed": 100,
+              "a": 0.46,
+              "showV": 1
+            },
+            "ask": {
+              "set": {
+                "speed": 100,
+                "a": 0.46,
+                "showV": 0
+              },
+              "question": "The axle moves right at $v = {v:3}$ with no slip. The [yellow spot](spot) sits on the tread, the part of the wheel that runs on the rail ($a = R$). At this instant it is level with the axle. What is its speed $|\\vec{v}_P|$?",
+              "options": [
+                {
+                  "text": "$v$ ({v:3}), the same as the axle",
+                  "reply": "Its horizontal velocity is $v$, but rotation also gives it a downward velocity of $v$."
+                },
+                {
+                  "text": "$\\sqrt{2}\\,v$ ({sqrt(2)*v:3|m/s}), combining forward and downward motion",
+                  "right": true,
+                  "reply": "Its distance from the [contact point](icDot) is $\\sqrt{2}\\,R$, so $|\\vec{v}_P| = \\omega\\sqrt{2}R = \\sqrt{2}\\,v$."
+                },
+                {
+                  "text": "$2v$ ({2*v:3|m/s}), twice the axle speed",
+                  "reply": "$2v$ occurs at the very top of the tread, a distance $2R$ above the contact point."
+                },
+                {
+                  "text": "0 m/s, because it lies on the rolling tread",
+                  "reply": "Only the point currently touching the rail is instantaneously at rest."
+                }
+              ]
+            },
+            "show": [
+              "noslip",
+              "iczv",
+              "rIC",
+              "vMag"
+            ],
+            "say": "Using the [instantaneous centre](icDot) at the rail, the [dashed radius](icLine) has length $r_{\\text{IC}} = \\sqrt{2}\\,R = {rIC:3}$. The [velocity arrow](go) is perpendicular to that radius with speed {vMag:3}."
+          },
+          {
+            "id": "sweep",
+            "title": "Always perpendicular to the radius from contact",
+            "at": 0,
+            "until": 0.0861,
+            "set": {
+              "speed": 100,
+              "a": 0.46,
+              "showV": 1
+            },
+            "show": [
+              "vPlot",
+              "iczv"
+            ],
+            "say": "Follow the wheel through one turn. At every angle the [velocity arrow](go) stays perpendicular to the [dashed line from the contact point](icLine). It shrinks to 0 at the contact and is longest at the top, where the spot moves at $2v$."
+          },
+          {
+            "id": "flange",
+            "title": "Below the contact point on the flange",
+            "at": 0,
+            "until": 0.04306,
+            "set": {
+              "speed": 100,
+              "a": 0.6,
+              "showV": 1
+            },
+            "ask": {
+              "set": {
+                "speed": 100,
+                "a": 0.6,
+                "showV": 0
+              },
+              "question": "Now the spot sits on the flange, the rim that hangs down beside the rail, at $a = {a:2}$. That is outside the tread radius $R = {R:2}$. When it passes directly below the axle, what is its horizontal velocity $v_x$?",
+              "options": [
+                {
+                  "text": "{vxBot:3}, moving backward",
+                  "right": true,
+                  "reply": "From $v_x = v - \\omega a = v(1 - a/R)$, any point below the rail contact ($a > R$) moves opposite to the train."
+                },
+                {
+                  "text": "{-vxBot:3|m/s}, moving forward",
+                  "reply": "Check the sign: at the bottom, rotation opposes translation and $\\omega a > v$."
+                },
+                {
+                  "text": "0 m/s, because it is the lowest point on the wheel",
+                  "reply": "Zero velocity occurs at the rail contact ($a = R$), not at the bottom of the flange ($a > R$)."
+                },
+                {
+                  "text": "{-v*a/R:3|m/s}, purely from rotation",
+                  "reply": "That leaves out the forward translational velocity $v$ of the axle."
+                }
+              ]
+            },
+            "show": [
+              "a",
+              "vPlot",
+              "rIC",
+              "vMag"
+            ],
+            "say": "Below the [instantaneous centre](icDot), the [radius](icLine) points straight down, so the perpendicular velocity points backward at {vxBot:3}. Slide $a$ to compare $a < R$, $a = R$, and $a > R$."
+          }
+        ]
+      }
+    }
+  }
+}
