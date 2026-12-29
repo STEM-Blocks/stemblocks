@@ -81,7 +81,7 @@
               "question": "Now sales grow by 10 % every month, and customers pay after 2.5 months. Every chair still earns a profit. Where does the money in the [till](tillCoins) end after ten months?",
               "options": [
                 {
-                  "text": "Higher than 270 coins, because more chairs are sold",
+                  "text": "Far above where it started, because more chairs are sold",
                   "reply": "More chairs are sold and total profit reaches {profEnd:1} coins. Yet the workshop pays for each larger month of timber before last month's bills are paid."
                 },
                 {
@@ -90,7 +90,7 @@
                   "reply": "Total profit climbs to {profEnd:1} coins, but the till drops to {cashEnd:1} coins because the money lies in timber and unpaid bills."
                 },
                 {
-                  "text": "At the same 270 coins as before",
+                  "text": "About where it started",
                   "reply": "Growing orders need much more timber and leave more unpaid bills on the board, pulling money out of the till."
                 }
               ]

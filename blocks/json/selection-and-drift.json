@@ -415,7 +415,7 @@
         "label": "10 populations"
       },
       "show": ["Ne", "s", "q0", "seed", "freq"],
-      "say": "Use the sliders to set population size, selection strength, starting share and a new draw. See how small a meadow must be before random drift beats weak selection."
+      "say": "Use the sliders to set population size, selection strength, starting share and a new draw. See how small a meadow must be before random drift beats weak selection. In this model beetles mate at random, and there is no mutation or migration."
     }
   ]
 }

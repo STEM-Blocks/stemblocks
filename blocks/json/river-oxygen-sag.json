@@ -855,7 +855,7 @@
         "reveal": 1
       },
       "show": ["L0", "kr20", "T", "v"],
-      "say": "In a warm $25\\,^\\circ\\text{C}$ river, this waste load leaves only {DOmin:2} at {xc:2}. Use the controls to lift oxygen back above 4 mg/L everywhere so all the fish return: cut the waste load $L_0$, or raise aeration $k_{r,20}$ as shallow rapids do."
+      "say": "In a warm $25\\,^\\circ\\text{C}$ river, this waste load leaves only {DOmin:2} at {xc:2}. Use the controls to lift oxygen back above 4 mg/L everywhere so all the fish return: cut the waste load $L_0$, or raise aeration $k_{r,20}$ as shallow rapids do. The model leaves out algae, the mud on the river bed and mixing along the river."
     }
   ]
 }

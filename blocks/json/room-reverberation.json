@@ -549,7 +549,7 @@
           "occ": 0,
           "H": 8
         },
-        "question": "Covering 25% of the hall with [soft panels](ceilPanels) cut the reverberation time from 7.7 s down to {T60:2}. Now we double the panels to 50%. What happens to the ring time?",
+        "question": "Covering 25% of the hall with [soft panels](ceilPanels) cut the reverberation time from {T60Bare:2} down to {T60:2}. Now we double the panels to 50%. What happens to the ring time?",
         "options": [
           {
             "text": "It drops by another 5 or 6 seconds, almost to zero",

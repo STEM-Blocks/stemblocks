@@ -11,7 +11,7 @@
         "Human Physiology and Nursing, Year 1: osmolarity, tonicity and cell volume"
       ],
       "try": {
-        "say": "Add 150 mmol/L of salt to the 300 mmol/L urea in the middle beaker. Total osmolarity is now 450 mmol/L, yet the cell still swells.",
+        "say": "Add 150 mmol/L of salt ions to the 300 mmol/L of urea in the middle beaker. That makes 450 mmol/L of particles in total, yet the cell still swells.",
         "patch": {
           "params": {
             "cMid": { "value": 150 },
@@ -41,7 +41,7 @@
           "cMid": {
             "value": 0,
             "hidden": false,
-            "label": "Salt in middle beaker (NaCl)"
+            "label": "Salt ions in middle beaker"
           },
           "cUreaM": {
             "value": 300,
@@ -234,7 +234,7 @@
               "question": "The [middle beaker](beakerM) holds {cUreaM:0} of urea, matching the {C0:0} inside the red blood cell. What will happen to the [middle cell](cellM)?",
               "options": [
                 {
-                  "text": "It stays at 90 fL because osmolarity is equal",
+                  "text": "It stays at {V0:0} because osmolarity is equal",
                   "reply": "Total osmolarity is equal at the start, but urea crosses the membrane. That breaks the balance and draws water in."
                 },
                 {
@@ -274,9 +274,9 @@
                   "reply": "At $\\sigma = 1$ the solute cannot cross the membrane, so there is no net water entry."
                 },
                 {
-                  "text": "It stays steady at 90 fL",
+                  "text": "It stays steady at {V0:0}",
                   "right": true,
-                  "reply": "Now the 300 mmol/L outside stays outside and balances the 300 mmol/L inside. The solution is both isosmotic and isotonic."
+                  "reply": "Now the {cUreaM:0} outside stays outside and balances the {C0:0} inside. The solution is both isosmotic and isotonic."
                 },
                 {
                   "text": "It shrinks to match the right cell",
@@ -293,7 +293,7 @@
             "until": 0.55,
             "set": { "cLeft": 300, "cMid": 150, "cUreaM": 300, "cRight": 500, "sigma": 0.05 },
             "show": ["cMid", "cUreaM", "sigma", "vol"],
-            "say": "Here the middle beaker holds {cMid:0} of NaCl plus {cUreaM:0} of urea: {cMid + cUreaM:0|mmol/L} in total, yet still hypotonic. Adjust NaCl, urea and $\\sigma$ to find which mixes keep the cell intact."
+            "say": "Here the middle beaker holds {cMid:0} of salt ions plus {cUreaM:0} of urea: {cMid + cUreaM:0|mmol/L} of particles in total, yet still hypotonic. Each NaCl splits into two ions, so half as much NaCl gives these ions. Adjust salt, urea and $\\sigma$ to find which mixes keep the cell intact."
           }
         ]
       }

@@ -106,7 +106,7 @@
                 }
               ]
             },
-            "say": "Covering just 25% of the ceiling and walls with [soft panels](ceilPanels) cuts the reverberation time from 7.7 s down to {T60:2}. Each bounce now swallows far more sound energy."
+            "say": "Covering just 25% of the ceiling and walls with [soft panels](ceilPanels) cuts the reverberation time from {T60Bare:2} down to {T60:2}. Each bounce now swallows far more sound energy."
           },
           {
             "id": "height",
