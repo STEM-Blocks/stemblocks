@@ -1,6 +1,6 @@
 /** The skill and the blocks. The packed package has them in dist, and a clone has them in their places. */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { pick, Stem, type StemDoc } from "@stemblocks/core";
+import { pick, Stem, type StemDoc } from "@sulur/stemblocks";
 
 const packed = new URL("./blocks/", import.meta.url);
 const folder = existsSync(packed) ? packed : new URL("../../../blocks/json/", import.meta.url);

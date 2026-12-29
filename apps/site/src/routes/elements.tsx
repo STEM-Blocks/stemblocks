@@ -1,4 +1,4 @@
-import "@stemblocks/react/styles.css";
+import "@sulur/stemblocks-react/styles.css";
 import "../styles/live.css";
 import "../styles/pages.css";
 import elements from "virtual:elements";
@@ -7,7 +7,7 @@ import type { MetaArgs } from "react-router";
 import { word } from "../i18n/word.ts";
 import { sayAt } from "../site.ts";
 import { Link } from "../ui/link.tsx";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import { GROUPS } from "../elements/groups.ts";
 import { DEMOS } from "../elements/demos.ts";
 import { head } from "../site.ts";

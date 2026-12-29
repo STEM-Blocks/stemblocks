@@ -1,5 +1,5 @@
-import type { Stem, StemDoc } from "@stemblocks/core";
-import { StemControls, StemRoot, StemValue, useSnap, useStem } from "@stemblocks/react";
+import type { Stem, StemDoc } from "@sulur/stemblocks";
+import { StemControls, StemRoot, StemValue, useSnap, useStem } from "@sulur/stemblocks-react";
 import { use, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { docOf, entriesIn } from "../blocks.ts";
 import { toolOf } from "../home/edit.tsx";
@@ -8,7 +8,7 @@ import { word } from "../i18n/word.ts";
 import { ON_NPM } from "../site.ts";
 import { startOf } from "../stills.ts";
 import { behind, Still } from "../ui/still.tsx";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import { Ask, beatOf } from "./ask.tsx";
 import { FrontStage, useSight } from "./parts.tsx";
 
@@ -198,9 +198,9 @@ function InReact({ stem, doc }: PanelProps) {
   useEffect(() => begin(stem, doc), [stem, doc]);
   return (
     <>
-      <pre tabIndex={0} role="group" aria-label={say("A page in React")}><code>{`import { StemBlock } from "@stemblocks/react";
-import "@stemblocks/react/styles.css";
-import doc from "@stemblocks/blocks/coupled-carts.json";
+      <pre tabIndex={0} role="group" aria-label={say("A page in React")}><code>{`import { StemBlock } from "@sulur/stemblocks-react";
+import "@sulur/stemblocks-react/styles.css";
+import doc from "@sulur/stemblocks-blocks/coupled-carts.json";
 
 export default function Page() {
   return <StemBlock doc={doc} />;

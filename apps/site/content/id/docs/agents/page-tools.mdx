@@ -8,7 +8,7 @@ group: AI agents
 `stemTools()` menyediakan empat alat untuk blok yang ada di halaman saat ini. Keempatnya bekerja dengan model apa pun yang mendukung pemanggilan alat.
 
 ```ts title="tools.ts"
-import { stemTools } from "@stemblocks/core/agent";
+import { stemTools } from "@sulur/stemblocks/agent";
 
 for (const tool of stemTools()) console.log(tool.name, tool.description, tool.inputSchema);
 ```
@@ -91,7 +91,7 @@ error at checks.1: Does not hold: The first current is V/R, as if the capacitor 
 Jika pembaca tidak boleh mengubah blok, keluarkan alat ini:
 
 ```ts
-import { stemTools } from "@stemblocks/core/agent";
+import { stemTools } from "@sulur/stemblocks/agent";
 
 const tools = stemTools().filter((t) => t.name !== "stem_patch");
 ```
@@ -101,9 +101,9 @@ const tools = stemTools().filter((t) => t.name !== "stem_patch");
 Berikan daftar blokmu sendiri ke `stemTools`. Contoh ini berjalan di Node:
 
 ```ts title="node.ts"
-import { Stem, type StemDoc } from "@stemblocks/core";
-import { stemTools } from "@stemblocks/core/agent";
-import doc from "@stemblocks/blocks/rc-circuit.json" with { type: "json" };
+import { Stem, type StemDoc } from "@sulur/stemblocks";
+import { stemTools } from "@sulur/stemblocks/agent";
+import doc from "@sulur/stemblocks-blocks/rc-circuit.json" with { type: "json" };
 
 const stem = new Stem(doc as unknown as StemDoc, { calm: true });
 const compute = stemTools(() => [stem]).find((t) => t.name === "stem_compute")!;

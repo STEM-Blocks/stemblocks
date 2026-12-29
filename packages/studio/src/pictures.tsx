@@ -1,6 +1,6 @@
 /** Small pictures of blocks: the finished ones have a file, and a block of the person is drawn here. */
-import { dark, light, Stem } from "@stemblocks/core";
-import { toSvg } from "@stemblocks/core/svg";
+import { dark, light, Stem } from "@sulur/stemblocks";
+import { toSvg } from "@sulur/stemblocks/svg";
 import { useEffect, useState } from "react";
 import type { Host } from "./host/host.ts";
 import { tooLarge, type StemDoc } from "./model/core.ts";

@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "meatball-biot-number",
   "title": "Heating a solid from outside: the Biot number",

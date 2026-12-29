@@ -25,7 +25,7 @@ for (const file of files) {
     else if (hash && statSync(target).isFile() && target.endsWith(".md") && !anchors(target).has(hash)) bad.push(`${file}: ${link} has no such heading`);
   }
 }
-const SCHEMA = "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json";
+const SCHEMA = "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json";
 const readme = readFileSync(join(root, "README.md"), "utf8");
 for (const f of readdirSync(join(root, "blocks/json")).filter((f) => f.endsWith(".json"))) {
   const { title, $schema } = JSON.parse(readFileSync(join(root, "blocks/json", f), "utf8"));

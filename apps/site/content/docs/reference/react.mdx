@@ -1,13 +1,13 @@
 ---
 title: React components and hooks
-description: Everything that @stemblocks/react exports, with its props.
+description: Everything that @sulur/stemblocks-react exports, with its props.
 order: 63
 group: Reference
 ---
 
 ```tsx
-import { StemBlock } from "@stemblocks/react";
-import "@stemblocks/react/styles.css";
+import { StemBlock } from "@sulur/stemblocks-react";
+import "@sulur/stemblocks-react/styles.css";
 ```
 
 React 19 is needed. All parts are client components, and a [server](/docs/guides/server) renders their first picture.
@@ -19,8 +19,8 @@ Except for `StemRoot` and `StemIssues`, each component also takes the props of t
 A whole block from one document. It takes the props of [`StemRoot`](#stemroot) except `children`, and the props of a `<figure>`.
 
 ```tsx
-import { StemBlock } from "@stemblocks/react";
-import doc from "@stemblocks/blocks/gyroscope.json";
+import { StemBlock } from "@sulur/stemblocks-react";
+import doc from "@sulur/stemblocks-blocks/gyroscope.json";
 
 export const Page = () => <StemBlock doc={doc} heading={2} hide={["equations"]} />;
 ```
@@ -93,7 +93,7 @@ They must stand inside `StemRoot` or `StemBlock`.
 
 ```tsx
 "use client";
-import { useSnap, useStem } from "@stemblocks/react";
+import { useSnap, useStem } from "@sulur/stemblocks-react";
 
 /** Inside StemRoot */
 export function PlayButton() {
@@ -115,7 +115,7 @@ export function PlayButton() {
 
 ```tsx
 "use client";
-import { useLive, useStem } from "@stemblocks/react";
+import { useLive, useStem } from "@sulur/stemblocks-react";
 
 /** Inside StemRoot */
 export function Clock() {
@@ -133,10 +133,10 @@ export function Clock() {
 
 | Entry | What is in it |
 | --- | --- |
-| `@stemblocks/react/locale` | `StemLocale`, which sets the [language](/docs/guides/translate#the-bundled-blocks-in-indonesian) of all blocks inside it, and `indonesian`, the words of the interface |
-| `@stemblocks/react/headless` | `StemRoot`, `StemStage`, `StemIssues`, `askOf` and the hooks, without the ready-made controls and without UI SDK. `useBlock()` gives the block around it with its words |
+| `@sulur/stemblocks-react/locale` | `StemLocale`, which sets the [language](/docs/guides/translate#the-bundled-blocks-in-indonesian) of all blocks inside it, and `indonesian`, the words of the interface |
+| `@sulur/stemblocks-react/headless` | `StemRoot`, `StemStage`, `StemIssues`, `askOf` and the hooks, without the ready-made controls and without UI SDK. `useBlock()` gives the block around it with its words |
 
-`@stemblocks/react` has `StemLocale`, `indonesian` and `translate` too.
+`@sulur/stemblocks-react` has `StemLocale`, `indonesian` and `translate` too.
 
 ## Types
 

@@ -1,9 +1,9 @@
 import { say, word } from "./say.ts";
 /** The Studio: one document, and every way to change it. The site and the desktop app give it a host. It runs in a browser only. */
-import "@stemblocks/react/styles.css";
+import "@sulur/stemblocks-react/styles.css";
 import "./styles/studio.css";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
-import type { Stem } from "@stemblocks/core";
+import type { Stem } from "@sulur/stemblocks";
 import { lazy, startTransition, Suspense, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { duplicate, remove, step } from "./actions.ts";
 import { askPlan } from "./ai/plan.ts";

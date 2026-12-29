@@ -1,12 +1,12 @@
-import { merge, type StemDoc } from "@stemblocks/core";
-import { StemBlock, useStem } from "@stemblocks/react";
+import { merge, type StemDoc } from "@sulur/stemblocks";
+import { StemBlock, useStem } from "@sulur/stemblocks-react";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { use, useEffect, useMemo, useRef, useState } from "react";
 import type { Lang } from "../i18n/langs.ts";
 import { useLang, wordsIn } from "../i18n/pack.ts";
 import { Link } from "../ui/link.tsx";
 import { translate } from "../../../../packages/core/src/translate.ts";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import { docOf, forget } from "../blocks.ts";
 import { needs } from "../needs.ts";
 import { json } from "../ui/json.ts";

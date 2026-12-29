@@ -256,7 +256,7 @@
   "For websites and developers": "Untuk situs dan pengembang",
   "The document itself, for a project that uses StemBlocks.": "Dokumen asli untuk proyek yang memakai StemBlocks.",
   "Copy JSON": "Salin JSON",
-  "A component with this block in it. It needs the package <code>@stemblocks/react</code>.": "Komponen yang memuat blok ini. Perlu paket <code>@stemblocks/react</code>.",
+  "A component with this block in it. It needs the package <code>@sulur/stemblocks-react</code>.": "Komponen yang memuat blok ini. Perlu paket <code>@sulur/stemblocks-react</code>.",
   "Copy React code": "Salin kode React",
   "Hide or show the side panel": "Sembunyikan atau tampilkan panel samping",
   "Hide or show the panel at the scene": "Sembunyikan atau tampilkan panel simulasi",

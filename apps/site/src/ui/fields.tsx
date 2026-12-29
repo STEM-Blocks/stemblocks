@@ -1,6 +1,6 @@
 import type { FieldRow } from "../../build/content.ts";
-import { Fold } from "@stemblocks/studio/ui/fold";
-import { useSay, type Say } from "@stemblocks/studio/ui/words";
+import { Fold } from "@sulur/stemblocks-studio/ui/fold";
+import { useSay, type Say } from "@sulur/stemblocks-studio/ui/words";
 
 /** "list of numbers or formulas, or text": each piece has its own words */
 const sayType = (type: string, say: Say) => type.split(", or ").map((t) => say(t)).join(say(", or "));

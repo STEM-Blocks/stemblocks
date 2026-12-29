@@ -1,8 +1,8 @@
 /** What the computer gives the Studio. In an ordinary browser (pnpm dev:web) it is the same without files and agents. */
-import { inOrder } from "@stemblocks/studio/catalog";
-import type { Host } from "@stemblocks/studio/host";
-import { skill } from "@stemblocks/studio/skill";
-import type { StemDoc } from "@stemblocks/core";
+import { inOrder } from "@sulur/stemblocks-studio/catalog";
+import type { Host } from "@sulur/stemblocks-studio/host";
+import { skill } from "@sulur/stemblocks-studio/skill";
+import type { StemDoc } from "@sulur/stemblocks";
 import { isTauri } from "@tauri-apps/api/core";
 import list from "virtual:app-blocks";
 import { version } from "../package.json";

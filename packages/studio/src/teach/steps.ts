@@ -1,5 +1,5 @@
 /** The order of the steps of a lesson: through the story of each model, then on to the next model, then the end. */
-import type { StemDoc } from "@stemblocks/core";
+import type { StemDoc } from "@sulur/stemblocks";
 
 /** `step` counts from 0. LAST is the last step of a model whose steps are not known yet. `item` is the number of models at the end. */
 export type Place = { item: number; step: number };

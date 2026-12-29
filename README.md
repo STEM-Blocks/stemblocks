@@ -9,7 +9,9 @@ StemBlocks is a React library for interactive physics models. Each model is a si
 
 **[Try the blocks](https://stemblocks.org)** in your browser. There is nothing to install.
 
-[![CI](https://github.com/STEM-Blocks/stemblocks/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/STEM-Blocks/stemblocks/actions/workflows/ci.yml)
+StemBlocks is part of [Sulur](https://github.com/sulurdotdev): open source tools that grow with you.
+
+[![CI](https://github.com/sulurdotdev/stemblocks/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sulurdotdev/stemblocks/actions/workflows/ci.yml)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-c4491b)](LICENSE)
 
 ![A shell and tube heat exchanger, cut open, with hot water in the tubes and cold water around them](docs/heat-exchanger.png)
@@ -38,7 +40,7 @@ The checker reports unknown names, inconsistent units and overlapping labels. It
 You need Git, Node 22.18 or later and [pnpm](https://pnpm.io/installation). The browser needs WebGL2.
 
 ```sh
-git clone https://github.com/STEM-Blocks/stemblocks
+git clone https://github.com/sulurdotdev/stemblocks
 cd stemblocks
 pnpm install
 pnpm dev
@@ -56,13 +58,13 @@ pnpm build
 pnpm pack:all ~/stemblocks-packs
 
 # in your project
-npm install ~/stemblocks-packs/stemblocks-{core,react,blocks}-*.tgz @ui-sdk/core@0.1.0-beta.26 @ui-sdk/react@0.1.0-beta.26
+npm install ~/stemblocks-packs/sulur-stemblocks-{0,react,blocks}*.tgz @ui-sdk/core@0.1.0-beta.26 @ui-sdk/react@0.1.0-beta.26
 ```
 
 ```tsx
-import { StemBlock } from "@stemblocks/react";
-import "@stemblocks/react/styles.css";
-import doc from "@stemblocks/blocks/slider-crank.json";
+import { StemBlock } from "@sulur/stemblocks-react";
+import "@sulur/stemblocks-react/styles.css";
+import doc from "@sulur/stemblocks-blocks/slider-crank.json";
 
 export default function Page() {
   return <StemBlock doc={doc} />;
@@ -74,9 +76,9 @@ It needs React 19. The controls are built on [UI SDK](https://ui-sdk.dev), and t
 You can also place the parts yourself:
 
 ```tsx
-import { StemLink, StemPlayer, StemRoot, StemStage, StemValue } from "@stemblocks/react";
-import "@stemblocks/react/styles.css";
-import doc from "@stemblocks/blocks/slider-crank.json";
+import { StemLink, StemPlayer, StemRoot, StemStage, StemValue } from "@sulur/stemblocks-react";
+import "@sulur/stemblocks-react/styles.css";
+import doc from "@sulur/stemblocks-blocks/slider-crank.json";
 
 export default function Page() {
   return (
@@ -141,11 +143,11 @@ pnpm stem patch my-block.json edit.json --write     # an edit, if the result pas
 pnpm stem data "g, R, k_B"                          # constants, properties of materials, units
 ```
 
-In a project of your own that has `@stemblocks/core`, write `npx stemblocks` for `pnpm stem`. The [data guide](apps/site/content/docs/guides/data.mdx) tells where the constants and properties come from.
+In a project of your own that has `@sulur/stemblocks`, write `npx stemblocks` for `pnpm stem`. The [data guide](apps/site/content/docs/guides/data.mdx) tells where the constants and properties come from.
 
 ### MCP server
 
-`@stemblocks/mcp` gives the same abilities to every assistant that speaks the [Model Context Protocol](https://modelcontextprotocol.io). It is new and still changing, and it is not on npm yet. Run it from this repository, after `pnpm install`. Most assistants take a configuration like this one:
+`@sulur/stemblocks-mcp` gives the same abilities to every assistant that speaks the [Model Context Protocol](https://modelcontextprotocol.io). It is new and still changing, and it is not on npm yet. Run it from this repository, after `pnpm install`. Most assistants take a configuration like this one:
 
 ```json
 {
@@ -163,7 +165,7 @@ The server reads documents inside `--root`. It changes files only if you add `--
 ### Beside a block on your page
 
 ```ts
-import { stemTools } from "@stemblocks/core/agent";
+import { stemTools } from "@sulur/stemblocks/agent";
 
 const tools = stemTools(); // each has name, description, inputSchema and execute
 ```
@@ -311,7 +313,7 @@ There are more than a hundred. They use ready-made parts for structures, circuit
 | [How luck fades: regression to the mean](blocks/json/regression-to-the-mean.json) | statistics, regression to the mean |
 | [How a control chart tells a fault from chance](blocks/json/tampering-control-limits.json) | statistics, statistical process control |
 
-Something missing? [Suggest a block](https://github.com/STEM-Blocks/stemblocks/issues/new?template=3-block.yml). You do not have to write it yourself.
+Something missing? [Suggest a block](https://github.com/sulurdotdev/stemblocks/issues/new?template=3-block.yml). You do not have to write it yourself.
 
 ## Documentation
 
@@ -332,7 +334,7 @@ Something missing? [Suggest a block](https://github.com/STEM-Blocks/stemblocks/i
 - `packages/core`: the formula language, units, solver, scene, renderer, checker, agent tools and the command line. It has one small dependency, for cutting outlines into triangles.
 - `packages/react`: the React components.
 - `packages/mcp`: the MCP server.
-- `packages/studio` (`@stemblocks/studio`): the Studio, one editor and classroom view for the site and the desktop app. It is not published.
+- `packages/studio` (`@sulur/stemblocks-studio`): the Studio, one editor and classroom view for the site and the desktop app. It is not published.
 - `packages/data`: constants, units and properties of materials, with their sources.
 - `blocks`: the documents, with their school levels and their Indonesian.
 - `apps/site`: the site, in English and Indonesian.
@@ -344,7 +346,7 @@ The renderer is written for this library and draws with WebGL2. Formulas become 
 
 ## Contributing
 
-New blocks, corrections to the physics and clearer words are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). If you see wrong physics in a block, please [tell us](https://github.com/STEM-Blocks/stemblocks/issues/new?template=2-physics.yml).
+New blocks, corrections to the physics and clearer words are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). If you see wrong physics in a block, please [tell us](https://github.com/sulurdotdev/stemblocks/issues/new?template=2-physics.yml).
 
 ## Sponsor
 

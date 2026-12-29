@@ -10,10 +10,10 @@ The window shows `packages/studio`, the same Studio as on the site. This folder 
 | `src-tauri/crates/agents` | The MCP server (`rmcp`) and one runner for each agent. No Tauri in it, so it can be tested alone |
 
 ```sh
-pnpm --filter @stemblocks/desktop stills    # pictures of the blocks, once
-pnpm --filter @stemblocks/desktop dev       # the app
-pnpm --filter @stemblocks/desktop dev:web   # only the page, in a browser, without files and agents
-pnpm --filter @stemblocks/desktop build     # installers
+pnpm --filter @sulur/stemblocks-desktop stills    # pictures of the blocks, once
+pnpm --filter @sulur/stemblocks-desktop dev       # the app
+pnpm --filter @sulur/stemblocks-desktop dev:web   # only the page, in a browser, without files and agents
+pnpm --filter @sulur/stemblocks-desktop build     # installers
 ```
 
 You need [Rust and the libraries of Tauri](https://tauri.app/start/prerequisites/).

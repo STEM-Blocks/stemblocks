@@ -2,7 +2,7 @@
  * What the Studio needs from the place it runs in. The site gives it a browser, the desktop app gives it a computer.
  * Everything else is the same code. A part that only one of them has is optional, and the Studio hides what is not there.
  */
-import type { StemDoc } from "@stemblocks/core";
+import type { StemDoc } from "@sulur/stemblocks";
 import type { Entry } from "../catalog.ts";
 import type { AgentBridge } from "./agents.ts";
 
@@ -73,5 +73,5 @@ export type Host = {
   /** The whole screen. Without it the Studio uses the way of the browser */
   fullscreen?(on: boolean): Promise<void>;
 };
-export const REPO = "https://github.com/STEM-Blocks/stemblocks";
+export const REPO = "https://github.com/sulurdotdev/stemblocks";
 export type { AgentAsk, AgentBridge, AgentCall, AgentEnd, AgentEvent, AgentId, AgentInfo, AgentReply, AgentService, AgentSetup, SetupPage } from "./agents.ts";

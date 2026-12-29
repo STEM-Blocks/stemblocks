@@ -1,6 +1,6 @@
 import { say } from "./say.ts";
-import { dark, light, Stem } from "@stemblocks/core";
-import { toSvg } from "@stemblocks/core/svg";
+import { dark, light, Stem } from "@sulur/stemblocks";
+import { toSvg } from "@sulur/stemblocks/svg";
 import { Command, CommandEmpty, CommandGroup, CommandGroupLabel, CommandInput, CommandItem, CommandList } from "@ui-sdk/react/command";
 import { Note } from "./fields.tsx";
 import { Dialog, DialogBackdrop, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";

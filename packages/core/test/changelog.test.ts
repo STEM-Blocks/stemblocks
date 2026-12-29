@@ -13,7 +13,7 @@ test("the newest month comes first, then breaking changes, then the newest day",
   const text = write([of("2026-12-30", "a", "new"), of("2027-01-02", "b", "fixed", "pull: 7, 9\n"), of("2027-01-01", "c", "breaking"), of("2027-01-03", "d", "fixed"), of("2027-01-02", "a", "fixed")]);
   assert.deepEqual(text.match(/^(?:##+ .*|- .*)$/gm), [
     "## January 2027", "### Breaking", "- **Site, Studio:** About c. (1 Jan)",
-    "### Repaired", "- **Site, Studio:** About d. (3 Jan)", "- **Site, Studio:** About a. (2 Jan)", "- **Site, Studio:** About b. (2 Jan, [#7](https://github.com/STEM-Blocks/stemblocks/pull/7), [#9](https://github.com/STEM-Blocks/stemblocks/pull/9))",
+    "### Repaired", "- **Site, Studio:** About d. (3 Jan)", "- **Site, Studio:** About a. (2 Jan)", "- **Site, Studio:** About b. (2 Jan, [#7](https://github.com/sulurdotdev/stemblocks/pull/7), [#9](https://github.com/sulurdotdev/stemblocks/pull/9))",
     "## December 2026", "### New", "- **Site, Studio:** About a. (30 Dec)",
   ]);
 });

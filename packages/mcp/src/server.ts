@@ -1,6 +1,6 @@
 /** The tools, resources and prompts. The core does the work, and `Pool` keeps it in bounds. */
-import { conversion, print, type Issue, type Patch, type StemDoc } from "@stemblocks/core";
-import { docSchema, formatList, formatOf, noFormat, partOf, tooLarge, type Report } from "@stemblocks/core/node";
+import { conversion, print, type Issue, type Patch, type StemDoc } from "@sulur/stemblocks";
+import { docSchema, formatList, formatOf, noFormat, partOf, tooLarge, type Report } from "@sulur/stemblocks/node";
 import { completable, McpServer, ResourceNotFoundError, ResourceTemplate, type CallToolResult } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import { guide as guideOf, guides, samples, search, skill } from "./assets.ts";
@@ -90,7 +90,7 @@ const inWords = (r: ReturnType<typeof plainReport>) => [
 
 export function createServer({ roots, pool, write = false }: Setup): McpServer {
   const server = new McpServer(
-    { name: "stemblocks", title: "StemBlocks", version: VERSION, websiteUrl: "https://github.com/STEM-Blocks/stemblocks" },
+    { name: "stemblocks", title: "StemBlocks", version: VERSION, websiteUrl: "https://github.com/sulurdotdev/stemblocks" },
     { instructions: INSTRUCTIONS, maxToolInputElements: 40_000 },
   );
   const sample = (id: string) => {

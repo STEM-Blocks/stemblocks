@@ -1,13 +1,13 @@
 {
-  "name": "@stemblocks/mcp",
+  "name": "@sulur/stemblocks-mcp",
   "version": "0.1.0",
   "description": "An MCP server with which an assistant writes, checks, looks at and edits StemBlocks documents: physics models from JSON.",
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=22.18" },
-  "repository": { "type": "git", "url": "git+https://github.com/STEM-Blocks/stemblocks.git", "directory": "packages/mcp" },
-  "homepage": "https://github.com/STEM-Blocks/stemblocks/tree/main/packages/mcp#readme",
-  "bugs": "https://github.com/STEM-Blocks/stemblocks/issues",
+  "repository": { "type": "git", "url": "git+https://github.com/sulurdotdev/stemblocks.git", "directory": "packages/mcp" },
+  "homepage": "https://github.com/sulurdotdev/stemblocks/tree/main/packages/mcp#readme",
+  "bugs": "https://github.com/sulurdotdev/stemblocks/issues",
   "keywords": ["mcp", "model-context-protocol", "mcp-server", "stem", "physics", "simulation", "education", "agents", "json"],
   "bin": { "stemblocks-mcp": "./src/cli.ts" },
   "exports": { ".": "./src/index.ts" },
@@ -24,7 +24,7 @@
   "dependencies": {
     "@modelcontextprotocol/node": "^2.1.3",
     "@modelcontextprotocol/server": "^2.6.0",
-    "@stemblocks/core": "workspace:^",
+    "@sulur/stemblocks": "workspace:^",
     "zod": "^4.2.0"
   },
   "devDependencies": { "@modelcontextprotocol/client": "^2.6.0", "tsdown": "^0.23.12" }

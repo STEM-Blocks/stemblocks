@@ -1,13 +1,13 @@
-import { StemControls, StemPlayer, StemPlots, StemStage } from "@stemblocks/react";
+import { StemControls, StemPlayer, StemPlots, StemStage } from "@sulur/stemblocks-react";
 import { Suspense, useState, type CSSProperties } from "react";
-import { Copy } from "@stemblocks/studio/ui/copy";
+import { Copy } from "@sulur/stemblocks-studio/ui/copy";
 import { Agent } from "../home/agent.tsx";
 import { Kit } from "../home/kit.tsx";
 import { Starter } from "../home/starter.tsx";
 import { word } from "../i18n/word.ts";
 import { GitHub } from "../ui/icons.tsx";
 import { Link } from "../ui/link.tsx";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import { ON_NPM, REPO } from "../site.ts";
 import { Facts, Live, Tour } from "./parts.tsx";
 
@@ -57,7 +57,7 @@ const INDEX: [string, string, string][] = [
   [word("Document format"), word("Every field, with its JSON schema"), "/docs/reference/document"],
   [word("Changelog"), word("What changed, month by month"), "/changelog"],
 ];
-const COMMAND = ON_NPM ? "pnpm add @stemblocks/react" : `git clone ${REPO}`;
+const COMMAND = ON_NPM ? "pnpm add @sulur/stemblocks-react" : `git clone ${REPO}`;
 export default function Build() {
   const say = useSay();
   return (

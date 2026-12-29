@@ -166,7 +166,7 @@ jobs:
         working-directory: ${{ runner.temp }}/app
         run: |
           npx stemblocks data 100 psi in kPa
-          npx stemblocks check node_modules/@stemblocks/blocks/json/*.json
+          npx stemblocks check node_modules/@sulur/stemblocks-blocks/json/*.json
 
   site:
     name: Site

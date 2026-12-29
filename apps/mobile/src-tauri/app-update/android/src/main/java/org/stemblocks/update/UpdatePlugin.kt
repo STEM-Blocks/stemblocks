@@ -81,7 +81,7 @@ class UpdatePlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     private fun download(args: LoadArgs) {
-        val url = URL("https://github.com/STEM-Blocks/stemblocks/releases/download/mobile-v${args.version}/StemBlocks_${args.version}.apk")
+        val url = URL("https://github.com/sulurdotdev/stemblocks/releases/download/mobile-v${args.version}/StemBlocks_${args.version}.apk")
         val part = File(file.parentFile, "part")
         file.parentFile?.mkdirs()
         file.delete()

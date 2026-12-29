@@ -1,4 +1,4 @@
-import "@stemblocks/react/styles.css";
+import "@sulur/stemblocks-react/styles.css";
 import "../styles/live.css";
 import "../styles/front.css";
 import { lazy, startTransition, Suspense, useEffect, useRef, useState } from "react";
@@ -12,7 +12,7 @@ import { startOf } from "../stills.ts";
 import { Search } from "../ui/icons.tsx";
 import { Link, NavLink } from "../ui/link.tsx";
 import { Still } from "../ui/still.tsx";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 
 // The model comes after the page: all words are there without it
 const live = () => import("../front/live.ts");

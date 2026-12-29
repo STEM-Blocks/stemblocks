@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
-import { useHydrated } from "@stemblocks/studio/ui/hooks";
+import { useHydrated } from "@sulur/stemblocks-studio/ui/hooks";
 import { url } from "../site.ts";
-import { DARK, useChoice } from "@stemblocks/studio/ui/theme";
+import { DARK, useChoice } from "@sulur/stemblocks-studio/ui/theme";
 import type { Lang } from "../i18n/langs.ts";
 import { useLang } from "../i18n/pack.ts";
 

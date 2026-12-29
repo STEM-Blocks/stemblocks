@@ -1,4 +1,4 @@
-import type { Stem } from "@stemblocks/core";
+import type { Stem } from "@sulur/stemblocks";
 import { createContext, use, useSyncExternalStore } from "react";
 import type { Talk } from "./ai/talk.ts";
 import type { Host } from "./host/host.ts";

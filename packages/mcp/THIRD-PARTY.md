@@ -1,6 +1,6 @@
 # Third-party material
 
-This package holds constants and properties of materials from `@stemblocks/data`. Some of them come from OpenStax, CoolProp and the Modelica Buildings Library, whose notices follow. The other sources are in the public domain, or gave only single published facts. [SOURCES.md](https://github.com/STEM-Blocks/stemblocks/blob/main/packages/data/SOURCES.md) names them all.
+This package holds constants and properties of materials from `@sulur/stemblocks-data`. Some of them come from OpenStax, CoolProp and the Modelica Buildings Library, whose notices follow. The other sources are in the public domain, or gave only single published facts. [SOURCES.md](https://github.com/sulurdotdev/stemblocks/blob/main/packages/data/SOURCES.md) names them all.
 
 ## OpenStax
 

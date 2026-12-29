@@ -1,11 +1,11 @@
 ---
 title: Paket data
-description: Isi @stemblocks/data beserta fungsinya.
+description: Isi @sulur/stemblocks-data beserta fungsinya.
 order: 64.5
 group: Reference
 ---
 
-`@stemblocks/data` menyimpan 490 entri: konstanta, faktor konversi, dan sifat material. Setiap nilai memiliki satuan, sumber, dan kondisi berlakunya. Paket ini tidak memiliki dependensi, dan suatu jenis entri baru dimuat saat kamu memintanya.
+`@sulur/stemblocks-data` menyimpan 490 entri: konstanta, faktor konversi, dan sifat material. Setiap nilai memiliki satuan, sumber, dan kondisi berlakunya. Paket ini tidak memiliki dependensi, dan suatu jenis entri baru dimuat saat kamu memintanya.
 
 [Konstanta dan data material](/docs/guides/data) menunjukkan cara memasukkan nilai ke dalam blok. Halaman ini mendaftar seluruh isinya.
 
@@ -42,7 +42,7 @@ Sifat air, uap air, dan R134a pada tekanan berapa pun tidak ada di sini. Semuany
 ## Fungsi
 
 ```js
-import { data, lookup, search, sources } from "@stemblocks/data";
+import { data, lookup, search, sources } from "@sulur/stemblocks-data";
 ```
 
 Semua fungsi kecuali `sources` mengembalikan promise.
@@ -67,7 +67,7 @@ Mengembalikan potongan dokumen atau daftar hasil yang ditemukan. Kueri yang mene
 | `as` | Nama yang diberikan pada nilai tersebut di dokumenmu |
 | `curve` | Menulis sifat sebagai fungsi. Teksnya menjadi nama argumen |
 
-Hasilnya dimasukkan ke dokumen dengan `applyPatch(doc, piece)` dari `@stemblocks/core`. Isinya berupa angka biasa, jadi blok yang sudah jadi tidak memerlukan paket ini.
+Hasilnya dimasukkan ke dokumen dengan `applyPatch(doc, piece)` dari `@sulur/stemblocks`. Isinya berupa angka biasa, jadi blok yang sudah jadi tidak memerlukan paket ini.
 
 ### `search(query)`
 
@@ -79,8 +79,8 @@ Mengembalikan satu entri beserta nilai dan sumbernya. Gas atau cairan membutuhka
 
 ### `sources`
 
-Judul, penerbit, tahun, alamat, dan lisensi setiap sumber menurut kuncinya. [SOURCES.md](https://github.com/STEM-Blocks/stemblocks/blob/main/packages/data/SOURCES.md) menjelaskan cara penggunaan tiap sumber.
+Judul, penerbit, tahun, alamat, dan lisensi setiap sumber menurut kuncinya. [SOURCES.md](https://github.com/sulurdotdev/stemblocks/blob/main/packages/data/SOURCES.md) menjelaskan cara penggunaan tiap sumber.
 
 ## Dari terminal dan untuk asisten
 
-[`stemblocks data`](/docs/reference/cli) menerima kata-kata yang sama dan juga mengonversi satuan. Alat MCP [`stem_data`](/docs/agents/mcp) melakukan hal yang sama untuk asisten. `convert` untuk satuan tersedia di `@stemblocks/core`.
+[`stemblocks data`](/docs/reference/cli) menerima kata-kata yang sama dan juga mengonversi satuan. Alat MCP [`stem_data`](/docs/agents/mcp) melakukan hal yang sama untuk asisten. `convert` untuk satuan tersedia di `@sulur/stemblocks`.

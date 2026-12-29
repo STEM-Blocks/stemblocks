@@ -1,9 +1,9 @@
-# @stemblocks/core
+# @sulur/stemblocks
 
-The engine of [StemBlocks](https://github.com/STEM-Blocks/stemblocks): it solves, checks and draws interactive physics models that are written as one JSON document. It has no React in it. For a page with a player, a story and controls, use [`@stemblocks/react`](https://www.npmjs.com/package/@stemblocks/react).
+The engine of [StemBlocks](https://github.com/sulurdotdev/stemblocks): it solves, checks and draws interactive physics models that are written as one JSON document. It has no React in it. For a page with a player, a story and controls, use [`@sulur/stemblocks-react`](https://www.npmjs.com/package/@sulur/stemblocks-react).
 
 ```sh
-npm install @stemblocks/core @stemblocks/blocks
+npm install @sulur/stemblocks @sulur/stemblocks-blocks
 ```
 
 ## The command line
@@ -19,13 +19,13 @@ npx stemblocks data 100 psi in kPa                       # constants, materials 
 npx stemblocks help
 ```
 
-Run it in a project where this package is installed. Elsewhere, write `npx -p @stemblocks/core stemblocks`: the name `stemblocks` alone is another package for npm.
+Run it in a project where this package is installed. Elsewhere, write `npx -p @sulur/stemblocks stemblocks`: the name `stemblocks` alone is another package for npm.
 
 ## A scene on a page
 
 ```ts
-import { mountStage, Stem, type StemDoc } from "@stemblocks/core";
-import doc from "@stemblocks/blocks/gyroscope.json";
+import { mountStage, Stem, type StemDoc } from "@sulur/stemblocks";
+import doc from "@sulur/stemblocks-blocks/gyroscope.json";
 
 const stem = new Stem(doc as unknown as StemDoc);
 mountStage(stem, document.querySelector<HTMLElement>("#scene")!);
@@ -38,13 +38,13 @@ The element needs a height.
 
 | Entry | What is in it |
 | --- | --- |
-| `@stemblocks/core` | A running block, patches, and the scene in the browser |
-| `@stemblocks/core/agent` | Tools with which an assistant reads and moves a block, and the checker |
-| `@stemblocks/core/vocabs` | Loads the node types of a field of study when they are needed, or adds your own |
-| `@stemblocks/core/svg` | A moment as SVG |
-| `@stemblocks/core/node` | A moment as PNG, and the checker. For Node only |
-| `@stemblocks/core/schema.json` | The JSON Schema of a document |
+| `@sulur/stemblocks` | A running block, patches, and the scene in the browser |
+| `@sulur/stemblocks/agent` | Tools with which an assistant reads and moves a block, and the checker |
+| `@sulur/stemblocks/vocabs` | Loads the node types of a field of study when they are needed, or adds your own |
+| `@sulur/stemblocks/svg` | A moment as SVG |
+| `@sulur/stemblocks/node` | A moment as PNG, and the checker. For Node only |
+| `@sulur/stemblocks/schema.json` | The JSON Schema of a document |
 
 `./still` and `./webgl` are for the library itself and can change without notice. The package is ESM only and has its types with it. While the version is 0.x, the document format can change.
 
-[Documentation](https://github.com/STEM-Blocks/stemblocks#documentation). Licence: MIT. Outlines of characters in the command line come from two fonts, and some of the data from OpenStax, CoolProp and the Modelica Buildings Library. These have [licences of their own](THIRD-PARTY.md).
+[Documentation](https://github.com/sulurdotdev/stemblocks#documentation). Licence: MIT. Outlines of characters in the command line come from two fonts, and some of the data from OpenStax, CoolProp and the Modelica Buildings Library. These have [licences of their own](THIRD-PARTY.md).

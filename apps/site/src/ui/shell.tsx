@@ -6,11 +6,11 @@ import { bare, choose, inLang, LANGS, langs, type Lang } from "../i18n/langs.ts"
 import { useLang } from "../i18n/pack.ts";
 import { word } from "../i18n/word.ts";
 import { Link, NavLink } from "./link.tsx";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import { REPO, SPONSOR } from "../site.ts";
 import { Mark } from "../mark.tsx";
 import { Bars, Cross, GitHub, Search } from "./icons.tsx";
-import { ThemeSwitch } from "@stemblocks/studio/ui/theme";
+import { ThemeSwitch } from "@sulur/stemblocks-studio/ui/theme";
 
 /** Who gets a page in the menu, by first letters: s, t and d, and ? for somebody who has not answered yet. The footer always has all of them. */
 const NAV = [["/blocks", word("Models"), "std?"], ["/studio", word("Make and teach"), "std?"], ["/download", word("Get the app"), "t"], ["/docs", word("Docs"), "d"], ["/elements", word("Elements"), "d"]] as const;

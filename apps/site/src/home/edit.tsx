@@ -1,14 +1,14 @@
-import type { Stem } from "@stemblocks/core";
+import type { Stem } from "@sulur/stemblocks";
 import { useState } from "react";
 import { needs } from "../needs.ts";
-import { Fold } from "@stemblocks/studio/ui/fold";
+import { Fold } from "@sulur/stemblocks-studio/ui/fold";
 import { useLang } from "../i18n/pack.ts";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 
 export type Answer = { ok: boolean; text: string };
 /** An edit may bring in elements of a field that is not loaded yet. */
 export const toolOf = (stem: Stem, name: string) => async (args: Record<string, unknown>) => {
-  const [{ stemTools }] = await Promise.all([import("@stemblocks/core/agent"), needs(args)]);
+  const [{ stemTools }] = await Promise.all([import("@sulur/stemblocks/agent"), needs(args)]);
   return stemTools(() => [stem]).find((t) => t.name === name)!.execute(args);
 };
 export const accepted = (text: string) => !/^(Nothing changed|Failed)/.test(text);

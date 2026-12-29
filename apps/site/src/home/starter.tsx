@@ -1,14 +1,14 @@
-import { compileBlock, compiled, type StemDoc } from "@stemblocks/core";
-import { StemControls, StemPlayer, StemRoot, StemStage } from "@stemblocks/react";
+import { compileBlock, compiled, type StemDoc } from "@sulur/stemblocks";
+import { StemControls, StemPlayer, StemRoot, StemStage } from "@sulur/stemblocks-react";
 import { use, useEffect, useMemo, useRef, useState } from "react";
 import { useLang, wordsIn } from "../i18n/pack.ts";
 import { Link, useNavigate } from "../ui/link.tsx";
 import { translate } from "../../../../packages/core/src/translate.ts";
 import { STARTER_DOC } from "./starter-doc.ts";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import { needs } from "../needs.ts";
 import { ON_NPM } from "../site.ts";
-import { Copy } from "@stemblocks/studio/ui/copy";
+import { Copy } from "@sulur/stemblocks-studio/ui/copy";
 
 
 const toBase64Url = (b: Uint8Array) => {

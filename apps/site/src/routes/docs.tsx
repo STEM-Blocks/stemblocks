@@ -1,4 +1,4 @@
-import "@stemblocks/react/styles.css";
+import "@sulur/stemblocks-react/styles.css";
 import "../styles/live.css";
 import "../styles/docs.css";
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger } from "@ui-sdk/react/drawer";
@@ -10,10 +10,10 @@ import { langOf, type Lang } from "../i18n/langs.ts";
 import { word } from "../i18n/word.ts";
 import { packOf, useLang } from "../i18n/pack.ts";
 import { Link } from "../ui/link.tsx";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import type { DocMeta, Heading } from "../../build/content.ts";
 import { head, REPO, sayAt, trail } from "../site.ts";
-import { Copy } from "@stemblocks/studio/ui/copy";
+import { Copy } from "@sulur/stemblocks-studio/ui/copy";
 import { Bars, Cross } from "../ui/icons.tsx";
 import { mdx } from "../ui/mdx.tsx";
 import Lost from "./lost.tsx";

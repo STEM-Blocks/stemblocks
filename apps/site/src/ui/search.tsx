@@ -6,7 +6,7 @@ import { useLang } from "../i18n/pack.ts";
 import { word } from "../i18n/word.ts";
 import { keep } from "./keep.ts";
 import { useNavigate } from "./link.tsx";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import type { Entry } from "../../build/content.ts";
 import { DEMOS } from "../elements/demos.ts";
 import { Search } from "./icons.tsx";

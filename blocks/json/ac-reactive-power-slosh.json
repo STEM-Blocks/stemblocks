@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "ac-reactive-power-slosh",
   "title": "How reactive power flows back and forth in a coil",

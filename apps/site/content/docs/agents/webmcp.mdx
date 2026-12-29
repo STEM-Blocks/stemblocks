@@ -13,7 +13,7 @@ WebMCP is a draft of a community group, and not a W3C standard. Its interface ha
 
 ```tsx title="tools-for-the-browser.tsx"
 "use client";
-import { registerStemTools } from "@stemblocks/core/agent";
+import { registerStemTools } from "@sulur/stemblocks/agent";
 import { useEffect } from "react";
 
 /** Put it on the page once. */
@@ -28,7 +28,7 @@ It registers the [four tools](/docs/agents/page-tools), and returns a function t
 To offer fewer tools, pass them yourself:
 
 ```ts
-import { registerStemTools, stemTools } from "@stemblocks/core/agent";
+import { registerStemTools, stemTools } from "@sulur/stemblocks/agent";
 
 const stop = registerStemTools(stemTools().filter((t) => t.name !== "stem_patch"));
 ```

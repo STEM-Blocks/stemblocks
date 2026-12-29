@@ -1,6 +1,6 @@
 /** One block over the whole screen, with its story, its controls and its views. */
-import "@stemblocks/react/styles.css";
-import { StemBlock } from "@stemblocks/react";
+import "@sulur/stemblocks-react/styles.css";
+import { StemBlock } from "@sulur/stemblocks-react";
 import { Component, Suspense, use, useLayoutEffect, useSyncExternalStore, type ReactNode } from "react";
 import { docOf, entry } from "./blocks.ts";
 import { Icon } from "./icons.tsx";

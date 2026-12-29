@@ -16,8 +16,8 @@ The packages choose the right code by themselves: a server gets the painter for 
 On a server, make a `Stem`, bring it to a moment, and draw it:
 
 ```ts title="picture.ts"
-import { Stem, type StemDoc } from "@stemblocks/core";
-import { toSvg } from "@stemblocks/core/svg";
+import { Stem, type StemDoc } from "@sulur/stemblocks";
+import { toSvg } from "@sulur/stemblocks/svg";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const doc = JSON.parse(readFileSync("spring-mass.json", "utf8")) as StemDoc;
@@ -31,15 +31,15 @@ writeFileSync("spring.svg", toSvg(stem.items(true), stem.camera(), { env: stem.e
 
 `calm: true` means that nothing glides: a change is there at once. `stem.sim.at(stem.t)` puts the values of that moment into the model before you draw.
 
-`toSvg` takes `width`, `theme` (`light` or `dark` from `@stemblocks/core`), `title`, `background`, `locale` and `labels`.
+`toSvg` takes `width`, `theme` (`light` or `dark` from `@sulur/stemblocks`), `title`, `background`, `locale` and `labels`.
 
 ## A PNG, with plots
 
-The entry `@stemblocks/core/node` draws what a reader sees, as pixels:
+The entry `@sulur/stemblocks/node` draws what a reader sees, as pixels:
 
 ```ts title="preview.ts"
-import { Stem, type StemDoc } from "@stemblocks/core";
-import { aim, draw, png, type Shot } from "@stemblocks/core/node";
+import { Stem, type StemDoc } from "@sulur/stemblocks";
+import { aim, draw, png, type Shot } from "@sulur/stemblocks/node";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const doc = JSON.parse(readFileSync("spring-mass.json", "utf8")) as StemDoc;

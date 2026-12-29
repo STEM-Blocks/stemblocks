@@ -1,4 +1,4 @@
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import type { MetaArgs } from "react-router";
 import { Subjects } from "../front/parts.tsx";
 import { langs } from "../i18n/langs.ts";

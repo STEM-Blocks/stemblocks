@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import type { StemDoc } from "@stemblocks/core";
+import type { StemDoc } from "@sulur/stemblocks";
 import type { Host } from "../src/host/host.ts";
 import type { Store } from "../src/model/drafts.ts";
 import { fileOf, isLesson, itemsOf, Lessons, MOST, readLesson, saysLesson, writeLesson, type Lesson } from "../src/model/lesson.ts";

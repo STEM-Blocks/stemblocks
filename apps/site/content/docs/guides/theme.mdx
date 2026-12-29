@@ -69,8 +69,8 @@ Materials such as steel and copper always look the same.
 `hide` removes parts of the interface, for a small figure in a text:
 
 ```tsx
-import { StemBlock } from "@stemblocks/react";
-import doc from "@stemblocks/blocks/gyroscope.json";
+import { StemBlock } from "@sulur/stemblocks-react";
+import doc from "@sulur/stemblocks-blocks/gyroscope.json";
 
 export const Figure = () => <StemBlock doc={doc} hide={["title", "story", "controls", "plots", "equations", "readouts"]} />;
 ```
@@ -81,7 +81,7 @@ Use `StemRoot` and place the parts yourself. Put a box with `data-slot="stem"` a
 
 ```tsx
 "use client";
-import { StemControls, StemPlayer, StemRoot, StemStage, StemStory, type AnyDoc } from "@stemblocks/react";
+import { StemControls, StemPlayer, StemRoot, StemStage, StemStory, type AnyDoc } from "@sulur/stemblocks-react";
 
 export function Lesson({ doc }: { doc: AnyDoc }) {
   return (

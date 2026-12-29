@@ -1,5 +1,5 @@
 /** What a language brings. The layout of the language puts it here before a page of it is shown, so that other readers never load it. */
-import { sayer, type Dictionary, type Say } from "@stemblocks/studio/ui/words";
+import { sayer, type Dictionary, type Say } from "@sulur/stemblocks-studio/ui/words";
 import { useLocation } from "react-router";
 import type { DocMeta } from "../../build/content.ts";
 import { langOf, type Lang } from "./langs.ts";

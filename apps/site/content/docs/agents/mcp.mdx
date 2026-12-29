@@ -5,14 +5,14 @@ order: 43
 group: AI agents
 ---
 
-`@stemblocks/mcp` is a server for the [Model Context Protocol](https://modelcontextprotocol.io). The assistant gets tools to write a document, check its physics, look at it and change it.
+`@sulur/stemblocks-mcp` is a server for the [Model Context Protocol](https://modelcontextprotocol.io). The assistant gets tools to write a document, check its physics, look at it and change it.
 
 <BeforeNpm>
 
 A first version is in the repository. It is **not on npm yet**, so run it from a clone. You need Node 22.18 or later and pnpm.
 
 ```sh
-git clone https://github.com/STEM-Blocks/stemblocks.git
+git clone https://github.com/sulurdotdev/stemblocks.git
 cd stemblocks
 pnpm install
 ```
@@ -70,14 +70,14 @@ Replace `/path/to/documents` with the folder for your blocks. Use a full path.
 <Tab name="Claude Code">
 
 ```sh wrap
-claude mcp add stemblocks -- npx -y @stemblocks/mcp --root /path/to/documents
+claude mcp add stemblocks -- npx -y @sulur/stemblocks-mcp --root /path/to/documents
 ```
 
 </Tab>
 <Tab name="Codex">
 
 ```sh wrap
-codex mcp add stemblocks -- npx -y @stemblocks/mcp --root /path/to/documents
+codex mcp add stemblocks -- npx -y @sulur/stemblocks-mcp --root /path/to/documents
 ```
 
 </Tab>
@@ -88,7 +88,7 @@ codex mcp add stemblocks -- npx -y @stemblocks/mcp --root /path/to/documents
   "mcpServers": {
     "stemblocks": {
       "command": "npx",
-      "args": ["-y", "@stemblocks/mcp", "--root", "/path/to/documents"]
+      "args": ["-y", "@sulur/stemblocks-mcp", "--root", "/path/to/documents"]
     }
   }
 }
@@ -99,7 +99,7 @@ codex mcp add stemblocks -- npx -y @stemblocks/mcp --root /path/to/documents
 
 </OnNpm>
 
-The [README of the package](https://github.com/STEM-Blocks/stemblocks/blob/main/packages/mcp/README.md) has more apps. Then ask for something:
+The [README of the package](https://github.com/sulurdotdev/stemblocks/blob/main/packages/mcp/README.md) has more apps. Then ask for something:
 
 > Make a block that shows why a heavy ball and a light ball fall equally fast. Check it, and look at every beat of the story.
 

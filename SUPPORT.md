@@ -2,10 +2,10 @@
 
 | You want to | Go to |
 | --- | --- |
-| Ask how something works | [Discussions](https://github.com/STEM-Blocks/stemblocks/discussions) |
-| Report a bug or wrong physics | [Issues](https://github.com/STEM-Blocks/stemblocks/issues/new/choose) |
-| Suggest a block or a feature | [Issues](https://github.com/STEM-Blocks/stemblocks/issues/new/choose) |
-| Report a security problem | [Security advisory](https://github.com/STEM-Blocks/stemblocks/security/advisories/new) |
+| Ask how something works | [Discussions](https://github.com/sulurdotdev/stemblocks/discussions) |
+| Report a bug or wrong physics | [Issues](https://github.com/sulurdotdev/stemblocks/issues/new/choose) |
+| Suggest a block or a feature | [Issues](https://github.com/sulurdotdev/stemblocks/issues/new/choose) |
+| Report a security problem | [Security advisory](https://github.com/sulurdotdev/stemblocks/security/advisories/new) |
 
 Before you ask:
 

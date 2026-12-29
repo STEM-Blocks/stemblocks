@@ -16,8 +16,8 @@ Paketnya otomatis memilih kode yang tepat: server memuat perender SVG, sedangkan
 Di server, buat objek `Stem`, bawa ke saat yang diinginkan, lalu gambar:
 
 ```ts title="picture.ts"
-import { Stem, type StemDoc } from "@stemblocks/core";
-import { toSvg } from "@stemblocks/core/svg";
+import { Stem, type StemDoc } from "@sulur/stemblocks";
+import { toSvg } from "@sulur/stemblocks/svg";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const doc = JSON.parse(readFileSync("spring-mass.json", "utf8")) as StemDoc;
@@ -31,15 +31,15 @@ writeFileSync("spring.svg", toSvg(stem.items(true), stem.camera(), { env: stem.e
 
 `calm: true` berarti tidak ada animasi meluncur sehingga perubahan langsung diterapkan seketika. `stem.sim.at(stem.t)` mengisi nilai model pada saat tersebut sebelum kamu menggambarnya.
 
-`toSvg` menerima `width`, `theme` (`light` atau `dark` dari `@stemblocks/core`), `title`, `background`, `locale`, dan `labels`.
+`toSvg` menerima `width`, `theme` (`light` atau `dark` dari `@sulur/stemblocks`), `title`, `background`, `locale`, dan `labels`.
 
 ## PNG, lengkap dengan grafik
 
-Titik masuk `@stemblocks/core/node` menggambar apa yang dilihat pembaca dalam bentuk piksel:
+Titik masuk `@sulur/stemblocks/node` menggambar apa yang dilihat pembaca dalam bentuk piksel:
 
 ```ts title="preview.ts"
-import { Stem, type StemDoc } from "@stemblocks/core";
-import { aim, draw, png, type Shot } from "@stemblocks/core/node";
+import { Stem, type StemDoc } from "@sulur/stemblocks";
+import { aim, draw, png, type Shot } from "@sulur/stemblocks/node";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const doc = JSON.parse(readFileSync("spring-mass.json", "utf8")) as StemDoc;

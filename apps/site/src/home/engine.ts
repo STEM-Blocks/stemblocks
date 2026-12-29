@@ -1,4 +1,4 @@
-import type { StemDoc } from "@stemblocks/core";
+import type { StemDoc } from "@sulur/stemblocks";
 import { word } from "../i18n/word.ts";
 
 type Nodes = StemDoc["nodes"];

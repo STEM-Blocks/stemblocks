@@ -2,9 +2,9 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react
 import { Tabs, TabsIndicator, TabsList, TabsTab } from "@ui-sdk/react/tabs";
 import { useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import type { Pm, Snippet } from "../../build/code.ts";
-import { Copy } from "@stemblocks/studio/ui/copy";
+import { Copy } from "@sulur/stemblocks-studio/ui/copy";
 import { json } from "./json.ts";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 
 export type { Snippet };
 const plain = (lang: string, code: string): Snippet => ({ lang, code, lines: code.split("\n").map((l) => l.replace(/&/g, "&amp;").replace(/</g, "&lt;")) });

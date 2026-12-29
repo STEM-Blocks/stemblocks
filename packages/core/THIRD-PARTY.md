@@ -3,7 +3,7 @@
 This package holds two kinds of material from others. Each keeps its own licence:
 
 - **Outlines of characters**, for pictures that the command line draws. They come from the fonts B612 and DejaVu Sans, and are not part of what a browser loads.
-- **Data**, for the command `stemblocks data`: constants and properties of materials from `@stemblocks/data`. Some of them come from OpenStax, CoolProp and the Modelica Buildings Library, whose notices follow. The other sources are in the public domain, or gave only single published facts. [SOURCES.md](https://github.com/STEM-Blocks/stemblocks/blob/main/packages/data/SOURCES.md) names them all.
+- **Data**, for the command `stemblocks data`: constants and properties of materials from `@sulur/stemblocks-data`. Some of them come from OpenStax, CoolProp and the Modelica Buildings Library, whose notices follow. The other sources are in the public domain, or gave only single published facts. [SOURCES.md](https://github.com/sulurdotdev/stemblocks/blob/main/packages/data/SOURCES.md) names them all.
 
 The R134a coefficients in `src/fluids.ts` also match those of CoolProp.
 

@@ -1,14 +1,14 @@
 {
-  "name": "@stemblocks/core",
+  "name": "@sulur/stemblocks",
   "version": "0.1.0",
   "description": "The engine behind StemBlocks. It solves, checks and draws interactive physics models that are written in JSON.",
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=22.18" },
   "sideEffects": false,
-  "repository": { "type": "git", "url": "git+https://github.com/STEM-Blocks/stemblocks.git", "directory": "packages/core" },
-  "homepage": "https://github.com/STEM-Blocks/stemblocks/tree/main/packages/core#readme",
-  "bugs": "https://github.com/STEM-Blocks/stemblocks/issues",
+  "repository": { "type": "git", "url": "git+https://github.com/sulurdotdev/stemblocks.git", "directory": "packages/core" },
+  "homepage": "https://github.com/sulurdotdev/stemblocks/tree/main/packages/core#readme",
+  "bugs": "https://github.com/sulurdotdev/stemblocks/issues",
   "keywords": ["stem", "physics", "simulation", "webgl", "education", "engineering", "agents", "json"],
   "bin": { "stemblocks": "./src/cli.ts" },
   "exports": {

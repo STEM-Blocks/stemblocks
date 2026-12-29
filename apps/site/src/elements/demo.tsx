@@ -1,4 +1,4 @@
-import { StemControls, StemPlayer, StemRoot, StemStage, StemViews, useSnap, useStem } from "@stemblocks/react";
+import { StemControls, StemPlayer, StemRoot, StemStage, StemViews, useSnap, useStem } from "@sulur/stemblocks-react";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { use, useEffect, useId, useMemo, useRef, useState } from "react";
 import { needs } from "../needs.ts";
@@ -7,7 +7,7 @@ import { json, pretty } from "../ui/json.ts";
 import { behind } from "../ui/still.tsx";
 import { DEMOS, demoOf, type Pick } from "./demos.ts";
 import { useLang, wordsIn } from "../i18n/pack.ts";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 
 /** A live element with its settings, and the text that makes it. A change in one shows in the other. */
 export function Demo({ type }: { type: string }) {

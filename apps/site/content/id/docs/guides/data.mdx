@@ -5,13 +5,13 @@ order: 29
 group: Guides
 ---
 
-`@stemblocks/data` menyimpan konstanta fisika, faktor konversi, serta sifat logam, paduan, kayu, batuan, tanah, gas, cairan, dan unsur. Setiap nilai dilengkapi satuan, kondisi, dan sumbernya. Command line sudah memuat seluruh data ini. Pasang paketnya hanya jika kamu memakainya langsung di kodemu sendiri. [Paket data](/docs/reference/data) memuat daftar lengkap jenis data dan fungsinya.
+`@sulur/stemblocks-data` menyimpan konstanta fisika, faktor konversi, serta sifat logam, paduan, kayu, batuan, tanah, gas, cairan, dan unsur. Setiap nilai dilengkapi satuan, kondisi, dan sumbernya. Command line sudah memuat seluruh data ini. Pasang paketnya hanya jika kamu memakainya langsung di kodemu sendiri. [Paket data](/docs/reference/data) memuat daftar lengkap jenis data dan fungsinya.
 
 ## Cari nilai
 
 <Properties />
 
-Fluida menampilkan nilainya di dekat 300 K. Command line menyediakan pencarian yang sama. `npx stemblocks` berjalan di proyek yang memasang `@stemblocks/core`. Di dalam repositori, ganti dengan `pnpm stem`:
+Fluida menampilkan nilainya di dekat 300 K. Command line menyediakan pencarian yang sama. `npx stemblocks` berjalan di proyek yang memasang `@sulur/stemblocks`. Di dalam repositori, ganti dengan `pnpm stem`:
 
 ```sh
 npx stemblocks data copper conductivity
@@ -71,8 +71,8 @@ Kurva diambil pada tekanan satu atmosfer. Sebagian besar gas mencakup rentang 20
 ## Di JavaScript dan MCP
 
 ```js
-import { convert } from "@stemblocks/core";
-import { data, lookup, search } from "@stemblocks/data";
+import { convert } from "@sulur/stemblocks";
+import { data, lookup, search } from "@sulur/stemblocks-data";
 
 await data("g, R, k_B");
 convert(100, "psi", "kPa");

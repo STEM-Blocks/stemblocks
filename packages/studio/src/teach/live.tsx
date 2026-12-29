@@ -1,6 +1,6 @@
 import { say, word } from "../say.ts";
-import { StemControls, StemEquations, StemKeys, StemLegend, StemMeasure, StemMini, StemPinned, StemPlayer, StemPlots, StemReadouts, StemRoot, StemStage, StemStory, StemViews, useSnap, useStem } from "@stemblocks/react";
-import type { Stem, StemDoc } from "@stemblocks/core";
+import { StemControls, StemEquations, StemKeys, StemLegend, StemMeasure, StemMini, StemPinned, StemPlayer, StemPlots, StemReadouts, StemRoot, StemStage, StemStory, StemViews, useSnap, useStem } from "@sulur/stemblocks-react";
+import type { Stem, StemDoc } from "@sulur/stemblocks";
 import { Component, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { hiddenUi } from "../model/simple.ts";

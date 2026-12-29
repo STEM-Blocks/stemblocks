@@ -1,5 +1,5 @@
 /** The demos of all elements, for the pictures that wake up in the list of elements. */
-import { StemRoot, StemStage, useStem } from "@stemblocks/react";
+import { StemRoot, StemStage, useStem } from "@sulur/stemblocks-react";
 import { use, useEffect, useMemo } from "react";
 import { demoOf } from "../elements/demos.ts";
 import { needs } from "../needs.ts";

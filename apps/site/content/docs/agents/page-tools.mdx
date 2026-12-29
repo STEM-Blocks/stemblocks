@@ -8,7 +8,7 @@ group: AI agents
 `stemTools()` gives four tools for the blocks on this page. They work with any model that can call tools.
 
 ```ts title="tools.ts"
-import { stemTools } from "@stemblocks/core/agent";
+import { stemTools } from "@sulur/stemblocks/agent";
 
 for (const tool of stemTools()) console.log(tool.name, tool.description, tool.inputSchema);
 ```
@@ -91,7 +91,7 @@ error at checks.1: Does not hold: The first current is V/R, as if the capacitor 
 If readers should not change the block, leave this tool out:
 
 ```ts
-import { stemTools } from "@stemblocks/core/agent";
+import { stemTools } from "@sulur/stemblocks/agent";
 
 const tools = stemTools().filter((t) => t.name !== "stem_patch");
 ```
@@ -101,9 +101,9 @@ const tools = stemTools().filter((t) => t.name !== "stem_patch");
 Give `stemTools` your own list of blocks. This runs in Node:
 
 ```ts title="node.ts"
-import { Stem, type StemDoc } from "@stemblocks/core";
-import { stemTools } from "@stemblocks/core/agent";
-import doc from "@stemblocks/blocks/rc-circuit.json" with { type: "json" };
+import { Stem, type StemDoc } from "@sulur/stemblocks";
+import { stemTools } from "@sulur/stemblocks/agent";
+import doc from "@sulur/stemblocks-blocks/rc-circuit.json" with { type: "json" };
 
 const stem = new Stem(doc as unknown as StemDoc, { calm: true });
 const compute = stemTools(() => [stem]).find((t) => t.name === "stem_compute")!;

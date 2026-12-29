@@ -1,7 +1,7 @@
 /** Models in small: a picture, a name and at most one line. What a model is about stands on its own page. */
 import { LEVELS } from "../../../../packages/core/src/levels.ts";
 import { useMemo, type ReactNode } from "react";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import { fields, fieldsOf, type entries } from "../blocks.ts";
 import { blockAt, stillAt } from "../levels.ts";
 import { Link } from "./link.tsx";

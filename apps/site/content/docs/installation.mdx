@@ -10,7 +10,7 @@ You need Git, Node 22.18 or later and [pnpm](https://pnpm.io/installation). The 
 ## Run it from the repository
 
 ```sh
-git clone https://github.com/STEM-Blocks/stemblocks
+git clone https://github.com/sulurdotdev/stemblocks
 cd stemblocks
 pnpm install
 pnpm dev
@@ -34,20 +34,20 @@ ok   blocks/json/rc-circuit.json, 5 laws tested over 22 settings
 
 | Package | What is in it |
 | --- | --- |
-| `@stemblocks/core` | The engine, the checker, the tools for assistants and the command line |
-| `@stemblocks/react` | Components for React 19 |
-| `@stemblocks/blocks` | The finished blocks, as JSON files |
-| `@stemblocks/data` | Constants, conversion factors and properties of materials, with sources. See [Data package](/docs/reference/data) |
-| `@stemblocks/mcp` | A server for assistants that speak MCP. See [MCP server](/docs/agents/mcp) |
+| `@sulur/stemblocks` | The engine, the checker, the tools for assistants and the command line |
+| `@sulur/stemblocks-react` | Components for React 19 |
+| `@sulur/stemblocks-blocks` | The finished blocks, as JSON files |
+| `@sulur/stemblocks-data` | Constants, conversion factors and properties of materials, with sources. See [Data package](/docs/reference/data) |
+| `@sulur/stemblocks-mcp` | A server for assistants that speak MCP. See [MCP server](/docs/agents/mcp) |
 
-`@stemblocks/react` needs React 19 and [UI SDK](https://ui-sdk.dev), which draws the buttons and sliders. UI SDK is in beta, so keep the version that the command above names.
+`@sulur/stemblocks-react` needs React 19 and [UI SDK](https://ui-sdk.dev), which draws the buttons and sliders. UI SDK is in beta, so keep the version that the command above names.
 
 ## Show a block
 
 ```tsx
-import { StemBlock } from "@stemblocks/react";
-import "@stemblocks/react/styles.css";
-import doc from "@stemblocks/blocks/slider-crank.json";
+import { StemBlock } from "@sulur/stemblocks-react";
+import "@sulur/stemblocks-react/styles.css";
+import doc from "@sulur/stemblocks-blocks/slider-crank.json";
 
 export default function Page() {
   return <StemBlock doc={doc} />;
@@ -62,7 +62,7 @@ Put the address of the schema on the first line of a document. An editor such as
 
 ```json {2} wrap
 {
-  "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
   "stem": 1
 }
 ```

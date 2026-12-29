@@ -28,7 +28,7 @@ export default defineConfig({
     reactRouter(),
   ],
   // The first picture is an image file here (scripts/stills.ts), so a page does not carry it as SVG too
-  resolve: { alias: [{ find: "@stemblocks/core/still", replacement: core("still.browser.ts") }] },
+  resolve: { alias: [{ find: "@sulur/stemblocks/still", replacement: core("still.browser.ts") }] },
   // All parts of UI SDK that a page may load later. Found late, they make the page of a developer load again
   optimizeDeps: { include: ["button", "collapsible", "command", "dialog", "drawer", "menu", "popover", "select", "segmented-control", "slider", "tabs", "toggle", "tooltip", "switch"].map((n) => `@ui-sdk/react/${n}`) },
   // These browsers know light-dark(). Rewritten for older ones, a band in the other theme would keep the colours of the page

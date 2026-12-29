@@ -10,9 +10,9 @@ Pertama, [pasang paket-paketnya](/docs/installation). Kamu tidak memerlukan plug
 ```tsx title="src/main.tsx"
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { StemBlock } from "@stemblocks/react";
-import "@stemblocks/react/styles.css";
-import doc from "@stemblocks/blocks/coupled-carts.json";
+import { StemBlock } from "@sulur/stemblocks-react";
+import "@sulur/stemblocks-react/styles.css";
+import doc from "@sulur/stemblocks-blocks/coupled-carts.json";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -29,10 +29,10 @@ Satu dokumen bawaan berukuran sekitar 20 kB JSON, dan yang terbesar 80 kB. Muat 
 
 ```tsx title="src/lesson.tsx"
 import { lazy, Suspense } from "react";
-import { StemBlock } from "@stemblocks/react";
+import { StemBlock } from "@sulur/stemblocks-react";
 
 const Carts = lazy(async () => {
-  const { default: doc } = await import("@stemblocks/blocks/coupled-carts.json");
+  const { default: doc } = await import("@sulur/stemblocks-blocks/coupled-carts.json");
   return { default: () => <StemBlock doc={doc} /> };
 });
 

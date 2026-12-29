@@ -12,7 +12,7 @@ body:
       options:
         - A block on the site
         - The React components
-        - The engine (@stemblocks/core)
+        - The engine (@sulur/stemblocks)
         - The command line
         - The MCP server or the agent tools
         - Something else

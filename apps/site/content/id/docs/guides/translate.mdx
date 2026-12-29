@@ -18,7 +18,7 @@ Lalu pilih bahasanya dengan `locale`. Penulisan angka ikut menyesuaikan: `0,99 s
 <Spanish />
 
 ```tsx
-import { StemBlock, type AnyDoc } from "@stemblocks/react";
+import { StemBlock, type AnyDoc } from "@sulur/stemblocks-react";
 
 const words = {
   play: "Reproducir",
@@ -54,7 +54,7 @@ Jika suatu bahasa tidak ada, blok memakai bahasa umumnya (`es` untuk `es-MX`), l
 `strings` mengganti kata seperti "Play" dan "Take apart". Kata yang tidak kamu isi tetap berbahasa Inggris. Kode ini mencetak semuanya:
 
 ```ts
-import { strings } from "@stemblocks/react";
+import { strings } from "@sulur/stemblocks-react";
 
 console.log(strings);
 ```
@@ -66,10 +66,10 @@ Terjemahkan juga `keys`. Teks itu memberi tahu pengguna pembaca layar tombol apa
 Setiap blok bawaan punya daftar kalimat dalam bahasa Indonesia. Kata-kata antarmukanya juga tersedia:
 
 ```tsx
-import { StemBlock, translate, type AnyDoc } from "@stemblocks/react";
-import { indonesian, StemLocale } from "@stemblocks/react/locale";
-import doc from "@stemblocks/blocks/rc-circuit.json";
-import words from "@stemblocks/blocks/rc-circuit.id.json";
+import { StemBlock, translate, type AnyDoc } from "@sulur/stemblocks-react";
+import { indonesian, StemLocale } from "@sulur/stemblocks-react/locale";
+import doc from "@sulur/stemblocks-blocks/rc-circuit.json";
+import words from "@sulur/stemblocks-blocks/rc-circuit.id.json";
 
 export const Page = () => (
   <StemLocale locale="id" strings={indonesian}>

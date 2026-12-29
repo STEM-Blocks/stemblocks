@@ -1,7 +1,7 @@
 import { Said } from "./ui/words.tsx";
 import { say, word } from "./say.ts";
-import { dark, light, Stem } from "@stemblocks/core";
-import { toSvg } from "@stemblocks/core/svg";
+import { dark, light, Stem } from "@sulur/stemblocks";
+import { toSvg } from "@sulur/stemblocks/svg";
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Copy } from "./ui/copy.tsx";
@@ -171,8 +171,8 @@ export function useLessons(lessons: Lessons) {
   return all;
 }
 
-const react = (doc: StemDoc, text: string) => `import { StemBlock } from "@stemblocks/react";
-import "@stemblocks/react/styles.css";
+const react = (doc: StemDoc, text: string) => `import { StemBlock } from "@sulur/stemblocks-react";
+import "@sulur/stemblocks-react/styles.css";
 
 const doc = ${text.trim()};
 
@@ -223,7 +223,7 @@ export function Share({ open, onOpenChange, onSaveFile }: { open: boolean; onOpe
               </section>
               <section>
                 <h3>React</h3>
-                <p><Said of="A component with this block in it. It needs the package <code>@stemblocks/react</code>." with={{ code: (t) => <code>{t}</code> }} /></p>
+                <p><Said of="A component with this block in it. It needs the package <code>@sulur/stemblocks-react</code>." with={{ code: (t) => <code>{t}</code> }} /></p>
                 <div className="st-line"><Copy text={() => react(v.doc, v.text)}>{say("Copy React code")}</Copy></div>
               </section>
             </div>

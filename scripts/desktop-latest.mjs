@@ -1,6 +1,6 @@
 /**
  * Writes latest.json, from which the desktop app learns where its new version is and how it is signed.
- *   node scripts/desktop-latest.mjs <folder with installers and .sig files> desktop-v0.2.0 STEM-Blocks/stemblocks
+ *   node scripts/desktop-latest.mjs <folder with installers and .sig files> desktop-v0.2.0 sulurdotdev/stemblocks
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

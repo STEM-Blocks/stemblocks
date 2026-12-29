@@ -2,8 +2,8 @@
 
 Thank you for helping. You do not need to be a programmer: a correction to the physics, a clearer sentence or a good idea for a block is worth as much as code.
 
-- **A question?** Use [Discussions](https://github.com/STEM-Blocks/stemblocks/discussions).
-- **A bug, wrong physics or an idea?** Open an [issue](https://github.com/STEM-Blocks/stemblocks/issues/new/choose). The form asks what we need to know.
+- **A question?** Use [Discussions](https://github.com/sulurdotdev/stemblocks/discussions).
+- **A bug, wrong physics or an idea?** Open an [issue](https://github.com/sulurdotdev/stemblocks/issues/new/choose). The form asks what we need to know.
 - **A small fix?** Send a pull request straight away.
 - **A new block, node type or feature?** Open an issue first. Then nobody works for nothing.
 
@@ -14,7 +14,7 @@ Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md).
 You need Git, Node 22.18 or later and [pnpm](https://pnpm.io/installation). The version of pnpm is in `package.json`.
 
 ```sh
-git clone https://github.com/STEM-Blocks/stemblocks
+git clone https://github.com/sulurdotdev/stemblocks
 cd stemblocks
 pnpm install
 pnpm dev

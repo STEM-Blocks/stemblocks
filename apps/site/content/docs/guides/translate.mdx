@@ -18,7 +18,7 @@ Then choose the language with `locale`. Numbers follow it too: `0,99 s` in Spani
 <Spanish />
 
 ```tsx
-import { StemBlock, type AnyDoc } from "@stemblocks/react";
+import { StemBlock, type AnyDoc } from "@sulur/stemblocks-react";
 
 const words = {
   play: "Reproducir",
@@ -54,7 +54,7 @@ If a language is missing, the block takes the general one (`es` for `es-MX`), th
 `strings` replaces words such as "Play" and "Take apart". Words that you leave out stay English. This prints them all:
 
 ```ts
-import { strings } from "@stemblocks/react";
+import { strings } from "@sulur/stemblocks-react";
 
 console.log(strings);
 ```
@@ -66,10 +66,10 @@ Translate `keys` as well. It tells people with a screen reader which keys they c
 Every bundled block has a list of its sentences in Indonesian. The words of the interface are there too:
 
 ```tsx
-import { StemBlock, translate, type AnyDoc } from "@stemblocks/react";
-import { indonesian, StemLocale } from "@stemblocks/react/locale";
-import doc from "@stemblocks/blocks/rc-circuit.json";
-import words from "@stemblocks/blocks/rc-circuit.id.json";
+import { StemBlock, translate, type AnyDoc } from "@sulur/stemblocks-react";
+import { indonesian, StemLocale } from "@sulur/stemblocks-react/locale";
+import doc from "@sulur/stemblocks-blocks/rc-circuit.json";
+import words from "@sulur/stemblocks-blocks/rc-circuit.id.json";
 
 export const Page = () => (
   <StemLocale locale="id" strings={indonesian}>

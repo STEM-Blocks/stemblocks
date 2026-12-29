@@ -1,8 +1,8 @@
 import { Component, lazy, Suspense, type ReactNode } from "react";
 import { head } from "../site.ts";
 import { all } from "../needs.ts";
-import { useHydrated } from "@stemblocks/studio/ui/hooks";
-import { useSay, type Say } from "@stemblocks/studio/ui/words";
+import { useHydrated } from "@sulur/stemblocks-studio/ui/hooks";
+import { useSay, type Say } from "@sulur/stemblocks-studio/ui/words";
 import type { MetaArgs } from "react-router";
 
 /** It needs a browser, so the server only says that it is coming. */

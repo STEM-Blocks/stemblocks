@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "forced-resonance-phase",
   "title": "How a heavy ball calms a swaying tower",

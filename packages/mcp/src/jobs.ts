@@ -1,7 +1,7 @@
 /** The work of the tools, all of it by the core. It runs in a worker, so a hard document stops nothing else. */
-import { applyPatch, Stem, type Patch, type StemDoc } from "@stemblocks/core";
-import { compute, describe, type Question } from "@stemblocks/core/agent";
-import { aim, check, draw, moreErrors, png, type Drawn, type Report, type Shot } from "@stemblocks/core/node";
+import { applyPatch, Stem, type Patch, type StemDoc } from "@sulur/stemblocks";
+import { compute, describe, type Question } from "@sulur/stemblocks/agent";
+import { aim, check, draw, moreErrors, png, type Drawn, type Report, type Shot } from "@sulur/stemblocks/node";
 
 const open = (doc: StemDoc) => new Stem(doc, { calm: true });
 /** With all its errors, also those that a first one hides */

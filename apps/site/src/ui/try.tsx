@@ -1,9 +1,9 @@
-import type { Stem } from "@stemblocks/core";
-import { useSnap, useStem } from "@stemblocks/react";
+import type { Stem } from "@sulur/stemblocks";
+import { useSnap, useStem } from "@sulur/stemblocks-react";
 import { useEffect, useRef, useState } from "react";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import { Outcome, useEdit } from "../home/edit.tsx";
-import { useHydrated } from "@stemblocks/studio/ui/hooks";
+import { useHydrated } from "@sulur/stemblocks-studio/ui/hooks";
 import { pretty } from "./json.ts";
 
 /** The change worth trying, for a reader who does not write JSON: one button does it, and one takes it back. */

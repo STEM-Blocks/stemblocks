@@ -1,5 +1,5 @@
 "use client";
-import { changeOf, told, unitText, type CLegend, type Mode } from "@stemblocks/core";
+import { changeOf, told, unitText, type CLegend, type Mode } from "@sulur/stemblocks";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { Toggle } from "@ui-sdk/react/toggle";

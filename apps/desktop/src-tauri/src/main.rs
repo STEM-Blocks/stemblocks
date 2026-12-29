@@ -263,7 +263,7 @@ fn manifest(version: &str) -> Result<tauri::Url, String> {
         return Err("This is not a version of the app.".into());
     }
     tauri::Url::parse(&format!(
-        "https://github.com/STEM-Blocks/stemblocks/releases/download/desktop-v{version}/latest.json"
+        "https://github.com/sulurdotdev/stemblocks/releases/download/desktop-v{version}/latest.json"
     ))
     .map_err(err)
 }

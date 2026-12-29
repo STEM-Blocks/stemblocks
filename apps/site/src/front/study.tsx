@@ -1,8 +1,8 @@
-import type { Stem } from "@stemblocks/core";
-import { StemControls, StemEquations, StemPlots, StemStory } from "@stemblocks/react";
+import type { Stem } from "@sulur/stemblocks";
+import { StemControls, StemEquations, StemPlots, StemStory } from "@sulur/stemblocks-react";
 import { useState, useSyncExternalStore } from "react";
 import { Ask, useAsk } from "./ask.tsx";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import { Facts, FrontStage, Lead, Live, Subjects, Tour, useMaybe } from "./parts.tsx";
 
 const COARSE = "(pointer: coarse)";

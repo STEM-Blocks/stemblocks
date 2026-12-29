@@ -1,5 +1,5 @@
 /** Speech recognition on this computer. The worker loads the parts once, and the WebView keeps them. */
-import type { Speech } from "@stemblocks/studio/host";
+import type { Speech } from "@sulur/stemblocks-studio/host";
 
 type Answer = { id: number; part?: number; text?: string; error?: string; ready?: boolean };
 let worker: Worker | undefined;

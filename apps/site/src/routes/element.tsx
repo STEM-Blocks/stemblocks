@@ -1,4 +1,4 @@
-import "@stemblocks/react/styles.css";
+import "@sulur/stemblocks-react/styles.css";
 import "../styles/live.css";
 import "../styles/docs.css";
 import "../styles/pages.css";
@@ -8,7 +8,7 @@ import { lazy, Suspense } from "react";
 import { useParams, type MetaArgs } from "react-router";
 import { useLang } from "../i18n/pack.ts";
 import { Link } from "../ui/link.tsx";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import { entriesIn } from "../blocks.ts";
 import { DEMOS } from "../elements/demos.ts";
 import { GROUPS } from "../elements/groups.ts";

@@ -1,8 +1,8 @@
-import "@stemblocks/react/styles.css";
+import "@sulur/stemblocks-react/styles.css";
 import "../styles/live.css";
 import "../styles/pages.css";
 import { useParams, type MetaArgs } from "react-router";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import { entriesIn, fieldsOf } from "../blocks.ts";
 import { inLang, langOf, type Lang } from "../i18n/langs.ts";
 import { useLang } from "../i18n/pack.ts";

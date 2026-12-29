@@ -5,13 +5,13 @@ order: 29
 group: Guides
 ---
 
-`@stemblocks/data` holds physical constants, conversion factors and properties of metals, alloys, woods, rocks, soils, gases, liquids and elements. Each value has a unit, a condition and a source. The command line already has all of it. Install the package only for your own code. The [data package](/docs/reference/data) lists every kind of record and the functions.
+`@sulur/stemblocks-data` holds physical constants, conversion factors and properties of metals, alloys, woods, rocks, soils, gases, liquids and elements. Each value has a unit, a condition and a source. The command line already has all of it. Install the package only for your own code. The [data package](/docs/reference/data) lists every kind of record and the functions.
 
 ## Find a value
 
 <Properties />
 
-A fluid shows its values near 300 K. The command line has the same search. `npx stemblocks` works in a project that has `@stemblocks/core`. In the repository, write `pnpm stem` for it:
+A fluid shows its values near 300 K. The command line has the same search. `npx stemblocks` works in a project that has `@sulur/stemblocks`. In the repository, write `pnpm stem` for it:
 
 ```sh
 npx stemblocks data copper conductivity
@@ -71,8 +71,8 @@ The curves are at one atmosphere. Most gases go from 200 to 1000 K, and liquids 
 ## In JavaScript and MCP
 
 ```js
-import { convert } from "@stemblocks/core";
-import { data, lookup, search } from "@stemblocks/data";
+import { convert } from "@sulur/stemblocks";
+import { data, lookup, search } from "@sulur/stemblocks-data";
 
 await data("g, R, k_B");
 convert(100, "psi", "kPa");

@@ -1,6 +1,6 @@
 /** What the sections of the front pages share. */
-import type { Snap, Stem, StemDoc } from "@stemblocks/core";
-import { StemHome, StemRoot, StemStage, useSnap, useStem } from "@stemblocks/react";
+import type { Snap, Stem, StemDoc } from "@sulur/stemblocks";
+import { StemHome, StemRoot, StemStage, useSnap, useStem } from "@sulur/stemblocks-react";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { Suspense, use, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import type { To } from "react-router";
@@ -12,7 +12,7 @@ import { useLang, wordsIn } from "../i18n/pack.ts";
 import { startOf } from "../stills.ts";
 import { Link } from "../ui/link.tsx";
 import { behind, Still } from "../ui/still.tsx";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import { FRONT } from "./docs.ts";
 
 const never = () => () => {};

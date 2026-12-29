@@ -1,5 +1,5 @@
 "use client";
-import { fmt, infoOf, inLocale, math, mathSpans, parseCite, partText, plain, rawPick, texNow, told, replyOf, type Answer, type CAsk, toneCss, type Part, type Stem, type StemDoc, type Text } from "@stemblocks/core";
+import { fmt, infoOf, inLocale, math, mathSpans, parseCite, partText, plain, rawPick, texNow, told, replyOf, type Answer, type CAsk, toneCss, type Part, type Stem, type StemDoc, type Text } from "@sulur/stemblocks";
 import { Button } from "@ui-sdk/react/button";
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { askOf, orWait, said, useBlock, useLive, useMaybeSnap, useSnap, useStem } from "./root.tsx";

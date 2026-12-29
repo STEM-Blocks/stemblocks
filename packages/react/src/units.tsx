@@ -1,5 +1,5 @@
 "use client";
-import { unitText } from "@stemblocks/core";
+import { unitText } from "@sulur/stemblocks";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { useMemo, type ComponentProps } from "react";
 import { useBlock, useSnap } from "./root.tsx";

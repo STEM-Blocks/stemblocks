@@ -10,8 +10,8 @@ Setiap saat dalam blok punya alamat sendiri. Klik tautan pada kalimat ini: pisto
 <Block id="slider-crank" hide={["story", "controls", "plots", "equations", "readouts"]} />
 
 ```tsx
-import { StemBlock, StemLink, StemValue } from "@stemblocks/react";
-import doc from "@stemblocks/blocks/slider-crank.json";
+import { StemBlock, StemLink, StemValue } from "@sulur/stemblocks-react";
+import doc from "@sulur/stemblocks-blocks/slider-crank.json";
 
 export function Article() {
   return (
@@ -48,7 +48,7 @@ Kamu tidak perlu mengetik alamat secara manual. `stem.cite()` menghasilkan alama
 
 ```tsx
 "use client";
-import { useStem } from "@stemblocks/react";
+import { useStem } from "@sulur/stemblocks-react";
 
 /** Letakkan komponen ini di dalam StemRoot. */
 export function CopyMoment() {
@@ -72,7 +72,7 @@ Jenjangnya adalah `sd`, `smp`, `sma`, `s1`, dan `s2`. Halaman blok menunjukkan j
 Berikan `StemLink` ke renderer Markdown milikmu sebagai komponen untuk tautan. Alamat biasa tetap berfungsi sebagai tautan normal. Contoh berikut memakai `react-markdown`, yang perlu kamu pasang sendiri:
 
 ```tsx
-import { StemLink } from "@stemblocks/react";
+import { StemLink } from "@sulur/stemblocks-react";
 import Markdown, { defaultUrlTransform } from "react-markdown";
 
 export function Answer({ text }: { text: string }) {
@@ -91,7 +91,7 @@ export function Answer({ text }: { text: string }) {
 `StemRef` memudarkan komponen lain saat pembaca mengarahkan kursor ke kata-katanya. Mengekliknya akan menandai komponen tersebut.
 
 ```tsx
-import { StemRef } from "@stemblocks/react";
+import { StemRef } from "@sulur/stemblocks-react";
 
 export const Hint = () => (
   <p>

@@ -36,7 +36,7 @@ Dengan `onAsk`, sebuah blok menampilkan tombol "Tanyakan tentang saat ini":
 
 ```tsx title="ask.tsx"
 "use client";
-import { StemBlock, type AnyDoc } from "@stemblocks/react";
+import { StemBlock, type AnyDoc } from "@sulur/stemblocks-react";
 
 export const Lesson = ({ doc, send }: { doc: AnyDoc; send: (text: string) => void }) => (
   <StemBlock doc={doc} onAsk={({ context, cite }) => send(`${context}\n\nMy question is about ${cite}: `)} />

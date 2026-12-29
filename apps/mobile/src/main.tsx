@@ -1,6 +1,6 @@
 import "@ui-sdk/core/layer.css";
-import "@stemblocks/studio/base.css";
-import "@stemblocks/studio/controls.css";
+import "@sulur/stemblocks-studio/base.css";
+import "@sulur/stemblocks-studio/controls.css";
 import "./mobile.css";
 import { lazy, StrictMode, Suspense, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
