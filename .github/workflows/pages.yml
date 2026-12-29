@@ -18,7 +18,7 @@ jobs:
     # Waits until Pages is switched on in the settings
     if: github.event_name == 'workflow_dispatch' || github.event.repository.has_pages
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: read
       pages: read
