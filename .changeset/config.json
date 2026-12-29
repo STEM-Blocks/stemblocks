@@ -1,9 +1,9 @@
 {
   "$schema": "https://unpkg.com/@changesets/config@4.1.0/schema.json",
-  "changelog": ["@changesets/changelog-github", { "repo": "STEM-Blocks/stemblocks" }],
+  "changelog": ["@changesets/changelog-github", { "repo": "sulurdotdev/stemblocks" }],
   "access": "public",
   "baseBranch": "main",
-  "fixed": [["@stemblocks/!(site|studio|desktop|mobile)"]],
+  "fixed": [["@sulur/stemblocks", "@sulur/stemblocks-!(site|studio|desktop|mobile)"]],
   "updateInternalDependencies": "patch",
   "privatePackages": false,
   "format": false

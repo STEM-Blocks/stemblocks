@@ -22,4 +22,4 @@ For a block:
 - [ ] I looked at every beat with `pnpm stem render <file> --beats`, in the 2D view as well
 - [ ] The title names the mechanism and is not a question
 - [ ] There is a change worth trying in `apps/site/src/try.ts`, and a row in the README
-- [ ] The words follow [DESIGN.md](https://github.com/STEM-Blocks/stemblocks/blob/main/DESIGN.md#words)
+- [ ] The words follow [DESIGN.md](https://github.com/sulurdotdev/stemblocks/blob/main/DESIGN.md#words)

@@ -1,4 +1,4 @@
-import "@stemblocks/react/styles.css";
+import "@sulur/stemblocks-react/styles.css";
 import "../styles/live.css";
 import "../styles/docs.css";
 import "../styles/pages.css";
@@ -8,7 +8,7 @@ import type { MetaArgs } from "react-router";
 import { useLang } from "../i18n/pack.ts";
 import { word } from "../i18n/word.ts";
 import { Link } from "../ui/link.tsx";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import { head } from "../site.ts";
 import { Markdown } from "../ui/markdown.tsx";
 import { Still } from "../ui/still.tsx";

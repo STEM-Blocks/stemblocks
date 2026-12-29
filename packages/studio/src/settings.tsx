@@ -702,17 +702,17 @@ const mcpTabs = (onNpm: boolean): { id: McpTab; name: string; say: string; code:
       {
         id: "claude", name: "Claude Code",
         say: say("Run once in your project folder."),
-        code: "claude mcp add stemblocks -- npx -y @stemblocks/mcp --root . --write",
+        code: "claude mcp add stemblocks -- npx -y @sulur/stemblocks-mcp --root . --write",
       },
       {
         id: "codex", name: "Codex",
         say: say("Run in your terminal, or add to ~/.codex/config.toml."),
-        code: `codex mcp add stemblocks -- npx -y @stemblocks/mcp --root . --write\n\n# ~/.codex/config.toml\n[mcp_servers.stemblocks]\ncommand = "npx"\nargs = ["-y", "@stemblocks/mcp", "--root", ".", "--write"]`,
+        code: `codex mcp add stemblocks -- npx -y @sulur/stemblocks-mcp --root . --write\n\n# ~/.codex/config.toml\n[mcp_servers.stemblocks]\ncommand = "npx"\nargs = ["-y", "@sulur/stemblocks-mcp", "--root", ".", "--write"]`,
       },
       {
         id: "antigravity", name: "Antigravity",
         say: say("Add to ~/.gemini/config/mcp_config.json (or Plugins > MCP Servers)."),
-        code: JSON.stringify({ mcpServers: { stemblocks: { command: "npx", args: ["-y", "@stemblocks/mcp", "--root", ".", "--write"] } } }, null, 2),
+        code: JSON.stringify({ mcpServers: { stemblocks: { command: "npx", args: ["-y", "@sulur/stemblocks-mcp", "--root", ".", "--write"] } } }, null, 2),
       },
     ]
   : [

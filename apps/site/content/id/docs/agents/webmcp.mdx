@@ -13,7 +13,7 @@ WebMCP masih berupa draf kelompok komunitas, bukan standar W3C. Antarmukanya sud
 
 ```tsx title="tools-for-the-browser.tsx"
 "use client";
-import { registerStemTools } from "@stemblocks/core/agent";
+import { registerStemTools } from "@sulur/stemblocks/agent";
 import { useEffect } from "react";
 
 /** Put it on the page once. */
@@ -28,7 +28,7 @@ Fungsi ini mendaftarkan [keempat alat](/docs/agents/page-tools) dan mengembalika
 Untuk menawarkan lebih sedikit alat, kirim daftar alatnya sendiri:
 
 ```ts
-import { registerStemTools, stemTools } from "@stemblocks/core/agent";
+import { registerStemTools, stemTools } from "@sulur/stemblocks/agent";
 
 const stop = registerStemTools(stemTools().filter((t) => t.name !== "stem_patch"));
 ```

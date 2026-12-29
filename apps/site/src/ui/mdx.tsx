@@ -4,7 +4,7 @@ import elements from "virtual:elements";
 import fields from "virtual:fields";
 import { Children, isValidElement, lazy, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { Link } from "./link.tsx";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import { CodeBlock, type CodeBlockProps, type Snippet } from "./code.tsx";
 
 const LiveBlock = lazy(() => import("./live.tsx").then((m) => ({ default: m.LiveBlock })));

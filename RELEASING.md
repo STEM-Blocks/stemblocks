@@ -55,7 +55,7 @@ The secrets `ANDROID_KEYSTORE` (a PKCS 12 file in base64) and `ANDROID_KEYSTORE_
 
 A package must exist on npm before it can have a trusted publisher. So the first version goes out by hand.
 
-1. Make the organisation `stemblocks` on [npmjs.com](https://www.npmjs.com/org/create), and switch on two-factor authentication.
+1. Make the organisation `sulur` on [npmjs.com](https://www.npmjs.com/org/create), and switch on two-factor authentication.
 2. Leave the version at 0.1.0, and make sure that `.changeset` holds no changesets. One would raise the version. What changed until then is in `changes`. Nothing is published by the workflow, because the variable `NPM_PUBLISH` is not set.
 3. On your own computer, from a clean `main`:
 
@@ -78,13 +78,13 @@ A package must exist on npm before it can have a trusted publisher. So the first
    - The note under "Changesets" in [CONTRIBUTING.md](CONTRIBUTING.md): take it out.
    - `date-released` in [CITATION.cff](CITATION.cff), to the day of the release.
 
-   The READMEs inside the packages already speak as if they were on npm, because a published version cannot be changed. The command `npx stemblocks` belongs to `@stemblocks/core`. The bare name `stemblocks` on npm is not ours unless you reserve it, so the docs always say to install the package first.
+   The READMEs inside the packages already speak as if they were on npm, because a published version cannot be changed. The command `npx stemblocks` belongs to `@sulur/stemblocks`. The bare name `stemblocks` on npm is not ours unless you reserve it, so the docs always say to install the package first.
 
 5. On npm, open **Settings, Trusted publishing** of every package and add GitHub Actions:
 
    | Field | Value |
    | --- | --- |
-   | Organization or user | `STEM-Blocks` |
+   | Organization or user | `sulurdotdev` |
    | Repository | `stemblocks` |
    | Workflow filename | `release.yml` |
    | Environment name | `npm` |
@@ -100,7 +100,7 @@ A new package later needs steps 3 and 5 again.
 ## When something goes wrong
 
 - **Publishing stopped in the middle.** Run the failed jobs again. Packages that are already on npm are left out.
-- **A version is broken.** Do not remove it. Release a patch, and warn on the old one: `npm deprecate @stemblocks/core@0.1.0 "Use 0.1.1"`.
+- **A version is broken.** Do not remove it. Release a patch, and warn on the old one: `npm deprecate @sulur/stemblocks@0.1.0 "Use 0.1.1"`.
 - **npm says that authentication failed.** Compare the names in step 5, letter by letter.
 
 ## Packages from a pull request

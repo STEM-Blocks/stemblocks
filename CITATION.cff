@@ -8,7 +8,7 @@ authors:
 version: 0.1.0
 date-released: "2026-12-24"
 license: MIT
-repository-code: https://github.com/STEM-Blocks/stemblocks
+repository-code: https://github.com/sulurdotdev/stemblocks
 abstract: >-
   StemBlocks turns a JSON document into a physics model that a reader can play, turn, take apart and change.
   It solves the equations of the model, checks their units and physical laws, and draws the scene.

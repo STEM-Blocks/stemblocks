@@ -7,7 +7,7 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const REPO = "https://github.com/STEM-Blocks/stemblocks";
+const REPO = "https://github.com/sulurdotdev/stemblocks";
 /** In the order of the page */
 export const KINDS = { breaking: "Breaking", new: "New", better: "Better", fixed: "Repaired" } as const;
 export const PLACES = { site: "Site", studio: "Studio", blocks: "Blocks", format: "Format", desktop: "Desktop app", android: "Android app", agents: "Agents" } as const;

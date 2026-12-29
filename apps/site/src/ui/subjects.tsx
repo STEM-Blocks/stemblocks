@@ -1,4 +1,4 @@
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import { SUBJECTS } from "../subjects.ts";
 import { Link } from "./link.tsx";
 

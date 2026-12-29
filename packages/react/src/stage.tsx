@@ -1,6 +1,6 @@
 "use client";
-import { aspectOf, mountStage, phoneAspect } from "@stemblocks/core";
-import { still } from "@stemblocks/core/still";
+import { aspectOf, mountStage, phoneAspect } from "@sulur/stemblocks";
+import { still } from "@sulur/stemblocks/still";
 import { useEffect, useId, useRef, useState, type ComponentProps, type CSSProperties } from "react";
 import { nearBlock, said, useBlock, useSnap } from "./root.tsx";
 

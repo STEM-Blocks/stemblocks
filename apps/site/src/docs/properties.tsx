@@ -2,7 +2,7 @@
 import { useDeferredValue, useEffect, useState } from "react";
 import { labels, lookup, search, sources } from "../../../../packages/data/src/index.ts";
 import { Search } from "../ui/icons.tsx";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 
 type Found = Awaited<ReturnType<typeof lookup>>;
 const STEP = 8;

@@ -19,7 +19,7 @@ Static pages, made with React Router in framework mode, Vite and MDX. Every addr
 | `/blocks`, `/blocks/:id` | `src/routes/blocks.tsx`, `block.tsx`, with the documents from `/blocks/json`. `?level=smp` filters the gallery, and opens a block at that [school level](../../docs/LEVELS.md): `src/levels.ts`, `src/ui/sift.tsx` |
 | `/subjects/:slug` | `src/routes/subject.tsx`, with the texts in `src/subjects.ts` and the blocks of each category from `packages/studio/src/catalog.ts` |
 | `/elements`, `/elements/:type` | `src/routes/elements.tsx`, `element.tsx`, from `packages/core/src/spec.ts` |
-| `/studio` | `src/routes/studio.tsx` loads `src/studio.tsx`, only in the browser. That file gives `@stemblocks/studio` what the site has |
+| `/studio` | `src/routes/studio.tsx` loads `src/studio.tsx`, only in the browser. That file gives `@sulur/stemblocks-studio` what the site has |
 | `/download` | `src/routes/download.tsx`, with the newest releases of the apps |
 | `/changelog` | `src/routes/changelog.tsx`, from `CHANGELOG.md` in the root, which `pnpm changelog` makes from `/changes` |
 | `/skills` | `src/routes/skills.tsx`, from `skills/stemblocks/SKILL.md` |
@@ -78,7 +78,7 @@ Components that only the docs need go into `src/docs/components.tsx`. Every expo
 import { CodeBlock, packages, snippet } from "../ui/code.tsx";
 
 <CodeBlock file="page.tsx" code={snippet("tsx", `const a = 1;`, "{1}")} />
-<CodeBlock code={packages(`pnpm add @stemblocks/react`)} />
+<CodeBlock code={packages(`pnpm add @sulur/stemblocks-react`)} />
 <CodeBlock file="block.json" code={doc} lines={24} />
 ```
 
@@ -98,7 +98,7 @@ import { CodeBlock, packages, snippet } from "../ui/code.tsx";
 
 ## For the studio
 
-The Studio is the package `packages/studio`, and the desktop app uses it too. `src/studio.tsx` gives it a `Host`: the blocks, their pictures and the address for links. The header stays (3.5rem, `--bar`), the footer goes away on `/studio`. `/studio?block=id` asks for a block: `docOf(id)` in `src/blocks.ts` gives its document. `useTheme()` in `@stemblocks/studio/ui/theme` tells the theme. The colours are the variables in `packages/studio/src/styles/base.css`, and `.button`, `.tool`, `.menu`, `.sheet` and `.shade` are ready to use.
+The Studio is the package `packages/studio`, and the desktop app uses it too. `src/studio.tsx` gives it a `Host`: the blocks, their pictures and the address for links. The header stays (3.5rem, `--bar`), the footer goes away on `/studio`. `/studio?block=id` asks for a block: `docOf(id)` in `src/blocks.ts` gives its document. `useTheme()` in `@sulur/stemblocks-studio/ui/theme` tells the theme. The colours are the variables in `packages/studio/src/styles/base.css`, and `.button`, `.tool`, `.menu`, `.sheet` and `.shade` are ready to use.
 
 ## Pictures
 
@@ -106,7 +106,7 @@ The Studio is the package `packages/studio`, and the desktop app uses it too. `s
 
 ## Parts of the pages
 
-- `src/front` has the sections of the front pages, and `src/home` the live ones for developers: the conversation with an agent, the edits and the short document. They call the real tools of `@stemblocks/core/agent`.
+- `src/front` has the sections of the front pages, and `src/home` the live ones for developers: the conversation with an agent, the edits and the short document. They call the real tools of `@sulur/stemblocks/agent`.
 - `Wake` (`src/ui/wake.tsx`) is a still that runs when it is pointed at. One runs at a time.
 
 A new block needs nothing here: it gets a page, a still and a place in the search. Give it a moment for its still in `src/stills.ts`, and an edit worth trying in `src/try.ts`.

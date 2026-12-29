@@ -1,11 +1,11 @@
-import type { Level, LevelFile, StemDoc } from "@stemblocks/core";
+import type { Level, LevelFile, StemDoc } from "@sulur/stemblocks";
 import { atLevel } from "../../../packages/core/src/levels.ts";
 import { translate } from "../../../packages/core/src/translate.ts";
 import type { Lang } from "./i18n/langs.ts";
 import { packOf } from "./i18n/pack.ts";
 import list from "virtual:blocks";
 import type { LevelTitles } from "../build/content.ts";
-import { categoriesIn, categoriesOf, inOrder } from "@stemblocks/studio/catalog";
+import { categoriesIn, categoriesOf, inOrder } from "@sulur/stemblocks-studio/catalog";
 import { keep } from "./ui/keep.ts";
 import { needs } from "./needs.ts";
 

@@ -17,7 +17,7 @@ Kamu bisa menampilkan dokumen dari orang asing atau model AI tanpa membuka akses
 
 ```tsx title="stranger.tsx"
 "use client";
-import { StemBlock, type AnyDoc } from "@stemblocks/react";
+import { StemBlock, type AnyDoc } from "@sulur/stemblocks-react";
 
 export const Shared = ({ doc }: { doc: AnyDoc }) => (
   <StemBlock doc={doc} fallback={(issues) => <p>This block cannot run: {issues[0]?.message}</p>} />
@@ -27,7 +27,7 @@ export const Shared = ({ doc }: { doc: AnyDoc }) => (
 Langkah itu memeriksa bentuk, nama, dan rumus, tetapi belum memeriksa satuan dan hukum fisika. Untuk itu, jalankan pemeriksaan sebelum menyimpan dokumen:
 
 ```ts title="save.ts"
-import { check } from "@stemblocks/core/node";
+import { check } from "@sulur/stemblocks/node";
 
 export function accept(text: string) {
   const { ok, issues } = check(JSON.parse(text));
@@ -66,4 +66,4 @@ Teks di dalam dokumen ikut terbaca oleh model. Orang asing bisa menyelipkan inst
 - Jangan beri asisten alat untuk mengirim, membeli, menghapus, atau membaca data pribadi.
 - Jangan taruh rahasia apa pun di dalam instruksi sistemnya.
 
-Menemukan celah dari perlindungan ini? Tolong [laporkan secara pribadi](https://github.com/STEM-Blocks/stemblocks/security/advisories/new).
+Menemukan celah dari perlindungan ini? Tolong [laporkan secara pribadi](https://github.com/sulurdotdev/stemblocks/security/advisories/new).

@@ -1,4 +1,4 @@
-import type { Stem } from "@stemblocks/core";
+import type { Stem } from "@sulur/stemblocks";
 import { useState } from "react";
 import counts from "virtual:counts";
 import { entries } from "../blocks.ts";
@@ -7,7 +7,7 @@ import { two, useLang } from "../i18n/pack.ts";
 import { word } from "../i18n/word.ts";
 import { REPO, url } from "../site.ts";
 import { Link } from "../ui/link.tsx";
-import { Said, useSay } from "@stemblocks/studio/ui/words";
+import { Said, useSay } from "@sulur/stemblocks-studio/ui/words";
 import { End, Facts, FrontStage, Lead, Live, Subjects, Tour } from "./parts.tsx";
 
 /** Pictures of the Studio as it is. Take them again when its teaching view changes. */

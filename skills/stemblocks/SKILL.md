@@ -5,7 +5,7 @@ description: Write, check, look at and edit StemBlocks documents, the JSON behin
 
 # StemBlocks
 
-A block is one JSON document (model + scene). Use `pnpm stem <command>` in this repo (or `npx stemblocks` where `@stemblocks/core` is installed).
+A block is one JSON document (model + scene). Use `pnpm stem <command>` in this repo (or `npx stemblocks` where `@sulur/stemblocks` is installed).
 
 ## Before you write
 

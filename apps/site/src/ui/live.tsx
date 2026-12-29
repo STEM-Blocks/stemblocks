@@ -1,7 +1,7 @@
 /** Everything that runs a model. Load it with lazy(), so that a page without a model stays small. */
-import "@stemblocks/react/styles.css";
+import "@sulur/stemblocks-react/styles.css";
 import "../styles/live.css";
-import { StemBlock, StemDock, StemPlayer, StemPlots, StemReadouts, StemRoot, StemStage, StemUnits, StemViews, useStem, type StemBlockProps, type StemDoc } from "@stemblocks/react";
+import { StemBlock, StemDock, StemPlayer, StemPlots, StemReadouts, StemRoot, StemStage, StemUnits, StemViews, useStem, type StemBlockProps, type StemDoc } from "@sulur/stemblocks-react";
 import { use, useEffect, useMemo } from "react";
 import { docOf, entryOf, levelOf } from "../blocks.ts";
 import { stillAt } from "../levels.ts";

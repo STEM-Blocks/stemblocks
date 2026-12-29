@@ -5,24 +5,24 @@ order: 64
 group: Reference
 ---
 
-`@stemblocks/core` has no React in it. Use it for another framework, a server or a script.
+`@sulur/stemblocks` has no React in it. Use it for another framework, a server or a script.
 
 | Entry | What is in it |
 | --- | --- |
-| `@stemblocks/core` | A running block, patches, and the scene in the browser |
-| `@stemblocks/core/agent` | [Tools for an assistant](/docs/agents/page-tools), and the checker |
-| `@stemblocks/core/vocabs` | `loadVocab` loads the node types of one field of study when they are needed, and `registerVocab` adds your own |
-| `@stemblocks/core/svg` | A moment as SVG |
-| `@stemblocks/core/node` | A moment as PNG, the checker, and the format in words. For Node only |
-| `@stemblocks/core/schema.json` | The JSON Schema |
+| `@sulur/stemblocks` | A running block, patches, and the scene in the browser |
+| `@sulur/stemblocks/agent` | [Tools for an assistant](/docs/agents/page-tools), and the checker |
+| `@sulur/stemblocks/vocabs` | `loadVocab` loads the node types of one field of study when they are needed, and `registerVocab` adds your own |
+| `@sulur/stemblocks/svg` | A moment as SVG |
+| `@sulur/stemblocks/node` | A moment as PNG, the checker, and the format in words. For Node only |
+| `@sulur/stemblocks/schema.json` | The JSON Schema |
 
 `./still` and `./webgl` are for the library itself. They can change without notice.
 
 ## Put a scene on a page
 
 ```ts title="main.ts"
-import { mountStage, register, Stem, type StemDoc } from "@stemblocks/core";
-import doc from "@stemblocks/blocks/gyroscope.json";
+import { mountStage, register, Stem, type StemDoc } from "@sulur/stemblocks";
+import doc from "@sulur/stemblocks-blocks/gyroscope.json";
 
 const stem = new Stem(doc as unknown as StemDoc);
 const remove = mountStage(stem, document.querySelector<HTMLElement>("#scene")!);
@@ -83,7 +83,7 @@ If `ok` is false, nothing has changed.
 ## Patches
 
 ```ts
-import { applyPatch, diff, print, type StemDoc } from "@stemblocks/core";
+import { applyPatch, diff, print, type StemDoc } from "@sulur/stemblocks";
 
 declare const before: StemDoc;
 const after = applyPatch(before, { params: { m: { value: 2 } } });
@@ -96,9 +96,9 @@ console.log(print(after)); // JSON in the layout of the repository
 Many bundled blocks have versions for several levels: `sd` (primary school), `smp` and `sma` (lower and upper secondary), `s1` (bachelor) and `s2` (master). `atLevel` gives the document for one of them:
 
 ```ts
-import { atLevel, levelsIn, type LevelFile } from "@stemblocks/core";
-import doc from "@stemblocks/blocks/static-friction.json";
-import file from "@stemblocks/blocks/static-friction.levels.json";
+import { atLevel, levelsIn, type LevelFile } from "@sulur/stemblocks";
+import doc from "@sulur/stemblocks-blocks/static-friction.json";
+import file from "@sulur/stemblocks-blocks/static-friction.levels.json";
 
 const levels = file as LevelFile;
 console.log(levelsIn(levels)); // the levels that this block has
@@ -110,7 +110,7 @@ A level that the block does not have gives the document itself. `LEVELS` lists a
 ## Check
 
 ```ts
-import { check, checkAsync } from "@stemblocks/core/agent";
+import { check, checkAsync } from "@sulur/stemblocks/agent";
 
 declare const doc: unknown;
 const { ok, issues, laws } = check(doc);

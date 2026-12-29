@@ -26,7 +26,7 @@ body:
       label: Where does it belong?
       options:
         - The document format
-        - The engine (@stemblocks/core)
+        - The engine (@sulur/stemblocks)
         - The React components
         - The command line
         - The MCP server or the agent tools

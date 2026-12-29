@@ -1,5 +1,5 @@
 /** The scene of the tutorial with a second language, for the page about translation. */
-import { applyPatch, type StemDoc } from "@stemblocks/core";
+import { applyPatch, type StemDoc } from "@sulur/stemblocks";
 import { firstBlock } from "./first-block.ts";
 
 export function spanish(): StemDoc {

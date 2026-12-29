@@ -1,20 +1,20 @@
-# @stemblocks/data
+# @sulur/stemblocks-data
 
 Physical constants, conversion factors and properties for StemBlocks: fluids, solids, soils, elements, planets and more. Each value names its source and the condition it holds for. See [SOURCES.md](SOURCES.md).
 
-The command line of [`@stemblocks/core`](https://www.npmjs.com/package/@stemblocks/core) reads the same tables. This package is for your own code.
+The command line of [`@sulur/stemblocks`](https://www.npmjs.com/package/@sulur/stemblocks) reads the same tables. This package is for your own code.
 
 ```sh
-npm install @stemblocks/data
+npm install @sulur/stemblocks-data
 ```
 
 ```js
-import { data } from "@stemblocks/data";
+import { data } from "@sulur/stemblocks-data";
 
 const air = await data("gas/air", { kelvin: 300 });
 ```
 
-In a project with `@stemblocks/core`:
+In a project with `@sulur/stemblocks`:
 
 ```sh
 npx stemblocks data "g, R, k_B, c, epsilon_0"

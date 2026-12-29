@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { Part } from "@stemblocks/core";
+import type { Part } from "@sulur/stemblocks";
 import { tied } from "../src/tied.ts";
 
 const t = (s: string): Part => ({ t: "text", s });

@@ -1,13 +1,13 @@
 {
-  "name": "@stemblocks/blocks",
+  "name": "@sulur/stemblocks-blocks",
   "version": "0.1.0",
   "description": "Ready-made StemBlocks documents for engineering and science.",
   "license": "MIT",
   "type": "module",
-  "repository": { "type": "git", "url": "git+https://github.com/STEM-Blocks/stemblocks.git", "directory": "blocks" },
-  "homepage": "https://github.com/STEM-Blocks/stemblocks/tree/main/blocks#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/sulurdotdev/stemblocks.git", "directory": "blocks" },
+  "homepage": "https://github.com/sulurdotdev/stemblocks/tree/main/blocks#readme",
   "keywords": ["stem", "physics", "engineering", "simulation", "education", "json"],
-  "bugs": "https://github.com/STEM-Blocks/stemblocks/issues",
+  "bugs": "https://github.com/sulurdotdev/stemblocks/issues",
   "exports": { "./*.id.json": "./id/*.id.json", "./*.levels.json": "./levels/*.json", "./*.json": "./json/*.json" },
   "files": ["json", "id", "levels"],
   "publishConfig": { "access": "public" }

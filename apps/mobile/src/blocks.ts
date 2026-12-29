@@ -1,7 +1,7 @@
 /** The finished blocks. All of them are in the app, so it needs no network. */
-import type { StemDoc } from "@stemblocks/core";
-import { inOrder } from "@stemblocks/studio/catalog";
-import { unpack } from "@stemblocks/studio/share";
+import type { StemDoc } from "@sulur/stemblocks";
+import { inOrder } from "@sulur/stemblocks-studio/catalog";
+import { unpack } from "@sulur/stemblocks-studio/share";
 import list from "virtual:app-blocks";
 import type { Target } from "./link.ts";
 

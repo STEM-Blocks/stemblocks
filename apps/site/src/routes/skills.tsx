@@ -6,24 +6,24 @@ import { lazy, Suspense } from "react";
 import type { MetaArgs } from "react-router";
 import { word } from "../i18n/word.ts";
 import { Link } from "../ui/link.tsx";
-import { Said, useSay } from "@stemblocks/studio/ui/words";
+import { Said, useSay } from "@sulur/stemblocks-studio/ui/words";
 import { full, head, ON_NPM, REPO } from "../site.ts";
-import { Copy } from "@stemblocks/studio/ui/copy";
+import { Copy } from "@sulur/stemblocks-studio/ui/copy";
 import { CodeBlock, snippet } from "../ui/code.tsx";
 
 const SkillDemo = lazy(() => import("../ui/skill-demo.tsx").then((m) => ({ default: m.SkillDemo })));
 
 export const meta = (at: MetaArgs) => head(at, "Agent skill for physics simulations", "Teach Claude Code, Codex, Cursor and other coding agents to write physics models that are right, and to look at them before they say so.");
 
-const TOOL = snippet("sh", `npx skills add STEM-Blocks/stemblocks`);
+const TOOL = snippet("sh", `npx skills add sulurdotdev/stemblocks`);
 const AGENTS = [
-  { name: "Claude Code", folder: ".claude/skills", call: word("Call it with <c>/stemblocks</c>, or describe the task and let Claude find it."), code: snippet("sh", `git clone https://github.com/STEM-Blocks/stemblocks
+  { name: "Claude Code", folder: ".claude/skills", call: word("Call it with <c>/stemblocks</c>, or describe the task and let Claude find it."), code: snippet("sh", `git clone https://github.com/sulurdotdev/stemblocks
 mkdir -p .claude/skills
 cp -r stemblocks/skills/stemblocks .claude/skills/`) },
-  { name: "Codex", folder: ".agents/skills", call: word("Call it with <c>$stemblocks</c>, or describe the task."), code: snippet("sh", `git clone https://github.com/STEM-Blocks/stemblocks
+  { name: "Codex", folder: ".agents/skills", call: word("Call it with <c>$stemblocks</c>, or describe the task."), code: snippet("sh", `git clone https://github.com/sulurdotdev/stemblocks
 mkdir -p .agents/skills
 cp -r stemblocks/skills/stemblocks .agents/skills/`) },
-  { name: "Cursor", folder: ".cursor/skills", call: word("Call it with <c>/stemblocks</c> in the chat, or describe the task."), code: snippet("sh", `git clone https://github.com/STEM-Blocks/stemblocks
+  { name: "Cursor", folder: ".cursor/skills", call: word("Call it with <c>/stemblocks</c> in the chat, or describe the task."), code: snippet("sh", `git clone https://github.com/sulurdotdev/stemblocks
 mkdir -p .cursor/skills
 cp -r stemblocks/skills/stemblocks .cursor/skills/`) },
   { name: word("Others"), folder: "", call: word("Any agent that reads files can use it. The whole skill is also one Markdown file, so a link in your instructions is enough."), code: snippet("md", `Before you write or edit a StemBlocks document, read

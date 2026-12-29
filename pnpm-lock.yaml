@@ -222,13 +222,13 @@ importers:
       '@huggingface/transformers':
         specifier: 4.3.2
         version: 4.3.2
-      '@stemblocks/core':
+      '@sulur/stemblocks':
         specifier: workspace:*
         version: link:../../packages/core
-      '@stemblocks/react':
+      '@sulur/stemblocks-react':
         specifier: workspace:*
         version: link:../../packages/react
-      '@stemblocks/studio':
+      '@sulur/stemblocks-studio':
         specifier: workspace:*
         version: link:../../packages/studio
       '@tauri-apps/api':
@@ -262,13 +262,13 @@ importers:
 
   apps/mobile:
     dependencies:
-      '@stemblocks/core':
+      '@sulur/stemblocks':
         specifier: workspace:*
         version: link:../../packages/core
-      '@stemblocks/react':
+      '@sulur/stemblocks-react':
         specifier: workspace:*
         version: link:../../packages/react
-      '@stemblocks/studio':
+      '@sulur/stemblocks-studio':
         specifier: workspace:*
         version: link:../../packages/studio
       '@tauri-apps/api':
@@ -317,16 +317,16 @@ importers:
       '@react-router/node':
         specifier: ^8.5.5
         version: 8.5.5(react-router@8.5.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@7.1.2)
-      '@stemblocks/blocks':
-        specifier: workspace:*
-        version: link:../../blocks
-      '@stemblocks/core':
+      '@sulur/stemblocks':
         specifier: workspace:*
         version: link:../../packages/core
-      '@stemblocks/react':
+      '@sulur/stemblocks-blocks':
+        specifier: workspace:*
+        version: link:../../blocks
+      '@sulur/stemblocks-react':
         specifier: workspace:*
         version: link:../../packages/react
-      '@stemblocks/studio':
+      '@sulur/stemblocks-studio':
         specifier: workspace:*
         version: link:../../packages/studio
       '@ui-sdk/core':
@@ -402,7 +402,7 @@ importers:
       '@modelcontextprotocol/server':
         specifier: ^2.6.0
         version: 2.6.0
-      '@stemblocks/core':
+      '@sulur/stemblocks':
         specifier: workspace:^
         version: link:../core
       zod:
@@ -418,7 +418,7 @@ importers:
 
   packages/react:
     dependencies:
-      '@stemblocks/core':
+      '@sulur/stemblocks':
         specifier: workspace:^
         version: link:../core
     devDependencies:
@@ -473,10 +473,10 @@ importers:
       '@lezer/highlight':
         specifier: ^1.2.5
         version: 1.2.5
-      '@stemblocks/core':
+      '@sulur/stemblocks':
         specifier: workspace:*
         version: link:../core
-      '@stemblocks/react':
+      '@sulur/stemblocks-react':
         specifier: workspace:*
         version: link:../react
       '@ui-sdk/core':

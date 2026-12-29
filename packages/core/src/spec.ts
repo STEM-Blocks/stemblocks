@@ -465,7 +465,7 @@ export const DOC: Fields = {
   }), "Physics that must hold for every setting. The checker runs them"),
 };
 
-export const SCHEMA_URL = "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json";
+export const SCHEMA_URL = "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json";
 
 // ------------------------------------------------------------------ validation
 

@@ -4,7 +4,7 @@ import { say, word } from "../say.ts";
  * what is on the screen, and one part. Reading never throws, whatever stands in the document.
  * Writing changes one thing and leaves everything else as it is.
  */
-import { fmt, plainMaths, rawPick, uiOf, unitText, type Text, type UiPart } from "@stemblocks/core";
+import { fmt, plainMaths, rawPick, uiOf, unitText, type Text, type UiPart } from "@sulur/stemblocks";
 import { MATERIALS, TONES, typeIn, type Issue, type StemDoc } from "./core.ts";
 import { rename } from "./names.ts";
 import { addEntry, freeName, moves, ordered, removeEntry, removeNode } from "./ops.ts";

@@ -1,5 +1,5 @@
 {
-  "name": "@stemblocks/mobile",
+  "name": "@sulur/stemblocks-mobile",
   "private": true,
   "version": "0.1.0-beta.3",
   "description": "StemBlocks for phones and tablets: open a block and play with it.",
@@ -13,9 +13,9 @@
     "tauri": "tauri"
   },
   "dependencies": {
-    "@stemblocks/core": "workspace:*",
-    "@stemblocks/react": "workspace:*",
-    "@stemblocks/studio": "workspace:*",
+    "@sulur/stemblocks": "workspace:*",
+    "@sulur/stemblocks-react": "workspace:*",
+    "@sulur/stemblocks-studio": "workspace:*",
     "@tauri-apps/api": "^2.0.0",
     "@tauri-apps/plugin-barcode-scanner": "^2.5.3",
     "@tauri-apps/plugin-deep-link": "^2.6.3",

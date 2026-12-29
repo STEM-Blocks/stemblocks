@@ -1,6 +1,6 @@
 /** A newer version of the app on Android: it looks by itself, downloads it, and the person installs it with one tap. */
-import { MOBILE } from "@stemblocks/studio/app";
-import { findNewest, Updater } from "@stemblocks/studio/updater";
+import { MOBILE } from "@sulur/stemblocks-studio/app";
+import { findNewest, Updater } from "@sulur/stemblocks-studio/updater";
 import { getVersion } from "@tauri-apps/api/app";
 import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import { useEffect, useState, useSyncExternalStore } from "react";

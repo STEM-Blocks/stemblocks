@@ -1,5 +1,5 @@
 /** The commands of apps/desktop/src-tauri, as the parts of a host. */
-import type { AgentBridge, AgentCall, AgentEnd, AgentEvent, Files, Host, OpenFile, SetupPage } from "@stemblocks/studio/host";
+import type { AgentBridge, AgentCall, AgentEnd, AgentEvent, Files, Host, OpenFile, SetupPage } from "@sulur/stemblocks-studio/host";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { speech } from "./voice.ts";

@@ -1,11 +1,11 @@
 ---
 title: Data package
-description: What @stemblocks/data holds, and its functions.
+description: What @sulur/stemblocks-data holds, and its functions.
 order: 64.5
 group: Reference
 ---
 
-`@stemblocks/data` holds 490 records: constants, conversion factors and properties of materials. Each value has a unit, a source and the condition it holds for. The package has no dependencies, and a kind of record is loaded only when you ask for it.
+`@sulur/stemblocks-data` holds 490 records: constants, conversion factors and properties of materials. Each value has a unit, a source and the condition it holds for. The package has no dependencies, and a kind of record is loaded only when you ask for it.
 
 [Constants and material data](/docs/guides/data) shows how to put a value into a block. This page lists what there is.
 
@@ -42,7 +42,7 @@ Properties of water, steam and R134a at any pressure are not here. They are [fun
 ## Functions
 
 ```js
-import { data, lookup, search, sources } from "@stemblocks/data";
+import { data, lookup, search, sources } from "@sulur/stemblocks-data";
 ```
 
 All of them except `sources` return a promise.
@@ -67,7 +67,7 @@ Gives a piece of a document, or a list of what was found. The query decides:
 | `as` | The name that the value gets in your document |
 | `curve` | Writes the property as a function. The text is the name of the argument |
 
-The result goes into a document with `applyPatch(doc, piece)` from `@stemblocks/core`. It holds plain numbers, so a finished block does not need this package.
+The result goes into a document with `applyPatch(doc, piece)` from `@sulur/stemblocks`. It holds plain numbers, so a finished block does not need this package.
 
 ### `search(query)`
 
@@ -79,8 +79,8 @@ Gives one record with its values and sources. A gas or a liquid needs a temperat
 
 ### `sources`
 
-Title, publisher, year, address and licence of each source, by its key. [SOURCES.md](https://github.com/STEM-Blocks/stemblocks/blob/main/packages/data/SOURCES.md) describes how each one was used.
+Title, publisher, year, address and licence of each source, by its key. [SOURCES.md](https://github.com/sulurdotdev/stemblocks/blob/main/packages/data/SOURCES.md) describes how each one was used.
 
 ## From the terminal and for assistants
 
-[`stemblocks data`](/docs/reference/cli) takes the same words and also converts units. The MCP tool [`stem_data`](/docs/agents/mcp) does the same for an assistant. `convert` for units is in `@stemblocks/core`.
+[`stemblocks data`](/docs/reference/cli) takes the same words and also converts units. The MCP tool [`stem_data`](/docs/agents/mcp) does the same for an assistant. `convert` for units is in `@sulur/stemblocks`.

@@ -1,5 +1,5 @@
 /** What a link or a QR code from a teacher opens. It is text from a stranger, so only links to the site of StemBlocks count. */
-import { fromHash } from "@stemblocks/studio/share";
+import { fromHash } from "@sulur/stemblocks-studio/share";
 
 export const HOST = "stemblocks.org";
 /** The address before that. Its links and printed codes still work */

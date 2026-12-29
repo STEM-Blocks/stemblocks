@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "laminar-pipe-velocity-shear-profile",
   "title": "How liquid flows in a narrow pipe: Poiseuille's law",

@@ -2,7 +2,7 @@
 
 ## Report a problem
 
-Please report it in private: [open a security advisory](https://github.com/STEM-Blocks/stemblocks/security/advisories/new). Do not open an issue.
+Please report it in private: [open a security advisory](https://github.com/sulurdotdev/stemblocks/security/advisories/new). Do not open an issue.
 
 Say what an attacker can do, and add the smallest document or page that shows it. One person maintains this project. You should get a first answer within a week. We agree with you on when to publish, and name you if you like.
 

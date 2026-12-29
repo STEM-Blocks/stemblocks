@@ -1,11 +1,11 @@
 import "../styles/docs.css";
 import "../styles/pages.css";
-import { installers, MOBILE, systemOf, SYSTEMS, type Installer, type Release, type System } from "@stemblocks/studio/app";
+import { installers, MOBILE, systemOf, SYSTEMS, type Installer, type Release, type System } from "@sulur/stemblocks-studio/app";
 import { useEffect, useState } from "react";
 import type { MetaArgs } from "react-router";
 import { word } from "../i18n/word.ts";
 import { Link } from "../ui/link.tsx";
-import { Said, useSay } from "@stemblocks/studio/ui/words";
+import { Said, useSay } from "@sulur/stemblocks-studio/ui/words";
 import { head, REPO } from "../site.ts";
 
 export const meta = (at: MetaArgs) => head(at, "Physics simulation app for desktop and Android", "The StemBlocks Studio for Windows, macOS and Linux, and an app for Android to use the blocks.");

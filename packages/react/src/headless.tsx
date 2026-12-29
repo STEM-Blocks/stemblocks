@@ -5,4 +5,4 @@
  */
 export { askOf, StemIssues, StemRoot, strings, useBlock, useLive, useMaybeSnap, useSnap, useStem, type Ask, type StemRootProps, type Strings } from "./root.tsx";
 export { StemStage } from "./stage.tsx";
-export type { AnyDoc, Issue, Snap, Stem, StemDoc, Text, Ui, UiBox, UiPart } from "@stemblocks/core";
+export type { AnyDoc, Issue, Snap, Stem, StemDoc, Text, Ui, UiBox, UiPart } from "@sulur/stemblocks";

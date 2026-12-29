@@ -27,7 +27,7 @@ Model berjalan di server, sedangkan blok berjalan di browser. Karena itu, route 
 
 ```ts title="app/api/chat/route.ts" {15-17}
 import { anthropic } from "@ai-sdk/anthropic";
-import { stemTools } from "@stemblocks/core/agent";
+import { stemTools } from "@sulur/stemblocks/agent";
 import { convertToModelMessages, createUIMessageStreamResponse, jsonSchema, streamText, tool, toUIMessageStream, type UIMessage } from "ai";
 
 const system = `You help a student with the physics block on this page.
@@ -57,8 +57,8 @@ export async function POST(request: Request) {
 ```tsx title="app/chat.tsx" {14-23}
 "use client";
 import { useChat } from "@ai-sdk/react";
-import { stemTools } from "@stemblocks/core/agent";
-import { StemLink } from "@stemblocks/react";
+import { stemTools } from "@sulur/stemblocks/agent";
+import { StemLink } from "@sulur/stemblocks-react";
 import { DefaultChatTransport, lastAssistantMessageIsCompleteWithToolCalls } from "ai";
 import { useState } from "react";
 import Markdown, { defaultUrlTransform } from "react-markdown";
@@ -117,8 +117,8 @@ export function Chat() {
 <Step title="Memasang keduanya di halaman">
 
 ```tsx title="app/page.tsx"
-import doc from "@stemblocks/blocks/rc-circuit.json";
-import { StemBlock } from "@stemblocks/react";
+import doc from "@sulur/stemblocks-blocks/rc-circuit.json";
+import { StemBlock } from "@sulur/stemblocks-react";
 import { Chat } from "./chat";
 
 export default function Page() {

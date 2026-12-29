@@ -1,6 +1,6 @@
 /** Tables of the formula language, from the lists that the compiler reads. */
 import { word } from "../i18n/word.ts";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import { BINDERS, BUILTINS } from "../../../../packages/core/src/expr.ts";
 
 /** The functions of the formula language, from the table that the compiler reads. */

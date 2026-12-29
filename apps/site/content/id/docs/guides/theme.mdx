@@ -69,8 +69,8 @@ Material seperti baja dan tembaga selalu tampil sama.
 `hide` menyembunyikan bagian antarmuka, berguna untuk gambar ringkas di tengah tulisan:
 
 ```tsx
-import { StemBlock } from "@stemblocks/react";
-import doc from "@stemblocks/blocks/gyroscope.json";
+import { StemBlock } from "@sulur/stemblocks-react";
+import doc from "@sulur/stemblocks-blocks/gyroscope.json";
 
 export const Figure = () => <StemBlock doc={doc} hide={["title", "story", "controls", "plots", "equations", "readouts"]} />;
 ```
@@ -81,7 +81,7 @@ Gunakan `StemRoot` lalu susun sendiri bagian-bagiannya. Bungkus semuanya dengan 
 
 ```tsx
 "use client";
-import { StemControls, StemPlayer, StemRoot, StemStage, StemStory, type AnyDoc } from "@stemblocks/react";
+import { StemControls, StemPlayer, StemRoot, StemStage, StemStory, type AnyDoc } from "@sulur/stemblocks-react";
 
 export function Lesson({ doc }: { doc: AnyDoc }) {
   return (

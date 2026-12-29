@@ -1,20 +1,20 @@
-import "@stemblocks/react/styles.css";
+import "@sulur/stemblocks-react/styles.css";
 import "../styles/live.css";
 import "../styles/docs.css";
 import "../styles/pages.css";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
-import type { Ui } from "@stemblocks/core";
+import type { Ui } from "@sulur/stemblocks";
 import { levelsIn, type Level } from "../../../../packages/core/src/levels.ts";
 import { lazy, Suspense, use, useMemo, type MouseEvent } from "react";
-import { useHydrated } from "@stemblocks/studio/ui/hooks";
+import { useHydrated } from "@sulur/stemblocks-studio/ui/hooks";
 import { useParams, useSearchParams, type MetaArgs } from "react-router";
-import { Fold } from "@stemblocks/studio/ui/fold";
+import { Fold } from "@sulur/stemblocks-studio/ui/fold";
 import { useRole } from "../front/roles.ts";
 import { inLang, langOf, type Lang } from "../i18n/langs.ts";
 import { useLang } from "../i18n/pack.ts";
 import { word } from "../i18n/word.ts";
 import { Link } from "../ui/link.tsx";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import { docOf, entriesIn, entryOf, fieldsOf, levelOf, levelsOf, titlesOf, wordsOf } from "../blocks.ts";
 import { blockAt, LEVEL_NAMES, stillAt } from "../levels.ts";
 import { leadOf, TRY } from "../try.ts";
@@ -187,10 +187,10 @@ function Source({ id, level }: { id: string; level: Level }) {
 }
 /** The same block in the language of the reader */
 const LANGUAGE: Partial<Record<Lang, (typeof WAYS)[number]>> = {
-  id: { name: "React", file: "page.tsx", code: snippet("tsx", `import { indonesian, StemBlock, translate } from "@stemblocks/react";
-import "@stemblocks/react/styles.css";
-import doc from "@stemblocks/blocks/BLOCK_ID.json";
-import words from "@stemblocks/blocks/BLOCK_ID.id.json";
+  id: { name: "React", file: "page.tsx", code: snippet("tsx", `import { indonesian, StemBlock, translate } from "@sulur/stemblocks-react";
+import "@sulur/stemblocks-react/styles.css";
+import doc from "@sulur/stemblocks-blocks/BLOCK_ID.json";
+import words from "@sulur/stemblocks-blocks/BLOCK_ID.id.json";
 
 const block = translate(doc, words);
 
@@ -200,9 +200,9 @@ export default function Page() {
 };
 /** Coloured when the site is built. The id goes in later, in the place of BLOCK_ID. */
 const WAYS = [
-  { name: "React", file: "page.tsx", code: snippet("tsx", `import { StemBlock } from "@stemblocks/react";
-import "@stemblocks/react/styles.css";
-import doc from "@stemblocks/blocks/BLOCK_ID.json";
+  { name: "React", file: "page.tsx", code: snippet("tsx", `import { StemBlock } from "@sulur/stemblocks-react";
+import "@sulur/stemblocks-react/styles.css";
+import doc from "@sulur/stemblocks-blocks/BLOCK_ID.json";
 
 export default function Page() {
   return <StemBlock doc={doc} />;

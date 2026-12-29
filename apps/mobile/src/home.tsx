@@ -1,7 +1,7 @@
 /** The first screen: search, topics, what was opened last, and all blocks. */
-import { categoriesIn, categoriesOf, type Entry } from "@stemblocks/studio/catalog";
-import { find } from "@stemblocks/studio/find";
-import { ThemeSwitch, useTheme } from "@stemblocks/studio/ui/theme";
+import { categoriesIn, categoriesOf, type Entry } from "@sulur/stemblocks-studio/catalog";
+import { find } from "@sulur/stemblocks-studio/find";
+import { ThemeSwitch, useTheme } from "@sulur/stemblocks-studio/ui/theme";
 import { useDeferredValue, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { blocks, entry, known, still } from "./blocks.ts";
 import { Icon } from "./icons.tsx";

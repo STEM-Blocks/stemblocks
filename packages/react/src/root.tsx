@@ -1,5 +1,5 @@
 "use client";
-import { inLocale, moment, register, Stem, StemError, stemById, stems, onStems, plainMaths, rawPick, type Issue, type AnyDoc, type Snap, type StemDoc, type Text } from "@stemblocks/core";
+import { inLocale, moment, register, Stem, StemError, stemById, stems, onStems, plainMaths, rawPick, type Issue, type AnyDoc, type Snap, type StemDoc, type Text } from "@sulur/stemblocks";
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { LocaleContext } from "./locale.tsx";
 

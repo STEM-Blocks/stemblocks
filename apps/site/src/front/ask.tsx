@@ -1,9 +1,9 @@
 /** The first question of a block with its options, for a page that brings its own words around it. */
-import type { Stem, StemDoc, Text } from "@stemblocks/core";
+import type { Stem, StemDoc, Text } from "@sulur/stemblocks";
 import { use, useState } from "react";
 import { docOf } from "../blocks.ts";
 import { useLang } from "../i18n/pack.ts";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 
 type Question = { question: Text; set?: Record<string, number>; options: { text: Text; right?: boolean; reply: Text }[] };
 export type Beat = { ask: Question; set?: Record<string, number>; until?: number };

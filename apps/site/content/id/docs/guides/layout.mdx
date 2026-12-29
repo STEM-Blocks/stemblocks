@@ -29,8 +29,8 @@ Setiap bagian blok punya tempat. `ui` menentukan di mana letaknya. Kamu bisa men
 <Block id="gyroscope" hide={["story"]} ui={{ controls: "beside", legend: "beside", readouts: "beside", scene: { share: 0.7, side: "right" } }} />
 
 ```tsx
-import doc from "@stemblocks/blocks/gyroscope.json";
-import { StemBlock } from "@stemblocks/react";
+import doc from "@sulur/stemblocks-blocks/gyroscope.json";
+import { StemBlock } from "@sulur/stemblocks-react";
 
 export const Page = () => (
   <StemBlock doc={doc} ui={{ controls: "beside", legend: "beside", readouts: "beside", story: "none", scene: { share: 0.7, side: "right" } }} />
@@ -109,8 +109,8 @@ Setiap parameter memiliki slider dan kotak untuk mengetik angka. `"control": "sl
 Setiap bagian juga tersedia sebagai komponen. `StemPanel` dapat diletakkan di mana saja di dalam `StemRoot`.
 
 ```tsx
-import doc from "@stemblocks/blocks/gyroscope.json";
-import { StemPanel, StemPlayer, StemRoot, StemStage } from "@stemblocks/react";
+import doc from "@sulur/stemblocks-blocks/gyroscope.json";
+import { StemPanel, StemPlayer, StemRoot, StemStage } from "@sulur/stemblocks-react";
 
 export const Page = () => (
   <StemRoot doc={doc}>

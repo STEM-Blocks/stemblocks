@@ -1,6 +1,6 @@
 "use client";
 /** Quiet ruler and protractor toggles for scenes that declare a true-to-scale `view.scale`. */
-import { scaleOf } from "@stemblocks/core";
+import { scaleOf } from "@sulur/stemblocks";
 import { Toggle } from "@ui-sdk/react/toggle";
 import type { ComponentProps } from "react";
 import { Icon } from "./icons.tsx";

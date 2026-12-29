@@ -5,24 +5,24 @@ order: 64
 group: Reference
 ---
 
-`@stemblocks/core` tidak bergantung pada React. Gunakan paket ini untuk framework lain, server, atau skrip.
+`@sulur/stemblocks` tidak bergantung pada React. Gunakan paket ini untuk framework lain, server, atau skrip.
 
 | Titik masuk | Isinya |
 | --- | --- |
-| `@stemblocks/core` | Blok yang berjalan, patch, dan scene di browser |
-| `@stemblocks/core/agent` | [Alat untuk asisten](/docs/agents/page-tools) dan pemeriksa |
-| `@stemblocks/core/vocabs` | `loadVocab` memuat tipe node dari satu bidang ilmu saat dibutuhkan, dan `registerVocab` menambahkan buatanmu sendiri |
-| `@stemblocks/core/svg` | Satu momen sebagai SVG |
-| `@stemblocks/core/node` | Satu momen sebagai PNG, pemeriksa, dan penjelasan format dalam teks. Khusus untuk Node |
-| `@stemblocks/core/schema.json` | JSON Schema |
+| `@sulur/stemblocks` | Blok yang berjalan, patch, dan scene di browser |
+| `@sulur/stemblocks/agent` | [Alat untuk asisten](/docs/agents/page-tools) dan pemeriksa |
+| `@sulur/stemblocks/vocabs` | `loadVocab` memuat tipe node dari satu bidang ilmu saat dibutuhkan, dan `registerVocab` menambahkan buatanmu sendiri |
+| `@sulur/stemblocks/svg` | Satu momen sebagai SVG |
+| `@sulur/stemblocks/node` | Satu momen sebagai PNG, pemeriksa, dan penjelasan format dalam teks. Khusus untuk Node |
+| `@sulur/stemblocks/schema.json` | JSON Schema |
 
 `./still` dan `./webgl` dipakai secara internal oleh pustaka ini dan dapat berubah tanpa pemberitahuan.
 
 ## Memasang scene di halaman
 
 ```ts title="main.ts"
-import { mountStage, register, Stem, type StemDoc } from "@stemblocks/core";
-import doc from "@stemblocks/blocks/gyroscope.json";
+import { mountStage, register, Stem, type StemDoc } from "@sulur/stemblocks";
+import doc from "@sulur/stemblocks-blocks/gyroscope.json";
 
 const stem = new Stem(doc as unknown as StemDoc);
 const remove = mountStage(stem, document.querySelector<HTMLElement>("#scene")!);
@@ -83,7 +83,7 @@ Jika `ok` bernilai `false`, tidak ada yang berubah.
 ## Patch
 
 ```ts
-import { applyPatch, diff, print, type StemDoc } from "@stemblocks/core";
+import { applyPatch, diff, print, type StemDoc } from "@sulur/stemblocks";
 
 declare const before: StemDoc;
 const after = applyPatch(before, { params: { m: { value: 2 } } });
@@ -96,9 +96,9 @@ console.log(print(after)); // JSON in the layout of the repository
 Banyak blok bawaan punya versi untuk beberapa jenjang: `sd`, `smp`, `sma`, `s1`, dan `s2`. `atLevel` memberikan dokumen untuk salah satunya:
 
 ```ts
-import { atLevel, levelsIn, type LevelFile } from "@stemblocks/core";
-import doc from "@stemblocks/blocks/static-friction.json";
-import file from "@stemblocks/blocks/static-friction.levels.json";
+import { atLevel, levelsIn, type LevelFile } from "@sulur/stemblocks";
+import doc from "@sulur/stemblocks-blocks/static-friction.json";
+import file from "@sulur/stemblocks-blocks/static-friction.levels.json";
 
 const levels = file as LevelFile;
 console.log(levelsIn(levels)); // the levels that this block has
@@ -110,7 +110,7 @@ Jika blok tidak punya jenjang itu, hasilnya adalah dokumen aslinya. `LEVELS` ber
 ## Pemeriksaan
 
 ```ts
-import { check, checkAsync } from "@stemblocks/core/agent";
+import { check, checkAsync } from "@sulur/stemblocks/agent";
 
 declare const doc: unknown;
 const { ok, issues, laws } = check(doc);

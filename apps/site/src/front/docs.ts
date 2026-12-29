@@ -1,5 +1,5 @@
 /** The documents of the front pages: blocks of the library with only the parts that a page needs. The pictures of them come from scripts/stills.ts. */
-import { merge, type StemDoc } from "@stemblocks/core";
+import { merge, type StemDoc } from "@sulur/stemblocks";
 import { heroDoc } from "../home/engine.ts";
 import { word } from "../i18n/word.ts";
 

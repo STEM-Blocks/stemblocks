@@ -10,8 +10,8 @@ A block has an address for every moment. Click a link in this sentence: the pist
 <Block id="slider-crank" hide={["story", "controls", "plots", "equations", "readouts"]} />
 
 ```tsx
-import { StemBlock, StemLink, StemValue } from "@stemblocks/react";
-import doc from "@stemblocks/blocks/slider-crank.json";
+import { StemBlock, StemLink, StemValue } from "@sulur/stemblocks-react";
+import doc from "@sulur/stemblocks-blocks/slider-crank.json";
 
 export function Article() {
   return (
@@ -48,7 +48,7 @@ You do not have to write an address by hand. `stem.cite()` gives the one of this
 
 ```tsx
 "use client";
-import { useStem } from "@stemblocks/react";
+import { useStem } from "@sulur/stemblocks-react";
 
 /** Put this inside StemRoot. */
 export function CopyMoment() {
@@ -72,7 +72,7 @@ The levels are `sd`, `smp`, `sma`, `s1` and `s2`, from primary school to master.
 Give `StemLink` to your Markdown renderer as the component for links. A normal address stays a normal link. This one is `react-markdown`, which you install yourself:
 
 ```tsx
-import { StemLink } from "@stemblocks/react";
+import { StemLink } from "@sulur/stemblocks-react";
 import Markdown, { defaultUrlTransform } from "react-markdown";
 
 export function Answer({ text }: { text: string }) {
@@ -91,7 +91,7 @@ export function Answer({ text }: { text: string }) {
 `StemRef` lets the other parts fade while the reader points at the words. A click marks the part.
 
 ```tsx
-import { StemRef } from "@stemblocks/react";
+import { StemRef } from "@sulur/stemblocks-react";
 
 export const Hint = () => (
   <p>

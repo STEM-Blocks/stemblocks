@@ -10,16 +10,16 @@ import { vocabulariesIn } from "../../../apps/site/build/vocabularies.ts";
 
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
 
-test("moment() is exported from @stemblocks/core and re-exported from @stemblocks/core/agent", () => {
+test("moment() is exported from @sulur/stemblocks and re-exported from @sulur/stemblocks/agent", () => {
   assert.equal(coreMoment, agentMoment);
 });
 
-test("React root and headless entry have zero @stemblocks/core/agent or @ui-sdk imports", () => {
+test("React root and headless entry have zero @sulur/stemblocks/agent or @ui-sdk imports", () => {
   const root = read("../../react/src/root.tsx");
   const stage = read("../../react/src/stage.tsx");
   const headless = read("../../react/src/headless.tsx");
 
-  assert.doesNotMatch(root, /from\s+["']@stemblocks\/core\/agent["']/);
+  assert.doesNotMatch(root, /from\s+["']@sulur\/stemblocks\/agent["']/);
   for (const [name, src] of [["root.tsx", root], ["stage.tsx", stage], ["headless.tsx", headless]]) {
     assert.doesNotMatch(src, /from\s+["']@ui-sdk\//, `${name} must not import @ui-sdk/*`);
   }
@@ -48,7 +48,7 @@ test("site vocabulary plugin lazy-loads circuits and signals (ALWAYS = [])", () 
   assert.ok(files.includes("signal"), `expected signal in ${JSON.stringify(files)}`);
 });
 
-test("@stemblocks/core/vocabs supports loadVocab, loadVocabs, and runtime registerVocab", async () => {
+test("@sulur/stemblocks/vocabs supports loadVocab, loadVocabs, and runtime registerVocab", async () => {
   assert.ok(VOCAB_NAMES.includes("circuits"));
   assert.ok(VOCAB_NAMES.includes("signals"));
   assert.ok(VOCAB_NAMES.includes("optics"));

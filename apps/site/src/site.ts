@@ -3,7 +3,7 @@ import type { MetaDescriptor } from "react-router";
 import { bare, inLang, langOf, langs } from "./i18n/langs.ts";
 import { packOf } from "./i18n/pack.ts";
 
-export const REPO = "https://github.com/STEM-Blocks/stemblocks";
+export const REPO = "https://github.com/sulurdotdev/stemblocks";
 export const SPONSOR = "https://github.com/sponsors/soezyxstt";
 export { ON_NPM } from "./release.ts";
 

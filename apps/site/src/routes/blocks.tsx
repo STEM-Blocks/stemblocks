@@ -1,12 +1,12 @@
-import "@stemblocks/react/styles.css";
+import "@sulur/stemblocks-react/styles.css";
 import "../styles/live.css";
 import "../styles/pages.css";
 import { isLevel, LEVELS } from "../../../../packages/core/src/levels.ts";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { useHydrated } from "@stemblocks/studio/ui/hooks";
+import { useHydrated } from "@sulur/stemblocks-studio/ui/hooks";
 import { useSearchParams, type MetaArgs } from "react-router";
 import { useLang } from "../i18n/pack.ts";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import type { LevelTitles } from "../../build/content.ts";
 import { entriesIn, fields, fieldsOf, titlesOf } from "../blocks.ts";
 import { LEVEL_NAMES } from "../levels.ts";

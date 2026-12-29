@@ -1,5 +1,5 @@
 "use client";
-import type { Ui, UiPart } from "@stemblocks/core";
+import type { Ui, UiPart } from "@sulur/stemblocks";
 import { Suspense, type ComponentProps, type ReactNode } from "react";
 import { Layout } from "./layout.tsx";
 import { StemRoot, type StemRootProps } from "./root.tsx";
@@ -38,5 +38,5 @@ export { askOf, StemIssues, StemRoot, strings, useLive, useSnap, useStem, type A
 export { indonesian, StemLocale, type StemLocaleProps } from "./locale.tsx";
 export { StemHome, StemKeys, StemLegend, StemPlayer, StemStage, StemViews } from "./scene.tsx";
 export { StemLink, StemRef, StemStory, StemTex, StemValue } from "./words.tsx";
-export type { AnyDoc, StemDoc, Ui, UiBox, UiPart } from "@stemblocks/core";
-export { translate, type Dictionary } from "@stemblocks/core";
+export type { AnyDoc, StemDoc, Ui, UiBox, UiPart } from "@sulur/stemblocks";
+export { translate, type Dictionary } from "@sulur/stemblocks";

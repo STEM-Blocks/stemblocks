@@ -1,5 +1,5 @@
 /** The school levels as the site says them. What a level changes in a block is in blocks/levels. */
-import type { Level } from "@stemblocks/core";
+import type { Level } from "@sulur/stemblocks";
 import { word } from "./i18n/word.ts";
 
 export const LEVEL_NAMES: Record<Level, { name: string; /** Who that is */ who: string }> = {

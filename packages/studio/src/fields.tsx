@@ -1,6 +1,6 @@
 import { say, word } from "./say.ts";
 /** Inputs for one value, made from its entry in the format table. No type of part is known here. */
-import { useLive } from "@stemblocks/react";
+import { useLive } from "@sulur/stemblocks-react";
 import { createContext, use, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Fold } from "./ui/fold.tsx";
 import { CheckField, SelectField } from "./ui/select.tsx";

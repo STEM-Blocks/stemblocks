@@ -1,13 +1,13 @@
-import { StemLink, StemPlayer, StemRoot, StemStage, StemValue, useSnap, useStem } from "@stemblocks/react";
+import { StemLink, StemPlayer, StemRoot, StemStage, StemValue, useSnap, useStem } from "@sulur/stemblocks-react";
 import { use, useEffect, useRef, useState, type ReactNode } from "react";
 import { docOf } from "../blocks.ts";
-import { useHydrated } from "@stemblocks/studio/ui/hooks";
+import { useHydrated } from "@sulur/stemblocks-studio/ui/hooks";
 import { json } from "../ui/json.ts";
 import { behind } from "../ui/still.tsx";
 import { toolOf } from "./edit.tsx";
 import { useLang } from "../i18n/pack.ts";
 import { word } from "../i18n/word.ts";
-import { Said, useSay } from "@stemblocks/studio/ui/words";
+import { Said, useSay } from "@sulur/stemblocks-studio/ui/words";
 
 type Turn = { ask: string } | { tool: string; args: Record<string, unknown>; rows: number } | { say: () => ReactNode };
 const MARK_T = 2.24;

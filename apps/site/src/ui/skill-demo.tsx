@@ -1,13 +1,13 @@
-import "@stemblocks/react/styles.css";
+import "@sulur/stemblocks-react/styles.css";
 import "../styles/live.css";
-import { StemPlayer, StemRoot, StemStage, useStem } from "@stemblocks/react";
+import { StemPlayer, StemRoot, StemStage, useStem } from "@sulur/stemblocks-react";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { use, useEffect, useMemo, useState } from "react";
 import { needs } from "../needs.ts";
 import { useLang, wordsIn } from "../i18n/pack.ts";
 import { translate } from "../../../../packages/core/src/translate.ts";
 import { AFTER_DOC, BEFORE_DOC } from "./skill-docs.ts";
-import { useSay } from "@stemblocks/studio/ui/words";
+import { useSay } from "@sulur/stemblocks-studio/ui/words";
 
 function AutoPlay() {
   const stem = useStem();

@@ -1,5 +1,5 @@
 "use client";
-import { fmt, infoOf, math, sameTarget, seriesKey, termReadings, withUnit, type CEquation, type CTerm, type LinkSet, type LinkTarget, type Stem } from "@stemblocks/core";
+import { fmt, infoOf, math, sameTarget, seriesKey, termReadings, withUnit, type CEquation, type CTerm, type LinkSet, type LinkTarget, type Stem } from "@sulur/stemblocks";
 import { Toggle } from "@ui-sdk/react/toggle";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { inLocale, nearBlock, said, useBlock, useSnap } from "./root.tsx";

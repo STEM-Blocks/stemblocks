@@ -1,11 +1,11 @@
-# @stemblocks/mcp
+# @sulur/stemblocks-mcp
 
-An MCP server for [StemBlocks](https://github.com/STEM-Blocks/stemblocks). With it, an assistant can write a physics model as a JSON document, check its physics, look at it, and change it. The assistant does not need the StemBlocks repository.
+An MCP server for [StemBlocks](https://github.com/sulurdotdev/stemblocks). With it, an assistant can write a physics model as a JSON document, check its physics, look at it, and change it. The assistant does not need the StemBlocks repository.
 
 You need Node 22.18 or later. Version 0.1.0 is the first one on npm. If `npx` cannot find the package, [run it from a clone](#run-it-from-a-clone).
 
 ```sh
-npx -y @stemblocks/mcp --help
+npx -y @sulur/stemblocks-mcp --help
 ```
 
 In the examples below, replace `/path/to/documents` with the folder that holds your documents. Use an absolute path.
@@ -15,13 +15,13 @@ In the examples below, replace `/path/to/documents` with the folder that holds y
 ### Claude Code
 
 ```sh
-claude mcp add stemblocks -- npx -y @stemblocks/mcp --root /path/to/documents
+claude mcp add stemblocks -- npx -y @sulur/stemblocks-mcp --root /path/to/documents
 ```
 
 ### Codex
 
 ```sh
-codex mcp add stemblocks -- npx -y @stemblocks/mcp --root /path/to/documents
+codex mcp add stemblocks -- npx -y @sulur/stemblocks-mcp --root /path/to/documents
 ```
 
 Or write it in `~/.codex/config.toml`:
@@ -29,7 +29,7 @@ Or write it in `~/.codex/config.toml`:
 ```toml
 [mcp_servers.stemblocks]
 command = "npx"
-args = ["-y", "@stemblocks/mcp", "--root", "/path/to/documents"]
+args = ["-y", "@sulur/stemblocks-mcp", "--root", "/path/to/documents"]
 ```
 
 ### Cursor
@@ -42,7 +42,7 @@ In `.cursor/mcp.json` of your project, or in `~/.cursor/mcp.json` for all projec
     "stemblocks": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@stemblocks/mcp", "--root", "${workspaceFolder}"]
+      "args": ["-y", "@sulur/stemblocks-mcp", "--root", "${workspaceFolder}"]
     }
   }
 }
@@ -58,7 +58,7 @@ In `.mcp.json` at the top of your workspace:
     "stemblocks": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "@stemblocks/mcp", "--root", "/path/to/documents"],
+      "args": ["-y", "@sulur/stemblocks-mcp", "--root", "/path/to/documents"],
       "tools": ["*"]
     }
   }
@@ -76,7 +76,7 @@ Open the file `claude_desktop_config.json`. On macOS it is in `~/Library/Applica
   "mcpServers": {
     "stemblocks": {
       "command": "npx",
-      "args": ["-y", "@stemblocks/mcp", "--root", "/path/to/documents", "--write"]
+      "args": ["-y", "@sulur/stemblocks-mcp", "--root", "/path/to/documents", "--write"]
     }
   }
 }
@@ -87,7 +87,7 @@ Open the file `claude_desktop_config.json`. On macOS it is in `~/Library/Applica
 ### HTTP
 
 ```sh
-npx -y @stemblocks/mcp --http 3900 --root /path/to/documents
+npx -y @sulur/stemblocks-mcp --http 3900 --root /path/to/documents
 ```
 
 The server then speaks Streamable HTTP at `http://127.0.0.1:3900/mcp`.
@@ -134,13 +134,13 @@ Resources: `stemblocks://skill`, `stemblocks://schema`, and `stemblocks://blocks
 You need pnpm as well.
 
 ```sh
-git clone https://github.com/STEM-Blocks/stemblocks.git
+git clone https://github.com/sulurdotdev/stemblocks.git
 cd stemblocks
 pnpm install
 node packages/mcp/src/cli.ts --help
 ```
 
-There is nothing to build. In the examples above, write `node` for `npx`, and `/path/to/stemblocks/packages/mcp/src/cli.ts` for `-y` and `@stemblocks/mcp`.
+There is nothing to build. In the examples above, write `node` for `npx`, and `/path/to/stemblocks/packages/mcp/src/cli.ts` for `-y` and `@sulur/stemblocks-mcp`.
 
 ## Work on it
 

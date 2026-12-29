@@ -1,4 +1,4 @@
-import type { StemDoc } from "@stemblocks/core";
+import type { StemDoc } from "@sulur/stemblocks";
 
 /** Example of a block written without reading SKILL.md: floating spring, inverted force arrow, clipping block, no checks. */
 export const BEFORE_DOC: StemDoc = {

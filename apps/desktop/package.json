@@ -1,5 +1,5 @@
 {
-  "name": "@stemblocks/desktop",
+  "name": "@sulur/stemblocks-desktop",
   "private": true,
   "version": "0.1.0-beta.3",
   "description": "StemBlocks Studio for the computer of a teacher.",
@@ -14,9 +14,9 @@
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",
-    "@stemblocks/core": "workspace:*",
-    "@stemblocks/react": "workspace:*",
-    "@stemblocks/studio": "workspace:*",
+    "@sulur/stemblocks": "workspace:*",
+    "@sulur/stemblocks-react": "workspace:*",
+    "@sulur/stemblocks-studio": "workspace:*",
     "@tauri-apps/api": "^2.0.0",
     "@ui-sdk/core": "0.1.0-beta.26",
     "onnxruntime-web": "1.31.0-dev.20260914-8d85527a0",

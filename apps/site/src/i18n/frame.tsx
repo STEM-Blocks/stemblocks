@@ -1,5 +1,5 @@
 /** What stands around every page, in its language. */
-import { Said, WordsProvider } from "@stemblocks/studio/ui/words";
+import { Said, WordsProvider } from "@sulur/stemblocks-studio/ui/words";
 import { Outlet, useLocation } from "react-router";
 import { Footer, Header } from "../ui/shell.tsx";
 import { packOf, useLang } from "./pack.ts";

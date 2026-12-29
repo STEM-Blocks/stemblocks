@@ -1,5 +1,5 @@
 /** Minimal, valid StemDoc skeletons that already pass `check`, so agents can scaffold and iterate with `stem_patch`. */
-import type { StemDoc } from "@stemblocks/core";
+import type { StemDoc } from "@sulur/stemblocks";
 
 export const ARCHETYPES = ["ode-2d", "ode-3d", "circuit", "pde-1d", "statics", "optics", "granular"] as const;
 export type Archetype = (typeof ARCHETYPES)[number];

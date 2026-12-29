@@ -9,13 +9,13 @@ import { fileURLToPath } from "node:url";
 import { inflateSync } from "node:zlib";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
-import { compileBlock, compiled } from "@stemblocks/core";
-import { check } from "@stemblocks/core/node";
+import { compileBlock, compiled } from "@sulur/stemblocks";
+import { check } from "@sulur/stemblocks/node";
 import { samples } from "../src/assets.ts";
 import { rootsOf } from "../src/files.ts";
 import { ARCHETYPES, scaffold } from "../src/scaffold.ts";
 
-/** The packed package can be tested as well: STEMBLOCKS_MCP=/some/app/node_modules/@stemblocks/mcp/dist/cli.mjs */
+/** The packed package can be tested as well: STEMBLOCKS_MCP=/some/app/node_modules/@sulur/stemblocks-mcp/dist/cli.mjs */
 const cli = process.env.STEMBLOCKS_MCP ?? fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 const top = mkdtempSync(join(tmpdir(), "stem-mcp-"));
 const [root, outside] = [join(top, "root"), join(top, "root-outside")];

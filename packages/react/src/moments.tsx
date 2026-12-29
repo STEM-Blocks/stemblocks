@@ -1,5 +1,5 @@
 "use client";
-import { momentsOf, stepMoment, type Moment, type Stem } from "@stemblocks/core";
+import { momentsOf, stepMoment, type Moment, type Stem } from "@sulur/stemblocks";
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Icon } from "./icons.tsx";

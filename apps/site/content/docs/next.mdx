@@ -8,7 +8,7 @@ group: Get started
 First [install the packages](/docs/installation). Then import the CSS in your layout:
 
 ```tsx title="app/layout.tsx" {1}
-import "@stemblocks/react/styles.css";
+import "@sulur/stemblocks-react/styles.css";
 import type { ReactNode } from "react";
 
 export default function Layout({ children }: { children: ReactNode }) {
@@ -23,8 +23,8 @@ export default function Layout({ children }: { children: ReactNode }) {
 And show a block on a page:
 
 ```tsx title="app/page.tsx"
-import { StemBlock } from "@stemblocks/react";
-import doc from "@stemblocks/blocks/rc-circuit.json";
+import { StemBlock } from "@sulur/stemblocks-react";
+import doc from "@sulur/stemblocks-blocks/rc-circuit.json";
 
 export default function Page() {
   return <StemBlock doc={doc} heading={1} />;
@@ -43,7 +43,7 @@ A server component cannot pass a function as a prop. So put `onAsk`, `onDocChang
 
 ```tsx title="app/lesson.tsx" {1}
 "use client";
-import { StemBlock, type AnyDoc } from "@stemblocks/react";
+import { StemBlock, type AnyDoc } from "@sulur/stemblocks-react";
 
 export function Lesson({ doc }: { doc: AnyDoc }) {
   return <StemBlock doc={doc} onAsk={(ask) => console.log(ask.context)} />;
@@ -55,7 +55,7 @@ export function Lesson({ doc }: { doc: AnyDoc }) {
 A document can also come from a file or a database. Type it as `StemDoc`:
 
 ```tsx title="app/lesson/[id]/page.tsx"
-import { StemBlock, type StemDoc } from "@stemblocks/react";
+import { StemBlock, type StemDoc } from "@sulur/stemblocks-react";
 import { readFile } from "node:fs/promises";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";

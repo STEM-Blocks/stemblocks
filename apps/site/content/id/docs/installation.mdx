@@ -10,7 +10,7 @@ Kamu membutuhkan Git, Node 22.18 atau lebih baru, dan [pnpm](https://pnpm.io/ins
 ## Menjalankan dari repositori
 
 ```sh
-git clone https://github.com/STEM-Blocks/stemblocks
+git clone https://github.com/sulurdotdev/stemblocks
 cd stemblocks
 pnpm install
 pnpm dev
@@ -34,20 +34,20 @@ ok   blocks/json/rc-circuit.json, 5 laws tested over 22 settings
 
 | Paket | Isinya |
 | --- | --- |
-| `@stemblocks/core` | Mesin simulasi, pemeriksa, alat untuk asisten, dan command line |
-| `@stemblocks/react` | Komponen untuk React 19 |
-| `@stemblocks/blocks` | Blok yang sudah jadi dalam bentuk file JSON |
-| `@stemblocks/data` | Konstanta, faktor konversi, dan sifat material lengkap dengan sumbernya. Lihat [Paket data](/docs/reference/data) |
-| `@stemblocks/mcp` | Server untuk asisten yang memakai MCP. Lihat [Server MCP](/docs/agents/mcp) |
+| `@sulur/stemblocks` | Mesin simulasi, pemeriksa, alat untuk asisten, dan command line |
+| `@sulur/stemblocks-react` | Komponen untuk React 19 |
+| `@sulur/stemblocks-blocks` | Blok yang sudah jadi dalam bentuk file JSON |
+| `@sulur/stemblocks-data` | Konstanta, faktor konversi, dan sifat material lengkap dengan sumbernya. Lihat [Paket data](/docs/reference/data) |
+| `@sulur/stemblocks-mcp` | Server untuk asisten yang memakai MCP. Lihat [Server MCP](/docs/agents/mcp) |
 
-`@stemblocks/react` membutuhkan React 19 dan [UI SDK](https://ui-sdk.dev) untuk menggambar tombol dan slider. UI SDK masih dalam tahap beta, jadi pertahankan versi yang disebutkan pada perintah di atas.
+`@sulur/stemblocks-react` membutuhkan React 19 dan [UI SDK](https://ui-sdk.dev) untuk menggambar tombol dan slider. UI SDK masih dalam tahap beta, jadi pertahankan versi yang disebutkan pada perintah di atas.
 
 ## Menampilkan sebuah blok
 
 ```tsx
-import { StemBlock } from "@stemblocks/react";
-import "@stemblocks/react/styles.css";
-import doc from "@stemblocks/blocks/slider-crank.json";
+import { StemBlock } from "@sulur/stemblocks-react";
+import "@sulur/stemblocks-react/styles.css";
+import doc from "@sulur/stemblocks-blocks/slider-crank.json";
 
 export default function Page() {
   return <StemBlock doc={doc} />;
@@ -62,7 +62,7 @@ Taruh alamat schema di baris pertama dokumen. Editor seperti VS Code akan otomat
 
 ```json {2} wrap
 {
-  "$schema": "https://raw.githubusercontent.com/STEM-Blocks/stemblocks/main/packages/core/schema.json",
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
   "stem": 1
 }
 ```

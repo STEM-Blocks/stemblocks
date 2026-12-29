@@ -2,7 +2,7 @@
  * A small scene for each element, with one or two things to change. `main` is the element itself. In the
  * snippet beside it, a value that is the name of a parameter is written as the number it has now.
  */
-import type { StemDoc } from "@stemblocks/core";
+import type { StemDoc } from "@sulur/stemblocks";
 import { translate } from "../../../../packages/core/src/translate.ts";
 
 export type Pick = { field: string; label: string; values: (string | number | boolean)[] };

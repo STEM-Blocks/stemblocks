@@ -1,7 +1,7 @@
 import { say, word } from "../say.ts";
 /** The model on a projector in front of a class. One step at a time, in large letters, and driven by a clicker or by keys. */
 import "../styles/teach.css";
-import type { Stem, StemDoc } from "@stemblocks/core";
+import type { Stem, StemDoc } from "@sulur/stemblocks";
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle } from "@ui-sdk/react/dialog";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@ui-sdk/react/popover";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";

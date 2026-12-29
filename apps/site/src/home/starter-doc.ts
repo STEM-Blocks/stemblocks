@@ -1,4 +1,4 @@
-import type { StemDoc } from "@stemblocks/core";
+import type { StemDoc } from "@sulur/stemblocks";
 
 /** The short document that the reader edits on the first page. */
 export const STARTER_DOC: StemDoc = {

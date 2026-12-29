@@ -2,7 +2,7 @@
  * The steps of the tutorial "Your first block". Each one is what the page prints at that step, and the
  * live block below it is all steps up to there, merged in the way of a patch.
  */
-import { applyPatch, type Patch, type StemDoc } from "@stemblocks/core";
+import { applyPatch, type Patch, type StemDoc } from "@sulur/stemblocks";
 
 export const STEPS: Patch[] = [
   {

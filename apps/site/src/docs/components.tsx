@@ -7,11 +7,11 @@ import { spanish } from "./spanish.ts";
 import { useLang } from "../i18n/pack.ts";
 import { translate } from "../../../../packages/core/src/translate.ts";
 import { wordsIn } from "../i18n/pack.ts";
-import { Said, useSay } from "@stemblocks/studio/ui/words";
+import { Said, useSay } from "@sulur/stemblocks-studio/ui/words";
 
 const LiveBlock = lazy(() => import("../ui/live.tsx").then((m) => ({ default: m.LiveBlock })));
-export const StemLink = lazy(() => import("@stemblocks/react").then((m) => ({ default: m.StemLink })));
-export const StemValue = lazy(() => import("@stemblocks/react").then((m) => ({ default: m.StemValue })));
+export const StemLink = lazy(() => import("@sulur/stemblocks-react").then((m) => ({ default: m.StemLink })));
+export const StemValue = lazy(() => import("@sulur/stemblocks-react").then((m) => ({ default: m.StemValue })));
 export const Functions = lazy(() => import("./formulas.tsx").then((m) => ({ default: m.Functions })));
 export const Fluids = lazy(() => import("./formulas.tsx").then((m) => ({ default: m.Fluids })));
 export const Properties = lazy(() => import("./properties.tsx").then((m) => ({ default: m.Properties })));
@@ -24,12 +24,12 @@ export function Tutorial({ step }: { step: number }) {
   return <div className="wide"><LiveBlock doc={doc} still={`doc-first-${step}`} /></div>;
 }
 
-const NPM = packages(`pnpm add @stemblocks/core @stemblocks/react @stemblocks/blocks @ui-sdk/core@0.1.0-beta.26 @ui-sdk/react@0.1.0-beta.26`);
+const NPM = packages(`pnpm add @sulur/stemblocks @sulur/stemblocks-react @sulur/stemblocks-blocks @ui-sdk/core@0.1.0-beta.26 @ui-sdk/react@0.1.0-beta.26`);
 const PACK = snippet("sh", `# in the stemblocks folder
 pnpm build
 pnpm pack:all ~/stemblocks-packs`);
 const USE = snippet("sh", `# in your project
-npm install ~/stemblocks-packs/stemblocks-{core,react,blocks}-*.tgz @ui-sdk/core@0.1.0-beta.26 @ui-sdk/react@0.1.0-beta.26`);
+npm install ~/stemblocks-packs/sulur-stemblocks-{0,react,blocks}*.tgz @ui-sdk/core@0.1.0-beta.26 @ui-sdk/react@0.1.0-beta.26`);
 
 /** How to get the packages. It changes to the npm command when ON_NPM in release.ts does. */
 export function Install() {

@@ -1,5 +1,5 @@
 "use client";
-import { roomFinder, uiOf, UI, type Stem, type Ui, type UiBox, type UiPart, type UiPlace } from "@stemblocks/core";
+import { roomFinder, uiOf, UI, type Stem, type Ui, type UiBox, type UiPart, type UiPlace } from "@sulur/stemblocks";
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useId, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { StemFold } from "./fold.tsx";

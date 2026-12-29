@@ -7,7 +7,7 @@
 # REVIEWER is the person who approves a release to npm. Without it, that is whoever runs this.
 set -euo pipefail
 
-repo=${REPO:-STEM-Blocks/stemblocks}
+repo=${REPO:-sulurdotdev/stemblocks}
 dry=
 [ "${1:-}" = --dry-run ] && dry=1
 
