@@ -193,9 +193,11 @@
     .elements ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 0.75rem; }
     .elements strong { font-size: 0.875rem; overflow-wrap: anywhere; }
   }
-  /* A model on a phone: the way back and the level share a line, so that the first setting stands high on the page */
+  /* A model on a phone: the way back and the level share a line where they fit, so that the first setting stands high on the page */
   @media (width < 40rem) {
-    .block-head { flex-wrap: nowrap; gap: 0 0.75rem; margin-bottom: 0; }
+    .block-head { gap: 0 0.75rem; margin-bottom: 0; }
+    /* Many levels take a line of their own, and what does not fit there slides */
+    .levels, .levels nav { min-width: 0; max-width: 100%; }
     .block-head .trail > span { white-space: nowrap; font-size: 0; }
     .block-head .trail a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.9375rem; }
     .block-head .trail [aria-current], .levels p { display: none; }
