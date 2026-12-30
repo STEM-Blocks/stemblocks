@@ -50,7 +50,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "maxwell-arrhenius-tail": { say: "Lower the barrier to 46 kJ/mol, as a catalyst does. Both sticks start brighter and go dark sooner.", patch: { params: { Ea: { value: 46 } } } },
   "lti-convolution-overlap": { say: "Make the hole three times as large. The bucket is now fullest soon after the tap was widest open.", patch: { params: { k: { value: 1.5 } } } },
   "archimedes-buoyancy-depth": { say: "Switch to an ice block in seawater and watch where it stops.", patch: { params: { rhoO: { value: 917 }, rhoF: { value: 1025 } } } },
-  "riemann-sum-signed-area": { say: "Let the robot read its speed only 6 times and see how far from its dock it stops.", patch: { params: { N: { value: 6 } } } },
+  "riemann-sum-signed-area": { say: "Set the right limit to 2 so only the positive part remains, then compare the sum with the integral.", patch: { params: { b: { value: 2 }, n: { value: 16 } } } },
   "unit-circle-trig-waves": { say: "Set the starting phase to 90° and watch the sine wave become a cosine wave.", patch: { params: { phi: { value: 90 } } } },
   "least-squares-orthogonal-projection": { say: "Raise the middle measurement to 4. The ball lands on the floor, and one line meets all three points.", patch: { params: { b2: { value: 4 } } } },
   "vector-dot-projection-3d": { say: "Turn the pull to 90° and see whether the cart moves at all.", patch: { params: { side: { value: 90 } } } },

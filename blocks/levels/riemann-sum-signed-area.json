@@ -3,542 +3,134 @@
   "levels": {
     "sma": {
       "courses": [
-        "Mathematics, grade 12: the integral as a limit of sums"
+        "Mathematics, grade 12: Riemann sums and definite integrals"
       ]
     },
     "s1": {
       "courses": [
-        "Calculus 1: Riemann sums and the definite integral",
-        "Numerical Methods: integration rules and their error"
+        "Calculus 1: Riemann sums and approximation error"
       ],
       "patch": {
-        "tones": null,
-        "title": "The error of a Riemann sum",
-        "about": "A Riemann sum replaces a curve by bars, and each bar pretends that the speed stays the same for a while. The error is what the bars miss or add. It depends on how many bars there are, and on the moment whose speed each bar takes. A robot vacuum cleaner brakes until it stands still. The solid robot shows where it really is, the dashed circle where the bars put it.",
-        "time": {
-          "duration": 5.6
-        },
+        "title": "Riemann sums: sample points and convergence rate",
+        "about": "A Riemann sum replaces a curve by rectangles whose height comes from the left endpoint, the midpoint or the right endpoint of each strip. Choosing the midpoint cancels first-order errors so the sum converges much faster. Switch the sample point, watch the rectangles refine, and compare the live sum with the exact integral.",
         "params": {
-          "N": {
-            "value": 5,
-            "min": 4,
-            "max": 50,
-            "step": 1,
-            "label": "Number of intervals",
-            "tex": "n"
-          },
-          "rule": {
-            "value": 1,
-            "label": "Speed used for a bar",
-            "options": [
-              {
-                "value": 1,
-                "label": "Start of the interval"
-              },
-              {
-                "value": 2,
-                "label": "End of the interval"
-              },
-              {
-                "value": 3,
-                "label": "Midpoint"
-              },
-              {
-                "value": 4,
-                "label": "Trapezoid"
-              }
-            ]
+          "pos": {
+            "hidden": false
           }
         },
-        "fns": {
-          "left": {
-            "args": [
-              "r",
-              "i",
-              "h"
-            ],
-            "expr": "r < 1.5 ? v((i - 1)*h) : r < 2.5 ? v(i*h) : r < 3.5 ? v((i - 0.5)*h) : v((i - 1)*h)",
-            "about": "Height of the left side of bar i, for rule r and intervals of h"
-          },
-          "right": {
-            "args": [
-              "r",
-              "i",
-              "h"
-            ],
-            "expr": "r < 1.5 ? v((i - 1)*h) : r < 2.5 ? v(i*h) : r < 3.5 ? v((i - 0.5)*h) : v(i*h)",
-            "about": "Height of its right side"
-          },
-          "S": {
-            "args": [
-              "r",
-              "n"
-            ],
-            "expr": "sum(i, 1, n, left(r, i, T/2/n) + right(r, i, T/2/n))*T/4/n",
-            "about": "Sum of all n bars with rule r"
-          }
-        },
-        "lists": {
-          "count": {
-            "count": 51,
-            "expr": "i < 1 ? 0*met : count[i - 1] + (i <= N ? (left(rule, i, dt) + right(rule, i, dt))/2*dt : 0*met)",
-            "about": "The sum of the first i bars"
-          }
-        },
-        "vars": {
-          "dt": {
-            "expr": "T/2/N",
-            "label": "Width of an interval"
-          },
-          "j": {
-            "expr": "min(floor(t/dt + 0.000001), N)",
-            "label": "Bars so far"
-          },
-          "thinks": {
-            "expr": "count[j]",
-            "label": "Sum of the bars"
-          },
-          "home": null,
-          "stop": null,
-          "miss": null,
-          "laid": null,
-          "far": null,
-          "speed": {
-            "expr": "t < T/2 ? v(t) : 0*V"
-          },
-          "way": {
-            "expr": "s",
-            "label": "Real distance"
-          },
-          "exact": {
-            "expr": "V*T/pi",
-            "unit": "m",
-            "label": "Value of the integral"
-          },
-          "total": {
-            "expr": "count[N]",
-            "unit": "m",
-            "label": "Sum of all bars",
-            "tex": "S_n"
-          },
-          "err": {
-            "expr": "total - exact",
-            "unit": "m",
-            "label": "Sum minus integral",
-            "tex": "E_n"
-          },
-          "low": {
-            "expr": "S(2, N)",
-            "unit": "m",
-            "label": "Sum with the end speeds"
-          },
-          "high": {
-            "expr": "S(1, N)",
-            "unit": "m",
-            "label": "Sum with the start speeds"
-          },
-          "gap": {
-            "expr": "high - low",
-            "unit": "m",
-            "label": "Start sum minus end sum"
-          }
-        },
-        "nodes": {
-          "floor": {
-            "at": [
-              2.85,
-              3.35,
-              -0.3
-            ],
-            "size": [
-              7.9,
-              1.7,
-              0.1
-            ]
-          },
-          "joints": {
-            "points": [
-              [
-                -1.1,
-                "2.84 + 0.34*i",
-                -0.2
-              ],
-              [
-                6.8,
-                "2.84 + 0.34*i",
-                -0.2
-              ]
-            ]
-          },
-          "cleaned": {
-            "at": [
-              "X(s)/2",
-              3.35,
-              -0.15
-            ],
-            "size": [
-              "max(0.01, X(s))",
-              0.86,
-              0.02
-            ]
-          },
-          "lamp": {
-            "tone": "accent",
-            "about": null
-          },
-          "ghost": {
-            "about": "The place computed from the bars."
-          },
-          "tiles": {
-            "repeat": {
-              "i": 50
-            },
-            "show": "i < N && thinks > count[i] + 0.0001*met",
-            "at": [
-              "X(count[i] + min(count[i + 1], thinks))/2",
-              2.12,
-              0
-            ],
-            "size": [
-              "max(0.005, X(min(count[i + 1], max(count[i], thinks)) - count[i]) - min(0.04, 0.2*dt/sec))",
-              0.26,
-              0.1
-            ],
-            "about": "The areas of the bars, laid end to end along the floor."
-          },
-          "gone": null,
-          "axisT": {
-            "points": [
-              [
-                0,
-                0,
-                0
-              ],
-              [
-                5.5,
-                0,
-                0
-              ]
-            ]
-          },
-          "axisV": {
-            "points": [
-              [
-                0,
-                0,
-                0
-              ],
-              [
-                0,
-                1.75,
-                0
-              ]
-            ]
-          },
-          "nameV": {
-            "at": [
-              -0.08,
-              1.5,
-              0
-            ]
-          },
-          "nameT": {
-            "at": [
-              5.55,
-              0,
-              0
-            ]
-          },
-          "bars": {
-            "type": "extrude",
-            "repeat": {
-              "i": 50
-            },
-            "let": null,
-            "at": [
-              0,
-              0,
-              -0.05
-            ],
-            "size": null,
-            "round": null,
-            "points": [
-              [
-                "(i + 0.03)*dt/sec",
-                0
-              ],
-              [
-                "(i + 0.97)*dt/sec",
-                0
-              ],
-              [
-                "(i + 0.97)*dt/sec",
-                "max(0.01, 1.5*right(rule, i + 1, dt)/V)"
-              ],
-              [
-                "(i + 0.03)*dt/sec",
-                "max(0.01, 1.5*left(rule, i + 1, dt)/V)"
-              ]
-            ],
-            "depth": 0.04,
-            "tone": "velocity",
-            "show": "i < j",
-            "about": "One bar: a speed times the width of the interval. Its area is a distance."
-          },
-          "curve": {
-            "curve": {
-              "over": {
-                "u": [
-                  0,
-                  1,
-                  80
-                ]
-              },
-              "at": [
-                "u*min(t, T/2)/sec",
-                "1.5*v(u*min(t, T/2))/V",
-                0.05
-              ]
-            }
-          },
-          "pen": {
-            "at": [
-              "min(t, T/2)/sec",
-              "1.5*v(min(t, T/2))/V",
-              0.1
-            ]
-          },
-          "nameReal": {
-            "at": [
-              6.7,
-              4.42,
-              0.6
-            ],
-            "text": "Really {way:3}"
-          },
-          "nameThinks": {
-            "text": "Bars give {thinks:3}"
-          }
-        },
-        "readouts": [
-          "total",
-          "exact",
-          "err",
-          "gap"
-        ],
-        "plots": {
-          "order": {
-            "title": "Error against the number of intervals",
-            "over": {
-              "N": [
-                4,
-                50,
-                46
-              ]
-            },
-            "x": "N",
-            "xLabel": "$n$",
-            "log": "both",
-            "now": "N",
-            "high": 200,
-            "yLabel": "Size of the error",
-            "yUnit": "m",
-            "y": [
-              {
-                "expr": "abs(S(1, N) - exact)",
-                "label": "Start",
-                "tone": "velocity"
-              },
-              {
-                "expr": "abs(S(4, N) - exact)",
-                "label": "Trapezoid",
-                "tone": "force"
-              },
-              {
-                "expr": "abs(S(3, N) - exact)",
-                "label": "Midpoint",
-                "tone": "accent"
-              }
-            ]
-          }
-        },
-        "equations": {
-          "sum": {
-            "tex": "\\sym{total} = \\sum_{i=1}^{\\sym{N}} v(t_i^{*})\\,\\sym{dt} \\;\\longrightarrow\\; \\int_0^{T/2} v(t)\\,dt",
-            "about": "Each term is the area of one bar. The rule decides where in the interval $t_i^{*}$ lies."
-          },
-          "bound": {
-            "tex": "\\sym{high} - \\sym{low} = \\left(v(0) - v(T/2)\\right)\\,\\sym{dt}",
-            "about": "Holds when the speed only falls: all steps between the two sums stack up to one bar of full height."
-          }
-        },
-        "checks": [
-          {
-            "about": "The robot really moves by the integral of its speed",
-            "expr": "s",
-            "equals": "V*T/pi*sin(pi*t/T)",
-            "scale": "exact",
-            "at": 4,
-            "tol": 0.002
-          },
-          {
-            "about": "A falling speed lies between the two sums",
-            "expr": "low < exact && exact < high"
-          },
-          {
-            "about": "The two sums differ by one bar of full height",
-            "expr": "gap",
-            "equals": "V*T/2/N"
-          },
-          {
-            "about": "The trapezoids add up to the closed form of a sum of cosines",
-            "expr": "S(4, N)",
-            "equals": "V*dt/2/tan(pi/4/N)"
-          },
-          {
-            "about": "The midpoint rule misses half as much as the trapezoids, to the other side",
-            "expr": "S(3, N) - exact",
-            "equals": "-(S(4, N) - exact)/2",
-            "with": {
-              "N": 40
-            },
-            "tol": 0.005
-          },
-          {
-            "about": "Twice the intervals leave a quarter of the midpoint error",
-            "expr": "(S(3, 40) - exact)/(S(3, 20) - exact)",
-            "equals": 0.25,
-            "tol": 0.005
-          },
-          {
-            "about": "The bars in the picture are the sum of the rule",
-            "expr": "total",
-            "equals": "S(rule, N)"
-          }
-        ],
         "story": [
           {
-            "id": "over",
-            "title": "A falling speed: the start of each interval gives too much",
+            "id": "endpoints",
+            "title": "Left and right endpoints bound a decreasing curve",
+            "at": 7,
+            "until": 7,
+            "set": {
+              "n": 8,
+              "b": 2,
+              "pos": 0,
+              "mark": 1
+            },
+            "show": [
+              "pos",
+              "S",
+              "exact"
+            ],
+            "say": "On $[0, 2]$, the [curve](curve) only falls. Taking the left endpoint of each strip makes every [rectangle](bars) overshoot, giving {S:3} against the exact integral {exact:3}. Switch the sample point to Right to get a lower bound."
+          },
+          {
+            "id": "rate",
+            "title": "The midpoint error shrinks faster",
             "at": 0,
-            "until": 5.4,
+            "until": 2.5,
             "set": {
-              "N": 5,
-              "rule": 1
+              "n": 32,
+              "b": 2,
+              "pos": 0.5,
+              "mark": 0
             },
-            "show": [
-              "total",
-              "exact",
-              "sum"
-            ],
-            "ask": {
-              "question": "The robot brakes all the way. For each bar it takes the speed at the start of the interval. How will the sum of the bars compare with the real distance?",
-              "options": [
-                {
-                  "text": "Too small, because the speed falls",
-                  "reply": "The speed does fall. That is why the value at the start is the largest of the interval, not the smallest."
-                },
-                {
-                  "text": "Too large",
-                  "right": true,
-                  "reply": "The start has the largest speed of each interval, so every bar sticks out above the curve."
-                },
-                {
-                  "text": "Equal, the errors of the bars cancel",
-                  "reply": "They cancel only if some bars are too high and others too low. Here all of them err to the same side."
-                }
-              ]
-            },
-            "say": "Each [bar](bars) sticks out above the [curve](curve), and the [dashed circle](ghost) lies beyond the robot. The sum is an upper bound. Taking the speed at the end of each interval gives a lower bound."
-          },
-          {
-            "id": "bound",
-            "title": "The two bounds close in like 1/n",
-            "at": 5.4,
-            "until": 5.4,
-            "set": {
-              "N": 25,
-              "rule": 2
-            },
-            "show": [
-              "bound",
-              "gap",
-              "N"
-            ],
             "ask": {
               "set": {
-                "N": 5,
-                "rule": 2
+                "n": 32,
+                "b": 2,
+                "pos": 0.5,
+                "mark": 0
               },
-              "question": "With {N:1} intervals the end speeds give {low:3} and the start speeds give {high:3}. The real distance lies between them. How many intervals bring the two sums within 10 cm of each other?",
+              "question": "Each rectangle now takes its height at the midpoint of its strip. With {k:0} rectangles, the gap is {gap:3}. What happens to the gap when $n$ doubles to $8$?",
               "options": [
                 {
-                  "text": "13",
-                  "reply": "Then each sum is about 10 cm from the real distance. But the two sums lie on opposite sides, so they are 19 cm apart."
+                  "text": "It drops by half",
+                  "reply": "That holds for left or right endpoints. At the midpoint, the part above the curve and the part below almost cancel on each strip."
                 },
                 {
-                  "text": "25",
+                  "text": "It drops to a quarter",
                   "right": true,
-                  "reply": "The gap is full speed times the width of an interval: 0.5 m/s · 5 s / 25 = 0.1 m."
+                  "reply": "First-order slope errors cancel at the midpoint, leaving only curvature error proportional to $\\Delta x^2$."
                 },
                 {
-                  "text": "125",
-                  "reply": "That gives 2 cm. The gap falls in proportion to 1/n, so a fifth of the gap takes five times the intervals, not twenty-five times."
+                  "text": "It drops to zero",
+                  "reply": "The midpoint rule is exact for a straight line, but this curve bends so a small error remains."
                 }
               ]
-            },
-            "say": "Now the two sums are {gap:2} apart. Slide all the steps between them into one column: it is as high as the fall of the speed and one interval wide. This works because the speed only falls. For a speed that rises and falls, treat each part alone."
-          },
-          {
-            "id": "order",
-            "title": "The midpoint error falls with 1/n²",
-            "at": 5.4,
-            "until": 5.4,
-            "set": {
-              "N": 10,
-              "rule": 3
             },
             "show": [
-              "order",
-              "err",
-              "rule",
-              "N"
+              "conv",
+              "pos",
+              "gap"
             ],
-            "ask": {
-              "set": {
-                "N": 5,
-                "rule": 3
-              },
-              "question": "Now each bar takes the speed in the middle of its interval. With {N:1} intervals the sum is {1000*err:2|mm} off. What is left of this error with 10 intervals?",
-              "options": [
-                {
-                  "text": "Half",
-                  "reply": "That is the rule for the start or the end of the interval. In the middle, the part that is too high and the part that is too low cancel almost entirely."
-                },
-                {
-                  "text": "A quarter",
-                  "right": true,
-                  "reply": "Only the bend of the curve is left as a source of error, and that gives an error in proportion to $\\Delta t^2$."
-                },
-                {
-                  "text": "Nothing, the midpoint is exact",
-                  "reply": "It is exact for a straight line. This curve bends, so a little is left."
-                }
-              ]
+            "say": "With {k:0} midpoint rectangles, the gap is only {gap:3}. Compare the curve on the graph for Left, Midpoint and Right."
+          },
+          {
+            "id": "limit",
+            "title": "All sample rules share the same limit",
+            "at": 0,
+            "until": 7.5,
+            "set": {
+              "n": 32,
+              "b": 2,
+              "pos": 0.5,
+              "mark": 0
             },
-            "say": "It is {1000*err:2|mm} now. In the chart the start rule has slope −1, the midpoint and the trapezoid have slope −2. The trapezoid misses twice as much as the midpoint, to the other side, because the curve bends down."
+            "show": [
+              "conv",
+              "riemann",
+              "pos",
+              "n"
+            ],
+            "say": "Whether you sample at the left, midpoint or right, the Riemann sum approaches {exact:3} as $n$ grows. Only the speed of convergence changes."
+          },
+          {
+            "id": "signed",
+            "title": "Signed area across zero crossings",
+            "at": 0,
+            "until": 7.5,
+            "set": {
+              "n": 32,
+              "b": 4,
+              "pos": 0,
+              "mark": 0
+            },
+            "show": [
+              "b",
+              "pos",
+              "n",
+              "riemann"
+            ],
+            "say": "Past $x = 2$, the [rectangles](bars) turn red and contribute negative values. At $b = {b}$, the exact integral is {exact:3} while the total area is {totalArea:3}. Move $b$ and switch the sample point to see how symmetry affects the error."
           }
         ]
       },
       "try": {
-        "say": "Use trapezoids with only 4 intervals, and compare the sum with the integral.",
+        "say": "Switch the sample point to Midpoint with 8 rectangles at b = 2 and compare the gap with Left.",
         "patch": {
           "params": {
-            "N": {
-              "value": 4
+            "n": {
+              "value": 8
             },
-            "rule": {
-              "value": 4
+            "b": {
+              "value": 2
+            },
+            "pos": {
+              "value": 0.5
             }
           }
         }
