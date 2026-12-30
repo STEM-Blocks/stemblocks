@@ -220,7 +220,7 @@ There are more than a hundred. They use ready-made parts for structures, circuit
 | [How light stays inside an optical fibre](blocks/json/total-internal-reflection-fibre.json) | optics, total internal reflection, optical fibre |
 | [How single electrons build an interference pattern](blocks/json/double-slit.json) | modern physics, wave-particle duality |
 | [How a crank moves a piston](blocks/json/slider-crank.json) | kinematics, machine dynamics |
-| [How a slanted pull moves a cart: the dot product](blocks/json/vector-dot-projection-3d.json) | linear algebra, vectors |
+| [How the dot product measures vector projection](blocks/json/vector-dot-projection-3d.json) | linear algebra, vectors |
 | [How least squares finds the best line](blocks/json/least-squares-orthogonal-projection.json) | linear algebra, least squares |
 | [Divergence: how a flow spreads out](blocks/json/divergence.json) | vector calculus, divergence |
 | [Curl: how a flow turns a small wheel](blocks/json/curl.json) | vector calculus, curl |

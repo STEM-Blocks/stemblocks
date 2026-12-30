@@ -53,7 +53,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "riemann-sum-signed-area": { say: "Set the right limit to 2 so only the positive part remains, then compare the sum with the integral.", patch: { params: { b: { value: 2 }, n: { value: 16 } } } },
   "unit-circle-trig-waves": { say: "Set the starting phase to 90° and watch the sine wave become a cosine wave.", patch: { params: { phi: { value: 90 } } } },
   "least-squares-orthogonal-projection": { say: "Raise the middle measurement to 4. The ball lands on the floor, and one line meets all three points.", patch: { params: { b2: { value: 4 } } } },
-  "vector-dot-projection-3d": { say: "Turn the pull to 90° and see whether the cart moves at all.", patch: { params: { side: { value: 90 } } } },
+  "vector-dot-projection-3d": { say: "Halve the length of b to 2 and watch the projection stay the same while the dot product halves.", patch: { params: { b: { value: 2 } } } },
   "acid-base-buffer-curve": { say: "Put five times less buffer into the right beaker. It gives way after the first few millilitres.", patch: { params: { c: { value: 0.02 } } } },
   "equilibrium-q-vs-k": { say: "Do not press, but cool the lower syringe to 290 K. About two thirds of the brown colour goes.", patch: { params: { v: { value: 1 }, T1: { value: 290 } } } },
   "vsepr-lone-pair-squeeze": { say: "Take the push of the lone pairs away and watch water become straight.", patch: { params: { q: { value: 0 } } } },
