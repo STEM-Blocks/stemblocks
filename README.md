@@ -224,7 +224,7 @@ There are more than a hundred. They use ready-made parts for structures, circuit
 | [How least squares finds the best line](blocks/json/least-squares-orthogonal-projection.json) | linear algebra, least squares |
 | [Divergence: how a flow spreads out](blocks/json/divergence.json) | vector calculus, divergence |
 | [Curl: how a flow turns a small wheel](blocks/json/curl.json) | vector calculus, curl |
-| [How a petrol engine makes work: the Otto cycle](blocks/json/otto-cycle.json) | heat engines, thermodynamics |
+| [Work and efficiency in the Otto cycle](blocks/json/otto-cycle.json) | heat engines, thermodynamics |
 | [Squeezing a gas slowly and quickly](blocks/json/isothermal-vs-adiabatic.json) | thermodynamics, ideal gas |
 | [How diffusion works: Fick's law](blocks/json/diffusion.json) | chemistry, diffusion |
 | [Archimedes' principle: buoyant force and depth](blocks/json/archimedes-buoyancy-depth.json) | fluid statics, Archimedes' principle |

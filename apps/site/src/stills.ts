@@ -8,7 +8,7 @@ export const STILL: Record<string, number> = {
   "hypothesis-test-power-errors": 13.3, "influence-line-moving-load": 3, "isothermal-vs-adiabatic": 0.7,
   "linear-programming-feasible-corner": 1.3,
   "lti-convolution-overlap": 2, "mass-spectrometer-isotopes": 2.2, "mccabe-thiele-distillation-stages": 5.5, "meatball-biot-number": 3.5,
-  "michaelis-menten-enzyme-inhibition": 12, "mm1-queue-utilization-explosion": 29, "mohr-circle": 2.2, "mosfet-pinch-off-saturation": 5, "otto-cycle": 0.72,
+  "michaelis-menten-enzyme-inhibition": 12, "mm1-queue-utilization-explosion": 29, "mohr-circle": 2.2, "mosfet-pinch-off-saturation": 5, "otto-cycle": 4.8,
   "pharmacokinetics-two-compartment-dosing": 16, "pid-terms-windup-tradeoff": 2.2, "projectile-independence": 0.4,
   rectifier: 150, "riemann-sum-signed-area": 2.5, "rlc-resonance-voltage-gain": 9.4,
   "rolling-vs-sliding-ramp": 0.6, "rotating-field": 1.3, "simple-harmonic-phase": 1.8, "solid-of-revolution-washer": 2.4,

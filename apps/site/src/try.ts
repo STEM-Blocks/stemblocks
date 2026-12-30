@@ -9,7 +9,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   divergence: { say: "Put out the flame and see whether the air patch still grows.", patch: { params: { heat: { value: 0 } } } },
   curl: { say: "Drop the dye into the channel and see which of its two lines turns.", patch: { params: { straight: { value: 1 }, dye: { value: 1 } } } },
   diffusion: { say: "Fill the glass only 2 cm deep. It is a quarter of the depth, so it takes a sixteenth of the time.", patch: { params: { depth: { value: 2 } } } },
-  "otto-cycle": { say: "Let the left engine squeeze as hard as the right one and watch both weights rise.", patch: { params: { rA: { value: 10 } } } },
+  "otto-cycle": { say: "Raise the compression ratio and watch where the piston stops.", patch: { params: { r: { value: 9 } } } },
   dijkstra: { say: "Clear High St down to 3 min and watch the search stop before the wave even reaches Hill.", patch: { params: { jam: { value: 3 } } } },
   "hypothesis-test-power-errors": { say: "Raise the limit until no false alarm is left, and count the faults that are missed.", patch: { params: { cut: { value: 506.25 } } } },
   "mm1-queue-utilization-explosion": { say: "Let 51 people an hour come to the front shop and see how much of the line is gone.", patch: { params: { come: { value: 51 } } } },
