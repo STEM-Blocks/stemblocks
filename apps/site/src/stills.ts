@@ -1,7 +1,7 @@
 /** The moment that shows a block best, for its card in the gallery. It shows what the title asks about and never the answer. A card that is pointed at plays from there. The page of the block opens at 0. */
 export const STILL: Record<string, number> = {
   "archimedes-buoyancy-depth": 0.6, "beam-deflection": 5.4,
-  "binary-eutectic-lever-rule": 1, "central-limit-theorem-skewed": 1.7,
+  "binary-eutectic-lever-rule": 3, "central-limit-theorem-skewed": 1.7,
   collision: 0.35, "confidence-intervals": 1.9, "coupled-carts": 0.6, "cstr-vs-pfr-decay": 1.7, "derivative-secant-to-tangent": 0.8,
   diffusion: 2.9, dijkstra: 3, "double-integral": 4, "double-slit": 1.2, "euler-column-buckling": 1.4,
   "forced-resonance-phase": 4.4, "guitar-string-touch": 36, "hodgkin-huxley-action-potential": 7.5,
