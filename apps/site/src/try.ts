@@ -44,7 +44,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "solid-of-revolution-washer": { say: "Move the wall 2 cm out. It is as thick as before, but the left tube needs much more clay.", patch: { params: { c: { value: 2 } } } },
   "guitar-string-touch": { say: "Pluck close to the bridge and touch one fourth of the string. It swings four times as often.", patch: { params: { pluck: { value: 6 }, touch: { value: 16.5 } } } },
   "terzaghi-consolidation-lag": { say: "Halve the clay thickness and compare how long the grains need to take over the load.", patch: { params: { H: { value: 2 } } } },
-  "derivative-secant-to-tangent": { say: "Take the second photo half a second after the first. Does the driver get a fine?", patch: { params: { h: { value: 0.5 } } } },
+  "derivative-secant-to-tangent": { say: "Move point P to x = -1 and watch the secant slope settle to a negative derivative.", patch: { params: { a: { value: -1 } } } },
   "projectile-independence": { say: "Double the flat launch speed to 24 m/s and watch both balls still reach the ground together.", patch: { params: { v0: { value: 24 }, theta: { value: 0 }, h0: { value: 10 } } } },
   "simple-harmonic-phase": { say: "Put 110 kg on the blue chair and read its mass from the time of a swing.", patch: { params: { m: { value: 110 } } } },
   "maxwell-arrhenius-tail": { say: "Lower the barrier to 46 kJ/mol, as a catalyst does. Both sticks start brighter and go dark sooner.", patch: { params: { Ea: { value: 46 } } } },

@@ -2,710 +2,515 @@
   "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "derivative-secant-to-tangent",
-  "title": "From average speed to speed at one moment: the derivative",
-  "about": "One photo cannot show how fast a car is. A speed camera needs two: it divides the distance between them by the time between them. That gives an average over this time, and making the time shorter and shorter leads to the speed at one moment, the derivative. Here the driver brakes hard just as the first photo is taken. The picture runs at half speed.",
+  "title": "From secant to tangent: the derivative",
+  "about": "A secant line joins two points on a curve and gives the average slope between them. As the second point slides towards the first, the secant turns into the tangent at that point. Here $Q$ moves along $f(x) = \\tfrac{1}{2}x^2 + 1$ towards $P$ while the step triangle and the live slope update.",
   "topics": [
     "calculus",
     "derivatives",
     "secant and tangent",
-    "velocity"
+    "limits"
   ],
   "params": {
-    "h": {
-      "label": "Time between the two photos",
+    "a": {
       "value": 1,
-      "min": 0.01,
-      "max": 1.2,
-      "step": 0.01,
-      "unit": "s",
+      "min": -1.5,
+      "max": 1.5,
+      "step": 0.25,
+      "label": "Position of P",
+      "tex": "a"
+    },
+    "h": {
+      "value": 2,
+      "min": 0.05,
+      "max": 2,
+      "step": 0.05,
+      "label": "Starting step",
       "tex": "h"
     },
-    "v0": {
-      "value": 11.1,
-      "hidden": true,
-      "unit": "m/s",
-      "about": "Speed of the car when it comes to the camera"
-    },
-    "a": {
-      "value": 8,
-      "hidden": true,
-      "unit": "m/s^2",
-      "about": "How fast the car loses speed: a full stop on a dry road"
-    },
-    "t0": {
-      "value": 0.3,
-      "hidden": true,
-      "unit": "s",
-      "about": "Time before the first photo"
-    },
-    "nose": {
-      "value": 2.1,
-      "hidden": true,
-      "unit": "m",
-      "about": "From the middle of the car to its front"
-    },
-    "limit": {
-      "value": 30,
-      "hidden": true,
-      "about": "Allowed speed, in km/h"
-    },
-    "m1": {
-      "value": 1,
-      "hidden": true,
-      "unit": "m",
-      "about": "One metre"
-    },
-    "s1": {
-      "value": 0,
-      "hidden": true,
-      "unit": "m",
-      "about": "Place of the first photo"
-    },
-    "one": {
+    "sec": {
       "value": 1,
       "hidden": true,
       "unit": "s",
       "about": "One second"
+    },
+    "showTan": {
+      "value": 0,
+      "hidden": true,
+      "about": "Set to 1 to show the dashed tangent line at P"
     }
   },
-  "maps": {
-    "road": [
-      "#5b6166",
-      "#5b6166"
-    ],
-    "grass": [
-      "#9dbb7a",
-      "#9dbb7a"
-    ],
-    "paint": [
-      "#f1efe8",
-      "#f1efe8"
-    ],
-    "pole": [
-      "#6d757b",
-      "#6d757b"
-    ],
-    "cam": [
-      "#2b3136",
-      "#2b3136"
-    ],
-    "car": [
-      "#2f7fd0",
-      "#2f7fd0"
-    ],
-    "one": [
-      "#e0632a",
-      "#e0632a"
-    ],
-    "glass": [
-      "#cfe3ee",
-      "#cfe3ee"
-    ],
-    "flash": [
-      "#ffe27a",
-      "#ffe27a"
-    ],
-    "lamp": [
-      "#6d757b",
-      "#fff3b0"
-    ]
-  },
   "fns": {
-    "pos": {
+    "f": {
       "args": [
-        "q"
+        "x"
       ],
-      "about": "Place of the front of the car at the time q after the first photo",
-      "expr": "q < 0*q ? v0*q : (q < v0/a ? v0*q - a*q^2/2 : v0^2/(2*a))"
+      "expr": "0.5*x^2 + 1",
+      "about": "The parabola $f(x) = \\tfrac{1}{2}x^2 + 1$"
+    },
+    "fp": {
+      "args": [
+        "x"
+      ],
+      "expr": "x",
+      "about": "The derivative $f'(x) = x$"
     }
   },
   "vars": {
-    "T": {
-      "expr": "t - t0",
-      "unit": "s",
-      "label": "Time after the first photo"
+    "p": {
+      "expr": "clamp(t/(3.2*sec), 0, 1)",
+      "about": "Progress of Q sliding towards P, from 0 to 1"
     },
-    "mid": {
-      "expr": "1.5"
+    "sgn": {
+      "expr": "h < 0 ? -1 : 1"
     },
-    "wide": {
-      "expr": "18.6"
+    "hMin": {
+      "expr": "0.005"
     },
-    "s2": {
-      "expr": "pos(h)",
-      "unit": "m",
-      "about": "Front of the car in the second photo"
+    "hMag": {
+      "expr": "max(abs(h), hMin)"
     },
-    "far": {
-      "expr": "s2 - s1",
-      "unit": "m",
-      "label": "Distance between the photos",
-      "tex": "\\Delta s"
+    "hNow": {
+      "expr": "sgn*(hMin + (hMag - hMin)*(1 - p)^2)",
+      "label": "Horizontal step",
+      "tex": "h"
     },
-    "mean": {
-      "expr": "far/h",
-      "unit": "m/s",
-      "label": "Distance divided by time"
+    "xQ": {
+      "expr": "a + hNow",
+      "label": "Position of Q",
+      "tex": "a + h"
     },
-    "kmh": {
-      "expr": "3.6*mean*one/m1",
-      "label": "What the camera shows, in km/h"
+    "yP": {
+      "expr": "f(a)",
+      "label": "Value at P",
+      "tex": "f(a)"
     },
-    "real": {
-      "expr": "3.6*v0*one/m1",
-      "label": "Speed at the first photo, in km/h"
+    "yQ": {
+      "expr": "f(xQ)",
+      "label": "Value at Q",
+      "tex": "f(a + h)"
     },
-    "lit": {
-      "expr": "(T > 0*T ? 1 : 0)*(T < 0.07*one ? 1 : 0) + (T > max(h, 0.12*one) ? 1 : 0)*(T < max(h, 0.12*one) + 0.07*one ? 1 : 0)"
+    "df": {
+      "expr": "yQ - yP",
+      "label": "Vertical change",
+      "tex": "\\Delta f"
+    },
+    "slope": {
+      "expr": "df/hNow",
+      "label": "Secant slope",
+      "tex": "\\frac{\\Delta f}{h}"
+    },
+    "deriv": {
+      "expr": "fp(a)",
+      "label": "Derivative at P",
+      "tex": "f'(a)"
     }
   },
-  "states": {
-    "s": {
-      "init": "-v0*t0",
-      "rate": "v",
-      "unit": "m",
-      "label": "Front of the car"
-    },
-    "v": {
-      "init": "v0",
-      "rate": "brake > 0.5 ? -a : 0*a",
-      "unit": "m/s",
-      "label": "Speed of the car"
-    },
-    "brake": {
-      "init": 0,
-      "rate": 0,
-      "about": "1 while the driver brakes"
-    }
-  },
-  "events": [
-    {
-      "about": "First photo, the driver brakes",
-      "when": "T",
-      "dir": "up",
-      "set": {
-        "brake": 1
-      }
-    },
-    {
-      "about": "The car stands",
-      "when": "v",
-      "dir": "down",
-      "set": {
-        "brake": 0,
-        "v": "0*v0"
-      }
-    }
-  ],
   "time": {
-    "duration": 2.2,
+    "duration": 4,
     "unit": "s",
-    "rate": 0.5,
+    "rate": 1,
     "loop": false,
     "label": "Time"
   },
   "view": {
-    "mode": "3d",
+    "mode": "2d",
     "modes": [
-      "3d"
+      "2d"
     ],
-    "aspect": 1.9,
-    "phone": 1.5,
-    "yaw": 0,
-    "pitch": 15
+    "aspect": 1.3,
+    "phone": 1.05
   },
   "nodes": {
-    "grass": {
-      "type": "box",
-      "at": [
-        "mid",
-        -0.16,
-        -2.2
+    "graph": {
+      "type": "axes",
+      "x": [
+        -3.5,
+        3.5
       ],
-      "size": [
-        "wide",
-        0.1,
-        8
-      ],
-      "round": 0,
-      "about": "Grass beside the road.",
-      "legend": "none",
-      "map": "grass",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "road": {
-      "type": "box",
-      "at": [
-        "mid",
-        -0.06,
-        0
-      ],
-      "size": [
-        "wide",
-        0.12,
-        3.4
-      ],
-      "round": 0,
-      "about": "The road.",
-      "legend": "none",
-      "map": "road",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "metres": {
-      "type": "box",
-      "repeat": {
-        "k": 5
-      },
-      "at": [
-        "2*k",
-        0.005,
-        1.4
-      ],
-      "size": [
-        0.12,
-        0.02,
-        0.5
-      ],
-      "round": 0,
-      "about": "A mark on the road every 2 metres.",
-      "legend": "none",
-      "map": "paint",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "car": {
-      "type": "vehicle",
-      "kind": "car",
-      "at": [
-        "(s - nose)/m1",
-        0,
-        0
-      ],
-      "moved": "s/m1",
-      "about": "The car. Its front is at the first mark when the first photo is taken. In this moment it starts to brake.",
-      "legend": "none",
-      "map": "car",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "first": {
-      "type": "box",
-      "at": [
-        "s1/m1",
-        0.65,
-        0
-      ],
-      "size": [
-        0.05,
-        1.3,
-        2.6
-      ],
-      "round": 0,
-      "opacity": 0.75,
-      "show": "T >= 0*T ? 1 : 0",
-      "about": "Here was the front of the car in the first photo.",
-      "legend": "none",
-      "map": "one",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "second": {
-      "type": "box",
-      "at": [
-        "s2/m1",
-        0.65,
-        0
-      ],
-      "size": [
-        0.05,
-        1.3,
-        2.6
-      ],
-      "round": 0,
-      "opacity": 0.75,
-      "show": "T >= h ? 1 : 0",
-      "about": "Here was the front of the car in the second photo.",
-      "legend": "none",
-      "map": "one",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "pole": {
-      "type": "cylinder",
-      "from": [
-        -1.4,
-        0,
-        -2.6
-      ],
-      "to": [
-        -1.4,
-        3.1,
-        -2.6
-      ],
-      "r": 0.09,
-      "about": "The pole of the camera.",
-      "legend": "none",
-      "map": "pole",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "camera": {
-      "type": "box",
-      "at": [
-        -1.4,
-        3.3,
-        -2.6
-      ],
-      "size": [
-        0.9,
-        0.7,
-        0.7
-      ],
-      "round": 0,
-      "about": "The speed camera. It takes two photos and measures how far the car has moved in between.",
-      "legend": "none",
-      "map": "cam",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "lens": {
-      "type": "cylinder",
-      "from": [
-        -1.2,
-        3.3,
-        -2.25
-      ],
-      "to": [
-        -1.2,
-        3.3,
-        -2.1
-      ],
-      "r": 0.2,
-      "about": "The lens.",
-      "legend": "none",
-      "map": "glass",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "light": {
-      "type": "box",
-      "at": [
-        -1.65,
-        3.3,
-        -2.2
-      ],
-      "size": [
-        0.3,
-        0.45,
-        0.12
-      ],
-      "color": "lit",
-      "map": "lamp",
-      "range": [
-        0,
-        1
-      ],
-      "round": 0,
-      "about": "It flashes for each photo.",
-      "legend": "none"
-    },
-    "glow": {
-      "type": "sphere",
-      "at": [
-        -1.65,
-        3.3,
-        -2.1
-      ],
-      "r": 0.55,
-      "opacity": 0.6,
-      "show": "lit",
-      "about": "The flash.",
-      "legend": "none",
-      "map": "flash",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "board": {
-      "type": "box",
-      "at": [
-        4.4,
-        3.2,
-        -2.7
-      ],
-      "size": [
-        5.8,
-        1.9,
-        0.15
-      ],
-      "round": 0,
-      "about": "The sign shows what the camera has measured.",
-      "legend": "none",
-      "map": "cam",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "legs": {
-      "type": "cylinder",
-      "repeat": {
-        "k": 2
-      },
-      "from": [
-        "3.2 + 2.8*k",
-        0,
-        -2.8
-      ],
-      "to": [
-        "3.2 + 2.8*k",
-        2.4,
-        -2.8
-      ],
-      "r": 0.08,
-      "about": "The posts of the sign.",
-      "legend": "none",
-      "map": "pole",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "way": {
-      "type": "dimension",
-      "from": [
-        "s1/m1",
+      "y": [
         -0.5,
-        1.95
+        6.7
       ],
-      "to": [
-        "s2/m1",
-        -0.5,
-        1.95
+      "step": 1,
+      "grid": true,
+      "names": [
+        "$x$",
+        "$f(x)$"
       ],
-      "label": "{far:2}",
-      "show": "T >= h ? 1 : 0",
-      "about": "The distance between the two photos.",
-      "legend": "none"
+      "tone": "muted"
     },
-    "speed": {
-      "type": "label",
-      "at": [
-        4.4,
-        3.2,
-        -2.55
-      ],
-      "text": "{kmh:0} km/h",
-      "side": "center",
-      "tone": "led",
-      "labelSize": 1.6,
-      "show": "T >= h ? 1 : 0"
-    }
-  },
-  "legend": [],
-  "readouts": [
-    "far",
-    "h",
-    "kmh"
-  ],
-  "plots": {
-    "way": {
-      "title": "Distance after the first photo",
-      "future": false,
-      "over": {
-        "q": [
-          "0*one",
-          "1.25*one"
+    "curve": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            -3.3,
+            3.3,
+            120
+          ]
+        },
+        "at": [
+          "s",
+          "f(s)",
+          0
         ]
       },
-      "now": "min(max(T, 0*one), 1.25*one)",
+      "tone": "ink",
+      "width": 3,
+      "about": "The smooth curve $f(x) = \\tfrac{1}{2}x^2 + 1$"
+    },
+    "secant": {
+      "type": "line",
+      "let": {
+        "sm": "abs(slope) < 1e-4 ? 1e-4 : slope",
+        "uy0": "min((-0.4 - yP)/sm, (6.5 - yP)/sm)",
+        "uy1": "max((-0.4 - yP)/sm, (6.5 - yP)/sm)",
+        "u0": "max(-3.4 - a, uy0)",
+        "u1": "min(3.4 - a, uy1)"
+      },
+      "points": [
+        [
+          "a + u0",
+          "yP + slope*u0",
+          0.02
+        ],
+        [
+          "a + u1",
+          "yP + slope*u1",
+          0.02
+        ]
+      ],
+      "tone": "accent",
+      "width": 2.8,
+      "about": "The secant line through $P$ and $Q$"
+    },
+    "tangent": {
+      "type": "line",
+      "let": {
+        "tm": "abs(deriv) < 1e-4 ? 1e-4 : deriv",
+        "uy0": "min((-0.4 - yP)/tm, (6.5 - yP)/tm)",
+        "uy1": "max((-0.4 - yP)/tm, (6.5 - yP)/tm)",
+        "u0": "max(-3.4 - a, uy0)",
+        "u1": "min(3.4 - a, uy1)"
+      },
+      "points": [
+        [
+          "a + u0",
+          "yP + deriv*u0",
+          0.025
+        ],
+        [
+          "a + u1",
+          "yP + deriv*u1",
+          0.025
+        ]
+      ],
+      "tone": "reaction",
+      "width": 2.5,
+      "dash": true,
+      "show": "showTan > 0.5 || p > 0.92",
+      "about": "The tangent line at $P$, with slope $f'(a)$"
+    },
+    "stepX": {
+      "type": "line",
+      "points": [
+        [
+          "a",
+          "yP",
+          0.03
+        ],
+        [
+          "xQ",
+          "yP",
+          0.03
+        ]
+      ],
+      "tone": "velocity",
+      "width": 3.5,
+      "show": "abs(hNow) > 0.04",
+      "about": "Horizontal step $h$ from $P$ to $Q$"
+    },
+    "stepY": {
+      "type": "line",
+      "points": [
+        [
+          "xQ",
+          "yP",
+          0.03
+        ],
+        [
+          "xQ",
+          "yQ",
+          0.03
+        ]
+      ],
+      "tone": "force",
+      "width": 3.5,
+      "show": "abs(hNow) > 0.04",
+      "about": "Vertical change $\\Delta f = f(a+h) - f(a)$"
+    },
+    "hLabel": {
+      "type": "label",
+      "at": [
+        "a + hNow/2",
+        "yP - 0.16",
+        0.04
+      ],
+      "text": "$h$ = {hNow:2}",
+      "side": "bottom",
+      "tone": "velocity",
+      "show": "abs(hNow) > 0.55"
+    },
+    "dfLabel": {
+      "type": "label",
+      "at": [
+        "xQ + (hNow >= 0 ? 0.18 : -0.18)",
+        "(yP + yQ)/2",
+        0.04
+      ],
+      "text": "$\\Delta f$ = {df:2}",
+      "side": "right",
+      "tone": "force",
+      "show": "abs(df) > 0.55"
+    },
+    "ptP": {
+      "type": "point",
+      "on": "graph",
+      "at": [
+        "a",
+        "yP"
+      ],
+      "drop": "none",
+      "r": 0.11,
+      "tone": "ink",
+      "label": "$P$",
+      "side": "left",
+      "about": "Fixed point $P = (a, f(a))$"
+    },
+    "ptQ": {
+      "type": "point",
+      "on": "graph",
+      "at": [
+        "xQ",
+        "yQ"
+      ],
+      "drop": "none",
+      "r": 0.1,
+      "tone": "accent",
+      "about": "Moving point $Q = (a+h, f(a+h))$"
+    },
+    "qLabel": {
+      "type": "label",
+      "at": [
+        "xQ + (hNow >= 0 ? -0.22 : 0.22)",
+        "yQ + 0.18",
+        0.04
+      ],
+      "text": "$Q$",
+      "side": "left",
+      "tone": "accent",
+      "show": "abs(hNow) > 0.35"
+    },
+    "slopeTag": {
+      "type": "label",
+      "at": [
+        -1.75,
+        6.45,
+        0.05
+      ],
+      "text": "$\\Delta f / h$ = {slope:3}",
+      "side": "center",
+      "tone": "accent",
+      "labelSize": 1.05
+    }
+  },
+  "readouts": [
+    "hNow",
+    "df",
+    "slope",
+    "deriv"
+  ],
+  "plots": {
+    "slopeFn": {
+      "title": "Derivative $f'(x)$ at each point",
+      "over": {
+        "q": [
+          -2,
+          2
+        ]
+      },
+      "now": "a",
+      "xLabel": "$x$",
+      "yLabel": "$f'(x)$",
+      "range": [
+        -2.5,
+        2.5
+      ],
       "y": [
         {
-          "expr": "pos(q)",
-          "label": "Car",
-          "unit": "m",
-          "tone": "velocity"
-        },
-        {
-          "expr": "mean*q",
-          "label": "Line through both photos",
-          "tone": "accent",
-          "dash": true,
-          "mark": false
+          "expr": "fp(q)",
+          "label": "Derivative $f'(x)$",
+          "tone": "reaction"
         }
-      ],
-      "points": {
-        "p1": {
-          "x": "0*one",
-          "y": "s1",
-          "label": " "
-        },
-        "p2": {
-          "x": "h",
-          "y": "far",
-          "label": " "
-        }
-      },
-      "yUnit": "m",
-      "xLabel": "Time",
-      "range": [
-        0,
-        14
       ]
     }
   },
   "equations": {
-    "d": {
-      "tex": "\\text{speed at one moment} = \\lim_{h \\to 0} \\frac{\\Delta s}{h}",
-      "about": "The time between the photos goes to nothing and so does the distance. Their ratio does not."
+    "secant": {
+      "tex": "\\sym{slope} = \\frac{\\term{df}{\\Delta f}}{\\term{hNow}{h}} = \\frac{f(a+h) - f(a)}{h}",
+      "about": "The slope of the secant line is the vertical change divided by the horizontal step.",
+      "terms": {
+        "df": {
+          "expr": "df",
+          "label": "Vertical change",
+          "nodes": [
+            "stepY",
+            "dfLabel"
+          ]
+        },
+        "hNow": {
+          "expr": "hNow",
+          "label": "Horizontal step",
+          "nodes": [
+            "stepX",
+            "hLabel"
+          ]
+        }
+      }
+    },
+    "limit": {
+      "tex": "f'(a) = \\lim_{h \\to 0} \\frac{\\term{df}{f(a+h) - f(a)}}{\\term{hNow}{h}}",
+      "about": "The derivative at $a$ is the limit of the secant slope as $h$ approaches zero.",
+      "terms": {
+        "df": {
+          "expr": "df",
+          "label": "Vertical change",
+          "nodes": [
+            "stepY",
+            "dfLabel"
+          ]
+        },
+        "hNow": {
+          "expr": "hNow",
+          "label": "Horizontal step",
+          "nodes": [
+            "stepX",
+            "hLabel"
+          ]
+        }
+      }
     }
   },
   "checks": [
     {
-      "about": "The car follows its equation of motion: the place from the solver is the place from the formula.",
-      "expr": "s + 30*m1",
-      "equals": "pos(T) + 30*m1",
-      "tol": 1e-05
-    },
-    {
-      "about": "With almost no time between the photos the camera shows the speed at the first photo.",
-      "expr": "kmh",
-      "equals": "real",
-      "with": {
-        "h": 0.01
-      },
-      "tol": 0.004
-    },
-    {
-      "about": "While the car brakes, the camera shows the speed in the middle of the time between the photos.",
-      "expr": "T > h/2 ? mean + v0 : v0 - a*h/2 + v0",
-      "equals": "v0 - a*h/2 + v0",
+      "about": "For f(x) = x^2 / 2 + 1, the secant slope equals a + h/2 at every instant",
+      "expr": "slope",
+      "equals": "a + hNow/2",
+      "scale": 1,
       "tol": 1e-06
     },
     {
-      "about": "In the middle of the time between the photos the car really has the speed that the camera shows.",
-      "expr": "abs(T - h/2) < 0.004*one ? v + v0 : mean + v0",
-      "equals": "mean + v0",
-      "tol": 0.003
+      "about": "When Q reaches its closest position to P, the secant slope matches the derivative f'(a)",
+      "expr": "slope",
+      "equals": "deriv",
+      "at": 3.5,
+      "scale": 1,
+      "tol": 0.005
+    },
+    {
+      "about": "The formula for f'(a) agrees with the central difference of f(x)",
+      "expr": "(f(a + 0.0001) - f(a - 0.0001))/0.0002",
+      "equals": "deriv",
+      "scale": 1,
+      "tol": 1e-05
     }
   ],
   "story": [
     {
-      "id": "far",
-      "title": "One second is long enough to fool it",
+      "id": "secant",
+      "title": "The secant gives the average slope",
       "at": 0,
-      "until": 2,
+      "until": 0,
       "set": {
-        "h": 1
-      },
-      "show": [],
-      "ask": {
-        "question": "Only {limit:0} km/h are allowed at this school, but the [car](car) comes at {real:0}. At the first photo the driver brakes hard. The second photo follows {h:1} later. What will the [sign](board) show?",
-        "options": [
-          {
-            "text": "{real:0} km/h, the speed at the first photo",
-            "reply": "The camera knows only two places and two times. What the car did in between it cannot see."
-          },
-          {
-            "text": "Less than {limit:0} km/h, so no fine",
-            "right": true,
-            "reply": "The camera can only divide distance by time. The braking in between makes the distance shorter."
-          },
-          {
-            "text": "0 km/h, the car stands by then",
-            "reply": "It is still rolling at the second photo. And it has moved a good distance in that second."
-          }
-        ]
-      },
-      "say": "In {h:1} the car moved {far:2}. That makes {kmh:0} km/h, and the driver gets away with it. The camera has found an average over the whole second, not the speed at one moment."
-    },
-    {
-      "id": "near",
-      "title": "Two numbers vanish, their ratio stays",
-      "at": 0,
-      "until": 2,
-      "set": {
-        "h": 0.01
+        "a": 1,
+        "h": 2,
+        "showTan": 0
       },
       "show": [
-        "way"
+        "secant"
       ],
+      "say": "The [orange line](secant) joins [point](ptP) $P$ and [point](ptQ) $Q$ on the curve $f(x) = \\tfrac{1}{2}x^2 + 1$. This line is a secant. Its slope is the [vertical change](stepY) divided by the [horizontal step](stepX), here {slope:2}. That number is the average slope between $P$ and $Q$."
+    },
+    {
+      "id": "ratio",
+      "title": "Both steps shrink, their ratio settles",
+      "at": 0,
+      "until": 3.4,
+      "set": {
+        "a": 1,
+        "h": 2,
+        "showTan": 1
+      },
       "ask": {
-        "question": "Now the second photo comes only {h:2} after the first. The car has hardly moved in between. What does the sign show?",
         "set": {
-          "h": 0.01
+          "a": 1,
+          "h": 2,
+          "showTan": 0
         },
+        "question": "Point [Q](ptQ) is about to slide along the curve towards [P](ptP). Both the [horizontal step](stepX) $h$ and the [vertical change](stepY) $\\Delta f$ shrink towards zero. What happens to their ratio $\\Delta f / h$?",
         "options": [
           {
-            "text": "Almost 0 km/h, because the car has hardly moved",
-            "reply": "The distance is tiny, but so is the time. What counts is one divided by the other."
+            "text": "It shrinks to zero",
+            "reply": "The vertical change $\\Delta f$ gets tiny, but the horizontal step $h$ shrinks just as fast. Their ratio stays close to a steady number."
           },
           {
-            "text": "Nothing useful, the distance is too short to tell",
-            "reply": "A good camera can measure it. And the ratio is not small at all."
+            "text": "It grows without bound",
+            "reply": "Dividing by a tiny $h$ can look large, but $\\Delta f$ shrinks alongside $h$. Because the curve is smooth, the ratio does not blow up."
           },
           {
-            "text": "Almost {real:0} km/h",
+            "text": "It approaches a fixed number",
             "right": true,
-            "reply": "In such a short time the brakes have hardly slowed the car."
+            "reply": "Both sides of the step triangle shrink together, so the secant turns towards one definite tilt."
           }
         ]
       },
-      "say": "The car moved only {far:2}, but it took only {h:2}. That makes {kmh:0} km/h. The shorter the time, the closer the camera comes to the speed at the first photo itself. This limit is called the derivative."
+      "say": "As $Q$ slides towards $P$, the step is now $h = {hNow:3}$ and $\\Delta f = {df:3}$. Their ratio $\\Delta f / h = {slope:3}$ approaches {deriv:2}, matching the [dashed tangent](tangent) at $P$.",
+      "show": [
+        "secant"
+      ]
     },
     {
-      "id": "own",
-      "title": "Move the second photo",
+      "id": "tangent",
+      "title": "The limit is the derivative",
       "at": 0,
-      "until": 2,
+      "until": 3.4,
       "set": {
-        "h": 0.4
+        "a": 1,
+        "h": 2,
+        "showTan": 1
       },
+      "say": "For $f(x) = \\tfrac{1}{2}x^2 + 1$, the secant slope simplifies to $a + h/2$. Letting $h$ approach zero leaves $f'(a) = a$, which equals {deriv:2} here. This limit is the slope of the [tangent line](tangent) at $P$, called the derivative.",
       "show": [
+        "limit"
+      ]
+    },
+    {
+      "id": "function",
+      "title": "Each point has its own slope",
+      "at": 0,
+      "until": 3.4,
+      "set": {
+        "a": 1,
+        "h": 1.2,
+        "showTan": 1
+      },
+      "say": "Move the position $a$ of [point](ptP) $P$ to negative values, zero, and positive values. The [tangent](tangent) tilts with the curve, and its slope $f'(a) = {deriv:2}$ traces the line on the graph below. Because every $x$ has its own slope, the derivative $f'(x)$ is a function.",
+      "show": [
+        "a",
         "h",
-        "way"
-      ],
-      "say": "The dashed line through both photos is a secant. Its slope is {mean:2}. Shorten the interval. The secant approaches the tangent at the first photo, whose slope is {v0:2}."
+        "slopeFn",
+        "limit"
+      ]
     }
-  ],
-  "tones": {
-    "led": {
-      "light": "#a35400",
-      "dark": "#ffb52e",
-      "about": "The figures on the sign"
-    }
-  }
+  ]
 }
