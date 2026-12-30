@@ -19,20 +19,12 @@
       "max": 1.5,
       "step": 0.25
     },
-    "f": {
-      "label": "Frequency",
-      "tex": "f",
-      "value": 1,
-      "min": 0.5,
-      "max": 3,
-      "step": 0.5
-    },
     "phi": {
       "label": "Starting phase",
       "tex": "\\varphi",
       "value": 0,
       "min": 0,
-      "max": 180,
+      "max": 90,
       "step": 15,
       "unit": "deg"
     },
@@ -59,49 +51,43 @@
     }
   },
   "vars": {
-    "angDeg": {
-      "expr": "360*t/T",
-      "unit": "deg",
-      "label": "Graph angle",
-      "tex": "\\alpha"
-    },
     "theta": {
-      "expr": "(f*angDeg + phi)*pi/180",
+      "expr": "2*pi*t/T",
       "unit": "rad",
       "label": "Angle",
       "tex": "\\theta"
     },
     "thetaDeg": {
-      "expr": "f*angDeg + phi",
+      "expr": "360*t/T",
       "unit": "deg",
       "label": "Angle",
       "tex": "\\theta"
     },
-    "angMod": {
-      "expr": "theta - 2*pi*floor(theta/(2*pi))",
-      "unit": "rad",
-      "about": "Current angle reduced to one turn"
-    },
     "xP": {
-      "expr": "A*cos(theta)",
+      "expr": "A*cos(dir)",
       "label": "Horizontal coordinate",
       "tex": "x"
     },
     "yP": {
-      "expr": "A*sin(theta)",
+      "expr": "A*sin(dir)",
       "label": "Vertical coordinate",
       "tex": "y"
+    },
+    "dir": {
+      "expr": "theta + phi*pi/180",
+      "unit": "rad",
+      "about": "Direction of the radius, from the positive x axis"
     }
   },
   "states": {
     "sinNum": {
       "init": "sin(phi*pi/180)",
-      "rate": "(2*pi*f/T)*cosNum",
+      "rate": "(2*pi/T)*cosNum",
       "about": "Sine integrated from its rate of change"
     },
     "cosNum": {
       "init": "cos(phi*pi/180)",
-      "rate": "-(2*pi*f/T)*sinNum",
+      "rate": "-(2*pi/T)*sinNum",
       "about": "Cosine integrated from its rate of change"
     }
   },
@@ -171,6 +157,26 @@
       "width": 1.8,
       "about": "Circle of radius $A$."
     },
+    "start": {
+      "type": "line",
+      "points": [
+        [
+          -2.45,
+          0,
+          0.01
+        ],
+        [
+          "-2.45 + A*cos(phi*pi/180)",
+          "A*sin(phi*pi/180)",
+          0.01
+        ]
+      ],
+      "tone": "muted",
+      "dash": true,
+      "width": 1.4,
+      "show": "phi > 1",
+      "about": "Where the radius starts, at the starting phase $\\varphi$."
+    },
     "radius": {
       "type": "line",
       "points": [
@@ -194,8 +200,8 @@
       "curve": {
         "over": {
           "s": [
-            0,
-            "max(angMod, 0.0001)",
+            "phi*pi/180",
+            "max(dir, phi*pi/180 + 0.0001)",
             60
           ]
         },
@@ -207,19 +213,19 @@
       },
       "tone": "ink",
       "width": 1.8,
-      "show": "angMod > 0.04",
-      "about": "Angle $\\theta$ measured anticlockwise from the positive $x$ axis."
+      "show": "theta > 0.04",
+      "about": "Angle $\\theta$ that the radius has turned since the start."
     },
     "angleLabel": {
       "type": "label",
       "at": [
-        "-2.45 + 0.42*A*cos(angMod/2)",
-        "0.42*A*sin(angMod/2)",
+        "-2.45 + 0.42*A*cos(phi*pi/180 + theta/2)",
+        "0.42*A*sin(phi*pi/180 + theta/2)",
         0.04
       ],
       "text": "$\\theta$",
       "tone": "ink",
-      "show": "angMod > 0.35 && angMod < 5.9"
+      "show": "theta > 0.35 && theta < 5.9"
     },
     "cosSide": {
       "type": "line",
@@ -274,8 +280,8 @@
     "labelP": {
       "type": "label",
       "at": [
-        "-2.45 + (A + 0.26)*cos(theta)",
-        "(A + 0.26)*sin(theta) + (abs(sin(theta)) < 0.25 ? 0.26 : 0)",
+        "-2.45 + (A + 0.26)*cos(dir)",
+        "(A + 0.26)*sin(dir) + (abs(sin(dir)) < 0.25 ? 0.26 : 0)",
         0.06
       ],
       "text": "$P$",
@@ -349,7 +355,7 @@
         },
         "at": [
           "3.6*s",
-          "A*sin(2*pi*f*s + phi*pi/180)",
+          "A*sin(2*pi*s + phi*pi/180)",
           0.03
         ]
       },
@@ -374,13 +380,13 @@
     "sineTag": {
       "type": "label",
       "at": [
-        "3.6*0.25/f",
+        "3.6*max((90 - phi)/360, 0.06)",
         "A + 0.25",
         0.06
       ],
       "text": "$\\sin$",
       "tone": "accent",
-      "show": "showWave && t/T > 0.25/f + 0.02"
+      "show": "showWave && t/T > (90 - phi)/360 + 0.08"
     },
     "cosCurve": {
       "type": "line",
@@ -394,7 +400,7 @@
         },
         "at": [
           "3.6*s",
-          "A*cos(2*pi*f*s + phi*pi/180)",
+          "A*cos(2*pi*s + phi*pi/180)",
           0.02
         ]
       },
@@ -419,13 +425,13 @@
     "cosTag": {
       "type": "label",
       "at": [
-        "3.6*0.5/f",
+        "3.6*(180 - phi)/360",
         "-A - 0.28",
         0.06
       ],
       "text": "$\\cos$",
       "tone": "velocity",
-      "show": "showCos && t/T > 0.5/f + 0.02"
+      "show": "showCos && t/T > (180 - phi)/360 + 0.02"
     }
   },
   "readouts": [
@@ -435,7 +441,7 @@
   ],
   "equations": {
     "trig": {
-      "tex": "y = \\sym{A}\\sin\\theta, \\quad x = \\sym{A}\\cos\\theta",
+      "tex": "y = \\sym{A}\\sin(\\theta + \\sym{phi}), \\quad x = \\sym{A}\\cos(\\theta + \\sym{phi})",
       "about": "The vertical and horizontal coordinates of point $P$ on a circle of radius $A$."
     },
     "shift": {
@@ -445,16 +451,16 @@
   },
   "checks": [
     {
-      "about": "Sine integrated from its rate of change matches sin(theta)",
-      "expr": "sinNum",
-      "equals": "sin(theta)",
+      "about": "Sine integrated from its rate of change matches the height of P",
+      "expr": "A*sinNum",
+      "equals": "yP",
       "scale": 1,
       "tol": 0.001
     },
     {
-      "about": "Cosine integrated from its rate of change matches cos(theta)",
-      "expr": "cosNum",
-      "equals": "cos(theta)",
+      "about": "Cosine integrated from its rate of change matches the horizontal coordinate of P",
+      "expr": "A*cosNum",
+      "equals": "xP",
       "scale": 1,
       "tol": 0.001
     },
@@ -467,7 +473,7 @@
     {
       "about": "A starting phase of 90 degrees turns the sine wave into a cosine wave",
       "expr": "yP",
-      "equals": "A*cos(2*pi*f*t/T)",
+      "equals": "A*cos(2*pi*t/T)",
       "with": {
         "phi": 90
       },
@@ -483,7 +489,6 @@
       "until": 4,
       "set": {
         "A": 1,
-        "f": 1,
         "phi": 0,
         "showTri": 1,
         "showWave": 1,
@@ -501,7 +506,6 @@
       "until": 2,
       "set": {
         "A": 1,
-        "f": 1,
         "phi": 0,
         "showTri": 1,
         "showWave": 1,
@@ -541,7 +545,6 @@
       "until": 4,
       "set": {
         "A": 1,
-        "f": 1,
         "phi": 0,
         "showTri": 1,
         "showWave": 1,
@@ -554,24 +557,22 @@
     },
     {
       "id": "explore",
-      "title": "Change amplitude, frequency and phase",
+      "title": "Change the radius and the start",
       "at": 0,
-      "until": 2.35,
+      "until": 0.9,
       "set": {
         "A": 1.25,
-        "f": 2,
-        "phi": 0,
+        "phi": 45,
         "showTri": 1,
         "showWave": 1,
         "showCos": 0
       },
       "show": [
         "A",
-        "f",
         "phi",
         "trig"
       ],
-      "say": "Here the radius is $A = {A:3}$ and the point makes {f:1} turns in $360^\\circ$. Raising $A$ stretches the wave vertically, and raising $f$ packs more waves into the same angle. Try setting the starting phase $\\varphi$ to $90^\\circ$ to turn the sine wave into a cosine wave."
+      "say": "The radius is now $A = {A:3}$, so the [wave](sineCurve) reaches higher. The point starts at $\\varphi = {phi:2}$, so its height does not begin at zero and the peak comes earlier. Set $\\varphi$ to $90^\\circ$ and the sine wave becomes a cosine wave."
     }
   ]
 }

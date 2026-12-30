@@ -15,7 +15,7 @@
         "about": "As a point turns evenly around a circle of radius $A$, its vertical coordinate is $A\\sin\\theta$ and its rate of change with angle is $A\\cos\\theta$. Watch the orange sine curve on the right alongside the blue cosine curve that gives its slope at every angle.",
         "equations": {
           "deriv": {
-            "tex": "\\frac{d}{d\\theta}(\\sym{A}\\sin\\theta) = \\sym{A}\\cos\\theta",
+            "tex": "\\frac{d}{d\\theta}\\,\\sym{A}\\sin(\\theta + \\sym{phi}) = \\sym{A}\\cos(\\theta + \\sym{phi})",
             "about": "With angle $\\theta$ in radians, the slope of the sine curve equals the cosine at that angle."
           }
         },
@@ -27,7 +27,6 @@
             "until": 4,
             "set": {
               "A": 1,
-              "f": 1,
               "phi": 0,
               "showTri": 1,
               "showWave": 1,
@@ -45,7 +44,6 @@
             "until": 2,
             "set": {
               "A": 1,
-              "f": 1,
               "phi": 0,
               "showTri": 1,
               "showWave": 1,
@@ -80,33 +78,31 @@
           },
           {
             "id": "explore",
-            "title": "Scale amplitude, frequency and phase",
+            "title": "The slope follows the wave",
             "at": 0,
-            "until": 2.35,
+            "until": 0.9,
             "set": {
               "A": 1.25,
-              "f": 2,
-              "phi": 0,
+              "phi": 45,
               "showTri": 1,
               "showWave": 1,
               "showCos": 1
             },
             "show": [
               "A",
-              "f",
               "phi",
               "deriv"
             ],
-            "say": "With $A = {A:3}$ and $f = {f:1}$, the chain rule multiplies the slope of $A\\sin(f\\alpha + \\varphi)$ by $f$. Compare the steeper [sine wave](sineCurve) with the [cosine curve](cosCurve), and vary $A$, $f$ and $\\varphi$ to test how both curves respond."
+            "say": "With $A = {A:3}$ both curves grow by the same factor. The starting phase $\\varphi = {phi:2}$ shifts both to the left by the same angle. So the [cosine curve](cosCurve) still gives the slope of the [sine curve](sineCurve) at every angle."
           }
         ]
       },
       "try": {
-        "say": "Double the frequency to 2 and see how much steeper the sine curve becomes.",
+        "say": "Halve the radius to 0.5 and see what happens to the steepest slope of the sine curve.",
         "patch": {
           "params": {
-            "f": {
-              "value": 2
+            "A": {
+              "value": 0.5
             }
           }
         }
