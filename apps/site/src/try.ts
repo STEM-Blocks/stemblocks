@@ -71,7 +71,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "cardiac-cycle-pressure-valves": { say: "Weaken the heart muscle and see how much blood stays behind in the ventricle.", patch: { params: { Emax: { value: 1.3 } } } },
   "earth-tilt-seasons-insolation": { say: "Lean the axis by 40 degrees and compare the sunlight of June and December.", patch: { params: { tilt: { value: 40 } } } },
   "pid-terms-windup-tradeoff": { say: "Turn on the guard and see that the same controller no longer floods the tank.", patch: { params: { guard: { value: 1 } } } },
-  "confidence-intervals": { say: "Raise the soundings per throw to 36 at 95 % confidence and watch the nets shrink without losing catches.", patch: { params: { n: { value: 36 } } } },
+  "confidence-intervals": { say: "Quadruple the sample size to 64 at 95 % confidence and watch the intervals shrink to half their width while coverage stays near 95 %.", patch: { params: { n: { value: 64 } } } },
   "epidemic-herd-immunity": { say: "Vaccinate 70 % of the town, then 60 %, and compare how many of the others fall ill.", patch: { params: { v: { value: 70 } } } },
   "osmosis-cell-volume": { say: "Lower the salt in the left beaker to 120 mmol/L and see whether the cell stays below its bursting limit.", patch: { params: { cLeft: { value: 120 } } } },
   "selection-and-drift": { say: "Set selection to 1 and population size to 150. Even with no pale beetles breeding, watch how many generations spotted dark carriers keep the pale allele alive.", patch: { params: { Ne: { value: 150 }, s: { value: 1 }, q0: { value: 0.5 } } } },

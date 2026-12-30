@@ -258,7 +258,7 @@ There are more than a hundred. They use ready-made parts for structures, circuit
 | [How a MOSFET controls current](blocks/json/mosfet-pinch-off-saturation.json) | electronics, semiconductors |
 | [How water moves under a wave](blocks/json/wave-orbits.json) | ocean engineering, waves |
 | [How electron pairs shape a molecule](blocks/json/vsepr-lone-pair-squeeze.json) | chemistry, VSEPR |
-| [How a 95 % confidence interval works](blocks/json/confidence-intervals.json) | statistics, confidence intervals |
+| [How confidence intervals behave over repeated samples](blocks/json/confidence-intervals.json) | statistics, confidence intervals |
 | [How standing waves form on a rope](blocks/json/standing-wave-harmonics.json) | standing waves, waves |
 | [Euler's formula for the complex exponential](blocks/json/complex-exponential.json) | complex numbers, Euler's formula |
 | [How a matrix moves the plane: columns and determinant](blocks/json/matrix-2d-transformation-det.json) | linear algebra, matrices |
