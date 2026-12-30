@@ -8,7 +8,7 @@ import { atLevel, levelsIn, type Level, type LevelFile } from "../../../packages
 import { wholeSkill } from "../../../packages/studio/src/ai/guides.ts";
 import { translate } from "../../../packages/core/src/translate.ts";
 import { GROUPS } from "../src/elements/groups.ts";
-import type { CreditsMap } from "../src/credits.ts";
+import { validateCredits, type CreditsMap } from "../src/credits.ts";
 import { inLang, langs, type Lang } from "../src/i18n/langs.ts";
 import { SUBJECTS } from "../src/subjects.ts";
 import { BASE, ORIGIN, REPO, ROOT } from "./site.ts";
@@ -26,7 +26,14 @@ const read = (u: URL) => readFileSync(u, "utf8");
 const DOCS = new URL("content/docs/", ROOT);
 const BLOCKS = new URL("blocks/json/", REPO);
 const CREDITS = new URL("blocks/credits.json", REPO);
-export const credits = (): CreditsMap => (existsSync(CREDITS) ? JSON.parse(read(CREDITS)) : {});
+export const credits = (): CreditsMap => {
+  if (!existsSync(CREDITS)) return {};
+  const parsed: unknown = JSON.parse(read(CREDITS));
+  const validIds = existsSync(BLOCKS) ? readdirSync(BLOCKS).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)) : [];
+  const errors = validateCredits(parsed, validIds);
+  if (errors.length) throw new Error(errors.join("\n"));
+  return parsed as CreditsMap;
+};
 const levelFile = (id: string): LevelFile | undefined => { const u = new URL(`blocks/levels/${id}.json`, REPO); return existsSync(u) ? JSON.parse(read(u)) : undefined; };
 /** The pages of the docs in this language. They have the names of the English ones. */
 const docsIn = (lang: Lang) => (lang === "en" ? DOCS : new URL(`content/${lang}/docs/`, ROOT));

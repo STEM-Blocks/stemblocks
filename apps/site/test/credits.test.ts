@@ -103,6 +103,23 @@ describe("validateCredits", () => {
     assert.equal(errors.length, 1);
     assert.match(errors[0], /unknown field "website"/);
   });
+
+  it("handles non-string values with null toString safely across github, reviewedAt, and levels", () => {
+    const hostile = { toString: null };
+    const errors = validateCredits({
+      "rc-circuit": {
+        reviewers: [
+          { name: "Tester", github: hostile },
+          { name: "Tester", reviewedAt: hostile },
+          { name: "Tester", levels: [hostile] },
+        ],
+      },
+    }, VALID_BLOCKS);
+    assert.equal(errors.length, 3);
+    assert.match(errors[0], /\.github: \{"toString":null\}/);
+    assert.match(errors[1], /\.reviewedAt: \{"toString":null\}/);
+    assert.match(errors[2], /\.levels: invalid level \{"toString":null\}/);
+  });
 });
 
 describe("aggregateContributors", () => {
@@ -147,6 +164,59 @@ describe("aggregateContributors", () => {
     assert.deepEqual(list[0].blocks, ["coupled-carts", "rc-circuit"]);
     assert.equal(list[1].affiliation, "SMA 5");
     assert.deepEqual(list[1].blocks, ["coupled-carts"]);
+  });
+
+  it("joins a handle-less entry to a handled person with the same name and affiliation when unique", () => {
+    const credits: CreditsMap = {
+      "rc-circuit": {
+        reviewers: [{ name: "Siti Rahma", affiliation: "SMA 1" }],
+      },
+      "heat-exchanger": {
+        translators: [{ name: "siti rahma", affiliation: "sma 1", github: "sitirahma" }],
+      },
+    };
+    const list = aggregateContributors(credits);
+    assert.equal(list.length, 1);
+    assert.deepEqual(list[0], {
+      name: "siti rahma",
+      affiliation: "sma 1",
+      github: "sitirahma",
+      roles: ["reviewers", "translators"],
+      blocks: ["heat-exchanger", "rc-circuit"],
+    });
+  });
+
+  it("never merges two different handles and leaves a handle-less entry unmerged when ambiguous", () => {
+    const credits: CreditsMap = {
+      "rc-circuit": {
+        reviewers: [
+          { name: "Budi", affiliation: "ITB", github: "budi-1" },
+          { name: "Budi", affiliation: "ITB", github: "budi-2" },
+        ],
+      },
+      "heat-exchanger": {
+        translators: [{ name: "Budi", affiliation: "ITB" }],
+      },
+    };
+    const list = aggregateContributors(credits);
+    assert.equal(list.length, 3);
+    assert.deepEqual(
+      list.map((c) => c.github ?? null).sort(),
+      ["budi-1", "budi-2", null],
+    );
+  });
+
+  it("does not collide keys containing pipe characters between name and affiliation", () => {
+    const credits: CreditsMap = {
+      "rc-circuit": {
+        reviewers: [
+          { name: "A|B", affiliation: "C" },
+          { name: "A", affiliation: "B|C" },
+        ],
+      },
+    };
+    const list = aggregateContributors(credits);
+    assert.equal(list.length, 2);
   });
 });
 
