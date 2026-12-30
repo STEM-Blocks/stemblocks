@@ -13,6 +13,7 @@
     "./catalog": "./src/catalog.ts",
     "./find": "./src/model/find.ts",
     "./share": "./src/model/share.ts",
+    "./embed": "./src/model/embed.ts",
     "./app": "./src/model/updates.ts",
     "./updater": "./src/model/updater.ts",
     "./ui/*": "./src/ui/*.tsx",
