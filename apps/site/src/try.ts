@@ -34,7 +34,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "central-limit-theorem-skewed": { say: "Raise the group size to 16 and watch the lower pile narrow around the mean.", patch: { params: { n: { value: 16 } } } },
   "euler-column-buckling": { say: "Hold the long straws in the middle as well and lay on 14 books. They now carry as much as the short ones.", patch: { params: { card: { value: 1 }, N: { value: 14 } } } },
   "faraday-lenz-induction": { say: "Make the copper wall only half a millimetre thick. The magnet falls much faster, but still far slower than in plastic.", patch: { params: { w: { value: 0.5 } } } },
-  "forced-resonance-phase": { say: "Hang the ball on longer cables, so that one swing takes 8 s. The tower keeps its 6.8 s. See how much the ball still helps.", patch: { params: { Tb: { value: 8 } } } },
+  "forced-resonance-phase": { say: "Raise the frequency ratio above resonance, to 1.8. The amplitude drops, and the force pushes opposite to the displacement.", patch: { params: { r: { value: 1.8 } } } },
   "influence-line-moving-load": { say: "Move the gauge to 9 m near the far end. Now the front axle makes the worst peak before the rear axle arrives.", patch: { params: { a: { value: 9 } } } },
   "isothermal-vs-adiabatic": { say: "Take the jacket off after the shot is poured, and watch the right piston sink.", patch: { params: { off: { value: 1 } } } },
   "kirchhoff-series-parallel": { say: "Unscrew one of the two lamps. In a row both go dark, side by side the other one burns on.", patch: { params: { out: { value: 1 } } } },

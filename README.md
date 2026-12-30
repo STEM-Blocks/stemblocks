@@ -198,7 +198,7 @@ There are more than a hundred. They use ready-made parts for structures, circuit
 | [How energy moves between two coupled carts](blocks/json/coupled-carts.json) | mechanical vibration, two degrees of freedom |
 | [How a spring swings, and weighs without gravity](blocks/json/simple-harmonic-phase.json) | oscillations, simple harmonic motion, mass and weight |
 | [Harmonics of a guitar string: the Fourier series](blocks/json/guitar-string-touch.json) | Fourier series, waves |
-| [How a heavy ball calms a swaying tower](blocks/json/forced-resonance-phase.json) | vibrations, resonance |
+| [Forced resonance of a mass on a spring](blocks/json/forced-resonance-phase.json) | vibrations, resonance |
 | [How a double integral adds up a volume](blocks/json/double-integral.json) | multivariable calculus, double integrals |
 | [Riemann sums and signed area under a curve](blocks/json/riemann-sum-signed-area.json) | calculus, Riemann sum |
 | [From secant to tangent: the derivative](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |

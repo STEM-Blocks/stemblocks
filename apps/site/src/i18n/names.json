@@ -25,7 +25,7 @@
   "equilibrium-q-vs-k": { "en": "Le Chatelier, chemical equilibrium", "id": "kesetimbangan kimia, asas Le Chatelier" },
   "euler-column-buckling": { "en": "Euler column buckling", "id": "tekuk kolom Euler" },
   "faraday-lenz-induction": { "en": "Lenz’s law and a falling magnet", "id": "hukum Lenz dan induksi elektromagnetik" },
-  "forced-resonance-phase": { "en": "Resonance and tuned mass damper", "id": "resonansi dan peredam massa" },
+  "forced-resonance-phase": { "en": "Forced resonance and phase lag", "id": "resonansi paksa dan beda fase" },
   "galvanic-cell": { "en": "Galvanic cell and salt bridge", "id": "sel galvani (sel volta)" },
   "guitar-string-touch": { "en": "Guitar string harmonics", "id": "harmonik senar gitar" },
   "gyroscope": { "en": "Gyroscope precession", "id": "giroskop dan presesi" },
