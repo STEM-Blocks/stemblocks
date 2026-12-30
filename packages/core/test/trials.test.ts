@@ -379,7 +379,6 @@ test("upgraded flagship blocks compile with live equation terms and legend rows"
     "isothermal-vs-adiabatic.json",
     "faraday-lenz-induction.json",
     "double-slit.json",
-    "car-suspension.json",
   ];
   for (const name of flagship) {
     const raw = readFileSync(fileURLToPath(new URL(`../../../blocks/json/${name}`, import.meta.url)), "utf8");

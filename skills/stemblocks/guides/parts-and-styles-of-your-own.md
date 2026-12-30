@@ -37,4 +37,4 @@ When the same few nodes come back a second time, define them once in `parts` and
 - `tones` are colours of your own, with one for light and one for dark pages. `check` warns when one is hard to see. Keep the tones of the format for what they mean.
 - `maps` are colour maps of your own: `"ice": ["#ffffff", "#7fb4d8", "#123a63"]`, or with places from 0 to 1. For glowing bodies there is `"map": "incandescent"` with `"range": [800, 3000]` in kelvin.
 - `pnpm stem format cell file.json` explains a part of a file like one of the format.
-- `blocks/json/planetary-gear-ratios.json` is a whole example.
+- `blocks/json/michaelis-menten-enzyme-inhibition.json` is a whole example.

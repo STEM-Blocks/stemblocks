@@ -83,7 +83,7 @@ test("settings that change while a block starts are the ones it shows", async ()
   assert.equal(seen(b), seen(a));
 });
 test("the text about a block does not start it, with numbers of the model or without", () => {
-  for (const id of ["slider-crank", "faraday-lenz-induction", "water-polarity"]) {
+  for (const id of ["slider-crank", "faraday-lenz-induction", "galvanic-cell"]) {
     const d = JSON.parse(readFileSync(new URL(`../../../blocks/json/${id}.json`, import.meta.url), "utf8")) as StemDoc;
     const [a, b] = [new Stem(d), new Stem(d, { lazy: true })];
     assert.equal(b.about, a.about, id);
@@ -91,7 +91,7 @@ test("the text about a block does not start it, with numbers of the model or wit
   }
 });
 test("places that a layout gives are found bit by bit, also when somebody asks for them in between", async () => {
-  const d = JSON.parse(readFileSync(new URL("../../../blocks/json/water-polarity.json", import.meta.url), "utf8")) as StemDoc;
+  const d = JSON.parse(readFileSync(new URL("./blocks/water-polarity.json", import.meta.url), "utf8")) as StemDoc;
   const at = (s: Stem) => (s.sim.at(s.t), JSON.stringify([s.pose, s.camera(), [...s.block.scene.arranger!.slots].map(([id, k]) => [id, s.env[k], s.env[k + 1]])]));
   const plain = at(new Stem(d));
   const b = new Stem(d, { lazy: true });

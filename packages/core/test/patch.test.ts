@@ -39,7 +39,7 @@ test("errors behind the first ones come along, and not what follows from them", 
   assert.deepEqual(moreErrors(doc, check(doc).issues), []);
 });
 test("one mistake is one mistake, also where much depends on it", () => {
-  for (const id of ["car-suspension", "collision", "center-of-mass-throw", "regression-leverage", "galvanic-cell"]) {
+  for (const id of ["collision", "projectile-independence", "least-squares-orthogonal-projection", "galvanic-cell"]) {
     const good = JSON.parse(readFileSync(new URL(`../../../blocks/json/${id}.json`, import.meta.url), "utf8")) as Record<string, Record<string, unknown>>;
     for (const section of ["params", "vars", "fns", "states", "nodes", "events", "readouts", "plots", "time"]) {
       if (!good[section]) continue;
