@@ -8,14 +8,35 @@ const idle = (fn: () => void) => {
   else setTimeout(fn, 150);
 };
 
+const keyOf = (raw: string): string => {
+  try {
+    const u = new URL(raw, location.origin);
+    u.hash = "";
+    if (!/\/[^/]+\.[^/]+$/.test(u.pathname)) {
+      u.search = "";
+      if (!u.pathname.endsWith("/")) u.pathname += "/";
+    }
+    return u.href;
+  } catch {
+    return raw;
+  }
+};
+
 const post = async (urls: string[]) => {
-  const pending = urls.filter((u) => !sent.has(u));
+  const pending: string[] = [];
+  const keys: string[] = [];
+  for (const u of urls) {
+    const k = keyOf(u);
+    if (sent.has(k)) continue;
+    keys.push(k);
+    pending.push(k);
+  }
   if (!pending.length) return;
   try {
     const reg = await navigator.serviceWorker.ready;
     const target = navigator.serviceWorker.controller ?? reg.active;
     if (!target) return;
-    for (const u of pending) sent.add(u);
+    for (const k of keys) sent.add(k);
     target.postMessage({ type: "CACHE_URLS", urls: pending });
   } catch {
     // Ignore when service worker or storage is unavailable
@@ -43,10 +64,14 @@ const loadedResources = (base: string): string[] => {
 export function bootPwa(base: string): void {
   if (started) return;
   started = true;
+  const alreadyControlled = Boolean(navigator.serviceWorker.controller);
+  if (alreadyControlled) sent.add(keyOf(location.href));
   void navigator.serviceWorker
     .register(`${base}sw.js`, { scope: base })
     .then(() => navigator.serviceWorker.ready)
-    .then(() => idle(() => void post(loadedResources(base))))
+    .then(() => {
+      if (!alreadyControlled) idle(() => void post(loadedResources(base)));
+    })
     .catch(() => {});
   navigator.serviceWorker.addEventListener("controllerchange", () => idle(() => void post(loadedResources(base))), { once: true });
 }
