@@ -41,7 +41,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "nyquist-sampling-aliasing": { say: "Let the fan turn exactly 24 times a second. In the film it stands still.", patch: { params: { f: { value: 24 } } } },
   "rlc-resonance-voltage-gain": { say: "Let the source push 200 times a second. The plates fill far less, and the lamp stays dark.", patch: { params: { f: { value: 200 } } } },
   "rolling-vs-sliding-ramp": { say: "Close the hole of the ring. It is now a drum, and the two cross the line side by side.", patch: { params: { q: { value: 0 } } } },
-  "solid-of-revolution-washer": { say: "Move the wall 2 cm out. It is as thick as before, but the left tube needs much more clay.", patch: { params: { c: { value: 2 } } } },
+  "solid-of-revolution-washer": { say: "Show 6 thick washers along the x-axis. Increase n to watch their sum approach the exact integral.", patch: { params: { n: { value: 6 }, showStack: { value: 1 } } } },
   "guitar-string-touch": { say: "Pluck close to the bridge and touch one fourth of the string. It swings four times as often.", patch: { params: { pluck: { value: 6 }, touch: { value: 16.5 } } } },
   "terzaghi-consolidation-lag": { say: "Halve the clay thickness and compare how long the grains need to take over the load.", patch: { params: { H: { value: 2 } } } },
   "derivative-secant-to-tangent": { say: "Move point P to x = -1 and watch the secant slope settle to a negative derivative.", patch: { params: { a: { value: -1 } } } },
