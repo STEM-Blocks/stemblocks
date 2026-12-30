@@ -245,7 +245,7 @@ There are more than a hundred. They use ready-made parts for structures, circuit
 | [How computers find their speed on a shared network](blocks/json/tcp-congestion.json) | computer networks, TCP |
 | [Two ways to sort a line of children](blocks/json/sorting-work.json) | informatics, sorting, algorithms |
 | [How a queue grows at a busy desk](blocks/json/mm1-queue-utilization-explosion.json) | industrial engineering, queueing theory |
-| [How to find the best mix: linear programming](blocks/json/linear-programming-feasible-corner.json) | operations research, industrial engineering |
+| [Maximising a linear function with a sliding line](blocks/json/linear-programming-feasible-corner.json) | operations research, industrial engineering |
 | [How the heart pumps: pressure and valves](blocks/json/cardiac-cycle-pressure-valves.json) | biology, heart |
 | [How a PID controller holds a water level](blocks/json/pid-terms-windup-tradeoff.json) | control, PID |
 | [How a medicine builds up with every dose](blocks/json/pharmacokinetics-two-compartment-dosing.json) | pharmacology, pharmacokinetics |

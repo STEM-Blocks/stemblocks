@@ -65,7 +65,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "mccabe-thiele-distillation-stages": { say: "Raise the relative volatility to 3.5 and watch the column need far fewer trays for the same separation.", patch: { params: { alpha: { value: 3.5 } } } },
   "michaelis-menten-enzyme-inhibition": { say: "Choose the inhibitor with the side pocket and play again. The same flood of substrate no longer helps.", patch: { params: { side: { value: 1 } } } },
   "binary-eutectic-lever-rule": { say: "Take the mixture of the classic solder for electronics. It stays melt down to 183 °C and then freezes all in stripes.", patch: { params: { C0: { value: 62 } } } },
-  "linear-programming-feasible-corner": { say: "Raise a table to 50 coins and lower a chair to 10. The workshop now stops as soon as wood runs dry, leaving paint on the shelf.", patch: { params: { c1: { value: 50 }, c2: { value: 10 } } } },
+  "linear-programming-feasible-corner": { say: "Make the objective line steeper. Which corner now gives the maximum?", patch: { params: { a: { value: 5 } } } },
   "mosfet-pinch-off-saturation": { say: "Use a battery of 8 V in place of 4 V. The current hardly rises.", patch: { params: { VB: { value: 8 } } } },
   "pharmacokinetics-two-compartment-dosing": { say: "A sick liver makes the half-life 12 hours. The same pills now push the peaks above the green band.", patch: { params: { th: { value: 12 } } } },
   "cardiac-cycle-pressure-valves": { say: "Weaken the heart muscle and see how much blood stays behind in the ventricle.", patch: { params: { Emax: { value: 1.3 } } } },
