@@ -5,6 +5,8 @@
   </picture>
 </h1>
 
+**English** · [Bahasa Indonesia](README.id.md)
+
 StemBlocks is a React library for interactive physics models. Each model is a single JSON document.
 
 **[Try the blocks](https://stemblocks.org)** in your browser. There is nothing to install.
@@ -346,7 +348,7 @@ The renderer is written for this library and draws with WebGL2. Formulas become 
 
 ## Contributing
 
-New blocks, corrections to the physics and clearer words are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). If you see wrong physics in a block, please [tell us](https://github.com/sulurdotdev/stemblocks/issues/new?template=2-physics.yml).
+New blocks, school-level adaptations, corrections to the physics, Indonesian translations and clearer words are all welcome. You can open issues, discussions and pull requests in English or Bahasa Indonesia. Start with [CONTRIBUTING.md](CONTRIBUTING.md) or [CONTRIBUTING.id.md](CONTRIBUTING.id.md). If you see wrong physics in a block, please [tell us](https://github.com/sulurdotdev/stemblocks/issues/new?template=2-physics.yml).
 
 ## Sponsor
 

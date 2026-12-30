@@ -1,5 +1,8 @@
 labels: ["type: question"]
 body:
+  - type: markdown
+    attributes:
+      value: You can ask in English or Bahasa Indonesia.
   - type: textarea
     id: goal
     attributes:

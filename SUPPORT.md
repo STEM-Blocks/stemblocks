@@ -1,5 +1,7 @@
 # Support
 
+You can write in English or Bahasa Indonesia.
+
 | You want to | Go to |
 | --- | --- |
 | Ask how something works | [Discussions](https://github.com/sulurdotdev/stemblocks/discussions) |

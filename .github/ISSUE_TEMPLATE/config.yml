@@ -2,7 +2,7 @@ blank_issues_enabled: false
 contact_links:
   - name: Question
     url: https://github.com/sulurdotdev/stemblocks/discussions/categories/q-a
-    about: Ask how to use StemBlocks or how to write a block.
+    about: Ask how to use StemBlocks or how to write a block. English or Bahasa Indonesia is welcome.
   - name: Security problem
     url: https://github.com/sulurdotdev/stemblocks/security/advisories/new
     about: Report it in private. Please do not open an issue.

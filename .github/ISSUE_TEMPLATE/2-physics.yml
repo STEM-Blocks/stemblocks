@@ -2,6 +2,9 @@ name: Physics error in a block
 description: A number, a motion, a picture or a sentence in a block is wrong
 labels: ["type: physics", "area: blocks", "status: needs review"]
 body:
+  - type: markdown
+    attributes:
+      value: You can write in English or Bahasa Indonesia. No coding or Git is needed.
   - type: input
     id: block
     attributes:

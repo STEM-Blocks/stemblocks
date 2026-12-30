@@ -1,0 +1,64 @@
+name: Adapt a block for SD, SMP or SMA / Adaptasi jenjang sekolah
+description: Propose a school-level adaptation of an existing block without writing JSON
+title: "Level adaptation: "
+labels: ["type: block", "area: blocks", "status: needs review"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Propose an SD, SMP or SMA version of an existing block in English or Bahasa Indonesia. You do not need to write JSON first.
+        Usulkan versi SD, SMP, atau SMA dari blok yang sudah ada dalam bahasa Inggris atau bahasa Indonesia. Kamu tidak perlu menulis JSON terlebih dulu.
+  - type: input
+    id: block
+    attributes:
+      label: Block id / ID blok
+      description: The existing block to adapt, such as `rc-circuit` or `archimedes-buoyancy-depth`.
+      placeholder: archimedes-buoyancy-depth
+    validations:
+      required: true
+  - type: dropdown
+    id: level
+    attributes:
+      label: Target level / Jenjang tujuan
+      options:
+        - sd (ages 6 to 12)
+        - smp (ages 12 to 15)
+        - sma (ages 15 to 18)
+    validations:
+      required: true
+  - type: input
+    id: curriculum
+    attributes:
+      label: Curriculum or topic context / Topik atau konteks kurikulum
+      description: Subject and grade where students meet this idea.
+      placeholder: "IPA kelas 8: tekanan zat cair"
+    validations:
+      required: true
+  - type: textarea
+    id: misconception
+    attributes:
+      label: Student misconception at this age / Miskonsepsi siswa di usia ini
+      description: What do students at this level usually get wrong?
+    validations:
+      required: true
+  - type: textarea
+    id: simplify
+    attributes:
+      label: What to simplify or hide / Apa yang perlu disederhanakan atau disembunyikan
+      description: Which controls, charts, equations or labels should be hidden, simplified or slowed down?
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Proposed question for the story / Usulan pertanyaan dalam cerita
+      description: One prediction question students can answer before running the model.
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Your part / Peran
+      options:
+        - label: I can review the finished adaptation / Saya bisa meninjau hasil adaptasinya
+        - label: I would like to write the JSON patch in blocks/levels / Saya ingin menulis patch JSON di blocks/levels

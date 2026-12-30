@@ -5,7 +5,7 @@ labels: ["type: block", "area: blocks", "status: needs review"]
 body:
   - type: markdown
     attributes:
-      value: You do not have to write the block. A clear answer to these questions is already half of the work.
+      value: You do not have to write the block. A clear answer to these questions is already half of the work. You can write in English or Bahasa Indonesia.
   - type: textarea
     id: mistake
     attributes:
