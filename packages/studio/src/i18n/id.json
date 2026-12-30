@@ -1134,5 +1134,12 @@
   "Download the JSON file, open the GitHub form and attach the file. No Git or Node needed.": "Unduh file JSON, buka formulir GitHub, lalu lampirkan filenya. Kamu tidak perlu Git atau Node.",
   "Download {name}": "Unduh {name}",
   "Open GitHub submission": "Buka formulir GitHub",
-  "Copy summary": "Salin ringkasan"
+  "Copy summary": "Salin ringkasan",
+  "StemBlocks model": "Model StemBlocks",
+  "Embed": "Sematkan",
+  "Repair the mistake above before you embed this block.": "Perbaiki kesalahan di atas sebelum kamu menyematkan blok ini.",
+  "Paste this HTML into Moodle, Google Sites, Notion or any web page.": "Tempelkan HTML ini ke Moodle, Google Sites, Notion, atau halaman web mana saja.",
+  "This embed link is very long. Some sites cut long iframe addresses.": "Tautan semat ini sangat panjang. Beberapa situs memotong alamat iframe yang panjang.",
+  "Embed code for this block": "Kode semat untuk blok ini",
+  "Copy embed code": "Salin kode semat"
 }

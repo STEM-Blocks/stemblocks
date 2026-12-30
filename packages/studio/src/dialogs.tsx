@@ -12,7 +12,8 @@ import { useDesk, useStudio } from "./context.tsx";
 import { Icon } from "./icons.tsx";
 import type { StemDoc } from "./model/core.ts";
 import { MOST, newKey, type Lessons } from "./model/lesson.ts";
-import { linkTo, LONG } from "./model/share.ts";
+import { embedSnippet, embedUrl } from "./model/embed.ts";
+import { fromHash, linkTo, LONG } from "./model/share.ts";
 import { checkReadiness, libraryFileName, submissionSummary, submissionUrl } from "./model/submit.ts";
 import type { Desk } from "./model/desk.ts";
 import { titleWords } from "./model/simple.ts";
@@ -198,6 +199,11 @@ export function Share({ open, onOpenChange, onSaveFile }: { open: boolean; onOpe
   const libraryFile = canSubmit ? libraryFileName(v.doc) : "";
   const shortLink = canSubmit && link && link.length <= LONG ? link : undefined;
   const issueUrl = canSubmit ? submissionUrl(v.doc, shortLink) : "";
+  const packed = canSubmit && link ? (() => {
+    try { return fromHash(new URL(link).hash); } catch { return null; }
+  })() : null;
+  const embedHref = packed ? embedUrl(host.page(), { packed, lang: host.lang }) : null;
+  const embedCode = embedHref ? embedSnippet(embedHref, titleWords(v.doc) || say("StemBlocks model")) : null;
   const downloadLibraryFile = async () => {
     if (!host.files) return download(libraryFile, v.text);
     try {
@@ -257,6 +263,21 @@ export function Share({ open, onOpenChange, onSaveFile }: { open: boolean; onOpe
           </section>
           <Fold summary={say("For websites and developers")}>
             <div className="st-share">
+              <section>
+                <h3>{say("Embed")}</h3>
+                {errors ? (
+                  <p>{say("Repair the mistake above before you embed this block.")}</p>
+                ) : (
+                  <>
+                    <p>{say("Paste this HTML into Moodle, Google Sites, Notion or any web page.")}</p>
+                    {embedHref && embedHref.length > LONG && <p>{say("This embed link is very long. Some sites cut long iframe addresses.")}</p>}
+                    <div className="st-line">
+                      <input readOnly aria-label={say("Embed code for this block")} value={embedCode ?? (link === null ? say("Making the link") : "")} onFocus={(e) => e.target.select()} />
+                      {embedCode && <Copy text={embedCode}>{say("Copy embed code")}</Copy>}
+                    </div>
+                  </>
+                )}
+              </section>
               <section>
                 <h3>JSON</h3>
                 <p>{say("The document itself, for a project that uses StemBlocks.")}</p>
