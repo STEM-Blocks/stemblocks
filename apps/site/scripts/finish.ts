@@ -8,6 +8,7 @@ import { vocabulariesIn } from "../build/vocabularies.ts";
 import { bare, inLang, langOf, langs } from "../src/i18n/langs.ts";
 import { literal } from "../src/literal.ts";
 import { today } from "../src/release.ts";
+import { writePwa } from "./pwa.ts";
 
 const from = new URL(".react-router/build/client/", ROOT);
 const dist = new URL("dist/", ROOT);
@@ -154,4 +155,5 @@ ${blocks().map((b) => `- [${b.title}](${at(`blocks/${b.id}.json`)}): ${b.about}`
 ${elements().map((e) => `- [${e.type}](${full(`/elements/${e.type}`)}): ${e.doc}`).join("\n")}
 `);
 file("llms-full.txt", md.map((m) => m.text).join("\n\n---\n\n"));
+await writePwa(dist, BASE, ROOT);
 console.log(`dist: ${pages.length} pages at ${ORIGIN}${BASE}`);
