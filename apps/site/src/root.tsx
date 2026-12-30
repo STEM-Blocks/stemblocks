@@ -48,13 +48,21 @@ export default function Root() {
   useEffect(() => void (document.documentElement.dataset.ready = ""), []);
   useEffect(() => {
     if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
-    const register = () => void navigator.serviceWorker.register(url("/sw.js"), { scope: url("/") }).catch(() => {});
-    if (document.readyState === "complete") register();
-    else {
-      window.addEventListener("load", register, { once: true });
-      return () => window.removeEventListener("load", register);
-    }
+    let alive = true;
+    const start = () => alive && void import("./pwa.ts").then((m) => m.bootPwa(url("/"))).catch(() => {});
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
+    return () => {
+      alive = false;
+      window.removeEventListener("load", start);
+    };
   }, []);
+  const seen = useRef(pathname);
+  useEffect(() => {
+    if (!import.meta.env.PROD || !("serviceWorker" in navigator) || seen.current === pathname) return;
+    seen.current = pathname;
+    void import("./pwa.ts").then((m) => m.cachePage()).catch(() => {});
+  }, [pathname]);
   // The style of the first page is in its HTML, see scripts/finish.ts. It goes when the page is left
   useLayoutEffect(() => {
     for (const s of document.querySelectorAll<HTMLElement>("style[data-for]")) if (!document.querySelector(`link[rel="stylesheet"][href*="/${s.dataset.for}"]`)) s.remove();
