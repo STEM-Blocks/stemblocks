@@ -26,6 +26,10 @@ export function Layout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: OLD_LINKS + ";" + first(url("/")) + ";" + FIRST_ROLE + ";" + FIRST_PAINT }} />
         <style dangerouslySetInnerHTML={{ __html: SHOW }} />
         <link rel="icon" type="image/svg+xml" href={url("/favicon.svg")} />
+        <link rel="manifest" href={url("/manifest.webmanifest")} />
+        <link rel="apple-touch-icon" href={url("/icon-192.png")} />
+        <meta name="theme-color" content="#f6f6f6" media="(prefers-color-scheme: light)" />
+        <meta name="theme-color" content="#1b1b1c" media="(prefers-color-scheme: dark)" />
         <link rel="preload" as="font" type="font/woff2" href={regular} crossOrigin="anonymous" />
         <Meta />
         <Links />
@@ -42,6 +46,15 @@ export default function Root() {
   const { pathname } = useLocation();
   // Says when the page can be used, for tests and for styles that must not run before
   useEffect(() => void (document.documentElement.dataset.ready = ""), []);
+  useEffect(() => {
+    if (!import.meta.env.PROD || !("serviceWorker" in navigator)) return;
+    const register = () => void navigator.serviceWorker.register(url("/sw.js"), { scope: url("/") }).catch(() => {});
+    if (document.readyState === "complete") register();
+    else {
+      window.addEventListener("load", register, { once: true });
+      return () => window.removeEventListener("load", register);
+    }
+  }, []);
   // The style of the first page is in its HTML, see scripts/finish.ts. It goes when the page is left
   useLayoutEffect(() => {
     for (const s of document.querySelectorAll<HTMLElement>("style[data-for]")) if (!document.querySelector(`link[rel="stylesheet"][href*="/${s.dataset.for}"]`)) s.remove();

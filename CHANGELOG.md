@@ -15,6 +15,7 @@ What is new in StemBlocks, month by month. The site and the Studio on it change 
 
 ### New
 
+- **Site:** You can now install stemblocks.org as a web app on Android, iOS and desktop. Visited simulations and pages stay cached so you can reopen and run them offline. (31 Dec)
 - **Studio:** Share in the Studio now includes a "Submit to the library" section. You can download your block as `<id>.json`, open a pre-filled GitHub submission form or copy a Markdown summary without installing Git or Node. (31 Dec)
 - **Site, Blocks:** Fourteen new blocks for fields that had none: epidemics, osmosis, chance and selection, fishing, a polluted river, wind on a weather map, traffic jams, sound in a hall, shared networks, taxes, profit and cash, a mix of two incomes, supply chains and the ages of a population. The gallery has two new subjects for them: Environment and weather, and Economics and society. (29 Dec, [#37](https://github.com/sulurdotdev/stemblocks/pull/37))
 - **Site, Blocks:** A block can have several school levels: SD, SMP, SMA, S1 and S2, from primary school to master. Each level has its own words, controls, pace and questions. The gallery filters by level, a block has a switch on its page, and the address keeps the level, so a teacher can share it. In code it is `atLevel(doc, levels, "smp")`, with the levels in `@sulur/stemblocks-blocks/<block>.levels.json`. (29 Dec, [#37](https://github.com/sulurdotdev/stemblocks/pull/37))
