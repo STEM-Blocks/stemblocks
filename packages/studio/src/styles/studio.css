@@ -17,8 +17,9 @@
   .st-note { color: var(--muted-foreground); }
 
   /* ---------------------------------------------------------------- buttons */
-  .st-button { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 2rem; padding: 0.25rem 0.75rem; border: 0; border-radius: var(--radius); background: var(--muted); font-size: 0.875rem; line-height: 1.25; white-space: nowrap; cursor: pointer; transition: background var(--quick), scale var(--quick); }
+  .st-button { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; min-height: 2rem; padding: 0.25rem 0.75rem; border: 0; border-radius: var(--radius); background: var(--muted); font-size: 0.875rem; line-height: 1.25; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background var(--quick), scale var(--quick); }
   .st-button .st-icon { margin-left: -0.25rem; }
+  .st-button .st-icon:last-child:not(:first-child) { margin-left: 0; margin-right: -0.125rem; }
   .st-button:hover { background: var(--border); }
   .st-button:active { scale: 0.97; }
   .st-main { background: var(--primary); color: var(--primary-foreground); }
@@ -300,7 +301,8 @@
   .st-share { display: grid; gap: 1.25rem; }
   .st-share section { display: grid; gap: 0.375rem; }
   .st-share p { color: var(--muted-foreground); }
-  .st-line { display: flex; align-items: center; gap: 0.5rem; }
+  .st-hints { display: grid; gap: 0.125rem; padding-left: 1.125rem; color: var(--muted-foreground); font-size: 0.8125rem; }
+  .st-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
   .st-line input { flex: 1; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 0.8125rem !important; text-overflow: ellipsis; }
   :is(.st-window, .st-setup) .copy { position: static; opacity: 1; display: inline-flex; align-items: center; gap: 0.375rem; width: auto; height: auto; min-height: 2rem; padding: 0.25rem 0.75rem; border: 0; border-radius: var(--radius); background: var(--muted); color: var(--foreground); font: inherit; font-size: 0.875rem; white-space: nowrap; cursor: pointer; }
   :is(.st-window, .st-setup) .copy:hover { background: var(--border); }

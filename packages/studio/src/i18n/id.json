@@ -1124,5 +1124,16 @@
   "Second idea": "Dugaan kedua",
   "Say what the scene shows instead.": "Jelaskan apa yang sebenarnya terlihat.",
   "1 block": "1 blok",
-  "Make one with AI": "Buat dengan AI"
+  "Make one with AI": "Buat dengan AI",
+  "Give the block a lowercase id with hyphens, such as \"spring-mass\".": "Beri blok ID huruf kecil dengan tanda hubung, misalnya \"spring-mass\".",
+  "Add a plain title that names the mechanism.": "Tambahkan judul sederhana yang menyebutkan mekanismenya.",
+  "Add a short description in \"about\".": "Tambahkan deskripsi singkat di \"about\".",
+  "Add at least one physics check in \"checks\".": "Tambahkan minimal satu pemeriksaan fisika di \"checks\".",
+  "Add at least one step to the story.": "Tambahkan minimal satu langkah cerita.",
+  "Submit to the library": "Kirim ke pustaka",
+  "Repair the mistake above before you submit this block to the library.": "Perbaiki kesalahan di atas sebelum kamu mengirim blok ini ke pustaka.",
+  "Download the JSON file, open the GitHub form and attach the file. No Git or Node needed.": "Unduh file JSON, buka formulir GitHub, lalu lampirkan filenya. Kamu tidak perlu Git atau Node.",
+  "Download {name}": "Unduh {name}",
+  "Open GitHub submission": "Buka formulir GitHub",
+  "Copy summary": "Salin ringkasan"
 }
