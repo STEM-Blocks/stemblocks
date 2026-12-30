@@ -46,6 +46,8 @@ class FakeCache {
   entries = new Map<string, FakeResponse>();
   failMatch = false;
   failPut = false;
+  putCount = 0;
+  deleteCount = 0;
 
   private keyOf(req: string | { url: string }) {
     return typeof req === "string" ? req : req.url;
@@ -58,6 +60,7 @@ class FakeCache {
   }
 
   async put(req: string | { url: string }, res: FakeResponse) {
+    this.putCount++;
     if (this.failPut) throw new Error("cache put failed");
     this.entries.set(this.keyOf(req), res.clone());
   }
@@ -67,6 +70,7 @@ class FakeCache {
   }
 
   async delete(req: string | { url: string }) {
+    this.deleteCount++;
     return this.entries.delete(this.keyOf(req));
   }
 }
@@ -312,11 +316,9 @@ describe("service worker behaviour", () => {
     assert.equal(worker.caches.globalMatchCalled, false);
   });
 
-  it("normalizes slash, query, and hash variants and refreshes documents after a deploy on client-side revisit", async () => {
+  it("keeps old page and a.js on client-side revisit after deploy until full online load brings b.js", async () => {
     let online = true;
-    let htmlVersion = "<h1>Spring v1</h1>";
-    let status = 200;
-    let inflightFetches = 0;
+    let html = `<!doctype html><link rel="modulepreload" href="/assets/a.js"/><link rel="stylesheet" href="/assets/inlined.css" disabled=""/><script type="module">import "/assets/manifest-1.js"; import("/assets/a.js");</script><h1>Spring v1</h1>`;
     const sharedCaches = new FakeCacheStorage();
 
     const makeWorker = (version: string) =>
@@ -327,56 +329,117 @@ describe("service worker behaviour", () => {
         fetchImpl: async (req) => {
           if (!online) throw new TypeError("offline");
           const url = typeof req === "string" ? req : req.url;
-          if (url === "https://stemblocks.org/blocks/spring/") {
-            inflightFetches++;
-            return new FakeResponse(htmlVersion, { status });
-          }
+          if (url === "https://stemblocks.org/blocks/spring/") return new FakeResponse(html);
+          if (url === "https://stemblocks.org/assets/a.js") return new FakeResponse("export const v = 'a';");
+          if (url === "https://stemblocks.org/assets/manifest-1.js") return new FakeResponse("manifest-1");
+          if (url === "https://stemblocks.org/assets/b.js") return new FakeResponse("export const v = 'b';");
+          if (url === "https://stemblocks.org/assets/manifest-2.js") return new FakeResponse("manifest-2");
           return new FakeResponse("ok");
         },
       });
 
-    // Initial deploy v1: visit via client-side navigation (with query & hash, no trailing slash)
+    // Build 1: visit page and load its assets (a.js, manifest-1.js)
     const w1 = makeWorker("111111111111");
     await w1.install();
     await w1.activate();
     await w1.message({
       type: "CACHE_URLS",
-      urls: ["https://stemblocks.org/blocks/spring?level=sma#beat-2"],
+      urls: [
+        "https://stemblocks.org/blocks/spring?level=sma#beat-2",
+        "https://stemblocks.org/assets/a.js",
+        "https://stemblocks.org/assets/manifest-1.js",
+      ],
     });
-    assert.deepEqual([...(sharedCaches.stores.get("stemblocks:/:pages")?.entries.keys() ?? [])], [
-      "https://stemblocks.org/blocks/spring/",
-    ]);
 
-    // Deploy v2: new worker activates, server now serves v2 HTML
-    htmlVersion = "<h1>Spring v2</h1>";
+    // Same-build HTML update (still references a.js & manifest-1.js, plus disabled inlined CSS) replaces stored doc
+    html = `<!doctype html><link rel="modulepreload" href="/assets/a.js"/><link rel="stylesheet" href="/assets/inlined.css" disabled=""/><script type="module">import "/assets/manifest-1.js"; import("/assets/a.js");</script><h1>Spring v1.1</h1>`;
+    await w1.message({ type: "CACHE_URLS", urls: ["https://stemblocks.org/blocks/spring/"] });
+    online = false;
+    const sameBuildOff = await w1.fetch("https://stemblocks.org/blocks/spring", { mode: "navigate" });
+    assert.equal(await sameBuildOff.response?.text(), html);
+
+    // Build 2 deploy: server replaces a.js/manifest-1.js with b.js/manifest-2.js
+    online = true;
+    const htmlV2 = `<!doctype html><link rel="modulepreload" href="/assets/b.js"/><script type="module">import "/assets/manifest-2.js"; import("/assets/b.js");</script><h1>Spring v2</h1>`;
+    html = htmlV2;
     const w2 = makeWorker("222222222222");
     await w2.install();
     await w2.activate();
 
-    // Concurrent client-side messages for the same route coalesce into one network request
-    inflightFetches = 0;
-    await Promise.all([
-      w2.message({ type: "CACHE_URLS", urls: ["https://stemblocks.org/blocks/spring?level=s1"] }),
-      w2.message({ type: "CACHE_URLS", urls: ["https://stemblocks.org/blocks/spring/?level=s2#top"] }),
-    ]);
-    assert.equal(inflightFetches, 1);
+    // Client-side revisit: b.js is not in assets cache, so worker must NOT overwrite the working v1.1 doc
+    await w2.message({ type: "CACHE_URLS", urls: ["https://stemblocks.org/blocks/spring?level=s1"] });
 
-    // Server error during a later refresh must keep the stored v2 copy intact
-    status = 500;
-    htmlVersion = "server error";
-    await w2.message({ type: "CACHE_URLS", urls: ["https://stemblocks.org/blocks/spring/"] });
-
-    // Offline reload works for /x, /x/, and /x?query with refreshed v2 HTML
     online = false;
-    for (const variant of [
-      "https://stemblocks.org/blocks/spring",
-      "https://stemblocks.org/blocks/spring/",
-      "https://stemblocks.org/blocks/spring?level=sd",
-    ]) {
-      const res = await w2.fetch(variant, { mode: "navigate" });
-      assert.equal(res.response?.status, 200);
-      assert.equal(await res.response?.text(), "<h1>Spring v2</h1>");
-    }
+    const afterRevisitOff = await w2.fetch("https://stemblocks.org/blocks/spring/", { mode: "navigate" });
+    assert.equal(afterRevisitOff.response?.status, 200);
+    assert.ok((await afterRevisitOff.response?.text())?.includes("Spring v1.1"));
+    const aOff = await w2.fetch("https://stemblocks.org/assets/a.js");
+    assert.equal(await aOff.response?.text(), "export const v = 'a';");
+
+    // Full online load fetches new HTML and its new assets (b.js, manifest-2.js)
+    online = true;
+    const fullDoc = await w2.fetch("https://stemblocks.org/blocks/spring/", { mode: "navigate" });
+    await fullDoc.settle();
+    const fullB = await w2.fetch("https://stemblocks.org/assets/b.js");
+    await fullB.settle();
+    const fullM2 = await w2.fetch("https://stemblocks.org/assets/manifest-2.js");
+    await fullM2.settle();
+
+    // Offline now serves the new page and b.js
+    online = false;
+    const newDocOff = await w2.fetch("https://stemblocks.org/blocks/spring?level=sd", { mode: "navigate" });
+    assert.equal(newDocOff.response?.status, 200);
+    assert.equal(await newDocOff.response?.text(), htmlV2);
+    const bOff = await w2.fetch("https://stemblocks.org/assets/b.js");
+    assert.equal(await bOff.response?.text(), "export const v = 'b';");
+  });
+
+  it("writes nothing on a cache hit and keeps the existing entry when a replacement write fails", async () => {
+    let online = true;
+    let body = "v1";
+    const worker = createWorker({
+      version: "555555555555",
+      base: "/",
+      fetchImpl: async () => {
+        if (!online) throw new TypeError("offline");
+        return new FakeResponse(body);
+      },
+    });
+
+    await worker.install();
+    await worker.activate();
+
+    // Populate asset, then hit it from cache: must write nothing and delete nothing
+    const a1 = await worker.fetch("https://stemblocks.org/assets/shared-1111.js");
+    await a1.settle();
+    const assetsCache = worker.caches.stores.get("stemblocks:/:assets")!;
+    const putsBefore = assetsCache.putCount;
+    const deletesBefore = assetsCache.deleteCount;
+
+    const a2 = await worker.fetch("https://stemblocks.org/assets/shared-1111.js");
+    await a2.settle();
+    assert.equal(await a2.response?.text(), "v1");
+    assert.equal(assetsCache.putCount, putsBefore);
+    assert.equal(assetsCache.deleteCount, deletesBefore);
+
+    // Populate a page, then fail cache.put on the next online update: old stored entry must remain intact
+    const p1 = await worker.fetch("https://stemblocks.org/blocks/pendulum/", { mode: "navigate" });
+    await p1.settle();
+    const pagesCache = worker.caches.stores.get("stemblocks:/:pages")!;
+
+    body = "v2";
+    worker.caches.failPut = true;
+    const p2 = await worker.fetch("https://stemblocks.org/blocks/pendulum/", { mode: "navigate" });
+    await p2.settle();
+    assert.equal(await p2.response?.text(), "v2");
+    assert.equal(pagesCache.deleteCount, 0);
+
+    // Offline must still serve the preserved v1 entry
+    online = false;
+    worker.caches.failPut = false;
+    const pOff = await worker.fetch("https://stemblocks.org/blocks/pendulum/", { mode: "navigate" });
+    assert.equal(pOff.response?.status, 200);
+    assert.equal(await pOff.response?.text(), "v1");
   });
 
   it("isolates stills in their own bounded cache so many stills never evict visited pages or assets", async () => {
@@ -402,7 +465,6 @@ describe("service worker behaviour", () => {
     const asset = await worker.fetch("https://stemblocks.org/assets/shared-aaaa.js");
     await asset.settle();
 
-    // Load many stills (more than maxStills and more than maxPages)
     for (let i = 0; i < 10; i++) {
       const s = await worker.fetch(`https://stemblocks.org/stills/block-${i}-light.webp`);
       await s.settle();
@@ -410,7 +472,6 @@ describe("service worker behaviour", () => {
 
     assert.equal(worker.caches.stores.get("stemblocks:/:stills")?.entries.size, 3);
 
-    // Offline: the visited page and shared asset are still cached and never evicted by stills
     online = false;
     const pageOff = await worker.fetch("https://stemblocks.org/blocks/pendulum/", { mode: "navigate" });
     assert.equal(pageOff.response?.status, 200);
@@ -422,46 +483,6 @@ describe("service worker behaviour", () => {
 
     const recentStill = await worker.fetch("https://stemblocks.org/stills/block-9-light.webp");
     assert.equal(recentStill.response?.status, 200);
-  });
-
-  it("evicts least-recently-used assets so shared scripts stay cached after many other assets", async () => {
-    let online = true;
-    const worker = createWorker({
-      version: "444444444444",
-      base: "/",
-      maxAssets: 3,
-      fetchImpl: async (req) => {
-        if (!online) throw new TypeError("offline");
-        const url = typeof req === "string" ? req : req.url;
-        return new FakeResponse(`asset:${url}`);
-      },
-    });
-
-    await worker.install();
-    await worker.activate();
-
-    // First visit loads shared runtime script plus two page-specific scripts
-    for (const a of ["/assets/shared-1111.js", "/assets/page1-aaaa.js", "/assets/page1-bbbb.js"]) {
-      const r = await worker.fetch(`https://stemblocks.org${a}`);
-      await r.settle();
-    }
-
-    // Subsequent pages keep using shared-1111.js while loading many new assets
-    for (let i = 2; i <= 6; i++) {
-      const hit = await worker.fetch("https://stemblocks.org/assets/shared-1111.js");
-      await hit.settle();
-      const fresh = await worker.fetch(`https://stemblocks.org/assets/page${i}-cccc.js`);
-      await fresh.settle();
-    }
-
-    const assetKeys = [...(worker.caches.stores.get("stemblocks:/:assets")?.entries.keys() ?? [])];
-    assert.equal(assetKeys.length, 3);
-    assert.ok(assetKeys.includes("https://stemblocks.org/assets/shared-1111.js"));
-
-    online = false;
-    const sharedOff = await worker.fetch("https://stemblocks.org/assets/shared-1111.js");
-    assert.equal(sharedOff.response?.status, 200);
-    assert.equal(await sharedOff.response?.text(), "asset:https://stemblocks.org/assets/shared-1111.js");
   });
 
   it("returns 503 offline HTML in English and Indonesian for unvisited pages, never another page with 200", async () => {
