@@ -30,7 +30,7 @@ const readme = readFileSync(join(root, "README.md"), "utf8");
 for (const f of readdirSync(join(root, "blocks/json")).filter((f) => f.endsWith(".json"))) {
   const { title, $schema } = JSON.parse(readFileSync(join(root, "blocks/json", f), "utf8"));
   if ($schema?.startsWith("http") && $schema !== SCHEMA) bad.push(`blocks/json/${f}: $schema should be ${SCHEMA}`);
-  if (!readme.includes(`[${title}](blocks/json/${f})`)) bad.push(`README.md: the table of blocks needs [${title}](blocks/json/${f})`);
+  if (!readme.includes(`[${title}](blocks/json/${f})`)) bad.push(`README.md: the table of blocks needs [${title}](blocks/json/${f}). Run: pnpm sync:blocks`);
 }
 for (const b of bad) console.error(b);
 console.log(`${count} links in ${files.length} files, ${bad.length} problems`);

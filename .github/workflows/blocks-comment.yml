@@ -1,0 +1,90 @@
+name: Comment on changed blocks
+
+# Posts or updates one sticky PR comment with the plain-text report produced by "Changed blocks".
+# Never checks out PR code or executes anything from the downloaded artifact.
+on:
+  workflow_run:
+    workflows: ["Changed blocks"]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: blocks-comment-${{ github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_branch || github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  comment:
+    name: Post block check report
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - id: download
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: block-report
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/block-report
+      - name: Create or update PR comment
+        if: steps.download.outcome == 'success'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          EVENT_PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+        run: |
+          set -euo pipefail
+
+          REPORT_FILE="$RUNNER_TEMP/block-report/report.md"
+          META_FILE="$RUNNER_TEMP/block-report/meta.json"
+          if [[ ! -f "$REPORT_FILE" ]]; then
+            exit 0
+          fi
+
+          PR_NUMBER="${EVENT_PR_NUMBER:-}"
+          if [[ -z "$PR_NUMBER" && -f "$META_FILE" ]]; then
+            PR_NUMBER="$(jq -r '.pr // empty' "$META_FILE")"
+          fi
+          if [[ ! "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+            echo "No valid pull request number found; skipping comment."
+            exit 0
+          fi
+
+          PR_HEAD_SHA="$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '.head.sha // empty')"
+          if [[ -n "$RUN_HEAD_SHA" && -n "$PR_HEAD_SHA" && "$PR_HEAD_SHA" != "$RUN_HEAD_SHA" ]]; then
+            echo "Pull request #$PR_NUMBER moved to $PR_HEAD_SHA (this run was for $RUN_HEAD_SHA); skipping stale comment."
+            exit 0
+          fi
+
+          MARKER="<!-- stemblocks-changed-blocks -->"
+          if [[ "$CONCLUSION" == "success" ]]; then
+            HEADING="### Changed blocks check passed"
+          else
+            HEADING="### Changed blocks check failed"
+          fi
+
+          COMMENT_FILE="$RUNNER_TEMP/comment.md"
+          {
+            printf '%s\n' "$MARKER"
+            printf '%s\n\n' "$HEADING"
+            head -c 16000 "$REPORT_FILE"
+            printf '\n\n[View workflow summary and rendered beat pictures](%s)\n' "$RUN_URL"
+          } > "$COMMENT_FILE"
+
+          EXISTING_ID="$(gh api --paginate "repos/$GH_REPO/issues/$PR_NUMBER/comments" \
+            --jq '.[] | select((.body // "") | contains("<!-- stemblocks-changed-blocks -->")) | .id' | sed -n '1p')"
+
+          if [[ "$EXISTING_ID" =~ ^[1-9][0-9]*$ ]]; then
+            gh api --method PATCH "repos/$GH_REPO/issues/comments/$EXISTING_ID" -F "body=@$COMMENT_FILE" > /dev/null
+          else
+            gh api --method POST "repos/$GH_REPO/issues/$PR_NUMBER/comments" -F "body=@$COMMENT_FILE" > /dev/null
+          fi

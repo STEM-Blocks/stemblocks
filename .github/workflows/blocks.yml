@@ -28,22 +28,37 @@ jobs:
       - uses: ./.github/actions/setup
       - id: draw
         run: node scripts/draw-changed-blocks.mjs HEAD^1 "$RUNNER_TEMP/pictures"
+      - name: Write report metadata
+        if: "(success() || failure()) && steps.draw.outputs.drawn == 'true'"
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          jq -n --argjson pr "$PR_NUMBER" '{pr: $pr}' > "$RUNNER_TEMP/pictures/meta.json"
+      - id: report
+        if: "(success() || failure()) && steps.draw.outputs.drawn == 'true'"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: block-report
+          path: |
+            ${{ runner.temp }}/pictures/report.md
+            ${{ runner.temp }}/pictures/meta.json
+          retention-days: 7
       - id: page
-        if: "!cancelled() && steps.draw.outputs.drawn == 'true'"
+        if: "(success() || failure()) && steps.draw.outputs.drawn == 'true'"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: ${{ runner.temp }}/pictures/blocks.html
           archive: false
           retention-days: 30
       - id: files
-        if: "!cancelled() && steps.draw.outputs.drawn == 'true'"
+        if: "(success() || failure()) && steps.draw.outputs.drawn == 'true'"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: block-pictures
           path: ${{ runner.temp }}/pictures/*.png
           retention-days: 30
       - name: Link the pictures
-        if: "!cancelled() && steps.draw.outputs.drawn == 'true'"
+        if: "(success() || failure()) && steps.draw.outputs.drawn == 'true'"
         env:
           PAGE: ${{ steps.page.outputs.artifact-url }}
           FILES: ${{ steps.files.outputs.artifact-url }}
