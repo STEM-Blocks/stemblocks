@@ -15,7 +15,9 @@ import { useLang } from "../i18n/pack.ts";
 import { word } from "../i18n/word.ts";
 import { Link } from "../ui/link.tsx";
 import { useSay } from "@sulur/stemblocks-studio/ui/words";
+import credits from "virtual:credits";
 import { docOf, entriesIn, entryOf, fieldsOf, levelOf, levelsOf, titlesOf, wordsOf } from "../blocks.ts";
+import { reviewIssueUrl, type CreditPerson } from "../credits.ts";
 import { blockAt, LEVEL_NAMES, stillAt } from "../levels.ts";
 import { leadOf, TRY } from "../try.ts";
 import { facts, full, head, REPO, sayAt, trail } from "../site.ts";
@@ -111,6 +113,7 @@ function Page({ id }: { id: string }) {
           <Link className="button" to={`/studio?block=${id}${own ? "" : `&level=${level}`}`}>{say("Edit or teach this model")}</Link>
         </section>
       </div>
+      <BlockCredits id={id} level={level} />
       <section className="more" aria-labelledby="more">
         <h2 id="more">{say("Go on with")}</h2>
         <ul className="shelf">
@@ -140,6 +143,45 @@ function Page({ id }: { id: string }) {
         </section>
       </Fold>
     </main>
+  );
+}
+/** People credited for this block, or a quiet invitation for teachers to review it. */
+function People({ list }: { list: CreditPerson[] }) {
+  return (
+    <>
+      {list.map((p, i) => (
+        <span key={`${p.github ?? p.name}-${i}`}>
+          {i > 0 ? ", " : ""}
+          {p.github ? <a href={`https://github.com/${p.github}`} target="_blank" rel="noreferrer">{p.name}</a> : p.name}
+          {p.affiliation ? ` (${p.affiliation})` : ""}
+        </span>
+      ))}
+    </>
+  );
+}
+function BlockCredits({ id, level }: { id: string; level: Level }) {
+  const say = useSay();
+  const credit = credits[id];
+  const reviewers = credit?.reviewers ?? [];
+  const authors = credit?.authors ?? [];
+  const levels = credit?.levels ?? [];
+  const translators = credit?.translators ?? [];
+  const reviewUrl = reviewIssueUrl(REPO, id, level);
+  return (
+    <section className="block-credits" aria-label={say("Credits and review")}>
+      {reviewers.length > 0 ? (
+        <p>{say("Reviewed by")} <People list={reviewers} />.</p>
+      ) : (
+        <p>{say("No outside teacher has reviewed this model yet.")}</p>
+      )}
+      {authors.length > 0 && <p>{say("Authored by")} <People list={authors} />.</p>}
+      {levels.length > 0 && <p>{say("School levels by")} <People list={levels} />.</p>}
+      {translators.length > 0 && <p>{say("Translated by")} <People list={translators} />.</p>}
+      <p className="block-credits-links">
+        <a href={reviewUrl} target="_blank" rel="noreferrer">{say("Review this model")}</a>
+        <Link to="/contributors" viewTransition>{say("Contributors")}</Link>
+      </p>
+    </section>
   );
 }
 /** The levels of the block as links, and where the open one is taught. */

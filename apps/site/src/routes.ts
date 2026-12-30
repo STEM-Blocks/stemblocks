@@ -23,6 +23,7 @@ const pages = (lang: string, own: { docs: (r: RouteConfigEntry[]) => RouteConfig
     route("download", "routes/download.tsx", id("download")),
     route("changelog", "routes/changelog.tsx", id("changelog")),
     route("skills", "routes/skills.tsx", id("skills")),
+    route("contributors", "routes/contributors.tsx", id("contributors")),
     route("*", "routes/lost.tsx", id("lost-anywhere")),
   ];
 };
