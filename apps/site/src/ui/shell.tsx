@@ -175,7 +175,7 @@ function Small() {
 const FOOT: [string, [string, string][]][] = [
   [word("Models"), [[word("All models"), "/blocks"], [word("Make and teach"), "/studio"], [word("Get the app"), "/download"], [word("For students"), "/students"], [word("For teachers"), "/teachers"]]],
   [word("For developers"), [[word("Start here"), "/developers"], [word("Docs"), "/docs"], [word("Elements"), "/elements"], [word("Agent skill"), "/skills"], [word("Changelog"), "/changelog"]]],
-  [word("Project"), [["GitHub", REPO], [word("Report a problem"), `${REPO}/issues`], [word("Sponsor"), SPONSOR], [word("Licence"), `${REPO}/blob/main/LICENSE`]]],
+  [word("Project"), [[word("Contributors"), "/contributors"], ["GitHub", REPO], [word("Report a problem"), `${REPO}/issues`], [word("Sponsor"), SPONSOR], [word("Licence"), `${REPO}/blob/main/LICENSE`]]],
 ];
 export function Footer() {
   const say = useSay();
