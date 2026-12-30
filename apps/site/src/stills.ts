@@ -13,7 +13,7 @@ export const STILL: Record<string, number> = {
   rectifier: 150, "riemann-sum-signed-area": 7.6, "rlc-resonance-voltage-gain": 9.4,
   "rolling-vs-sliding-ramp": 0.6, "rotating-field": 1.3, "simple-harmonic-phase": 1.8, "solid-of-revolution-washer": 1.6,
   "sorting-work": 4.4, "static-friction": 5.8,
-  "terzaghi-consolidation-lag": 432, "total-internal-reflection-fibre": 5.4, "unit-circle-trig-waves": 5,
+  "terzaghi-consolidation-lag": 432, "total-internal-reflection-fibre": 5.4, "unit-circle-trig-waves": 1.4,
   "vector-dot-projection-3d": 0.3, "matrix-2d-transformation-det": 1.2, eigenvectors: 0.6, "standing-wave-harmonics": 0.71, "complex-exponential": 0.9,
 };
 /**

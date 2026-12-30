@@ -51,7 +51,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "lti-convolution-overlap": { say: "Make the hole three times as large. The bucket is now fullest soon after the tap was widest open.", patch: { params: { k: { value: 1.5 } } } },
   "archimedes-buoyancy-depth": { say: "Switch to an ice block in seawater and watch where it stops.", patch: { params: { rhoO: { value: 917 }, rhoF: { value: 1025 } } } },
   "riemann-sum-signed-area": { say: "Let the robot read its speed only 6 times and see how far from its dock it stops.", patch: { params: { N: { value: 6 } } } },
-  "unit-circle-trig-waves": { say: "Lower the roof to 19 m. Three quarters of the height are free now, but only two thirds of the time.", patch: { params: { roof: { value: 19 } } } },
+  "unit-circle-trig-waves": { say: "Set the starting phase to 90° and watch the sine wave become a cosine wave.", patch: { params: { phi: { value: 90 } } } },
   "least-squares-orthogonal-projection": { say: "Raise the middle measurement to 4. The ball lands on the floor, and one line meets all three points.", patch: { params: { b2: { value: 4 } } } },
   "vector-dot-projection-3d": { say: "Turn the pull to 90° and see whether the cart moves at all.", patch: { params: { side: { value: 90 } } } },
   "acid-base-buffer-curve": { say: "Put five times less buffer into the right beaker. It gives way after the first few millilitres.", patch: { params: { c: { value: 0.02 } } } },

@@ -213,7 +213,7 @@ There are more than a hundred. They use ready-made parts for structures, circuit
 | [How a mass spectrometer sorts isotopes](blocks/json/mass-spectrometer-isotopes.json) | electromagnetism, magnetic force |
 | [How to read stress in any direction: Mohr's circle](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
 | [How three fixed coils make a turning field](blocks/json/rotating-field.json) | electric machines, three-phase |
-| [How a turning wheel draws a sine wave](blocks/json/unit-circle-trig-waves.json) | trigonometry, unit circle |
+| [How the unit circle draws sine and cosine waves](blocks/json/unit-circle-trig-waves.json) | trigonometry, unit circle |
 | [How convolution works, with a leaking bucket](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |
 | [How sampling can fool you: aliasing](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
 | [How a lens makes an image](blocks/json/thin-lens-image.json) | optics, lenses, ray optics |
