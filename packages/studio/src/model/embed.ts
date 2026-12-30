@@ -17,7 +17,7 @@ const ITEM_TAIL = /\/(?:(id)\/)?(?:(?:blocks|elements)(?:\/[^/]+)?|subjects\/[^/
 const LANG_TAIL = /\/(id)\/?$/;
 
 const normalizeBase = (raw: string): string => {
-  const trimmed = raw.replace(/^\/+|\/+$/g, "");
+  const trimmed = raw.split("/").filter(Boolean).join("/");
   return trimmed ? `/${trimmed}/` : "/";
 };
 
