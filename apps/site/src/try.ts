@@ -17,7 +17,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "beam-deflection": { say: "Put the pile 1 m from the support and count the bags until the plank breaks.", patch: { params: { a: { value: 1 } } } },
   "coupled-carts": { say: "Make the middle spring four times as stiff and see how much sooner the motion comes back to cart 1.", patch: { params: { kc: { value: 120 } } } },
   collision: { say: "Make the white ball twice as heavy as the red one. What happens to the angle between their paths?", patch: { params: { m1: { value: 0.34 } } } },
-  "double-integral": { say: "Make the block only 3 cm high. The pan gets lower too, and it is still one sixth full.", patch: { params: { c: { value: 3 } } } },
+  "double-integral": { say: "Increase the number of slices. The strips get narrower while the triangle stays the same.", patch: { params: { n: { value: 16 } } } },
   "rotating-field": { say: "Leave only one coil on. Which way does the magnet turn now?", patch: { params: { coils: { value: 1 } } } },
   "double-slit": { say: "Move the slits closer together and watch how the spacing on the screen changes.", patch: { params: { d: { value: 170 } } } },
   "mohr-circle": { say: "Twist clay instead of chalk. It slips straight across, because the largest shear is there.", patch: { params: { mat: { value: 1 } } } },

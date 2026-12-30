@@ -3,7 +3,7 @@ export const STILL: Record<string, number> = {
   "archimedes-buoyancy-depth": 0.6, "beam-deflection": 5.4,
   "binary-eutectic-lever-rule": 1, "central-limit-theorem-skewed": 1.7,
   collision: 0.35, "confidence-intervals": 1.9, "coupled-carts": 0.6, "cstr-vs-pfr-decay": 1.7, "derivative-secant-to-tangent": 0.8,
-  diffusion: 2.9, dijkstra: 3, "double-integral": 1.6, "double-slit": 1.2, "euler-column-buckling": 1.4,
+  diffusion: 2.9, dijkstra: 3, "double-integral": 4, "double-slit": 1.2, "euler-column-buckling": 1.4,
   "forced-resonance-phase": 5, "guitar-string-touch": 36, "hodgkin-huxley-action-potential": 7.5,
   "hypothesis-test-power-errors": 13.3, "influence-line-moving-load": 3, "isothermal-vs-adiabatic": 0.7,
   "linear-programming-feasible-corner": 1.3,
