@@ -5,7 +5,16 @@ import { Footer, Header } from "../ui/shell.tsx";
 import { packOf, useLang } from "./pack.ts";
 
 export function Frame() {
-  const wide = /\/studio\/?$/.test(useLocation().pathname);
+  const { pathname } = useLocation();
+  const embed = /\/embed\/?$/.test(pathname);
+  const wide = /\/studio\/?$/.test(pathname);
+  if (embed) {
+    return (
+      <WordsProvider say={packOf(useLang()).say}>
+        <Outlet />
+      </WordsProvider>
+    );
+  }
   return (
     <WordsProvider say={packOf(useLang()).say}>
       <a className="skip" href="#main"><Said of="Skip to the content" with={{}} /></a>

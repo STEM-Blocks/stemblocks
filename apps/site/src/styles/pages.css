@@ -107,6 +107,16 @@
   .contributors .contributor-tracks { margin-top: clamp(2rem, 4vw, 3.5rem); padding-top: clamp(1.5rem, 3vw, 2.5rem); border-top: 1px solid var(--border); display: grid; gap: 1.5rem; }
   .contributors .contributor-tracks-head { display: grid; gap: 0.5rem; }
   .contributors .track-link { margin-top: 0.5rem; }
+  .embed-fold { width: 100%; margin-top: 0.25rem; border-top: 1px solid var(--border); }
+  .embed-fold > .fold-trigger { width: 100%; min-height: 2.75rem; font-size: 0.9375rem; }
+  .embed-fold-body { display: grid; gap: 0.625rem; padding-bottom: 0.25rem; }
+  .embed-fold-body > p { font-size: 0.875rem; color: var(--muted-foreground); }
+  .embed-theme { display: inline-flex; justify-self: start; padding: 2px; border-radius: var(--radius); background: var(--muted); }
+  .embed-theme button { min-height: 2rem; padding: 0 0.625rem; border: 0; border-radius: calc(var(--radius) - 2px); background: transparent; color: var(--muted-foreground); font: inherit; font-size: 0.8125rem; cursor: pointer; transition: color var(--quick); }
+  .embed-theme button:hover { color: var(--foreground); }
+  .embed-theme button[aria-pressed="true"] { background: var(--background); color: var(--foreground); box-shadow: 0 0 0 1px var(--border); }
+  .embed-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  .embed-line input { flex: 1 1 12rem; min-width: 0; min-height: 2.25rem; padding: 0 0.625rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--background); color: var(--foreground); font-family: var(--mono); font-size: 0.8125rem; }
   .inside { margin-top: clamp(2rem, 4vw, 3rem); border-top: 1px solid var(--border); }
   .inside > .fold-trigger { width: 100%; min-height: 4rem; font-size: 1.125rem; }
   .inside .pair { margin-top: 1.5rem; }

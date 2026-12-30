@@ -167,7 +167,7 @@ const counts = () => {
 /** Each address of the site. All of them become files. */
 export const paths = (): string[] => langs.flatMap((l) => own().filter((p) => l === "en" || p !== "/404").map((p) => inLang(p, l)));
 const own = (): string[] => [
-  "/", "/students", "/teachers", "/developers", "/blocks", "/elements", "/studio", "/download", "/changelog", "/skills", "/contributors", "/404",
+  "/", "/students", "/teachers", "/developers", "/blocks", "/embed", "/elements", "/studio", "/download", "/changelog", "/skills", "/contributors", "/404",
   ...docs().map((d) => `/docs${d.path ? `/${d.path}` : ""}`),
   ...blocks().map((b) => `/blocks/${b.id}`),
   ...elements().map((e) => `/elements/${e.type}`),

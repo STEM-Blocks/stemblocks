@@ -5,9 +5,11 @@ import "../styles/pages.css";
 import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import type { Ui } from "@sulur/stemblocks";
 import { levelsIn, type Level } from "../../../../packages/core/src/levels.ts";
-import { lazy, Suspense, use, useMemo, type MouseEvent } from "react";
+import { lazy, Suspense, use, useMemo, useState, type MouseEvent } from "react";
 import { useHydrated } from "@sulur/stemblocks-studio/ui/hooks";
 import { useParams, useSearchParams, type MetaArgs } from "react-router";
+import { embedSnippet, embedUrl, type EmbedTheme } from "@sulur/stemblocks-studio/embed";
+import { Copy } from "@sulur/stemblocks-studio/ui/copy";
 import { Fold } from "@sulur/stemblocks-studio/ui/fold";
 import { useRole } from "../front/roles.ts";
 import { inLang, langOf, type Lang } from "../i18n/langs.ts";
@@ -20,7 +22,7 @@ import { docOf, entriesIn, entryOf, fieldsOf, levelOf, levelsOf, titlesOf, words
 import { reviewIssueUrl, type CreditPerson } from "../credits.ts";
 import { blockAt, LEVEL_NAMES, stillAt } from "../levels.ts";
 import { leadOf, TRY } from "../try.ts";
-import { facts, full, head, REPO, sayAt, trail } from "../site.ts";
+import { facts, full, head, REPO, sayAt, trail, url } from "../site.ts";
 import { CodeBlock, snippet } from "../ui/code.tsx";
 import { startOf } from "../stills.ts";
 import { subjectOf } from "../subjects.ts";
@@ -111,6 +113,7 @@ function Page({ id }: { id: string }) {
           <h2 id="own">{say("Make it your own")}</h2>
           <p>{say("Change the text, the numbers and the picture in a copy, or show the model in class.")}</p>
           <Link className="button" to={`/studio?block=${id}${own ? "" : `&level=${level}`}`}>{say("Edit or teach this model")}</Link>
+          <EmbedFold id={id} level={own ? undefined : level} title={e.title} />
         </section>
       </div>
       <BlockCredits id={id} level={level} />
@@ -125,7 +128,7 @@ function Page({ id }: { id: string }) {
         <div className="pair">
           <section aria-labelledby="use">
             <h2 id="use">{say("Use it")}</h2>
-            <Use id={id} />
+            <Use id={id} level={own ? undefined : level} title={e.title} />
           </section>
           <section aria-labelledby="change">
             <h2 id="change">{say("Change it")}</h2>
@@ -258,17 +261,55 @@ Run the check, and look at the pictures.`) },
 pnpm stem render blocks/json/BLOCK_ID.json -o block.png
 pnpm stem render blocks/json/BLOCK_ID.json -o story.png --beats`) },
 ];
-function Use({ id }: { id: string }) {
+function EmbedFold({ id, level, title }: { id: string; level?: Level; title: string }) {
   const say = useSay();
   const lang = useLang();
+  const [theme, setTheme] = useState<"auto" | EmbedTheme>("auto");
+  const code = useMemo(
+    () => embedSnippet(embedUrl(full("/"), { base: url("/"), block: id, level, lang, theme: theme === "auto" ? undefined : theme }), title),
+    [id, level, lang, theme, title],
+  );
+  return (
+    <Fold className="embed-fold" summary={say("Embed on a web page")}>
+      <div className="embed-fold-body">
+        <p>{say("Paste this HTML into Moodle, Google Sites, Notion or any web page.")}</p>
+        <div className="embed-theme" role="group" aria-label={say("Theme")}>
+          <button type="button" aria-pressed={theme === "auto"} onClick={() => setTheme("auto")}>{say("Auto")}</button>
+          <button type="button" aria-pressed={theme === "light"} onClick={() => setTheme("light")}>{say("Light")}</button>
+          <button type="button" aria-pressed={theme === "dark"} onClick={() => setTheme("dark")}>{say("Dark")}</button>
+        </div>
+        <div className="embed-line">
+          <input readOnly aria-label={say("Embed code for this block")} value={code} onFocus={(e) => e.target.select()} />
+          <Copy text={code}>{say("Copy embed code")}</Copy>
+        </div>
+      </div>
+    </Fold>
+  );
+}
+function Use({ id, level, title }: { id: string; level?: Level; title: string }) {
+  const say = useSay();
+  const lang = useLang();
+  const embedCode = useMemo(
+    () => embedSnippet(embedUrl(full("/"), { base: url("/"), block: id, level, lang }), title),
+    [id, level, lang, title],
+  );
   const ways = useMemo(() => {
     const own = (t: string) => t.replaceAll("BLOCK_ID", id);
     return [LANGUAGE[lang] ?? WAYS[0], ...WAYS.slice(1)].map((w) => ({ ...w, code: { ...w.code, code: own(w.code.code), lines: w.code.lines.map(own) } }));
   }, [id, lang]);
   return (
     <Tabs defaultValue="React" className="tab-group">
-      <TabsList className="tabs" aria-label={say("Ways to use it")}>{ways.map((w) => <TabsTab key={w.name} value={w.name}>{say(w.name)}</TabsTab>)}<TabsIndicator /></TabsList>
-      <div className="way">{ways.map((w) => <TabsPanel key={w.name} value={w.name} keepMounted><CodeBlock file={say(w.file)} code={w.code} /></TabsPanel>)}</div>
+      <TabsList className="tabs" aria-label={say("Ways to use it")}>
+        <TabsTab value="React">{say(ways[0].name)}</TabsTab>
+        <TabsTab value="Embed">{say("Embed")}</TabsTab>
+        {ways.slice(1).map((w) => <TabsTab key={w.name} value={w.name}>{say(w.name)}</TabsTab>)}
+        <TabsIndicator />
+      </TabsList>
+      <div className="way">
+        <TabsPanel value="React" keepMounted><CodeBlock file={say(ways[0].file)} code={ways[0].code} /></TabsPanel>
+        <TabsPanel value="Embed" keepMounted><CodeBlock file="index.html" code={embedCode} lang="html" wrap /></TabsPanel>
+        {ways.slice(1).map((w) => <TabsPanel key={w.name} value={w.name} keepMounted><CodeBlock file={say(w.file)} code={w.code} /></TabsPanel>)}
+      </div>
     </Tabs>
   );
 }

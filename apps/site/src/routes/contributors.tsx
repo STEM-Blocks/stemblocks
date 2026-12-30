@@ -63,7 +63,7 @@ export default function Contributors() {
       {contributors.length > 0 ? (
         <ul className="contributor-list">
           {contributors.map((c) => (
-            <li key={c.github ? `gh:${c.github.toLowerCase()}` : `${c.name}|${c.affiliation ?? ""}`}>
+            <li key={c.github ? `gh:${c.github.toLowerCase()}` : JSON.stringify([c.name, c.affiliation ?? ""])}>
               <div className="contributor-who">
                 <h2>
                   {c.github ? (
