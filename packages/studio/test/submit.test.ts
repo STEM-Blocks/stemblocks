@@ -65,6 +65,63 @@ test("checkReadiness flags missing recommended library pieces and normalizes slu
   assert.equal(libraryFileName(emptySlug), "block.json");
 });
 
+test("checkReadiness rejects whitespace-padded ids while keeping a clean filename slug", () => {
+  const padded: StemDoc = { ...readyDoc, id: " spring-mass " };
+  const r = checkReadiness(padded);
+  assert.equal(r.ready, false);
+  assert.equal(r.hints.length, 1);
+  assert.match(r.hints[0], /lowercase id/);
+  assert.equal(r.blockId, "spring-mass");
+  assert.equal(libraryFileName(padded), "spring-mass.json");
+
+  const valid = checkReadiness({ ...readyDoc, id: "spring-mass" });
+  assert.equal(valid.ready, true);
+  assert.deepEqual(valid.hints, []);
+});
+
+test("checkReadiness ignores empty objects in checks and story", () => {
+  const emptyEntries = {
+    ...readyDoc,
+    checks: [{}, { about: "   " }],
+    story: [{}, { title: "   ", say: "" }],
+  } as unknown as StemDoc;
+  const r = checkReadiness(emptyEntries);
+  assert.equal(r.ready, false);
+  assert.equal(r.hints.length, 2);
+});
+
+test("submit helpers ignore non-primitive expr and equals objects without throwing", () => {
+  const badCheckDoc = {
+    ...readyDoc,
+    checks: [
+      { expr: { toString: 0 } },
+      { expr: "E", equals: { toString: 0 } },
+      { equals: { toString: 0 } },
+      { expr: Number.NaN, equals: Number.POSITIVE_INFINITY },
+    ],
+  } as unknown as StemDoc;
+  assert.doesNotThrow(() => checkReadiness(badCheckDoc));
+  const summary = submissionSummary(badCheckDoc);
+  assert.match(summary, /- E$/m);
+  const url = submissionUrl(badCheckDoc);
+  assert.match(new URL(url).searchParams.get("law") ?? "", /^- E$/m);
+});
+
+test("submissionSummary escapes Markdown metacharacters in document text", () => {
+  const tricky: StemDoc = {
+    ...readyDoc,
+    title: "Click [here](https://evil.example) `code` <script>",
+    about: "# Heading\n> Quote\nUse *bold* and [link](https://evil.example).",
+    checks: [{ about: "Check `x` and [y](https://evil.example) <tag>", expr: "x", equals: 1 }],
+  };
+  const md = submissionSummary(tricky);
+  assert.match(md, /^### Click \\\[here\\\]\(https:\/\/evil\.example\) \\`code\\` \\<script\\>/m);
+  assert.match(md, /^\\# Heading$/m);
+  assert.match(md, /^\\> Quote$/m);
+  assert.match(md, /Use \\\*bold\\\* and \\\[link\\\]\(https:\/\/evil\.example\)\./);
+  assert.match(md, /- Check \\`x\\` and \\\[y\\\]\(https:\/\/evil\.example\) \\<tag\\>/);
+});
+
 test("submit helpers do not throw on malformed documents", () => {
   const odd = [null, undefined, {}, { id: 123, title: 45, about: null, params: "bad", checks: [null, 1], story: "nope" }] as unknown as StemDoc[];
   for (const doc of odd) {

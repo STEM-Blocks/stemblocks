@@ -32,6 +32,23 @@ const clean = (s: string): string => {
 
 const oneLine = (s: string): string => clean(s).replace(/\s+/g, " ");
 
+const exprText = (v: unknown): string => {
+  if (typeof v === "string") return oneLine(v);
+  if (typeof v === "number" && Number.isFinite(v)) return String(v);
+  return "";
+};
+
+/** Escapes Markdown syntax that can inject links, HTML or formatting in inline text. */
+const escapeMdInline = (s: string): string =>
+  s.replace(/[\\`*_[\]<>~|]/g, "\\$&");
+
+/** Escapes Markdown in multi-line text while keeping plain prose readable. */
+const escapeMdBlock = (s: string): string =>
+  s
+    .split("\n")
+    .map((line) => escapeMdInline(line).replace(/^(\s*)(#{1,6}\s|>|[-+*]\s|\d+\.\s)/, "$1\\$2"))
+    .join("\n");
+
 const clip = (s: string, max: number): string => {
   if (max <= 0) return "";
   const chars = Array.from(s);
@@ -49,9 +66,9 @@ const safeLinkOf = (link?: string | null): string | null => {
 
 /** Valid lowercase-hyphen slug for a block, suitable for `blocks/json/<id>.json`. */
 export function slugOf(doc: StemDoc): string {
-  const raw = isObj(doc) && typeof doc.id === "string" ? doc.id.trim() : "";
+  const raw = isObj(doc) && typeof doc.id === "string" ? doc.id : "";
   if (VALID_ID.test(raw)) return raw;
-  const from = raw || wordsOf(isObj(doc) ? doc.title : "");
+  const from = raw.trim() || wordsOf(isObj(doc) ? doc.title : "");
   const slug = from
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
@@ -69,6 +86,26 @@ export const libraryFileName = (doc: StemDoc): string => `${slugOf(doc)}.json`;
 const paramCount = (doc: StemDoc): number =>
   isObj(doc) && isObj(doc.params) ? Object.keys(doc.params).length : 0;
 
+const hasCheckContent = (item: unknown): boolean => {
+  if (!isObj(item)) return false;
+  if (typeof item.about === "string" && oneLine(item.about).length > 0) return true;
+  if (exprText(item.expr).length > 0) return true;
+  if (exprText(item.equals).length > 0) return true;
+  return item.constant === true;
+};
+
+const hasStoryContent = (item: unknown): boolean => {
+  if (!isObj(item)) return false;
+  if (oneLine(wordsOf(item.title)).length > 0) return true;
+  if (clean(wordsOf(item.say)).length > 0) return true;
+  if (isObj(item.ask)) {
+    if (clean(wordsOf(item.ask.question)).length > 0) return true;
+    if (Array.isArray(item.ask.options) && item.ask.options.length > 0) return true;
+    if (isObj(item.ask.sketch) || isObj(item.ask.place)) return true;
+  }
+  return false;
+};
+
 const checkLines = (doc: StemDoc): string[] => {
   if (!isObj(doc) || !Array.isArray(doc.checks)) return [];
   const out: string[] = [];
@@ -79,8 +116,8 @@ const checkLines = (doc: StemDoc): string[] => {
       out.push(about);
       continue;
     }
-    const expr = item.expr !== undefined ? oneLine(String(item.expr)) : "";
-    const equals = item.equals !== undefined ? oneLine(String(item.equals)) : "";
+    const expr = exprText(item.expr);
+    const equals = exprText(item.equals);
     if (expr && equals) out.push(`${expr} = ${equals}`);
     else if (expr) out.push(expr);
   }
@@ -91,7 +128,7 @@ const checkLines = (doc: StemDoc): string[] => {
 export function checkReadiness(doc: StemDoc): Readiness {
   const blockId = slugOf(doc);
   const hints: string[] = [];
-  const rawId = isObj(doc) && typeof doc.id === "string" ? doc.id.trim() : "";
+  const rawId = isObj(doc) && typeof doc.id === "string" ? doc.id : "";
   if (!VALID_ID.test(rawId)) {
     hints.push(say("Give the block a lowercase id with hyphens, such as \"spring-mass\"."));
   }
@@ -103,11 +140,11 @@ export function checkReadiness(doc: StemDoc): Readiness {
   if (!about) {
     hints.push(say("Add a short description in \"about\"."));
   }
-  const checks = isObj(doc) && Array.isArray(doc.checks) ? doc.checks.filter(isObj) : [];
+  const checks = isObj(doc) && Array.isArray(doc.checks) ? doc.checks.filter(hasCheckContent) : [];
   if (checks.length === 0) {
     hints.push(say("Add at least one physics check in \"checks\"."));
   }
-  const story = isObj(doc) && Array.isArray(doc.story) ? doc.story.filter(isObj) : [];
+  const story = isObj(doc) && Array.isArray(doc.story) ? doc.story.filter(hasStoryContent) : [];
   if (story.length === 0) {
     hints.push(say("Add at least one step to the story."));
   }
@@ -124,16 +161,16 @@ export function submissionSummary(doc: StemDoc, link?: string | null): string {
   const safeLink = safeLinkOf(link);
 
   const lines: string[] = [
-    `### ${title}`,
+    `### ${escapeMdInline(title)}`,
     "",
     `- **Block id:** \`${blockId}\``,
     `- **Parameters:** ${params}`,
   ];
   if (about) {
-    lines.push("", about);
+    lines.push("", escapeMdBlock(about));
   }
   if (checks.length > 0) {
-    lines.push("", "**Checks**", ...checks.map((c) => `- ${c}`));
+    lines.push("", "**Checks**", ...checks.map((c) => `- ${escapeMdInline(c)}`));
   } else {
     lines.push("", "**Checks:** none yet");
   }

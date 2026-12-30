@@ -182,7 +182,7 @@ export function ${(/^[a-z][\w-]*$/i.test(doc.id) ? doc.id : "block").replace(/(^
 }
 `;
 export function Share({ open, onOpenChange, onSaveFile }: { open: boolean; onOpenChange: (o: boolean) => void; onSaveFile: () => void }) {
-  const { host, desk } = useStudio();
+  const { host, desk, tell } = useStudio();
   const v = useDesk();
   const [link, setLink] = useState<string | null>(null);
   useEffect(() => {
@@ -193,10 +193,20 @@ export function Share({ open, onOpenChange, onSaveFile }: { open: boolean; onOpe
     return () => void (on = false);
   }, [open, v.doc, v.slip, host]);
   const errors = v.issues.some((i) => i.level === "error");
-  const readiness = checkReadiness(v.doc);
-  const libraryFile = libraryFileName(v.doc);
-  const shortLink = link && link.length <= LONG ? link : undefined;
-  const issueUrl = submissionUrl(v.doc, shortLink);
+  const canSubmit = open && !v.slip && !errors;
+  const readiness = canSubmit ? checkReadiness(v.doc) : null;
+  const libraryFile = canSubmit ? libraryFileName(v.doc) : "";
+  const shortLink = canSubmit && link && link.length <= LONG ? link : undefined;
+  const issueUrl = canSubmit ? submissionUrl(v.doc, shortLink) : "";
+  const downloadLibraryFile = async () => {
+    if (!host.files) return download(libraryFile, v.text);
+    try {
+      const r = await host.files.save(null, libraryFile, v.text);
+      if (r) tell(say("Saved in {a}", { a: r.name }));
+    } catch (e) {
+      tell(e instanceof Error && e.message ? e.message : String(e));
+    }
+  };
   return (
     <Window title={say("Share")} open={open} onOpenChange={onOpenChange}>
       {v.slip ? <p className="st-bad">{say("The text of this block has a mistake in line {line}. Undo the last change, or open all tools to repair it. Then share the block.", { line: v.slip.line })}</p> : (
@@ -223,7 +233,7 @@ export function Share({ open, onOpenChange, onSaveFile }: { open: boolean; onOpe
             <h3>{say("Submit to the library")}</h3>
             {errors ? (
               <p>{say("Repair the mistake above before you submit this block to the library.")}</p>
-            ) : (
+            ) : readiness ? (
               <>
                 <p>{say("Download the JSON file, open the GitHub form and attach the file. No Git or Node needed.")}</p>
                 {!readiness.ready && (
@@ -232,7 +242,7 @@ export function Share({ open, onOpenChange, onSaveFile }: { open: boolean; onOpe
                   </ul>
                 )}
                 <div className="st-line">
-                  <button type="button" className="st-button" onClick={() => (host.files ? void host.files.save(null, libraryFile, v.text) : download(libraryFile, v.text))}>
+                  <button type="button" className="st-button" onClick={() => void downloadLibraryFile()}>
                     {say("Download {name}", { name: libraryFile })}
                   </button>
                   {host.visit ? (
@@ -243,7 +253,7 @@ export function Share({ open, onOpenChange, onSaveFile }: { open: boolean; onOpe
                   <Copy text={() => submissionSummary(v.doc, shortLink)}>{say("Copy summary")}</Copy>
                 </div>
               </>
-            )}
+            ) : null}
           </section>
           <Fold summary={say("For websites and developers")}>
             <div className="st-share">
