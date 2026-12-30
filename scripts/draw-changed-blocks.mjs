@@ -8,6 +8,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { availableParallelism } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { classifyTranslationResult } from "./check-block.mjs";
 
 // Names and messages come from a pull request. They are text, never markup.
 const esc = (s) => String(s).replace(/[&<>"'`|]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -23,6 +24,7 @@ function trimText(text, max) {
 
 function statusBadge(status) {
   if (status === "pass") return "pass";
+  if (status === "warn") return "warn";
   if (status === "fail") return "**fail**";
   return "not yet added";
 }
@@ -36,7 +38,7 @@ function statusBadge(status) {
  *   coreOk?: boolean;
  *   notes: string;
  *   levels?: { status: "pass" | "fail" | "missing"; text: string };
- *   translations?: { status: "pass" | "fail" | "missing"; text: string };
+ *   translations?: { status: "pass" | "warn" | "fail" | "missing"; text: string };
  * }>} seen
  * @param {{ maxChars?: number }} [options]
  */
@@ -63,13 +65,17 @@ export function buildReport(seen, { maxChars = MAX_REPORT_CHARS } = {}) {
 
   const missingLevels = seen.filter((i) => i.levels?.status === "missing").map((i) => i.name);
   const missingTrans = seen.filter((i) => i.translations?.status === "missing").map((i) => i.name);
-  if (missingLevels.length || missingTrans.length) {
+  const warnTrans = seen.filter((i) => i.translations?.status === "warn");
+  if (missingLevels.length || missingTrans.length || warnTrans.length) {
     lines.push("");
     if (missingLevels.length) {
       lines.push(`- School levels missing for: ${missingLevels.map((n) => `\`${esc(n)}\``).join(", ")} (see \`docs/LEVELS.md\`).`);
     }
     if (missingTrans.length) {
       lines.push(`- Indonesian translation missing for: ${missingTrans.map((n) => `\`${esc(n)}\``).join(", ")} (optional for English-only drafts; see \`docs/TRANSLATING.md\`).`);
+    }
+    if (warnTrans.length) {
+      lines.push(`- Indonesian translation warnings (untranslated or stale entries, non-blocking) for: ${warnTrans.map((i) => `\`${esc(i.name)}\``).join(", ")}.`);
     }
   }
 
@@ -79,6 +85,15 @@ export function buildReport(seen, { maxChars = MAX_REPORT_CHARS } = {}) {
     for (const item of failedItems) {
       const detail = trimText(safeFence(item.notes || "Check failed."), MAX_DETAIL_CHARS);
       lines.push(`<details><summary>Details for ${esc(item.name)}</summary>`, "", "```text", detail, "```", "</details>", "");
+    }
+  }
+
+  const warnOnlyTrans = warnTrans.filter((item) => item.ok && item.translations?.text);
+  if (warnOnlyTrans.length) {
+    lines.push("");
+    for (const item of warnOnlyTrans) {
+      const detail = trimText(safeFence(item.translations.text), MAX_DETAIL_CHARS);
+      lines.push(`<details><summary>Indonesian translation warnings for ${esc(item.name)}</summary>`, "", "```text", detail, "```", "</details>", "");
     }
   }
 
@@ -144,7 +159,8 @@ async function main() {
     let translations = { status: "missing", text: `No blocks/id/${name}.id.json yet (optional for English-only drafts)` };
     if (existsSync(join(root, "blocks/id", `${name}.id.json`))) {
       const res = await runNode(root, ["scripts/translations.ts", "blocks", name]);
-      translations = { status: res.ok ? "pass" : "fail", text: res.text };
+      const classified = classifyTranslationResult(res.ok, res.text);
+      translations = { status: classified.status, text: classified.text };
     }
 
     const ok = coreOk && levels.status !== "fail" && translations.status !== "fail";
@@ -152,6 +168,7 @@ async function main() {
     if (levels.status === "fail") noteParts.push(`[levels]\n${levels.text}`);
     else if (levels.status === "missing") noteParts.push(`[levels] ${levels.text}`);
     if (translations.status === "fail") noteParts.push(`[translations]\n${translations.text}`);
+    else if (translations.status === "warn") noteParts.push(`[translations] (warnings)\n${translations.text}`);
     else if (translations.status === "missing") noteParts.push(`[translations] ${translations.text}`);
 
     return {

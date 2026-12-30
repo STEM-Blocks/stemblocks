@@ -19,7 +19,7 @@ export function formatTopics(topics) {
   return topics
     .filter((t) => typeof t === "string" && t.trim())
     .slice(0, 2)
-    .map((t) => t.trim().replace(/\|/g, "\\|"))
+    .map((t) => t.trim().replace(/\\/g, "\\\\").replace(/\|/g, "\\|"))
     .join(", ");
 }
 

@@ -10,7 +10,7 @@ on:
 permissions: {}
 
 concurrency:
-  group: blocks-comment-${{ github.event.workflow_run.id }}
+  group: blocks-comment-${{ github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_branch || github.event.workflow_run.id }}
   cancel-in-progress: false
 
 jobs:
@@ -38,6 +38,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.event.workflow_run.html_url }}
+          RUN_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           CONCLUSION: ${{ github.event.workflow_run.conclusion }}
           EVENT_PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
         run: |
@@ -55,6 +56,12 @@ jobs:
           fi
           if [[ ! "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
             echo "No valid pull request number found; skipping comment."
+            exit 0
+          fi
+
+          PR_HEAD_SHA="$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '.head.sha // empty')"
+          if [[ -n "$RUN_HEAD_SHA" && -n "$PR_HEAD_SHA" && "$PR_HEAD_SHA" != "$RUN_HEAD_SHA" ]]; then
+            echo "Pull request #$PR_NUMBER moved to $PR_HEAD_SHA (this run was for $RUN_HEAD_SHA); skipping stale comment."
             exit 0
           fi
 
