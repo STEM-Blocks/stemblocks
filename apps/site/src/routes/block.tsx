@@ -20,7 +20,7 @@ import { useSay } from "@sulur/stemblocks-studio/ui/words";
 import { docOf, entriesIn, entryOf, fieldsOf, levelOf, levelsOf, titlesOf, wordsOf } from "../blocks.ts";
 import { blockAt, LEVEL_NAMES, stillAt } from "../levels.ts";
 import { leadOf, TRY } from "../try.ts";
-import { facts, full, head, REPO, sayAt, trail } from "../site.ts";
+import { facts, full, head, REPO, sayAt, trail, url } from "../site.ts";
 import { CodeBlock, snippet } from "../ui/code.tsx";
 import { startOf } from "../stills.ts";
 import { subjectOf } from "../subjects.ts";
@@ -224,7 +224,7 @@ function EmbedFold({ id, level, title }: { id: string; level?: Level; title: str
   const lang = useLang();
   const [theme, setTheme] = useState<"auto" | EmbedTheme>("auto");
   const code = useMemo(
-    () => embedSnippet(embedUrl(full("/"), { block: id, level, lang, theme: theme === "auto" ? undefined : theme }), title),
+    () => embedSnippet(embedUrl(full("/"), { base: url("/"), block: id, level, lang, theme: theme === "auto" ? undefined : theme }), title),
     [id, level, lang, theme, title],
   );
   return (
@@ -248,7 +248,7 @@ function Use({ id, level, title }: { id: string; level?: Level; title: string })
   const say = useSay();
   const lang = useLang();
   const embedCode = useMemo(
-    () => embedSnippet(embedUrl(full("/"), { block: id, level, lang }), title),
+    () => embedSnippet(embedUrl(full("/"), { base: url("/"), block: id, level, lang }), title),
     [id, level, lang, title],
   );
   const ways = useMemo(() => {

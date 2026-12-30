@@ -8,27 +8,35 @@ export type EmbedOptions = {
   lang?: string;
   theme?: EmbedTheme;
   packed?: string;
+  base?: string;
 };
 
-/** Known top-level site paths (optionally prefixed with a two-letter language code). */
-const ROUTE_TAIL = /\/(?:(id)\/)?(?:blocks|studio|embed|elements|docs|subjects|students|teachers|developers|download|changelog|skills|404)(?:\/.*)?$|\/(id)\/?$/;
+/** Leaf routes matched first so a base path containing a route name (e.g. /docs/studio/ or /blocks/studio/) is preserved. */
+const LEAF_TAIL = /\/(?:(id)\/)?(?:studio|embed|students|teachers|developers|download|changelog|skills|404)\/?$/;
+const ITEM_TAIL = /\/(?:(id)\/)?(?:(?:blocks|elements)(?:\/[^/]+)?|subjects\/[^/]+)\/?$/;
+const LANG_TAIL = /\/(id)\/?$/;
+
+const normalizeBase = (raw: string): string => {
+  const trimmed = raw.replace(/^\/+|\/+$/g, "");
+  return trimmed ? `/${trimmed}/` : "/";
+};
 
 /** Base path of the site from any page address on it, always starting and ending with "/". */
 function siteBase(pathname: string): { base: string; detectedLang?: string } {
-  const m = ROUTE_TAIL.exec(pathname);
+  const m = LEAF_TAIL.exec(pathname) ?? ITEM_TAIL.exec(pathname) ?? LANG_TAIL.exec(pathname);
   const raw = m ? pathname.slice(0, m.index) : pathname;
-  const trimmed = raw.replace(/^\/+|\/+$/g, "");
   return {
-    base: trimmed ? `/${trimmed}/` : "/",
-    detectedLang: m?.[1] ?? m?.[2],
+    base: normalizeBase(raw),
+    detectedLang: m?.[1],
   };
 }
 
 /** Canonical `/embed/` (or `/id/embed/`) address for a library block or a packed Studio document. */
 export function embedUrl(originPage: string, options: EmbedOptions): string {
   const url = new URL(originPage);
-  const { base, detectedLang } = siteBase(url.pathname);
-  const lang = options.lang ?? detectedLang ?? "en";
+  const detected = siteBase(url.pathname);
+  const base = options.base !== undefined ? normalizeBase(options.base) : detected.base;
+  const lang = options.lang ?? detected.detectedLang ?? "en";
   const prefix = lang && lang !== "en" && /^[a-z]{2}$/.test(lang) ? `${lang}/` : "";
   url.pathname = `${base}${prefix}embed/`;
   url.search = "";

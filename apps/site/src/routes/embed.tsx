@@ -5,7 +5,7 @@ import { Component, Suspense, use, useEffect, useState, type ReactNode } from "r
 import { useSearchParams, type MetaArgs } from "react-router";
 import { useHydrated } from "@sulur/stemblocks-studio/ui/hooks";
 import { useSay, type Say } from "@sulur/stemblocks-studio/ui/words";
-import { entryOf, levelOf } from "../blocks.ts";
+import { entryOf } from "../blocks.ts";
 import { inLang } from "../i18n/langs.ts";
 import { useLang } from "../i18n/pack.ts";
 import { sayAt, url } from "../site.ts";
@@ -50,13 +50,13 @@ function PackedEmbed({ packed }: { packed: string }) {
       await needs(raw);
       const compiled = compileBlock(raw);
       if (compiled.issues.some((i) => i.level === "error")) {
-        throw new Error(say("This embedded model has a mistake and cannot run."));
+        if (active) setState({ status: "error", message: say("This embedded model has a mistake and cannot run.") });
+        return;
       }
       if (active) setState({ status: "ready", doc: raw });
-    })().catch((err: unknown) => {
+    })().catch(() => {
       if (!active) return;
-      const message = err instanceof Error && err.message ? err.message : say("This embedded model cannot be opened.");
-      setState({ status: "error", message });
+      setState({ status: "error", message: say("This embedded model cannot be opened.") });
     });
     return () => {
       active = false;
@@ -91,7 +91,7 @@ class EmbedErrorBoundary extends Component<{ children: ReactNode; say: Say }, { 
     return (
       <div className="embed-state" role="alert">
         <h1>{say("Model could not be opened")}</h1>
-        <p>{error.message || say("This embedded model cannot be opened.")}</p>
+        <p>{say("This embedded model cannot be opened.")}</p>
       </div>
     );
   }
@@ -135,8 +135,9 @@ export default function EmbedPage() {
   }, [themeParam]);
 
   const entry = blockParam ? entryOf(blockParam) : undefined;
-  const level = blockParam && entry ? levelOf(blockParam, levelParam) : undefined;
-  const askedLevel = Boolean(levelParam && level && levelParam === level && level !== entry?.own);
+  const badLevel = Boolean(entry && levelParam && !entry.levels.includes(levelParam as Level));
+  const level = entry && !badLevel ? (levelParam ? (levelParam as Level) : entry.own) : undefined;
+  const askedLevel = Boolean(levelParam && level && level !== entry?.own);
 
   let fullHref = url(inLang("/blocks", lang));
   if (packed) {
@@ -155,15 +156,20 @@ export default function EmbedPage() {
             {packed ? (
               <PackedEmbed packed={packed} />
             ) : blockParam ? (
-              entry && level ? (
-                <Suspense fallback={<div className="embed-state"><p>{say("Loading the model.")}</p></div>}>
-                  <EmbeddedLibrary id={blockParam} level={level} />
-                </Suspense>
-              ) : (
+              !entry ? (
                 <div className="embed-state" role="alert">
                   <h1>{say("No such block")}</h1>
                   <p>{say("There is no model at this address. Check the block name in the embed code.")}</p>
                 </div>
+              ) : badLevel || !level ? (
+                <div className="embed-state" role="alert">
+                  <h1>{say("Level not available")}</h1>
+                  <p>{say("This model does not have the requested school level. Check the level in the embed code.")}</p>
+                </div>
+              ) : (
+                <Suspense fallback={<div className="embed-state"><p>{say("Loading the model.")}</p></div>}>
+                  <EmbeddedLibrary id={blockParam} level={level} />
+                </Suspense>
               )
             ) : (
               <div className="embed-state">

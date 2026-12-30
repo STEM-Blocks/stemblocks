@@ -43,6 +43,34 @@ test("embedUrl preserves base paths and strips existing query or hash", () => {
     embedUrl("https://example.com/physics/embed/?block=old", { block: "new" }),
     "https://example.com/physics/embed/?block=new",
   );
+  assert.equal(
+    embedUrl("https://example.org/docs/studio/", { packed: "1.abc" }),
+    "https://example.org/docs/embed/#doc=1.abc",
+  );
+  assert.equal(
+    embedUrl("https://example.org/docs/id/studio/", { packed: "1.abc" }),
+    "https://example.org/docs/id/embed/#doc=1.abc",
+  );
+  assert.equal(
+    embedUrl("https://example.org/blocks/studio/", { packed: "1.abc" }),
+    "https://example.org/blocks/embed/#doc=1.abc",
+  );
+  assert.equal(
+    embedUrl("https://example.org/docs/blocks/capacitor/", { block: "capacitor" }),
+    "https://example.org/docs/embed/?block=capacitor",
+  );
+  assert.equal(
+    embedUrl("https://example.org/studio/", { base: "/studio/", block: "capacitor" }),
+    "https://example.org/studio/embed/?block=capacitor",
+  );
+  assert.equal(
+    embedUrl("https://example.org/docs/", { base: "/docs/", block: "capacitor", lang: "id" }),
+    "https://example.org/docs/id/embed/?block=capacitor",
+  );
+  assert.equal(
+    embedUrl("https://stemblocks.org/studio/", { packed: "1.desktop123" }),
+    "https://stemblocks.org/embed/#doc=1.desktop123",
+  );
 });
 
 test("embedUrl encodes packed documents in the hash without query clutter", () => {
