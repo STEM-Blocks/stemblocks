@@ -13,6 +13,7 @@ import { Icon } from "./icons.tsx";
 import type { StemDoc } from "./model/core.ts";
 import { MOST, newKey, type Lessons } from "./model/lesson.ts";
 import { linkTo, LONG } from "./model/share.ts";
+import { checkReadiness, libraryFileName, submissionSummary, submissionUrl } from "./model/submit.ts";
 import type { Desk } from "./model/desk.ts";
 import { titleWords } from "./model/simple.ts";
 import { TEMPLATES } from "./model/templates.ts";
@@ -181,7 +182,7 @@ export function ${(/^[a-z][\w-]*$/i.test(doc.id) ? doc.id : "block").replace(/(^
 }
 `;
 export function Share({ open, onOpenChange, onSaveFile }: { open: boolean; onOpenChange: (o: boolean) => void; onSaveFile: () => void }) {
-  const { host, desk } = useStudio();
+  const { host, desk, tell } = useStudio();
   const v = useDesk();
   const [link, setLink] = useState<string | null>(null);
   useEffect(() => {
@@ -192,6 +193,20 @@ export function Share({ open, onOpenChange, onSaveFile }: { open: boolean; onOpe
     return () => void (on = false);
   }, [open, v.doc, v.slip, host]);
   const errors = v.issues.some((i) => i.level === "error");
+  const canSubmit = open && !v.slip && !errors;
+  const readiness = canSubmit ? checkReadiness(v.doc) : null;
+  const libraryFile = canSubmit ? libraryFileName(v.doc) : "";
+  const shortLink = canSubmit && link && link.length <= LONG ? link : undefined;
+  const issueUrl = canSubmit ? submissionUrl(v.doc, shortLink) : "";
+  const downloadLibraryFile = async () => {
+    if (!host.files) return download(libraryFile, v.text);
+    try {
+      const r = await host.files.save(null, libraryFile, v.text);
+      if (r) tell(say("Saved in {a}", { a: r.name }));
+    } catch (e) {
+      tell(e instanceof Error && e.message ? e.message : String(e));
+    }
+  };
   return (
     <Window title={say("Share")} open={open} onOpenChange={onOpenChange}>
       {v.slip ? <p className="st-bad">{say("The text of this block has a mistake in line {line}. Undo the last change, or open all tools to repair it. Then share the block.", { line: v.slip.line })}</p> : (
@@ -213,6 +228,32 @@ export function Share({ open, onOpenChange, onSaveFile }: { open: boolean; onOpe
             <p>{say("A lesson shows several blocks in an order, with your notes. It gets a copy of the block as it is now.")}</p>
             {/* The window starts fresh each time, so what was said last time is gone */}
             {open && <AddToLesson item={() => copyOf(desk)} />}
+          </section>
+          <section>
+            <h3>{say("Submit to the library")}</h3>
+            {errors ? (
+              <p>{say("Repair the mistake above before you submit this block to the library.")}</p>
+            ) : readiness ? (
+              <>
+                <p>{say("Download the JSON file, open the GitHub form and attach the file. No Git or Node needed.")}</p>
+                {!readiness.ready && (
+                  <ul className="st-hints">
+                    {readiness.hints.map((h) => <li key={h}>{h}</li>)}
+                  </ul>
+                )}
+                <div className="st-line">
+                  <button type="button" className="st-button" onClick={() => void downloadLibraryFile()}>
+                    {say("Download {name}", { name: libraryFile })}
+                  </button>
+                  {host.visit ? (
+                    <button type="button" className="st-button" onClick={() => host.visit!(issueUrl)}>{say("Open GitHub submission")}<Icon name="out" /></button>
+                  ) : (
+                    <a className="st-button" href={issueUrl} target="_blank" rel="noreferrer">{say("Open GitHub submission")}<Icon name="out" /></a>
+                  )}
+                  <Copy text={() => submissionSummary(v.doc, shortLink)}>{say("Copy summary")}</Copy>
+                </div>
+              </>
+            ) : null}
           </section>
           <Fold summary={say("For websites and developers")}>
             <div className="st-share">
