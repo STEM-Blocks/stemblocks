@@ -111,7 +111,8 @@ for (const address of pages) {
   const whole = after(html, files).replace("</head>", () => `${extra}</head>`);
   writeFileSync(file, FRONT.includes(path) || path.startsWith("/blocks/") ? styled(whole) : whole);
 }
-writeFileSync(new URL("sitemap.xml", dist), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${pages.map((p) => `<url><loc>${full(p)}</loc>${langs.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${full(inLang(bare(p), l))}"/>`).join("")}</url>`).join("\n")}\n</urlset>\n`);
+const listed = pages.filter((p) => bare(p) !== "/embed");
+writeFileSync(new URL("sitemap.xml", dist), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${listed.map((p) => `<url><loc>${full(p)}</loc>${langs.map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${full(inLang(bare(p), l))}"/>`).join("")}</url>`).join("\n")}\n</urlset>\n`);
 writeFileSync(new URL("robots.txt", dist), `User-agent: *\nAllow: /\nSitemap: ${ORIGIN}${BASE}sitemap.xml\n`);
 writeFileSync(new URL(".nojekyll", dist), "");
 

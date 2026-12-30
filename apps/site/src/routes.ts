@@ -14,6 +14,7 @@ const pages = (lang: string, own: { docs: (r: RouteConfigEntry[]) => RouteConfig
     ...own.docs([route("docs/*", "routes/docs.tsx", id("docs"))]),
     route("blocks", "routes/blocks.tsx", id("blocks")),
     route("blocks/:id", "routes/block.tsx", id("block")),
+    route("embed", "routes/embed.tsx", id("embed")),
     route("subjects/:slug", "routes/subject.tsx", id("subject")),
     ...own.elements([
       route("elements", "routes/elements.tsx", id("elements")),
@@ -23,6 +24,7 @@ const pages = (lang: string, own: { docs: (r: RouteConfigEntry[]) => RouteConfig
     route("download", "routes/download.tsx", id("download")),
     route("changelog", "routes/changelog.tsx", id("changelog")),
     route("skills", "routes/skills.tsx", id("skills")),
+    route("contributors", "routes/contributors.tsx", id("contributors")),
     route("*", "routes/lost.tsx", id("lost-anywhere")),
   ];
 };

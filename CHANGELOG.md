@@ -15,6 +15,8 @@ What is new in StemBlocks, month by month. The site and the Studio on it change 
 
 ### New
 
+- **Site:** Each block page now shows its authors and reviewers or invites teachers to review the model, and a new Contributors page lists everyone credited across the library. (31 Dec)
+- **Site, Studio:** Embed any library model or custom Studio block on external web pages such as Moodle, Google Sites, Notion, or WordPress with the new chromeless `/embed` and `/id/embed` routes and one-click `<iframe>` copy controls on block pages and in Studio Share. (31 Dec)
 - **Site:** You can now install stemblocks.org as a web app on Android, iOS and desktop. Visited simulations and pages stay cached so you can reopen and run them offline. (31 Dec)
 - **Studio:** Share in the Studio now includes a "Submit to the library" section. You can download your block as `<id>.json`, open a pre-filled GitHub submission form or copy a Markdown summary without installing Git or Node. (31 Dec)
 - **Site, Blocks:** Fourteen new blocks for fields that had none: epidemics, osmosis, chance and selection, fishing, a polluted river, wind on a weather map, traffic jams, sound in a hall, shared networks, taxes, profit and cash, a mix of two incomes, supply chains and the ages of a population. The gallery has two new subjects for them: Environment and weather, and Economics and society. (29 Dec, [#37](https://github.com/sulurdotdev/stemblocks/pull/37))
