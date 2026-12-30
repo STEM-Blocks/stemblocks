@@ -1,0 +1,651 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "vector-dot-projection-3d",
+  "title": "How a slanted pull moves a cart: the dot product",
+  "about": "A cart on rails can only move along the track. If you pull it at an angle, only the part of your pull that points along the track moves it. The rest presses the wheels against the rail. The dot product picks out that useful part. Two drones pull two equal carts equally hard, one straight along the track, the other at an angle.",
+  "topics": [
+    "linear algebra",
+    "vectors",
+    "dot product",
+    "projection"
+  ],
+  "params": {
+    "goal": { "value": 1, "hidden": true, "about": "1 marks where the straight cart will be at the end" },
+    "split": {"value": 0, "hidden": true, "about": "1 splits the pull into its part along the track and the rest"},
+    "sec": { "value": 1, "unit": "s", "hidden": true, "about": "One second" },
+    "side": {
+      "label": "Pull turned to the side",
+      "unit": "deg",
+      "value": 60,
+      "min": 0,
+      "max": 120,
+      "step": 5
+    },
+    "up": {
+      "label": "Pull turned upwards",
+      "unit": "deg",
+      "value": 0,
+      "min": 0,
+      "max": 75,
+      "step": 5
+    },
+    "F": {
+      "label": "Pull of each drone",
+      "unit": "N",
+      "value": 200,
+      "min": 100,
+      "max": 240,
+      "step": 20,
+      "hidden": true
+    },
+    "m": {
+      "value": 100,
+      "unit": "kg",
+      "hidden": true
+    },
+    "deg": {
+      "value": 57.29577951308232,
+      "unit": "deg",
+      "hidden": true
+    },
+    "rope": {
+      "value": 2.2,
+      "hidden": true
+    },
+    "m1": {
+      "value": 1,
+      "unit": "m",
+      "hidden": true
+    }
+  },
+  "vars": {
+    "ax": {
+      "expr": "round(1e9*cos(side/deg)*cos(up/deg))/1e9",
+      "label": "Share of the pull along the track",
+      "about": "The part of the direction of the pull that lies along the track"
+    },
+    "ay": {
+      "expr": "sin(up/deg)"
+    },
+    "az": {
+      "expr": "sin(side/deg)*cos(up/deg)"
+    },
+    "Fx": {
+      "expr": "F*ax",
+      "unit": "N",
+      "label": "Pull along the track"
+    },
+    "work": {
+      "expr": "F*ax*x + F*ay*0*x + F*az*0*x",
+      "unit": "J",
+      "label": "Work of the pull",
+      "tex": "\\vec{F}\\cdot\\vec{d}",
+      "about": "The dot product of the pull and the way"
+    },
+    "X": {
+      "expr": "x/m1"
+    },
+    "X0": {
+      "expr": "x0/m1"
+    }
+  },
+  "states": {
+    "x": {
+      "init": 0,
+      "rate": "v",
+      "unit": "m",
+      "label": "Way of your cart"
+    },
+    "v": {
+      "init": 0,
+      "rate": "Fx/m",
+      "unit": "m/s",
+      "label": "Speed of your cart"
+    },
+    "x0": {
+      "init": 0,
+      "rate": "v0",
+      "unit": "m",
+      "label": "Way of the straight cart"
+    },
+    "v0": {
+      "init": 0,
+      "rate": "F/m",
+      "unit": "m/s"
+    }
+  },
+  "time": {
+    "duration": 2.4,
+    "rate": 0.6,
+    "unit": "s",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "3d",
+    "modes": [
+      "3d",
+      "iso"
+    ],
+    "aspect": 1.7,
+    "phone": 1.3,
+    "mini": "top",
+    "yaw": -22,
+    "pitch": 36,
+    "ground": 0,
+    "center": [
+      1.4,
+      0.45,
+      -0.6
+    ],
+    "width": 16.2
+  },
+  "nodes": {
+    "goalL": { "type": "line", "points": [["0.5*F/m*(2.4*sec)^2/m1", 0.04, -3.4], ["0.5*F/m*(2.4*sec)^2/m1", 0.04, 1.6]], "tone": "ink", "dash": true, "width": 3, "show": "goal", "about": "Here the straight cart is after the same time." },
+    "rails": {
+      "type": "box",
+      "repeat": {
+        "j": 2,
+        "k": 2
+      },
+      "at": [
+        3,
+        0,
+        "-2.6 + 3.4*j + 0.8*k - 0.4"
+      ],
+      "size": [
+        13.4,
+        0.05,
+        0.07
+      ],
+      "material": "steel",
+      "about": "Rails. They push back sideways as hard as needed, so the cart stays on the track."
+    },
+    "sleepers": {
+      "type": "box",
+      "repeat": {
+        "j": 2,
+        "i": 17
+      },
+      "at": [
+        "-3.4 + 0.8*i",
+        -0.04,
+        "-2.6 + 3.4*j"
+      ],
+      "size": [
+        0.2,
+        0.05,
+        1.25
+      ],
+      "material": "wood"
+    },
+    "start": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          0.04,
+          -3.4
+        ],
+        [
+          0,
+          0.04,
+          1.6
+        ]
+      ],
+      "tone": "ink",
+      "width": 3,
+      "about": "Start line"
+    },
+    "other": {
+      "type": "group",
+      "at": [
+        "X0",
+        0,
+        -2.6
+      ],
+      "about": "Cart that is pulled straight along the track"
+    },
+    "otherBed": { "type": "vehicle", "in": "other", "tone": "muted", "kind": "cart", "moved": "X0" },
+    "otherPost": {
+      "type": "cylinder",
+      "in": "other",
+      "at": [
+        0,
+        0.7,
+        0
+      ],
+      "r": 0.06,
+      "h": 0.34,
+      "material": "steel"
+    },
+    "mine": {
+      "type": "group",
+      "at": [
+        "X",
+        0,
+        0.8
+      ],
+      "about": "Your cart. It is pulled at an angle."
+    },
+    "mineBed": { "type": "vehicle", "in": "mine", "tone": "accent", "kind": "cart", "moved": "X" },
+    "minePost": {
+      "type": "cylinder",
+      "in": "mine",
+      "at": [
+        0,
+        0.7,
+        0
+      ],
+      "r": 0.06,
+      "h": 0.34,
+      "material": "steel"
+    },
+    "way0": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          0.05,
+          -2.6
+        ],
+        [
+          "X0",
+          0.05,
+          -2.6
+        ]
+      ],
+      "tone": "ink",
+      "width": 6,
+      "about": "Way of the straight cart"
+    },
+    "way": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          0.05,
+          0.8
+        ],
+        [
+          "X",
+          0.05,
+          0.8
+        ]
+      ],
+      "tone": "accent",
+      "width": 6,
+      "about": "Way of your cart"
+    },
+    "rope0": {
+      "type": "line",
+      "points": [
+        [
+          "X0",
+          0.85,
+          -2.6
+        ],
+        [
+          "X0 + rope",
+          0.85,
+          -2.6
+        ]
+      ],
+      "tone": "force",
+      "width": 3.5
+    },
+    "ropeA": {
+      "type": "arrow",
+      "at": [
+        "X",
+        0.85,
+        0.8
+      ],
+      "vec": [
+        "ax",
+        "ay",
+        "az"
+      ],
+      "len": "rope",
+      "r": 0.04,
+      "tone": "force",
+      "legend": "none",
+      "drag": {
+        "tip": true
+      },
+      "about": "Rope and pull. Its length stands for the pull, the same for both carts."
+    },
+    "d0": {
+      "type": "group",
+      "at": [
+        "X0 + rope + 0.1",
+        0.85,
+        -2.6
+      ],
+      "about": "A drone that pulls the rope with a steady force"
+    },
+    "d0Body": {
+      "type": "box",
+      "in": "d0",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.3,
+        0.12,
+        0.3
+      ],
+      "round": 0.04,
+      "material": "graphite"
+    },
+    "d0Arms": {
+      "type": "line",
+      "in": "d0",
+      "repeat": {
+        "i": 2
+      },
+      "points": [
+        [
+          "0.32*(2*i - 1)",
+          0.05,
+          -0.32
+        ],
+        [
+          "-0.32*(2*i - 1)",
+          0.05,
+          0.32
+        ]
+      ],
+      "tone": "ink",
+      "width": 3
+    },
+    "d0Rotors": {
+      "type": "cylinder",
+      "in": "d0",
+      "repeat": {
+        "i": 2,
+        "j": 2
+      },
+      "at": [
+        "0.64*i - 0.32",
+        0.1,
+        "0.64*j - 0.32"
+      ],
+      "r": 0.2,
+      "h": 0.015,
+      "tone": "muted",
+      "opacity": 0.6
+    },
+    "d1": {
+      "type": "group",
+      "at": [
+        "X + (rope + 0.1)*ax",
+        "0.85 + (rope + 0.1)*ay",
+        "0.8 + (rope + 0.1)*az"
+      ],
+      "about": "A drone that pulls the rope with a steady force"
+    },
+    "d1Body": {
+      "type": "box",
+      "in": "d1",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.3,
+        0.12,
+        0.3
+      ],
+      "round": 0.04,
+      "material": "graphite"
+    },
+    "d1Arms": {
+      "type": "line",
+      "in": "d1",
+      "repeat": {
+        "i": 2
+      },
+      "points": [
+        [
+          "0.32*(2*i - 1)",
+          0.05,
+          -0.32
+        ],
+        [
+          "-0.32*(2*i - 1)",
+          0.05,
+          0.32
+        ]
+      ],
+      "tone": "ink",
+      "width": 3
+    },
+    "d1Rotors": {
+      "type": "cylinder",
+      "in": "d1",
+      "repeat": {
+        "i": 2,
+        "j": 2
+      },
+      "at": [
+        "0.64*i - 0.32",
+        0.1,
+        "0.64*j - 0.32"
+      ],
+      "r": 0.2,
+      "h": 0.015,
+      "tone": "muted",
+      "opacity": 0.6
+    },
+    "shadow": {
+      "type": "arrow",
+      "at": [
+        "X",
+        0.85,
+        0.8
+      ],
+      "vec": [
+        "rope*ax",
+        0,
+        0
+      ],
+      "r": 0.055,
+      "tone": "accent",
+      "legend": "none",
+      "about": "The part of the pull along the track. This part moves the cart.",
+      "show": "split"
+    },
+    "drop": {
+      "type": "line",
+      "points": [
+        [
+          "X + rope*ax",
+          "0.85 + rope*ay",
+          "0.8 + rope*az"
+        ],
+        [
+          "X + rope*ax",
+          0.85,
+          0.8
+        ]
+      ],
+      "tone": "muted",
+      "dash": true,
+      "width": 2,
+      "about": "The rest of the pull. The rails and the weight hold against it.",
+      "show": "split"
+    },
+    "far0": {
+      "type": "label",
+      "at": [
+        -3.65,
+        0,
+        -2.6
+      ],
+      "text": "{x0 < 0.005 ? 0 : x0:2|m}",
+      "side": "left",
+      "tone": "ink",
+      "labelSize": 1.15
+    },
+    "far1": {
+      "type": "label",
+      "at": [
+        -3.65,
+        0,
+        0.8
+      ],
+      "text": "{abs(x) < 0.005 ? 0 : x:2|m}",
+      "side": "left",
+      "tone": "accent",
+      "labelSize": 1.15
+    }
+  },
+  "plots": {
+    "part": {
+      "title": "Pull along the track",
+      "over": {
+        "b": [
+          0,
+          180
+        ]
+      },
+      "now": "side",
+      "xLabel": "Turned to the side",
+      "xUnit": "deg",
+      "yUnit": "N",
+      "y": [
+        {
+          "expr": "F*cos(b/deg*1)*cos(up/deg)",
+          "label": "Along the track",
+          "tone": "accent",
+          "unit": "N"
+        }
+      ]
+    }
+  },
+  "readouts": [
+    {
+      "expr": "100*ax",
+      "label": "Share of the pull along the track, in %",
+      "digits": 3
+    },
+    "work"
+  ],
+  "equations": {
+    "dot": {
+      "tex": "\\vec{F}\\cdot\\vec{d} = |\\vec{F}|\\,|\\vec{d}|\\cos\\theta",
+      "about": "The way times the part of the pull along it. This is the work, and it all goes into the speed of the cart."
+    }
+  },
+  "story": [
+    {
+      "id": "half",
+      "title": "At 60° just half is left",
+      "at": 0,
+      "until": 2.4,
+      "ask": {
+        "question": "Two drones pull equally hard. One pulls straight, the other 60° to the side. In the same time the straight cart will come as far as the [dashed line](goalL). How far will your cart come?",
+        "place": { "of": ["X", 0.05, 0.8], "start": [0, 0.05, 0.8], "over": "x" },
+        "replies": [
+          { "when": "my_x > 0.85*X0", "text": "The drone pulls just as hard, that is true. But the rails take up a part of the pull. Compare the [copper arrow](shadow) with the rope." },
+          { "when": "my_x > 0.58*X0", "text": "60° is two thirds of the way to a right angle, so one third seems to be left. But the share does not fall in step with the angle. Compare the [copper arrow](shadow) with the rope." },
+          { "when": "my_x > 0.42*X0", "right": true, "text": "Half as far. Compare the [copper arrow](shadow) with the rope." },
+          { "when": "my_x > 0.15*X0", "text": "Less than the other cart, yes. But more is left than it looks. Compare the [copper arrow](shadow) with the rope: it is half as long." },
+          { "text": "Much of the pull goes to the side, but not all. A part still points along the track, and it moves the cart. It is the [copper arrow](shadow)." }
+        ],
+        "set": {"side": 60, "up": 0, "F": 200, "goal": 1, "split": 0}
+      },
+      "say": "The [copper arrow](shadow) is half as long as the rope, so the cart gets half as far in the same time: {x:3} against {x0:3}. The [rest of the pull](drop) only presses the wheels against the rail.",
+      "set": {"side": 60, "up": 0, "F": 200, "goal": 1, "split": 1},
+      "show": []
+    },
+    {
+      "id": "right",
+      "title": "At a right angle the pull does nothing",
+      "say": "The drone pulls straight to the side. Nothing of its pull lies along the track. Make both drones pull harder: the other cart gets farther, this one stays.",
+      "set": {"side": 90, "up": 0, "F": 200, "split": 1, "goal": 0},
+      "at": 0,
+      "until": 2.4,
+      "show": [
+        "F"
+      ]
+    },
+    {
+      "id": "up",
+      "title": "Up counts in the same way",
+      "say": "The drone pulls 45° to the side and 45° upwards. Each turn leaves 71 % of the pull along the track, and both together leave {100*ax:2} %. The dot product adds this up for any two directions in space.",
+      "set": {"side": 45, "up": 45, "F": 200, "split": 1, "goal": 0},
+      "at": 0,
+      "until": 2.4,
+      "show": []
+    },
+    {
+      "id": "try",
+      "title": "Pull it back",
+      "say": "Turn the pull past 90°. Its part along the track is negative, and the cart runs the other way.",
+      "set": {"side": 110, "up": 0, "F": 200, "split": 1, "goal": 0},
+      "at": 0,
+      "until": 2.4,
+      "show": [
+        "side",
+        "up",
+        "part"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "about": "The work of the pull is the energy of the cart",
+      "at": 2,
+      "expr": "work",
+      "equals": "m*v^2/2",
+      "scale": 100,
+      "tol": 0.001
+    },
+    {
+      "about": "At 60° the cart gets half as far",
+      "with": {
+        "side": 60,
+        "up": 0
+      },
+      "at": 2.4,
+      "expr": "x",
+      "equals": "x0/2",
+      "tol": 0.001
+    },
+    {
+      "about": "At a right angle it stays where it is",
+      "with": {
+        "side": 90,
+        "up": 30
+      },
+      "at": 2.4,
+      "expr": "x",
+      "equals": 0,
+      "scale": 1,
+      "tol": 0.0001
+    },
+    {
+      "about": "The straight cart follows F t² / 2m",
+      "at": 2.4,
+      "expr": "x0",
+      "equals": "F*t^2/(2*m)",
+      "tol": 0.001
+    },
+    {
+      "about": "The rope keeps its length in every direction",
+      "expr": "hypot(ax, ay, az)",
+      "equals": 1
+    },
+    {
+      "about": "The dashed line meets the track at a right angle",
+      "expr": "rope^2",
+      "equals": "(rope*ax)^2 + (rope*ay)^2 + (rope*az)^2"
+    }
+  ]
+}

@@ -371,7 +371,7 @@ test("bars stand on one line, go below it, and keep an earlier value behind", ()
 });
 
 test("in the Otto engine a spoke turns with the crank", () => {
-  const doc = JSON.parse(readFileSync(new URL("../../../blocks/json/otto-cycle.json", import.meta.url), "utf8")) as StemDoc;
+  const doc = JSON.parse(readFileSync(new URL("./blocks/otto-cycle.json", import.meta.url), "utf8")) as StemDoc;
   const b = compileBlock(doc);
   assert.ok(compiled(b), JSON.stringify(b.issues));
   const sim = new Sim(b.program);

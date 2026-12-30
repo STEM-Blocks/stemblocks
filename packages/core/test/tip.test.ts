@@ -93,7 +93,7 @@ test("the arrow keys turn and stretch", () => {
 });
 
 test("with two angles the keys have one angle each, and are never stuck between the limits", () => {
-  const s = new Stem(JSON.parse(readFileSync(new URL("../../../blocks/json/vector-dot-projection-3d.json", import.meta.url), "utf8")), { calm: true });
+  const s = new Stem(JSON.parse(readFileSync(new URL("./blocks/vector-dot-projection-3d.json", import.meta.url), "utf8")), { calm: true });
   const [tip] = tipsOf(s.block);
   const [side, up] = ["side", "up"].map((n) => tip.grips.findIndex((g) => g.name === n));
   for (const u of [10, 40, 70]) for (const v of [30, 60, 100]) {
