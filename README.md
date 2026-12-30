@@ -203,7 +203,7 @@ There are more than a hundred. They use ready-made parts for structures, circuit
 | [Riemann sums and signed area under a curve](blocks/json/riemann-sum-signed-area.json) | calculus, Riemann sum |
 | [From secant to tangent: the derivative](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |
 | [Volume of a solid of revolution: the washer method](blocks/json/solid-of-revolution-washer.json) | calculus, solid of revolution |
-| [How momentum passes from ball to ball](blocks/json/collision.json) | dynamics, impact |
+| [Momentum in a head-on collision](blocks/json/collision.json) | dynamics, impact |
 | [How a thrown ball falls: projectile motion](blocks/json/projectile-independence.json) | kinematics, projectile motion |
 | [How shape decides a rolling race](blocks/json/rolling-vs-sliding-ramp.json) | rotation, energy |
 | [How a capacitor charges](blocks/json/rc-circuit.json) | electric circuits, capacitor |

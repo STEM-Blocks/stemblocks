@@ -2,906 +2,500 @@
   "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "collision",
-  "title": "How momentum passes from ball to ball",
-  "about": "When two balls touch, each pushes the other along the line through their centres. That short push passes momentum from the white ball to the red one, and the white ball keeps the rest. So the place where they touch decides both paths. You see a shot on a small pool table where the white ball hits the red one off centre. It slides without rolling.",
+  "title": "Momentum in a head-on collision",
+  "about": "With no external force, the total momentum stays constant. B has mass {m2} and starts at rest. The lower arrows show how the momenta add.",
   "topics": [
     "dynamics",
     "impact",
-    "momentum",
-    "coefficient of restitution"
+    "momentum"
   ],
   "params": {
-    "b": {
-      "value": 0.0546,
-      "min": -0.066,
-      "max": 0.066,
-      "step": 0.0002,
-      "label": "How far off centre",
-      "tex": "b",
-      "unit": "m",
-      "about": "Zero is a head-on hit."
-    },
-    "e": {
-      "value": 0.98,
-      "min": 0,
-      "max": 1,
-      "step": 0.01,
-      "label": "Bounce",
-      "tex": "e",
-      "about": "How much of the approach speed comes back after the hit. 1 is a perfect bounce. Good pool balls come close to it."
-    },
     "m1": {
-      "value": 0.17,
-      "min": 0.08,
-      "max": 0.34,
-      "step": 0.01,
-      "label": "Mass of the white ball",
+      "value": 1.5,
+      "min": 0.5,
+      "max": 1.5,
+      "step": 0.1,
+      "unit": "kg",
       "tex": "m_1",
-      "unit": "kg"
+      "label": "Mass of A"
     },
     "m2": {
-      "value": 0.17,
-      "min": 0.08,
-      "max": 0.34,
-      "step": 0.01,
-      "label": "Mass of the red ball",
-      "tex": "m_2",
-      "unit": "kg"
-    },
-    "v0": {
       "value": 1,
-      "hidden": true,
+      "unit": "kg",
+      "hidden": true
+    },
+    "v1": {
+      "value": 2,
+      "min": 1,
+      "max": 2,
+      "step": 0.1,
       "unit": "m/s",
-      "about": "Speed of the white ball before the hit"
+      "tex": "v_1",
+      "label": "Initial velocity of A"
     },
-    "R": {
-      "value": 0.035,
-      "hidden": true,
-      "unit": "m",
-      "about": "Radius of a ball"
-    },
-    "x0": {
-      "value": -0.38,
-      "hidden": true,
-      "unit": "m",
-      "about": "Where the white ball starts"
-    },
-    "xr": {
-      "value": 0.25,
-      "hidden": true,
-      "unit": "m",
-      "about": "Where the red ball lies"
-    },
-    "X": {
-      "value": 0.45,
-      "hidden": true,
-      "unit": "m",
-      "about": "Half the length of the table"
-    },
-    "Y": {
-      "value": 0.25,
-      "hidden": true,
-      "unit": "m",
-      "about": "Half the width"
-    },
-    "cap": {
-      "value": 0.06,
-      "hidden": true,
-      "unit": "m",
-      "about": "So near to a pocket a ball falls in"
-    },
-    "cush": {
-      "value": 0.7,
-      "hidden": true,
-      "about": "Bounce of the cushion"
-    },
-    "tri": {
-      "value": 0,
-      "hidden": true,
-      "about": "1 shows the triangle of the three speeds"
-    },
-    "m1u": {
-      "value": 1,
-      "hidden": true,
-      "unit": "m",
-      "about": "One metre"
-    }
-  },
-  "states": {
-    "x1": {
-      "init": "x0",
-      "rate": "u1",
-      "unit": "m"
-    },
-    "y1": {
-      "init": "b",
-      "rate": "w1",
-      "unit": "m"
-    },
-    "x2": {
-      "init": "xr",
-      "rate": "u2",
-      "unit": "m"
-    },
-    "y2": {
-      "init": 0,
-      "rate": "w2",
-      "unit": "m"
-    },
-    "u1": {
-      "init": "v0",
-      "rate": 0,
-      "unit": "m/s"
-    },
-    "w1": {
-      "init": 0,
-      "rate": 0,
-      "unit": "m/s"
-    },
-    "u2": {
-      "init": 0,
-      "rate": 0,
-      "unit": "m/s"
-    },
-    "w2": {
-      "init": 0,
-      "rate": 0,
-      "unit": "m/s"
+    "e": {
+      "value": 0.5,
+      "min": 0,
+      "max": 1,
+      "step": 0.1,
+      "tex": "e",
+      "label": "Coefficient of restitution",
+      "about": "The speed of separation divided by the speed of approach."
     },
     "hit": {
-      "init": -9,
-      "rate": 0,
+      "value": 1,
       "unit": "s",
-      "about": "When they met"
-    },
-    "in1": {
-      "init": 0,
-      "rate": 0,
-      "about": "1 when the white ball is in a pocket"
-    },
-    "in2": {
-      "init": 0,
-      "rate": 0,
-      "about": "1 when the red ball is in a pocket"
-    },
-    "a1": {
-      "init": "v0",
-      "rate": 0,
-      "unit": "m/s",
-      "about": "Speed of the white ball along the table, right after the hit"
-    },
-    "c1": {
-      "init": 0,
-      "rate": 0,
-      "unit": "m/s"
-    },
-    "a2": {
-      "init": 0,
-      "rate": 0,
-      "unit": "m/s"
-    },
-    "c2": {
-      "init": 0,
-      "rate": 0,
-      "unit": "m/s"
-    },
-    "hx": {
-      "init": 0,
-      "rate": 0,
-      "unit": "m",
-      "about": "Where the white ball was at the hit"
-    },
-    "hy": {
-      "init": 0,
-      "rate": 0,
-      "unit": "m"
+      "hidden": true
     }
   },
   "vars": {
-    "gap": {
-      "expr": "hypot(x2 - x1, y2 - y1)",
+    "dt": {
+      "expr": "t-hit",
+      "unit": "s"
+    },
+    "u1": {
+      "expr": "(m1-e*m2)*v1/(m1+m2)",
+      "unit": "m/s"
+    },
+    "u2": {
+      "expr": "(1+e)*m1*v1/(m1+m2)",
+      "unit": "m/s"
+    },
+    "a": {
+      "expr": "dt < 0 ? v1 : u1",
+      "unit": "m/s"
+    },
+    "c": {
+      "expr": "dt < 0 ? 0 : u2",
+      "unit": "m/s"
+    },
+    "x1": {
+      "expr": "a*dt",
       "unit": "m"
     },
-    "nx": "(x2 - x1)/gap",
-    "ny": "(y2 - y1)/gap",
-    "close": {
-      "expr": "(u1 - u2)*nx + (w1 - w2)*ny",
-      "unit": "m/s",
-      "about": "How fast they come closer, along the line of centres"
+    "x2": {
+      "expr": "c*dt",
+      "unit": "m"
     },
-    "J": {
-      "expr": "(1 + e)*m1*m2/(m1 + m2)*close",
-      "unit": "N*s",
-      "about": "The push of the hit"
+    "p1": {
+      "expr": "m1*a",
+      "unit": "kg*m/s"
     },
-    "met": "hit >= 0 ? 1 : 0",
-    "sa": {
-      "expr": "hypot(a1, c1)",
-      "label": "White ball after the hit",
-      "tex": "v_1",
-      "unit": "m/s"
+    "p2": {
+      "expr": "m2*c",
+      "unit": "kg*m/s"
     },
-    "sb": {
-      "expr": "hypot(a2, c2)",
-      "label": "Red ball after the hit",
-      "tex": "v_2",
-      "unit": "m/s"
+    "P": {
+      "expr": "p1+p2",
+      "unit": "kg*m/s"
     },
-    "ang1": {
-      "expr": "met && sa > 0.001*v0 ? atan2(c1, a1) : 0"
+    "K": {
+      "expr": "(m1*a^2+m2*c^2)/2",
+      "unit": "J"
     },
-    "ang2": {
-      "expr": "met ? atan2(c2, a2) : 0"
-    },
-    "turn": {
-      "expr": "met && sa > 0.001*v0 && sb > 0.001*v0 ? acos(clamp((a1*a2 + c1*c2)/(sa*sb), -1, 1))*180/pi : none",
-      "label": "Angle between the paths",
-      "tex": "\\alpha"
-    },
-    "will": {
-      "expr": "atan2(abs(b), sqrt(4*R^2 - b^2)*(m1 - e*m2)/(m1 + m2))*180/pi",
-      "about": "The angle that the masses, the bounce and the aim lead to"
-    },
-    "E": {
-      "expr": "m1*(a1^2 + c1^2)/2 + m2*(a2^2 + c2^2)/2",
-      "label": "Kinetic energy after the hit",
-      "tex": "E",
+    "K0": {
+      "expr": "m1*v1^2/2",
       "unit": "J"
     }
   },
-  "events": [
-    {
-      "label": "Contact",
-      "about": "The balls touch",
-      "when": "in1 + in2 > 0.5 ? R^2 : (x2 - x1)^2 + (y2 - y1)^2 - 4*R^2",
-      "set": {
-        "u1": "u1 - J*nx/m1",
-        "w1": "w1 - J*ny/m1",
-        "u2": "u2 + J*nx/m2",
-        "w2": "w2 + J*ny/m2",
-        "a1": "met ? a1 : u1 - J*nx/m1",
-        "c1": "met ? c1 : w1 - J*ny/m1",
-        "a2": "met ? a2 : u2 + J*nx/m2",
-        "c2": "met ? c2 : w2 + J*ny/m2",
-        "hx": "met ? hx : x1",
-        "hy": "met ? hy : y1",
-        "hit": "met ? hit : t"
-      }
-    },
-    {
-      "label": "White ball drops",
-      "when": "in1 > 0.5 ? cap : min(hypot(abs(x1) - X, abs(y1) - Y), hypot(x1, abs(y1) - Y)) - cap",
-      "set": {
-        "x1": "abs(x1) < X/2 ? 0*X : x1 > 0*X ? X : -X",
-        "y1": "y1 > 0*Y ? Y : -Y",
-        "u1": "0*v0",
-        "w1": "0*v0",
-        "in1": "1"
-      }
-    },
-    {
-      "label": "White ball meets an end",
-      "when": "in1 > 0.5 ? -R : abs(x1) - (X - R)",
-      "set": {
-        "u1": "-cush*u1"
-      }
-    },
-    {
-      "label": "White ball meets a side",
-      "when": "in1 > 0.5 ? -R : abs(y1) - (Y - R)",
-      "set": {
-        "w1": "-cush*w1"
-      }
-    },
-    {
-      "label": "Red ball drops",
-      "when": "in2 > 0.5 ? cap : min(hypot(abs(x2) - X, abs(y2) - Y), hypot(x2, abs(y2) - Y)) - cap",
-      "set": {
-        "x2": "abs(x2) < X/2 ? 0*X : x2 > 0*X ? X : -X",
-        "y2": "y2 > 0*Y ? Y : -Y",
-        "u2": "0*v0",
-        "w2": "0*v0",
-        "in2": "1"
-      }
-    },
-    {
-      "label": "Red ball meets an end",
-      "when": "in2 > 0.5 ? -R : abs(x2) - (X - R)",
-      "set": {
-        "u2": "-cush*u2"
-      }
-    },
-    {
-      "label": "Red ball meets a side",
-      "when": "in2 > 0.5 ? -R : abs(y2) - (Y - R)",
-      "set": {
-        "w2": "-cush*w2"
-      }
-    }
-  ],
   "time": {
-    "duration": 1.6,
-    "rate": 0.35
+    "duration": 1.5,
+    "rate": 0.4
   },
   "view": {
-    "mode": "3d",
+    "mode": "2d",
     "modes": [
-      "2d",
-      "3d"
+      "2d"
     ],
-    "aspect": 1.7,
-    "yaw": -10,
-    "pitch": 58,
-    "flat": {
-      "yaw": 0,
-      "pitch": 90
-    },
-    "ground": -0.06
+    "aspect": 1.55,
+    "phone": 1.25,
+    "center": [
+      0.6,
+      0,
+      0
+    ],
+    "width": 7.8
   },
   "nodes": {
-    "wood": {
-      "type": "extrude",
-      "rect": {
-        "w": 1.08,
-        "h": 0.68,
-        "round": 0.06
-      },
-      "depth": 0.05,
-      "rot": [
-        "pi/2",
-        0,
-        0
+    "track": {
+      "type": "line",
+      "points": [
+        [
+          -3.1,
+          0.61,
+          0
+        ],
+        [
+          4.3,
+          0.61,
+          0
+        ]
       ],
-      "at": [
-        0,
-        -0.027,
-        0
-      ],
-      "color": 0,
-      "map": "wood",
-      "range": [
-        0,
-        1
-      ],
-      "about": "The frame of a small pool table."
+      "tone": "muted",
+      "width": 2
     },
-    "felt": {
+    "A": {
       "type": "box",
       "at": [
-        0,
-        -0.001,
+        "x1-.65",
+        0.97,
         0
       ],
       "size": [
-        0.93,
-        0.004,
-        0.53
+        0.7,
+        0.7,
+        0.3
       ],
-      "round": 0,
-      "color": 0,
-      "map": "felt",
-      "range": [
-        0,
-        1
-      ],
-      "about": "The cloth. In this short time it hardly slows the balls."
+      "tone": "cold"
     },
-    "cushion": {
-      "type": "tube",
-      "outline": false,
-      "points": [
-        [
-          "-X - 0.012*m1u",
-          0.018,
-          "-Y - 0.012*m1u"
-        ],
-        [
-          "X + 0.012*m1u",
-          0.018,
-          "-Y - 0.012*m1u"
-        ],
-        [
-          "X + 0.012*m1u",
-          0.018,
-          "Y + 0.012*m1u"
-        ],
-        [
-          "-X - 0.012*m1u",
-          0.018,
-          "Y + 0.012*m1u"
-        ]
-      ],
-      "closed": true,
-      "r": 0.012,
-      "color": 0,
-      "map": "felt",
-      "range": [
-        0,
-        1
-      ],
-      "about": "The cushion. Balls bounce back from it."
-    },
-    "holes": {
-      "type": "cylinder",
-      "repeat": {
-        "i": 3,
-        "j": 2
-      },
-      "at": [
-        "(i - 1)*X",
-        0.0305,
-        "(j - 0.5)*2*Y*1.04"
-      ],
-      "r": 0.046,
-      "h": 0.002,
-      "color": 0,
-      "map": "hole",
-      "range": [
-        0,
-        1
-      ],
-      "about": "The pockets."
-    },
-    "straight": {
-      "type": "trail",
-      "at": [
-        "min(x0 + v0*t, X - R)",
-        0.004,
-        "-b"
-      ],
-      "width": 2,
-      "tone": "muted",
-      "dash": true,
-      "about": "The way the white ball would have gone without the hit."
-    },
-    "path1": {
-      "type": "trail",
-      "at": [
-        "x1",
-        0.006,
-        "-y1"
-      ],
-      "width": 4,
-      "color": 0,
-      "map": "ivory",
-      "range": [
-        0,
-        1
-      ],
-      "about": "The path of the white ball."
-    },
-    "path2": {
-      "type": "trail",
-      "at": [
-        "x2",
-        0.006,
-        "-y2"
-      ],
-      "width": 4,
-      "color": 0,
-      "map": "red",
-      "range": [
-        0,
-        1
-      ],
-      "about": "The path of the red ball."
-    },
-    "arc": {
-      "type": "line",
-      "curve": {
-        "over": {
-          "q": [
-            0,
-            1,
-            30
-          ]
-        },
-        "at": [
-          "hx + 0.1*m1u*cos(ang1 + q*(ang2 - ang1))",
-          0.008,
-          "-hy - 0.1*m1u*sin(ang1 + q*(ang2 - ang1))"
-        ]
-      },
-      "width": 3,
-      "tone": "accent",
-      "show": "met && sa > 0.001*v0 ? 1 : 0",
-      "about": "The angle between the two paths."
-    },
-    "angle": {
-      "type": "label",
-      "at": [
-        "hx + 0.16*m1u*cos((ang1 + ang2)/2)",
-        0.01,
-        "-hy - 0.16*m1u*sin((ang1 + ang2)/2)"
-      ],
-      "text": "{turn:0}°",
-      "side": "center",
-      "labelSize": 1.3,
-      "show": "met && sa > 0.001*v0 ? 1 : 0"
-    },
-    "white": {
-      "type": "group",
-      "at": [
-        "x1",
-        "R - in1*0.07*m1u",
-        "-y1"
-      ],
-      "show": "1 - in1",
-      "drag": {
-        "param": "b",
-        "along": "z",
-        "gain": -1,
-        "handle": [
-          -0.06,
-          0.02,
-          0
-        ]
-      }
-    },
-    "ball1": {
-      "type": "sphere",
-      "in": "white",
-      "r": "R",
-      "color": 0,
-      "map": "ivory",
-      "range": [
-        0,
-        1
-      ],
-      "finish": "polished",
-      "about": "The white ball. It slides without rolling. Players call that a stun shot."
-    },
-    "ball2": {
-      "type": "sphere",
-      "at": [
-        "x2",
-        "R",
-        "-y2"
-      ],
-      "r": "R",
-      "show": "1 - in2",
-      "color": 0,
-      "map": "red",
-      "range": [
-        0,
-        1
-      ],
-      "finish": "polished",
-      "about": "The red ball. It lies still until it is hit."
-    },
-    "tri0": {
+    "Ap": {
       "type": "arrow",
       "at": [
-        -0.4,
-        0.03,
-        0.1
+        "x1-.65",
+        1.68,
+        0
       ],
       "vec": [
-        "v0",
+        "p1",
         0,
         0
       ],
-      "len": 0.3,
+      "len": 1.25,
+      "r": 0.034,
+      "tone": "cold",
+      "legend": "none",
+      "show": "abs(p1) > 0"
+    },
+    "AName": {
+      "type": "label",
+      "at": [
+        "x1-.65",
+        0.97,
+        0
+      ],
+      "text": "A",
+      "tone": "ink"
+    },
+    "AValue": {
+      "type": "label",
+      "at": [
+        "max(x1-.65,-1.9)",
+        2.08,
+        0
+      ],
+      "text": "$p_1 = {p1:2}$",
+      "tone": "cold"
+    },
+    "B": {
+      "type": "box",
+      "at": [
+        "x2+.05",
+        0.97,
+        0
+      ],
+      "size": [
+        0.7,
+        0.7,
+        0.3
+      ],
+      "tone": "accent"
+    },
+    "Bp": {
+      "type": "arrow",
+      "at": [
+        "x2+.05",
+        0.26,
+        0
+      ],
+      "vec": [
+        "p2",
+        0,
+        0
+      ],
+      "len": 1.25,
+      "r": 0.034,
+      "tone": "accent",
+      "legend": "none",
+      "show": "abs(p2) > 0"
+    },
+    "BName": {
+      "type": "label",
+      "at": [
+        "x2+.05",
+        0.97,
+        0
+      ],
+      "text": "B",
+      "tone": "ink"
+    },
+    "BValue": {
+      "type": "label",
+      "at": [
+        "x2+.65",
+        -0.14,
+        0
+      ],
+      "text": "$p_2 = {p2:2}$",
+      "tone": "accent"
+    },
+    "second": {
+      "type": "arrow",
+      "at": [
+        -1.6,
+        -0.8,
+        0
+      ],
+      "vec": [
+        "p2",
+        0,
+        0
+      ],
+      "len": 1.25,
+      "r": 0.034,
+      "tone": "accent",
+      "legend": "none",
+      "show": "abs(p2) > 0"
+    },
+    "first": {
+      "type": "arrow",
+      "at": [
+        "-1.6+1.25*p2",
+        "p1 < 0 ? -1.16 : -.8",
+        0
+      ],
+      "vec": [
+        "p1",
+        0,
+        0
+      ],
+      "len": 1.25,
+      "r": 0.034,
+      "tone": "cold",
+      "legend": "none",
+      "show": "abs(p1) > 0"
+    },
+    "join": {
+      "type": "line",
+      "points": [
+        [
+          "-1.6+1.25*p2",
+          -0.8,
+          0
+        ],
+        [
+          "-1.6+1.25*p2",
+          -1.16,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "dash": true,
+      "show": "p1 < 0"
+    },
+    "total": {
+      "type": "arrow",
+      "at": [
+        -1.6,
+        -1.65,
+        0
+      ],
+      "vec": [
+        "P",
+        0,
+        0
+      ],
+      "len": 1.25,
+      "r": 0.034,
       "tone": "ink",
-      "show": "tri*met",
       "legend": "none",
-      "about": "Velocity of the white ball before the hit."
+      "show": "abs(P) > 0"
     },
-    "tri1": {
-      "type": "arrow",
-      "at": [
-        -0.4,
-        0.03,
-        0.1
-      ],
-      "vec": [
-        "a1",
-        0,
-        "-c1"
-      ],
-      "len": 0.3,
-      "color": 0,
-      "map": "ivory",
-      "range": [
-        0,
-        1
-      ],
-      "show": "tri*met",
-      "legend": "none",
-      "about": "Velocity of the white ball after the hit."
-    },
-    "tri2": {
-      "type": "arrow",
-      "at": [
-        "-0.4*m1u + 0.3*m1u*a1/v0",
-        0.03,
-        "0.1*m1u - 0.3*m1u*c1/v0"
-      ],
-      "vec": [
-        "a2",
-        0,
-        "-c2"
-      ],
-      "len": 0.3,
-      "tone": "force",
-      "show": "tri*met",
-      "legend": "none",
-      "about": "Velocity of the red ball after the hit."
-    },
-    "name0": {
+    "sum": {
       "type": "label",
       "at": [
-        "m1u*(.15 - 0.4)",
-        0.03,
-        "m1u*(.045 + 0.1)"
+        0.28,
+        -2.1,
+        0
       ],
-      "text": "$v_0$",
-      "side": "center",
-      "labelSize": 1.2,
-      "show": "tri*met"
-    },
-    "name1": {
-      "type": "label",
-      "at": [
-        "m1u*(.15*a1/v0 - 0.035 - 0.4)",
-        0.03,
-        "m1u*(-0.15*c1/v0 - 0.01 + 0.1)"
-      ],
-      "text": "$v_1$",
-      "side": "center",
-      "labelSize": 1.2,
-      "show": "tri*met"
-    },
-    "name2": {
-      "type": "label",
-      "at": [
-        "m1u*(0.3*a1/v0 + 0.15*a2/v0 + 0.03 - 0.4)",
-        0.03,
-        "m1u*(-0.3*c1/v0 - 0.15*c2/v0 - 0.02 + 0.1)"
-      ],
-      "text": "$v_2$",
-      "side": "center",
-      "labelSize": 1.2,
-      "show": "tri*met"
-    }
-  },
-  "plots": {},
-  "readouts": [
-    "sa",
-    "sb",
-    {
-      "expr": "turn",
-      "label": "Angle between the paths",
-      "unit": "deg"
-    }
-  ],
-  "equations": {
-    "push": {
-      "tex": "J = (1+\\sym{e})\\,\\frac{\\sym{m1}\\,\\sym{m2}}{\\sym{m1}+\\sym{m2}}\\,v_{closing}",
-      "about": "The push along the line through both centres. Two smooth balls cannot push each other in any other direction."
-    },
-    "keep": {
-      "tex": "\\sym{m1}\\vec{v}_1 + \\sym{m2}\\vec{v}_2 = \\text{constant}",
-      "about": "Both balls feel the same push in opposite directions, so the sum cannot change."
+      "text": "$p_1+p_2 = {P:2}$",
+      "tone": "ink"
     }
   },
   "story": [
     {
-      "id": "pot",
-      "title": "Both balls drop",
+      "id": "push",
+      "title": "Equal and opposite pushes",
+      "say": "Each body pushes the other with an equal and opposite force. A loses exactly as much momentum as B gains.",
       "at": 0,
-      "until": 1.3,
+      "until": 1.5,
       "set": {
-        "b": 0.0546,
-        "e": 0.98,
-        "m1": 0.17,
-        "m2": 0.17,
-        "xr": 0.25,
-        "tri": 0
+        "m1": 1.5,
+        "e": 0.5,
+        "v1": 2
+      },
+      "show": []
+    },
+    {
+      "id": "stop",
+      "title": "Equal masses",
+      "say": "B takes all the initial momentum. The blue arrow disappears and A stops.",
+      "at": 0,
+      "until": 1.5,
+      "set": {
+        "m1": 1,
+        "e": 1,
+        "v1": 2
       },
       "show": [],
-      "view": {
-        "mode": "3d"
-      },
       "ask": {
-        "question": "The [white ball](ball1) hits the [red ball](ball2) off centre. The red ball rolls into the pocket at the lower right. A good shot. But where does the white ball go?",
+        "question": "A strikes B, which is at rest. Their masses are equal and the collision is perfectly elastic. What does A do next?",
         "options": [
           {
-            "text": "It follows the red ball",
-            "reply": "It has just pushed the red ball away, and was pushed back equally hard. It cannot go the same way."
+            "text": "It rebounds",
+            "reply": "A would rebound if B were heavier. Here the masses are equal."
           },
           {
-            "text": "Straight on, a little slower",
-            "reply": "The push does not only slow it down. It came from the side, so it also turns the white ball."
-          },
-          {
-            "text": "Into the pocket at the upper right",
+            "text": "It stops",
             "right": true,
-            "reply": "Every pool player knows this pain. The white ball leaves at a right angle to the red one, and here a pocket is waiting."
+            "reply": "The bodies exchange velocities. B was at rest, so A comes to rest."
+          },
+          {
+            "text": "It keeps moving forwards",
+            "reply": "B leaves at the initial speed of A. Any forward motion of A would increase the total momentum."
           }
         ]
-      },
-      "say": "Both balls drop, and the good shot is a foul. Look at the angle between [the white path](path1) and [the red path](path2): it is {will:0}°. This white ball slides without rolling. A rolling ball would curve a little forwards after the hit."
+      }
     },
     {
-      "id": "aim",
-      "title": "The same angle again",
+      "id": "sum",
+      "title": "The total stays constant",
+      "say": "When A rebounds, its arrow points left. Vary $e$. The sum still ends above the tip of the total momentum arrow.",
       "at": 0,
-      "until": 0.72,
+      "until": 1.5,
       "set": {
-        "b": 0.03,
-        "e": 0.98,
-        "m1": 0.17,
-        "m2": 0.17,
-        "xr": -0.05,
-        "tri": 0
-      },
-      "show": [],
-      "view": {
-        "mode": "3d"
-      },
-      "ask": {
-        "question": "Now the red ball lies elsewhere, and the white ball hits it much closer to its middle. What happens to the angle between the two paths?",
-        "set": {
-          "b": 0.03,
-          "e": 0.98,
-          "m1": 0.17,
-          "m2": 0.17,
-          "xr": -0.05,
-          "tri": 0
-        },
-        "options": [
-          {
-            "text": "It gets smaller",
-            "reply": "The red ball does go more straight on. But the white ball turns away further, by just as much."
-          },
-          {
-            "text": "It gets larger",
-            "reply": "The white ball does turn away further. But the red ball goes more straight on, by just as much."
-          },
-          {
-            "text": "It stays about the same",
-            "right": true,
-            "reply": "Both paths turn together, like the two sides of a square corner."
-          }
-        ]
-      },
-      "say": "The whole corner has turned, but it is still {will:0}°. Aim as you like, only not at the very middle, where the white ball just stops: two equal balls part at almost a right angle. So a player knows where the white ball will go before the shot."
-    },
-    {
-      "id": "why",
-      "title": "The corner comes from a triangle",
-      "at": 0,
-      "until": 0.72,
-      "set": {
-        "b": 0.03,
-        "e": 0.98,
-        "m1": 0.17,
-        "m2": 0.17,
-        "xr": -0.05,
-        "tri": 1
+        "m1": 0.5,
+        "e": 1,
+        "v1": 2
       },
       "show": [
-        "keep"
-      ],
-      "view": {
-        "mode": "2d"
-      },
-      "say": "The balls weigh the same, so the two new velocities add up to [the old one](tri0). Together they make a triangle. The hit wastes almost no energy, so $v_1^2 + v_2^2 \\approx v_0^2$. That is the rule of Pythagoras, and it only holds in a triangle with a right angle."
+        "e"
+      ]
     },
     {
-      "id": "heavy",
-      "title": "A heavier white ball breaks the rule",
+      "id": "energy",
+      "title": "Kinetic energy",
+      "say": "Compare the initial kinetic energy {K0:3} with the current value {K:3}. Only a perfectly elastic collision keeps all the kinetic energy.",
       "at": 0,
-      "until": 0.6,
+      "until": 1.5,
       "set": {
-        "b": 0.03,
-        "e": 0.98,
-        "m1": 0.25,
-        "m2": 0.17,
-        "xr": -0.05,
-        "tri": 0
+        "m1": 1,
+        "e": 0,
+        "v1": 2
       },
       "show": [
-        "m1",
-        "b"
-      ],
-      "view": {
-        "mode": "3d"
-      },
-      "say": "The white ball is now heavier than the red one, as on some old pub tables. It ploughs on, and the angle is only {will:0}°. Try other masses, and move the aim with the slider or by hand."
+        "e"
+      ]
     }
   ],
   "checks": [
     {
-      "about": "The angle in the picture is the one that the masses, the bounce and the aim lead to.",
-      "at": 1.2,
-      "with": {
-        "b": 0.04
-      },
-      "expr": "turn",
-      "equals": "will"
-    },
-    {
-      "about": "Momentum along the table is kept.",
-      "expr": "m1*a1 + m2*a2",
-      "equals": "m1*v0"
-    },
-    {
-      "about": "Momentum across the table is kept.",
-      "expr": "m1*c1 + m2*c2 + m1*v0",
-      "equals": "m1*v0"
-    },
-    {
-      "about": "A perfect bounce keeps the kinetic energy.",
-      "with": {
-        "e": 1
-      },
-      "expr": "E",
-      "equals": "m1*v0^2/2"
-    },
-    {
-      "about": "With a perfect bounce, equal balls part at a right angle.",
-      "with": {
-        "e": 1,
-        "m1": 0.17,
-        "m2": 0.17,
-        "b": 0.02
-      },
-      "at": 1.2,
-      "expr": "turn",
-      "equals": 90
-    },
-    {
-      "about": "The red ball leaves along the line through both centres.",
-      "at": 1.2,
-      "expr": "abs(c2)*sqrt(4*R^2 - b^2) + v0*R",
-      "equals": "abs(a2*b) + v0*R"
-    },
-    {
-      "about": "With no bounce the balls keep no speed apart along that line.",
-      "with": {
-        "e": 0
-      },
-      "at": 1.2,
-      "expr": "((a2 - a1)*a2 + (c2 - c1)*c2)/v0 + v0",
-      "equals": "v0"
-    },
-    {
-      "about": "In the first shot both balls end in a pocket.",
-      "with": {
-        "xr": 0.25,
-        "b": 0.0546,
-        "e": 0.98,
-        "m1": 0.17,
-        "m2": 0.17
-      },
       "at": 1.5,
-      "expr": "in1 + in2",
-      "equals": 2
+      "with": {
+        "m1": 0.5,
+        "e": 1,
+        "v1": 1.8
+      },
+      "expr": "P",
+      "equals": "m1*v1",
+      "about": "Momentum is conserved on rebound."
+    },
+    {
+      "at": 1.5,
+      "with": {
+        "m1": 1.5,
+        "e": 0.4,
+        "v1": 1.8
+      },
+      "expr": "P",
+      "equals": "m1*v1",
+      "about": "Momentum is conserved in a partially elastic collision."
+    },
+    {
+      "at": 1.5,
+      "with": {
+        "m1": 1,
+        "e": 0,
+        "v1": 1.8
+      },
+      "expr": "P",
+      "equals": "m1*v1",
+      "about": "Momentum is conserved when the bodies stick."
+    },
+    {
+      "at": 1.5,
+      "with": {
+        "m1": 0.5,
+        "e": 0.8,
+        "v1": 1.8
+      },
+      "expr": "c-a",
+      "equals": "e*v1",
+      "about": "Relative speed after impact is the approach speed times restitution."
+    },
+    {
+      "at": 1.5,
+      "with": {
+        "m1": 1,
+        "e": 0,
+        "v1": 1.8
+      },
+      "expr": "c-a+v1",
+      "equals": "v1",
+      "about": "Bodies that stick move together."
+    },
+    {
+      "at": 1.5,
+      "with": {
+        "m1": 1,
+        "e": 1,
+        "v1": 1.8
+      },
+      "expr": "a+v1",
+      "equals": "v1",
+      "about": "Equal masses exchange velocities in an elastic collision."
+    },
+    {
+      "at": 1.5,
+      "with": {
+        "m1": 1.5,
+        "e": 1,
+        "v1": 1.8
+      },
+      "expr": "K",
+      "equals": "m1*v1^2/2",
+      "about": "Elastic impact conserves kinetic energy."
+    },
+    {
+      "at": 1.5,
+      "with": {
+        "m1": 0.5,
+        "e": 0.3,
+        "v1": 1.8
+      },
+      "expr": "K",
+      "equals": "m1*v1^2*(m1+m2*e^2)/(2*(m1+m2))",
+      "about": "Energy loss equals half the reduced mass times the decrease in squared relative speed."
+    },
+    {
+      "at": 1.5,
+      "with": {
+        "m1": 1,
+        "e": 0,
+        "v1": 1.8
+      },
+      "expr": "K",
+      "equals": "(m1*v1)^2/(2*(m1+m2))",
+      "about": "Bodies that stick retain only the kinetic energy of the centre of mass."
     }
-  ],
-  "maps": {
-    "felt": [
-      "#2f7d5b",
-      "#2f7d5b"
-    ],
-    "wood": [
-      "#7a4a2b",
-      "#7a4a2b"
-    ],
-    "ivory": [
-      "#f4f1e6",
-      "#f4f1e6"
-    ],
-    "red": [
-      "#cf2f2f",
-      "#cf2f2f"
-    ],
-    "hole": [
-      "#15181a",
-      "#15181a"
-    ]
-  },
-  "legend": []
+  ]
 }
