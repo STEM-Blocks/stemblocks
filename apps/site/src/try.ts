@@ -47,7 +47,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "derivative-secant-to-tangent": { say: "Move point P to x = -1 and watch the secant slope settle to a negative derivative.", patch: { params: { a: { value: -1 } } } },
   "projectile-independence": { say: "Double the flat launch speed to 24 m/s and watch both balls still reach the ground together.", patch: { params: { v0: { value: 24 }, theta: { value: 0 }, h0: { value: 10 } } } },
   "simple-harmonic-phase": { say: "Put 110 kg on the blue chair and read its mass from the time of a swing.", patch: { params: { m: { value: 110 } } } },
-  "maxwell-arrhenius-tail": { say: "Lower the barrier to 46 kJ/mol, as a catalyst does. Both sticks start brighter and go dark sooner.", patch: { params: { Ea: { value: 46 } } } },
+  "maxwell-arrhenius-tail": { say: "Lower the activation energy and watch the shaded area grow.", patch: { params: { Ea: { value: 4 } } } },
   "lti-convolution-overlap": { say: "Increase the time constant. Watch how slowly the output falls after the pulse ends.", patch: { params: { T: { value: 2.5 } } } },
   "archimedes-buoyancy-depth": { say: "Switch to an ice block in seawater and watch where it stops.", patch: { params: { rhoO: { value: 917 }, rhoF: { value: 1025 } } } },
   "riemann-sum-signed-area": { say: "Set the right limit to 2 so only the positive part remains, then compare the sum with the integral.", patch: { params: { b: { value: 2 }, n: { value: 16 } } } },

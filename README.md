@@ -228,7 +228,7 @@ There are more than a hundred. They use ready-made parts for structures, circuit
 | [Squeezing a gas slowly and quickly](blocks/json/isothermal-vs-adiabatic.json) | thermodynamics, ideal gas |
 | [How diffusion works: Fick's law](blocks/json/diffusion.json) | chemistry, diffusion |
 | [Archimedes' principle: buoyant force and depth](blocks/json/archimedes-buoyancy-depth.json) | fluid statics, Archimedes' principle |
-| [How warmth speeds up a reaction](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
+| [How temperature changes molecular energies](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
 | [How a chemical equilibrium shifts: Le Chatelier's principle](blocks/json/equilibrium-q-vs-k.json) | chemistry, chemical equilibrium |
 | [Stirred tank and tube: two kinds of reactor](blocks/json/cstr-vs-pfr-decay.json) | chemical engineering, reactors |
 | [How a distillation column separates two liquids](blocks/json/mccabe-thiele-distillation-stages.json) | chemical engineering, distillation |

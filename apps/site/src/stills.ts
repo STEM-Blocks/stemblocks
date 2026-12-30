@@ -20,4 +20,6 @@ export const STILL: Record<string, number> = {
  * The picture that stands in for a live block while it loads: its start, where the live block opens too.
  * The best moment often shows the answer to the first question.
  */
-export const startOf = (id: string): string => (STILL[id] ? `start-${id}` : id);
+export const startOf = (id: string): string => (STILL[id] ? `start-${id,
+  "maxwell-arrhenius-tail": 5,
+}` : id);
