@@ -1,6 +1,10 @@
 # Contributing
 
-Thank you for helping. You do not need to be a programmer: a correction to the physics, a clearer sentence or a good idea for a block is worth as much as code.
+**English** · [Bahasa Indonesia](CONTRIBUTING.id.md)
+
+Thank you for helping. You do not need to be a programmer: a correction to the physics, a school-level adaptation, a clearer sentence or a good idea for a block is worth as much as code.
+
+You can write issues, discussions and pull requests in English or Bahasa Indonesia.
 
 - **A question?** Use [Discussions](https://github.com/sulurdotdev/stemblocks/discussions).
 - **A bug, wrong physics or an idea?** Open an [issue](https://github.com/sulurdotdev/stemblocks/issues/new/choose). The form asks what we need to know.
@@ -8,6 +12,25 @@ Thank you for helping. You do not need to be a programmer: a correction to the p
 - **A new block, node type or feature?** Open an issue first. Then nobody works for nothing.
 
 Everyone here follows the [code of conduct](CODE_OF_CONDUCT.md).
+
+## Four ways to contribute
+
+Teachers, lecturers, students and non-programmers can start with any of these four tracks:
+
+1. **Physics and pedagogy review.** Check existing blocks against student misconceptions, units and physical laws. Use the [review checklist](#review-checklist) and submit your notes with the [block review form](https://github.com/sulurdotdev/stemblocks/issues/new?template=6-review.yml). No Git or coding is needed.
+2. **School-level adaptation (SD, SMP, SMA).** Adapt university-level (`s1`) blocks into `sd`, `smp` or `sma` patches in `blocks/levels/` following [docs/LEVELS.md](docs/LEVELS.md). Most blocks start at `s1`, while `smp` and `sd` need many more adaptations. You can also propose an adaptation without writing JSON using the [school-level adaptation form](https://github.com/sulurdotdev/stemblocks/issues/new?template=7-level.yml).
+3. **Indonesian language and local context.** Improve translations in `blocks/id/` and Indonesian docs following [docs/TRANSLATING.md](docs/TRANSLATING.md) so explanations read like a good Indonesian teacher.
+4. **New blocks (Studio or AI-assisted).** Propose a block with the [new block form](https://github.com/sulurdotdev/stemblocks/issues/new?template=3-block.yml), build one in the browser [Studio](https://stemblocks.org/studio) with no local setup, or write one with an AI assistant using [skills/stemblocks/SKILL.md](skills/stemblocks/SKILL.md).
+
+## Review checklist
+
+When reviewing a block, check these five points:
+
+- **Physical laws and units.** Are the equations, signs, limiting cases and SI units right? Do the values shown match what the law predicts?
+- **Misconception realism.** Does the block address a real mistake students make, and does the question in the story test it without giving the answer away?
+- **Visual clarity in 2D and 3D.** Can a student see what changes when parameters move? Are labels, arrows and diagrams readable in both 3D and 2D views?
+- **Level appropriateness.** Do the words, controls, charts and pace fit the target level (`sd`, `smp`, `sma`, `s1` or `s2`) in [docs/LEVELS.md](docs/LEVELS.md)?
+- **Indonesian phrasing.** Does the Indonesian read naturally for students, using "kamu", textbook terms and decimal commas as in [docs/TRANSLATING.md](docs/TRANSLATING.md)?
 
 ## Set up
 

@@ -5,7 +5,7 @@ order: 80
 group: Project
 ---
 
-Kamu tidak harus menjadi programmer. Koreksi pada fisika atau kalimat yang lebih mudah dipahami sama berharganya dengan kode.
+Kamu tidak harus menjadi programmer. Koreksi pada fisika, adaptasi jenjang sekolah, atau kalimat yang lebih mudah dipahami sama berharganya dengan kode. Kamu boleh menulis issue, diskusi, dan pull request dalam bahasa Indonesia maupun bahasa Inggris.
 
 | Jika kamu punya | Lakukan ini |
 | --- | --- |
@@ -14,6 +14,21 @@ Kamu tidak harus menjadi programmer. Koreksi pada fisika atau kalimat yang lebih
 | Perbaikan kecil | Kirim pull request |
 | Blok baru, tipe node baru, atau fitur baru | Buka issue terlebih dulu agar tidak ada pekerjaan yang sia-sia |
 | Celah keamanan | [Laporkan secara pribadi](https://github.com/sulurdotdev/stemblocks/security/advisories/new) |
+
+## Empat jalur kontribusi
+
+1. **Peninjau fisika dan pedagogi.** Periksa blok yang sudah ada terhadap miskonsepsi siswa, satuan, dan hukum fisika memakai daftar periksa di bawah, lalu kirim catatanmu lewat [formulir tinjau blok](https://github.com/sulurdotdev/stemblocks/issues/new?template=6-review.yml). Tidak perlu Git atau koding.
+2. **Penyusun level SD, SMP, SMA.** Adaptasikan blok tingkat kuliah (`s1`) menjadi patch jenjang `sd`, `smp`, atau `sma` di `blocks/levels/` dengan mengikuti [docs/LEVELS.md](https://github.com/sulurdotdev/stemblocks/blob/main/docs/LEVELS.md). Sebagian besar blok berawal dari `s1`, sementara `smp` dan `sd` masih membutuhkan banyak adaptasi. Kamu juga bisa mengusulkan adaptasi tanpa menulis JSON lewat [formulir adaptasi jenjang sekolah](https://github.com/sulurdotdev/stemblocks/issues/new?template=7-level.yml).
+3. **Penyunting bahasa Indonesia dan konteks lokal.** Perbaiki terjemahan di `blocks/id/` dan dokumentasi bahasa Indonesia sesuai [docs/TRANSLATING.md](https://github.com/sulurdotdev/stemblocks/blob/main/docs/TRANSLATING.md) agar penjelasannya mengalir seperti guru Indonesia yang baik.
+4. **Pembuat blok baru (Studio atau dibantu AI).** Usulkan blok lewat [formulir blok baru](https://github.com/sulurdotdev/stemblocks/issues/new?template=3-block.yml), susun langsung di [Studio](/studio) di browser tanpa persiapan lokal, atau buat bersama asisten AI memakai [skills/stemblocks/SKILL.md](https://github.com/sulurdotdev/stemblocks/blob/main/skills/stemblocks/SKILL.md).
+
+## Daftar periksa tinjauan
+
+- **Hukum fisika dan satuan.** Apakah persamaan, tanda positif/negatif, kasus batas, dan satuan SI sudah benar? Apakah nilai yang tampil sesuai dengan hukum fisikanya?
+- **Kesesuaian miskonsepsi.** Apakah blok membahas kekeliruan yang memang sering dialami siswa, dan apakah pertanyaan dalam cerita mengujinya tanpa membocorkan jawaban?
+- **Kejelasan visual 2D dan 3D.** Apakah siswa mudah melihat apa yang berubah saat parameter digeser? Apakah label, panah, dan diagram terbaca jelas di tampilan 3D maupun 2D?
+- **Kesesuaian jenjang.** Apakah kosakata, jumlah kontrol, grafik, dan tempo gerak sesuai dengan jenjang target (`sd`, `smp`, `sma`, `s1`, atau `s2`)?
+- **Bahasa Indonesia.** Apakah terjemahannya terdengar alami bagi pelajar, memakai sapaan "kamu", istilah buku teks, dan koma desimal?
 
 ## Persiapan
 
@@ -52,4 +67,4 @@ Setiap halaman memiliki tautan "Sunting halaman ini di GitHub" di bagian bawah. 
 
 Kamu boleh memakai asisten AI, tetapi kamu harus memahami setiap barisnya dan memeriksa sendiri fisikanya.
 
-[Panduan lengkapnya](https://github.com/sulurdotdev/stemblocks/blob/main/CONTRIBUTING.md) ada di repositori. Di sana juga dibahas tipe node, tes, dan alur review. [Peta jalan](https://github.com/sulurdotdev/stemblocks/blob/main/ROADMAP.md) memuat hal-hal yang sedang direncanakan.
+[Panduan lengkapnya dalam bahasa Indonesia](https://github.com/sulurdotdev/stemblocks/blob/main/CONTRIBUTING.id.md) (dan [versi bahasa Inggris](https://github.com/sulurdotdev/stemblocks/blob/main/CONTRIBUTING.md)) ada di repositori. Di sana juga dibahas tipe node, tes, dan alur review. [Peta jalan](https://github.com/sulurdotdev/stemblocks/blob/main/ROADMAP.md) memuat hal-hal yang sedang direncanakan.

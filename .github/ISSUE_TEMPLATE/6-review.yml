@@ -1,0 +1,53 @@
+name: Block review / Tinjau blok
+description: Review a block for physics, pedagogy, visuals or Indonesian phrasing (no coding needed)
+title: "Review: "
+labels: ["type: physics", "area: blocks", "status: needs review"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Teachers, lecturers and students can submit a review here in English or Bahasa Indonesia. No Git or coding is needed.
+        Guru, dosen, dan pelajar bisa mengirim tinjauan di sini dalam bahasa Inggris atau bahasa Indonesia. Tidak perlu Git atau koding.
+  - type: input
+    id: block
+    attributes:
+      label: Block id / ID blok
+      description: The name at the end of the block's URL, such as `heat-exchanger` or `rc-circuit`.
+      placeholder: heat-exchanger
+    validations:
+      required: true
+  - type: dropdown
+    id: level
+    attributes:
+      label: Level reviewed / Jenjang yang ditinjau
+      options:
+        - s1
+        - sma
+        - smp
+        - sd
+        - s2
+        - All levels / Semua jenjang
+    validations:
+      required: true
+  - type: input
+    id: role
+    attributes:
+      label: Your role or background (optional) / Peran atau latar belakang (opsional)
+      placeholder: High school physics teacher / Guru fisika SMA
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: What did you check? / Apa saja yang kamu periksa?
+      options:
+        - label: Physical laws, signs and units / Hukum fisika, tanda, dan satuan
+        - label: Student misconception and story question / Miskonsepsi siswa dan pertanyaan cerita
+        - label: Visual clarity in 2D and 3D / Kejelasan visual 2D dan 3D
+        - label: Fit for the target school level / Kesesuaian dengan jenjang target
+        - label: Indonesian phrasing and textbook terms / Bahasa Indonesia dan istilah buku teks
+  - type: textarea
+    id: notes
+    attributes:
+      label: Findings and suggestions / Temuan dan saran
+      description: Note what works well, what looks wrong or confusing, and any moment or setting (such as `t=2.4`) where it happens.
+    validations:
+      required: true
