@@ -65,13 +65,10 @@ export function bootPwa(base: string): void {
   if (started) return;
   started = true;
   const alreadyControlled = Boolean(navigator.serviceWorker.controller);
-  if (alreadyControlled) sent.add(keyOf(location.href));
   void navigator.serviceWorker
     .register(`${base}sw.js`, { scope: base })
     .then(() => navigator.serviceWorker.ready)
-    .then(() => {
-      if (!alreadyControlled) idle(() => void post(loadedResources(base)));
-    })
+    .then(() => idle(() => void post(alreadyControlled ? [location.href] : loadedResources(base))))
     .catch(() => {});
   navigator.serviceWorker.addEventListener("controllerchange", () => idle(() => void post(loadedResources(base))), { once: true });
 }

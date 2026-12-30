@@ -376,22 +376,59 @@ describe("service worker behaviour", () => {
     const aOff = await w2.fetch("https://stemblocks.org/assets/a.js");
     assert.equal(await aOff.response?.text(), "export const v = 'a';");
 
-    // Full online load fetches new HTML and its new assets (b.js, manifest-2.js)
+    // Full navigation fetches B's HTML, but connection drops before b.js arrives:
+    // stored A and a.js must remain intact offline!
     online = true;
-    const fullDoc = await w2.fetch("https://stemblocks.org/blocks/spring/", { mode: "navigate" });
-    await fullDoc.settle();
+    const partialNav = await w2.fetch("https://stemblocks.org/blocks/spring/", { mode: "navigate" });
+    await partialNav.settle();
+    assert.equal(await partialNav.response?.text(), htmlV2);
+
+    online = false;
+    const droppedOff = await w2.fetch("https://stemblocks.org/blocks/spring/", { mode: "navigate" });
+    assert.equal(droppedOff.response?.status, 200);
+    assert.ok((await droppedOff.response?.text())?.includes("Spring v1.1"));
+    const aStillOff = await w2.fetch("https://stemblocks.org/assets/a.js");
+    assert.equal(await aStillOff.response?.text(), "export const v = 'a';");
+
+    // Now B's assets load online and the page sends its post-load message: offline updates to B + b.js
+    online = true;
     const fullB = await w2.fetch("https://stemblocks.org/assets/b.js");
     await fullB.settle();
     const fullM2 = await w2.fetch("https://stemblocks.org/assets/manifest-2.js");
     await fullM2.settle();
+    await w2.message({ type: "CACHE_URLS", urls: ["https://stemblocks.org/blocks/spring/"] });
 
-    // Offline now serves the new page and b.js
     online = false;
     const newDocOff = await w2.fetch("https://stemblocks.org/blocks/spring?level=sd", { mode: "navigate" });
     assert.equal(newDocOff.response?.status, 200);
     assert.equal(await newDocOff.response?.text(), htmlV2);
     const bOff = await w2.fetch("https://stemblocks.org/assets/b.js");
     assert.equal(await bOff.response?.text(), "export const v = 'b';");
+  });
+
+  it("re-runs trim when a parallel write arrives during a trim so limit of 1 leaves one entry", async () => {
+    const worker = createWorker({
+      version: "666666666666",
+      base: "/",
+      maxAssets: 1,
+      fetchImpl: async (req) => new FakeResponse(`body:${typeof req === "string" ? req : req.url}`),
+    });
+
+    await worker.install();
+    await worker.activate();
+
+    const r0 = await worker.fetch("https://stemblocks.org/assets/0.js");
+    await r0.settle();
+
+    // Two parallel writes while limit is 1 must still leave exactly 1 entry
+    const [r1, r2] = await Promise.all([
+      worker.fetch("https://stemblocks.org/assets/1.js"),
+      worker.fetch("https://stemblocks.org/assets/2.js"),
+    ]);
+    await Promise.all([r1.settle(), r2.settle()]);
+
+    const assets = worker.caches.stores.get("stemblocks:/:assets");
+    assert.equal(assets?.entries.size, 1);
   });
 
   it("writes nothing on a cache hit and keeps the existing entry when a replacement write fails", async () => {

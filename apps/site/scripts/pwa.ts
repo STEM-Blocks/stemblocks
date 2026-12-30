@@ -99,6 +99,7 @@ const LEGACY = /^stemblocks-[0-9a-f]{12}$/;
 const ASSET_RE = new RegExp(${JSON.stringify(assetReSource)}, "gi");
 const inflight = new Map();
 const trims = new Map();
+const retrim = new Set();
 
 const isFilePath = (pathname) => /\\/[^/]+\\.[^/]+$/.test(pathname);
 const inScope = (pathname) => pathname.startsWith(BASE) || (BASE !== "/" && pathname === BASE.slice(0, -1));
@@ -142,14 +143,20 @@ const matchIn = (name, key) =>
 
 const trimCache = (name, cache, limit) => {
   const active = trims.get(name);
-  if (active) return active;
+  if (active) {
+    retrim.add(name);
+    return active;
+  }
   const task = Promise.resolve()
     .then(async () => {
-      const keys = await cache.keys();
-      if (keys.length > limit) {
-        const extra = keys.slice(0, keys.length - limit);
-        await Promise.all(extra.map((old) => cache.delete(old).catch(() => false)));
-      }
+      do {
+        retrim.delete(name);
+        const keys = await cache.keys();
+        const overflow = keys.length - limit;
+        for (let i = 0; i < overflow; i++) {
+          await cache.delete(keys[i]).catch(() => false);
+        }
+      } while (retrim.has(name));
     })
     .catch(() => {})
     .finally(() => {
@@ -212,21 +219,42 @@ const hasAllAssets = async (urls) => {
   return true;
 };
 
-const refreshKey = (cacheName, key, limit, checkDocAssets) => {
+const storeDoc = async (key, res) => {
+  if (!isCacheable(res)) return;
+  const stored = await matchIn(PAGES, key);
+  if (stored) {
+    let html;
+    try {
+      html = await res.clone().text();
+    } catch {
+      return;
+    }
+    if (!(await hasAllAssets(referencedAssets(html)))) return;
+  }
+  await putBounded(PAGES, key, res, MAX_PAGES);
+};
+
+const saveDocLater = (event, key, res) => {
+  if (!isCacheable(res)) return;
+  let copy;
+  try {
+    copy = res.clone();
+  } catch {
+    return;
+  }
+  const write = storeDoc(key, copy);
+  if (event && typeof event.waitUntil === "function") event.waitUntil(write);
+};
+
+const refreshKey = (cacheName, key, limit, isDoc) => {
   const existing = inflight.get(key);
   if (existing) return existing;
   const task = Promise.resolve()
     .then(async () => {
       const res = await fetch(key);
       if (!isCacheable(res)) return;
-      if (checkDocAssets) {
-        const stored = await matchIn(cacheName, key);
-        if (stored) {
-          const html = await res.clone().text();
-          if (!(await hasAllAssets(referencedAssets(html)))) return;
-        }
-      }
-      await putBounded(cacheName, key, res, limit);
+      if (isDoc) await storeDoc(key, res);
+      else await putBounded(cacheName, key, res, limit);
     })
     .catch(() => {})
     .finally(() => {
@@ -371,7 +399,8 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(req)
       .then((res) => {
-        saveLater(event, PAGES, info.key, res, MAX_PAGES);
+        if (info.isDoc) saveDocLater(event, info.key, res);
+        else saveLater(event, PAGES, info.key, res, MAX_PAGES);
         return res;
       })
       .catch(async () => {
