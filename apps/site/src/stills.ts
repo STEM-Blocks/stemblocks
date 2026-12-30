@@ -11,7 +11,7 @@ export const STILL: Record<string, number> = {
   "michaelis-menten-enzyme-inhibition": 12, "mm1-queue-utilization-explosion": 29, "mohr-circle": 2.2, "mosfet-pinch-off-saturation": 5, "otto-cycle": 4.8,
   "pharmacokinetics-two-compartment-dosing": 16, "pid-terms-windup-tradeoff": 2.2, "projectile-independence": 0.4,
   rectifier: 150, "riemann-sum-signed-area": 2.5, "rlc-resonance-voltage-gain": 9.4,
-  "rolling-vs-sliding-ramp": 0.6, "rotating-field": 1.3, "simple-harmonic-phase": 1.8, "solid-of-revolution-washer": 2.4,
+  "rolling-vs-sliding-ramp": 0.6, "rotating-field": 1.3, "simple-harmonic-phase": 3.35, "solid-of-revolution-washer": 2.4,
   "sorting-work": 4.4, "static-friction": 5.8,
   "terzaghi-consolidation-lag": 432, "total-internal-reflection-fibre": 5.4, "unit-circle-trig-waves": 1.4,
   "vector-dot-projection-3d": 0.3, "matrix-2d-transformation-det": 1.2, eigenvectors: 0.6, "standing-wave-harmonics": 0.71, "complex-exponential": 0.9,

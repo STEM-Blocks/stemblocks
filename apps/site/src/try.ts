@@ -46,7 +46,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "terzaghi-consolidation-lag": { say: "Halve the clay thickness and compare how long the grains need to take over the load.", patch: { params: { H: { value: 2 } } } },
   "derivative-secant-to-tangent": { say: "Move point P to x = -1 and watch the secant slope settle to a negative derivative.", patch: { params: { a: { value: -1 } } } },
   "projectile-independence": { say: "Double the flat launch speed to 24 m/s and watch both balls still reach the ground together.", patch: { params: { v0: { value: 24 }, theta: { value: 0 }, h0: { value: 10 } } } },
-  "simple-harmonic-phase": { say: "Put 110 kg on the blue chair and read its mass from the time of a swing.", patch: { params: { m: { value: 110 } } } },
+  "simple-harmonic-phase": { say: "Raise the spring stiffness to 36 N/m and watch how the sine curve compresses in time.", patch: { params: { k: { value: 36 } } } },
   "maxwell-arrhenius-tail": { say: "Lower the activation energy and watch the shaded area grow.", patch: { params: { Ea: { value: 4 } } } },
   "lti-convolution-overlap": { say: "Increase the time constant. Watch how slowly the output falls after the pulse ends.", patch: { params: { T: { value: 2.5 } } } },
   "archimedes-buoyancy-depth": { say: "Switch to an ice block in seawater and watch where it stops.", patch: { params: { rhoO: { value: 917 }, rhoF: { value: 1025 } } } },

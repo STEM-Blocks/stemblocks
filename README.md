@@ -196,7 +196,7 @@ There are more than a hundred. They use ready-made parts for structures, circuit
 | [How a moving truck bends a bridge: influence lines](blocks/json/influence-line-moving-load.json) | structural analysis, influence lines |
 | [How a slender column buckles](blocks/json/euler-column-buckling.json) | mechanics of materials, stability |
 | [How energy moves between two coupled carts](blocks/json/coupled-carts.json) | mechanical vibration, two degrees of freedom |
-| [How a spring swings, and weighs without gravity](blocks/json/simple-harmonic-phase.json) | oscillations, simple harmonic motion, mass and weight |
+| [Simple harmonic motion of a mass on a spring](blocks/json/simple-harmonic-phase.json) | oscillations, simple harmonic motion, spring |
 | [Harmonics of a guitar string: the Fourier series](blocks/json/guitar-string-touch.json) | Fourier series, waves |
 | [Forced resonance of a mass on a spring](blocks/json/forced-resonance-phase.json) | vibrations, resonance |
 | [How a double integral adds up a volume](blocks/json/double-integral.json) | multivariable calculus, double integrals |
