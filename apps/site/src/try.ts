@@ -48,7 +48,7 @@ export const TRY: Record<string, { say: string; patch: unknown }> = {
   "projectile-independence": { say: "Double the flat launch speed to 24 m/s and watch both balls still reach the ground together.", patch: { params: { v0: { value: 24 }, theta: { value: 0 }, h0: { value: 10 } } } },
   "simple-harmonic-phase": { say: "Put 110 kg on the blue chair and read its mass from the time of a swing.", patch: { params: { m: { value: 110 } } } },
   "maxwell-arrhenius-tail": { say: "Lower the barrier to 46 kJ/mol, as a catalyst does. Both sticks start brighter and go dark sooner.", patch: { params: { Ea: { value: 46 } } } },
-  "lti-convolution-overlap": { say: "Make the hole three times as large. The bucket is now fullest soon after the tap was widest open.", patch: { params: { k: { value: 1.5 } } } },
+  "lti-convolution-overlap": { say: "Increase the time constant. Watch how slowly the output falls after the pulse ends.", patch: { params: { T: { value: 2.5 } } } },
   "archimedes-buoyancy-depth": { say: "Switch to an ice block in seawater and watch where it stops.", patch: { params: { rhoO: { value: 917 }, rhoF: { value: 1025 } } } },
   "riemann-sum-signed-area": { say: "Set the right limit to 2 so only the positive part remains, then compare the sum with the integral.", patch: { params: { b: { value: 2 }, n: { value: 16 } } } },
   "unit-circle-trig-waves": { say: "Set the starting phase to 90° and watch the sine wave become a cosine wave.", patch: { params: { phi: { value: 90 } } } },
