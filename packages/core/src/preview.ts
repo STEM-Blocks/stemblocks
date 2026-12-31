@@ -9,7 +9,7 @@ import { askedOf, coveredIn, lineIn, markAt, shownTo, shutIn, windowOf, type Dra
 import { Canvas, ink, line, paragraph, typeset, type Ink, type P2, type Said } from "./canvas.ts";
 import { project } from "./camera.ts";
 import { framesOf } from "./frame.ts";
-import { bars, baseOf, edges, layout, sizeOf, spot, stretches, type Chart, type Stretch } from "./chart.ts";
+import { bars, baseOf, edges, layout, pathOf, sizeOf, spot, stretches, type Chart, type Stretch } from "./chart.ts";
 import { bandOf, isBand, marksOf, stemOf } from "./marking.ts";
 import { alike, wide } from "./pin.ts";
 import { PALE_CURVE, spread, strands } from "./ensemble.ts";
@@ -116,7 +116,7 @@ export function plotView(s: Stem, plots: readonly CPlot[], w: number, k: number,
   });
   sim.at(s.t);
   const charts = layout(all, w, { doc: s.block.doc, locale, env: s.env, measure: (t, size, bold) => line(t, size, bold).w });
-  const parts = charts.map((c, i) => chartView(s, c, all[i], k, background));
+  const parts = charts.map((c, i) => chartView(s, c, all[i], w, k, background));
   const out = new Canvas(w * k, parts.reduce((h, p) => h + p.height, 0) + (parts.length - 1) * 6 * k, background);
   let y = 0;
   for (const p of parts) {
@@ -125,9 +125,9 @@ export function plotView(s: Stem, plots: readonly CPlot[], w: number, k: number,
   }
   return out;
 }
-function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean; was?: Chart["curves"]; runs: Omit<Chart["curves"], "now">[]; now: ReturnType<typeof markerOf> }, k: number, background: string): Canvas {
+function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean; was?: Chart["curves"]; runs: Omit<Chart["curves"], "now">[]; now: ReturnType<typeof markerOf> }, w: number, k: number, background: string): Canvas {
   const { theme, locale } = s;
-  const { plot, curves, w, h } = c;
+  const { plot, curves, h } = c;
   const dark = theme.dark;
   const [grey, hair, text] = [soft(dark), faint(dark), ink(theme.tones.ink)];
   const page = ink(background);
@@ -178,7 +178,7 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
     const [x, y] = [rows[i].x, (15 + rows[i].row * 21) * k];
     const [tone, m] = [ink(theme.tones[q.y.tone]), y - 5 * k];
     if (q.y.as === "bars" || q.y.as === "boxes" || q.y.band) cv.fill([[[x + 2 * k, m - 5 * k], [x + 12 * k, m - 5 * k], [x + 12 * k, m + 5 * k], [x + 2 * k, m + 5 * k]]], tone, q.y.band ? 0.35 : 0.75);
-    else if (q.y.as === "line") cv.stroke([[x, m], [x + 14 * k, m]], 2.5 * k, tone, 1, q.y.dash ? [4 * k, 3 * k] : undefined);
+    else if (q.y.as === "line") cv.stroke([[x, m], [x + 14 * k, m]], 2.5 * k, tone, 1, q.y.pattern ? [2 * k, 2.5 * k] : q.y.dash ? [4 * k, 3 * k] : undefined);
     else {
       if (q.y.as === "stems") cv.stroke([[x + 7 * k, m - 2 * k], [x + 7 * k, m + 6 * k]], 2 * k, tone);
       cv.circle(x + 7 * k, m - (q.y.as === "stems" ? 3 : 0) * k, 3.2 * k, tone);
@@ -297,7 +297,7 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
       if (y.as === "stems") cv.stroke([at(...foot), at(x, z)], size * k, tone, a);
       if (Number.isFinite(spot(c, xs[n], v, i)[1])) cv.circle(...at(x, z), (y.as === "stems" ? size + 1.4 : size) * k, tone, a);
     });
-    const dash = y.dash ? ([5 * k, 5 * k] as const) : undefined;
+    const dash = y.pattern ? ([(y.pattern === "dots" ? 1.5 : 10) * k, 4 * k] as const) : y.dash ? ([5 * k, 5 * k] as const) : undefined;
     const goes = free || !!y.x;
     /** What has been until now. A curve that goes back and forth is cut where time is, any other at the place of the marker */
     const until = ({ p, at: when }: Stretch): P2[] => {
@@ -336,7 +336,7 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
     cv.words(n, q.anchor === "end" ? tx - n.w : q.anchor === "middle" ? tx - n.w / 2 : tx, ty, text);
   }
   if (!covered && now && now.xs.some(Number.isFinite)) {
-    if (Number.isFinite(now.x) && !plot.y.some((y) => y.x)) cv.stroke(round ? [at(round.cx, round.cy), at(...round.at(now.x, curves.y[1]))] : [at(c.X(now.x), c.t), at(c.X(now.x), c.b)], k, text, 0.45);
+    if (Number.isFinite(now.x) && !plot.y.some((y) => y.x) && !pathOf(plot)) cv.stroke(round ? [at(round.cx, round.cy), at(...round.at(now.x, curves.y[1]))] : [at(c.X(now.x), c.t), at(c.X(now.x), c.b)], k, text, 0.45);
     now.y.forEach((v, i) => {
       const [x, y] = at(...spot(c, now.xs[i], v, i));
       if (!Number.isFinite(x + y)) return;

@@ -3,6 +3,7 @@ import type { Stem, Ui, UiBox, UiPart, UiPlace } from "@sulur/stemblocks";
 import { hasPlayback, roomFinder, stacks, uiOf, UI } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { Desk } from "./fit.tsx";
 import { StemFold } from "./fold.tsx";
 import { Icon } from "./icons.tsx";
 import { StemControls, StemEquations, StemPin, StemPinned, StemPlots, StemReadouts, StemReset, StemSave } from "./panels.tsx";
@@ -235,12 +236,12 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
           <StemDock parts={boxed.filter(folds)} only={only} page={ui} runs={runs} />
         </div>
         {beside.length + side.length > 0 && (
-          <div data-slot="stem-desk">
+          <Desk on={room && beat === null && seat.at !== "full"}>
             {beside.map(put)}
             {side.length > 0 && (
               <div key={beat} data-slot="stem-side">{side.map((p) => <Bare key={p}>{inside(p, only[p])}</Bare>)}</div>
             )}
-          </div>
+          </Desk>
         )}
       </div>
       {parts("below").map(put)}

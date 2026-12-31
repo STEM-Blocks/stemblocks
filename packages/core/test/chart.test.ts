@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { check } from "../src/check.ts";
 import { shutIn } from "../src/guess.ts";
-import { bars, edges, layout, open, seen, stretches, type Sheet } from "../src/chart.ts";
+import { bars, edges, layout, open, pointsNow, seen, stretches, type Sheet } from "../src/chart.ts";
 import { copyEnv } from "../src/expr.ts";
 import { through } from "../src/math.ts";
 import { markerOf, samplePlot, stacks, ticksAcross } from "../src/plot.ts";
@@ -243,4 +243,50 @@ test("paused readings use one shared parameter on a local axis without moving th
   assert.equal(mixed.probe, undefined);
   s.set({ n: 9 });
   assert.equal(read(true)?.x, 1);
+});
+
+test("a unit in the name of an axis is written once", () => {
+  const name = (yLabel: string, unit: string, xLabel = "t") => make({ a: { yLabel, xLabel, xUnit: "s", y: [{ expr: "t", unit }] } }).charts[0];
+  assert.equal(name("y, m", "m").yName, "y (m)");
+  assert.equal(name("Energy, J", "J").yName, "Energy (J)");
+  assert.equal(name("Speed (m/s)", "m/s").yName, "Speed (m/s)");
+  assert.equal(name("Torque in N m", "N*m").yName, "Torque (N·m)");
+  assert.equal(name("Mass, length", "m").yName, "Mass, length (m)");
+  assert.equal(name("y", "m", "Time, s").xName, "Time (s)");
+  assert.equal(name("y", "m", "x_1").xNameRaw, "x_1 (s)");
+});
+test("a point goes along with the run, and the axis has room for it from the start", () => {
+  const { s, charts: [c] } = make({ a: { over: { t: [0, 4, 100] }, y: [{ expr: "sin(t)" }], points: { now: { x: "t", y: "2*sin(t)", label: "Now" }, rest: { x: 1, y: 0 } } } });
+  assert.deepEqual(c.plot.points.map((p) => p.moves), [true, false]);
+  assert.ok(c.curves.y[1] > 2 && c.curves.y[0] < -1.5, String(c.curves.y));
+  const [now, rest] = ["now", "rest"].map((id) => pointsNow(c, s.sim.at(3), { doc: s.block.doc, locale: "en" }).find((p) => p.id === id)!);
+  assert.ok(Math.abs(now.x - c.X(3)) < 1e-6 && Math.abs(now.y - c.Y(2 * Math.sin(3))) < 1e-6);
+  assert.equal(rest.x, c.X(1));
+});
+test("curves that look alike get another line, or another colour where they have none", () => {
+  const of = (...y: object[]) => make({ a: { y: y.map((q, i) => ({ expr: `t*${i + 1}`, label: `Curve ${i}`, ...q })) } }).charts[0].plot.y;
+  const lines = (...y: object[]) => of(...y).map((q) => q.pattern ?? (q.dash ? "dash" : "solid"));
+  assert.deepEqual(lines({ tone: "velocity" }, { tone: "field" }), ["solid", "dash"]);
+  assert.deepEqual(lines({ tone: "force" }, { tone: "force" }, { tone: "force", dash: true }, { tone: "force" }), ["solid", "dots", "dash", "mixed"]);
+  assert.deepEqual(lines({ tone: "velocity" }, { tone: "force" }, {}), ["solid", "solid", "solid"]);
+  // Pieces of one curve, and two that have the same name
+  assert.deepEqual(lines({ tone: "force", between: [0, 1] }, { tone: "force", between: [1, 2] }), ["solid", "solid"]);
+  assert.deepEqual(lines({ tone: "force", label: "F" }, { tone: "force", label: "F" }), ["solid", "solid"]);
+  const [a, b] = of({ as: "dots", tone: "velocity" }, { as: "dots", tone: "velocity" });
+  assert.notEqual(a.tone, b.tone);
+});
+test("a curve without a unit takes the one that the others share, when its formula has it", () => {
+  const vars = { v: { expr: "3*t", unit: "m/s" }, m: { expr: "2", unit: "kg" }, E: { expr: "m*v^2/2", unit: "J" }, W: { expr: "5*t", unit: "J" } };
+  const units = (...y: unknown[]) => make({ a: { y } }, { vars }).charts[0].plot.y.map((q) => q.unit);
+  assert.deepEqual(units("E", "W", "E + W"), ["J", "J", "J"]);
+  assert.deepEqual(units("E", "v", "E + W"), ["J", "m/s", undefined]);
+  assert.deepEqual(units("E", "m*v"), ["J", undefined]);
+});
+test("a square chart gets narrower where its height ends, and keeps its scale", () => {
+  const { s, sheets, charts: [big] } = make({ a: { equal: true, x: "cos(t)", y: ["sin(t)"] } }, {}, 420);
+  const low = layout([sheets[0]], 420, { doc: s.block.doc, locale: "en", share: 0.6 })[0];
+  for (const c of [big, low]) assert.ok(Math.abs((c.X(1) - c.X(0)) / (c.Y(0) - c.Y(1)) - 1) < 0.01);
+  assert.ok(low.h <= 181 && low.slim && low.w < 290, `${low.h} ${low.w}`);
+  const [flat] = [make({ b: { y: ["t"] } })].map((m) => layout([m.sheets[0]], 420, { doc: m.s.block.doc, locale: "en", share: 0.1 })[0]);
+  assert.ok(flat.h >= 90);
 });

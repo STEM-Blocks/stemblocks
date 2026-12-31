@@ -238,7 +238,7 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
 }
 
 /** The unit of a formula, written as the document writes it where it can. A node knows its own names too. */
-function unitsOf(doc: StemDoc, scope: Scope): (src: string, node?: CNode) => string | undefined {
+export function unitsOf(doc: StemDoc, scope: Scope): (src: string, node?: CNode) => string | undefined {
   const all = { ...doc.params, ...doc.states, ...doc.lists, ...doc.fields, ...doc.vars } as Record<string, unknown>;
   const memo = new Map<string, Known>();
   const written = Object.keys(all).flatMap((n) => infoOf(doc, n)?.unit ?? []);

@@ -19,7 +19,12 @@ export const pick = (x: Text | undefined, locale = "en"): string => dollars(rawP
 
 const LETTER_NAMES = "alpha|beta|gamma|delta|epsilon|zeta|eta|theta|iota|kappa|lambda|mu|nu|xi|pi|rho|sigma|tau|phi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Phi|Psi|Omega";
 const LETTER = String.raw`(?<![\w\\$.])(?:\\?(?:${LETTER_NAMES})|[A-Za-zα-ωΑ-Ω])`;
-const SYMBOL = String.raw`${LETTER}_(?:\{[^{}]+\}|[A-Za-z0-9]+)(?![\w(]|\.\w)`;
+// What it depends on may follow in brackets, as in S_N(x) and v_0(t, x_1). Longer words in there belong to a program
+const GIVEN = (() => {
+  const one = String.raw`(?:(?:${LETTER_NAMES})|[A-Za-zα-ωΑ-Ω]|\d+(?:\.\d+)?)(?:_(?:\{[^{}]+\}|[A-Za-z0-9]+))?`;
+  return String.raw`\(${one}(?:\s*[-+,]\s*${one})*\)`;
+})();
+const SYMBOL = String.raw`${LETTER}_(?:\{[^{}]+\}|[A-Za-z0-9]+)(?:${GIVEN})?(?![\w(]|\.\w)`;
 // A short formula in words: q = [y_G, theta]^T, d_1 = L/6 - x_G. A letter may have a number or one more letter before it, as in 2k and kd_1
 const FORMULA = (() => {
   const up = String.raw`(?:\^(?:\{[^{}]+\}|-?\d+|[A-Za-z]))?`;
@@ -143,6 +148,21 @@ export function mark(v: number, step: number, locale = "en", top = 0): string {
 export const unitText = (u?: string) =>
   (u ?? "").replace(/\^(?:\((-?\d+)\)|(-?\d+))/g, (_, q?: string, p = q!) => [...p].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c])).join("")).replace(/\*/g, "·").replace(/\b([a-zA-Z]?)ohm\b/g, "$1Ω").replace(/\bu(?=(?:A|C|F|H|J|K|L|N|Pa|S|T|V|W|g|m|mol|s)\b|Ω)/g, "µ").replace(/\bdeg([CFR])\b/g, "°$1").replace(/\bdeg\b/g, "°");
 export const withUnit = (v: string, u?: string) => (!u || u === "1" || v === "–" ? v : v + (u === "°" || u === "deg" ? "" : "\u202f") + unitText(u));
+
+/** Two spellings of one unit: "N m" and "N*m", "m/s^2" and "m/s²" */
+const sameUnit = (a: string, b: string) => {
+  const flat = (u: string) => unitText(u.trim()).replace(/[\s·\u202f]+/g, "·");
+  return flat(a) === flat(b);
+};
+/**
+ * A name without the unit that its author wrote behind it, for a place that writes the unit itself:
+ * "Energy, J", "Speed (m/s)" and "Height in m" are "Energy", "Speed" and "Height".
+ */
+export function unitless(name: string, unit: string | undefined): string {
+  if (!unit || unit === "1") return name;
+  const m = /^(.*\S)\s*(?:\(([^()]*(?:\([^()]*\)[^()]*)?)\)|\[([^[\]]*)\])\s*$/.exec(name) ?? /^(.*\S)\s*,\s*([^,]+)$/.exec(name) ?? /^(.*\S)\s+(?:in|dalam)\s+(\S.*)$/.exec(name);
+  return m && sameUnit(m[2] ?? m[3], unit) ? m[1] : name;
+}
 
 // ------------------------------------------------------------------ rich text
 
