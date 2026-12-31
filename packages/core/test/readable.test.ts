@@ -80,13 +80,13 @@ test("a curve in the colour of a word in the scene is named by it", () => {
 
 test("the checker names an arrow that nobody sees, with a len that would do", () => {
   const ball = { ball: { type: "sphere", r: 1 } };
-  const lost = (d: StemDoc) => said(d).filter((s) => /arrow (stays inside|is at most)/.test(s));
+  const lost = (d: StemDoc) => said(d).filter((s) => /arrow is (mostly hidden|only about)/.test(s));
   const [hidden] = lost(doc({ ...ball, a: arrow("Weight", { len: 0.1 }) }, { params }));
-  assert.match(hidden, /^nodes\.a: This arrow stays inside "ball".*`len` [\d.]+ would do/);
+  assert.match(hidden, /^nodes\.a: This arrow is mostly hidden in "ball".*`len` [\d.]+ would do/);
   const len = +/`len` ([\d.]+)/.exec(hidden)![1];
   assert.deepEqual(lost(doc({ ...ball, a: arrow("Weight", { len }) }, { params })), []);
   const [short] = lost(doc({ ...ball, a: arrow("Weight", { len: 0.001 }) }, { params, view: { mode: "2d" } }));
-  assert.match(short, /at most \d+ pixels/);
+  assert.match(short, /about 1 pixels/);
   assert.deepEqual(lost(doc({ ...ball, a: arrow("Weight", { vec: ["W - 2", 0] }) }, { params })), [], "one that is zero has nothing to show");
 });
 test("two forces on one point in one colour are told, the parts of one vector are not", () => {

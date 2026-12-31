@@ -15,7 +15,7 @@ import { pick } from "./text.ts";
 import type { Issue, Mode, SceneNode, Text } from "./types.ts";
 
 /** An arrow with less than this to see, in pixels of a page, is lost. The second is a length that can be read. */
-const LOST = 12;
+const LOST = 8;
 const CLEAR = 30;
 /** Parts may reach this far over the edge, as a share of the picture. */
 const SLACK = 0.03;
@@ -36,7 +36,7 @@ export class Fit {
   /** The place of each part over the run, at the values the block opens with */
   private readonly home = new Map<string, Box>();
   private readonly gone = new Map<string, { by: number; with: string }>();
-  private readonly seen = new Map<string, { most: number; long: number; body?: string }>();
+  private readonly seen = new Map<string, { free: number; long: number; body?: string }[]>();
   private first = true;
   constructor(b: Block) {
     this.b = b;
@@ -81,21 +81,25 @@ export class Fit {
         const out = q.out(unit(d));
         if (out > inside) [inside, body] = [out, q.node];
       }
-      const was = this.seen.get(id);
-      const free = L - inside;
-      if (!was || free > was.most) this.seen.set(id, { most: free, long: L, body });
+      const all = this.seen.get(id) ?? [];
+      all.push({ free: L - inside, long: L, body });
+      this.seen.set(id, all);
     }
   }
   issues(out: Issue[]): void {
     const { b, width } = this;
     const { nodes } = b.flat;
     const pixel = width / PAGE[0];
-    for (const [id, { most, long, body }] of this.seen) {
-      if (most >= LOST * pixel) continue;
-      const k = (long - most + CLEAR * pixel) / long;
+    for (const [id, all] of this.seen) {
+      // What it mostly looks like. Moments at which it is about zero do not count
+      const top = Math.max(...all.map((q) => q.long));
+      const some = all.filter((q) => q.long > top * 0.1).sort((x, y) => x.free - y.free);
+      const { free, long, body } = some[some.length >> 1];
+      if (free >= LOST * pixel) continue;
+      const k = (long - free + CLEAR * pixel) / long;
       const { len: scale = 1 } = nodes[id] as SceneNode & { len?: number | string };
       const longer = Number.isFinite(+scale) ? `\`len\` ${+(+scale * k).toPrecision(2)} would do` : `Make its \`len\` ${+k.toPrecision(2)} times as large`;
-      out.push({ level: "warning", path: `nodes.${id}`, message: body ? `This arrow stays inside "${body}", so nobody sees it at the values the block opens with` : `This arrow is at most ${Math.max(1, Math.round(long / pixel))} pixels long at the values the block opens with, so nobody sees it`, hint: `${longer}. Arrows that a reader compares need the same \`len\`, so change them all, or say in \`about\` that this one has its own scale` });
+      out.push({ level: "warning", path: `nodes.${id}`, message: body ? `This arrow is mostly hidden in "${body}" at the values the block opens with` : `This arrow is only about ${Math.max(1, Math.round(long / pixel))} pixels long at the values the block opens with, too short to see`, hint: `${longer}. Arrows that a reader compares need the same \`len\`, so change them all, or say in \`about\` that this one has its own scale` });
     }
     const [worst] = [...this.gone].sort((x, y) => y[1].by - x[1].by);
     if (worst) {
