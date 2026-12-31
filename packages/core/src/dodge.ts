@@ -600,7 +600,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     let stepped = false;
     const step = was && was.first === first ? was.step : undefined;
     // The name of a point among curves goes to free paper nearby
-    const among = !fixedSide && !own && spot === undefined && drawnOver(box[0] - 3, box[1] + high * 0.15, box[2] + 3, box[3] - high * 0.05, Infinity) > long * 0.2;
+    const among = !fixedSide && !own && spot === undefined && drawnOver(box[0] - 3, box[1] + high * 0.15, box[2] + 3, box[3] - high * 0.05, Infinity) > Math.max(14, long * 0.2);
     const crowded = among || rodPenalty(box) > 1 || (!!own && strangePenalty(box) > high * 0.3);
     // A step that still helps stays, so that a name beside something that moves does not hop
     if (crowded && step && cost(side, x + step[0], y + step[1], c) < c * 0.35) {
@@ -715,8 +715,8 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
   // Axis tick numbers go to the other side of their axis where a name, a handle, an arrow or an earlier number covers
   // them, and are not drawn when that is full too
   const keptTicks: Box[] = [];
-  const full = (b: Box): boolean => {
-    for (const t of taken) if (coverPad(b, t[0], t[1], t[2], t[3], 2) > 0) return true;
+  const full = (b: Box, room = 2): boolean => {
+    for (const t of taken) if (coverPad(b, t[0], t[1], t[2], t[3], room) > 0) return true;
     for (let i = 0; i < hCount; i++) {
       const hItem = handles![i];
       const hr = hItem.r ?? HANDLE_R;
@@ -735,7 +735,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
   };
   for (const tk of ticks) {
     const blocked = full(tk.box) || struck(tk.box);
-    if (tk.other && blocked && !full(tk.other.box) && !struck(tk.other.box)) {
+    if (tk.other && blocked && !full(tk.other.box, 7) && !struck(tk.other.box)) {
       tk.l.at = [...tk.other.at];
       keptTicks.push(tk.other.box);
     } else if (blocked) tk.l.alpha = 0;

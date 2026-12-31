@@ -29,6 +29,8 @@ const SLACK = 0.03;
 const DOT = 5;
 /** Tones that differ by less look like one in a thin line */
 const NEAR = 0.176;
+/** From amounts of light to steps that an eye sees as equal */
+const SEEN = 1 / 2.2;
 /** The way of a run that fills less than this of a fixed view is lost in it. */
 const FULL = 0.6;
 
@@ -426,7 +428,7 @@ export class Fit {
       if (!raw.tone || raw.color !== undefined || !(n.type === "sphere" || (n.type === "line" && raw.curve)) || n.id.includes("/") || !(raw.tone in light.tones)) continue;
       const twin = had.find((o) => {
         const q = o.raw as typeof raw;
-        return o.type === n.type && !!q.dash === !!raw.dash && q.tone !== raw.tone && Math.hypot(...light.tones[q.tone!].map((x, i) => x - light.tones[raw.tone!][i])) < NEAR;
+        return o.type === n.type && !!q.dash === !!raw.dash && q.tone !== raw.tone && Math.hypot(...light.tones[q.tone!].map((x, i) => x ** SEEN - light.tones[raw.tone!][i] ** SEEN)) < NEAR;
       });
       if (twin) {
         out.push({ level: "warning", path: `nodes.${n.id}.tone`, message: `"${twin.id}" and this ${n.type === "line" ? "curve" : "ball"} have nearly the same colour (${(twin.raw as typeof raw).tone} and ${raw.tone}), so a reader cannot tell them apart in the legend`, hint: "Give one of them a `tone` that is far from it: ink, velocity, reaction or moment" });
