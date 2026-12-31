@@ -100,7 +100,7 @@ function readArrow(arr: CNode, e: Env, u: number) {
   const visWorld = turn(am, ...visLocal);
   const rawWorld = turn(am, ...rawLocal);
   if (!Number.isFinite(origin[0] + visWorld[0] + visWorld[1] + visWorld[2])) return null;
-  return { origin, rawWorld, visWorld, lenScale, r: arr.p.r ? (arr.p.r as Fn)(e) : u * 0.55, tone: (arr.raw.tone as Tone | undefined) ?? "force", alpha };
+  return { origin, rawWorld, visWorld, lenScale, r: arr.p.r ? (arr.p.r as Fn)(e) : u * 0.55, tone: (arr.raw.tone as Tone | undefined) ?? arr.quiet ?? "force", alpha };
 }
 
 function velocityOf(kit: Draw, id: string, t: number): { pos: V3; vel: V3 } | null {
@@ -631,7 +631,7 @@ function findFbdForces(n: CNode, nodes: readonly CNode[]) {
     : nodes.filter((q) => {
         if (q.type !== "arrow") return false;
         if (typeof q.raw.body === "string") return bodyIds.has(q.raw.body);
-        if (NON_FORCE_TONES.has(String(q.raw.tone ?? ""))) return false;
+        if (NON_FORCE_TONES.has(String(q.raw.tone ?? "")) || q.quiet === "velocity" || q.quiet === "acceleration") return false;
         const ref = typeof q.raw.at === "string" ? q.raw.at.split(".")[0] : "";
         return bodyIds.has(ref) || comIds.has(ref) || q.chain.some((c) => bodyIds.has(c.id));
       });

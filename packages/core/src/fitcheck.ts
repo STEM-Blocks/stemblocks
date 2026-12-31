@@ -13,10 +13,16 @@ import { bodiesAt } from "./onbody.ts";
 import type { Item, SceneRunner } from "./scene.ts";
 import { pick } from "./text.ts";
 import type { Issue, Mode, SceneNode, Text } from "./types.ts";
+import type { CNode } from "./vocab.ts";
 
 /** An arrow with less than this to see, in pixels of a page, is lost. The second is a length that can be read. */
 const LOST = 8;
 const CLEAR = 30;
+/** Beside one of the same scale that is some times as long, an arrow needs a little more. */
+const SMALL = 12;
+const LONGER = 3;
+/** An arrow that is longer than this share of the picture is in the way. */
+const MOST = 0.3;
 /** Parts may reach this far over the edge, as a share of the picture. */
 const SLACK = 0.03;
 /** A body with a path or arrows of its own is what the reader follows. Smaller than this, in pixels, it is only a dot. */
@@ -30,6 +36,20 @@ export const GRAPH = 'For a graph draw the graph itself, large: `axes`, and a `l
 const join = (a: Box, b: Box): Box => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
 const over = (b: Box) => Math.max(-b[0], -b[1], b[2] - 1, b[3] - 1);
 const pct = (v: number) => `${Math.round(v * 100)} %`;
+
+/** The usual letters of what arrows show, by the word that tells it. The first that fits is taken. */
+const LETTERS: readonly (readonly [RegExp, string])[] = [
+  [/\b(drag|air resistance)\b/i, "F_d"], [/\b(weight|gravity)\b/i, "W"], [/\b(tension|rod force|rope|string)\b/i, "T"], [/\bnormal\b/i, "N"], [/\bfriction\b/i, "f"],
+  [/\bbuoyan/i, "F_b"], [/\blift\b/i, "L"], [/\b(velocity|speed)\b/i, "v"], [/\bacceleration\b/i, "a"], [/\b(torque|moment)\b/i, "M"],
+  [/\b(net|resultant|sum)\b/i, "R"], [/\bmagnetic\b/i, "B"], [/\belectric\b/i, "E"], [/\b(force|push|pull|thrust)\b/i, "F"],
+];
+/** A letter for an arrow that has no name yet, unlike those beside it. */
+function letterFor(about: string, had: ReadonlySet<string>): string {
+  const [name] = about.split(/[.,:;(]/);
+  const good = LETTERS.find(([r]) => r.test(name))?.[1] ?? /[A-Za-z]/.exec(name)?.[0].toUpperCase() ?? "F";
+  if (!had.has(good)) return good;
+  for (let i = 2; ; i++) if (!had.has(`${good[0]}_${i}`)) return `${good[0]}_${i}`;
+}
 
 export class Fit {
   private readonly b: Block;
@@ -158,6 +178,9 @@ export class Fit {
         const out = q.out(unit(d));
         if (out > inside) [inside, body] = [out, q.node];
       }
+      // It may have stepped out by itself
+      const step = run.steps.get(id);
+      if (step) inside = Math.max(0, inside - len(step));
       const all = this.seen.get(id) ?? [];
       all.push({ free: L - inside, long: L, body });
       this.seen.set(id, all);
@@ -174,11 +197,16 @@ export class Fit {
     }
     if (this.vertical) out.push({ level: "warning", path: `nodes.${this.vertical}`, message: "This vertical arrow points along z. The picture has y up", hint: "Map every position and vector from z up to [x, z, -y], including gravity" });
     const pixel = width / PAGE[0];
-    for (const [id, all] of this.seen) {
-      // What it mostly looks like. Moments at which it is about zero do not count
+    // What each mostly looks like. Moments at which it is about zero do not count
+    const usual = new Map([...this.seen].map(([id, all]) => {
       const top = Math.max(...all.map((q) => q.long));
       const some = all.filter((q) => q.long > top * 0.1).sort((x, y) => x.free - y.free);
-      const { free, long, body } = some[some.length >> 1];
+      // A stub in a quarter of the run is one that a reader meets
+      return [id, { ...some[some.length >> 1], low: some[some.length >> 2] }] as const;
+    }));
+    const scaleOf = (id: string) => JSON.stringify((nodes[id] as { len?: unknown } | undefined)?.len ?? 1);
+    for (const [id, { free, long, body, low }] of usual) {
+      if (this.small(id, low.free, low.long, [...usual].filter(([o]) => scaleOf(o) === scaleOf(id)).map(([o, q]) => [o, q.long]), out)) continue;
       if (free >= LOST * pixel) continue;
       const range = this.range.get(id)!;
       const k = Math.max((long - free + CLEAR * pixel) / long, LOST * pixel / range.min);
@@ -206,6 +234,59 @@ export class Fit {
     // A view that holds many runs, or a pinned one, is wide for them
     if (!worst && this.fixed && !b.doc.ensemble && !b.doc.pin) this.wide(out);
     this.alike(out);
+    this.nameless(out);
+  }
+  /** An arrow that is a stub beside others of its scale. A larger scale for all, or one of its own when the long ones have no room for it. */
+  private small(id: string, free: number, long: number, others: [string, number][], out: Issue[]): boolean {
+    const pixel = this.width / PAGE[0];
+    const { len: scale = 1 } = (this.b.flat.nodes[id] ?? {}) as { len?: number | string };
+    const [top, most] = others.reduce((a, q) => (q[1] > a[1] ? q : a));
+    if (free >= SMALL * pixel || most < LONGER * long || !Number.isFinite(+scale) || id.includes("/")) return false;
+    const k = (CLEAR * pixel) / long;
+    // At the values that the block opens with, and at the ends of the sliders, where it may be a rare one
+    const longest = Math.max(...others.flatMap(([o]) => this.seen.get(o)!.map((q) => q.long)));
+    const rare = Math.max(...others.map(([o]) => this.range.get(o)?.max ?? 0));
+    const value = +(+scale * k).toPrecision(2);
+    const names = others.map(([o]) => `"${o}"`).join(", ");
+    out.push({
+      level: "warning", path: `nodes.${id}.len`, message: `For a part of the run this arrow is only about ${Math.max(1, Math.round(long / pixel))} pixels long, and "${top}" with the same scale is ${Math.round(most / long)} times as long`,
+      hint: longest * k <= MOST * this.width && rare * k <= this.width ? `Write \`"len": ${value}\` in ${names}, all of them, and the same number where an \`about\` tells the scale`
+        : `Write \`"len": ${value}\` in this arrow only, and "drawn at its own scale" in its \`about\`. The others keep theirs`,
+    });
+    return true;
+  }
+  /** Arrows on one body that a reader cannot name: with no word beside them and no row, or in one colour and with no word. */
+  private nameless(out: Issue[]): void {
+    const { nodes, byId } = this.b.scene;
+    const labelOf = (n: CNode) => (n.raw as { label?: Text }).label;
+    const toneOf = (n: CNode) => (n.raw.tone as string | undefined) ?? n.quiet ?? "force";
+    const aboutOf = (n: CNode) => pick((n.raw as { about?: Text }).about ?? n.id);
+    const spot = (at: unknown) => JSON.stringify(Array.isArray(at) ? [0, 1, 2].map((i) => String(at[i] ?? 0).replace(/\s/g, "")) : (at ?? "0"));
+    const groups = new Map<string, CNode[]>();
+    for (const n of nodes) {
+      if (n.type !== "arrow" || n.id.includes("/") || n.tone) continue;
+      const on = typeof n.raw.at === "string" ? byId.get(n.raw.at) : undefined;
+      const key = on && Array.isArray(on.raw.at) ? `${on.raw.in}|${spot(on.raw.at)}` : `${n.raw.in}|${spot(n.raw.at ?? [0, 0, 0])}`;
+      groups.set(key, [...(groups.get(key) ?? []), n]);
+    }
+    // A word in the scene in the same colour names an arrow too
+    const words = new Set(nodes.filter((n) => n.type === "label").map((n) => n.raw.tone));
+    for (const all of groups.values()) {
+      if (all.length < 2) continue;
+      const had = new Set(all.flatMap((n) => (labelOf(n) === undefined ? [] : [pick(labelOf(n)!).replace(/[${}\s]/g, "")])));
+      for (const n of all) {
+        if (labelOf(n) !== undefined || words.has(toneOf(n))) continue;
+        const twin = all.find((o) => o !== n && toneOf(o) === toneOf(n) && aboutOf(o) !== aboutOf(n));
+        const row = this.b.legend.some((r) => r.node === n.id);
+        if (row && !twin) continue;
+        const letter = letterFor(aboutOf(n), had);
+        had.add(letter);
+        out.push({
+          level: "warning", path: `nodes.${n.id}.label`, message: row ? `This arrow and "${twin!.id}" start at one place in one colour, and it has no name beside it` : "Several arrows start here, and nothing in the picture or the legend says what this one is",
+          hint: `Give it a short name: \`"label": "$${letter}$"\``,
+        });
+      }
+    }
   }
   /** Text and a lone dot are no picture, and charts beside the scene are small. */
   private words(out: Issue[]): void {
