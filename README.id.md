@@ -16,7 +16,7 @@ StemBlocks adalah bagian dari [Sulur](https://github.com/sulurdotdev): alat sumb
 [![CI](https://github.com/sulurdotdev/stemblocks/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sulurdotdev/stemblocks/actions/workflows/ci.yml)
 [![Lisensi MIT](https://img.shields.io/badge/licence-MIT-c4491b)](LICENSE)
 
-![Dua kereta di antara pegas dan dihubungkan oleh pegas ketiga, dengan panah pada tiap kereta](docs/coupled-carts.png)
+![Dua kereta di antara pegas dan dihubungkan oleh pegas ketiga. Pena pada tiap kereta menggambar ayunannya di kertas yang bergerak](docs/coupled-carts.png)
 
 ## Apa itu StemBlocks
 
@@ -202,7 +202,7 @@ Properti `onAsk` pada `StemBlock` menambahkan tombol untuk bertanya tentang mome
 
 ## Daftar blok
 
-Tersedia lebih dari seratus blok. Semua blok memakai bagian siap pakai untuk struktur, rangkaian listrik, elektronika dan logika, instalasi pembangkit, unit proses, alat laboratorium, graf, antrean, sel hidup, tubuh dan reaktor, bumi dan laut, molekul, optika, statistika, serta peta medan.
+Setiap blok mengajarkan satu bab pelajaran sekolah atau mata kuliah. Untuk blok buatanmu sendiri, formatnya menyediakan bagian siap pakai untuk struktur, rangkaian listrik, elektronika dan logika, instalasi pembangkit, unit proses, alat laboratorium, graf, antrean, sel hidup, tubuh dan reaktor, bumi dan laut, molekul, optika, statistika, serta peta medan.
 
 Lihat [katalog lengkap di stemblocks.org](https://stemblocks.org/id/blocks) untuk mencoba setiap blok secara interaktif dalam bahasa Indonesia, atau lihat [daftar lengkap berkas blok di README.md](README.md#the-blocks).
 
