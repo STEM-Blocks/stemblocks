@@ -3,97 +3,49 @@ name: stemblocks
 description: Write, check, look at and edit StemBlocks documents, the JSON behind interactive 2D and 3D physics models. Use it to explain a physical phenomenon with a model that can be played, to change a block, or to answer a question about one with numbers from its own equations.
 ---
 
-> You are using StemBlocks through its MCP server. Where this text says `pnpm stem <command>`, use the tool instead. No repository is needed.
->
-> | In the text | Here |
-> | --- | --- |
-> | `format`, `format nodes box` | `stem_guide`, `stem_guide` with `topics: ["nodes", "box"]` |
-> | `guides/optics.md` | `stem_guide` with `topics: ["optics"]` |
-> | `read file.json params nodes` | `stem_read` with `path` and `only: ["params", "nodes"]`. For a bundled block give `block` |
-> | `check file.json` | `stem_check` |
-> | `prove file.json` | `stem_check` does it by itself for a few seconds. `prove: true` tries every formula |
-> | `render file.json --t 1.2 --beats --marks` | `stem_render` with `t`, `beats`, `marks` and so on |
-> | `compute file.json "x" --over k:1:5:8` | `stem_compute` with `exprs` and `over` |
-> | `describe file.json` | `stem_describe` |
-> | `data copper conductivity` | `stem_data` with `query` |
-> | a file in `blocks/json` | `stem_blocks` with its `id` |
-> | `patch file.json edit.json --write` | `stem_patch` with `patch` and `save_to` |
->
-> `stem_control` exists only on a web page with a block. DESIGN.md is in the repository.
+> You are using StemBlocks through its MCP server. Use the MCP tools instead of `pnpm stem`:
+> `format`/`guides/<x>.md` -> `stem_guide`; `read` -> `stem_read`; `check`/`prove` -> `stem_check`; `render` -> `stem_render`; `compute` -> `stem_compute`; `describe` -> `stem_describe`; `data` -> `stem_data`; `blocks/json/<id>` -> `stem_blocks`; `patch` -> `stem_patch`.
 
 # StemBlocks
 
-A block is one JSON document (model + scene). Use `pnpm stem <command>` in this repo (or `npx stemblocks` where `@sulur/stemblocks` is installed).
+A block is one JSON document (model + scene). Use `pnpm stem <command>` in this repo (or `npx stemblocks`).
 
 ## Before you write
 
-Answer in one line each:
-1. Which mechanism confuses the student, and what do they get wrong about it? The `title` names the mechanism in plain words ("How a capacitor charges"), never a question or a teaser: people come for the mechanism, so the name must say what is explained. Questions belong in `ask`. The `about` first says how the thing works, then what is on the screen.
-2. Best picture: build moving machines; lead with flat schemes for plants/circuits; put relations in `plots` (never hand-draw charts: use `axes` in scenes).
-3. Which quantity must be visible, and where on the object?
-4. Which law would fail if the model were wrong? That becomes a `check`.
-5. Which formulas and values do you need, and where does each come from? Derive a formula from a law, or name its source and range in `about` when it is empirical. Take values from `pnpm stem data`.
+Plan in one line each: mechanism (`title` names it, never a question; `about` explains how it works then what is shown), best picture (moving machine, flat scheme, or `plots` + `axes`), visible quantity, law to `check`, and data (`pnpm stem data`, never from memory).
 
-## Work in this order
+## What the reader must see
 
-1. Pick domain node types from "Guides" below instead of raw boxes/cylinders; read only the relevant guide. Fetch all needed fields at once: `pnpm stem format nodes paint params vars checks box arrow`. Never guess a field.
-2. Start from `stem_scaffold` or write `params`, `states`, `vars`, `checks` first; run `pnpm stem check file.json` until physics holds.
-3. Add `nodes` and inspect: `pnpm stem render file.json -o out.png --t 1.2` (`--marks`, `--times 0,0.5,2`). Check every `view.modes` and start/middle/end moments.
-4. Read `guides/the-story.md` and `guides/ask-before-you-show.md`. Add `story`, `plots`, `readouts`, `equations`. Render with `--beats` or `--beat <id>`.
-5. Iterate with patches: `pnpm stem patch file.json edit.json --write -o out.png --times 0,1,2` checks, saves and renders in one step.
-6. Re-run `check` (lists all errors at once). Fix every error and warning: `Play changes nothing you can see` (make a scene part follow `t`/state) and `This control changes nothing you can see` (use, hide, or remove the slider).
-7. Run `pnpm stem prove file.json`: it makes each formula 10 % wrong and names those that no check notices. Add a check for each: a balance, a conserved quantity, a known limit, or a published value. A check that repeats the formula proves nothing.
+- Show everything the task asks for: every member of a set, not only the first and last, and an `arrow` for whatever the task calls a vector.
+- Give a name (`label`) to every path and every body; if labels collide, move them with `side` or `labelAt`, never delete them.
+- Say what every mark, dot or dashed line means in its label or legend.
+- Add `time` (and its time bar) only when something moves over time; leave `time` out for static models.
+- Add no unexplained decoration: every visible part must serve the physics and be named or clear.
+- Inspect the page at the ends of parameter ranges, not only at the start values.
+- Numbers follow the rules of significant figures, strictly. `check` names every breach:
+  - A measured or computed value has 3 figures everywhere (scene, values, chart, story, equation). That is the default, so leave `digits` out. Right: 7.20 N, 0.0123 m, 1.23 kJ. Wrong: 7.2 N beside 45.3 N, 1234 J.
+  - A counted number is whole. Counting sliders do it by themselves; a formula says `"digits": 0` or `{turns:0}`. Right: N = 25. Wrong: N = 25.0.
+  - Never type a value that the model has: `{m}`, not "2 kg". Never round in a formula. From 1000 on take the larger unit, or `digits: 4` when the fourth figure matters.
 
-Read only needed sections of examples (`pnpm stem read blocks/json/collision.json params vars nodes checks`): `slider-crank`, `coupled-carts`, `gyroscope`, `collision`, `mohr-circle`, `double-integral`, `rc-circuit`, `isothermal-vs-adiabatic`, `galvanic-cell`.
+## Order of work
+
+1. Pick domain types from Guides below; ask `format` for needed sections/types at once (`.<field>` or `.all` for full detail). Never guess a field.
+2. Start from `stem_scaffold` or write `params`, `states`, `vars`, `checks` and `"nodes": {}`; run `check` until physics holds.
+3. Add `nodes`, `plots`, `readouts`, `equations`, `story`; inspect with `render` across `view.modes`, moments, and parameter extremes.
+4. Iterate with `patch` (always pass `save_to` for files; add `render` to check, save and look in one step). Fix every error and visible warning.
+5. Run `prove` (`stem_check` with `prove: true`) and add checks (balance, conservation, limit or known value) for uncovered formulas.
 
 ## The model
 
-- Compute what the picture shows, never fake threshold shapes with `? :` when a state or balance equation produces them (`blocks/json/euler-column-buckling.json`).
-- `states` integrate ODEs (`init`, `rate`); `events` switch at zero crossings (`label`/`about` marks the time bar). `vars` are formulas (any order); `fns` are functions or tables; `lists` run once per setting; `fields` solve 1D PDEs (`heat`, `wave`, `quantum`).
-- `equations` link scene parts, plot curves and symbols. Wrap composite terms in `\term{id}{...}` and declare `terms` (`expr`, `label`, `unit`, optional `nodes`/`series`) plus `sum` so `check` verifies the identity and enables live "Show numbers" bars (`"look": "eq.term"` highlights in a beat).
-- Give every quantity a `unit`, and `"1"` to a pure number that a reader sees (a ratio, an efficiency, a Reynolds number): without one its formula is not proved. Angles are radians (`a*pi/180`). Products need `*`; powers use `^`.
-- `hidden: true` hides a constant; a beat naming it in `show` reveals its slider (with `min`/`max`). Parameters can drive `"repeat": { "i": "n" }`.
-- For binders (`sum`, `integral`, `quantile`), SVD, special/chance/spacing functions, `fields`, `time.slow`/`time.moments` and fluids, read [Formulas and functions](guides/formulas.md).
+- `states` (ODE `init`/`rate`), `events`, `vars` (any order), `fns` (functions/tables), `lists`, `fields` (1D PDE). Give every quantity a `unit` (`"1"` for visible ratios). Radians, `*` for products, `^` for powers; `hidden: true` hides constants.
+- Axes: x right, y up, z toward reader. Omit `view.center`/`view.width` for auto-framing; use `view.mini` only when 3D depth is easily confused.
+- `group` moves children (`"in": "<group>"`, never `"children"`). `cylinder` uses `from`/`to` or `at`+`h`+`axis`, not both.
+- `material` = look; `tone` = semantic colour (`accent` for focal quantity); `color`+`map`+`range`+`key` = continuous value. Legend auto-lists arrows/machines, and paths and curves without a `label`, by the start of their `about`: begin it with the name ("Weight, drawn at 0.05 m per newton"). (`"legend": "none"` hides helpers; never duplicate an arrow's variable in top-level `legend[]`). Omit `ui` unless asked.
+- Take prose numbers from `compute` (`{name}` in text), constants/properties from `data`.
 
-## The scene & picture
+## Guides (ask by topic; call without topics for all node types)
 
-- Axes: x right, y up, z toward reader. Omit `view.center`/`view.width` for auto-framing. Use `"view": { "mini": "top" }` (`front`/`top`/`side`) only when 3D depth/angles are easily confused.
-- Put moving assemblies in a `group` (`at`, `rot`, children `in` it). Reuse sub-assemblies via `parts` (`guides/parts-and-styles-of-your-own.md`) or `repeat`.
-- `material` sets look; `tone` sets semantic colour (`force`, `velocity`, `hot`, `cold`, `accent`; reserve copper/`accent` for the focal quantity; accepts state formulas like `"pick(k, cold, warn, accent)"`). `color` + `map` + `range` + `key` maps continuous values.
-- `cut` opens interiors (`guides/probes-and-cutaways.md`); `explode` separates parts; `drag` adjusts parameters (`"drag": { "tip": true }` on an `arrow` solves 1–2 parameters backwards).
-- Places (`at`, `from`, `to`) can name nodes/ports (`"pump.out"`, `"beam.from"`). Use `"only": "2d"` or `"3d"` for view-specific helpers. Every element has a 2D drawing look (`outline: false` merges same-colour shapes). Use `sweep` for extruded paths, thin `line` callouts for labels, and `about` on meaningful parts.
-- Judge the picture without text: keep one layout across the story and ≤ ~8 visible labels. Legend auto-lists arrows/machines (`"legend": "none"` hides helpers; never repeat an arrow's variable in top-level `legend[]` or it appears twice; `labelAt`/`side` moves arrow labels). Omit `ui` unless asked; `log` picks the columns in the table of saved runs; `units` sets unit-switcher options (`degC` for temps, `K` for differences, `{v}` in prose); `view.scale` enables ruler/protractor when true to scale. Check mobile with `--beats --phone`.
-- **Auto-layout**: type coordinates only where geometry matters. Use `"layout": "row" | "column" | "grid"` (with `gap`, `align`, `columns`, `wrap: true`) on a `group`, or `"at": { "right" | "left" | "above" | "below": "node" }`. Connected circuits/plants/signals auto-place when `at` is omitted.
-
-## Edit, compute & data
-
-- **Patch**: JSON Merge Patch (`null` deletes; `story` by `id`, other lists by `"0"`, arrays replace). Use `pnpm stem patch file.json edit.json --write` or `stem_patch`.
-- **Compute**: Take all numbers from `pnpm stem compute file.json "m*v^2/2" --t 1.2 --set k=300` (`--over k:100:500:8`) or `stem_compute`. Link states: `[words](stem:block-id?t=2.4&k=300&sel=part&view=2d)`. Show "what if" via `stem_control` with `"pin": {}`.
-- **Data**: Never type constants/properties from memory. Use `pnpm stem data "g, R, k_B, c, epsilon_0"`, `pnpm stem data 100 psi in kPa`, `pnpm stem data copper conductivity`, or `pnpm stem data gas/air --kelvin 300 --property mu --as air_mu` (`--curve T`, `--into file.json --write`).
-
-## Guides
-
-Read only the guide(s) your block needs:
-
-- Core (`format`): `group`, `box`, `sphere`, `cylinder`, `lathe`, `extrude`, `sweep`, `tube`, `surface`, `arrow`, `spring`, `damper`, `flow`, `line`, `trail`, `stream`, `angle`, `dimension`, `label`
-- [Formulas and functions](guides/formulas.md) · [Charts](guides/charts.md) · [Parts and styles](guides/parts-and-styles-of-your-own.md) · [Many runs at once](guides/many-runs-at-once.md) · [Zoom lens](guides/a-zoom-lens.md)
-- [The story](guides/the-story.md) · [Ask before you show](guides/ask-before-you-show.md) · [Let the reader draw or point](guides/let-the-reader-draw-or-point.md)
-- [Everyday parts](guides/everyday-parts.md): bucket, wheel, particles, piston, jet, bars, bulb, person, vehicle
-- [Plants and cycles](guides/plants-and-cycles.md): pump, compressor, turbine, boiler, evaporator, condenser, valve, tank, pipe, tracer
-- [Structures and statics](guides/structures-and-statics.md): joint, support, member, load, cable, pulley, slopeBlock, diagram
-- [Graphs and memory](guides/graphs-and-memory.md): vertex, edge, token, array, grid
-- [Queues and schedules](guides/queues-and-schedules.md): queue, schedule
-- [Chance and statistics](guides/chance-and-statistics.md): springFit, crowd, pile
-- [Compartments, body and reactors](guides/compartments-body-and-reactors.md): compartment, exchange, membrane, vessel, heart, reactor
-- [Process units](guides/process-units.md): tubeReactor, distillation, absorber, flash, mixer, divider, membraneUnit, crystalliser, filter, shares
-- [Laboratory](guides/laboratory.md): glassware, burette, pipette, burner, balance, liebig, gasSyringe, electrocell
-- [Living cells](guides/living-cells.md): livingCell, ions, neuron, blood
-- [Electronics, logic and control](guides/electronics-logic-and-control.md): wire, diode, led, ammeter, voltmeter, transistor, opamp, transformer, gate, transfer, sum, takeoff, terminal, signal, resistor, capacitor, inductor, source, switch, lamp, ground
-- [Earth, sea and reservoirs](guides/earth-sea-and-reservoirs.md): stratum, water, well, piezometer, slices, hull, orbit, seepage
-- [Sand and soil as grains](guides/sand-and-soil-as-grains.md): grains
-- [Chemistry and materials](guides/chemistry-and-materials.md): atom, bond, molecule, shells, crystal
-- [Optics](guides/optics.md): object, lens, mirror, prism, slab, aperture, screen, polarizer, splitter, fibre, eye, camera, ray, wavefront, polarization
-- [Maps of fields](guides/maps-of-fields.md): fieldmap, vectors, streamlines
-- [Probes and cutaways](guides/probes-and-cutaways.md): probe
-- [Marks of motion and forces](guides/marks-of-motion-and-forces.md): ghosts, mark, projection, fbd
-- [Axes, points and phasors](guides/axes-points-and-phasors.md): axes, point, phasor
+- Core: guides/formulas.md, guides/charts.md, guides/parts-and-styles-of-your-own.md, guides/many-runs-at-once.md, guides/a-zoom-lens.md, guides/the-story.md, guides/ask-before-you-show.md, guides/let-the-reader-draw-or-point.md
+- Mechanics/fields: guides/everyday-parts.md, guides/structures-and-statics.md, guides/marks-of-motion-and-forces.md, guides/axes-points-and-phasors.md, guides/maps-of-fields.md, guides/probes-and-cutaways.md, guides/sand-and-soil-as-grains.md
+- Engineering/science: guides/plants-and-cycles.md, guides/process-units.md, guides/laboratory.md, guides/electronics-logic-and-control.md, guides/optics.md, guides/chemistry-and-materials.md, guides/earth-sea-and-reservoirs.md
+- Life/discrete: guides/compartments-body-and-reactors.md, guides/living-cells.md, guides/graphs-and-memory.md, guides/queues-and-schedules.md, guides/chance-and-statistics.md
