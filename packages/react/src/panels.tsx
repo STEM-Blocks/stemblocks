@@ -327,11 +327,16 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
     else el.textContent = v;
   };
   const cursorNames = useMemo(() => plots.map((plot) => {
-    // A chart over x reads "x = 1.00", whatever sets its cursor. A name of the model, such as th, says less than its symbol
-    if (!infoOf(stem.block.doc, plot.name) && plot.name.length === 1) return plot.name;
+    // A chart over x reads "x = 1.00", unless the x axis and cursor both name the control (e.g. over M with now N and xLabel "... N")
     const own = infoOf(stem.block.doc, String(plot.raw.now ?? plot.name)) ?? infoOf(stem.block.doc, plot.name);
-    const label = unitless(rawPick(plot.raw.xLabel, stem.locale) || rawPick(own?.label, stem.locale), plot.xUnit);
-    return own?.tex ? texText(own.tex) : plainMaths(label || plot.name);
+    const label = plainMaths(unitless(rawPick(plot.raw.xLabel, stem.locale) || rawPick(own?.label, stem.locale), plot.xUnit));
+    if (!infoOf(stem.block.doc, plot.name) && plot.name.length === 1) {
+      const now = plot.raw.now !== undefined ? String(plot.raw.now).trim() : "";
+      const has = (sym: string) => !!sym && new RegExp(`(?<![A-Za-z0-9_])${sym.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-z0-9_])`).test(label);
+      const nowTex = own?.tex ? texText(own.tex) : "";
+      if (!label || has(plot.name) || (!has(now) && !has(nowTex))) return plot.name;
+    }
+    return own?.tex ? texText(own.tex) : (label || plot.name);
   }), [plots, stem, stem.locale]);
   const read = useRef(-Infinity);
   const root = useLive<HTMLDivElement>(stem, (_, s) => {
@@ -400,7 +405,7 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
         const value = told(reading.x, plot.xAs.digits, plot.xAs, s.env, s.locale);
         put(at.cursor, "", covered || !Number.isFinite(reading.x) ? "" : `${cursorNames[k]} = ${value}`);
       }
-      reading.y.forEach((v, i) => plot.y[i].mark && put(at.vals[i], "", covered ? "" : told(v, plot.y[i].digits, plot.y[i], s.env, s.locale)));
+      readAt(plot, reading).forEach((v, i) => plot.y[i].mark && put(at.vals[i], "", covered || !Number.isFinite(v) ? "" : told(v, plot.y[i].digits, plot.y[i], s.env, s.locale)));
     });
   });
   const shuts = (c: Chart) => shutIn(stem, c.plot);

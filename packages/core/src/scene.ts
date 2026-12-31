@@ -500,7 +500,7 @@ export class SceneRunner {
     };
     for (const node of this.s.nodes) if (!this.inside.has(node)) one(node, o, out);
     slide(out);
-    onBodies(out, this.arrows, this.only ? 0 : (o.flat ?? 0), flatDir(this.sim.p.doc.view), this.spans, this.steps);
+    onBodies(out, this.arrows, this.only ? 0 : (o.flat ?? 0), flatDir(this.sim.p.doc.view), this.spans, this.steps, o.width, theme.dark);
     // Two surfaces in one plane, such as an area on the ground: the later one lies on the other
     if (this.sheets.size > 1) out.forEach((it, i) => {
       const k = it.t === "mesh" && !it.fore ? this.sheets.get(it.node) : undefined;
@@ -931,10 +931,10 @@ export class SceneRunner {
           if (!(L > thick * 0.6) || !Number.isFinite(L)) return;
           const tip = (raw.tip as string | undefined) ?? "cone";
           const large = (raw.tipSize as number | undefined) ?? 1;
-          // A short arrow is thin as well, or its shaft would be wider than its head
-          const r = !p.r && (tip === "cone" || tip === "both") ? Math.min(thick, L * (tip === "both" ? 0.105 : 0.157) * large) : thick;
-          const h = tip === "none" ? 0 : tip === "bar" ? r * 1.4 * large : tip === "dot" ? Math.min(r * 5 * large, L * 0.6) : Math.min(r * 6.5 * large, L * (tip === "both" ? 0.4 : 0.6));
-          const w = tip === "bar" ? r * 6 * large : tip === "dot" ? h : Math.min(r * 2.5 * large, h * 0.42) * 2;
+          // A short arrow is thin as well, or its shaft would be wider than its head; keep a minimum readable thickness
+          const r = !p.r && (tip === "cone" || tip === "both") ? Math.min(thick, Math.max(L * (tip === "both" ? 0.105 : 0.157), Math.min(u * 0.34, L * 0.22)) * large) : thick;
+          const h = tip === "none" ? 0 : tip === "bar" ? r * 1.4 * large : tip === "dot" ? Math.min(r * 5 * large, L * 0.6) : Math.min(r * 6.5 * large, L * (tip === "both" ? 0.4 : 0.62));
+          const w = tip === "bar" ? r * 6 * large : tip === "dot" ? h : Math.min(r * 2.55 * large, h * 0.5) * 2;
           const tail: V3 = raw.head ? (d.map((x) => -x) as V3) : [0, 0, 0];
           const dir = unit(d);
           const neck = tail.map((x, i) => x + dir[i] * (L - h)) as V3;

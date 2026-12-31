@@ -421,3 +421,22 @@ test("a fixed shape that leaves half of the picture empty is told", () => {
   assert.equal(low({ aspect: 1.6 }), 1);
   assert.equal(low({}), 0);
 });
+test("in 2D an arrow along a coplanar curve stands ahead of it with a casing, while a perpendicular arrow is not cased", () => {
+  const run = (nodes: object) => {
+    const b = block(doc(nodes, { params, view: { mode: "2d" } }));
+    return new SceneRunner(b.scene, new Sim(b.program)).items({ theme: light, width: 6, flat: 1 });
+  };
+  const along = run({
+    path: { type: "line", points: [[-2, 0, 0], [3, 0, 0]], tone: "accent", width: 2 },
+    a: arrow("Drag", { at: [0, 0], vec: ["W", 0], len: 0.8 }),
+  });
+  const shaft = along.find((i): i is MeshItem => i.t === "mesh" && i.node === "a")!;
+  assert.ok((shaft.fore ?? 0) > 0, "arrow stands ahead of coplanar path");
+  assert.ok(along.some((i) => i.t === "line" && i.node === "a"), "arrow along path gets page-coloured casing");
+
+  const cross = run({
+    ground: { type: "line", points: [[-2, 0, 0], [3, 0, 0]], tone: "muted", width: 2 },
+    a: arrow("Weight", { at: [0, 0.5], vec: [0, "-W"], len: 0.5 }),
+  });
+  assert.equal(cross.some((i) => i.t === "line" && i.node === "a"), false, "perpendicular arrow does not notch ground line");
+});

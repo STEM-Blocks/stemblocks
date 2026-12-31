@@ -213,9 +213,9 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
       const raw = node.raw as SceneNode & { label?: Text; tone?: Tone; about?: Text; dash?: unknown; opacity?: unknown };
       const ball = node.type === "sphere" || node.type === "point";
       if (!(node.type === "trail" || (node.type === "line" && raw.curve) || (ball && !followed.has(node.id)))) continue;
-      const tone = node.tone ? undefined : (raw.tone ?? node.quiet ?? (node.type === "trail" ? "velocity" : node.type === "line" ? "ink" : undefined));
+      const tone = node.tone ? undefined : (raw.tone ?? node.quiet ?? (node.type === "trail" ? "velocity" : node.type === "line" ? "ink" : node.type === "point" ? "accent" : undefined));
       const name = first(raw.about);
-      if (raw.label !== undefined || raw.legend !== undefined || node.p.color || node.vocab?.legend || node.id.includes("/") || many(node) || told.has(node.id) || !tone || !name || live(name)) continue;
+      if (raw.label !== undefined || raw.legend !== undefined || node.p.color || node.vocab?.legend?.(node).length || node.id.includes("/") || many(node) || told.has(node.id) || !tone || !name || live(name)) continue;
       (ball ? balls : out).push({ node: node.id, sign: ball ? "dot" : raw.dash ? "dash" : "line", tone, label: cap(name), digits: 3, f: () => NaN, bare: true, on: shows(node), needs: needs(node) });
     }
     // Words in the scene in the same colour name it already

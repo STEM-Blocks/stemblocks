@@ -179,3 +179,27 @@ test("errors say what to do", () => {
   assert.match(say({ a: { type: "axes", system: "spherical" }, p: { type: "point", on: "a", at: [1, 1] } }), /angle from the pole/);
   assert.match(say({ a: { type: "axes", system: "complex", wave: 4 } }), /"turn": "w\*t"/);
 });
+
+test("unmarked probe points get distinct tones, appear in the legend, and place x-only drag handles on the x-axis", () => {
+  const d: StemDoc = {
+    stem: 1, id: "t", title: "t", about: "t",
+    view: { mode: "2d", modes: ["2d"] },
+    params: { xq: { value: 1, min: -2, max: 2 } },
+    nodes: {
+      ax: { type: "axes", x: [-2, 2], y: [-1.5, 1.5], names: ["x", "y"] },
+      c1: { type: "line", curve: { over: { x: [-2, 2, 40] }, at: ["x", "sin(x)", 0] }, tone: "ink", about: "Wave" },
+      c2: { type: "line", curve: { over: { x: [-2, 2, 40] }, at: ["x", "cos(x)", 0] }, tone: "accent", about: "Cosine" },
+      p1: { type: "point", on: "ax", at: ["xq", "sin(xq)"], drop: "axes", drag: { param: "xq", along: "x" }, about: "Probe on wave" },
+      p2: { type: "point", on: "ax", at: ["xq", "cos(xq)"], drop: "axes", drag: { param: "xq", along: "x" }, about: "Probe on cosine" },
+    },
+  } as unknown as StemDoc;
+  const b = compileBlock(d) as Block;
+  assert.deepEqual(b.issues.filter((i) => i.level === "error"), []);
+  const rows = b.legend.filter((r) => r.node === "p1" || r.node === "p2");
+  assert.equal(rows.length, 2, `both probe points appear in legend: ${JSON.stringify(b.legend.map((r) => r.node))}`);
+  assert.notEqual(rows[0].tone, rows[1].tone, "probe points receive distinct tones");
+  const s = new Stem(d, { calm: true });
+  const h = s.handles().find((q) => q.node === "p1" || q.node === "p2")!;
+  assert.ok(h, "drag handle exists");
+  assert.ok(Math.abs(h.at[1]) < 1e-6, `x-only handle sits on x-axis foot, got y=${h.at[1]}`);
+});

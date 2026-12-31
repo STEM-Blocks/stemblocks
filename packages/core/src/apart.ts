@@ -131,12 +131,15 @@ export function tellApart(doc: StemDoc, nodes: readonly CNode[]): void {
   }
   // A dot of bare metal on a drawing of curves is a mark, and marks have a colour that the legend can name
   if (!onlyFlat(doc) || !nodes.some((n) => n.type === "line" && (n.raw as Raw).curve)) return;
-  let ink = !nodes.some((n) => n.type === "sphere" && n.raw.tone === "ink");
+  let ink = !nodes.some((n) => (n.type === "sphere" || n.type === "point") && n.raw.tone === "ink");
+  const plainPts = nodes.filter((n) => n.type === "point" && plain(n));
   for (const n of nodes) {
     const raw = n.raw as Raw;
-    if (n.type !== "sphere" || !plain(n) || raw.material !== undefined || raw.finish !== undefined) continue;
-    const tone = ink ? "ink" : free.shift();
-    ink = false;
+    const isBall = n.type === "sphere" && plain(n) && raw.material === undefined && raw.finish === undefined;
+    const isPt = n.type === "point" && plain(n) && plainPts.length > 1;
+    if (!isBall && !isPt) continue;
+    const tone = isBall && ink ? "ink" : free.shift();
+    if (isBall) ink = false;
     if (tone) n.quiet = tone;
   }
 }

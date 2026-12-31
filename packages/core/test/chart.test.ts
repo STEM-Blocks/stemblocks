@@ -366,3 +366,18 @@ test("the names of two points at one place stand above each other", () => {
   const [p, q] = c.points;
   assert.ok(Math.abs(p.ty - q.ty) >= 12 || Math.abs(p.tx - q.tx) > 50, `${p.tx},${p.ty} ${q.tx},${q.ty}`);
 });
+test("the name of a chart point avoids the vertical cursor line and axes", () => {
+  const { charts: [c] } = make({
+    a: {
+      over: { u: [0, 180] },
+      now: "n",
+      y: ["30 * sin(u * pi / 180)"],
+      points: { sweep: { x: 0, y: 0, label: "Sweep through all angles" } },
+    },
+  }, { params: { n: { value: 90, min: 0, max: 180 } } }, 380);
+  const [p] = c.points;
+  const wide = p.s.length * 6.5;
+  const x0 = p.anchor === "start" ? p.tx : p.anchor === "end" ? p.tx - wide : p.tx - wide / 2;
+  assert.ok(x0 >= c.l - 1, `point label crossed y-axis: x0=${x0}, c.l=${c.l}`);
+  assert.ok(p.ty <= c.b - 1, `point label crossed x-axis: ty=${p.ty}, c.b=${c.b}`);
+});

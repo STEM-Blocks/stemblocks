@@ -475,9 +475,17 @@ function place(c: Chart, { locale, measure = about, env = NOTHING }: ChartLook, 
     const d = dots.find((q) => Math.hypot((q[0] + q[2]) / 2 - p.x, (q[1] + q[3]) / 2 - p.y) < 1.5);
     return d && (d[2] - d[0]) / 2 + 2;
   });
-  // The line of the marker goes through a point that stands where the reader reads the curves
+  // The line of the marker goes through the chart where the reader reads the curves
   const here = String(plot.raw.now ?? (plot.kind === "param" ? plot.name : ""));
   const ruled = (id: string) => !c.round && !pathOf(plot) && !!here && String(plot.raw.points?.[id]?.x) === here && !plot.y.some((s) => s.x);
+  let nowPx = NaN;
+  if (!c.round && !pathOf(plot) && !plot.y.some((s) => s.x) && env.length > 0) {
+    const nv = plot.now ? plot.now(env) : plot.kind === "param" ? env[plot.slot] : NaN;
+    if (Number.isFinite(nv)) {
+      const px = c.X(nv);
+      if (px >= c.l && px <= c.r) nowPx = px;
+    }
+  }
   const field: Box = c.round ? [1, c.t, c.w - 1, c.b] : [c.l + 2, 1, c.y2 ? c.r : c.w - 1, c.b - 1];
   /** A name moves along until it is inside the chart */
   const keep = (at: ReturnType<typeof stand>) => {
@@ -493,6 +501,11 @@ function place(c: Chart, { locale, measure = about, env = NOTHING }: ChartLook, 
     for (const d of done) if (d.s) n += overlap(box, d.box) * 1.5;
     for (const p of pts) n += overlap(box, p.x === x && p.y === y ? [x - 3.5, y - 3.5, x + 3.5, y + 3.5] : [p.x - 5, p.y - 5, p.x + 5, p.y + 5]) * (p.x === x && p.y === y ? 1 : 0.6);
     if (rule) n += through(box, [x, c.t], [x, c.b]);
+    else if (Number.isFinite(nowPx)) n += through(box, [nowPx, c.t], [nowPx, c.b]) * 0.85;
+    if (!c.round) {
+      n += through(box, [c.l, c.b], [c.r, c.b]) * 0.6;
+      n += through(box, [c.l, c.t], [c.l, c.b]) * 0.6;
+    }
     for (const [a, b] of lines) n += through(box, a, b);
     for (const d of dots) n += overlap(box, d) * 0.6;
     return n;
@@ -518,6 +531,20 @@ function place(c: Chart, { locale, measure = about, env = NOTHING }: ChartLook, 
             const at = keep(stand(p.x, p.y, one, p.w, upright ? by : 0, upright ? 0 : by, off + row));
             const n = cost(at, p.x, p.y, ruled(p.q.id)) + (own ? 0 : i * 1.5) + (by ? (own ? 12 : 5) : 0) + row - (was === one ? 8 : 0);
             if (n < low - 1e-6) [low, best, side] = [n, at, one];
+          }
+        }
+      }
+      // When every tight spot still crosses a curve, axis or cursor line, step a little further into open space
+      if (!own && low > 4) {
+        for (const [i, one] of SIDES.entries()) {
+          const upright = one === "top" || one === "bottom";
+          for (const more of [10, 18, 26]) {
+            const shifts = upright ? [0, p.w / 2 + 4, -p.w / 2 - 4, p.w + 8, -p.w - 8] : [0, -LIFT, LIFT, -LIFT * 2, LIFT * 2];
+            for (const by of shifts) {
+              const at = keep(stand(p.x, p.y, one, p.w, upright ? by : 0, upright ? 0 : by, off + more));
+              const n = cost(at, p.x, p.y, ruled(p.q.id)) + i * 1.5 + more * 0.25 + Math.abs(by) * 0.05 - (was === one ? 6 : 0);
+              if (n < low - 1e-6) [low, best, side] = [n, at, one];
+            }
           }
         }
       }

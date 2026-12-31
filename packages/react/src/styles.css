@@ -712,10 +712,10 @@
   [data-slot="stem-desk"][data-tight] [data-slot="stem-readouts"] > [data-long] { grid-column: 1 / -1; }
   @container stem (width >= 1120px) {
     [data-slot="stem-body"] { --stem-default-share: 1.8fr; }
-    [data-slot="stem-body"][data-many] { --stem-default-share: 1.15fr; }
+    [data-slot="stem-body"][data-many] { --stem-default-share: 1.45fr; }
     [data-slot="stem-body"]:not([data-story]) [data-place="beside"][data-part="plots"]:not([data-columns]) { container: charts / inline-size; }
   }
-  @container charts (width >= 500px) {
+  @container charts (width >= 540px) {
     [data-slot="stem-plots"]:has(> :nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1rem; font-size: 0.875rem; }
     [data-slot="stem-plots"]:has(> :nth-child(3)) > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
     @supports (grid-template-rows: subgrid) {

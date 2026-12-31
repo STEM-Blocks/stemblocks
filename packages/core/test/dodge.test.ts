@@ -186,3 +186,52 @@ test("the name of a curve goes along it to free paper, and a number under an arr
     }
   }
 });
+
+test("a dimension label slides clear of an arrow crossing its middle", () => {
+  const s = new Stem({ stem: 1, id: "t", title: "t", about: "t", view: { mode: "2d", center: [0, 0, 0], width: 10 }, nodes: {
+    span: { type: "dimension", from: [-3, -1, 0], to: [3, -1, 0], label: "Vacuum range 22.6 m" },
+    W: { type: "arrow", at: [0, 1.5, 0], vec: [0, -3.5, 0], label: "W", about: "Weight" },
+  } } as unknown as StemDoc, { calm: true });
+  const [items, cam] = [s.items() as Item[], s.camera()];
+  const [w, h] = [700, 700 / cam.aspect];
+  arrange(items, cam, { env: s.env, w, h });
+  const dim = items.find((i): i is LabelItem => i.t === "label" && i.node === "span")!;
+  const [dx] = project(cam, ...dim.at);
+  assert.ok(Math.abs(dx - 0.5) > 0.08, `dimension label stayed over the arrow at x=${dx}`);
+});
+
+test("close arrow labels keep horizontal breathing room and clear their own arrowheads", () => {
+  const s = new Stem({ stem: 1, id: "t", title: "t", about: "t", view: { mode: "2d", center: [0, 0.5, 0], width: 4 }, nodes: {
+    mz: { type: "arrow", at: [0, 0, 0], vec: [0, 1.1, 0], label: "Mz", about: "z torque" },
+    m: { type: "arrow", at: [0, 0, 0], vec: [0.3, 1.05, 0], label: "M", about: "total torque" },
+  } } as unknown as StemDoc, { calm: true });
+  const [items, cam] = [s.items() as Item[], s.camera()];
+  const [w, h] = [700, 700 / cam.aspect];
+  arrange(items, cam, { env: s.env, w, h });
+  const [a, b] = ["mz", "m"].map((id) => items.find((i): i is LabelItem => i.t === "label" && i.node === id)!);
+  const box = (l: LabelItem) => {
+    const [x, y] = project(cam, ...l.at).map((v, i) => v * (i ? h : w));
+    const wide = l.node === "mz" ? 24 : 16;
+    const left = l.side.endsWith("left") ? x - wide - 8 : l.side.endsWith("right") ? x + 8 : x - wide / 2;
+    const top = l.side.startsWith("top") ? y - 24 : l.side.startsWith("bottom") ? y + 7 : y - 9;
+    return [left, top, left + wide, top + 18];
+  };
+  const [A, B] = [box(a), box(b)];
+  const gapX = Math.max(A[0] - B[2], B[0] - A[2]);
+  const gapY = Math.max(A[1] - B[3], B[1] - A[3]);
+  assert.ok(gapX >= 5 || gapY >= 1, `labels too close: gapX=${gapX.toFixed(1)}, gapY=${gapY.toFixed(1)}`);
+});
+
+test("axis tick numbers step aside or hide when covered by a point dot or crossed by a line", () => {
+  const s = new Stem({ stem: 1, id: "t", title: "t", about: "t", view: { mode: "2d", center: [0, 0, 0], width: 6 }, nodes: {
+    ax: { type: "axes", x: [-2, 2], y: [-2, 2], step: 1, names: ["x", "y"] },
+    dot: { type: "sphere", at: [-0.15, 1, 0], r: 0.04, tone: "accent" },
+    edge: { type: "line", points: [[-0.5, 0.9, 0], [0.1, 1.1, 0]], tone: "force", width: 2 },
+  } } as unknown as StemDoc, { calm: true });
+  const [items, cam] = [s.items() as Item[], s.camera()];
+  const [w, h] = [700, 700 / cam.aspect];
+  arrange(items, cam, { env: s.env, w, h });
+  const tick1 = items.find((i): i is LabelItem => i.t === "label" && i.key.includes(":tick:") && Math.abs(i.at[0]) < 0.25 && Math.abs(i.at[1] - 1) < 0.15);
+  assert.ok(tick1, "tick at y=1 exists");
+  assert.ok(tick1.side !== "left" || tick1.alpha === 0, `tick at y=1 stayed on left over dot/line: side=${tick1.side} alpha=${tick1.alpha}`);
+});

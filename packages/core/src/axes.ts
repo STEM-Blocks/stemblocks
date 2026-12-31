@@ -205,7 +205,7 @@ class Pen {
     return turn(this.back, ...(this.eye.right.map((r, j) => r * Math.cos(best) + this.eye.up[j] * Math.sin(best)) as V3));
   }
   /** The middle of words that stand beside a place, in the direction d, and do not touch it, or the line across d there. */
-  beside(at: V3, d: V3, letters: number, gap: number, size = 1, line = false): V3 {
+  beside(at: V3, d: V3, letters: number, gap: number, size = 1, line = false, axis?: V3): V3 {
     const { kit } = this;
     const [w, h] = [Math.max(1, letters) * letter(kit) * 0.5 * size, row(kit) * 0.5 * size];
     let [x, y] = this.seen(d);
@@ -219,13 +219,24 @@ class Pen {
       return at.map((v, i) => v + turn(this.back!, ...(this.eye.right.map((r, j) => (r * x + this.eye.up[j] * y) * far) as V3))[i]) as V3;
     }
     const reach = line ? w * Math.abs(x / l) + h * Math.abs(y / l) : Math.min(w / Math.max(1e-3, Math.abs(x / l)), h / Math.max(1e-3, Math.abs(y / l)));
-    const far = (gap + reach) / Math.max(l, 0.45) / s;
+    let need = gap + reach;
+    if (axis) {
+      // Keep the whole box perpendicularly clear of an oblique axis line (e.g. 3D isometric/perspective axes)
+      const [ax, ay] = this.seen(axis);
+      const al = Math.hypot(ax, ay);
+      if (al > 0.15) {
+        const [nx, ny] = [-ay / al, ax / al];
+        const perp = Math.abs((x / l) * nx + (y / l) * ny);
+        if (perp > 0.25) need = Math.max(need, (gap + w * Math.abs(nx) + h * Math.abs(ny)) / perp);
+      }
+    }
+    const far = need / Math.max(l, 0.45) / s;
     const g = unit(d);
     return at.map((v, i) => v + g[i] * far) as V3;
   }
-  name(at: V3, d: V3, w: Words | string, key: string, o: { tone?: Tone; gap?: number; alpha?: number; size?: number; line?: boolean; /** It may go to the other side when something covers it */ turns?: boolean; /** Other ways to it, and how much further than the gap, for when curves run through it */ ways?: readonly (readonly [V3, number])[] } = {}): void {
+  name(at: V3, d: V3, w: Words | string, key: string, o: { tone?: Tone; gap?: number; alpha?: number; size?: number; line?: boolean; axis?: V3; /** It may go to the other side when something covers it */ turns?: boolean; /** Other ways to it, and how much further than the gap, for when curves run through it */ ways?: readonly (readonly [V3, number])[] } = {}): void {
     const n = typeof w === "string" ? w.length : lettersIn(wordsOf(w, this.kit));
-    const put = (way: V3, more = 0) => this.beside(at, way, n, (o.gap ?? this.kit.u * 0.9) + more, o.size, o.line);
+    const put = (way: V3, more = 0) => this.beside(at, way, n, (o.gap ?? this.kit.u * 0.9) + more, o.size, o.line, o.axis);
     if (n) this.kit.say(put(d), "center", w, { key, tone: o.tone, alpha: o.alpha, size: o.size, spots: o.turns ? [put(d.map((v) => -v) as V3)] : o.ways?.map(([way, more]) => put(way, more)) });
   }
   /** An arrow of a given thickness. */
@@ -468,9 +479,11 @@ function drawAxes(n: CNode, kit: Draw): void {
     // At another width a number can come to stand at the very end
     if (small && kit.coarse && from[i] < 0) spare(from[i], -row(kit) * 0.8);
     const out = (q: V3): V3 => (aside ? (q.map((x, w) => x + by[w] * edge) as V3) : q);
-    for (const v of list) pen.name(out(at((v - c[i]) * k[i])), by, saidIn(v, steps[i], top, raw.unit, kit), `:tick:t${i},${Math.round(v / steps[i])}`, { size: 0.85, tone, alpha: a * 0.85, gap: u * 0.9, turns: !aside });
+    const tickGap = u * (aside ? 1.35 : 0.9);
+    const axisDir = F.solid ? d[i] : undefined;
+    for (const v of list) pen.name(out(at((v - c[i]) * k[i])), by, saidIn(v, steps[i], top, raw.unit, kit), `:tick:t${i},${Math.round(v / steps[i])}`, { size: 0.85, tone, alpha: a * 0.85, gap: tickGap, axis: axisDir, turns: !aside });
     // At the edge the 0 has room too
-    if (aside && lo[i] < c[i] && Math.abs(c[i] / steps[i] - Math.round(c[i] / steps[i])) < 1e-3) pen.name(out([0, 0, 0]), by, saidIn(c[i], steps[i], top, raw.unit, kit), `:tick:t${i},${Math.round(c[i] / steps[i])}`, { size: 0.85, tone, alpha: a * 0.85 * kit.flat, gap: u * 0.9 });
+    if (aside && lo[i] < c[i] && Math.abs(c[i] / steps[i] - Math.round(c[i] / steps[i])) < 1e-3) pen.name(out([0, 0, 0]), by, saidIn(c[i], steps[i], top, raw.unit, kit), `:tick:t${i},${Math.round(c[i] / steps[i])}`, { size: 0.85, tone, alpha: a * 0.85 * kit.flat, gap: tickGap });
   }
 
   if (n.label) {
@@ -561,9 +574,11 @@ function drawPoint(n: CNode, kit: Draw): void {
   if (!at.every(Number.isFinite)) return;
   const pen = new Pen(n, kit);
   const a = opacity(n, kit);
-  const tone = (raw.tone as Tone | undefined) ?? "accent";
+  const tone = (raw.tone as Tone | undefined) ?? n.quiet ?? "accent";
   const color = theme.tones[tone];
   const width = (raw.width as number | undefined) ?? 1.5;
+  const r = p.r ? (p.r as Fn)(e) : u * (small ? 1.0 : 0.65);
+  const mate = mateOf(n, F, e, v, Math.max(r * 2.2, row(kit) * 2));
   const zero = placeAt(F, [0, 0, 0]);
   const round = F.system !== "cartesian" && F.system !== "complex";
   const foot = placeAt(F, [v[0], v[1], F.solid ? (F.system === "cartesian" ? F.c[2] : 0) : v[2]]);
@@ -590,7 +605,8 @@ function drawPoint(n: CNode, kit: Draw): void {
       const marks = p.feet as Words[] | undefined;
       const beside = numbered(n.parent!.raw) && n.parent!.raw.ticks !== 0;
       feet.forEach((s, i) => {
-        pen.dot(s, u * (small ? 0.7 : 0.45), color, a);
+        if (!F.solid && i === 0 && mate?.last) return;
+        pen.dot(s, u * (small ? 0.65 : 0.4), color, a);
         if (marks?.[i]) {
           const other = F.solid ? (i === rise ? lying[0] : rise) : 1 - i;
           pen.name(s, F.d[other].map((x) => x * (v[other] - F.c[other] >= 0 ? -1 : 1)) as V3, marks[i], `f${i}`, { tone, alpha: a, gap: u * 1.2 + (beside ? (Math.abs(pen.seen(F.d[i])[0]) > 0.7 ? row(kit) * 0.8 : letter(kit) * 3) : 0) });
@@ -637,25 +653,28 @@ function drawPoint(n: CNode, kit: Draw): void {
     if (hidden) arms.push(way);
     pen.name(hidden ? at : tip, way, w, `b${i}`, { tone: ink, alpha: a, gap: u * (hidden ? 1.6 : 0.5) });
   });
-  const r = p.r ? (p.r as Fn)(e) : u * (small ? 1.25 : 0.85);
-  const mate = mateOf(n, F, e, v, Math.max(r * 2.2, row(kit) * 2));
   // Two dots on each other look like one. The one below becomes a ring around the other
   if (mate && Math.abs(mate.off) < r * 1.6) {
-    if (mate.last) pen.dot(at, r * 0.5, color, a);
-    else kit.stroke(Array.from({ length: 33 }, (_, i): V3 => [at[0] + r * 1.05 * Math.cos((i * Math.PI) / 16), at[1] + r * 1.05 * Math.sin((i * Math.PI) / 16), at[2]]).flat(), a, 2.25, tone);
+    if (mate.last) pen.dot(at, r * 0.55, color, a);
+    else kit.stroke(Array.from({ length: 33 }, (_, i): V3 => [at[0] + r * 1.15 * Math.cos((i * Math.PI) / 16), at[1] + r * 1.15 * Math.sin((i * Math.PI) / 16), at[2]]).flat(), a, 2.25, tone);
   } else pen.dot(at, r, color, a);
   if (!n.label) return;
-  // Their names stand above and below, off the curves that run through both. The author still says on which side
+  // Their names stand above and below, off the curves that run through both. When the author did not fix a side, dodge.ts may move them clear of curves and axes
   if (mate && [undefined, "left", "right"].includes(raw.side as string | undefined)) {
     const way = mate.off > 0 ? 1 : -1;
-    // A point that a hand can pull has a ring around it, and the names start outside that. So the upper name stays the upper one
-    const pulled = [raw, mate.raw].some((q) => Array.isArray(q.at) && q.at.some((x) => typeof x === "string" && kit.sim.p.doc.params?.[x.trim()]));
+    // A point whose handle sits right on it needs room outside the ring
+    const onPoint = !(p.drag as { handle?: unknown } | undefined)?.handle;
+    const pulled = onPoint && [raw, mate.raw].some((q) => Array.isArray(q.at) && q.at.some((x) => typeof x === "string" && kit.sim.p.doc.params?.[x.trim()]));
     const from: V3 = pulled ? [at[0], at[1] + way * u * (small ? 4.8 : 2.4), at[2]] : at;
-    // Said as firmly as by the author. Two names that look for room by themselves can change places
-    const { side } = n;
-    n.side = () => `${way > 0 ? "top" : "bottom"}-${raw.side ?? "right"}`;
-    kit.say(from, "right", undefined, { tone, alpha: a });
-    n.side = side;
+    const pref = `${way > 0 ? "top" : "bottom"}-${raw.side ?? "right"}`;
+    if (raw.side === undefined) {
+      kit.say(from, pref, undefined, { tone, alpha: a });
+    } else {
+      const { side } = n;
+      n.side = () => pref;
+      kit.say(from, "right", undefined, { tone, alpha: a });
+      n.side = side;
+    }
     return;
   }
   if (raw.side) return kit.say(at, raw.side as string, undefined, { tone, alpha: a });
@@ -991,10 +1010,27 @@ export const axes: Vocab = {
       p.arcWords = c.say(raw.arcLabel as Text | undefined, "arcLabel");
     }
   },
-  link: (nodes) => {
+  link: (nodes, ctx) => {
     // The graph of a function in the scene belongs to its axes when there is only one pair of them
     const all = nodes.filter((n) => n.type === "axes");
     if (all.length === 1) all[0].p.curves = systemOf(all[0].raw) === "cartesian" && !solidOf(all[0]) && nodes.some((n) => n.only !== "3d" && n.type === "line" && isGraph(n.raw.curve));
+    // An x-only draggable probe on a flat Cartesian graph with drop lines puts its handle on the x-axis foot,
+    // so the ring does not pile on top of the curve and probe dots
+    for (const n of nodes) {
+      if (n.type !== "point" || !n.parent || !n.p.drag || (n.p.drag as { handle?: unknown }).handle) continue;
+      const base = n.parent;
+      if (solidOf(base) || systemOf(base.raw) !== "cartesian" || n.raw.drop === "none") continue;
+      const free = freeOf(ctx.program.doc, n.id);
+      if (free.length !== 1 || free[0].i !== 0) continue;
+      const hasMate = nodes.some((o) => o !== n && o.type === "point" && o.parent === base);
+      if (!base.p.curves && !hasMate) continue;
+      const foot = (e: Env): V3 => {
+        const F = frameOf(base, e);
+        const v = toValues(F.system, coordsOf(n, F, e));
+        return placeAt(F, [v[0], F.c[1], 0]);
+      };
+      (n.p.drag as { handle?: Fn[] }).handle = [(e) => foot(e)[0], (e) => foot(e)[1], (e) => foot(e)[2]];
+    }
     const count = new Map<CNode, { n: number; arcs: number }>();
     for (const n of nodes) {
       if (n.type !== "phasor" || !n.parent) continue;
