@@ -408,7 +408,9 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       return p;
     };
 
+    // Words that an author put on a machine stand there on purpose. They only leave a handle or other words
     const solidPenalty = (b: Box): number => {
+      if (fixedSide) return 0;
       let p = 0;
       for (let i = 0; i < ns; i++) {
         if (solidNodes[i] === l.node) continue;
@@ -443,12 +445,12 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       for (const tk of ticks) c += coverPad(box, tk.box[0], tk.box[1], tk.box[2], tk.box[3], 1) * 0.35;
       if (c >= most) return c;
       const [x0, y0, x1, y1] = [box[0] - 3, box[1] + high * 0.15, box[2] + 3, box[3] - high * 0.05];
+      if (fixedSide) return c;
       for (let i = 0; i < nm && c < most; i++) {
-        if (fixedSide && meshSegNodes[i] === l.node) continue;
         const j = i * 4;
         c += crossing(x0, y0, x1, y1, meshSegs[j], meshSegs[j + 1], meshSegs[j + 2], meshSegs[j + 3]) * 2.5;
       }
-      if (!fixedSide) for (let i = 0; i < n * 4 && c < most; i += 4) c += crossing(x0, y0, x1, y1, segs[i], segs[i + 1], segs[i + 2], segs[i + 3]);
+      for (let i = 0; i < n * 4 && c < most; i += 4) c += crossing(x0, y0, x1, y1, segs[i], segs[i + 1], segs[i + 2], segs[i + 3]);
       return c;
     };
 
@@ -475,7 +477,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       let bestSide = side;
       const tryPush = (candSide: string, dx: number, dy: number) => {
         const dist = Math.hypot(dx, dy);
-        if (dist > 140) return;
+        if (dist > (fixedSide ? 60 : 140)) return;
         const sc = cost(candSide, x + dx, y + dy, bestScore) + dist * 0.12;
         if (sc < bestScore) {
           bestScore = sc;
@@ -532,7 +534,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
         }
       }
       // Push around any overlapping solid body
-      for (let i = 0; i < ns; i++) {
+      for (let i = 0; i < (fixedSide ? 0 : ns); i++) {
         if (solidNodes[i] === l.node) continue;
         const j = i * 4;
         if (coverPad(box, solids[j], solids[j + 1], solids[j + 2], solids[j + 3], CLEAR) > 0) {
