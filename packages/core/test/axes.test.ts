@@ -203,3 +203,61 @@ test("unmarked probe points get distinct tones, appear in the legend, and place 
   assert.ok(h, "drag handle exists");
   assert.ok(Math.abs(h.at[1]) < 1e-6, `x-only handle sits on x-axis foot, got y=${h.at[1]}`);
 });
+
+test("lines, labels and spheres can stand on axes and follow their coordinates and scale", () => {
+  const items = scene({
+    ax: { type: "axes", x: [0, 12], y: [0, 1], size: [6, 3] },
+    c: { type: "line", on: "ax", curve: { over: { x: [0, 12, 12] }, at: ["x", "x / 12"] }, tone: "accent" },
+    dot: { type: "sphere", on: "ax", at: [6, 0.5], r: 0.1 },
+    note: { type: "label", on: "ax", at: [12, 1], text: "Top" },
+  }).draw();
+  const line = items.find((i): i is LineItem => i.t === "line" && i.node === "c")!;
+  // x=0..12 maps to 0..6, y=0..1 maps to 0..3
+  near(line.p.slice(0, 3), [0, 0, 0], 1e-5, "curve start");
+  near(line.p.slice(-3), [6, 3, 0], 1e-5, "curve end");
+  const ball = items.find((i) => i.t === "mesh" && i.node === "dot")!;
+  assert.equal(ball.t, "mesh");
+  near(ball.m.slice(12, 15), [3, 1.5, 0], 1e-5, "sphere position");
+  // Sphere stays round (unscaled by non-uniform axes)
+  assert.ok(Math.abs(Math.hypot(ball.m[0], ball.m[1], ball.m[2]) - Math.hypot(ball.m[4], ball.m[5], ball.m[6])) < 1e-6, "sphere stays round");
+  const lbl = items.find((i): i is LabelItem => i.t === "label" && i.node === "note")!;
+  near(lbl.at, [6, 3, 0], 1e-5, "label position");
+});
+
+test("a pure flat function graph auto-scales axes to avoid a thin strip, while geometry keeps equal scales", () => {
+  const wide = scene({
+    ax: { type: "axes", x: [0, 12], y: [0, 1] },
+    c: { type: "line", curve: { over: { x: [0, 12, 24] }, at: ["x", "sin(x * pi / 12)", 0] }, tone: "accent" },
+    dot: { type: "sphere", at: [6, 1, 0], r: 0.1 },
+  }, { view: { mode: "2d", modes: ["2d"] } }).draw();
+  const curve = wide.find((i): i is LineItem => i.t === "line" && i.node === "c")!;
+  let [minX, maxX, minY, maxY] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (let i = 0; i < curve.p.length; i += 3) {
+    minX = Math.min(minX, curve.p[i]); maxX = Math.max(maxX, curve.p[i]);
+    minY = Math.min(minY, curve.p[i + 1]); maxY = Math.max(maxY, curve.p[i + 1]);
+  }
+  const ratio = (maxX - minX) / (maxY - minY);
+  assert.ok(ratio >= 1.55 && ratio <= 2.05, `wide graph scaled to readable aspect, got ${ratio.toFixed(2)}`);
+  const dot = wide.find((i) => i.t === "mesh" && i.node === "dot")!;
+  assert.equal(dot.t, "mesh");
+  assert.ok(Math.abs(dot.m[13] - maxY) < 1e-4, `unattached sphere followed scaled peak: ${dot.m[13]} vs ${maxY}`);
+
+  // Parametric circle keeps equal scales
+  const geom = scene({
+    ax: { type: "axes", x: [-6, 6], y: [-1, 1] },
+    circ: { type: "line", curve: { over: { s: [0, "tau", 48] }, at: ["cos(s)", "sin(s)", 0] } },
+  }, { view: { mode: "2d", modes: ["2d"] } }).draw();
+  const ring = geom.find((i): i is LineItem => i.t === "line" && i.node === "circ")!;
+  let [rx, ry] = [0, 0];
+  for (let i = 0; i < ring.p.length; i += 3) { rx = Math.max(rx, Math.abs(ring.p[i])); ry = Math.max(ry, Math.abs(ring.p[i + 1])); }
+  assert.ok(Math.abs(rx - ry) < 1e-4, `circle kept equal scales: rx=${rx}, ry=${ry}`);
+
+  // Vectors keep equal scales
+  const vec = scene({
+    ax: { type: "axes", x: [0, 12], y: [0, 1] },
+    c: { type: "line", curve: { over: { x: [0, 12, 24] }, at: ["x", "x / 12", 0] } },
+    v: { type: "arrow", at: [0, 0, 0], vec: [1, 1, 0], about: "Slope" },
+  }, { view: { mode: "2d", modes: ["2d"] } }).draw();
+  const vc = vec.find((i): i is LineItem => i.t === "line" && i.node === "c")!;
+  assert.ok(Math.abs(vc.p[vc.p.length - 2] - 1) < 1e-4, `graph with vector kept equal scales: end y=${vc.p[vc.p.length - 2]}`);
+});

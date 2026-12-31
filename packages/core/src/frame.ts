@@ -238,7 +238,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
       hulls[flat].add(items, s);
       if (flat === 0) {
         let low = Infinity;
-        for (const it of items) if (it.t === "mesh" && !it.arrow && !it.glass && !it.pale && it.geo.solid && it.n > 0) each(it, (_, y) => { if (y < low) low = y; });
+        for (const it of items) if (it.t === "mesh" && !it.arrow && !it.mark && !it.glass && !it.pale && it.geo.solid && it.n > 0) each(it, (_, y) => { if (y < low) low = y; });
         lows = [Math.min(lows[0], low), Math.max(lows[1], low)];
       }
       if (flat === looks.length - 1) bare?.add(items.filter((i) => !floors.has(i.node) && i.t !== "label"), s);

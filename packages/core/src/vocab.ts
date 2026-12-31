@@ -37,6 +37,8 @@ export type NodeType = {
   tone?: Tone;
   /** All of its words count as one label */
   whole?: boolean;
+  /** A diagram mark rather than a physical body: casts no shadow and does not set the floor height */
+  mark?: boolean;
   /** For the Studio: what a new one looks like in a scene about 1 wide, beside the needed fields */
   start?: Record<string, unknown>;
   /** Nodes that come along when there is none that it can name */

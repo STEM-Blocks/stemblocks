@@ -67,7 +67,8 @@ test("the numbers of a graph stand at its edge, and those of a plain cross at it
 });
 
 test("a flat graph gets a low picture, once for all", () => {
-  const flat = doc({ axes: { ...axes, x: [-6, 6] }, f: wave("n", "Wave") }, { params: { n: { label: "n", value: 1, min: 1, max: 9 } } });
+  // With explicit equal-scale axes (size: 12), a 4:1 wide drawing gets a low picture; without size, pure function graphs auto-scale their axes
+  const flat = doc({ axes: { ...axes, x: [-6, 6], size: 12 }, f: wave("n", "Wave") }, { params: { n: { label: "n", value: 1, min: 1, max: 9 } } });
   const s = new Stem(flat);
   const shape = aspectOf(s.block.doc, false);
   assert.ok(shape > 2 && shape <= 2.4, `${shape}`);
@@ -75,6 +76,7 @@ test("a flat graph gets a low picture, once for all", () => {
   assert.equal(s.aspect, shape);
   assert.equal(aspectOf(s.block.doc, true), USUAL, "a phone keeps its own");
   const of = (d: StemDoc) => aspectOf(block(d).doc, false);
+  assert.ok(of(doc({ axes: { ...axes, x: [-6, 6] }, f: wave("n", "Wave") }, { params: { n: { label: "n", value: 1, min: 1, max: 9 } } })) <= 2, "auto-scaled function graph fits a normal picture");
   assert.equal(of({ ...flat, view: { mode: "2d", aspect: 1.5 } } as StemDoc), 1.5);
   assert.equal(of({ ...flat, view: { mode: "3d" } } as StemDoc), USUAL);
   assert.equal(of({ ...flat, view: { mode: "2d", modes: ["2d", "3d"] } } as StemDoc), USUAL);

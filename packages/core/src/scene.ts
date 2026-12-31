@@ -35,7 +35,7 @@ export type { CNode } from "./vocab.ts";
 
 /** Of a node whose solid look fades into its drawing: which of the two it belongs to, how flat the scene is, and by how much its opacity was multiplied for that */
 export type Turn = { drawn: boolean; flat: number; by: number };
-export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: Cut; glass: boolean; turn?: Turn; /** Of a pinned setting: it is behind what is there now, and no hand takes it */ pale?: boolean; /** Part of an arrow: it is seen through what covers it */ arrow?: boolean; /** So much nearer to the eye it is drawn, or below 0 further away, at the same place in the picture */ fore?: number };
+export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: Cut; glass: boolean; turn?: Turn; /** Of a pinned setting: it is behind what is there now, and no hand takes it */ pale?: boolean; /** Part of an arrow: it is seen through what covers it */ arrow?: boolean; /** Part of a diagram mark rather than a solid body: casts no shadow and does not set the floor height */ mark?: boolean; /** So much nearer to the eye it is drawn, or below 0 further away, at the same place in the picture */ fore?: number };
 export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; /** A number makes the dashes longer */ dash: boolean | number; /** Not one line but many pieces: each two points belong together */ pieces?: boolean; turn?: Turn; pale?: boolean; /** Drawn only where something is in front of it */ behind?: boolean; /** Drawn in front of solids (for reader measuring tools) */ over?: boolean };
 export type LabelItem = { t: "label"; size?: number; node: string; key: string; at: V3; text: Part[]; tone: Tone; side: string; alpha: number; values: Env | null;
   /** It belongs to a zoom lens: its place in there, or none when it is the name of the lens. `wordAt` tells where that is in the scene */ inside?: { of: LoupeItem; at?: V3 };
@@ -103,6 +103,11 @@ export function compileScene(p: Program): SceneProgram {
       } else parent = make(raw.in);
     }
     parent = vocab?.carrier?.(raw, { doc, path, err, make }) ?? parent;
+    if (!vocab && raw.on !== undefined && ["line", "label", "sphere", "trail"].includes(raw.type)) {
+      const target = String(raw.on);
+      if (doc.nodes[target]?.type === "axes") parent = make(target);
+      else err(`${path}.on`, doc.nodes[target] ? `"${target}" is not axes` : `There is no node "${target}"`, `Axes here: ${Object.keys(doc.nodes).filter((k) => doc.nodes[k].type === "axes").join(", ") || 'none yet. Add { "type": "axes" }'}`);
+    }
     if (vocab?.plan) {
       let plan = plans.get(vocab);
       if (!plan) plans.set(vocab, (plan = vocab.plan(doc)));
@@ -713,18 +718,25 @@ export class SceneRunner {
       const said = name ? undefined : node.side ? node.side(e) : (raw.side as string | undefined);
       out.push({ t: "label", size: big ? (size ?? 1) * big : size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? toneNow() ?? (vector ? "force" : "ink"), side: said ?? side, autoSide: said || node.type === "label" ? undefined : side, free: shaft && !said ? { side, from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, shaft: shaft && said ? { from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, alpha: Math.min(1, p.opacity && alpha >= 0.15 ? Math.max(alpha, 0.85) : alpha), values: own_, spots: spots?.map((q) => apply(m, ...q)) });
     };
+    const onMap = p.onMap as ((v: V3, e: Env) => V3) | undefined;
     /** With `fine` a curve gets more points between two that leave it by more than that. */
     const curve = (c: Curve, dim: number, few = 24, many = 72, fine = 0): number[][] => {
       const r = c.over[0];
       const n = Math.max(1, Math.min(800, Math.round(r.n ? r.n(e) : sides(few, many))));
       const [a, b] = [r.from(e), r.to(e)];
       const copy = keep.at;
+      const sample = (): number[] => {
+        const q = [c.at[0](e), c.at[1](e)];
+        if (dim === 3) {
+          q.push(c.at[2] ? c.at[2](e) : 0);
+          return onMap ? onMap(q as V3, e) : q;
+        }
+        return q;
+      };
       const out = Array.from({ length: n + 1 }, (_, k) => {
         keep.at = copy * (n + 1) + k;
         e[r.slot] = a + ((b - a) * k) / n;
-        const q = [c.at[0](e), c.at[1](e)];
-        if (dim === 3) q.push(c.at[2] ? c.at[2](e) : 0);
-        return q;
+        return sample();
       });
       if (!fine || n < 8) return (keep.at = copy), out;
       // The second difference of three neighbours tells how far the curve leaves the straight line between two
@@ -748,8 +760,7 @@ export class SceneRunner {
         const m = k < n ? 1 + Math.floor((parts[k] - 1) * share) : 1;
         for (let j = 1; j < m; j++) {
           e[r.slot] = a + ((b - a) * (k + j / m)) / n;
-          all.push(c.at.slice(0, dim).map((f) => f(e)));
-          if (all[all.length - 1].length < dim) all[all.length - 1].push(0);
+          all.push(sample());
         }
       }
       keep.at = copy;
@@ -766,7 +777,10 @@ export class SceneRunner {
       : p.link ? G.link(p.link.length(e), p.link.r0(e), p.link.r1(e), seg)
       : p.rect ? G.rect(p.rect.w(e), p.rect.h(e), p.rect.round ? p.rect.round(e) : 0, seg / 4)
       : G.circle(0, 0, (p.disc as Fn)(e), round(28, most, (p.disc as Fn)(e)))) as [number, number][];
-    const path3 = (): V3[] => (p.points ? (p.points as Fn[][]).map(v3) : (curve(p.curve as Curve, 3) as V3[]));
+    const path3 = (): V3[] => (p.points ? (p.points as (Fn[] & { node?: CNode })[]).map((f) => {
+      const q = v3(f);
+      return onMap && !f.node ? onMap(q, e) : q;
+    }) : (curve(p.curve as Curve, 3) as V3[]));
     const span = (f: Fn[] | undefined, d: [number, number]): [number, number] => (f ? [f[0](e), f[1](e)] : d);
 
     /** Which way the symbol of a part between two ends is wide, in the space of the node. None when it is seen from its end. */
@@ -1212,13 +1226,17 @@ export class SceneRunner {
         one(m, node.only ? alpha * (node.only === "2d" ? (o.flat ?? 0) : 1 - (o.flat ?? 0)) : alpha);
       });
     }
+    const isMark = type === "arrow" || type === "angle" || type === "dimension" || !!node.vocab?.types[type]?.mark;
     const cut = batches.length ? cutOf(node, e, o) : undefined;
     for (let i = 0; i < batches.length; i++) {
       const b = batches[i];
-      out.push({ t: "mesh", node: node.id, geo: b.geo, n: b.n, m: b.m, c: b.c, b: b.b, look: b.look, cut: cut?.(b.c), glass: b.glass, arrow: type === "arrow" || undefined });
+      out.push({ t: "mesh", node: node.id, geo: b.geo, n: b.n, m: b.m, c: b.c, b: b.b, look: b.look, cut: cut?.(b.c), glass: b.glass, arrow: type === "arrow" || undefined, mark: isMark || undefined });
     }
     // Shapes that a vocabulary puts out without the kit become a drawing too
-    if (flat && node.vocab) for (const i of out) if (i.t === "mesh" && i.look.glow < 1) i.look = paper(i.look);
+    if (node.vocab) for (const i of out) if (i.t === "mesh") {
+      if (flat && i.look.glow < 1) i.look = paper(i.look);
+      if (isMark) i.mark = true;
+    }
     if (edges && !((type === "box" || type === "extrude") && copies > TILES)) out.push(...edges.items(node.id));
     return out;
   }

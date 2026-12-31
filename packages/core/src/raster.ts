@@ -108,7 +108,7 @@ export function toPixels(items: readonly Item[], cam: Camera, o: { width: number
         });
       };
       for (const it of items) {
-        if (it.t !== "mesh" || it.arrow || it.glass || it.pale || !it.geo.solid || it.n <= 0) continue;
+        if (it.t !== "mesh" || it.arrow || it.mark || it.glass || it.pale || !it.geo.solid || it.n <= 0) continue;
         const fade = o.fade?.(it.node) ?? 1;
         const { geo: g } = it;
         for (let k = 0; k < it.n; k++) {

@@ -440,6 +440,23 @@ test("in 2D an arrow along a coplanar curve stands ahead of it with a casing, wh
   });
   assert.equal(cross.some((i) => i.t === "line" && i.node === "a"), false, "perpendicular arrow does not notch ground line");
 });
+test("axes and points are marked as non-body marks so they cast no floor shadow and do not lower frame.base", () => {
+  const d = doc({
+    ax: { type: "axes", x: [-2, 2], y: [-2, 2], z: [-2, 2] },
+    p: { type: "point", on: "ax", at: [0, -2, 0] },
+    box: { type: "box", at: [0, 0.5, 0], size: [1, 1, 1], material: "copper" },
+  }, { view: { mode: "3d" } });
+  const b = block(d);
+  const items = new SceneRunner(b.scene, new Sim(b.program)).items({ theme: light, width: 6, flat: 0 });
+  const axMeshes = items.filter((i): i is MeshItem => i.t === "mesh" && (i.node === "ax" || i.node === "p"));
+  assert.ok(axMeshes.length > 0, "axes and point produce meshes");
+  assert.ok(axMeshes.every((i) => i.mark === true), "axes and point meshes are marked as non-body marks");
+  const boxMesh = items.find((i): i is MeshItem => i.t === "mesh" && i.node === "box")!;
+  assert.ok(!boxMesh.mark, "solid body is not a mark");
+  // Floor base follows the solid box (bottom at y = 0), not the axes/point reaching y = -2
+  const f = framesOf(b)["3d"];
+  assert.ok(f.base !== undefined && Math.abs(f.base) < 0.05, `frame.base followed solid body at 0, got ${f.base}`);
+});
 test("mismatched axes up: z or swapped names without view.up: z are told", () => {
   const upZ = said(doc({
     ax: { type: "axes", x: [-1, 1], y: [-1, 1], z: [-1, 1], up: "z" },

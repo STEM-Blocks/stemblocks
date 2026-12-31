@@ -593,7 +593,7 @@ export class Painter {
         all.push(it);
         total += it.n;
         const a = it.c[3] * fade(it.node);
-        if (!it.glass && !it.arrow && a > 0.5) shadowCasters.push(it);
+        if (!it.glass && !it.arrow && !it.mark && a > 0.5) shadowCasters.push(it);
         if (it.glass) glasses.push(it);
         else if (a >= 0.985) opaque.push(it);
         else if (it.pale) pales.push(it);

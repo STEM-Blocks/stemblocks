@@ -6,7 +6,7 @@
  * same place along the straight axes, x, y and z. Places are in the space of the node: values times the
  * scale, along the way each axis points.
  */
-import { defaultMode } from "./apart.ts";
+import { defaultMode, isFlatGraph } from "./apart.ts";
 import { cameraOf, poseOf } from "./camera.ts";
 import type { Env, Fn } from "./expr.ts";
 import { unitNow } from "./shown.ts";
@@ -95,6 +95,14 @@ export function frameOf(n: CNode, e: Env): Frame {
   const span = (i: number) => hi[i] - lo[i] || 1;
   if (Array.isArray(p.size)) for (let i = 0; i < 3; i++) k[i] = i < (raw.size as unknown[]).length ? (p.size as Fn[])[i](e) / span(i) : k[0];
   else if (p.size) k.fill((p.size as Fn)(e) / Math.max(...[0, 1, 2].map((i) => hi[i] - lo[i])));
+  else if (p.autoScale) {
+    const [sx, sy] = [span(0), span(1)];
+    const ratio = sx / sy;
+    // Scale only the shorter axis so a pure function graph sits near 1.6 to 2 times as wide as high
+    // while keeping world-unit sizes (radii, offsets) at the same scale as the unscaled scene
+    if (ratio > 2) k[1] = sx / (1.8 * sy);
+    else if (ratio < 1.2) k[0] = (1.6 * sy) / sx;
+  }
   const up = (raw.up as string | undefined) ?? (solid && system !== "cartesian" ? "z" : "y");
   return { system, n: system === "polar" ? 1 : solid ? 3 : 2, solid, d: up === "z" ? POLE : RIGHT, lo, hi, c, k };
 }
@@ -939,7 +947,7 @@ export const axes: Vocab = {
         label: text("A title above the axes"), tone: one(TONES, "ink by default"), tones: list(one(TONES), "A tone for each axis"),
         width: f("number", "In pixels, 1.75 by default"), dash: f("bool"), opacity: expr("0 to 1"),
       },
-      whole: true, sign: "line", tone: "ink", start: { system: "cartesian", x: [-1, 1], y: [-1, 1], size: 0.8 }, words: "coordinate system frame triad grid cartesian polar cylindrical spherical complex plane real imaginary argand",
+      whole: true, mark: true, sign: "line", tone: "ink", start: { system: "cartesian", x: [-1, 1], y: [-1, 1], size: 0.8 }, words: "coordinate system frame triad grid cartesian polar cylindrical spherical complex plane real imaginary argand",
     },
     point: {
       doc: "A point given by its coordinates on `axes`. It can show its position vector, dashed projections, its angles, and the unit vectors there. When a coordinate is a parameter, as in [\"r\", \"th*pi/180\"], a reader can drag it.",
@@ -952,7 +960,7 @@ export const axes: Vocab = {
         basis: expr("Length of the unit vectors at the point, such as e_r. None by default"), basisNames: list(text(), "Their names"), basisTone: one(TONES, "ink by default"),
         r: expr("Radius of the dot. 0 leaves it out"), width: f("number", "Of the dashed lines, in pixels"), side: side("Where its label stands. Away from the origin by default"), ...LOOK,
       },
-      whole: true, sign: "dot", start: { on: "axes", at: [0.6, 0.4] }, with: { axes: { type: "axes", x: [-1, 1], y: [-1, 1], size: 0.8 } }, words: "coordinates position vector projection theta phi unit vectors",
+      whole: true, mark: true, sign: "dot", start: { on: "axes", at: [0.6, 0.4] }, with: { axes: { type: "axes", x: [-1, 1], y: [-1, 1], size: 0.8 } }, words: "coordinates position vector projection theta phi unit vectors",
     },
     phasor: {
       doc: "A complex number or a phasor: an arrow on complex `axes`. Give its value, or name the phasors that it is made from. The `turn` of the axes turns all of them.",
@@ -967,7 +975,7 @@ export const axes: Vocab = {
         wave: f("bool", "false: no wave of this one on axes that have a `wave`"),
         shift: expr("Moves it sideways. By itself when it runs back along the one before it"), r: expr("Radius of the shaft"), ...LOOK, tone: one(TONES, "accent by default, ink for a sum"),
       },
-      oneOf: [["at", "polar", "sum", "product", "conjugate", "root"]], whole: true, sign: "arrow",
+      oneOf: [["at", "polar", "sum", "product", "conjugate", "root"]], whole: true, mark: true, sign: "arrow",
       start: { on: "plane", polar: [1, 0.7], label: "$z$" }, with: { plane: { type: "axes", system: "complex", size: 0.8 } }, words: "complex number modulus argument conjugate roots impedance alternating current three-phase",
     },
   },
@@ -1012,9 +1020,46 @@ export const axes: Vocab = {
     }
   },
   link: (nodes, ctx) => {
+    const mapOf = (ax: CNode) => (v: V3, e: Env): V3 => {
+      const F = frameOf(ax, e);
+      return placeAt(F, toValues(F.system, v));
+    };
+    const attach = (n: CNode, ax: CNode) => {
+      n.p.onMap = mapOf(ax);
+      for (const d of ax.deps) if (!n.deps.includes(d)) n.deps.push(d);
+      if (ax.moves) n.moves = true;
+    };
+    // Built-in value nodes explicitly placed `on` axes follow their coordinates and scale
+    for (const n of nodes) if (!n.vocab && n.parent?.type === "axes") attach(n, n.parent);
     // The graph of a function in the scene belongs to its axes when there is only one pair of them
     const all = nodes.filter((n) => n.type === "axes");
-    if (all.length === 1) all[0].p.curves = systemOf(all[0].raw) === "cartesian" && !solidOf(all[0]) && nodes.some((n) => n.only !== "3d" && n.type === "line" && isGraph(n.raw.curve));
+    if (all.length === 1) {
+      const ax = all[0];
+      const flatCart = systemOf(ax.raw) === "cartesian" && !solidOf(ax);
+      const curves = nodes.filter((n) => n.only !== "3d" && n.type === "line" && n.raw.curve !== undefined);
+      ax.p.curves = flatCart && curves.some((n) => isGraph(n.raw.curve));
+      // A pure flat function graph without explicit axes size/scale gets per-axis scaling so it is not a thin strip;
+      // geometry (circles/parametric curves, complex/polar axes, vectors, angles, bodies) keeps equal scales
+      const pureGraph =
+        flatCart &&
+        isFlatGraph(ctx.program.doc) &&
+        ax.raw.size === undefined &&
+        ax.raw.scale === undefined &&
+        ax.raw.at === undefined &&
+        ax.raw.rot === undefined &&
+        ax.raw.in === undefined &&
+        !ax.raw.triad &&
+        curves.length > 0 &&
+        curves.every((n) => isGraph(n.raw.curve)) &&
+        !nodes.some((n) => n.type === "arrow" || n.type === "phasor" || n.type === "angle" || n.type === "dimension" || (n.type === "group" && (n.raw.at !== undefined || n.raw.rot !== undefined || n.raw.scale !== undefined || n.raw.layout !== undefined)));
+      if (pureGraph) {
+        ax.p.autoScale = true;
+        for (const n of nodes) {
+          if (n === ax || n.parent || n.raw.on !== undefined) continue;
+          if (n.type === "line" || n.type === "sphere" || n.type === "label" || n.type === "trail" || n.type === "mark") attach(n, ax);
+        }
+      }
+    }
     // An x-only draggable probe on a flat Cartesian graph with drop lines puts its handle on the x-axis foot,
     // so the ring does not pile on top of the curve and probe dots
     for (const n of nodes) {
