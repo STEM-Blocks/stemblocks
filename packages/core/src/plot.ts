@@ -631,7 +631,9 @@ function reach(c: CPlot, ys: readonly Float64Array[], more: readonly (More | und
     const pad = Math.max(1.12, (hi / lo) ** 0.05);
     return [lo / pad, hi * pad];
   }
-  const pad = (hi - lo) * Math.max(0.06, wide) || Math.abs(hi) * 0.1 || 1;
+  // A curve that differs from a level one only by rounding is level. Its last digits are no scale
+  const flat = hi - lo <= 1e-9 * Math.max(Math.abs(lo), Math.abs(hi));
+  const pad = (flat ? 0 : (hi - lo) * Math.max(0.06, wide)) || Math.abs(hi) * 0.1 || 1;
   return [Math.abs(lo) > 1e-12 * Math.max(1, Math.abs(hi)) || lo < 0 ? lo - pad : lo, hi + pad];
 }
 /** The last sample that is not after `v`. The samples of a curve are not evenly spaced where it bends. */
@@ -702,6 +704,8 @@ export function ticks(lo: number, hi: number, n = 4): number[] {
   if (!(raw > 0) || !Number.isFinite(raw)) return [lo];
   const p = 10 ** Math.floor(Math.log10(raw));
   const s = [1, 2, 2.5, 5, 10].find((k) => k * p >= raw * 0.999)! * p;
+  // A step below the last digit of the numbers would never arrive at the end
+  if (s < Math.max(Math.abs(lo), Math.abs(hi)) * 1e-13) return [lo];
   const out: number[] = [];
   for (let v = Math.ceil(lo / s - 1e-9) * s; v <= hi + s * 1e-9; v += s) out.push(Math.abs(v) < s * 1e-9 ? 0 : v);
   return out;

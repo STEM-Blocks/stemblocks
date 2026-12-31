@@ -168,3 +168,21 @@ test("axis tick numbers give way when covered by a name with no free place", () 
     assert.ok(!hit, `visible tick ${tk.key} still overlaps name`);
   }
 });
+
+test("the name of a curve goes along it to free paper, and a number under an arrow to the other side of its axis", () => {
+  const s = new Stem({ stem: 1, id: "t", title: "t", about: "t", view: { mode: "2d", center: [0, 0, 0], width: 8 }, nodes: {
+    a: { type: "line", curve: { over: { s: [-3, 3, 200] }, at: ["s", "sin(s)", 0] }, label: "First wave" },
+    b: { type: "line", curve: { over: { s: [-3, 3, 200] }, at: ["s", "0.4*sin(3*s)", 0] }, label: "Third wave" },
+  } } as unknown as StemDoc, { calm: true });
+  const [items, cam] = [s.items() as Item[], s.camera()];
+  const [w, h] = [700, 700 / cam.aspect];
+  arrange(items, cam, { env: s.env, w, h });
+  for (const l of items) if (l.t === "label") {
+    const [x, y] = project(cam, ...l.at).map((v, i) => v * (i ? h : w));
+    const [x0, y0] = [l.side.includes("left") ? x - 95 : l.side.includes("right") ? x + 9 : x - 43, l.side.startsWith("top") ? y - 20 : l.side.startsWith("bottom") ? y + 9 : y - 6];
+    for (const q of items) if (q.t === "line") for (let i = 0; i < q.p.length; i += 3) {
+      const [px, py] = project(cam, q.p[i], q.p[i + 1], q.p[i + 2]).map((v, j) => v * (j ? h : w));
+      assert.ok(!(px > x0 && px < x0 + 86 && py > y0 && py < y0 + 12), `${l.key} ${l.side} lies on ${q.node}`);
+    }
+  }
+});

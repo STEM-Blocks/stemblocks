@@ -17,7 +17,7 @@ export const isAxisNumber = (l: { key: string }): boolean => l.key.includes(":ti
 
 type Box = [number, number, number, number];
 /** The side of each name, and the one it would have had when it was chosen */
-export type Memory = Map<string, { side: string; first: string; /** How far it stepped away from a rod, in pixels */ step?: readonly [number, number] }>;
+export type Memory = Map<string, { side: string; first: string; /** How far it stepped away from a rod, in pixels */ step?: readonly [number, number]; /** Which of its other places it took */ spot?: number }>;
 /** A round drag handle on the screen, in pixels */
 export type HandleSpot = { x: number; y: number; r?: number };
 export type Room = { env: Env; /** Size of the picture in pixels */ w: number; h: number; /** Of a letter, in pixels */ letter?: number; locale?: string; memory?: Memory; handles?: readonly HandleSpot[] };
@@ -31,6 +31,7 @@ const HANDLE_CLEAR = 6;
 /** Air between a name and the edge of the picture */
 const AIR = 7;
 const ALL_SIDES = ["top", "bottom", "right", "left", "top-right", "top-left", "bottom-right", "bottom-left"] as const;
+const MIDDLE = ["center"] as const;
 const NEXT: Record<string, readonly string[]> = {
   right: ["top", "bottom", "top-right", "bottom-right", "left", "top-left", "bottom-left"],
   left: ["top", "bottom", "top-left", "bottom-left", "right", "top-right", "bottom-right"],
@@ -46,6 +47,7 @@ const NEXT: Record<string, readonly string[]> = {
 const ROUND = ["right", "bottom-right", "bottom", "bottom-left", "left", "top-left", "top", "top-right"] as const;
 const WAYS: readonly (readonly [string, number, number])[] = Array.from({ length: 16 }, (_, k) => [ROUND[Math.round(k / 2) % 8], Math.cos((k * Math.PI) / 8), Math.sin((k * Math.PI) / 8)]);
 const STEPS = [18, 25, 32, 40] as const;
+const FAR = [25, 32, 40, 50, 60] as const;
 /** Pieces of lines that are looked at. A longer line is taken in larger steps */
 const MOST = 480;
 const segs = new Float64Array(MOST * 4);
@@ -387,7 +389,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
 
   // Partition labels into: fixed (inside/split/own-solid-centered), fixed-side names, free arrow names, and axis tick numbers
   const taken: Box[] = [];
-  const ticks: { l: LabelItem; box: Box }[] = [];
+  const ticks: { l: LabelItem; box: Box; other?: { at: V3; box: Box } }[] = [];
   const fixedNames: { l: LabelItem; x: number; y: number; deep: number; fixedSide: boolean }[] = [];
   const freeNames: { l: LabelItem; x: number; y: number; deep: number; fixedSide: boolean }[] = [];
   const hCount = handles?.length ?? 0;
@@ -405,10 +407,13 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     if (!(deep > 0)) continue;
     const [x, y, d] = [px, py, deep];
     if (isAxisNumber(l)) {
-      ticks.push({ l, box: boxOf(l, l.side, x, y, wide(l), row * (l.size ?? 1), [0, 0, 0, 0]) });
+      const own = boxOf(l, l.side, x, y, wide(l), row * (l.size ?? 1), [0, 0, 0, 0]);
+      const q = l.spots?.[0];
+      if (q) see(q[0], q[1], q[2]);
+      ticks.push({ l, box: own, other: q && deep > 0 ? { at: q, box: boxOf(l, l.side, px, py, wide(l), row * (l.size ?? 1), [0, 0, 0, 0]) } : undefined });
       continue;
     }
-    if (l.inside || l.split || isAxisName(l) || (l.side === "center" && ownSolid(l.node))) {
+    if (l.inside || l.split || isAxisName(l) || (l.side === "center" && !l.spots && ownSolid(l.node))) {
       taken.push(boxOf(l, l.side, x, y, wide(l), row * (l.size ?? 1), [0, 0, 0, 0]));
       continue;
     }
@@ -438,7 +443,9 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
   const uyClip = -(m[1] * cu0 + m[5] * cu1 + m[9] * cu2) * 0.5 * h;
 
   const box: Box = [0, 0, 0, 0];
-  for (const { l, x, y, deep: d, fixedSide } of names) {
+  for (const name of names) {
+    const { l, fixedSide } = name;
+    let { x, y, deep: d } = name;
     const long = wide(l);
     const high = row * (l.size ?? 1);
 
@@ -518,6 +525,12 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       long + 2 * AIR < w ? Math.max(0, air - b[0] - outX) - Math.max(0, b[2] + outX - w + air) : 0,
       high + 2 * AIR < h ? Math.max(0, air - b[1] - outY) - Math.max(0, b[3] + outY - h + air) : 0,
     ];
+    /** How long the lines are that run through a box, up to `most` */
+    const drawnOver = (x0: number, y0: number, x1: number, y1: number, most: number): number => {
+      let c = 0;
+      for (let i = 0; i < n * 4 && c < most; i += 4) c += segWeight[i / 4] * crossing(x0, y0, x1, y1, segs[i], segs[i + 1], segs[i + 2], segs[i + 3]);
+      return c;
+    };
     /** How badly the words stand there. */
     const cost = (side: string, cx: number, cy: number, most: number): number => {
       boxOf(l, side, cx, cy, long, high, box);
@@ -536,8 +549,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       if (own) c += strangePenalty(box);
       c += rodPenalty(box);
       if (fixedSide) return c;
-      for (let i = 0; i < n * 4 && c < most; i += 4) c += segWeight[i / 4] * crossing(x0, y0, x1, y1, segs[i], segs[i + 1], segs[i + 2], segs[i + 3]);
-      return c;
+      return c + drawnOver(x0, y0, x1, y1, most - c);
     };
 
     const first: string = l.free?.side ?? l.autoSide ?? l.side;
@@ -555,13 +567,41 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       }
     }
 
+    // The name of a curve goes along it to where there is room
+    let spot: number | undefined;
+    if (l.spots?.length && !fixedSide && !own) {
+      const [x0, y0, d0] = [x, y, d];
+      const kept = was && was.first === first ? was.spot : undefined;
+      const go = (k: number, limit: number): boolean => {
+        const q = l.spots![k];
+        see(q[0], q[1], q[2]);
+        if (!(deep > 0) || px < 0 || px > w || py < 0 || py > h) return false;
+        const [qx, qy, qd] = [px, py, deep];
+        let found = false;
+        for (const s of first === "center" ? MIDDLE : ALL_SIDES) {
+          const v = cost(s, qx, qy, limit);
+          if (v < limit) [limit, c, side, spot, x, y, d, found] = [v, v, s, k, qx, qy, qd, true];
+        }
+        return found;
+      };
+      // The place it had is kept while it is good, so that the name of a moving curve does not hop
+      if (kept !== undefined && kept < l.spots.length) go(kept, Math.max(threshold, c * 0.8));
+      if (c > threshold) {
+        for (let k = 0; k < l.spots.length && c > threshold * 0.3; k++) go(k, c * 0.6);
+      }
+      if (spot !== undefined) l.at = [...l.spots[spot]];
+      else [x, y, d] = [x0, y0, d0];
+    }
+
     // If the best standard side still overlaps a handle, filled body, or another label, push clear of it
     boxOf(l, side, x, y, long, high, box);
     let bestDx = 0;
     let bestDy = 0;
     let stepped = false;
     const step = was && was.first === first ? was.step : undefined;
-    const crowded = rodPenalty(box) > 1 || (!!own && strangePenalty(box) > high * 0.3);
+    // The name of a point among curves goes to free paper nearby
+    const among = !fixedSide && !own && spot === undefined && drawnOver(box[0] - 3, box[1] + high * 0.15, box[2] + 3, box[3] - high * 0.05, Infinity) > long * 0.2;
+    const crowded = among || rodPenalty(box) > 1 || (!!own && strangePenalty(box) > high * 0.3);
     // A step that still helps stays, so that a name beside something that moves does not hop
     if (crowded && step && cost(side, x + step[0], y + step[1], c) < c * 0.35) {
       [bestDx, bestDy] = step;
@@ -581,7 +621,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
         }
       };
 
-      if (crowded) for (const r of STEPS) for (const [s, ax, ay] of WAYS) {
+      if (crowded) for (const r of among ? FAR : STEPS) for (const [s, ax, ay] of WAYS) {
         // From the middle of the words on that side to where their middle should be
         boxOf(l, s, x, y, long, high, box);
         tryPush(s, x + ax * (r + Math.max(0, long / 2 - 8)) - (box[0] + box[2]) / 2, y + ay * r - (box[1] + box[3]) / 2);
@@ -666,32 +706,39 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       l.at = [l.at[0] + du * cr0 + dv * cu0, l.at[1] + du * cr1 + dv * cu1, l.at[2] + du * cr2 + dv * cu2];
     }
 
-    if (memory && side === first && !stepped) memory.delete(l.key);
-    else memory?.set(l.key, stepped ? { side, first, step: kept } : { side, first });
+    if (memory && side === first && !stepped && spot === undefined) memory.delete(l.key);
+    else memory?.set(l.key, stepped ? { side, first, step: kept, spot } : { side, first, spot });
     l.side = side;
     taken.push(boxOf(l, side, x + bestDx, y + bestDy, long, high, [0, 0, 0, 0]));
   }
 
-  // Axis tick numbers give way (are not drawn) if they overlap any real name, handle, or an earlier tick number
+  // Axis tick numbers go to the other side of their axis where a name, a handle, an arrow or an earlier number covers
+  // them, and are not drawn when that is full too
   const keptTicks: Box[] = [];
+  const full = (b: Box): boolean => {
+    for (const t of taken) if (coverPad(b, t[0], t[1], t[2], t[3], 2) > 0) return true;
+    for (let i = 0; i < hCount; i++) {
+      const hItem = handles![i];
+      const hr = hItem.r ?? HANDLE_R;
+      if (coverPad(b, hItem.x - hr, hItem.y - hr, hItem.x + hr, hItem.y + hr, 2) > 0) return true;
+    }
+    for (const prev of keptTicks) if (coverPad(b, prev[0], prev[1], prev[2], prev[3], 1) > 0) return true;
+    return false;
+  };
+  const struck = (b: Box): boolean => {
+    const thin = (b[3] - b[1]) * 0.15;
+    for (let i = 0; i < nm; i++) {
+      const [j, r] = [i * 4, meshSegHalf[i] * 0.6];
+      if (meshSegArrow[i] && crossing(b[0] + 3 - r, b[1] + thin - r, b[2] - 3 + r, b[3] - thin + r, meshSegs[j], meshSegs[j + 1], meshSegs[j + 2], meshSegs[j + 3]) > 2) return true;
+    }
+    return false;
+  };
   for (const tk of ticks) {
-    let blocked = false;
-    for (const t of taken) {
-      if (coverPad(tk.box, t[0], t[1], t[2], t[3], 2) > 0) { blocked = true; break; }
-    }
-    if (!blocked && hCount) {
-      for (let i = 0; i < hCount; i++) {
-        const hItem = handles![i];
-        const hr = hItem.r ?? HANDLE_R;
-        if (coverPad(tk.box, hItem.x - hr, hItem.y - hr, hItem.x + hr, hItem.y + hr, 2) > 0) { blocked = true; break; }
-      }
-    }
-    if (!blocked) {
-      for (const prev of keptTicks) {
-        if (coverPad(tk.box, prev[0], prev[1], prev[2], prev[3], 1) > 0) { blocked = true; break; }
-      }
-    }
-    if (blocked) tk.l.alpha = 0;
+    const blocked = full(tk.box) || struck(tk.box);
+    if (tk.other && blocked && !full(tk.other.box) && !struck(tk.other.box)) {
+      tk.l.at = [...tk.other.at];
+      keptTicks.push(tk.other.box);
+    } else if (blocked) tk.l.alpha = 0;
     else keptTicks.push(tk.box);
   }
 }

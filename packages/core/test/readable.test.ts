@@ -352,6 +352,24 @@ test("a stub of a force that is drawn at a smaller scale than another force is t
   assert.match(pair({})[0], /^nodes\.b\.len: .* drawn at 0\.012 and "a" at 1/);
   assert.deepEqual(pair({ about: "Pull, drawn at its own scale" }), []);
 });
+test("a stub in another unit than the long arrow gets a scale of its own", () => {
+  const pair = said(doc({ a: arrow("Force", { len: 1, legend: { value: "W", unit: "N" } }), m: arrow("Torque", { vec: [0, "W/8"], len: 1, legend: { value: "W/8", unit: "N m" } }), far: { type: "box", at: [20, 0], size: [1, 1, 1] } }, { params, view: { mode: "2d" } })).filter((s) => s.includes("with the same scale"));
+  assert.equal(pair.length, 1);
+  assert.match(pair[0], /^nodes\.m\.len: .* in "m", and .* "a" has another unit \(N\)/);
+});
+test("two curves in nearly the same colour are told", () => {
+  const curve = (tone: string, k: number, more: object = {}) => ({ type: "line", curve: { over: { s: [0, 3, 40] }, at: ["s", `${k}*sin(s)`, 0] }, tone, about: `Wave ${k}`, ...more });
+  const near = (a: object, b: object) => said(doc({ a, b }, { view: { mode: "2d" } })).filter((s) => s.includes("nearly the same colour")).length;
+  assert.equal(near(curve("accent", 1), curve("hot", 2)), 1);
+  assert.equal(near(curve("accent", 1), curve("hot", 2, { dash: true })), 0);
+  assert.equal(near(curve("accent", 1), curve("velocity", 2)), 0);
+});
+test("three names give axes a third direction, but not in a drawing that is flat", () => {
+  const drawn = (view: object, names: string[]) => new Stem(doc({ a: { type: "axes", r: 2, names } }, { view }), { calm: true }).items().filter((i) => i.t === "label" && /n[012]$/.test(i.key)).length;
+  assert.equal(drawn({ mode: "3d" }, ["x", "z", "-y"]), 3);
+  assert.equal(drawn({ mode: "3d" }, ["x", "z"]), 2);
+  assert.equal(drawn({ mode: "2d" }, ["x", "y", "z"]), 2);
+});
 test("a surface has its name in its middle, and none when it has no area", () => {
   const area = (k: number) => ({ s: { type: "surface", over: { a: [0, 1, 4], b: [0, 1, 4] }, point: ["2*a + 2*b", `${k}*b`, 0], label: "area", about: "Area" }, g: { type: "surface", over: { a: [0, 4, 2], b: [0, 1, 2] }, point: ["a", "b", 0], about: "Ground" } });
   const items = (k: number) => {

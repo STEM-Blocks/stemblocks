@@ -5,7 +5,7 @@ import { shutIn } from "../src/guess.ts";
 import { bars, edges, layout, open, pointsNow, seen, stretches, type Sheet } from "../src/chart.ts";
 import { copyEnv } from "../src/expr.ts";
 import { through } from "../src/math.ts";
-import { markerOf, samplePlot, stacks, ticksAcross } from "../src/plot.ts";
+import { markerOf, samplePlot, stacks, ticks, ticksAcross } from "../src/plot.ts";
 import { told } from "../src/shown.ts";
 import { Stem } from "../src/stem.ts";
 import { compileBlock, type Block } from "../src/block.ts";
@@ -25,6 +25,16 @@ test("the left margin has room for the longest number, or a power of ten goes in
   assert.match(huge.yName, /10⁹ J/);
   assert.ok(huge.yt.every((q) => q.s.length < 4), huge.yt.map((q) => q.s).join());
   assert.equal(huge.l, small.l);
+});
+test("a curve that is level but for rounding gets the scale of a level one", () => {
+  // Two equal weights on a pulley: the tensions differ in the last digit only
+  const { charts: [c], sheets } = make({ a: { y: ["30.933083785880527 + 3.6e-15*floor(t)", "30.93308378588053"] } });
+  const [lo, hi] = sheets[0].curves.y;
+  assert.ok(lo < 29 && hi > 32, `${lo} to ${hi}`);
+  assert.ok(c.yt.length > 1 && c.yt.length < 8, c.yt.map((q) => q.s).join());
+  // A range that somebody typed too narrow comes to an end as well
+  assert.ok(ticks(30.933083785880527, 30.93308378588053, 3).length < 8);
+  assert.ok(ticks(1e17, 1e17 + 16, 4).length < 8);
 });
 test("on a log axis every power of ten is equally far from the next", () => {
   const { charts: [c] } = make({ a: { over: { w: [1, 10000] }, log: "both", y: ["1/w"] } });

@@ -12,7 +12,7 @@ import type { Sim } from "./model.ts";
 import { bodiesAt } from "./onbody.ts";
 import type { Item, SceneRunner } from "./scene.ts";
 import { pick } from "./text.ts";
-import type { Issue, Mode, SceneNode, Text } from "./types.ts";
+import type { Issue, Mode, SceneNode, Text, Tone } from "./types.ts";
 import type { CNode } from "./vocab.ts";
 
 /** An arrow with less than this to see, in pixels of a page, is lost. The second is a length that can be read. */
@@ -27,6 +27,8 @@ const MOST = 0.3;
 const SLACK = 0.03;
 /** A body with a path or arrows of its own is what the reader follows. Smaller than this, in pixels, it is only a dot. */
 const DOT = 5;
+/** Tones that differ by less look like one in a thin line */
+const NEAR = 0.176;
 /** The way of a run that fills less than this of a fixed view is lost in it. */
 const FULL = 0.6;
 
@@ -331,9 +333,15 @@ export class Fit {
     const rare = Math.max(...others.map(([o]) => this.range.get(o)?.max ?? 0));
     const value = Number.isFinite(+scale) ? +(+scale * k).toPrecision(2) : JSON.stringify(`${+k.toPrecision(2)}*(${scale})`);
     const names = others.map(([o]) => `"${o}"`).join(", ");
+    // Newtons and newton metres on one scale mean nothing, so the short one may simply be drawn larger
+    const unitOf = (n: string) => this.b.legend.find((r) => r.node === n && !r.bare)?.unit;
+    const other = !!unitOf(id) && !!unitOf(top) && unitOf(id) !== unitOf(top);
+    const own = [...new Set([id, ...others.map(([o]) => o).filter((o) => unitOf(o) === unitOf(id))])].map((o) => `"${o}"`).join(" and ");
+    const larger = Number.isFinite(+scale) ? +(+scale * k * 1.7).toPrecision(2) : JSON.stringify(`${+(k * 1.7).toPrecision(2)}*(${scale})`);
     out.push({
       level: "warning", path: `nodes.${id}.len`, message: `For a part of the run this arrow is only about ${Math.max(1, Math.round(long / pixel))} pixels long, and "${top}" with the same scale is ${Math.round(most / long)} times as long`,
-      hint: longest * k <= MOST * this.width && rare * k <= this.width ? `Write \`"len": ${value}\` in ${names}, all of them, and the same number where an \`about\` tells the scale`
+      hint: other ? `Write \`"len": ${larger}\` in ${own}, and the same number where an \`about\` tells the scale. "${top}" has another unit (${unitOf(top)}), so it keeps its own`
+        : longest * k <= MOST * this.width && rare * k <= this.width ? `Write \`"len": ${value}\` in ${names}, all of them, and the same number where an \`about\` tells the scale`
         : `Write \`"len": ${value}\` in this arrow only, and "drawn at its own scale" in its \`about\`. The others keep theirs`,
     });
     return true;
@@ -410,10 +418,28 @@ export class Fit {
     if (Math.max(w, h) >= FULL) return;
     out.push({ level: "warning", path: "view", message: `At the values the page opens with, the drawing uses only ${pct(w)} of the width and ${pct(h)} of the height of the picture, over the whole run. A reader sees a small drawing in an empty box`, hint: "Leave out view.center and view.width. The camera then fits each setting by itself and stands still while it plays. It need not hold the ends of the sliders, so do not fix it for them" });
   }
+  /** Two curves, or two dots, in tones that can hardly be told from each other, such as accent and hot. */
+  private near(out: Issue[]): void {
+    const had: CNode[] = [];
+    for (const n of this.b.scene.nodes) {
+      const raw = n.raw as SceneNode & { tone?: Tone; curve?: unknown; dash?: unknown };
+      if (!raw.tone || raw.color !== undefined || !(n.type === "sphere" || (n.type === "line" && raw.curve)) || n.id.includes("/") || !(raw.tone in light.tones)) continue;
+      const twin = had.find((o) => {
+        const q = o.raw as typeof raw;
+        return o.type === n.type && !!q.dash === !!raw.dash && q.tone !== raw.tone && Math.hypot(...light.tones[q.tone!].map((x, i) => x - light.tones[raw.tone!][i])) < NEAR;
+      });
+      if (twin) {
+        out.push({ level: "warning", path: `nodes.${n.id}.tone`, message: `"${twin.id}" and this ${n.type === "line" ? "curve" : "ball"} have nearly the same colour (${(twin.raw as typeof raw).tone} and ${raw.tone}), so a reader cannot tell them apart in the legend`, hint: "Give one of them a `tone` that is far from it: ink, velocity, reaction or moment" });
+        return;
+      }
+      had.push(n);
+    }
+  }
   /** Two forces on one point in one colour. Parts of one vector, such as F_x and F_y, may share theirs. */
   private alike(out: Issue[]): void {
     const { b } = this;
     const stem = (t: Text | undefined) => (t === undefined ? "" : pick(t).replace(/\\vec|\\mathbf|[${}\\\s]/g, "").slice(0, 1).toLowerCase());
+    this.near(out);
     const had = new Map<string, string>();
     for (const n of b.scene.nodes) {
       const raw = n.raw as SceneNode & { label?: Text; tone?: string };

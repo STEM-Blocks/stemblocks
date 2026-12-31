@@ -42,6 +42,7 @@ export type LabelItem = { t: "label"; size?: number; node: string; key: string; 
   /** The side it has by itself, when neither the author nor an arrow says where it stands */ autoSide?: string;
   /** It may go to another side: the one it has by itself, and the arrow it belongs to */ free?: { side: string; from: V3; to: V3 };
   /** It names an arrow, and the author chose the side. It only leaves that when it would lie on an arrow or on words */ shaft?: { from: V3; to: V3 };
+  /** Other places that name the same thing as well: along a curve, or on the other side of an axis */ spots?: V3[];
   /** How far it stepped to a free place, in pixels. `at` has moved with it */ step?: readonly [number, number];
   /** It stands in this line, which is broken there: the pieces before and after it, and where the marks at the ends reach to, on the side where there is room */ split?: { from: V3; to: V3; middle: V3; aside: V3; first: Float32Array[]; second: Float32Array[] } };
 export type Item = MeshItem | LineItem | LabelItem | LoupeItem;
@@ -704,13 +705,13 @@ export class SceneRunner {
       line(pts, alpha * 0.9, w + 3, false, tone, Float32Array.from(pts, () => (theme.dark ? 0.01 : 0.9)));
       line(pts, alpha, w, false, tone);
     };
-    const words = (m: M4, at: V3, alpha: number, side = "right", own = node.label, tone?: Tone, name = "", size?: number, shaft?: { from: V3; to: V3 }) => {
+    const words = (m: M4, at: V3, alpha: number, side = "right", own = node.label, tone?: Tone, name = "", size?: number, shaft?: { from: V3; to: V3 }, spots?: V3[]) => {
       if (!own || alpha < 0.02) return;
       const parts = own[""] ?? own[o.locale ?? "en"] ?? own.en ?? Object.values(own)[0];
       // Copies keep the values of their own loop
       const own_ = (node.scope.slots.size || node.parent) && valuesOf(parts).length ? showLike(copyEnv(e), e) : null;
       const said = name ? undefined : node.side ? node.side(e) : (raw.side as string | undefined);
-      out.push({ t: "label", size: big ? (size ?? 1) * big : size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? toneNow() ?? (vector ? "force" : "ink"), side: said ?? side, autoSide: said || node.type === "label" ? undefined : side, free: shaft && !said ? { side, from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, shaft: shaft && said ? { from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, alpha: Math.min(1, p.opacity && alpha >= 0.15 ? Math.max(alpha, 0.85) : alpha), values: own_ });
+      out.push({ t: "label", size: big ? (size ?? 1) * big : size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? toneNow() ?? (vector ? "force" : "ink"), side: said ?? side, autoSide: said || node.type === "label" ? undefined : side, free: shaft && !said ? { side, from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, shaft: shaft && said ? { from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, alpha: Math.min(1, p.opacity && alpha >= 0.15 ? Math.max(alpha, 0.85) : alpha), values: own_, spots: spots?.map((q) => apply(m, ...q)) });
     };
     /** With `fine` a curve gets more points between two that leave it by more than that. */
     const curve = (c: Curve, dim: number, few = 24, many = 72, fine = 0): number[][] => {
@@ -1007,7 +1008,9 @@ export class SceneRunner {
           line(pts.flatMap((q) => apply(m, ...q)), a, (raw.width as number) ?? 1.5, dash, toneNow() ?? "ink", col);
           if (node.label && !pts.some((q) => len(sub(q, pts[0])) > u * 0.01)) return;
           const mid = finiteMid(pts);
-          return mid ? words(m, mid, a) : undefined;
+          // A curve is named where there is room beside it
+          const spots = pts.length < 12 ? undefined : SPOTS.map((q) => pts[Math.round(q * (pts.length - 1))]).filter((q) => q.every(Number.isFinite));
+          return mid ? words(m, mid, a, "right", node.label, undefined, "", undefined, undefined, spots) : undefined;
         }
         case "angle": {
           const [s, f, r] = [(p.from as Fn)(e), (p.to as Fn)(e), (p.r as Fn)(e)];
@@ -1067,7 +1070,7 @@ export class SceneRunner {
             },
             line: (pts, alpha_, w, tone) => kit.stroke(pts, alpha_, w, tone),
             words: (at, side) => words(m, at, a, side),
-            say: (at, side, own, more) => words(m, at, more?.alpha ?? a, side, typeof own === "string" ? { "": [{ t: "text", s: own }] } : own, more?.tone, more?.key, more?.size),
+            say: (at, side, own, more) => words(m, at, more?.alpha ?? a, side, typeof own === "string" ? { "": [{ t: "text", s: own }] } : own, more?.tone, more?.key, more?.size, undefined, more?.spots),
             home,
             stay: (key) => {
               let h = this.homes.get(key);
@@ -1435,6 +1438,8 @@ function arcOf([from, sweep]: [number, number], d: V3): [number, number] {
   return [from, sweep];
 }
 const near = (a: V3, b: V3) => len(sub(a, b)) < 1e-6;
+/** Where along a curve its name may stand when the middle is full, as shares of the way */
+const SPOTS = [0.44, 0.56, 0.38, 0.62, 0.32, 0.68, 0.26, 0.74, 0.2, 0.8, 0.14, 0.86, 0.08, 0.92];
 /** The finite point closest to the middle of a path, for placing its label when a curve has `none` gaps. */
 function finiteMid(pts: readonly V3[]): V3 | null {
   const n = pts.length;
