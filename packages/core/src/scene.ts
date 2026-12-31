@@ -14,6 +14,7 @@ import { along, apply, clamp, compose, cross, det3, dot, ident, invert, len, mix
 import { tryCompile, type Program, type Sim } from "./model.ts";
 import { project, ray, type Camera } from "./camera.ts";
 import { Arranger } from "./arrange.ts";
+import { onBodies } from "./onbody.ts";
 import { besideOf, dashpot, edgeOf, EDGED, Edges, flatDir, LINES, paperOf, TILES, zigzag } from "./drawn.ts";
 import { covers, goesBelow, placeAt, roundOf, within, type LoupeItem } from "./loupe.ts";
 import { endsWrong, planLayout } from "./layout.ts";
@@ -447,12 +448,14 @@ export class SceneRunner {
   private readonly placed = {};
   /** What is in a zoom lens, and so not in the scene */
   private readonly inside: ReadonlySet<CNode>;
+  readonly arrows: ReadonlySet<string>;
   /** `bare` leaves the places of the layout to the one who asks. */
   constructor(s: SceneProgram, sim: Sim, bare = false) {
     this.s = s;
     this.sim = sim;
     this.bare = bare;
     this.inside = new Set([...s.loupes.values()].flat());
+    this.arrows = new Set(s.nodes.filter((n) => n.type === "arrow").map((n) => n.id));
     this.postVocabs = [...new Set(s.nodes.map((n) => n.vocab).filter((v): v is Vocab => !!v?.post))];
   }
   /** Everything to draw, at the values that are in the environment now. */
@@ -477,6 +480,7 @@ export class SceneRunner {
     };
     for (const node of this.s.nodes) if (!this.inside.has(node)) one(node, o, out);
     slide(out);
+    if (o.flat && !this.only) onBodies(out, this.arrows, o.flat, flatDir(this.sim.p.doc.view));
     if (this.s.loupes.size && !this.only) this.lenses(e, o, one, out);
     if (!this.postVocabs.length) return out;
     let cur: Item[] = out;
@@ -867,10 +871,12 @@ export class SceneRunner {
         case "arrow": {
           const d = v3(p.vec).map((x) => x * (p.len ? (p.len as Fn)(e) : 1)) as V3;
           const L = len(d);
-          const r = p.r ? (p.r as Fn)(e) : u * 0.55;
-          if (!(L > r * 0.6) || !Number.isFinite(L)) return;
+          const thick = p.r ? (p.r as Fn)(e) : u * 0.55;
+          if (!(L > thick * 0.6) || !Number.isFinite(L)) return;
           const tip = (raw.tip as string | undefined) ?? "cone";
           const large = (raw.tipSize as number | undefined) ?? 1;
+          // A short arrow is thin as well, or its shaft would be wider than its head
+          const r = !p.r && (tip === "cone" || tip === "both") ? Math.min(thick, L * (tip === "both" ? 0.105 : 0.157) * large) : thick;
           const h = tip === "none" ? 0 : tip === "bar" ? r * 1.4 * large : tip === "dot" ? Math.min(r * 5 * large, L * 0.6) : Math.min(r * 6.5 * large, L * (tip === "both" ? 0.4 : 0.6));
           const w = tip === "bar" ? r * 6 * large : tip === "dot" ? h : Math.min(r * 2.5 * large, h * 0.42) * 2;
           const tail: V3 = raw.head ? (d.map((x) => -x) as V3) : [0, 0, 0];
@@ -1154,6 +1160,19 @@ export class SceneRunner {
     // Shapes that a vocabulary puts out without the kit become a drawing too
     if (flat && node.vocab) for (const i of out) if (i.t === "mesh" && i.look.glow < 1) i.look = paper(i.look);
     if (edges && !((type === "box" || type === "extrude") && copies > TILES)) out.push(...edges.items(node.id));
+    return out;
+  }
+
+  /** The arrows that are in the picture now, one of each: where they start and what they span. */
+  vectors(): { id: string; from: V3; d: V3 }[] {
+    const { e } = this.sim;
+    const out: { id: string; from: V3; d: V3 }[] = [];
+    for (const node of this.s.nodes) if (node.type === "arrow" && !this.inside.has(node) && !node.chain.some((c) => c.loops.length)) eachCopy(node, e, 0, (m, alpha) => {
+      const { vec, len: scale } = node.p as { vec: Fn[]; len?: Fn };
+      const d = turn(m, ...(vec.map((f) => f(e) * (scale ? scale(e) : 1)) as V3));
+      const at: V3 = [m[12], m[13], m[14]];
+      if (alpha > 0.3) out.push({ id: node.id, from: node.raw.head ? sub(at, d) : at, d });
+    });
     return out;
   }
 

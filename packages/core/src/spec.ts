@@ -18,7 +18,7 @@ const AXIS = one(["x", "y", "z"], "Direction of the long axis, y by default");
 
 const ROW = obj({
   value: req(expr("A name of the model or a formula")), label: text("Its name. That of the value by default"), tex: f("string"), unit: f("string", "Found from the formula by default"),
-  digits: f("number", "Significant digits, 3 by default"), tone: one(TONES), sign: one(["arrow", "line", "dot", "area"], "The mark in front of it"),
+  digits: f("number", "Significant digits, 3 by default"), tone: one(TONES), sign: one(["arrow", "line", "dash", "dot", "area"], "The mark in front of it"),
 });
 
 export const UI_PARTS = ["title", "views", "mini", "keys", "player", "controls", "legend", "trials", "story", "readouts", "plots", "equations", "units"] as const;

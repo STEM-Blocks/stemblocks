@@ -145,6 +145,7 @@ function defaultOutputs(block: Block): CLogCol[] {
   }
   const out: CLogCol[] = [];
   for (const r of block.legend) {
+    if (r.bare) continue;
     if (out.length >= 2) break;
     out.push({ id: `legend:${out.length}`, f: r.f, src: `legend:${out.length}`, label: r.label, tex: r.tex, unit: r.unit, gap: r.gap, digits: r.digits });
   }
