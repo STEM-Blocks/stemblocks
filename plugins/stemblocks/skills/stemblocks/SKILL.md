@@ -17,9 +17,11 @@ Plan in one line each: mechanism (`title` names it, never a question; `about` ex
 ## What the reader must see
 
 - Show everything the task asks for: every member of a set, not only the first and last, and an `arrow` for whatever the task calls a vector, also for one that lies along a rod, and for every force on a body, also a small one.
+- Give each arrow its symbol as `label` ("W", "T", "v") and a tone of its own.
+- What leaves the picture is not drawn: `"shownY": "y < 0 ? none : y"` for a ball that has landed. Its numbers go on.
 - What a reader compares starts at the same place and has the same scale. `at` is the centre of a body: do not lift it by its drawn radius, or its path no longer meets the other one.
 - Start each path or body's `about` with its name for the legend. Reserve scene `label` for names the reader needs. Never label helpers. Names step aside automatically. Number a family alike ("Harmonic 1", "Harmonic 2"): it shares one row.
-- Graph or function task? The graph itself is the scene: `axes`, and a `line` with a `curve` for each function. `plots` stand small beside the scene, and formulas go to `equations`. Leave out `view.aspect`: a flat graph gets a low picture by itself. Show the main result at t = 0. Set plot `now` to the actual state.
+- Graph or function task? The graph itself is the scene: `axes`, and a `line` with a `curve` for each function. `plots` stand small beside the scene, and formulas go to `equations`. Leave out `view.aspect`: a flat graph gets a low picture by itself. Choose a range that makes it at most twice as wide as high: one period is enough. Show the whole result at t = 0, before play. Set plot `now` to the actual state.
 - Draw a body that moves at least 14 pixels wide, a 50th of the picture, also when it is smaller in truth. Hide an arrow of fixed length with `show` while its quantity is 0.
 - Coordinates are y up. For z up draw every position and vector as [x,z,-y]. Write `{u}` alone, it includes the unit.
 - Use `"readouts":["u",{"expr":"2*u","label":"Double"}]`, plot `"points":{"p":{"x":"a","y":"b"}}`, and plain numbers in check `with`. Divide time by a duration in seconds before using it as a fraction.
