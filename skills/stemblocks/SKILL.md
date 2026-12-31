@@ -9,7 +9,7 @@ A block is one JSON document (model + scene). Use `pnpm stem <command>` in this 
 
 ## Before you write
 
-Plan in one line each: mechanism (`title` names it, never a question; `about` explains how it works then what is shown), best picture (moving machine, flat scheme, or `plots` + `axes`), visible quantity, law to `check`, and data (`pnpm stem data`, never from memory).
+Plan in one line each: mechanism (`title` names it, never a question; `about` says how it works then what is shown), best picture (3D body/machine on a `ground` or stand; flat `axes` for pure graphs), visible quantity, `check`, `data`.
 
 ## What the reader must see
 
@@ -42,9 +42,9 @@ Plan in one line each: mechanism (`title` names it, never a question; `about` ex
 ## The model
 
 - `states` (ODE `init`/`rate`), `events`, `vars` (any order), `fns` (functions/tables), `lists`, `fields` (1D PDE). Give every quantity a `unit` (`"1"` for visible ratios). Radians, `*` for products, `^` for powers; `hidden: true` hides constants.
-- Axes: x right, y up, z toward reader. Omit `view.center`/`view.width`: the camera fits each setting by itself and stands still during play. Do not fix it to hold the ends of the sliders, or the picture is nearly empty at the start; use `view.mini` only when 3D depth is easily confused.
+- Omit `view.mode`/`view.modes`: physical scenes open in 3D with a 2D toggle, pure graphs stay 2D. Omit `view.center`/`view.width` (auto-fit); use `view.mini` only when 3D depth is easily confused.
 - `group` moves children (`"in": "<group>"`, never `"children"`). `cylinder` uses `from`/`to` or `at`+`h`+`axis`, not both.
-- `material` = look; `tone` = semantic colour (`accent` for focal quantity); `color`+`map`+`range`+`key` = continuous value. Legend auto-lists arrows/machines, and paths and curves without a `label`, by the start of their `about`: begin it with the name ("Weight, drawn at 0.05 m per newton"). (`"legend": "none"` hides helpers; never duplicate an arrow's variable in top-level `legend[]`). Omit `ui` unless asked.
+- Give bodies a `material` (`steel`, `copper`, `brass`, `wood`, `concrete`, `glass`, `graphite`) on a `ground` slab, base or `support`. Prefer rich parts (`ground`, `spring`, `damper`, `wheel`, `piston`, `bucket`, `joint`, `support`, `member`, `extrude`, `lathe`, `cut`) over bare boxes/rods. `tone` = meaning; `color`+`map`+`range`+`key` = field; `"legend": "none"` hides helpers. Omit `ui`.
 - Take prose numbers from `compute` (`{name}` in text), constants/properties from `data`.
 
 ## Guides (ask by topic; call without topics for all node types)

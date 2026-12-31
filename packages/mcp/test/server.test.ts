@@ -278,6 +278,10 @@ test("stem_scaffold produces valid skeletons for every archetype", async () => {
     const report = check(doc);
     assert.equal(report.ok, true, `${archetype}: ${JSON.stringify(report.issues)}`);
     assert.ok(report.laws.length >= 1, `${archetype} should test at least one law`);
+    if (archetype !== "granular") {
+      assert.equal(doc.view?.mode, "3d", `${archetype} should open in 3d`);
+      assert.ok(doc.view?.modes?.includes("2d"), `${archetype} should offer 2d toggle`);
+    }
   }
   const r = await call(reads, "stem_scaffold", { archetype: "ode-2d", id: "my-spring", title: "Custom spring" });
   assert.equal(r.isError, undefined, words(r));

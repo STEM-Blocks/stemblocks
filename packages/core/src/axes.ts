@@ -6,6 +6,7 @@
  * same place along the straight axes, x, y and z. Places are in the space of the node: values times the
  * scale, along the way each axis points.
  */
+import { defaultMode } from "./apart.ts";
 import { cameraOf, poseOf } from "./camera.ts";
 import type { Env, Fn } from "./expr.ts";
 import { unitNow } from "./shown.ts";
@@ -1054,7 +1055,7 @@ function compileAxes(n: CNode, c: Maker, words: (xs: unknown, key: string) => (W
   if (system !== "complex") for (const k of ["turn", "wave"]) if (raw[k] !== undefined) c.err(`${c.path}.${k}`, `Only complex axes have \`${k}\``, ON_COMPLEX);
   if (raw.wave !== undefined && raw.turn === undefined) c.err(`${c.path}.wave`, "A wave needs phasors that turn", 'Give the axes "turn": "w*t", and the phasors only their angle at the start');
   if (["polar", "complex"].includes(system) && raw.z !== undefined) c.err(`${c.path}.z`, `${system} axes are flat`, "Use cylindrical for a third direction");
-  p.third = system === "cartesian" && Array.isArray(raw.names) && raw.names.length === 3 && c.doc.view?.mode !== "2d" ? true : undefined;
+  p.third = system === "cartesian" && Array.isArray(raw.names) && raw.names.length === 3 && defaultMode(c.doc) !== "2d" ? true : undefined;
   // The unit follows the name
   p.words = words(raw.names ?? NAMES[system], "names")!;
   p.angles = words(raw.angles ?? (system === "spherical" ? ["$\\theta$", "$\\varphi$"] : system === "cylindrical" ? ["$\\varphi$"] : ["$\\theta$"]), "angles");

@@ -338,8 +338,8 @@ export const DOC: Fields = {
     label: text(), tex: f("string"), unit: f("string", "s by default"),
   }),
   view: obj({
-    mode: one(["2d", "iso", "3d"], "Opening view, 3d by default"),
-    modes: list(one(["2d", "iso", "3d"]), "Views on offer"),
+    mode: one(["2d", "iso", "3d"], "Opening view: 3d by default for physical scenes, 2d for pure flat graphs"),
+    modes: list(one(["2d", "iso", "3d"]), "Views on offer. Defaults to [mode, '2d'] for 3d/iso scenes and ['2d'] for flat ones"),
     up: one(["y", "z"], "y by default: x is right, y up, z towards the reader. z: every place, vector and size in the scene is [x, y, z] with z up, x towards the reader and y right, as in most books on engineering. Then write no signs or swapped coordinates, and leave center out"),
     center: list(f("number"), "Point in the middle of the picture. Leave center and width out: the whole run is measured and framed", { min: 3, max: 3 }),
     width: f("number", "Scene units across the picture"),

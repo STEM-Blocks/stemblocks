@@ -1,4 +1,5 @@
 /** The checks of a zoom lens: is it in the picture, does it leave free what it explains, and does it show anything that changes? */
+import { defaultMode, modesOf } from "./apart.ts";
 import { finish } from "./expr.ts";
 import type { Block } from "./block.ts";
 import { cameraOf, poseOf, project } from "./camera.ts";
@@ -36,7 +37,7 @@ export function* lensIssues(b: Block, out: Issue[]): Generator<void, void> {
   const base: Settings = Object.fromEntries(Object.entries(doc.params ?? {}).map(([k, p]) => [k, p.value]));
   const told = { ...base };
   const all: Settings[] = [base, ...(doc.story ?? []).map((q) => ({ ...Object.assign(told, q.set) }))];
-  const modes = [...new Set([doc.view?.mode ?? "3d", ...(doc.view?.modes ?? [])])] as Mode[];
+  const modes = [...new Set([defaultMode(doc), ...modesOf(doc)])] as Mode[];
   const sim = new Sim(b.program);
   const run = new SceneRunner(b.scene, sim);
   /** The first look into each lens, until another one differs */

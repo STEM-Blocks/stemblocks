@@ -43,7 +43,7 @@ export function sceneView(s: Stem, o: Look): { picture: Canvas; words: Placed[] 
   // As the page would do it, whatever the size of this picture
   s.arrange(items, cam, pageOf(s), pageOf(s) / cam.aspect);
   const pale = s.pale(items);
-  const p = toPixels([...s.runs(), ...pale, ...outlines(pale, cam, s.theme), ...items], cam, { width: o.width, theme: s.theme, background: o.background, fade: o.fade, marks: o.marks, stroke: k });
+  const p = toPixels([...s.runs(), ...pale, ...outlines(pale, cam, s.theme), ...items], cam, { width: o.width, theme: s.theme, background: o.background, fade: o.fade, marks: o.marks, stroke: k, ground: s.deep > 0.5 ? s.ground : undefined });
   const picture = new Canvas(p.width, p.height, o.background);
   picture.blit(p, 0, 0);
   const words: Placed[] = [];

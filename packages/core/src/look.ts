@@ -27,6 +27,8 @@ export function onDark(c: RGB): RGB {
   return l < 0.1 ? (c.map((v) => (v * (0.08 + 0.2 * l)) / l) as RGB) : c;
 }
 export const painted: Surface = { rough: 0.48, metal: 0, glow: 0.3 };
+/** Satin painted surface for solid 3D bodies with a semantic tone or colour map, so they catch light and shadow instead of looking flat. */
+export const body: Surface = { rough: 0.34, metal: 0, glow: 0.08 };
 
 /** How a surface takes the light, whatever its colour */
 export const finishes: Record<(typeof FINISHES)[number], Surface> = {

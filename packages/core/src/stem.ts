@@ -2,6 +2,7 @@
  * A block that runs: time, settings, view, story and edits in one place. Interfaces, articles
  * and agents all use these same methods, so whatever a reader can do, an agent can do.
  */
+import { defaultMode, modesOf } from "./apart.ts";
 import { arrange, type Memory } from "./dodge.ts";
 import { askedOf, fitting, isDrawn, settingsAt, whole, type Guess } from "./guess.ts";
 import { compileBlock, compiled, inLocale, isStill, StemError, type Block } from "./block.ts";
@@ -183,7 +184,7 @@ export class Stem {
   constructor(doc: StemDoc, o: { locale?: string; calm?: boolean; lazy?: boolean; block?: Block } = {}) {
     this.locale = o.locale ?? "en";
     this.calm = !!o.calm;
-    const mode = doc.view?.mode ?? "3d";
+    const mode = defaultMode(doc);
     this.snap = { doc, version: 0, playing: false, speed: 1, params: {}, mode, face: null, turned: false, mini: doc.view?.mini ?? "top", miniOpen: null, explode: 0, beat: null, answers: {}, draft: null, touring: false, focus: [], selected: null, canUndo: false, folds: {}, pin: null, trials: [], units: {}, measure: null };
     this.load(doc, {}, o.block?.doc === doc ? o.block : undefined);
     this.plan = +(mode === "2d");
@@ -751,7 +752,7 @@ export class Stem {
     this.start();
     const { mode } = this.snap;
     // A flat drawing has no sides
-    const deep = mode === "2d" ? this.block.doc.view?.modes?.find((m) => m !== "2d") : mode;
+    const deep = mode === "2d" ? modesOf(this.block.doc).find((m) => m !== "2d") : mode;
     if (!deep) return;
     if (deep !== mode) this.look(deep, ms);
     if (!this.snap.face) this.mine = this.goal;
@@ -1202,7 +1203,7 @@ export class Stem {
     const has = (id: string | null) => (id !== null && doc.nodes[id] ? id : null);
     const beat = this.beats.some((b) => b.id === this.snap.beat) ? this.snap.beat : null;
     const moved = Math.abs(this.frame().width / full - 1) > 0.06;
-    if (moved || JSON.stringify(was.view) !== JSON.stringify(doc.view)) this.look(was.view?.mode === doc.view?.mode ? this.snap.mode : (doc.view?.mode ?? this.snap.mode), other ? 500 : 900);
+    if (moved || JSON.stringify(was.view) !== JSON.stringify(doc.view)) this.look(defaultMode(was) === defaultMode(doc) ? this.snap.mode : defaultMode(doc), other ? 500 : 900);
     this.emit({ version: this.snap.version + 1, canUndo: this.history.length > 0, selected: has(this.snap.selected), beat, focus: this.snap.focus.filter((f) => this.block.flat.nodes[f]), playing: this.snap.playing && this.duration > 0 });
     // The edit put a question before the beat that is open
     if (this.asking && this.t > this.point) this.goto(beat);
@@ -1216,7 +1217,7 @@ export class Stem {
     const q = new URLSearchParams();
     if (this.duration) q.set("t", String(+this.t.toFixed(3)));
     for (const [n, p] of Object.entries(this.block.doc.params ?? {})) if (params[n] !== p.value) q.set(n, String(+params[n].toPrecision(6)));
-    if (mode !== (this.block.doc.view?.mode ?? "3d")) q.set("view", mode);
+    if (mode !== defaultMode(this.block.doc)) q.set("view", mode);
     if (this.snap.face) q.set("from", this.snap.face);
     if (selected) q.set("sel", selected);
     if (beat) q.set("beat", beat);
@@ -1437,6 +1438,11 @@ export class Stem {
     const { e } = this.model;
     const flat = this.snap.mode === "2d";
     return this.block.scene.nodes.some((n) => n.p.explode && n.chain.every((c) => !c.only || (c.only === "2d") === flat) && copies(n, e, () => true));
+  }
+  /** Height of the floor that catches shadows in 3D: explicit `view.ground`, or the lowest solid over the run. */
+  get ground(): number | undefined {
+    if (this.block.flat.view?.ground !== undefined) return this.block.flat.view.ground;
+    return this.started ? this.frame().base : undefined;
   }
   /** How much of the shadow on the floor is drawn. Straight from above it lies under everything and looks like a part. */
   get floor(): number {

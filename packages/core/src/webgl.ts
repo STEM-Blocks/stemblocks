@@ -127,9 +127,9 @@ void main() {
   float k = (rough + 1.) * (rough + 1.) / 8.; float G = 1. / ((nv * (1. - k) + k) * (nl * (1. - k) + k) * 4.);
   vec3 F = f0 + (1. - f0) * pow(1. - vh, 5.);
   float key = 2.0 * nl * sh;
-  vec3 sky = mix(vec3(.50, .48, .46), vec3(.98, 1.0, 1.03), N.y * .5 + .5);
-  float fill = .22 * max(dot(home(N), normalize(vec3(.8, .25, .55))), 0.);
-  vec3 dif = base * (1. - metal) * (sky * .62 + fill + key * .36 * vec3(1., .975, .94));
+  vec3 sky = mix(vec3(.42, .41, .40), vec3(.96, .98, 1.01), N.y * .5 + .5);
+  float fill = .18 * max(dot(home(N), normalize(vec3(.8, .25, .55))), 0.);
+  vec3 dif = base * (1. - metal) * (sky * .55 + fill + key * .44 * vec3(1., .975, .94));
   vec4 r4 = rough * vec4(-1, -.0275, -.572, .022) + vec4(1, .0425, 1.04, -.04);
   float a4 = min(r4.x * r4.x, exp2(-9.28 * nv)) * r4.x + r4.y; vec2 ab = vec2(-1.04, 1.04) * a4 + r4.zw;
   // The floor and the parts around it hide some of the studio
@@ -138,7 +138,7 @@ void main() {
   vec3 c = mix(dif, base * .92, glow) + spec * (1. - glow * .55) * (1. - uPaper);
   // Subtle screen-space crease contrast along sharp 3D edges; vanishes in 2D
   float crease = clamp(length(fwidth(N)) * .45, 0., .35) * (1. - uPaper) * (1. - glow * .7);
-  c *= 1. - crease * .14;
+  c *= 1. - crease * .18;
   // Dark metal on a dark page needs an edge
   c += (1. - uPaper) * uDark * vec3(.16, .185, .2) * pow(1. - nv, 2.5) * (1. - smoothstep(.02, .3, dot(base, vec3(.3, .6, .1))));
   c = mix(c, uMark.rgb, uMark.a * (.22 + .78 * pow(1. - nv, 2.)));
@@ -203,7 +203,7 @@ void main() { vQ = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; vP = vec3(
 const FLOOR_F = `${HEAD}
 in vec3 vP; in vec2 vQ; in vec3 vC; out vec4 o; uniform float uDark; uniform float uDeep;
 ${SHADE}
-void main() { float a = uDeep * (1. - lit(vP, vec3(0, 1, 0))) * (uDark > .5 ? .55 : .26) * smoothstep(1., .55, length(vQ));
+void main() { float a = uDeep * (1. - lit(vP, vec3(0, 1, 0))) * (uDark > .5 ? .58 : .32) * smoothstep(1., .55, length(vQ));
   // The picture has no visible border, so the shadow fades before it gets there
   a *= smoothstep(0., .16, 1. - max(abs(vC.x), abs(vC.y)) / vC.z); o = vec4(vec3(.05, .05, .06) * a * (uDark > .5 ? 0. : 1.), a); }`;
 const LINE_V = `${HEAD}
@@ -593,7 +593,7 @@ export class Painter {
         all.push(it);
         total += it.n;
         const a = it.c[3] * fade(it.node);
-        if (!it.glass && a > 0.5) shadowCasters.push(it);
+        if (!it.glass && !it.arrow && a > 0.5) shadowCasters.push(it);
         if (it.glass) glasses.push(it);
         else if (a >= 0.985) opaque.push(it);
         else if (it.pale) pales.push(it);
