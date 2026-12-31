@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { project } from "../src/camera.ts";
-import { gesture, settle } from "../src/stage.ts";
+import { gesture, settle, uniqueHandles } from "../src/stage.ts";
 import { Stem } from "../src/stem.ts";
 import type { StemDoc } from "../src/types.ts";
 
@@ -59,4 +59,14 @@ test("a slid picture is never lost, and keeps its place when a setting moves the
   const other = crate();
   other.set({ a: 9 });
   assert.ok(Math.abs(from(other.settled().center) - far) < 1e-6, `${from(other.settled().center)} is not ${far}`);
+});
+
+test("overlapping handles of the same parameter collapse to one, while distinct or distant handles stay", () => {
+  const kept = uniqueHandles([
+    { node: "wave", param: "xq", x: 200, y: 150 },
+    { node: "sum", param: "xq", x: 203, y: 155 },
+    { node: "far", param: "xq", x: 260, y: 150 },
+    { node: "other", param: "y", x: 200, y: 150 },
+  ]);
+  assert.deepEqual(kept.map((h) => h.node), ["wave", "far", "other"]);
 });

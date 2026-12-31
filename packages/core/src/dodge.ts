@@ -5,18 +5,28 @@
  */
 import { project, type Camera } from "./camera.ts";
 import type { Env } from "./expr.ts";
+import type { Geo } from "./geo.ts";
 import { wordAt } from "./loupe.ts";
-import { crossing, mix } from "./math.ts";
+import { crossing, mix, type V3 } from "./math.ts";
 import type { Item, LabelItem } from "./scene.ts";
 import { shownBy, type ShownUnits } from "./shown.ts";
 import { plain, valuesOf, type Part } from "./text.ts";
 
+/** Whether a label is a tick number on an axis (marked by axes.ts). */
+export const isAxisNumber = (l: { key: string }): boolean => l.key.includes(":tick:");
+
 type Box = [number, number, number, number];
 /** The side of each name, and the one it would have had when it was chosen */
 export type Memory = Map<string, { side: string; first: string }>;
-export type Room = { env: Env; /** Size of the picture in pixels */ w: number; h: number; /** Of a letter, in pixels */ letter?: number; locale?: string; memory?: Memory };
+/** A round drag handle on the screen, in pixels */
+export type HandleSpot = { x: number; y: number; r?: number };
+export type Room = { env: Env; /** Size of the picture in pixels */ w: number; h: number; /** Of a letter, in pixels */ letter?: number; locale?: string; memory?: Memory; handles?: readonly HandleSpot[] };
 
 const LETTER = 8.4;
+const HANDLE_R = 13;
+const CLEAR = 4;
+const HANDLE_CLEAR = 6;
+const ALL_SIDES = ["top", "bottom", "right", "left", "top-right", "top-left", "bottom-right", "bottom-left"] as const;
 const NEXT: Record<string, readonly string[]> = {
   right: ["top", "bottom", "top-right", "bottom-right", "left", "top-left", "bottom-left"],
   left: ["top", "bottom", "top-left", "bottom-left", "right", "top-right", "bottom-right"],
@@ -26,11 +36,61 @@ const NEXT: Record<string, readonly string[]> = {
   "top-left": ["top", "left", "top-right", "bottom-left", "right", "bottom", "bottom-right"],
   "bottom-right": ["bottom", "right", "bottom-left", "top-right", "left", "top", "top-left"],
   "bottom-left": ["bottom", "left", "bottom-right", "top-left", "right", "top", "top-right"],
-  center: [],
+  center: ALL_SIDES,
 };
 /** Pieces of lines that are looked at. A longer line is taken in larger steps */
 const MOST = 480;
 const segs = new Float64Array(MOST * 4);
+/** Centerlines of solid rods, shafts and cones */
+const MOST_MESH_SEGS = 256;
+const meshSegs = new Float64Array(MOST_MESH_SEGS * 4);
+const meshSegNodes: string[] = Array.from({ length: MOST_MESH_SEGS }, () => "");
+/** Screen-space boxes of compact solid bodies (balls, blocks): [x0, y0, x1, y1] */
+const MOST_SOLIDS = 128;
+const solids = new Float64Array(MOST_SOLIDS * 4);
+const solidRound = new Uint8Array(MOST_SOLIDS);
+const solidNodes: string[] = Array.from({ length: MOST_SOLIDS }, () => "");
+
+/** Local bounding box [x0, y0, z0, x1, y1, z1] of a geometry, worked out once. */
+const geoBounds = new WeakMap<Geo, Float64Array>();
+function boundsOf(g: Geo): Float64Array {
+  let b = geoBounds.get(g);
+  if (b) return b;
+  const { c } = g;
+  let [x0, y0, z0, x1, y1, z1] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < c.length; i += 3) {
+    const [x, y, z] = [c[i], c[i + 1], c[i + 2]];
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+    if (z < z0) z0 = z;
+    if (z > z1) z1 = z;
+  }
+  b = Float64Array.of(x0, y0, z0, x1, y1, z1);
+  geoBounds.set(g, b);
+  return b;
+}
+
+/** Original place, side and opacity of each cached label, restored before every frame's pass. */
+const origins = new WeakMap<LabelItem, { at: V3; side: string; alpha: number }>();
+
+/** Area of overlap between two boxes, with optional padding around b. */
+const coverPad = (a: Box, bx0: number, by0: number, bx1: number, by1: number, pad = 0) =>
+  Math.max(0, Math.min(a[2], bx1 + pad) - Math.max(a[0], bx0 - pad)) * Math.max(0, Math.min(a[3], by1 + pad) - Math.max(a[1], by0 - pad));
+
+/** Overlap score between a box and a circle [cx, cy, r] with optional padding. */
+function circleCover(a: Box, cx: number, cy: number, r: number, pad = 0): number {
+  const R = r + pad;
+  const nx = Math.max(a[0], Math.min(cx, a[2]));
+  const ny = Math.max(a[1], Math.min(cy, a[3]));
+  const d = Math.hypot(cx - nx, cy - ny);
+  if (d >= R) return 0;
+  // Approximate penetration area using the overlapping bounding box scaled by radial depth
+  const bx = Math.max(0, Math.min(a[2], cx + R) - Math.max(a[0], cx - R));
+  const by = Math.max(0, Math.min(a[3], cy + R) - Math.max(a[1], cy - R));
+  return Math.max(bx * by * ((R - d) / R), (R - d) * Math.min(a[2] - a[0], a[3] - a[1]) * 0.5);
+}
 
 function boxOf(l: LabelItem, side: string, x: number, y: number, wide: number, high: number, out: Box): Box {
   const left =
@@ -105,22 +165,29 @@ function letters(l: LabelItem, env: Env, locale?: string): number {
   return q.n;
 }
 
-/** Chooses the sides of the names that may move, in place. Works with numbers and one buffer, because it runs at every frame. */
+/** Chooses the sides of names so they stand clear of arrows, solids, handles and each other. Works with flat buffers because it runs every frame. */
 export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
-  for (const l of items) if (l.t === "label" && l.inside) l.at = wordAt(l, cam);
-  let any = false;
-  let free = 0;
+  let labelCount = 0;
   let points = 0;
   for (const i of items) {
     if (i.t === "line") {
       if (i.c[3] > 0.12) points += i.p.length / 3;
     } else if (i.t === "label") {
-      if (i.free) free++;
-      if (i.free || i.split) any = true;
+      if (i.inside) {
+        i.at = wordAt(i, cam);
+      } else if (!i.split) {
+        const s = origins.get(i);
+        if (s) {
+          i.at = s.at;
+          i.side = s.side;
+          i.alpha = s.alpha;
+        } else origins.set(i, { at: [i.at[0], i.at[1], i.at[2]], side: i.side, alpha: i.alpha });
+      }
+      labelCount++;
     }
   }
-  if (!any) return;
-  const { env, w, h, letter = LETTER, memory } = o;
+  if (!labelCount) return;
+  const { env, w, h, letter = LETTER, memory, handles } = o;
   const row = letter * 2.2;
   const m = cam.vp;
   // The last point that was projected
@@ -132,14 +199,14 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     px = (0.5 + (m[0] * x + m[4] * y + m[8] * z + m[12]) / deep / 2) * w;
     py = (0.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / deep / 2) * h;
   };
-  const wide = (l: LabelItem) => (letters(l, env, o.locale) * letter + 2) * (l.size ?? 1);
+  const wide = (l: LabelItem) => Math.max(14, letters(l, env, o.locale) * letter + 2) * (l.size ?? 1);
   const at = (p: ArrayLike<number>): [number, number, number] => {
     const q = project(cam, p[0], p[1], p[2]);
     return [q[0] * w, q[1] * h, q[2]];
   };
   for (const l of items) if (l.t === "label" && l.split) open(l, l.split, at, wide(l) / 2 + 5, row * (l.size ?? 1) * 0.5 + 1, w, h);
-  if (!free) return;
-  // What stands where it is: lines, and the shafts of arrows with a name
+
+  // Collect line segments (for free arrow labels)
   let n = 0;
   const jump = Math.max(1, Math.ceil(points / (MOST * 0.8)));
   for (const l of items) {
@@ -162,13 +229,145 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       az = deep;
     }
   }
+
+  // Collect solid bodies (balls, blocks) and solid shafts (arrows, rods, cones) from MeshItems
+  let nm = 0;
+  let ns = 0;
+  const [cr0, cr1, cr2] = cam.right;
+  const [cu0, cu1, cu2] = cam.up;
+  const maxBodyW = w * 0.55;
+  const maxBodyH = h * 0.55;
+  for (const it of items) {
+    if (it.t !== "mesh" || it.glass || it.pale || !it.geo.solid || it.n > 64) continue;
+    const gb = boundsOf(it.geo);
+    const cx = (gb[0] + gb[3]) * 0.5;
+    const cy = (gb[1] + gb[4]) * 0.5;
+    const cz = (gb[2] + gb[5]) * 0.5;
+    const hx = (gb[3] - gb[0]) * 0.5;
+    const hy = (gb[4] - gb[1]) * 0.5;
+    const hz = (gb[5] - gb[2]) * 0.5;
+    const mat = it.m;
+    const col = it.c;
+    for (let k = 0; k < it.n; k++) {
+      if (col[k * 4 + 3] < 0.45) continue;
+      const off = k * 16;
+      const m0 = mat[off], m1 = mat[off + 1], m2 = mat[off + 2];
+      const m4 = mat[off + 4], m5 = mat[off + 5], m6 = mat[off + 6];
+      const m8 = mat[off + 8], m9 = mat[off + 9], m10 = mat[off + 10];
+      const wx = m0 * cx + m4 * cy + m8 * cz + mat[off + 12];
+      const wy = m1 * cx + m5 * cy + m9 * cz + mat[off + 13];
+      const wz = m2 * cx + m6 * cy + m10 * cz + mat[off + 14];
+      const ax0 = m0 * hx, ax1 = m1 * hx, ax2 = m2 * hx;
+      const ay0 = m4 * hy, ay1 = m5 * hy, ay2 = m6 * hy;
+      const az0 = m8 * hz, az1 = m9 * hz, az2 = m10 * hz;
+      const lx = Math.hypot(ax0, ax1, ax2);
+      const ly = Math.hypot(ay0, ay1, ay2);
+      const lz = Math.hypot(az0, az1, az2);
+      if (it.geo.round === "sphere") {
+        see(wx, wy, wz);
+        if (deep <= 0) continue;
+        const [sx, sy] = [px, py];
+        const R = Math.max(lx, ly, lz);
+        see(wx + cr0 * R, wy + cr1 * R, wz + cr2 * R);
+        const sr = Math.hypot(px - sx, py - sy);
+        if (sr >= 6 && sr * 2 < maxBodyW && sr * 2 < maxBodyH && ns < MOST_SOLIDS) {
+          const j = ns * 4;
+          solids[j] = sx - sr;
+          solids[j + 1] = sy - sr;
+          solids[j + 2] = sx + sr;
+          solids[j + 3] = sy + sr;
+          solidRound[ns] = 1;
+          solidNodes[ns] = it.node;
+          ns++;
+        }
+        continue;
+      }
+      // Slender rod, shaft or arrowhead cone: record centerline as a mesh segment
+      const maxL = Math.max(lx, ly, lz);
+      const isCone = gb[1] >= -1e-4 && gb[4] > 0.9;
+      const thinY = ly === maxL && (ly > 2.2 * Math.max(lx, lz) || isCone);
+      const thinX = lx === maxL && lx > 2.2 * Math.max(ly, lz);
+      const thinZ = lz === maxL && lz > 2.2 * Math.max(lx, ly);
+      if (thinY || thinX || thinZ) {
+        if (nm < MOST_MESH_SEGS) {
+          const dx = thinY ? ay0 : thinX ? ax0 : az0;
+          const dy = thinY ? ay1 : thinX ? ax1 : az1;
+          const dz = thinY ? ay2 : thinX ? ax2 : az2;
+          see(wx - dx, wy - dy, wz - dz);
+          const [x0, y0, d0] = [px, py, deep];
+          see(wx + dx, wy + dy, wz + dz);
+          if (d0 > 0 && deep > 0) {
+            const j = nm * 4;
+            meshSegs[j] = x0;
+            meshSegs[j + 1] = y0;
+            meshSegs[j + 2] = px;
+            meshSegs[j + 3] = py;
+            meshSegNodes[nm] = it.node;
+            nm++;
+          }
+        }
+        continue;
+      }
+      // Compact solid body (box, prism, thick cylinder): project 8 corners
+      if (ns >= MOST_SOLIDS) continue;
+      let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+      let ok = true;
+      for (let s0 = -1; s0 <= 1; s0 += 2) {
+        for (let s1 = -1; s1 <= 1; s1 += 2) {
+          for (let s2 = -1; s2 <= 1; s2 += 2) {
+            see(wx + s0 * ax0 + s1 * ay0 + s2 * az0, wy + s0 * ax1 + s1 * ay1 + s2 * az1, wz + s0 * ax2 + s1 * ay2 + s2 * az2);
+            if (deep <= 0) { ok = false; break; }
+            if (px < minX) minX = px;
+            if (px > maxX) maxX = px;
+            if (py < minY) minY = py;
+            if (py > maxY) maxY = py;
+          }
+          if (!ok) break;
+        }
+        if (!ok) break;
+      }
+      if (!ok) continue;
+      const [bw, bh] = [maxX - minX, maxY - minY];
+      if (bw >= 12 && bh >= 12 && bw < maxBodyW && bh < maxBodyH) {
+        const j = ns * 4;
+        solids[j] = minX;
+        solids[j + 1] = minY;
+        solids[j + 2] = maxX;
+        solids[j + 3] = maxY;
+        solidRound[ns] = 0;
+        solidNodes[ns] = it.node;
+        ns++;
+      }
+    }
+  }
+
+  // Partition labels into: fixed (inside/split/own-solid-centered), fixed-side names, free arrow names, and axis tick numbers
   const taken: Box[] = [];
-  const names: { l: LabelItem; x: number; y: number }[] = [];
+  const ticks: { l: LabelItem; box: Box }[] = [];
+  const fixedNames: { l: LabelItem; x: number; y: number; deep: number; fixedSide: boolean }[] = [];
+  const freeNames: { l: LabelItem; x: number; y: number; deep: number; fixedSide: boolean }[] = [];
+  const hCount = handles?.length ?? 0;
+
+  // Track which nodes own a compact solid body (so centered labels inside vertices/gates stay put)
+  const ownSolid = (node: string): boolean => {
+    for (let i = 0; i < ns; i++) if (solidNodes[i] === node) return true;
+    return false;
+  };
+  const isAxisName = (l: LabelItem): boolean => /#\d+n[012]$/.test(l.key);
+
   for (const l of items) {
     if (l.t !== "label" || l.alpha < 0.2) continue;
     see(l.at[0], l.at[1], l.at[2]);
     if (!(deep > 0)) continue;
-    const [x, y] = [px, py];
+    const [x, y, d] = [px, py, deep];
+    if (isAxisNumber(l)) {
+      ticks.push({ l, box: boxOf(l, l.side, x, y, wide(l), row * (l.size ?? 1), [0, 0, 0, 0]) });
+      continue;
+    }
+    if (l.inside || l.split || isAxisName(l) || (l.side === "center" && ownSolid(l.node))) {
+      taken.push(boxOf(l, l.side, x, y, wide(l), row * (l.size ?? 1), [0, 0, 0, 0]));
+      continue;
+    }
     if (l.free) {
       l.side = l.free.side;
       const [a, b] = [at(l.free.from), at(l.free.to)];
@@ -179,34 +378,210 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
         segs[i + 2] = b[0];
         segs[i + 3] = b[1];
       }
-      names.push({ l, x, y });
-    } else taken.push(boxOf(l, l.side, x, y, wide(l), row * (l.size ?? 1), [0, 0, 0, 0]));
+      freeNames.push({ l, x, y, deep: d, fixedSide: false });
+    } else {
+      fixedNames.push({ l, x, y, deep: d, fixedSide: true });
+    }
   }
+  // Nothing movable or obstructing (e.g. a scene of plain authored labels only)
+  if (!freeNames.length && !hCount && !ns && !nm && !ticks.length) return;
+  // Place authored/point labels first so free arrow labels step aside from them
+  const names = [...fixedNames, ...freeNames];
+
+  // Screen-space pixel scale along cam.right and cam.up for exact world-space shifting of l.at
+  const rxClip = (m[0] * cr0 + m[4] * cr1 + m[8] * cr2) * 0.5 * w;
+  const uyClip = -(m[1] * cu0 + m[5] * cu1 + m[9] * cu2) * 0.5 * h;
+
   const box: Box = [0, 0, 0, 0];
-  for (const { l, x, y } of names) {
+  for (const { l, x, y, deep: d, fixedSide } of names) {
     const long = wide(l);
     const high = row * (l.size ?? 1);
-    /** How badly the words stand there. It stops when it is no use any more */
-    const cost = (side: string, most: number): number => {
-      boxOf(l, side, x, y, long, high, box);
+
+    const handlePenalty = (b: Box): number => {
+      if (!hCount) return 0;
+      let p = 0;
+      for (let i = 0; i < hCount; i++) {
+        const hItem = handles![i];
+        const hr = hItem.r ?? HANDLE_R;
+        p += coverPad(b, hItem.x - hr, hItem.y - hr, hItem.x + hr, hItem.y + hr, HANDLE_CLEAR) * 4;
+      }
+      return p;
+    };
+
+    const solidPenalty = (b: Box): number => {
+      let p = 0;
+      for (let i = 0; i < ns; i++) {
+        if (solidNodes[i] === l.node) continue;
+        const j = i * 4;
+        if (solidRound[i]) {
+          const cx = (solids[j] + solids[j + 2]) * 0.5;
+          const cy = (solids[j + 1] + solids[j + 3]) * 0.5;
+          const r = (solids[j + 2] - solids[j]) * 0.5;
+          p += circleCover(b, cx, cy, r, 3) * 2.5;
+        } else {
+          p += coverPad(b, solids[j], solids[j + 1], solids[j + 2], solids[j + 3], 3) * 2.5;
+        }
+      }
+      return p;
+    };
+
+    const labelPenalty = (b: Box): number => {
+      let p = 0;
+      for (const t of taken) p += cover(b, t) * 2;
+      return p;
+    };
+
+    const hardCost = (b: Box): number => handlePenalty(b) + solidPenalty(b) + labelPenalty(b);
+
+    /** How badly the words stand there. */
+    const cost = (side: string, cx: number, cy: number, most: number): number => {
+      boxOf(l, side, cx, cy, long, high, box);
       // Out of the picture nobody can read it
       let c = 8 * (Math.max(0, 2 - box[0]) + Math.max(0, box[2] - w + 2) + Math.max(0, 2 - box[1]) + Math.max(0, box[3] - h + 2));
-      for (const t of taken) c += cover(box, t) * 0.5;
+      c += hardCost(box);
+      if (c >= most) return c;
+      for (const tk of ticks) c += coverPad(box, tk.box[0], tk.box[1], tk.box[2], tk.box[3], 1) * 0.35;
+      if (c >= most) return c;
       const [x0, y0, x1, y1] = [box[0] - 3, box[1] + high * 0.15, box[2] + 3, box[3] - high * 0.05];
-      for (let i = 0; i < n * 4 && c < most; i += 4) c += crossing(x0, y0, x1, y1, segs[i], segs[i + 1], segs[i + 2], segs[i + 3]);
+      for (let i = 0; i < nm && c < most; i++) {
+        if (fixedSide && meshSegNodes[i] === l.node) continue;
+        const j = i * 4;
+        c += crossing(x0, y0, x1, y1, meshSegs[j], meshSegs[j + 1], meshSegs[j + 2], meshSegs[j + 3]) * 2.5;
+      }
+      if (!fixedSide) for (let i = 0; i < n * 4 && c < most; i += 4) c += crossing(x0, y0, x1, y1, segs[i], segs[i + 1], segs[i + 2], segs[i + 3]);
       return c;
     };
-    const first = l.free!.side;
+
+    const first = l.free ? l.free.side : l.side;
     const was = memory?.get(l.key);
     let side = was && was.first === first ? was.side : first;
-    let c = cost(side, Infinity);
-    if (c > high * 0.3) for (const s of side === first ? NEXT[first] : [first, ...NEXT[first]]) {
-      const d = cost(s, c * 0.35);
-      if (d < c * 0.35) [side, c] = [s, d];
+    let c = cost(side, x, y, Infinity);
+    const threshold = fixedSide ? 0.5 : high * 0.3;
+    if (c > threshold) {
+      const order = side === first ? NEXT[first] : [first, ...NEXT[first]];
+      for (const s of order) {
+        const limit = fixedSide ? c * 0.5 : c * 0.35;
+        const dCost = cost(s, x, y, limit);
+        if (dCost < limit) [side, c] = [s, dCost];
+      }
     }
+
+    // If the best standard side still overlaps a handle, filled body, or another label, push clear of it
+    boxOf(l, side, x, y, long, high, box);
+    let bestDx = 0;
+    let bestDy = 0;
+    if (handlePenalty(box) > 0 || solidPenalty(box) > high * 0.5 || labelPenalty(box) > long * high * 0.7) {
+      let bestScore = c;
+      let bestSide = side;
+      const tryPush = (candSide: string, dx: number, dy: number) => {
+        const dist = Math.hypot(dx, dy);
+        if (dist > 140) return;
+        const sc = cost(candSide, x + dx, y + dy, bestScore) + dist * 0.12;
+        if (sc < bestScore) {
+          bestScore = sc;
+          bestSide = candSide;
+          bestDx = dx;
+          bestDy = dy;
+        }
+      };
+
+      // Helper: push box outside an obstacle rectangle [ox0, oy0, ox1, oy1] with margin
+      const pushAround = (ox0: number, oy0: number, ox1: number, oy1: number, margin: number, round = false) => {
+        const padX0 = ox0 - margin;
+        const padY0 = oy0 - margin;
+        const padX1 = ox1 + margin;
+        const padY1 = oy1 + margin;
+        // Cardinal pushes using natural side offsets (left: right = x - 9, right: left = x + 9, top: bottom = y - 6, bottom: top = y + 7)
+        tryPush("left", padX0 + 9 - x, 0);
+        tryPush("right", padX1 - 9 - x, 0);
+        tryPush("top", 0, padY0 + 6 - y);
+        tryPush("bottom", 0, padY1 - 7 - y);
+        // Also keep x aligned with obstacle center for vertical stacking (one above the other)
+        const midX = (ox0 + ox1) * 0.5;
+        tryPush("top", midX - x, padY0 + 6 - y);
+        tryPush("bottom", midX - x, padY1 - 7 - y);
+        if (round) {
+          const r = (ox1 - ox0) * 0.5 + margin;
+          const cx = (ox0 + ox1) * 0.5;
+          const cy = (oy0 + oy1) * 0.5;
+          const diag = r * Math.SQRT1_2;
+          tryPush("top-right", cx + diag - 7 - x, cy - diag + 5 - y);
+          tryPush("top-left", cx - diag + 7 - x, cy - diag + 5 - y);
+          tryPush("bottom-right", cx + diag - 7 - x, cy + diag - 6 - y);
+          tryPush("bottom-left", cx - diag + 7 - x, cy + diag - 6 - y);
+        }
+      };
+
+      // Push around any overlapping handle
+      for (let i = 0; i < hCount; i++) {
+        const hItem = handles![i];
+        const hr = hItem.r ?? HANDLE_R;
+        if (coverPad(box, hItem.x - hr, hItem.y - hr, hItem.x + hr, hItem.y + hr, HANDLE_CLEAR) > 0) {
+          pushAround(hItem.x - hr, hItem.y - hr, hItem.x + hr, hItem.y + hr, HANDLE_CLEAR, true);
+          // Also try vertical stacking on the preferred side (above/below handle) when horizontal is taken
+          for (const t of taken) {
+            if (coverPad(boxOf(l, "left", hItem.x - hr - HANDLE_CLEAR + 9, y, long, high, [0, 0, 0, 0]), t[0], t[1], t[2], t[3], 2) > 0) {
+              tryPush("left", hItem.x - hr - HANDLE_CLEAR + 9 - x, t[1] - 4 - high * 0.5 - y);
+              tryPush("left", hItem.x - hr - HANDLE_CLEAR + 9 - x, t[3] + 4 + high * 0.5 - y);
+            }
+            if (coverPad(boxOf(l, "right", hItem.x + hr + HANDLE_CLEAR - 9, y, long, high, [0, 0, 0, 0]), t[0], t[1], t[2], t[3], 2) > 0) {
+              tryPush("right", hItem.x + hr + HANDLE_CLEAR - 9 - x, t[1] - 4 - high * 0.5 - y);
+              tryPush("right", hItem.x + hr + HANDLE_CLEAR - 9 - x, t[3] + 4 + high * 0.5 - y);
+            }
+          }
+        }
+      }
+      // Push around any overlapping solid body
+      for (let i = 0; i < ns; i++) {
+        if (solidNodes[i] === l.node) continue;
+        const j = i * 4;
+        if (coverPad(box, solids[j], solids[j + 1], solids[j + 2], solids[j + 3], CLEAR) > 0) {
+          pushAround(solids[j], solids[j + 1], solids[j + 2], solids[j + 3], CLEAR, solidRound[i] === 1);
+        }
+      }
+      // Push around any overlapping placed label (stack one above the other)
+      for (const t of taken) {
+        if (coverPad(box, t[0], t[1], t[2], t[3], 2) > 0) {
+          pushAround(t[0], t[1], t[2], t[3], CLEAR, false);
+        }
+      }
+
+      if (bestScore < c * 0.75) {
+        side = bestSide;
+        if (bestDx !== 0 || bestDy !== 0) {
+          const du = rxClip ? (bestDx * d) / rxClip : 0;
+          const dv = uyClip ? (bestDy * d) / uyClip : 0;
+          l.at = [l.at[0] + du * cr0 + dv * cu0, l.at[1] + du * cr1 + dv * cu1, l.at[2] + du * cr2 + dv * cu2];
+        }
+      }
+    }
+
     if (memory && side === first) memory.delete(l.key);
     else memory?.set(l.key, { side, first });
     l.side = side;
-    taken.push(boxOf(l, side, x, y, long, high, [0, 0, 0, 0]));
+    taken.push(boxOf(l, side, x + bestDx, y + bestDy, long, high, [0, 0, 0, 0]));
+  }
+
+  // Axis tick numbers give way (are not drawn) if they overlap any real name, handle, or an earlier tick number
+  const keptTicks: Box[] = [];
+  for (const tk of ticks) {
+    let blocked = false;
+    for (const t of taken) {
+      if (coverPad(tk.box, t[0], t[1], t[2], t[3], 2) > 0) { blocked = true; break; }
+    }
+    if (!blocked && hCount) {
+      for (let i = 0; i < hCount; i++) {
+        const hItem = handles![i];
+        const hr = hItem.r ?? HANDLE_R;
+        if (coverPad(tk.box, hItem.x - hr, hItem.y - hr, hItem.x + hr, hItem.y + hr, 2) > 0) { blocked = true; break; }
+      }
+    }
+    if (!blocked) {
+      for (const prev of keptTicks) {
+        if (coverPad(tk.box, prev[0], prev[1], prev[2], prev[3], 1) > 0) { blocked = true; break; }
+      }
+    }
+    if (blocked) tk.l.alpha = 0;
+    else keptTicks.push(tk.box);
   }
 }

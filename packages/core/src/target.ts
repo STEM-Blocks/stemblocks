@@ -81,8 +81,8 @@ export function targetOn(stem: Stem, host: HTMLElement, label: NonNullable<Stage
       b.style.transform = `translate(${(p[0] * w).toFixed(1)}px, ${(p[1] * h).toFixed(1)}px) translate(-50%, -50%)`;
       const { name, help, at } = label();
       const said = at.replace("{x}", String(Math.round(p[0] * 100))).replace("{y}", String(Math.round(p[1] * 100)));
-      // After the answer its name stands on the side where the thing does not end
-      const above = !!mark.end && project(now, ...mark.end)[1] >= p[1];
+      // After the answer its name stands on the side where the thing does not end, and stays inside the picture
+      const above = (!!mark.end && project(now, ...mark.end)[1] >= p[1]) || p[1] * h > h - 42;
       const all = [said, name, mark.waits, mark.moved, above].join("|");
       if (was === all && b.lastElementChild!.textContent) return;
       was = all;

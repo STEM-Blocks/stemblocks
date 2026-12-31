@@ -4,6 +4,7 @@
  */
 import { project, ray, type Camera } from "./camera.ts";
 import { mountCuts, type CutWords } from "./cuthands.ts";
+import { arrange, type Memory } from "./dodge.ts";
 import type { Env } from "./expr.ts";
 import { dark, light, rgb, type Theme, type Tone } from "./look.ts";
 import type { V3 } from "./math.ts";
@@ -33,6 +34,20 @@ function pullsOf(doc: StemDoc, id: string): Pull[] {
   const d = (n && isCommon(n.type, "drag") ? n.drag : undefined) as { param?: string; along?: string; gain?: number } | undefined;
   if (d && d.param === undefined) return [];
   return d ? [{ param: d.param!, along: d.along ?? "x", gain: d.gain ?? 1 }] : ((n && vocabOf(n.type)?.pulls?.(doc, id)) ?? []);
+}
+
+/** A drag handle projected onto the stage, in pixels. */
+export type ScreenHandle = { node: string; param: string; x: number; y: number };
+
+/** Drops handles of the same parameter that fall on an earlier one. */
+export function uniqueHandles(handles: readonly ScreenHandle[], gap = 28): ScreenHandle[] {
+  const kept: ScreenHandle[] = [];
+  const g2 = gap * gap;
+  for (const h of handles) {
+    if (kept.some((k) => k.param === h.param && (k.x - h.x) ** 2 + (k.y - h.y) ** 2 < g2)) continue;
+    kept.push(h);
+  }
+  return kept;
 }
 
 /** Chrome may send the first move before cancelling a vertical pan. Handles own both axes. */
@@ -154,6 +169,8 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   };
   let items: Item[] = [];
   let cam: Camera = stem.camera();
+  const sides: Memory = new Map();
+  let shownHandles: ScreenHandle[] = [];
   let theme = themeOf(host);
   const frame = host.closest<HTMLElement>('[data-slot="stem"]') ?? host;
   frame.dataset.scheme = theme.dark ? "dark" : "light";
@@ -179,11 +196,16 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     const alone = !stem.snap.playing && (solving || (!watching && !stem.hurried && !grab?.moved && performance.now() - painted > REST));
     const quality = full || alone ? 1 : pace.quality;
     stem.fit(w);
+    const phone = w > 0 && w < 480;
     stem.theme = theme;
     stem.sharp = gl ? quality : 1;
     items = stem.items(!gl);
     cam = stem.camera(w / h);
-    stem.arrange(items, cam, w, h);
+    shownHandles = stem.focused ? [] : uniqueHandles(stem.handles().flatMap(({ node, param, at }) => {
+      const p = put(at);
+      return p ? [{ node, param, x: p[0], y: p[1] }] : [];
+    }));
+    arrange(items, cam, { env: stem.env, w, h, letter: phone ? 7.4 : 8.4, locale: stem.locale, memory: sides, handles: shownHandles });
     // Behind the scene of now, and out of reach of hands and names
     const pale = stem.pale(items, !gl);
     const runs = stem.runs(!gl);
@@ -333,8 +355,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   const knobs = new Map<string, HTMLElement>();
   const grips = () => {
-    const all = stem.handles();
-    for (const { node, param, at } of all) {
+    for (const { node, param, x, y } of shownHandles) {
       let el = knobs.get(node);
       if (!el) {
         el = document.createElement("span");
@@ -345,12 +366,11 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
         layer.append(el);
         knobs.set(node, el);
       }
-      const p = put(at);
-      el.style.opacity = p && !stem.focused ? "" : "0";
-      if (p) el.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px) translate(-50%, -50%)`;
+      el.style.opacity = "";
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
     }
     for (const [id, el] of knobs) {
-      if (all.some((a) => a.node === id)) continue;
+      if (shownHandles.some((a) => a.node === id)) continue;
       el.remove();
       knobs.delete(id);
     }

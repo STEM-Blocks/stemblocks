@@ -396,7 +396,7 @@ function drawAxes(n: CNode, kit: Draw): void {
       const each = Math.max(1, Math.ceil(rays / (small ? 8 : 12)));
       for (let q = each; q < rays; q += each) {
         const v = toValues("polar", [1, (q / rays) * TAU, 0]);
-        pen.name(placeAt(F, [v[0] * R, v[1] * R, 0]), v, angleText(raw, (q / rays) * TAU), `r${q}`, { size: 0.85, tone: "ink", alpha: a * 0.8 });
+        pen.name(placeAt(F, [v[0] * R, v[1] * R, 0]), v, angleText(raw, (q / rays) * TAU), `:tick:r${q}`, { size: 0.85, tone: "ink", alpha: a * 0.8 });
       }
     }
   }
@@ -442,7 +442,7 @@ function drawAxes(n: CNode, kit: Draw): void {
     const top = Math.max(Math.abs(lo[i]), Math.abs(hi[i]));
     // At another width a number can come to stand at the very end
     if (small && kit.coarse && from[i] < 0) spare(from[i], -row(kit) * 0.8);
-    for (const v of list) pen.name(at((v - c[i]) * k[i]), by, said(v, steps[i], top, locale), `t${i},${Math.round(v / steps[i])}`, { size: 0.85, tone, alpha: a * 0.85, gap: u * 0.9 });
+    for (const v of list) pen.name(at((v - c[i]) * k[i]), by, said(v, steps[i], top, locale), `:tick:t${i},${Math.round(v / steps[i])}`, { size: 0.85, tone, alpha: a * 0.85, gap: u * 0.9 });
   }
 
   if (n.label) {
@@ -472,7 +472,7 @@ function drawAxes(n: CNode, kit: Draw): void {
   if (raw.numbers === false) return;
   // Every half turn, or every whole one where that is too close
   const each = (L / turns / 2) > letter(kit) * 5 ? 0.5 : 1;
-  for (let q = each; q <= turns + 1e-6; q += each) pen.name(put((q / turns) * L, 0), sub(put(0, -1), put(0, 0)), angleText(raw, q * TAU), `w${q}`, { size: 0.85, tone: "ink", alpha: a * 0.85 });
+  for (let q = each; q <= turns + 1e-6; q += each) pen.name(put((q / turns) * L, 0), sub(put(0, -1), put(0, 0)), angleText(raw, q * TAU), `:tick:w${q}`, { size: 0.85, tone: "ink", alpha: a * 0.85 });
 }
 const half2 = 0.03;
 
