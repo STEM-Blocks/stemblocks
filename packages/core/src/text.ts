@@ -158,14 +158,31 @@ const sameUnit = (a: string, b: string) => {
   const flat = (u: string) => unitText(u.trim()).replace(/[\s·\u202f]+/g, "·");
   return flat(a) === flat(b);
 };
+/** A name and what stands behind it: in brackets, after the last comma, or after the last "in". Without a pattern that gets slow on long names. */
+function behind(s: string): [name: string, rest: string] | undefined {
+  const cut = (at: number, from: number, to = s.length): [string, string] | undefined => {
+    const name = at < 0 ? "" : s.slice(0, at).trimEnd();
+    return name.trim() && s.slice(from, to).trim() ? [name, s.slice(from, to)] : undefined;
+  };
+  const open = s.endsWith(")") ? "(" : s.endsWith("]") ? "[" : "";
+  if (open) {
+    let at = s.length - 1;
+    for (let depth = 1; depth > 0 && --at >= 0;) depth += s[at] === s.at(-1) ? 1 : s[at] === open ? -1 : 0;
+    const m = cut(at, at + 1, s.length - 1);
+    if (m) return m;
+  }
+  const comma = s.lastIndexOf(",");
+  const word = [...s.matchAll(/\s(?:in|dalam)(?=\s)/g)].at(-1);
+  return cut(comma, comma + 1) ?? (word && cut(word.index, word.index + word[0].length));
+}
 /**
  * A name without the unit that its author wrote behind it, for a place that writes the unit itself:
  * "Energy, J", "Speed (m/s)" and "Height in m" are "Energy", "Speed" and "Height".
  */
 export function unitless(name: string, unit: string | undefined): string {
   if (!unit || unit === "1") return name;
-  const m = /^(.*\S)\s*(?:\(([^()]*(?:\([^()]*\)[^()]*)?)\)|\[([^[\]]*)\])\s*$/.exec(name) ?? /^(.*\S)\s*,\s*([^,]+)$/.exec(name) ?? /^(.*\S)\s+(?:in|dalam)\s+(\S.*)$/.exec(name);
-  return m && sameUnit(m[2] ?? m[3], unit) ? m[1] : name;
+  const m = behind(name.trimEnd());
+  return m && sameUnit(m[1], unit) ? m[0] : name;
 }
 
 // ------------------------------------------------------------------ rich text

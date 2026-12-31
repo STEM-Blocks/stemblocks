@@ -51,7 +51,9 @@ export function beside(t: Text, tex: string): Text {
   const mark = plain(tex);
   const one = (s: string): string => {
     const is = (q: string) => q.trim() !== "" && plain(q) === mark;
-    let out = s.replace(/\s*\$([^$]+)\$/g, (all, q: string) => (is(q.split("=")[0]) ? "" : all));
+    // Taken out together with the space before it
+    const left = s.replace(/\$([^$]+)\$/g, (all, q: string) => (is(q.split("=")[0]) ? "\0" : all)).split("\0");
+    let out = left.map((x, i) => (i < left.length - 1 ? x.trimEnd() : x)).join("");
     if (out === s && !s.includes("$")) {
       const words = s.split(" ");
       const at = words.findIndex((w, i) => i > 0 && same(w) === mark && (words[i + 1] === "=" || !ARTICLE.test(w)));

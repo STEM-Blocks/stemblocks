@@ -374,7 +374,7 @@ export class Fit {
   /** Whether words in the scene tell the value of an arrow, such as a current that dies away. Then a stub only says that it is small. */
   private told(id: string): boolean {
     const nodes = this.b.flat.nodes as Record<string, { type?: string; vec?: unknown[]; text?: Text }>;
-    const names = (nodes[id]?.vec ?? []).flatMap((v) => /^\s*-?\s*([A-Za-z_]\w*)\s*$/.exec(String(v))?.[1] ?? []);
+    const names = (nodes[id]?.vec ?? []).flatMap((v) => /^-?\s*([A-Za-z_]\w*)$/.exec(String(v).trim())?.[1] ?? []);
     const words = Object.values(nodes).flatMap((n) => (n.type === "label" && n.text !== undefined ? [pick(n.text)] : []));
     return names.some((v) => words.some((w) => new RegExp(`\\{${v}[:|}]`).test(w)));
   }
