@@ -37,7 +37,7 @@ function pullsOf(doc: StemDoc, id: string): Pull[] {
 }
 
 /** A drag handle projected onto the stage, in pixels. */
-export type ScreenHandle = { node: string; param: string; x: number; y: number };
+export type ScreenHandle = { node: string; param: string; x: number; y: number; /** How far its ring reaches, for the names around it */ r?: number };
 
 /** Drops handles of the same parameter that fall on an earlier one. */
 export function uniqueHandles(handles: readonly ScreenHandle[], gap = 28): ScreenHandle[] {
@@ -203,7 +203,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     cam = stem.camera(w / h);
     shownHandles = stem.focused ? [] : uniqueHandles(stem.handles().flatMap(({ node, param, at }) => {
       const p = put(at);
-      return p ? [{ node, param, x: p[0], y: p[1] }] : [];
+      return p ? [{ node, param, x: p[0], y: p[1], r: 16 }] : [];
     }));
     arrange(items, cam, { env: stem.env, w, h, letter: phone ? 7.4 : 8.4, locale: stem.locale, memory: sides, handles: shownHandles });
     // Behind the scene of now, and out of reach of hands and names

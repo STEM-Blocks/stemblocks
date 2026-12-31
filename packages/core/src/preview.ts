@@ -333,7 +333,7 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
     cv.circle(x, y, 2.8 * k, text);
     const n = line(q.s, 13 * k, true);
     const [tx, ty] = at(q.tx, q.ty);
-    cv.words(n, q.anchor === "end" ? tx - n.w : q.anchor === "middle" ? tx - n.w / 2 : tx, ty, text);
+    cv.words(n, q.anchor === "end" ? tx - n.w : q.anchor === "middle" ? tx - n.w / 2 : tx, ty, text, { casing: page, edge: 2 * k });
   }
   if (!covered && now && now.xs.some(Number.isFinite)) {
     if (Number.isFinite(now.x) && !plot.y.some((y) => y.x) && !pathOf(plot)) cv.stroke(round ? [at(round.cx, round.cy), at(...round.at(now.x, curves.y[1]))] : [at(c.X(now.x), c.t), at(c.X(now.x), c.b)], k, text, 0.45);

@@ -6,6 +6,7 @@ import { bars, edges, layout, open, pointsNow, seen, stretches, type Sheet } fro
 import { copyEnv } from "../src/expr.ts";
 import { through } from "../src/math.ts";
 import { markerOf, samplePlot, stacks, ticksAcross } from "../src/plot.ts";
+import { told } from "../src/shown.ts";
 import { Stem } from "../src/stem.ts";
 import { compileBlock, type Block } from "../src/block.ts";
 import { Sim } from "../src/model.ts";
@@ -289,4 +290,53 @@ test("a square chart gets narrower where its height ends, and keeps its scale", 
   assert.ok(low.h <= 181 && low.slim && low.w < 290, `${low.h} ${low.w}`);
   const [flat] = [make({ b: { y: ["t"] } })].map((m) => layout([m.sheets[0]], 420, { doc: m.s.block.doc, locale: "en", share: 0.1 })[0]);
   assert.ok(flat.h >= 90);
+});
+test("the marker and the names of points leave out what is only rounding, as the values do", () => {
+  const vars = { F: { expr: "sin(2*pi)", unit: "N" }, th: { expr: "atan2(F, 1)*180/pi", unit: "deg" } };
+  const { s, charts: [c] } = make({ a: { over: { q: [0, 180, 90] }, xUnit: "deg", now: "th", y: [{ expr: "30*sin(q*pi/180)", unit: "N m" }], points: { p: { x: "th", y: "F", label: "At {th}" } } } }, { vars });
+  assert.ok(s.sim.read("F") !== undefined && s.env[s.block.program.scope.find("F")!] !== 0);
+  const m = markerOf(c.plot, s.sim, copyEnv(s.env))!;
+  assert.deepEqual([m.x, m.y[0]], [0, 0]);
+  assert.equal(c.points[0].s, "At 0°");
+});
+test("a place that a counted setting gives is written whole, in the heading and on the axis", () => {
+  const head = (now: string, x: number) => {
+    const { s, charts: [c] } = make({ a: { over: { k: [1, 9] }, now, y: [{ expr: "1/k", as: "stems" }, "1/k"] } });
+    assert.ok(c.xt.every((q) => /^\d+$/.test(q.s)), c.xt.map((q) => q.s).join());
+    return told(x, c.plot.xAs.digits, c.plot.xAs, s.env, "en");
+  };
+  assert.equal(head("n", 3), "3");
+  assert.equal(head("n + 1", 4), "4");
+});
+test("a path in space gets one scale by itself, and the author has the last word", () => {
+  const vars = { x: { expr: "cos(t)", unit: "m" }, y: { expr: "0.6*sin(t)", unit: "m" }, low: { expr: "0.05*sin(t)", unit: "m" }, v: { expr: "sin(t)", unit: "m/s" } };
+  const same = (plot: object) => {
+    const c = make({ a: plot }, { vars }, 420).charts[0];
+    return Math.abs((c.X(1) - c.X(0)) / (c.Y(0) - c.Y(1)) - 1) < 0.01;
+  };
+  assert.equal(same({ x: "x", y: ["y"] }), true);
+  assert.equal(same({ x: "x", y: ["y"], equal: false }), false);
+  assert.equal(same({ x: "x", y: ["low"] }), false);
+  assert.equal(same({ x: "x", y: ["v"] }), false);
+  assert.equal(same({ y: ["y"] }), false);
+});
+test("the name of a point leaves the line at zero and the marks of stems", () => {
+  const { charts: [path, stems] } = make({
+    path: { equal: true, x: "cos(2*t)", y: ["sin(2*t)"], points: { j: { x: 0, y: 0, label: "Joint", side: "right" } } },
+    stems: { over: { k: [1, 40] }, range: [0, 1.4], y: [{ expr: "k % 2 ? 1.27/k : 0", as: "stems" }], points: { N: { x: 5, y: "1.27/5", label: "N = 5" } } },
+  }, {}, 380);
+  const [j] = path.points;
+  assert.equal(j.side, "right");
+  assert.ok(j.ty + 3 < path.Y(0) || j.ty - 10 > path.Y(0), `${j.ty} ${path.Y(0)}`);
+  const [n] = stems.points;
+  const wide = 40;
+  const x0 = n.anchor === "start" ? n.tx : n.anchor === "end" ? n.tx - wide : n.tx - wide / 2;
+  stems.curves.xs.forEach((x, i) => {
+    const [px, py] = [stems.X(x), stems.Y(stems.curves.ys[0][i])];
+    assert.ok(px + 3 < x0 || px - 3 > x0 + wide || py + 3 < n.ty - 10 || py - 3 > n.ty + 3, `${x} is under the name`);
+  });
+});
+test("a point that is only called Now where the marker stands has no name", () => {
+  const { charts: [c] } = make({ a: { over: { q: [0, 9] }, now: "n", y: ["q^2"], points: { now: { x: "n", y: "n^2" }, other: { x: "n + 1", y: 4, label: "Now" } } } });
+  assert.deepEqual(c.points.map((p) => p.s).sort(), ["", "Now"]);
 });

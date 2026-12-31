@@ -38,7 +38,7 @@ export function Desk({ on, children }: { on: boolean; children: ReactNode }) {
   now.current = state;
   /** The height without any of this, and the width it was measured at */
   const free = useRef({ height: 0, width: 0 });
-  const steps = useRef({ n: 0, at: 0, room: 0 });
+  const steps = useRef({ n: 0, at: 0, room: 0, high: Infinity });
   const look = useCallback(() => {
     const el = root.current;
     const { tight, share } = now.current;
@@ -59,12 +59,13 @@ export function Desk({ on, children }: { on: boolean; children: ReactNode }) {
       setState(noStart);
       return;
     }
-    const next = nextShare({ height, room, charts: chartRows(el), share });
-    if (next === null) return;
     // Each step comes closer. Should two sizes ever chase each other, it ends here
     const t = performance.now();
-    if (room !== steps.current.room || t - steps.current.at > 1000) steps.current = { n: 0, at: t, room };
+    if (room !== steps.current.room || t - steps.current.at > 1000) steps.current = { n: 0, at: t, room, high: Infinity };
     steps.current.at = t;
+    if (height > room) steps.current.high = Math.min(steps.current.high, share ?? 1);
+    const next = nextShare({ height, room, charts: chartRows(el), share, high: steps.current.high });
+    if (next === null) return;
     if (steps.current.n++ < 16) setState({ tight: true, share: next });
   }, [on]);
   useLayoutEffect(look, [look, state]);
