@@ -268,7 +268,7 @@
           {
             "id": "pooling",
             "title": "Idle capacity across lines",
-            "say": "Random splitting gives independent M/M/1 lines. Each has $\\rho={rho:2}$ and mean wait {pk:2}. For M/M/2, Erlang C gives $P(\\mathrm{wait})=2\\rho^2/(1+\\rho)$. Divide by spare capacity $2\\mu(1-\\rho)$ to get {erlang:2}.",
+            "say": "Random splitting gives independent M/M/1 lines. Each has $\\rho={rho:2}$ and mean wait {pk}. For M/M/2, Erlang C gives $P(\\mathrm{wait})=2\\rho^2/(1+\\rho)$. Divide by spare capacity $2\\mu(1-\\rho)$ to get {erlang:2}.",
             "at": 0,
             "until": 160,
             "set": {
@@ -297,7 +297,7 @@
           {
             "id": "fixed",
             "title": "Remove service variance",
-            "say": "Arrivals stay random, but now every service takes equally long. Each separate line becomes an M/D/1 queue, with a mean wait of {pk:2}. Before, a few very long services filled much of the time, so many people arrived during one of them. That no longer happens.",
+            "say": "Arrivals stay random, but now every service takes equally long. Each separate line becomes an M/D/1 queue, with a mean wait of {pk}. Before, a few very long services filled much of the time, so many people arrived during one of them. That no longer happens.",
             "at": 0,
             "until": 240,
             "set": {

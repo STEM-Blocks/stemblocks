@@ -217,7 +217,7 @@
             },
             "set": { "n": 4, "shape": 0, "cut": 3.5, "showBell": 1 },
             "show": ["pNormPct", "pEmpPct", "avgSkew"],
-            "say": "The normal curve predicts {pNormPct:2} above the [cutoff](cutLine), yet {pEmpPct:2} of the 200 sample means land past it. The pile still shows empirical skewness {avgSkew:2}, so the normal tail underestimates extreme averages at $n = 4$."
+            "say": "The normal curve predicts {pNormPct} above the [cutoff](cutLine), yet {pEmpPct} of the 200 sample means land past it. The pile still shows empirical skewness {avgSkew}, so the normal tail underestimates extreme averages at $n = 4$."
           },
           {
             "id": "se-calc",
@@ -245,7 +245,7 @@
             },
             "set": { "n": 16, "shape": 0, "cut": 3.0, "showBell": 1 },
             "show": ["sdMeanTh", "zCut", "cltEq", "zEq"],
-            "say": "At $n = {n:0}$, the standard error is {sdMeanTh:2} and the cutoff sits at $z = {zCut:2}$. Both the normal curve and the copper pile tighten around $\\mu = {mu:2}$."
+            "say": "At $n = {n:0}$, the standard error is {sdMeanTh} and the cutoff sits at $z = {zCut}$. Both the normal curve and the copper pile tighten around $\\mu = {mu:2}$."
           },
           {
             "id": "skew-decay",
@@ -254,7 +254,7 @@
             "until": 14,
             "set": { "n": 16, "shape": 0, "cut": 3.0, "showBell": 1 },
             "show": ["skewPlot", "skewEq", "pNormPct", "pEmpPct"],
-            "say": "Theoretical skewness drops from $2$ to $\\gamma_1(\\bar{X}) = {skewTh:2}$ at $n = {n:0}$, and the empirical skewness is {avgSkew:2}. The empirical tail past {cut:2} is {pEmpPct:2}, much closer to the normal value {pNormPct:2} than at $n = 4$."
+            "say": "Theoretical skewness drops from $2$ to $\\gamma_1(\\bar{X}) = {skewTh}$ at $n = {n:0}$, and the empirical skewness is {avgSkew}. The empirical tail past {cut:2} is {pEmpPct}, much closer to the normal value {pNormPct} than at $n = 4$."
           },
           {
             "id": "parent-shape",
@@ -263,7 +263,7 @@
             "until": 14,
             "set": { "n": 9, "shape": 1, "cut": 3.0, "showBell": 1 },
             "show": ["n", "shape", "cut", "pNormPct", "pEmpPct"],
-            "say": "For the symmetric two-peak population, $\\gamma_1 = 0$, so even at $n = {n:0}$ the empirical tail ({pEmpPct:2}) closely matches the normal tail ({pNormPct:2}). Switch back to the exponential population and slide $n$ down until the normal tail breaks down."
+            "say": "For the symmetric two-peak population, $\\gamma_1 = 0$, so even at $n = {n:0}$ the empirical tail ({pEmpPct}) closely matches the normal tail ({pNormPct}). Switch back to the exponential population and slide $n$ down until the normal tail breaks down."
           }
         ]
       },

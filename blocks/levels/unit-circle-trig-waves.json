@@ -74,7 +74,7 @@
             "show": [
               "deriv"
             ],
-            "say": "At $\\theta = \\pi/2$ ($90^\\circ$), the [sine curve](sineCurve) turns flat and the [cosine curve](cosCurve) crosses zero. At $\\theta = 0$ and $\\pi$, cosine reaches $\\pm {A:2}$, matching the steepest slopes."
+            "say": "At $\\theta = \\pi/2$ ($90^\\circ$), the [sine curve](sineCurve) turns flat and the [cosine curve](cosCurve) crosses zero. At $\\theta = 0$ and $\\pi$, cosine reaches $\\pm {A}$, matching the steepest slopes."
           },
           {
             "id": "explore",
@@ -93,7 +93,7 @@
               "phi",
               "deriv"
             ],
-            "say": "With $A = {A:3}$ both curves grow by the same factor. The starting phase $\\varphi = {phi:2}$ shifts both to the left by the same angle. So the [cosine curve](cosCurve) still gives the slope of the [sine curve](sineCurve) at every angle."
+            "say": "With $A = {A}$ both curves grow by the same factor. The starting phase $\\varphi = {phi:2}$ shifts both to the left by the same angle. So the [cosine curve](cosCurve) still gives the slope of the [sine curve](sineCurve) at every angle."
           }
         ]
       },

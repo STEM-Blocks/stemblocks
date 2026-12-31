@@ -191,7 +191,7 @@
               "question": "With $C = {C:1}$, $R_L = {R:0}$, and period $T = {T:0}$, the load draws about {(Vp - Vd)/R*1000:1|mA}. What peak-to-peak ripple $\\Delta V$ do you expect?",
               "options": [
                 {
-                  "text": "About {dV:2}, from $(V_p - V_d)T/(R_L C)$",
+                  "text": "About {dV}, from $(V_p - V_d)T/(R_L C)$",
                   "right": true,
                   "reply": "Because $\\tau = R_L C = {tc:0}$ is much longer than $T = {T:0}$, the discharge is nearly linear over one cycle."
                 },
@@ -205,7 +205,7 @@
                 }
               ]
             },
-            "say": "Because $\\tau = R_L C = {tc:0}$ is much larger than $T = {T:0}$, the small-ripple formula gives $\\Delta V \\approx {dV:2}$. Each cycle the [capacitor](capacitor) droops slowly and tops up near {Vp - Vd:2|V}."
+            "say": "Because $\\tau = R_L C = {tc:0}$ is much larger than $T = {T:0}$, the small-ripple formula gives $\\Delta V \\approx {dV}$. Each cycle the [capacitor](capacitor) droops slowly and tops up near {Vp - Vd:2|V}."
           },
           {
             "id": "limit",
@@ -254,7 +254,7 @@
                 }
               ]
             },
-            "say": "At $C = {C:1}$, the linear formula predicts {dV:2}, whereas the exponential drop over one period is {dVexp:2} and the diode also conducts for {burst:2} of the cycle. The small-ripple rule holds only when $R_L C \\gg T$."
+            "say": "At $C = {C:1}$, the linear formula predicts {dV}, whereas the exponential drop over one period is {dVexp} and the diode also conducts for {burst:2} of the cycle. The small-ripple rule holds only when $R_L C \\gg T$."
           },
           {
             "id": "size",
@@ -274,7 +274,7 @@
               "dV",
               "share"
             ],
-            "say": "A heavier load $R_L = {R:0}$ raises the ripple estimate to {dV:2} and widens the current pulse in the [diode](diode) to {share:1}%. Raise $C$ until $\\Delta V$ falls below $1\\text{ V}$, and watch the diode spikes grow narrower and taller."
+            "say": "A heavier load $R_L = {R:0}$ raises the ripple estimate to {dV} and widens the current pulse in the [diode](diode) to {share}%. Raise $C$ until $\\Delta V$ falls below $1\\text{ V}$, and watch the diode spikes grow narrower and taller."
           }
         ]
       }

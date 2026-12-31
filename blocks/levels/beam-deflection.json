@@ -690,7 +690,11 @@
           "share",
           "sagB",
           "sagS",
-          "EI",
+          {
+            "expr": "EI/1000",
+            "unit": "kN*m^2",
+            "label": "Bending stiffness of both"
+          },
           "Ks"
         ],
         "plots": {

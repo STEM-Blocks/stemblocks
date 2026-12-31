@@ -338,7 +338,7 @@
                 }
               ]
             },
-            "say": "$E_{Na}$ has come down from {E0:2} to {ENa:2}, and the top of the spike came down with it, by about as much. So the top is set by the sodium battery, not by the push. This is how sodium was found to carry the spike."
+            "say": "$E_{Na}$ has come down from {E0:2} to {ENa}, and the top of the spike came down with it, by about as much. So the top is set by the sodium battery, not by the push. This is how sodium was found to carry the spike."
           },
           {
             "id": "top",
@@ -1038,7 +1038,7 @@
               "orbit"
             ],
             "ask": {
-              "question": "Both nerves carry a steady {Idc:1|uA/cm^2} and lie still. The [upper one](nerve) gets one short kick. What does it do after its first spike?",
+              "question": "Both nerves carry a steady {Idc|uA/cm^2} and lie still. The [upper one](nerve) gets one short kick. What does it do after its first spike?",
               "options": [
                 {
                   "text": "It goes back to rest like the lower one, since the current is the same",
@@ -1093,7 +1093,7 @@
                 }
               ]
             },
-            "say": "At {Idc:2|uA/cm^2} the noise grows from swing to swing until the lower nerve fires too. Rest loses its stability near 9.8, a subcritical Hopf bifurcation, while the firing loop exists from 6.3 on. Between the two both states are possible. So the rate jumps from 0 to about 68 Hz."
+            "say": "At {Idc|uA/cm^2} the noise grows from swing to swing until the lower nerve fires too. Rest loses its stability near 9.8, a subcritical Hopf bifurcation, while the firing loop exists from 6.3 on. Between the two both states are possible. So the rate jumps from 0 to about 68 Hz."
           },
           {
             "id": "silence",

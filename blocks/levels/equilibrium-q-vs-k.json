@@ -44,10 +44,10 @@
         },
         "nodes": {
           "aname": {
-            "text": "Ref {T0:3} · α = {x0:2}"
+            "text": "Ref {T0:3} · α = {x0}"
           },
           "bname": {
-            "text": "{Tnow:3} · α = {x:2} · Q/K = {qOverK:2}"
+            "text": "{Tnow:3} · α = {x:2} · Q/K = {qOverK}"
           }
         },
         "plots": {
@@ -242,7 +242,7 @@
               "ratio",
               "gibbs"
             ],
-            "say": "At {v:2} of the volume $K_c$ is unchanged, and $\\alpha$ falls to {alphaEnd:2}. Go back to the full volume and heat instead: now $K_c$ itself grows. Which change makes the gas browner for good?"
+            "say": "At {v:2} of the volume $K_c$ is unchanged, and $\\alpha$ falls to {alphaEnd}. Go back to the full volume and heat instead: now $K_c$ itself grows. Which change makes the gas browner for good?"
           }
         ],
         "checks": [

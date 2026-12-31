@@ -58,7 +58,7 @@
             "about": "pH = pKa (7.20), where [A-] = [HA] and buffer capacity peaks."
           },
           "lblPairs": {
-            "text": "HA {acid:2} · A⁻ {base:2} mmol"
+            "text": "HA {acid} · A⁻ {base} mmol"
           }
         },
         "plots": {

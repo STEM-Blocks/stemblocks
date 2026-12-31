@@ -228,7 +228,7 @@
             "r": 0.045,
             "tone": "force",
             "show": "arrows > 0.5 && abs(hold(2)) > 0.05*one_N ? 1 : 0",
-            "label": "{hold(2):2|N}",
+            "label": "{hold(2)|N}",
             "legend": "none",
             "about": "Friction from the ramp. It is the only force that can turn the body."
           },
