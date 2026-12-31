@@ -8,17 +8,22 @@ const DEG = Math.PI / 180;
  */
 export type Pose = { yaw: number; pitch: number; /** Opening angle; near 0 there is no perspective */ fov: number; width: number; center: V3; /** Share of the width that is taken up, from whichever side; in a tall picture the rest can go */ span?: number; /** How far the lamps of the studio are turned around the vertical */ light?: number };
 export const FLAT = 0.7 * DEG;
-export const DEEP = 24 * DEG;
-/** Where the camera stands when the document does not say, in degrees. The lamps are set up for it. */
-const HOME = -28;
+export const DEEP = 20 * DEG;
+/** Where the camera stands when the document does not say, in degrees. Gentle enough that compared lengths and angles stay readable, with clear depth; z-up scenes open slightly further round so x does not point straight at the eye. */
+const HOME = -18;
+const HOME_Z = -24;
+const PITCH = 16;
+const PITCH_Z = 20;
 
 /** `frame` is where the camera stands when the view leaves it open. */
 export function poseOf(view: View | undefined, mode: Mode, frame: { center: V3; width: number; span?: number } = { center: [0, 0, 0], width: 6 }): Pose {
   const v = view ?? {};
-  const base = { span: frame.span ?? 1, width: v.width ?? frame.width, center: [...(v.center ?? frame.center)] as V3, light: ((v.yaw ?? HOME) - HOME) * DEG };
+  const home = v.up === "z" ? HOME_Z : HOME;
+  const pitch = v.up === "z" ? PITCH_Z : PITCH;
+  const base = { span: frame.span ?? 1, width: v.width ?? frame.width, center: [...(v.center ?? frame.center)] as V3, light: ((v.yaw ?? home) - home) * DEG };
   if (mode === "2d") return { ...base, yaw: (v.flat?.yaw ?? 0) * DEG, pitch: (v.flat?.pitch ?? 0) * DEG, fov: FLAT };
   if (mode === "iso") return { ...base, yaw: -35 * DEG, pitch: 28 * DEG, fov: FLAT };
-  return { ...base, yaw: (v.yaw ?? HOME) * DEG, pitch: (v.pitch ?? 20) * DEG, fov: DEEP };
+  return { ...base, yaw: (v.yaw ?? home) * DEG, pitch: (v.pitch ?? pitch) * DEG, fov: DEEP };
 }
 export const lerpPose = (a: Pose, b: Pose, s: number): Pose => ({
   yaw: a.yaw + (b.yaw - a.yaw) * s, pitch: a.pitch + (b.pitch - a.pitch) * s, width: a.width + (b.width - a.width) * s, span: (a.span ?? 1) + ((b.span ?? 1) - (a.span ?? 1)) * s,

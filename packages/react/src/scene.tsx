@@ -1,6 +1,6 @@
 "use client";
 import type { Mode } from "@sulur/stemblocks";
-import { changeOf, told, unitText, type CLegend } from "@sulur/stemblocks/internal";
+import { changeOf, modesOf, told, unitText, type CLegend } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { Toggle } from "@ui-sdk/react/toggle";
@@ -103,7 +103,7 @@ export function StemViews(props: ComponentProps<"div">) {
     setOpen(false);
     button.current?.focus({ preventScroll: true });
   };
-  const modes = doc.view?.modes ?? [];
+  const modes = modesOf(doc);
   const name: Record<Mode, string> = { "2d": words.flat, iso: words.iso, "3d": words.deep };
   if (modes.length < 2 && mode === "2d" && !stem.block.scene.explodes) return null;
   const icon = mode === "2d" ? "flat" : (face ?? "box");

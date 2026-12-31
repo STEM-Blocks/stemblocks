@@ -2,6 +2,7 @@
  * Whether a reader sees what the author placed: parts that leave a fixed view at the ends of the
  * sliders, a view that is far too wide, and arrows that are too short, hidden, or alike.
  */
+import { defaultMode } from "./apart.ts";
 import type { Block } from "./block.ts";
 import { cameraOf, poseOf, type Camera } from "./camera.ts";
 import { boxOf, each, floorsOf, framesOf, PAGE, shapeOf, shapes, type Box } from "./frame.ts";
@@ -101,7 +102,7 @@ export class Fit {
   constructor(b: Block) {
     this.b = b;
     const view = b.doc.view ?? {};
-    this.mode = view.mode ?? view.modes?.[0] ?? "3d";
+    this.mode = defaultMode(b.doc);
     const frame = framesOf(b)[this.mode];
     this.width = frame.width;
     this.cam = cameraOf(poseOf(view, this.mode, frame), aspectOf(b.doc, false));

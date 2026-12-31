@@ -10,7 +10,7 @@ import { exit, faceOf, gone, lowest, wedge, type Cut } from "./cut.ts";
 import type { Field, Fields } from "./form.ts";
 import * as G from "./geo.ts";
 import { hoist, Keep, moving, ROOM } from "./hoist.ts";
-import { colorAt, finishOf, materials, onDark, painted, type MapName, type MaterialName, type RGB, type Surface, type Theme, type Tone } from "./look.ts";
+import { body, colorAt, finishOf, materials, onDark, painted, type MapName, type MaterialName, type RGB, type Surface, type Theme, type Tone } from "./look.ts";
 import { along, apply, clamp, compose, cross, det3, dot, ident, invert, len, mix, mul, scaled, sub, turn, unit, type M4, type V3 } from "./math.ts";
 import { tryCompile, type Program, type Sim } from "./model.ts";
 import { project, ray, type Camera } from "./camera.ts";
@@ -578,7 +578,7 @@ export class SceneRunner {
     const finish = raw.finish === undefined ? undefined : finishOf(raw.finish);
     /** How far it has become a drawing */
     const flat = o.flat ?? 0;
-    const plain: Surface = finish ?? (own ? painted : mat);
+    const plain: Surface = finish ?? (own ? (vector ? painted : body) : mat);
     const look: Surface = paperOf(plain, flat);
     const papers = new Map<Surface, Surface>();
     const paper = (s: Surface): Surface => {

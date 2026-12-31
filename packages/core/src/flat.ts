@@ -19,15 +19,22 @@ const step = (a: number, b: number, x: number) => {
 const A = unit([-0.42, 0.86, 0.48]);
 const U = unit([A[1], -A[0], 0]);
 const V: V3 = [U[1] * A[2] - U[2] * A[1], U[2] * A[0] - U[0] * A[2], U[0] * A[1] - U[1] * A[0]];
+const E = unit([0.92, 0.22, 0.5]);
+const W = unit([-E[2], 0, E[0]]);
 /** Light that arrives from direction d, blurred by the roughness. The GPU has the same formula. */
 export function studio(d: V3, r: number): C3 {
   const s = mix(0.03, 1.1, r * r);
   const w = step(-0.7 - s, 0.8 + s, d[1]);
   const wall = 1 - 0.55 * Math.exp(-((Math.abs(d[1] - 0.02) / (0.2 + s * 0.8)) ** 2)) * (1 - r * 0.75);
   const p = 1 / (1 + s * 1.6);
-  const box = (a: number, k: number) => 1 - step(k - s * 0.7 - 0.04, k + s * 0.7 + 0.04, Math.abs(a));
-  const key = p * box(dot(d, U), 0.55) * box(dot(d, V), 0.34) * step(0, 0.3, dot(d, A));
-  return [mix(0.52, 0.92, w) * wall + 1.9 * key, mix(0.51, 0.94, w) * wall + 1.86 * key, mix(0.5, 0.97, w) * wall + 1.78 * key];
+  const box = (a: number, k: number, soft: number) => 1 - step(k - soft, k + soft, Math.abs(a));
+  const key = p * box(dot(d, U), 0.55, s * 0.7 + 0.04) * box(dot(d, V), 0.34, s * 0.7 + 0.04) * step(0, 0.3, dot(d, A));
+  const side = p * box(dot(d, W), 0.13, s * 0.6 + 0.03) * box(d[1] - 0.25, 0.55, s * 0.6 + 0.05) * step(0, 0.3, dot(d, E));
+  return [
+    mix(0.52, 0.92, w) * wall + 1.9 * key + 1.05 * side,
+    mix(0.51, 0.94, w) * wall + 1.86 * key + 1.12 * side,
+    mix(0.5, 0.97, w) * wall + 1.78 * key + 1.25 * side,
+  ];
 }
 /** A direction turned around the vertical. The lamps of the studio stand still for a reader who opens a block, whatever side it is seen from. */
 export const turned = (d: V3, a: number): V3 => [d[0] * Math.cos(a) + d[2] * Math.sin(a), d[1], d[2] * Math.cos(a) - d[0] * Math.sin(a)];
@@ -37,18 +44,33 @@ export function shade(base: ArrayLike<number>, at: number, look: Surface, normal
   const [n, v] = light ? [turned(normal, -light), turned(eye, -light)] : [normal, eye];
   const nl = Math.max(dot(n, SUN), 0);
   const nv = Math.max(dot(n, v), 0.001);
+  const h = unit([SUN[0] + v[0], SUN[1] + v[1], SUN[2] + v[2]]);
+  const nh = Math.max(dot(n, h), 0);
+  const vh = Math.max(dot(v, h), 0);
   const refl = n.map((x, i) => 2 * nv * x - v[i]) as V3;
   const s = studio(refl, rough);
   const [rx, ry, rz, rw] = [1 - rough, 0.0425 - 0.0275 * rough, 1.04 - 0.572 * rough, -0.04 + 0.022 * rough];
   const a4 = Math.min(rx * rx, 2 ** (-9.28 * nv)) * rx + ry;
   const [bx, by] = [-1.04 * a4 + rz, 1.04 * a4 + rw];
+  const al = rough * rough;
+  const al2 = Math.max(al * al, 1e-4);
+  const dn = nh * nh * (al2 - 1) + 1;
+  const D = al2 / (Math.PI * dn * dn);
+  const k = ((rough + 1) * (rough + 1)) / 8;
+  const G = 1 / ((nv * (1 - k) + k) * (nl * (1 - k) + k) * 4);
+  const dg = Math.min(D * G, 14) * 2 * nl * 0.55;
+  const fres = (1 - vh) ** 5;
+  const hide = mix(0.72, 1, step(-0.5, 0.35, refl[1] + 0.25));
   const up = n[1] * 0.5 + 0.5;
-  const fill = 0.22 * Math.max(dot(n, FILL), 0);
+  const fill = 0.18 * Math.max(dot(n, FILL), 0);
+  const sky: C3 = [mix(0.42, 0.96, up), mix(0.41, 0.98, up), mix(0.4, 1.01, up)];
+  const keyTint: C3 = [1, 0.975, 0.94];
   return [0, 1, 2].map((i) => {
     const b = base[at + i];
     const f0 = mix(0.04, b, metal);
-    const dif = b * (1 - metal) * (mix(0.5, 1, up) * 0.62 + fill + 0.72 * nl);
-    return mix(dif, b * 0.92, glow) + s[i] * (f0 * bx + by) * (1 - glow * 0.55) * (1 - paper);
+    const dif = b * (1 - metal) * (sky[i] * 0.55 + fill + 0.88 * nl * keyTint[i]);
+    const spec = s[i] * (f0 * bx + by) * hide + dg * (f0 + (1 - f0) * fres);
+    return mix(dif, b * 0.92, glow) + spec * (1 - glow * 0.55) * (1 - paper);
   }) as C3;
 }
 const FILL = unit([0.8, 0.25, 0.55]);

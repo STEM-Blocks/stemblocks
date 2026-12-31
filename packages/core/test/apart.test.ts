@@ -1,7 +1,7 @@
 /** What stands inside the scene can be told apart and read: tones, rows, numbers on a graph, the ground, the shape of the picture. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { family, symbols } from "../src/apart.ts";
+import { defaultMode, family, isFlatGraph, modesOf, onlyFlat, symbols } from "../src/apart.ts";
 import { compileBlock, type Block } from "../src/block.ts";
 import { cameraOf, project } from "../src/camera.ts";
 import { arrange } from "../src/dodge.ts";
@@ -111,4 +111,46 @@ test("a name beside a rod keeps clear of its skin", () => {
     const off = Math.abs((p[0] + dx - a[0]) * uy - (p[1] + dy - a[1]) * ux) / Math.hypot(ux, uy);
     assert.ok(off > 0.12 * (w / 6) + 6, `${to}: ${off} pixels from the middle of the rod, on the ${l.side}`);
   }
+});
+
+test("physical scenes open in 3d with a 2d toggle, pure flat graphs stay in 2d, and explicit view wins", () => {
+  const plain = (nodes: Record<string, unknown>, more: Record<string, unknown> = {}) => ({ stem: 1, id: "v", title: "V", about: "V.", nodes, ...more }) as unknown as StemDoc;
+  // Physical scenes without view open in 3D and offer 2D
+  const boxDoc = plain({ b: { type: "box", size: [1, 1, 1] } });
+  assert.equal(isFlatGraph(boxDoc), false);
+  assert.equal(defaultMode(boxDoc), "3d");
+  assert.deepEqual(modesOf(boxDoc), ["3d", "2d"]);
+  assert.equal(onlyFlat(boxDoc), false);
+  const ballDoc = plain({ g: { type: "line", points: [[-5, 0, 0], [5, 0, 0]] }, b: { type: "sphere", at: [0, 1, 0], r: 0.3 } });
+  assert.equal(defaultMode(ballDoc), "3d");
+  assert.deepEqual(modesOf(ballDoc), ["3d", "2d"]);
+  // Pure flat function graphs without view stay in 2D
+  const graphDoc = plain({ axes, w: wave(1, "Wave"), p: { type: "point", on: "axes", at: [1, 0, 0] } });
+  assert.equal(isFlatGraph(graphDoc), true);
+  assert.equal(defaultMode(graphDoc), "2d");
+  assert.deepEqual(modesOf(graphDoc), ["2d"]);
+  assert.equal(onlyFlat(graphDoc), true);
+  // 3D axes or z-up open in 3D
+  const axes3d = plain({ axes: { type: "axes", x: [-2, 2], y: [-2, 2], z: [-2, 2] }, a: { type: "arrow", at: [0, 0, 0], vec: [1, 1, 1] } });
+  assert.equal(defaultMode(axes3d), "3d");
+  const zUp = plain({ axes, w: wave(1, "Wave") }, { view: { up: "z" } });
+  assert.equal(defaultMode(zUp), "3d");
+  // Explicit author choices always win
+  assert.equal(defaultMode(plain({ b: { type: "box", size: [1, 1, 1] } }, { view: { mode: "2d" } })), "2d");
+  assert.deepEqual(modesOf(plain({ b: { type: "box", size: [1, 1, 1] } }, { view: { mode: "3d", modes: ["3d"] } })), ["3d"]);
+  assert.equal(defaultMode(plain({ axes, w: wave(1, "Wave") }, { view: { mode: "3d" } })), "3d");
+});
+
+test("ground slab respects material and works with z up, and 3d scenes infer a stable ground height", () => {
+  const zDoc = { stem: 1, id: "zg", title: "Z", about: "Z.", view: { up: "z" }, nodes: { floor: { type: "ground", from: [-3, 0, 0], to: [3, 0, 0], material: "wood" }, b: { type: "box", at: [0, 0, 0.5], size: [1, 1, 1] } } } as unknown as StemDoc;
+  const s = new Stem(zDoc, { calm: true });
+  assert.equal(s.snap.mode, "3d");
+  assert.ok(s.ground !== undefined && s.ground < 0, `expected inferred ground below 0, got ${s.ground}`);
+  const slab = s.items().find((i) => i.t === "mesh" && i.node === "floor");
+  assert.ok(slab && slab.t === "mesh");
+  // Wood is warm (red > blue), unlike grey concrete
+  assert.ok(slab.c[0] > slab.c[2] + 0.15, `expected wood tint, got ${slab.c.slice(0, 3)}`);
+  // Explicit view.ground always wins
+  const explicit = new Stem({ ...zDoc, view: { up: "z", ground: -2.5 } } as StemDoc, { calm: true });
+  assert.equal(explicit.ground, -2.5);
 });

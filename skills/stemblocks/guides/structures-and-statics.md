@@ -15,3 +15,5 @@ Name joints once. A support takes a joint as its `at`. Set `kind` to `pin`, `rol
 A `diagram` names its `member` and gives a signed `value` formula in `px`. Diagrams stack below the beam. Set `row` to zero for an overlay. Give the diagram and member the same `s` for a moving section.
 
 A cable can sag or wrap over a pulley with `wheel.left` or `wheel.right`. For a `slopeBlock`, give the ramp ends from left to right. The block sits at fraction `s`. Its name gives its centre. Write the force laws in the model. The part only draws the arrows.
+
+Structures open in 3D with a 2D drawing view too; add a `ground` node (`from`/`to`, `material`) when the frame or supports stand on a floor or bench.

@@ -2,6 +2,7 @@
  * Two ways to predict besides choosing: the reader draws how a curve goes on, or puts a mark where something
  * will end. Both become a few plain numbers, and a reply is picked by formulas over them.
  */
+import { defaultMode } from "./apart.ts";
 import type { Block, Words } from "./block.ts";
 import { ray, project, type Camera } from "./camera.ts";
 import { inside, open, type Chart } from "./chart.ts";
@@ -419,7 +420,7 @@ export function* checkGuesses(b: Block, out: Issue[]): Generator<void> {
       for (const n in set) sim.set(n, set[n]);
       const e = sim.at(beat.at ?? 0);
       const near = Math.hypot(...g.start.map((f, k) => f(e) - r.at[k]));
-      const wide = framesOf(b, false, {}, false)[beat.view?.mode ?? b.doc.view?.mode ?? "3d"].width;
+      const wide = framesOf(b, false, {}, false)[beat.view?.mode ?? defaultMode(b.doc)].width;
       if (near < wide * 0.06) out.push({ level: "error", path: `${path}.place.start`, message: "The mark starts where the answer is", hint: "Start it where the thing itself is before it moves, or to one side" });
       // Across its directions a mark can never reach it
       const off = Math.hypot(...([0, 1, 2] as const).filter((k) => !g.over.includes(k)).map((k) => g.start[k](e) - r.at[k]));

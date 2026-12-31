@@ -4,6 +4,7 @@
  * these like any other value, so what hangs on them follows by itself. Nothing is done again until a
  * setting changes that a place depends on.
  */
+import { defaultMode, modesOf } from "./apart.ts";
 import { each, MOMENTS, PAGE, PHONE } from "./frame.ts";
 import { finish, type Env, type Fn } from "./expr.ts";
 import { aspectOf, isBox, NONE, pack, stepBeside, type Box, type Plan, type Rack, type Size } from "./layout.ts";
@@ -208,8 +209,8 @@ export class Arranger {
     run.only = only;
     for (const n in values) sim.set(n, values[n]);
     yield* sim.prepare();
-    const { view = {}, story = [] } = p.doc;
-    const modes = new Set([...(view.modes ?? []), view.mode ?? "3d", ...story.flatMap((b) => b.view?.mode ?? [])]);
+    const { story = [] } = p.doc;
+    const modes = new Set([...modesOf(p.doc), defaultMode(p.doc), ...story.flatMap((b) => b.view?.mode ?? [])]);
     const both = !s.twofold ? [0] : [...(modes.has("2d") ? [1] : []), ...(modes.has("3d") || modes.has("iso") ? [0] : [])];
     // Flat and solid parts are about as large, so the ends of the settings are measured in one look
     const looks = quick ? both.slice(0, 1) : both;

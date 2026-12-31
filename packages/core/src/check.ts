@@ -2,6 +2,7 @@
  * The checker: names, units, numbers, physics and composition. It answers what an author who
  * cannot see the picture needs to know: is it right for every setting, and can it be read?
  */
+import { defaultMode } from "./apart.ts";
 import { checkGuesses, guessUnits } from "./guess.ts";
 import { compileBlock, compiled, type Block, type Words } from "./block.ts";
 import { cameraOf, poseOf, project, type Camera } from "./camera.ts";
@@ -641,7 +642,8 @@ function* composition(b: Block, out: Issue[]) {
   const run = new SceneRunner(b.scene, sim);
   yield* sim.prepare();
   const view = doc.view ?? {};
-  const modes = view.modes ?? [view.mode ?? "3d"];
+  const mode = defaultMode(doc);
+  const modes = view.modes ?? [mode];
   if (view.mode && !modes.includes(view.mode)) out.push({ level: "error", path: "view.modes", message: `The opening view "${view.mode}" is not among the views on offer` });
   const T = sim.duration;
   const said = new Set<string>();
@@ -649,7 +651,6 @@ function* composition(b: Block, out: Issue[]) {
   const named = new Set([...b.scene.nodes.filter((n) => n.label && n.type !== "label").map((n) => n.id), ...b.legend.flatMap((r) => (r.node ? [r.node] : []))]);
   const behind = new Map<string, string>();
   const collisions = new Set<string>();
-  const mode = view.mode ?? modes[0];
   for (const small of [false, true]) {
     const frame = framesOf(b, false, {}, small)[mode];
     const { width } = frame;

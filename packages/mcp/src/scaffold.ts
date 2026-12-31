@@ -9,7 +9,7 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
     stem: 1,
     id: "ode-2d-block",
     title: "A mass on a spring trades energy back and forth",
-    about: "An undamped mass on a spring oscillates in 2D while total mechanical energy stays constant.",
+    about: "An undamped mass on a spring oscillates on a bench while total mechanical energy stays constant.",
     params: {
       k: { value: 25, min: 10, max: 80, step: 1, label: "Stiffness", tex: "k", unit: "N/m" },
       m: { value: 1, min: 0.5, max: 4, step: 0.1, label: "Mass", tex: "m", unit: "kg" },
@@ -25,10 +25,11 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       E: { expr: "ke + pe", label: "Total energy", tex: "E", unit: "J" },
     },
     time: { duration: 4 },
-    view: { mode: "2d", modes: ["2d", "3d"] },
+    view: { mode: "3d", modes: ["3d", "2d"] },
     nodes: {
-      wall: { type: "box", at: [-2.4, 0, 0], size: [0.2, 1.2, 0.4], material: "steel", about: "Fixed wall" },
-      spring: { type: "spring", from: [-2.3, 0, 0], to: ["x - 0.3", 0, 0], about: "Linear spring" },
+      floor: { type: "ground", from: [-2.8, -0.3, 0], to: [2.2, -0.3, 0], material: "concrete", about: "Horizontal bench" },
+      wall: { type: "box", at: [-2.4, 0.3, 0], size: [0.2, 1.2, 0.7], material: "steel", about: "Fixed wall" },
+      spring: { type: "spring", from: [-2.3, 0, 0], to: ["x - 0.3", 0, 0], material: "steel", about: "Linear spring" },
       mass: { type: "box", at: ["x", 0, 0], size: [0.6, 0.6, 0.6], material: "copper", about: "Oscillating mass" },
     },
     plots: {
@@ -79,8 +80,9 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       vy: { init: "vy0", rate: "-g", unit: "m/s" },
     },
     time: { duration: "tFlight" },
-    view: { mode: "3d", modes: ["3d", "2d"], ground: -0.2 },
+    view: { mode: "3d", modes: ["3d", "2d"], ground: -0.45 },
     nodes: {
+      floor: { type: "ground", from: [-1, -0.45, 0], to: ["v0^2/g + 1", -0.45, 0], material: "concrete", about: "Flat ground" },
       ball: { type: "sphere", at: ["x", "y", 0], r: 0.45, material: "copper", about: "Launched projectile" },
       vel: { type: "arrow", at: ["x", "y", 0], vec: ["vx/3", "vy/3", 0], tone: "velocity", about: "Velocity vector" },
       arc: { type: "trail", at: "ball", tone: "accent", about: "Trajectory" },
@@ -127,7 +129,7 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       tc: { expr: "R*C", label: "Time constant", tex: "\\tau", unit: "s" },
     },
     time: { duration: "4*tc" },
-    view: { mode: "2d", modes: ["2d", "3d"] },
+    view: { mode: "3d", modes: ["3d", "2d"] },
     nodes: {
       loop: { type: "group", layout: "circuit", size: [4, 2.5], about: "RC charging loop" },
       src: { type: "source", in: "loop", about: "DC battery" },
@@ -178,8 +180,9 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       Tref: { expr: "T0*exp(-alpha*pi^2*t/L^2)", label: "Exact first mode", unit: "K" },
     },
     time: { duration: 2 },
-    view: { mode: "2d", modes: ["2d", "3d"] },
+    view: { mode: "3d", modes: ["3d", "2d"] },
     nodes: {
+      floor: { type: "ground", from: [-2.4, -0.2, 0], to: [2.4, -0.2, 0], material: "concrete", about: "Bench under the rod" },
       rod: {
         type: "box",
         repeat: { i: 20 },
@@ -228,7 +231,7 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       Ra: { expr: "F*(1 - a)", label: "Left reaction", tex: "R_A", unit: "kN" },
       Rb: { expr: "F*a", label: "Right reaction", tex: "R_B", unit: "kN" },
     },
-    view: { mode: "2d", modes: ["2d", "3d"] },
+    view: { mode: "3d", modes: ["3d", "2d"] },
     nodes: {
       jA: { type: "joint", at: [0, 0, 0] },
       jB: { type: "joint", at: ["L", 0, 0] },
@@ -275,7 +278,7 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       invImg: { expr: "1/dImg", unit: "1/m" },
       power: { expr: "1/f", label: "Optical power", unit: "1/m" },
     },
-    view: { mode: "2d", modes: ["2d", "3d"] },
+    view: { mode: "3d", modes: ["3d", "2d"] },
     nodes: {
       obj: { type: "object", at: ["-dObj", 0], height: 1, label: "Object", about: "Illuminated object" },
       lens: { type: "lens", at: [0, 0], f: "f", about: "Thin converging lens" },
