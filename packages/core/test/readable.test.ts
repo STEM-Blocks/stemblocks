@@ -45,7 +45,7 @@ test("paths without a label have a row without a value, when there are two to te
   const { legend } = block(doc(paths, { time }));
   assert.deepEqual(legend.map((r) => [r.label, r.sign, r.tone, r.bare]), [["The real path", "line", "accent", true], ["The path without air", "dash", "muted", true]]);
   assert.equal(block(doc({ one: paths.one, way: paths.way }, { time })).legend.length, 0, "one alone needs none");
-  assert.equal(block(doc({ ...paths, ideal: { ...paths.ideal, legend: "none" } }, { time })).legend.length, 0);
+  assert.equal(block(doc({ ...paths, ideal: { ...paths.ideal, legend: "none" } }, { time })).legend.length, 1, "the other path is still seen beside it");
   assert.equal(block(doc({ ...paths, ideal: { ...paths.ideal, tone: "accent", dash: false } }, { time })).legend.length, 0, "the same mark twice tells nothing");
 });
 
@@ -153,4 +153,14 @@ test("a scene of words beside charts is told to draw the graph", () => {
   assert.equal(told({ word }).length, 1);
   assert.equal(told({}).length, 1);
   assert.equal(told({ word, wave: { type: "line", curve: { over: { x: [0, 6, 60] }, at: ["x", "sin(x)"] } } }).length, 0);
+});
+test("paths that are compared have names and start at the same point", () => {
+  const free = { type: "line", curve: { over: { s: [0, 6, 60] }, at: ["s", "s"] }, dash: true, about: "Path in a vacuum" };
+  const told = (at: unknown[], way: object, more: object = { free }) => said(doc({ ball: { type: "sphere", at, r: "W", about: "Ball" }, way: { type: "trail", at: "ball", about: "Path with drag", ...way }, ...more }, { params, time }));
+  assert.equal(told(["t", "t"], { legend: "none" }).filter((s) => s.includes("has no name")).length, 1);
+  assert.equal(told(["t", "t"], {}).filter((s) => s.includes("has no name") || s.includes("own radius")).length, 0);
+  assert.equal(told(["t", "t + W"], {}).filter((s) => s.includes("own radius")).length, 1);
+  // A wheel on a road has no other path to meet
+  assert.equal(told(["t", "t + W"], {}, {}).filter((s) => s.includes("own radius")).length, 0);
+  assert.deepEqual(names({ ball: { type: "sphere", at: ["t", 0], r: 1 }, way: { type: "trail", at: "ball", legend: "none" }, free }, { time }), ["Path in a vacuum"]);
 });
