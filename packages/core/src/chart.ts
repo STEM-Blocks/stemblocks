@@ -490,7 +490,7 @@ function place(c: Chart, { locale, measure = about, env = NOTHING }: ChartLook, 
   const cost = (at: ReturnType<typeof keep>, x: number, y: number, rule: boolean) => {
     let n = at.moved * 0.4;
     const box: Box = [at.box[0] - 2, at.box[1] - 1, at.box[2] + 2, at.box[3] + 1];
-    for (const d of done) if (d.s) n += overlap(box, d.box) * 0.6;
+    for (const d of done) if (d.s) n += overlap(box, d.box) * 1.5;
     for (const p of pts) n += overlap(box, p.x === x && p.y === y ? [x - 3.5, y - 3.5, x + 3.5, y + 3.5] : [p.x - 5, p.y - 5, p.x + 5, p.y + 5]) * (p.x === x && p.y === y ? 1 : 0.6);
     if (rule) n += through(box, [x, c.t], [x, c.b]);
     for (const [a, b] of lines) n += through(box, a, b);
@@ -513,9 +513,12 @@ function place(c: Chart, { locale, measure = about, env = NOTHING }: ChartLook, 
         const upright = one === "top" || one === "bottom";
         // A little along its side: beside the point, or above and below the line that the point stands on. The side that the author gave stays. One that moves would jump
         for (const by of own && goes ? [0] : upright ? [0, p.w / 2 + 4, -p.w / 2 - 4] : goes ? [0] : [0, -LIFT, LIFT]) {
-          const at = keep(stand(p.x, p.y, one, p.w, upright ? by : 0, upright ? 0 : by, off));
-          const n = cost(at, p.x, p.y, ruled(p.q.id)) + (own ? 0 : i * 1.5) + (by ? (own ? 12 : 5) : 0) - (was === one ? 8 : 0);
-          if (n < low - 1e-6) [low, best, side] = [n, at, one];
+          // Two points at one place: one name stands above the other
+          for (const row of upright && done.some((d) => d.s && Math.abs(d.y - p.y) < BOLD * 2) ? [0, BOLD + 2] : [0]) {
+            const at = keep(stand(p.x, p.y, one, p.w, upright ? by : 0, upright ? 0 : by, off + row));
+            const n = cost(at, p.x, p.y, ruled(p.q.id)) + (own ? 0 : i * 1.5) + (by ? (own ? 12 : 5) : 0) + row - (was === one ? 8 : 0);
+            if (n < low - 1e-6) [low, best, side] = [n, at, one];
+          }
         }
       }
       if (!own) sides?.set(p.q.id, side);

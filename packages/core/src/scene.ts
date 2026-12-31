@@ -16,7 +16,7 @@ import { tryCompile, type Program, type Sim } from "./model.ts";
 import { project, ray, type Camera } from "./camera.ts";
 import { Arranger } from "./arrange.ts";
 import { unitsOf } from "./legend.ts";
-import { fixedArrows, onBodies, type Span } from "./onbody.ts";
+import { fixedArrows, onBodies, wholeBalls, type Span } from "./onbody.ts";
 import { besideOf, dashpot, edgeOf, EDGED, Edges, flatDir, LINES, paperOf, TILES, zigzag } from "./drawn.ts";
 import { covers, goesBelow, placeAt, roundOf, within, type LoupeItem } from "./loupe.ts";
 import { endsWrong, planLayout } from "./layout.ts";
@@ -35,7 +35,7 @@ export type { CNode } from "./vocab.ts";
 
 /** Of a node whose solid look fades into its drawing: which of the two it belongs to, how flat the scene is, and by how much its opacity was multiplied for that */
 export type Turn = { drawn: boolean; flat: number; by: number };
-export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: Cut; glass: boolean; turn?: Turn; /** Of a pinned setting: it is behind what is there now, and no hand takes it */ pale?: boolean; /** Part of an arrow: it is seen through what covers it */ arrow?: boolean; /** So much nearer to the eye it is drawn, at the same place in the picture */ fore?: number };
+export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: Cut; glass: boolean; turn?: Turn; /** Of a pinned setting: it is behind what is there now, and no hand takes it */ pale?: boolean; /** Part of an arrow: it is seen through what covers it */ arrow?: boolean; /** So much nearer to the eye it is drawn, or below 0 further away, at the same place in the picture */ fore?: number };
 export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; /** A number makes the dashes longer */ dash: boolean | number; /** Not one line but many pieces: each two points belong together */ pieces?: boolean; turn?: Turn; pale?: boolean; /** Drawn only where something is in front of it */ behind?: boolean; /** Drawn in front of solids (for reader measuring tools) */ over?: boolean };
 export type LabelItem = { t: "label"; size?: number; node: string; key: string; at: V3; text: Part[]; tone: Tone; side: string; alpha: number; values: Env | null;
   /** It belongs to a zoom lens: its place in there, or none when it is the name of the lens. `wordAt` tells where that is in the scene */ inside?: { of: LoupeItem; at?: V3 };
@@ -497,6 +497,7 @@ export class SceneRunner {
     for (const node of this.s.nodes) if (!this.inside.has(node)) one(node, o, out);
     slide(out);
     onBodies(out, this.arrows, this.only ? 0 : (o.flat ?? 0), flatDir(this.sim.p.doc.view), this.spans, this.steps);
+    if (!this.only) wholeBalls(out, o.flat ?? 0, flatDir(this.sim.p.doc.view));
     if (this.s.loupes.size && !this.only) this.lenses(e, o, one, out);
     if (!this.postVocabs.length) return out;
     let cur: Item[] = out;

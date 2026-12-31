@@ -157,7 +157,9 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
     const labelRaw = rawPick(y.label, locale);
     const labelPlain = plainMaths(labelRaw, symTex);
     const showLabel = y.label && (!y.tex || y.named) && !(plot.y.length === 1 && labelPlain === title);
-    const tex = y.tex || !y.label ? (y.tex ?? infoOf(s.block.doc, y.src)?.tex ?? `\\text{${y.src}}`) : "";
+    // A label that ends with its symbol needs no second one
+    const twice = !!showLabel && !!y.tex && labelRaw.trim().endsWith(`$${y.tex}$`);
+    const tex = twice ? "" : y.tex || !y.label ? (y.tex ?? infoOf(s.block.doc, y.src)?.tex ?? `\\text{${y.src}}`) : "";
     const parts = [...(showLabel ? [...mathSpans(labelRaw), { t: "text" as const, s: " " }] : []), ...(tex ? [{ t: "tex" as const, s: tex }, { t: "text" as const, s: " " }] : [])];
     const words = typeset(parts, said(s), { size: 14 * k });
     return { y, words, gone: !!covered?.[i] && (own!.guess as { curve: number }).curve !== i, value: line(now && y.mark && !covered ? told(now.y[i], y.digits, y, s.env, locale) : "", 14 * k, true) };

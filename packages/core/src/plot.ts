@@ -500,7 +500,9 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
     });
     if (lone) {
       const step = c.kind === "param" ? p.doc.params?.[c.name]?.step : c.kind === "local" ? 1 : undefined;
-      if (said) pass(said, (i) => a + ((b - a) * i) / said, single);
+      // From 1 to 40 in 40 steps: the author has counted the stems and not the steps between them
+      const count = said === b - a + 1 && Number.isInteger(a) && c.kind === "local" ? said - 1 : said;
+      if (count) pass(count, (i) => a + ((b - a) * i) / count, single);
       else if (step && (b - a) / step >= 1 && (b - a) / step <= 400) steps(Math.ceil(a / step - 1e-9) * step, step, 400, single);
       else pass(FEW, (i) => a + ((b - a) * i) / FEW, single);
     }
@@ -546,6 +548,11 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
   }
   if (!Number.isFinite(x0)) [x0, x1] = c.log.x ? [1, 10] : [0, 1];
   if (!(x1 > x0)) [x0, x1] = c.log.x ? [x0 / 2, x0 * 2] : [x0 - 1, x0 + 1];
+  // A path that stays on a straight line has as much room on both sides of it
+  if (c.equal === true && !c.range && !c.log.y && c.y.every((s, k) => !s.right && ys[k].every((v) => !Number.isFinite(v) || Math.abs(v - ys[0][0]) <= 1e-9 * (x1 - x0)))) {
+    const mid = ys[0]?.[0];
+    if (Number.isFinite(mid) && !c.log.x) [lo, hi] = [mid - (x1 - x0) / 6, mid + (x1 - x0) / 6];
+  }
   return { xs, run, xss, ys, more, y2, points, x: [x0, x1], y: [lo, hi] };
 }
 /**

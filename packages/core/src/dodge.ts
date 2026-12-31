@@ -159,6 +159,12 @@ function open(l: LabelItem, s: NonNullable<LabelItem["split"]>, at: (p: ArrayLik
   }
 }
 
+/** How many letters wide words are. In a name of one or two letters an M is not as narrow as an l */
+const span = (s: string): number => {
+  let n = 0;
+  for (const c of s) n += /[MWmw]/.test(c) ? 1.5 : 1;
+  return n;
+};
 /** Letters in words whose values may run. They are only read again when a value has changed. */
 const lengths = new WeakMap<readonly Part[], { live: ReturnType<typeof valuesOf>; was: Float64Array; n: number; units?: ShownUnits }>();
 function letters(l: LabelItem, env: Env, locale?: string): number {
@@ -166,7 +172,7 @@ function letters(l: LabelItem, env: Env, locale?: string): number {
   const e = l.values ?? env;
   if (!q) {
     const live = valuesOf(l.text);
-    lengths.set(l.text, (q = { live, was: new Float64Array(live.length).fill(NaN), n: live.length ? 0 : [...plain(l.text, e, locale)].length }));
+    lengths.set(l.text, (q = { live, was: new Float64Array(live.length).fill(NaN), n: live.length ? 0 : span(plain(l.text, e, locale)) }));
   }
   // Another unit makes the words longer or shorter
   const units = q.live.length ? shownBy(e) : undefined;
@@ -179,7 +185,7 @@ function letters(l: LabelItem, env: Env, locale?: string): number {
       same = false;
     }
   }
-  if (!same || (q.live.length && !q.n)) q.n = [...plain(l.text, e, locale)].length;
+  if (!same || (q.live.length && !q.n)) q.n = span(plain(l.text, e, locale));
   return q.n;
 }
 
@@ -466,13 +472,13 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       return p;
     };
 
+    const own = l.free ?? l.shaft;
     const labelPenalty = (b: Box): number => {
       let p = 0;
-      for (const t of taken) p += cover(b, t) * 2;
+      for (const t of taken) p += cover(b, t) * (own ? 3 : 2);
       return p;
     };
 
-    const own = l.free ?? l.shaft;
     const rodPenalty = (b: Box): number => {
       if (fixedSide && !own) return 0;
       let p = 0;

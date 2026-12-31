@@ -212,6 +212,41 @@ export function onBodies(items: Item[], arrows: ReadonlySet<string>, flat: numbe
     }
   });
 }
+/** So many balls are a crowd, in which nobody looks at two of them. */
+const BALLS = 40;
+/**
+ * Two balls at the same depth that overlap, such as two runs of one throw at the start. In space they run
+ * into each other, but on paper that is a straight cut through both. So one of them is whole and stands
+ * before the other: the later one, and a solid one before a pale one. It comes bit by bit as they meet.
+ */
+export function wholeBalls(items: Item[], flat: number, eye: V3): void {
+  if (!flat) return;
+  const balls: { i: number; at: V3; r: number; solid: boolean; back: number }[] = [];
+  items.forEach((it, i) => {
+    if (it.t !== "mesh" || it.n !== 1 || it.glass || it.cut || it.pale || it.arrow || it.geo.round !== "sphere") return;
+    const { m } = it;
+    const [a, b, c] = [0, 4, 8].map((k) => Math.hypot(m[k], m[k + 1], m[k + 2]));
+    if (Math.max(a, b, c) > Math.min(a, b, c) * 1.02) return;
+    balls.push({ i, at: [m[12], m[13], m[14]], r: a * it.geo.r, solid: it.c[3] > 0.985, back: 0 });
+  });
+  if (balls.length < 2 || balls.length > BALLS) return;
+  balls.sort((a, b) => +a.solid - +b.solid || a.i - b.i);
+  for (let k = balls.length - 2; k >= 0; k--) {
+    const a = balls[k];
+    for (const b of balls.slice(k + 1)) {
+      const off = sub(b.at, a.at);
+      const deep = dot(off, eye);
+      const near = 1 - smooth(Math.abs(deep) / Math.min(a.r, b.r), 0.1, 0.4);
+      const far = Math.sqrt(Math.max(0, dot(off, off) - deep * deep));
+      // One inside the other stays hidden there
+      const out = smooth((far + b.r - a.r) / b.r, -0.3, -0.05);
+      if (far >= a.r + b.r || !near || !out) continue;
+      const edge = Math.max(0, far - b.r);
+      a.back = Math.max(a.back, near * out * (Math.sqrt(Math.max(0, a.r * a.r - edge * edge)) * 1.02 + b.back));
+    }
+    if (a.back) items[a.i] = { ...(items[a.i] as MeshItem), fore: -a.back * flat };
+  }
+}
 /** Of two arrows along one line the later one is this many times as thick, and the other one grows by this. */
 const CORE = 0.5;
 const SHELL = 1.3;

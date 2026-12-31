@@ -12,7 +12,7 @@ export const INNER = 0.42;
 const FIELD = 20;
 /** Whether the covered part of this is shown. */
 export const shines = (it: MeshItem): boolean => !!it.arrow && !it.pale && !it.glass && it.n <= FIELD;
-/** Nearer to the eye by `fore`, and as much smaller. So it looks the same, and only stands before what was at its place. */
+/** Nearer to the eye by `fore`, and as much smaller; or further away and larger, where it is below 0. So it looks the same, and only stands before what was at its place. */
 export function toward(it: MeshItem, eye: V3): MeshItem {
   if (!it.fore) return it;
   const m = it.m.slice(0, it.n * 16);

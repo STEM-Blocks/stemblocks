@@ -725,6 +725,9 @@
       /* Count the axis title inside the shared header row, even though it is drawn in the SVG. */
       [data-slot="stem-plot-head"][data-axis] { padding-bottom: 16px; }
       [data-slot="stem-plot-head"][data-axis] + svg { margin-top: -16px; }
+      /* Beside a square chart the head is no row above it */
+      [data-slot="stem-plot"][data-slim] > [data-slot="stem-plot-head"] { padding-bottom: 0; }
+      [data-slot="stem-plot"][data-slim] > [data-slot="stem-plot-head"] + svg { margin-top: 0; }
     }
     [data-slot="stem-plots"]:has(> :nth-child(4)) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   }

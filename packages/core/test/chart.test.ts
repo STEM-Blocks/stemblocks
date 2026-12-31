@@ -340,3 +340,19 @@ test("a point that is only called Now where the marker stands has no name", () =
   const { charts: [c] } = make({ a: { over: { q: [0, 9] }, now: "n", y: ["q^2"], points: { now: { x: "n", y: "n^2" }, other: { x: "n + 1", y: 4, label: "Now" } } } });
   assert.deepEqual(c.points.map((p) => p.s).sort(), ["", "Now"]);
 });
+test("40 stems from 1 to 40 stand on whole numbers, also when the author counts stems and not steps", () => {
+  const { sheets } = make({ a: { over: { k: [1, 40, 40] }, y: [{ expr: "1/k", as: "stems" }] } });
+  assert.deepEqual([...sheets[0].curves.xs], Array.from({ length: 40 }, (_, i) => i + 1));
+  const halves = make({ a: { over: { k: [0, 10, 20] }, y: [{ expr: "k", as: "stems" }] } }).sheets[0].curves.xs;
+  assert.equal(halves[1], 0.5);
+});
+test("a path along a straight line has room on both sides", () => {
+  const { sheets } = make({ a: { over: { k: [-1, 1] }, x: "k", equal: true, y: ["0*k"] } });
+  const [lo, hi] = sheets[0].curves.y;
+  assert.ok(lo < 0 && Math.abs(lo + hi) < 1e-9, `${lo} ${hi}`);
+});
+test("the names of two points at one place stand above each other", () => {
+  const { charts: [c] } = make({ a: { over: { k: [0, 10] }, y: ["k"], range: [0, 20], points: { p: { x: 0, y: 0, label: "Scan" }, q: { x: 0, y: 0, label: "Controls" } } } });
+  const [p, q] = c.points;
+  assert.ok(Math.abs(p.ty - q.ty) >= 12 || Math.abs(p.tx - q.tx) > 50, `${p.tx},${p.ty} ${q.tx},${q.ty}`);
+});

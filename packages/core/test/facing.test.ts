@@ -170,3 +170,10 @@ test("the small picture omits axis tick numbers and keeps only non-overlapping n
   }
   assert.ok(placed.length > 0, "at least one real name fits in mini view");
 });
+
+test("the small picture names no arrow that points at its eye", () => {
+  const arrows = made({ nodes: { up: { type: "arrow", at: [0, 0, 0], vec: [0, 1, 0], label: "W" }, side: { type: "arrow", at: [0, 0, 0], vec: [1, 0, 0], label: "v" } } });
+  const top = cameraOf({ yaw: 0, pitch: Math.PI / 2, fov: 0.5, width: 4, center: [0, 0, 0] }, 1.6);
+  const told = miniLabels(arrows.items(), top, 180, 110, { env: arrows.env, locale: "en", fade: () => 1 }).map((l) => l.text);
+  assert.deepEqual(told, ["v"]);
+});

@@ -23,7 +23,7 @@ Plan in one line each: mechanism (`title` names it, never a question; `about` ex
 - Coordinates are y up. For z up draw every position and vector as [x,z,-y]. Write `{u}` alone, it includes the unit.
 - Use `"readouts":["u",{"expr":"2*u","label":"Double"}]`, plot `"points":{"p":{"x":"a","y":"b"}}`, and plain numbers in check `with`. Divide time by a duration in seconds before using it as a fraction.
 - Say what every mark, dot or dashed line means in its label or legend.
-- Add `time` (and its time bar) only when something moves over time; leave `time` out for static models. If a static model has to play, let one named point run along the finished picture; never let the result grow from nothing.
+- Add `time` (and its time bar) only when something moves over time; leave `time` out for static models. If a static model has to play, let one small named point run along a curve of the finished picture, or of its chart, away from arrows and names; never let the result grow from nothing.
 - Add no unexplained decoration: every visible part must serve the physics and be named or clear.
 - Inspect the page at the ends of parameter ranges, not only at the start values.
 - Numbers follow the rules of significant figures, strictly. `check` names every breach:

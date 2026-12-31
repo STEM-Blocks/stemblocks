@@ -7,6 +7,7 @@ import { check } from "../src/check.ts";
 import { boxOf, framesOf } from "../src/frame.ts";
 import { light } from "../src/look.ts";
 import { Sim } from "../src/model.ts";
+import { pageView } from "../src/preview.ts";
 import { SceneRunner, type MeshItem } from "../src/scene.ts";
 import { Stem } from "../src/stem.ts";
 import type { StemDoc } from "../src/types.ts";
@@ -312,4 +313,27 @@ test("the vectors of a cross product are arrows, all of them", () => {
   assert.match(told(nodes, "The torque is M = r x F here.")[0], /^nodes\.rod: "r" is a vector of M = r x F.*"label": "\$r\$"/);
   assert.deepEqual(told({ ...nodes, r: arrow("Lever", { label: "$r$", vec: ["-W", 0] }) }, "The torque is M = r x F here."), []);
   assert.deepEqual(told(nodes, "The torque turns the bolt."), []);
+});
+test("of two balls that overlap in a flat drawing the later one is whole, and in space both stay where they are", () => {
+  const ball = (x: number, more: object = {}) => ({ type: "sphere", at: [x, 0], r: 0.3, about: "Ball", ...more });
+  const depth = (nodes: object, flat: number) => {
+    const b = block(doc(nodes, { view: { modes: ["2d", "3d"] } }));
+    const sim = new Sim(b.program);
+    sim.at(0);
+    const all = new SceneRunner(b.scene, sim).items({ theme: light, width: 4, flat }).filter((i): i is MeshItem => i.t === "mesh");
+    return (id: string) => all.find((i) => i.node === id)!.fore ?? 0;
+  };
+  const near = depth({ a: ball(0), b: ball(0.2) }, 1);
+  assert.ok(near("a") < -0.25 && near("b") === 0, `${near("a")} ${near("b")}`);
+  // A pale one is behind, also when it comes later
+  const pale = depth({ a: ball(0), b: ball(0.2, { opacity: 0.4 }) }, 1);
+  assert.ok(pale("b") < -0.25 && pale("a") === 0, `${pale("a")} ${pale("b")}`);
+  for (const [nodes, flat] of [[{ a: ball(0), b: ball(0.2) }, 0], [{ a: ball(0), b: ball(0.7) }, 1], [{ a: ball(0), b: { ...ball(0), r: 0.1 } }, 1]] as const) {
+    const at = depth(nodes, flat);
+    assert.deepEqual([at("a"), at("b")], [0, 0]);
+  }
+});
+test("two arrows with one tip have names that do not cover each other", () => {
+  const s = new Stem(doc({ a: arrow("Torque", { vec: [0, 2], label: "M" }), b: arrow("Its part along z", { vec: [0, 2], label: "Mz" }), c: arrow("Force", { at: [1, 1.8], vec: [-1, 0.2], label: "F" }) }, { params }), { calm: true });
+  assert.deepEqual(pageView(s, { width: 600, background: "#ffffff" }).trouble, []);
 });

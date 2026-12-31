@@ -157,7 +157,8 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   let [w, h] = [host.clientWidth, host.clientHeight];
   const pace = new Pace();
-  /** Draws a picture that has come to rest once more with all its pixels */
+  /** Draws a picture that has come to rest once more, with all its pixels and with every name where it stands without a past.
+      So the same moment looks the same, however the reader came to it */
   let sharpen: ReturnType<typeof setTimeout> | undefined;
   let painted = -REST;
   /** Looks at the frames after a picture that a hand has made */
@@ -182,8 +183,11 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   let grab: Grab | null = null;
 
   const rested = () => {
-    if (watching) sharpen = setTimeout(rested, REST);
-    else paint(true);
+    if (watching || grab) sharpen = setTimeout(rested, REST);
+    else {
+      sides.clear();
+      paint(true);
+    }
   };
   const paint = (full = false) => {
     clearTimeout(sharpen);
@@ -229,7 +233,6 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
         pace.moved(painted);
         if (!watching) watching = requestAnimationFrame(watch);
       }
-      if (quality < 1 && !stem.snap.playing) sharpen = setTimeout(rested, REST);
     } else if (still && svg) {
       // The last picture of a card that is lost stays until this one is there
       canvas.style.display = "none";
@@ -238,6 +241,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     else return; // Keep the waiting picture until the vector painter is ready.
     miniOf(stem)?.({ items: all, cam, gl: ctx && gl, svg, quality });
     words();
+    if (!stem.snap.playing && !full && (quality < 1 || sides.size)) sharpen = setTimeout(rested, REST);
     target.put(cam, w, h);
     tips.draw(cam, [w, h], put);
     cuts.draw(items, cam, w, h);

@@ -65,6 +65,12 @@ export function miniLabels(items: readonly Item[], mini: Camera, w: number, h: n
     if (alpha <= 0.2) continue;
     const p = project(mini, ...l.at);
     if (!(p[2] > 0 && p[0] > 0.02 && p[0] < 0.98 && p[1] > 0.02 && p[1] < 0.98)) continue;
+    // An arrow that points at this eye is a dot here, and a name beside it would say nothing
+    const own = l.free ?? l.shaft;
+    if (own) {
+      const [a, b] = [project(mini, ...own.from), project(mini, ...own.to)];
+      if (Math.hypot((a[0] - b[0]) * w, (a[1] - b[1]) * h) < 7) continue;
+    }
     const text = plain(l.text, l.values ?? o.env, o.locale).trim();
     if (!text) continue;
     const bw = Math.min(w, Math.max(20, text.length * 8 + 8));
