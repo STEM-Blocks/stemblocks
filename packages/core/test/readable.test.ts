@@ -152,6 +152,12 @@ test("an arrow without a name beside others is told, with a letter for it", () =
 test("a stub beside a long arrow of its scale is told, and the hint makes it clear", () => {
   const two = (len: number) => doc({ a: arrow("Weight", { len }), b: arrow("Drag", { vec: [0, "W/4"], len }), far: { type: "box", at: [20, 0], size: [1, 1, 1] } }, { params, view: { mode: "2d" } });
   const small = (d: StemDoc) => said(d).filter((s) => /with the same scale/.test(s));
+  // A value beside it says that it is small
+  const base = two(0.5);
+  const drag = arrow("Drag", { vec: [0, "D"], len: 0.5 });
+  const with_ = (text: string) => small({ ...base, vars: { D: { expr: "W/4", unit: "N" } }, nodes: { ...base.nodes, b: drag, word: { type: "label", at: [0, 2], text } } } as StemDoc);
+  assert.deepEqual(with_("Drag {D}"), []);
+  assert.equal(with_("Drag").length, 1);
   const [hint] = small(two(0.5));
   assert.match(hint, /^nodes\.b\.len: .*"a" with the same scale is 4 times as long.*in "a", "b", all of them/);
   assert.deepEqual(small(two(+/"len": ([\d.]+)/.exec(hint)![1])), []);

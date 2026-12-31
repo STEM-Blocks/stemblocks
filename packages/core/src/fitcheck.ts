@@ -241,7 +241,7 @@ export class Fit {
     const pixel = this.width / PAGE[0];
     const { len: scale = 1 } = (this.b.flat.nodes[id] ?? {}) as { len?: number | string };
     const [top, most] = others.reduce((a, q) => (q[1] > a[1] ? q : a));
-    if (free >= SMALL * pixel || most < LONGER * long || !Number.isFinite(+scale) || id.includes("/")) return false;
+    if (free >= SMALL * pixel || most < LONGER * long || !Number.isFinite(+scale) || id.includes("/") || this.told(id)) return false;
     const k = (CLEAR * pixel) / long;
     // At the values that the block opens with, and at the ends of the sliders, where it may be a rare one
     const longest = Math.max(...others.flatMap(([o]) => this.seen.get(o)!.map((q) => q.long)));
@@ -254,6 +254,13 @@ export class Fit {
         : `Write \`"len": ${value}\` in this arrow only, and "drawn at its own scale" in its \`about\`. The others keep theirs`,
     });
     return true;
+  }
+  /** Whether words in the scene tell the value of an arrow, such as a current that dies away. Then a stub only says that it is small. */
+  private told(id: string): boolean {
+    const nodes = this.b.flat.nodes as Record<string, { type?: string; vec?: unknown[]; text?: Text }>;
+    const names = (nodes[id]?.vec ?? []).flatMap((v) => /^\s*-?\s*([A-Za-z_]\w*)\s*$/.exec(String(v))?.[1] ?? []);
+    const words = Object.values(nodes).flatMap((n) => (n.type === "label" && n.text !== undefined ? [pick(n.text)] : []));
+    return names.some((v) => words.some((w) => new RegExp(`\\{${v}[:|}]`).test(w)));
   }
   /** Arrows on one body that a reader cannot name: with no word beside them and no row, or in one colour and with no word. */
   private nameless(out: Issue[]): void {
