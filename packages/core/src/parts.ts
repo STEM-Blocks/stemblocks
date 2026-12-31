@@ -65,8 +65,27 @@ type Body = {
 const flats = new WeakMap<object, Flat>();
 export function expand(doc: StemDoc): Flat {
   let q = flats.get(doc);
-  if (!q) flats.set(doc, (q = build(doc)));
+  if (!q) {
+    q = build(doc);
+    flats.set(doc, (q = doc.view?.up === "z" ? { ...q, doc: standing(q.doc) } : q));
+  }
   return q;
+}
+
+/** The group that turns a scene written with z up. No author can give a node this name */
+export const TURNED = "z up";
+/** A scene with z up lies in one group that turns z to the top, y to the right and x to the reader. */
+function standing(doc: StemDoc): StemDoc {
+  const nodes: Record<string, SceneNode> = { [TURNED]: { type: "group", rot: ["-pi/2", "-pi/2", 0] } as SceneNode };
+  for (const [id, n] of Object.entries(doc.nodes)) {
+    const inside = n.in !== undefined || doc.nodes[String(n.on)]?.type === "axes" ? n : { ...n, in: TURNED };
+    // Its axes are the ones of the scene
+    nodes[id] = n.type === "axes" ? { ...inside, up: "scene" } : inside;
+  }
+  const flat = { ...doc, nodes };
+  const inner = inners.get(doc);
+  if (inner) inners.set(flat, inner);
+  return flat;
 }
 
 function build(doc: StemDoc): Flat {

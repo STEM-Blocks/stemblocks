@@ -389,3 +389,35 @@ test("a value without a label is called what the document says it is", () => {
   const b = block(doc({ a: arrow("Weight") }, { params, vars: { rms: { expr: "W/2", unit: "N", about: "Half of the weight, for a test" }, q: { expr: "2*W", unit: "N" }, z: { expr: "W", unit: "N", tex: "Z" } }, readouts: ["rms", "q", "z"] }));
   assert.deepEqual(b.readouts.map((r) => r.label), ["Half of the weight", "q", undefined]);
 });
+
+test("a scene with z up is written as [x, y, z], and its axes, arrows and points agree", () => {
+  const s = new Stem(doc({ ax: { type: "axes", r: 2 }, a: { type: "arrow", at: [0, 0, 0], vec: [0, 0, 1.5], about: "Up" }, p: { type: "point", on: "ax", at: [1, 0, 0] }, q: { type: "sphere", at: [1, 0, 0], r: 0.1 } }, { view: { mode: "3d", up: "z" } }), { calm: true });
+  const items = s.items();
+  const top = Math.max(...items.filter((i): i is MeshItem => i.t === "mesh" && i.node === "a").map((i) => i.m[13]));
+  assert.ok(top > 1, `${top}`);
+  const at = (id: string) => [...items.find((i): i is MeshItem => i.t === "mesh" && i.node === id)!.m.slice(12, 15)].map((v) => Math.round(v * 100) / 100 + 0);
+  assert.deepEqual(at("q"), [0, 0, 1]);
+  assert.deepEqual(at("p"), at("q"));
+  assert.equal(items.filter((i) => i.t === "label" && /n[012]$/.test(i.key)).length, 3);
+});
+test("a mark that only runs while the page plays is hidden before, in the scene and in a chart", () => {
+  const nodes = (show: object) => ({ w: { type: "line", curve: { over: { s: [0, 6, 60] }, at: ["s", "sin(s)", 0] }, about: "Wave" }, m: { type: "sphere", at: ["t", "sin(t)", 0], r: 0.1, about: "Runner", ...show } });
+  const plots = (show: object) => ({ c: { over: { u: [0, 6] }, y: ["sin(u)"], points: { r: { x: "t", y: "sin(t)", label: "Runner", ...show } } } });
+  const told = (show: object) => said(doc(nodes(show), { time: { duration: 6 }, view: { mode: "2d" }, plots: plots(show) })).filter((i) => /follows the time|cannot be seen/.test(i));
+  assert.match(told({})[0], /^nodes\.m\.show: /);
+  assert.deepEqual(told({ show: "t > 0" }), []);
+  // A mark in a chart alone is enough for a scene that stands still
+  const still = (points: object) => said(doc({ w: nodes({}).w }, { time: { duration: 6 }, view: { mode: "2d" }, plots: { c: { over: { u: [0, 6] }, y: ["sin(u)"], points } } })).filter((i) => i.startsWith("time: ")).length;
+  assert.equal(still({ r: { x: "t", y: "sin(t)", show: "t > 0" } }), 0);
+  assert.equal(still({ r: { x: 1, y: "sin(1)" } }), 1);
+});
+test("a body that falls through the ground is told, also when its path only shares its place", () => {
+  const through = (at: unknown) => said(doc({ ground: { type: "line", points: [[-2, 0], [30, 0]], about: "Ground" }, ball: { type: "sphere", at: ["4*t", "3*t - 5*t^2"], r: 0.2 }, way: { type: "trail", at } }, { time: { duration: 3 }, view: { mode: "2d" } })).filter((i) => i.includes("falls through")).length;
+  assert.equal(through("ball"), 1);
+  assert.equal(through(["4*t", "3*t - 5*t^2"]), 1);
+});
+test("a fixed shape that leaves half of the picture empty is told", () => {
+  const low = (view: object) => said(doc({ w: { type: "line", curve: { over: { s: [-6, 6, 60] }, at: ["s", "sin(s)", 0] }, about: "Wave" } }, { view: { mode: "2d", modes: ["2d"], ...view } })).filter((i) => i.startsWith("view.aspect")).length;
+  assert.equal(low({ aspect: 1.6 }), 1);
+  assert.equal(low({}), 0);
+});

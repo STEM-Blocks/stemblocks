@@ -23,10 +23,10 @@ Plan in one line each: mechanism (`title` names it, never a question; `about` ex
 - Start each path or body's `about` with its name for the legend. Reserve scene `label` for names the reader needs. Never label helpers. Names step aside automatically. Number a family alike ("Harmonic 1", "Harmonic 2"): it shares one row.
 - Graph or function task? The graph itself is the scene: `axes`, and a `line` with a `curve` for each function. `plots` stand small beside the scene, and formulas go to `equations`. Leave out `view.aspect`: a flat graph gets a low picture by itself. Choose a range that makes it at most twice as wide as high: one period is enough. Show the whole result at t = 0, before play. Set plot `now` to the actual state.
 - Draw a body that moves at least 14 pixels wide, a 50th of the picture, also when it is smaller in truth. Hide an arrow of fixed length with `show` while its quantity is 0.
-- Coordinates are y up. For z up draw every position and vector as [x,z,-y]. Write `{u}` alone, it includes the unit.
+- Coordinates are y up. For a 3D problem with z up set `"view": { "up": "z" }` and write everything as [x, y, z], axes too: no swapped or negated coordinates. Write `{u}` alone, it includes the unit.
 - Use `"readouts":["u",{"expr":"2*u","label":"Double"}]`, plot `"points":{"p":{"x":"a","y":"b"}}`, and plain numbers in check `with`. Divide time by a duration in seconds before using it as a fraction.
 - Say what every mark, dot or dashed line means in its label or legend.
-- Add `time` (and its time bar) only when something moves over time; leave `time` out for static models. If a static model has to play, let one small named point run along a curve of the finished picture, or of its chart, away from arrows and names; never let the result grow from nothing.
+- Add `time` (and its time bar) only when something moves over time; leave `time` out for static models. If a static model has to play, let one small named point run along a curve of the finished picture, or of its chart, with `"show": "t > 0"`, so that it is only there while the page plays; never let the result grow from nothing.
 - Add no unexplained decoration: every visible part must serve the physics and be named or clear.
 - Inspect the page at the ends of parameter ranges, not only at the start values.
 - Numbers follow the rules of significant figures, strictly. `check` names every breach:

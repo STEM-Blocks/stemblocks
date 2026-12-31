@@ -141,6 +141,27 @@ const sameCharts = (a: ReturnType<Eye["charts"]>, b: ReturnType<Eye["charts"]>):
     return c.n.length === d.n.length && c.n.every((v, k) => v === d.n[k] || Math.abs(v - d.n[k]) <= Math.min(size, Math.max(Math.abs(v), Math.abs(d.n[k]), size * 1e-3)) * 2e-3 || (v !== v && d.n[k] !== d.n[k]));
   });
 
+/** What runs along in a scene whose result does not follow the time: at most two marks, and points of a chart. `at` sets the moment. */
+function runners(b: Block, at: (q: number) => Env): { nodes: string[]; points: string[] } {
+  const p = b.program;
+  const live = new Set([p.t, ...p.vars.filter((v) => v.moves).map((v) => v.slot)]);
+  const moving = b.scene.nodes.filter((n) => n.deps.some((d) => live.has(d)));
+  const marks = moving.filter((n) => n.type === "point" || n.type === "sphere");
+  if (marks.length < moving.length) return { nodes: [], points: [] };
+  const placeOf = (e: Env) => marks.map((n) => ((n.p.coords ?? n.p.at) as unknown as ((e: Env) => number)[] | undefined)?.map((f) => (typeof f === "function" ? f(e) : 0)).join() ?? "");
+  const dots = b.plots.flatMap((c) => (c.kind === "time" ? [] : c.points.map((q) => ({ path: `plots.${c.id}.points.${q.id}`, q }))));
+  const seen = [0, 0.37].map((q) => {
+    const e = at(q);
+    return { places: placeOf(e), dots: dots.map(({ q: d }) => [d.x(e), d.y(e)]) };
+  });
+  const nodes = marks.filter((_, i) => seen[0].places[i] !== seen[1].places[i]).map((n) => n.id);
+  if (nodes.length > 2) return { nodes: [], points: [] };
+  return {
+    nodes,
+    points: dots.filter((_, i) => Number.isFinite(seen[0].dots[i][0]) && String(seen[0].dots[i]) !== String(seen[1].dots[i])).map((d) => d.path),
+  };
+}
+
 /** Warns about a run in which nothing moves, and about controls that do nothing. `others` are more settings to try a control with. */
 export function* unseen(b: Block, others: readonly Settings[], out: Issue[]): Generator<void, void> {
   const { doc } = b;
@@ -164,7 +185,15 @@ export function* unseen(b: Block, others: readonly Settings[], out: Issue[]): Ge
         first ??= now;
       }
     }
-    if (!moves) out.push({ level: "warning", path: "time", message: "Play changes nothing you can see: the scene looks the same at every moment that was tried", hint: "Leave `time` out if nothing happens in time. If something does, let that part of the scene follow `t` or a state" });
+    // A mark that runs along a chart is something to see as well
+    const chart = () => b.plots.some((c) => c.kind !== "time" && c.points.some((q) => {
+      const at = [0.3, 0.6].map((s) => {
+        eye.sim.at(s * T);
+        return q.x(eye.sim.e) + q.y(eye.sim.e);
+      });
+      return Number.isFinite(at[0] + at[1]) && at[0] !== at[1];
+    }));
+    if (!moves && !chart()) out.push({ level: "warning", path: "time", message: "Play changes nothing you can see: the scene looks the same at every moment that was tried", hint: "Leave `time` out if nothing happens in time. If something does, let that part of the scene follow `t` or a state" });
   }
 
   // Without states time only adds a show. The reader who does not press play has to see the result all the same,
@@ -180,7 +209,14 @@ export function* unseen(b: Block, others: readonly Settings[], out: Issue[]): Ge
     };
     const early = drawn(0);
     // A trail is where something has been, so it starts as nothing
-    const late = [...drawn(1)].filter((n) => b.scene.byId.has(n) && b.scene.byId.get(n)!.type !== "trail" && !early.has(n));
+    const runs = runners(b, (q) => {
+      eye.sim.at(q * eye.sim.duration);
+      return copyEnv(eye.sim.e);
+    });
+    const late = [...drawn(1)].filter((n) => b.scene.byId.has(n) && b.scene.byId.get(n)!.type !== "trail" && !early.has(n) && !runs.nodes.includes(n));
+    // A mark that only shows that the page plays is one too many in the picture that a reader studies
+    const idle = runs.nodes.filter((n) => early.has(n)).map((n) => `nodes.${n}`).concat(runs.points);
+    if (idle.length) out.push({ level: "warning", path: `${idle[0]}.show`, message: "Nothing but this mark follows the time, so it stands about in the finished picture before play is pressed", hint: 'Give it "show": "t > 0". Then it is only there while the page plays' });
     if (late.length) out.push({ level: "warning", path: `nodes.${late[0]}`, message: `Before play is pressed ${late.slice(0, 3).map((n) => `"${n}"`).join(", ")} cannot be seen`, hint: "Draw the whole result at every moment, also at t = 0. Leave `time` out, or let it move only something extra" });
     for (const [name, p] of Object.entries(doc.params ?? {})) {
       if (p.hidden || p.options || p.min === undefined || p.max === undefined) continue;

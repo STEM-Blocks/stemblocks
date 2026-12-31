@@ -34,6 +34,8 @@ export type CSeries = { f: Fn; /** The same for people: 0 where only rounding is
 export type Pattern = "dots" | "mixed";
 /** The words of a name in each language, or under "" when there is only one */
 export type Name = Record<string, readonly Part[]>;
+/** A point that is not shown has no place, and nothing is drawn or named there */
+const shownIf = (show: Fn | undefined, x: Fn): Fn => (show ? (e) => (show(e) > 0.5 ? x(e) : NaN) : x);
 export type CPoint = { id: string; x: Fn; y: Fn; label: Name; side: ReturnType<typeof compileSide>;
   /** It goes along with the run, while the curves around it stay as they are */
   moves: boolean };
@@ -241,7 +243,7 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
       range: raw.range && [c(raw.range[0], "range.0"), c(raw.range[1], "range.1")],
       deps: [], solve: false, along: [], lively: kind === "local", xUnit, xAs: { src: xSrc, unit: xUnit, gap: isGap(xSrc, xUnit, info), ...xFigures },
       yUnit: raw.yUnit ?? y[0]?.unit,
-      points: Object.entries(raw.points ?? {}).map(([k, q]) => ({ id: k, x: c(q.x, `points.${k}.x`), y: c(q.y, `points.${k}.y`), label: twice(q, k) ? {} : named(q.label ?? k, `${path}.points.${k}.label`), side: compileSide(q.side, own, `${path}.points.${k}.side`, issues, deps), moves: false })),
+      points: Object.entries(raw.points ?? {}).map(([k, q]) => ({ id: k, x: shownIf(q.show === undefined ? undefined : c(q.show, `points.${k}.show`), c(q.x, `points.${k}.x`)), y: c(q.y, `points.${k}.y`), label: twice(q, k) ? {} : named(q.label ?? k, `${path}.points.${k}.label`), side: compileSide(q.side, own, `${path}.points.${k}.side`, issues, deps), moves: false })),
       high: Math.min(400, Math.max(80, raw.high ?? (raw.polar ? 260 : 148))),
       right: second && { unit: raw.right?.unit ?? second.unit, range: raw.right?.range && [c(raw.right.range[0], "right.range.0"), c(raw.right.range[1], "right.range.1")], log: !!raw.right?.log },
       polar: raw.polar ? { zero: round.zero === "top" ? Math.PI / 2 : 0, turn: round.clockwise ? -1 : 1, angles: round.angles ?? "degrees" } : undefined,
@@ -271,8 +273,8 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
     const runsOn = kind === "param" && !out.solve ? [p.t, ...p.states.map((s) => s.slot)].filter((d) => read.has(d)) : [];
     if (runsOn.length) out.lively = true;
     if (!out.lively) for (const q of out.points) {
-      const { x, y } = raw.points![q.id];
-      q.moves = [x, y].some((src) => [...(tryCompile(src, own, "", [])?.deps ?? [])].some((d) => moving.has(d)));
+      const { x, y, show } = raw.points![q.id];
+      q.moves = [x, y, ...(show === undefined ? [] : [show])].some((src) => [...(tryCompile(src, own, "", [])?.deps ?? [])].some((d) => moving.has(d)));
     }
     if (kind === "time" || kind === "param") out.deps = [...new Set([...inputs, ...goes, ...slow, ...runsOn])];
     else out.deps = [...new Set([...deps, ...told])].filter((d) => d !== slot && (moving.has(d) || inputs.has(d) || slow.includes(d) || p.vars.some((v) => v.slot === d)));

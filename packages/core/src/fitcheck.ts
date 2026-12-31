@@ -4,7 +4,7 @@
  */
 import type { Block } from "./block.ts";
 import { cameraOf, poseOf, type Camera } from "./camera.ts";
-import { boxOf, each, floorsOf, framesOf, PAGE, type Box } from "./frame.ts";
+import { boxOf, each, floorsOf, framesOf, PAGE, shapeOf, shapes, type Box } from "./frame.ts";
 import { aspectOf } from "./layout.ts";
 import { light } from "./look.ts";
 import { len, unit } from "./math.ts";
@@ -33,6 +33,8 @@ const NEAR = 0.176;
 const SEEN = 1 / 2.2;
 /** The way of a run that fills less than this of a fixed view is lost in it. */
 const FULL = 0.6;
+/** So many times wider or higher than the drawing a picture is half empty */
+const LOW = 1.4;
 
 /** What to do about a scene without a picture */
 export const GRAPH = 'For a graph draw the graph itself, large: `axes`, and a `line` for each curve, such as { "type": "line", "curve": { "over": { "s": [0, "L", 200] }, "at": ["s", "f(s)"] } }';
@@ -132,7 +134,11 @@ export class Fit {
   *look(sim: Sim, run: SceneRunner, setting: string): Generator<void, void> {
     const { first } = this;
     this.first = false;
-    if (first) for (const n of this.b.scene.nodes) if (n.type === "trail" && typeof n.raw.at === "string") this.bodies.set(n.raw.at, 0);
+    // The path of a body names it, or goes through the same place
+    if (first) for (const n of this.b.scene.nodes) if (n.type === "trail") {
+      const id = typeof n.raw.at === "string" ? n.raw.at : this.b.scene.nodes.find((o) => o.type === "sphere" && o.raw.in === n.raw.in && spot(o.raw.at) === spot(n.raw.at))?.id;
+      if (id) this.bodies.set(id, 0);
+    }
     if (!first && !this.fixed && !this.seen.size && !(this.floors.length && this.bodies.size)) return;
     const T = sim.duration;
     for (const q of !T ? [0] : first ? [0, 0.1, 0.25, 0.5, 0.75, 1] : this.floors.length ? [0, 0.4, 0.9, 1] : [0, 0.4, 1]) {
@@ -320,6 +326,7 @@ export class Fit {
     }
     // A view that holds many runs, or a pinned one, is wide for them
     if (!worst && this.fixed && !b.doc.ensemble && !b.doc.pin) this.wide(out);
+    this.shape(out);
     this.alike(out);
     this.nameless(out);
   }
@@ -419,6 +426,17 @@ export class Fit {
     const [w, h] = [q[2] - q[0], q[3] - q[1]];
     if (Math.max(w, h) >= FULL) return;
     out.push({ level: "warning", path: "view", message: `At the values the page opens with, the drawing uses only ${pct(w)} of the width and ${pct(h)} of the height of the picture, over the whole run. A reader sees a small drawing in an empty box`, hint: "Leave out view.center and view.width. The camera then fits each setting by itself and stands still while it plays. It need not hold the ends of the sliders, so do not fix it for them" });
+  }
+  /** A shape that somebody typed, and that leaves half of the picture empty around a flat drawing. */
+  private shape(out: Issue[]): void {
+    const { view, ...rest } = this.b.doc;
+    if (!view?.aspect || view.width || view.center) return;
+    const { aspect: _a, ...free } = view;
+    const doc = { ...rest, view: free };
+    if (!shapes(doc)) return;
+    const own = shapeOf({ doc, program: this.b.program });
+    if (Math.max(own / view.aspect, view.aspect / own) < LOW) return;
+    out.push({ level: "warning", path: "view.aspect", message: `The drawing is ${+own.toPrecision(2)} times as wide as high, and \`aspect\` gives it a picture of ${view.aspect}, so a large part of that stays empty`, hint: "Leave out view.aspect. A flat drawing then gets a picture of its own shape" });
   }
   /** Two curves, or two dots, in tones that can hardly be told from each other, such as accent and hot. */
   private near(out: Issue[]): void {

@@ -340,6 +340,7 @@ export const DOC: Fields = {
   view: obj({
     mode: one(["2d", "iso", "3d"], "Opening view, 3d by default"),
     modes: list(one(["2d", "iso", "3d"]), "Views on offer"),
+    up: one(["y", "z"], "y by default: x is right, y up, z towards the reader. z: every place, vector and size in the scene is [x, y, z] with z up, x towards the reader and y right, as in most books on engineering. Then write no signs or swapped coordinates, and leave center out"),
     center: list(f("number"), "Point in the middle of the picture. Leave center and width out: the whole run is measured and framed", { min: 3, max: 3 }),
     width: f("number", "Scene units across the picture"),
     aspect: f("number", "Width over height, 1.6 by default"),
@@ -358,7 +359,7 @@ export const DOC: Fields = {
   }),
   pin: PIN("A second setting to compare with, there from the start: pale in the scene, dashed in the charts, and as a difference beside each value, all at the same time t. Readers can pin a setting themselves in every block, so use it only where the comparison is the point"),
   ensemble: ENSEMBLE("The same model run many times with slightly different settings, all at the same time t: thin and pale in the charts over time, and in the scene for the nodes that are named. For a spread where one path would mislead"),
-  nodes: req(map(f("any", "A scene node"), "The scene, by id. x is right, y is up, z points at the reader")),
+  nodes: req(map(f("any", "A scene node"), "The scene, by id. x is right, y is up, z points at the reader, unless `view.up` is z")),
   plots: map(obj({
     title: text(),
     over: { ...map(list(expr(), "[from, to] or [from, to, steps]", { min: 2, max: 3 }), 'The variable that runs along the curve: { "s": [0, "L"] }. Time by default. It may be a parameter. A third number is how many steps it takes. Stems and bars take whole numbers by themselves'), min: 1, max: 1 },
@@ -372,7 +373,7 @@ export const DOC: Fields = {
       sample: { ...map(expr(), 'The values of one box: { "i": 20 } runs i from 0 to 19 in `expr`, such as "score[i + 20*k]". The box holds the middle half with a line at the median. Whiskers reach the last value within 1.5 boxes, and what is farther out is a dot'), min: 1, max: 1 },
       axis: one(["left", "right"], "right: against the second axis, see `right`"),
     }), or: f("string") }, "Curves: a name or a formula")),
-    points: map(obj({ x: req(expr()), y: req(expr()), label: text("{name} is a value"), side: freeSide('Where the name stands. Chosen by itself so that it stays inside the chart and off the curves. A word, or a formula such as "a < 1 ? left : right"') }), "Marked points with a name, such as the states 1 to 4 of a cycle"),
+    points: map(obj({ x: req(expr()), y: req(expr()), label: text("{name} is a value"), side: freeSide('Where the name stands. Chosen by itself so that it stays inside the chart and off the curves. A word, or a formula such as "a < 1 ? left : right"'), show: expr("0 hides it, such as \"t > 0\" for a mark that only runs while the page plays") }), "Marked points with a name, such as the states 1 to 4 of a cycle"),
     high: f("number", "Height in pixels, 148 by default. 220 suits a diagram that is read like a map"),
     log: one(["x", "y", "both"], "Axes that go up in powers of ten. Values that are not above 0 leave a gap"),
     under: f("string", "Name of the plot that this one stands below. Both share one x axis and its marker"),
