@@ -1,4 +1,5 @@
-import { compileBlock, compiled, type StemDoc } from "@sulur/stemblocks";
+import { compileBlock, type StemDoc } from "@sulur/stemblocks";
+import { compiled } from "@sulur/stemblocks/internal";
 import { StemControls, StemPlayer, StemRoot, StemStage } from "@sulur/stemblocks-react";
 import { use, useEffect, useMemo, useRef, useState } from "react";
 import { useLang, wordsIn } from "../i18n/pack.ts";

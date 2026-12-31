@@ -1,5 +1,6 @@
 "use client";
-import { mountMini, uiOf, type Face } from "@sulur/stemblocks";
+import type { Face } from "@sulur/stemblocks";
+import { mountMini, uiOf } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { Toggle } from "@ui-sdk/react/toggle";
 import { useEffect, useRef, type ComponentProps, type CSSProperties } from "react";

@@ -12,7 +12,7 @@ import { wordsOf } from "./model/simple.ts";
 import { Line, useLessonWays, useProjects, useProjectWays } from "./projects.tsx";
 import { partsOf } from "./model/projects.ts";
 import { TEMPLATES } from "./model/templates.ts";
-import { plainMaths } from "@sulur/stemblocks";
+import { plainMaths } from "@sulur/stemblocks/internal";
 import { useTheme } from "./ui/theme.tsx";
 import { Icon } from "./icons.tsx";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";

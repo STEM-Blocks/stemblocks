@@ -1,5 +1,5 @@
 /** Words with values that a slow run has not reached yet. Only parts of a text, so that it can be tested without a browser. */
-import type { Part } from "@sulur/stemblocks";
+import type { Part } from "@sulur/stemblocks/internal";
 
 /** The sentences of a text, each with the space before it. A full stop in the maths or in a value does not end one. */
 export function sentences(parts: readonly Part[]): Part[][] {

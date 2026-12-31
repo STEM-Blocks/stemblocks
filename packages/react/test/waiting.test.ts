@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { lacks, sentences } from "../src/waiting.ts";
-import type { Part } from "@sulur/stemblocks";
+import type { Part } from "@sulur/stemblocks/internal";
 
 const v = (n: number): Part => ({ t: "value", f: () => n, src: "x", digits: 2, deps: new Set() });
 const t = (s: string): Part => ({ t: "text", s });

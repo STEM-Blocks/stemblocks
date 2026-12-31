@@ -6,7 +6,7 @@ import { compileBlock } from "../src/block.ts";
 import { samplePlot } from "../src/plot.ts";
 import { changeOf, decimals, isGap, MADE, madeOf, told, typed } from "../src/shown.ts";
 import { Stem } from "../src/stem.ts";
-import { inLocale, plain, unitText } from "../src/index.ts";
+import { inLocale, plain, unitText } from "../src/internal.ts";
 import { formatTrialParam } from "../src/trials.ts";
 import type { StemDoc } from "../src/types.ts";
 import { parseUnit, sameDim } from "../src/units.ts";

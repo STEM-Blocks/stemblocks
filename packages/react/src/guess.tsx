@@ -1,5 +1,5 @@
 "use client";
-import { inLocale, replyOf, type CAsk } from "@sulur/stemblocks";
+import { inLocale, replyOf, type CAsk } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { useId } from "react";
 import { StemPlots } from "./panels.tsx";

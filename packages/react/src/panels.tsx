@@ -1,5 +1,6 @@
 "use client";
-import { alike, askedOf, spread, strands, coveredIn, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, changeOf, decimals, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, told, typed, unitNow, unitText, layout, marksOf, markerOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type Param, type Quantity, type Side, type Stem, type TrialCurve, type TrialDot } from "@sulur/stemblocks";
+import type { Param, Stem } from "@sulur/stemblocks";
+import { alike, askedOf, spread, strands, coveredIn, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, changeOf, decimals, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, told, typed, unitNow, unitText, layout, marksOf, markerOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type Quantity, type Side, type TrialCurve, type TrialDot } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";

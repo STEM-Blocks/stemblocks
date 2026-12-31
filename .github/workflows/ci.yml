@@ -167,6 +167,7 @@ jobs:
         run: |
           npx stemblocks data 100 psi in kPa
           npx stemblocks check node_modules/@sulur/stemblocks-blocks/json/*.json
+          npx stemblocks-mcp --version
 
   site:
     name: Site

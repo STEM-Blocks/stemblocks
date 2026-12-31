@@ -1,5 +1,5 @@
 "use client";
-import { bend, knotsOf, lift, lineIn, STEPS, stroke, valueAt, valueOf, told, type Asked, type Chart, type Drawn } from "@sulur/stemblocks";
+import { bend, knotsOf, lift, lineIn, STEPS, stroke, valueAt, valueOf, told, type Asked, type Chart, type Drawn } from "@sulur/stemblocks/internal";
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { said, useBlock } from "./root.tsx";
 

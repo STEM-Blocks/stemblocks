@@ -1,5 +1,6 @@
 "use client";
-import { changeOf, formatTrialCell, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, spot, stretches, trialCellValue, trialColumns, trialCurveAlike, trialLayout, trialUsesTime, unitNow, unitText, type Block, type Chart, type Trial, type TrialColumn, type TrialCurve, type TrialDot } from "@sulur/stemblocks";
+import type { Block } from "@sulur/stemblocks";
+import { changeOf, formatTrialCell, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, spot, stretches, trialCellValue, trialColumns, trialCurveAlike, trialLayout, trialUsesTime, unitNow, unitText, type Chart, type Trial, type TrialColumn, type TrialCurve, type TrialDot } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { latexEscape } from "./latex.ts";

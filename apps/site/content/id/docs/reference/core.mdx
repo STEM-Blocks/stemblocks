@@ -11,12 +11,12 @@ group: Reference
 | --- | --- |
 | `@sulur/stemblocks` | Blok yang berjalan, patch, dan scene di browser |
 | `@sulur/stemblocks/agent` | [Alat untuk asisten](/docs/agents/page-tools) dan pemeriksa |
-| `@sulur/stemblocks/vocabs` | `loadVocab` memuat tipe node dari satu bidang ilmu saat dibutuhkan, dan `registerVocab` menambahkan buatanmu sendiri |
+| `@sulur/stemblocks/vocabs` | Memeriksa kosakata bawaan (`VOCABS`, `vocabOf`) dan menambahkan kosakata buatanmu sendiri dengan `registerVocab` |
 | `@sulur/stemblocks/svg` | Satu momen sebagai SVG |
 | `@sulur/stemblocks/node` | Satu momen sebagai PNG, pemeriksa, dan penjelasan format dalam teks. Khusus untuk Node |
 | `@sulur/stemblocks/schema.json` | JSON Schema |
 
-`./still` dan `./webgl` dipakai secara internal oleh pustaka ini dan dapat berubah tanpa pemberitahuan.
+`./internal`, `./still` dan `./webgl` dipakai secara internal oleh pustaka ini dan dapat berubah tanpa pemberitahuan.
 
 ## Memasang scene di halaman
 
@@ -131,4 +131,4 @@ Setiap item pada `issues` memiliki `level`, `path`, `message`, dan sering kali `
 
 `translate(doc, words)` mengubah dokumen ke [bahasa lain](/docs/guides/translate#the-bundled-blocks-in-indonesian).
 
-`compileBlock`, `validateDoc`, `parseCite`, `fmt`, `math`, `samplePlot`, dan beberapa fungsi kecil lainnya ikut diekspor karena dipakai oleh paket React. Definisi tipenya menjelaskan cara kerjanya. Selama versi masih 0.x, fungsi-fungsi ini dapat berubah.
+`compileBlock`, `validateDoc`, `parseCite`, dan `pick` juga diekspor dari titik masuk utama. Fungsi bantu kecil yang dipakai paket React berada di `@sulur/stemblocks/internal` dan dapat berubah tanpa pemberitahuan.

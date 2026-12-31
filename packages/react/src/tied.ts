@@ -1,5 +1,5 @@
 /** Which signs stay on the line of a word that is a box of its own for the browser. Only text, so that it can be tested without one. */
-import type { Part } from "@sulur/stemblocks";
+import type { Part } from "@sulur/stemblocks/internal";
 
 export type Tied = { part: Part; before: string; after: string };
 /**

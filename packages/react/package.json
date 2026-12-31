@@ -22,10 +22,6 @@
   "files": ["dist"],
   "scripts": { "build": "tsdown src/index.tsx src/headless.tsx src/locale.tsx --format esm --dts && cp src/*.css dist/" },
   "dependencies": { "@sulur/stemblocks": "workspace:^" },
-  "peerDependencies": { "@ui-sdk/core": ">=0.1.0-beta.26 <0.2.0", "@ui-sdk/react": ">=0.1.0-beta.26 <0.2.0", "react": ">=19", "react-dom": ">=19" },
-  "peerDependenciesMeta": {
-    "@ui-sdk/core": { "optional": true },
-    "@ui-sdk/react": { "optional": true }
-  },
+  "peerDependencies": { "@ui-sdk/core": "0.1.0-beta.26", "@ui-sdk/react": "0.1.0-beta.26", "react": ">=19", "react-dom": ">=19" },
   "devDependencies": { "@ui-sdk/core": "0.1.0-beta.26", "@ui-sdk/react": "0.1.0-beta.26", "react": "^19.3.1", "react-dom": "^19.3.1", "tsdown": "^0.23.12" }
 }
