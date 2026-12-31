@@ -3,7 +3,7 @@
  * themselves, from arrows and machines that show a quantity with a unit. `legend` on a node adds or
  * changes its row, and `legend` of the document adds rows.
  */
-import { family, first, kin, onlyFlat, sentence, symbols } from "./apart.ts";
+import { beside, family, first, kin, onlyFlat, sentence, symbols } from "./apart.ts";
 import { infoOf } from "./block.ts";
 import { parse, type Ast, type Env, type Fn, type Scope } from "./expr.ts";
 import { tryCompile, type Program } from "./model.ts";
@@ -186,7 +186,7 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
     const key = `${JSON.stringify(r.label)}|${r.tone}`;
     return !seen.has(key) && seen.add(key);
   });
-  return once.slice(0, Math.max(FEW, own.length)).map((r) => ({ ...r, label: symbols(r.label) }));
+  return once.slice(0, Math.max(FEW, own.length)).map((r) => ({ ...r, label: symbols(r.tex ? beside(r.label, r.tex) : r.label) }));
 
   /** Curves of one family and one look share a row: "Harmonic 1, 2, 3". */
   function families(rows: readonly CLegend[]): CLegend[] {

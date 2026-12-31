@@ -1,6 +1,6 @@
 "use client";
 import type { Param, Stem } from "@sulur/stemblocks";
-import { alike, askedOf, spread, strands, coveredIn, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, changeOf, decimals, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, texText, told, topOf, typed, unitless, unitNow, unitText, layout, marksOf, markerOf, pathOf, pointsNow, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type CReadout, type Side, type TrialCurve, type TrialDot } from "@sulur/stemblocks/internal";
+import { alike, askedOf, spread, strands, coveredIn, readAt, restOf, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, lastAt, changeOf, decimals, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, texText, told, topOf, typed, unitless, unitNow, unitText, layout, dotOf, marksOf, markerOf, pathOf, pointsNow, ringOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type CReadout, type Side, type TrialCurve, type TrialDot } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
@@ -369,7 +369,7 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
       const x = c.X(m.x);
       // A chart that has nothing to mark says so with a place that is no number
       if (Number.isFinite(x)) put(at.rule, "transform", c.round ? `translate(${c.round.cx} ${c.round.cy}) rotate(${c.round.turn(m.x).toFixed(1)})` : `translate(${x.toFixed(1)} 0)`);
-      m.y.forEach((v, i) => {
+      readAt(plot, m).forEach((v, i) => {
         const [px, y] = spot(c, m.xs[i], v, i);
         const ok = Number.isFinite(px + y);
         put(at.dots[i], "transform", `translate(${ok ? px.toFixed(1) : -99} ${ok ? y.toFixed(1) : -99})`);
@@ -380,7 +380,7 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
         // A curve that goes back and forth is not cut by a clip but where time is now
         at.lines.forEach((el, i) => {
           if (!el || !roams(plot, i)) return;
-          const n = Math.floor(((s.t - run[0]) / (run[run.length - 1] - run[0])) * (run.length - 1) + 1e-6);
+          const n = lastAt(run, s.t + 1e-9 * run[run.length - 1]);
           const { d, ends } = traced(c, i);
           const [px, y] = spot(c, m.xs[i], m.y[i], i);
           const on = ends[n] && Number.isFinite(px + y + spot(c, c.curves.xss[i][n], c.curves.ys[i][n], i)[1]);
@@ -778,7 +778,9 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
         {around(c, i, env, time)}
         {[...ys].map((v, n) => {
           const { foot, tip: [x, y] } = stemOf(c, i, n);
-          return Number.isFinite(x + y) && <g key={n} data-at={time ? curves.run[n] : undefined}>{s.as === "stems" && <line x1={foot[0]} x2={x} y1={foot[1]} y2={y} strokeWidth={size} />}{Number.isFinite(spot(c, xs[n], v, i)[1]) && <circle cx={x} cy={y} r={s.as === "stems" ? size + 1.4 : size} />}</g>;
+          const rest = restOf(c, i, n);
+          if (rest === "gone") return null;
+          return Number.isFinite(x + y) && <g key={n} data-at={time ? curves.run[n] : undefined} data-rest={rest}>{s.as === "stems" && !rest && <line x1={foot[0]} x2={x} y1={foot[1]} y2={y} strokeWidth={size} />}{Number.isFinite(spot(c, xs[n], v, i)[1]) && <circle cx={x} cy={y} r={dotOf(s.as, size, !!rest)} />}</g>;
         })}
       </g>
     );
@@ -838,7 +840,7 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
           const q = c.points.find((x) => x.id === id);
           return (q || plot.points.some((p) => p.moves)) && (
             <g key={id} ref={(el) => void (at.points[i] = el)} data-slot="stem-plot-point">
-              <circle r={3.4} transform={q ? `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})` : "translate(-99 -99)"} />
+              <circle r={q?.on ?? 3.4} data-ring={q?.on ? "" : undefined} transform={q ? `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})` : "translate(-99 -99)"} />
               <text transform={q ? `translate(${q.tx.toFixed(1)} ${q.ty.toFixed(1)})` : "translate(-99 -99)"} textAnchor={q?.anchor ?? "middle"}>{q?.s ?? ""}</text>
             </g>
           );
@@ -846,7 +848,7 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
         {pale && <g data-was="">{plot.y.map((s, i) => <circle key={i} data-series={i} ref={(el) => void (at.was[i] = el)} r={3.6} transform="translate(-99 -99)" data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}</g>}
         <g ref={(el) => void (at.mark = el)} data-now="">
           {!plot.y.some((s) => s.x) && !pathOf(plot) && <line ref={(el) => void (at.rule = el)} {...(c.round ? { x2: c.round.R } : { y1: c.t, y2: c.b })} />}
-          {plot.y.map((s, i) => <circle key={i} data-series={i} ref={(el) => void (at.dots[i] = el)} r={s.x ? 6 : 4} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}
+          {plot.y.map((s, i) => <circle key={i} data-series={i} ref={(el) => void (at.dots[i] = el)} r={ringOf(s, env) ?? (s.x ? 6 : 4)} data-ring={ringOf(s, env) ? "" : undefined} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}
         </g>
         <TrialDots c={c} dots={dots} shut={shut} />
         {!c.round && (

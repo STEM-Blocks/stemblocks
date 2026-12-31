@@ -517,6 +517,29 @@ function waveOf(axes: CNode, F: Frame, kit: Draw): Strip | null {
 // ------------------------------------------------------------------ a point
 
 const AXIS_NAMES = ["x", "y", "z"] as const;
+const mates = new WeakMap<CNode, readonly CNode[]>();
+/**
+ * Another point right above or below this one on flat axes, as the value of a curve and of its approximation at
+ * one x. `off` is how far this one is above it, and `last` tells that this one is drawn over it.
+ */
+function mateOf(n: CNode, F: Frame, e: Env, v: V3, near: number): { off: number; last: boolean } | undefined {
+  if (F.solid || (F.system !== "cartesian" && F.system !== "complex")) return undefined;
+  const single = (o: CNode) => !o.chain.some((c) => c.loops.length || c.lets.length);
+  let all = mates.get(n);
+  if (!all) mates.set(n, (all = single(n) ? [...n.all.values()].filter((o) => o.type === "point" && o.parent === n.parent && single(o)) : []));
+  if (all.length < 2) return undefined;
+  const me = all.indexOf(n);
+  const at = placeAt(F, v);
+  let best: { off: number; last: boolean } | undefined;
+  for (const [i, o] of all.entries()) {
+    if (i === me || o.chain.some((c) => c.p.show && !((c.p.show as Fn)(e) > 0.05))) continue;
+    const w = placeAt(F, toValues(F.system, coordsOf(o, F, e)));
+    const off = at[1] - w[1];
+    if (!(Math.abs(at[0] - w[0]) < near * 0.05 && Math.abs(off) < near)) continue;
+    if (!best || Math.abs(off) < Math.abs(best.off)) best = { off: Math.abs(off) > near * 1e-6 ? off : i > me ? 1e-9 : -1e-9, last: i < me };
+  }
+  return best;
+}
 function drawPoint(n: CNode, kit: Draw): void {
   const { e, u, small, theme } = kit;
   const { p, raw } = n;
@@ -605,8 +628,15 @@ function drawPoint(n: CNode, kit: Draw): void {
     pen.name(hidden ? at : tip, way, w, `b${i}`, { tone: ink, alpha: a, gap: u * (hidden ? 1.6 : 0.5) });
   });
   const r = p.r ? (p.r as Fn)(e) : u * (small ? 1.25 : 0.85);
-  pen.dot(at, r, color, a);
+  const mate = mateOf(n, F, e, v, Math.max(r * 2.2, row(kit) * 2));
+  // Two dots on each other look like one. The one below becomes a ring around the other
+  if (mate && Math.abs(mate.off) < r * 1.6) {
+    if (mate.last) pen.dot(at, r * 0.5, color, a);
+    else kit.stroke(Array.from({ length: 33 }, (_, i): V3 => [at[0] + r * 1.05 * Math.cos((i * Math.PI) / 16), at[1] + r * 1.05 * Math.sin((i * Math.PI) / 16), at[2]]).flat(), a, 2.25, tone);
+  } else pen.dot(at, r, color, a);
   if (!n.label) return;
+  // Their names stand above and below, off the curves that run through both. The author still says on which side
+  if (mate && [undefined, "left", "right"].includes(raw.side as string | undefined)) return kit.say(at, `${mate.off > 0 ? "top" : "bottom"}-${raw.side ?? "right"}`, undefined, { tone, alpha: a, key: "pair" });
   if (raw.side) return kit.say(at, raw.side as string, undefined, { tone, alpha: a });
   // Outwards, unless a unit vector goes there
   const out = reach > u ? sub(at, zero) : toward(F, [1, 1, 0]);
