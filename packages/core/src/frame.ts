@@ -158,8 +158,8 @@ function place(l: LabelItem, s: string, cam: Camera, small: boolean): Box {
   const [x, y] = project(cam, ...wordAt(l, cam));
   const size = l.size ?? 1;
   const [w, h] = [(s.length * letter * size + 8) / wide, (row * size * cam.aspect) / wide];
-  const left = l.side === "left" ? x - w : l.side === "right" ? x : x - w / 2;
-  const top = l.side === "top" ? y - h * 1.3 : l.side === "bottom" ? y + h * 0.3 : y - h / 2;
+  const left = l.side.endsWith("left") ? x - w : l.side.endsWith("right") ? x : x - w / 2;
+  const top = l.side.startsWith("top") ? y - h * 1.3 : l.side.startsWith("bottom") ? y + h * 0.3 : y - h / 2;
   return [left, top, left + w, top + h];
 }
 
