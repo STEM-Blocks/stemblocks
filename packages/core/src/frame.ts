@@ -28,7 +28,7 @@ export const PHONE = [360, 7.4, 17] as const;
 export const floorsOf = (scene: Block["scene"]): string[] =>
   scene.nodes.filter((n) => ["ground", "box", "plate", "line"].includes(n.type) && /\b(ground|floor|table)\b/i.test(`${n.id} ${n.type} ${pick(n.raw.about ?? "").split(/[.,:;]/)[0]}`)).map((n) => n.id);
 /** How far a ground may reach past the rest, as a share of the width of the rest. */
-const PAST = 0.15;
+const PAST = 0.25;
 
 /** Goes through points that together reach as far as what is drawn. */
 export function each(it: Item, f: (x: number, y: number, z: number) => void): void {

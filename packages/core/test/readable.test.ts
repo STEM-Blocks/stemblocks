@@ -302,7 +302,7 @@ test("the path of a body that is gone ends where it went, and a long ground does
   const b = block(doc(thrown({ show: "v*t - 5*t^2 >= 0" }), { params: speed, time: { duration: 6 }, view: { mode: "2d" } }));
   const sim = new Sim(b.program);
   sim.at(6);
-  const way = new SceneRunner(b.scene, sim).items({ theme: light, width: 10, flat: 1 }).find((i) => i.node === "way") as { p: number[] };
+  const way = new SceneRunner(b.scene, sim).items({ theme: light, width: 10, flat: 1 }).find((i) => i.node === "way") as unknown as { p: number[] };
   assert.ok(Math.min(...Array.from(way.p).filter((_, i) => i % 3 === 1)) > -0.1);
   assert.ok(framesOf(b)["2d"].width < 9, `${framesOf(b)["2d"].width}`);
 });
