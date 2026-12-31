@@ -1,16 +1,18 @@
 /** The tools, resources and prompts. The core does the work, and `Pool` keeps it in bounds. */
-import { conversion, nearest, print, type Issue, type Patch, type StemDoc } from "@sulur/stemblocks";
+import { conversion, print, type Issue, type Patch, type StemDoc } from "@sulur/stemblocks";
+import { nearest } from "@sulur/stemblocks/internal";
 import { docSchema, formatList, formatOf, noFormat, NODE_TYPES, partOf, proofInWords, SECTIONS, tooLarge, type Proof } from "@sulur/stemblocks/node";
 import { completable, McpServer, ResourceNotFoundError, ResourceTemplate, type CallToolResult } from "@modelcontextprotocol/server";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { fileURLToPath } from "node:url";
 import * as z from "zod/v4";
+import pkg from "../package.json" with { type: "json" };
 import { guide as guideOf, guides, samples, search, skill } from "./assets.ts";
 import { mayWrite, readText, rootsOf, writeText, type Roots } from "./files.ts";
 import type { Pool } from "./pool.ts";
 import { ARCHETYPES, scaffold } from "./scaffold.ts";
 
-export const VERSION = "0.1.0";
+export const VERSION: string = pkg.version;
 export type Setup = { roots: Roots; pool: Pool; /** Files may be written */ write?: boolean; /** The app says with each call in which folder it works, and that one counts */ workspace?: boolean };
 
 const INSTRUCTIONS = `StemBlocks turns a JSON document into an interactive physics model. These tools write, check, look at and edit such documents.
@@ -448,7 +450,7 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
   // ------------------------------------------------------------------ resources and prompts
 
   server.registerResource("skill", "stemblocks://skill", { title: "How to write a StemBlocks document", description: "The skill: plan, order of work, model, scene, story, edits", mimeType: "text/markdown" }, async (uri) => ({ contents: [{ uri: uri.href, mimeType: "text/markdown", text: skill() }] }));
-  server.registerResource("schema", "stemblocks://schema", { title: "JSON Schema of a document", description: "For editors and for structured output. About 130 kB: stem_guide says the same in short", mimeType: "application/schema+json" }, async (uri) => ({ contents: [{ uri: uri.href, mimeType: "application/schema+json", text: JSON.stringify(docSchema()) }] }));
+  server.registerResource("schema", "stemblocks://schema", { title: "JSON Schema of a document", description: "For editors and for structured output. It is large: stem_guide says the same in short", mimeType: "application/schema+json" }, async (uri) => ({ contents: [{ uri: uri.href, mimeType: "application/schema+json", text: JSON.stringify(docSchema()) }] }));
   server.registerResource("block", new ResourceTemplate("stemblocks://blocks/{id}", {
     list: async () => ({ resources: samples().map((s) => ({ uri: `stemblocks://blocks/${s.id}`, name: s.id, title: s.title, description: s.about, mimeType: "application/json" })) }),
     complete: { id: (v) => samples().map((s) => s.id).filter((id) => id.startsWith(v)) },

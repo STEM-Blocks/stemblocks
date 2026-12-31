@@ -3,15 +3,33 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { moment as agentMoment } from "../src/agent.ts";
-import { moment as coreMoment } from "../src/index.ts";
+import * as core from "../src/index.ts";
+import * as internal from "../src/internal.ts";
 import { NODES } from "../src/spec.ts";
-import { loadVocab, loadVocabs, registerVocab, VOCAB_NAMES, VOCABS, vocabOf, type Vocab } from "../src/vocabs.ts";
+import * as vocabs from "../src/vocabs.ts";
+import { registerVocab, VOCABS, vocabOf, type Vocab } from "../src/vocabs.ts";
 import { vocabulariesIn } from "../../../apps/site/build/vocabularies.ts";
 
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
 
 test("moment() is exported from @sulur/stemblocks and re-exported from @sulur/stemblocks/agent", () => {
-  assert.equal(coreMoment, agentMoment);
+  assert.equal(core.moment, agentMoment);
+});
+
+test("internal helpers live under @sulur/stemblocks/internal and work with root", () => {
+  for (const name of ["bars", "edges", "open", "seen", "roomFinder", "compiled", "uiOf"]) {
+    assert.equal(Object.hasOwn(core, name), false, `root should not export internal helper ${name}`);
+    assert.equal(Object.hasOwn(internal, name), true, `internal should export ${name}`);
+  }
+  const doc = {
+    stem: 1 as const,
+    id: "state-share-test",
+    title: "How a mass sits",
+    about: "A box sits at rest.",
+    nodes: { b: { type: "box", size: [1, 1, 1] } },
+  };
+  const block = core.compileBlock(doc);
+  assert.equal(internal.compiled(block), true);
 });
 
 test("React root and headless entry have zero @sulur/stemblocks/agent or @ui-sdk imports", () => {
@@ -48,15 +66,12 @@ test("site vocabulary plugin lazy-loads circuits and signals (ALWAYS = [])", () 
   assert.ok(files.includes("signal"), `expected signal in ${JSON.stringify(files)}`);
 });
 
-test("@sulur/stemblocks/vocabs supports loadVocab, loadVocabs, and runtime registerVocab", async () => {
-  assert.ok(VOCAB_NAMES.includes("circuits"));
-  assert.ok(VOCAB_NAMES.includes("signals"));
-  assert.ok(VOCAB_NAMES.includes("optics"));
-
-  const [circuits, signals] = await loadVocabs(["circuits", "signals"]);
-  assert.equal(circuits.name, "Circuit");
-  assert.equal(signals.name, "Logic and control");
-  assert.equal(await loadVocab("circuits"), circuits);
+test("@sulur/stemblocks/vocabs exposes built-in vocabularies and supports runtime registerVocab", () => {
+  for (const removed of ["loadVocab", "loadVocabs", "VOCAB_LOADERS", "VOCAB_NAMES"]) {
+    assert.equal(Object.hasOwn(vocabs, removed), false, `vocabs should not export ${removed}`);
+  }
+  assert.equal(vocabOf("resistor")?.name, "Circuit");
+  assert.equal(vocabOf("gate")?.name, "Logic and control");
 
   const custom: Vocab = {
     name: "Test Custom",

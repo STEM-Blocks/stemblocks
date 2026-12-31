@@ -1,5 +1,6 @@
 /** The plugin that people install from this repository. It was built with `pnpm build:plugin`, so it can be older than the sources, but it has to run by itself. */
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -34,6 +35,8 @@ test("the manifests agree with each other and with the server", () => {
   const [claude, codex] = [json("plugins/stemblocks/.claude-plugin/plugin.json"), json("plugins/stemblocks/.codex-plugin/plugin.json")];
   const { version } = json("packages/mcp/package.json");
   assert.deepEqual([claude.name, claude.version, codex.name, codex.version], ["stemblocks", version, "stemblocks", version], "run pnpm build:plugin");
+  assert.equal(execFileSync(process.execPath, [join(repo, "packages/mcp/src/cli.ts"), "--version"], { encoding: "utf8" }).trim(), version);
+  assert.equal(execFileSync(process.execPath, [join(plugin, "server/cli.mjs"), "--version"], { encoding: "utf8" }).trim(), version, "run pnpm build:plugin");
   assert.equal(json(".claude-plugin/marketplace.json").plugins[0].source, "./plugins/stemblocks");
   assert.equal(json(".agents/plugins/marketplace.json").plugins[0].source.path, "./plugins/stemblocks");
   const skill = readFileSync(join(plugin, "skills/stemblocks/SKILL.md"), "utf8");

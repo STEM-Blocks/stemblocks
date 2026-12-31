@@ -21,7 +21,7 @@ export default function Page() {
 - **Your theme.** Colours, corners and fonts follow your shadcn/ui variables where you have them, in light and dark.
 - **Your layout.** Every part is a component too: `StemRoot`, `StemStage`, `StemPlayer`, `StemStory`, `StemControls`, `StemPlots` and more.
 - **Servers.** The components are marked `"use client"` and work in the App Router of Next.js. A server sends the first picture as SVG.
-- **Your controls.** `@sulur/stemblocks-react/headless` has `StemRoot`, `StemStage` and the hooks, without UI SDK.
+- **Your controls.** `@sulur/stemblocks-react/headless` has `StemRoot`, `StemStage` and the hooks, and does not import UI SDK, so your bundle does not carry it. Because `@ui-sdk/core@0.1.0-beta.26` and `@ui-sdk/react@0.1.0-beta.26` are required peer dependencies of this package, npm still installs them (and pnpm or yarn will warn if they are omitted).
 - **Your language.** `StemLocale` from `@sulur/stemblocks-react/locale` sets the language of every block inside it.
 - **Links.** `<StemLink href="stem:slider-crank?t=0.207">` in your text moves the block to a moment.
 

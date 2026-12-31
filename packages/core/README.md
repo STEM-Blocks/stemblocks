@@ -40,11 +40,11 @@ The element needs a height.
 | --- | --- |
 | `@sulur/stemblocks` | A running block, patches, and the scene in the browser |
 | `@sulur/stemblocks/agent` | Tools with which an assistant reads and moves a block, and the checker |
-| `@sulur/stemblocks/vocabs` | Loads the node types of a field of study when they are needed, or adds your own |
+| `@sulur/stemblocks/vocabs` | Inspects the built-in vocabularies (`VOCABS`, `vocabOf`), or registers your own (`registerVocab`) |
 | `@sulur/stemblocks/svg` | A moment as SVG |
 | `@sulur/stemblocks/node` | A moment as PNG, and the checker. For Node only |
 | `@sulur/stemblocks/schema.json` | The JSON Schema of a document |
 
-`./still` and `./webgl` are for the library itself and can change without notice. The package is ESM only and has its types with it. While the version is 0.x, the document format can change.
+`./internal`, `./still` and `./webgl` are for the library itself and can change without notice. The package is ESM only and has its types with it. While the version is 0.x, the document format can change.
 
 [Documentation](https://github.com/sulurdotdev/stemblocks#documentation). Licence: MIT. Outlines of characters in the command line come from two fonts, and some of the data from OpenStax, CoolProp and the Modelica Buildings Library. These have [licences of their own](THIRD-PARTY.md).

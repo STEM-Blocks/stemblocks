@@ -74,9 +74,9 @@ A package must exist on npm before it can have a trusted publisher. So the first
 
    - `ON_NPM` in `apps/site/src/release.ts` to `true`. The site, its docs and the Studio then show the npm commands.
    - `onNpm` in `apps/desktop/src/host.ts` to `true`, for the desktop app. Its next version shows them.
-   - The note and "In your own React project" in the README, and its section about the MCP server.
+   - The note, "In your own React project" and the MCP server section in [README.md](README.md), and the same places in [README.id.md](README.id.md).
    - In the roadmap, "nothing is on npm yet" and "The first release on npm".
-   - The note under "Changesets" in [CONTRIBUTING.md](CONTRIBUTING.md): take it out.
+   - The note under "Changesets" in [CONTRIBUTING.md](CONTRIBUTING.md) and under "Changeset" in [CONTRIBUTING.id.md](CONTRIBUTING.id.md): take both out.
    - `date-released` in [CITATION.cff](CITATION.cff), to the day of the release.
 
    The READMEs inside the packages already speak as if they were on npm, because a published version cannot be changed. The command `npx stemblocks` belongs to `@sulur/stemblocks`. The bare name `stemblocks` on npm is not ours unless you reserve it, so the docs always say to install the package first.

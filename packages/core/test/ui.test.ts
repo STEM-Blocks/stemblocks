@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { compileBlock, Stem, uiOf, validateDoc, type Block, type StemDoc } from "../src/index.ts";
+import { compileBlock, Stem, validateDoc, type Block, type StemDoc } from "../src/index.ts";
+import { uiOf } from "../src/internal.ts";
 
 const base: StemDoc = {
   stem: 1, id: "push", title: "Push", about: "A push.",
