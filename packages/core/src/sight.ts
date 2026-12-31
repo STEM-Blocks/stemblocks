@@ -177,7 +177,8 @@ export function* unseen(b: Block, others: readonly Settings[], out: Issue[]): Ge
       return new Set(eye.scene(modes[0], false).names);
     };
     const early = drawn(0);
-    const late = [...drawn(1)].filter((n) => b.scene.byId.has(n) && !early.has(n));
+    // A trail is where something has been, so it starts as nothing
+    const late = [...drawn(1)].filter((n) => b.scene.byId.has(n) && b.scene.byId.get(n)!.type !== "trail" && !early.has(n));
     if (late.length) out.push({ level: "warning", path: `nodes.${late[0]}`, message: `Before play is pressed ${late.slice(0, 3).map((n) => `"${n}"`).join(", ")} cannot be seen`, hint: "Draw the whole result at every moment, also at t = 0. Leave `time` out, or let it move only something extra" });
     for (const [name, p] of Object.entries(doc.params ?? {})) {
       if (p.hidden || p.options || p.min === undefined || p.max === undefined) continue;
