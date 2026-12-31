@@ -20,7 +20,7 @@ const CLEAR = 30;
 /** Parts may reach this far over the edge, as a share of the picture. */
 const SLACK = 0.03;
 /** A body with a path or arrows of its own is what the reader follows. Smaller than this, in pixels, it is only a dot. */
-const DOT = 7;
+const DOT = 5;
 /** The way of a run that fills less than this of a fixed view is lost in it. */
 const FULL = 0.6;
 
