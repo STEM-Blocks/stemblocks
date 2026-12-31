@@ -16,7 +16,7 @@ StemBlocks is part of [Sulur](https://github.com/sulurdotdev): open source tools
 [![CI](https://github.com/sulurdotdev/stemblocks/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sulurdotdev/stemblocks/actions/workflows/ci.yml)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-c4491b)](LICENSE)
 
-![Two carts between springs, joined by a third spring, with an arrow on each cart](docs/coupled-carts.png)
+![Two carts between springs, joined by a third spring. A pen on each cart draws its swings on moving paper](docs/coupled-carts.png)
 
 ## What it is
 
@@ -202,7 +202,7 @@ The tools run in the browser. `registerStemTools()` offers them to a browser tha
 
 ## The blocks
 
-There are more than a hundred. They use ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, statistics, and maps of fields.
+Each block teaches one chapter of a school or university course, and the table lists them all. For your own blocks, the format has ready-made parts for structures, circuits, electronics and logic, plants, process units, laboratory apparatus, graphs, queues, living cells, body and reactors, earth and sea, molecules, optics, statistics, and maps of fields.
 
 | Block | Topic |
 | --- | --- |
