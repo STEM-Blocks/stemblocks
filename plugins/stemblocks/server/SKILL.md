@@ -13,9 +13,9 @@ Plan in one line each: mechanism (`title` names it, never a question; `about` ex
 
 ## What the reader must see
 
-- Show everything the task asks for: every member of a set, not only the first and last, and an `arrow` for whatever the task calls a vector, also for one that lies along a rod, and for every force on a body, also a small one.
+- Show everything the task asks for: every member of a set, not only the first and last, and an `arrow` for whatever the task calls a vector, also for one that lies along a rod (r in M = r x F, beside the solid wrench), and for every force on a body, also a small one.
 - Give each arrow its symbol as `label` ("W", "T", "v") and a tone of its own.
-- What leaves the picture is not drawn: `"shownY": "y < 0 ? none : y"` for a ball that has landed. Its numbers go on.
+- What leaves the picture is not drawn: `"shownY": "y < 0 ? none : y"` for a ball that has landed. Its numbers go on. A path reaches the ground at every setting: if the run is too short for it, draw the whole path as a `line` with a `curve`.
 - What a reader compares starts at the same place and has the same scale. `at` is the centre of a body: do not lift it by its drawn radius, or its path no longer meets the other one.
 - Start each path or body's `about` with its name for the legend. Reserve scene `label` for names the reader needs. Never label helpers. Names step aside automatically. Number a family alike ("Harmonic 1", "Harmonic 2"): it shares one row.
 - Graph or function task? The graph itself is the scene: `axes`, and a `line` with a `curve` for each function. `plots` stand small beside the scene, and formulas go to `equations`. Leave out `view.aspect`: a flat graph gets a low picture by itself. Choose a range that makes it at most twice as wide as high: one period is enough. Show the whole result at t = 0, before play. Set plot `now` to the actual state.
@@ -23,7 +23,7 @@ Plan in one line each: mechanism (`title` names it, never a question; `about` ex
 - Coordinates are y up. For z up draw every position and vector as [x,z,-y]. Write `{u}` alone, it includes the unit.
 - Use `"readouts":["u",{"expr":"2*u","label":"Double"}]`, plot `"points":{"p":{"x":"a","y":"b"}}`, and plain numbers in check `with`. Divide time by a duration in seconds before using it as a fraction.
 - Say what every mark, dot or dashed line means in its label or legend.
-- Add `time` (and its time bar) only when something moves over time; leave `time` out for static models.
+- Add `time` (and its time bar) only when something moves over time; leave `time` out for static models. If a static model has to play, let one named point run along the finished picture; never let the result grow from nothing.
 - Add no unexplained decoration: every visible part must serve the physics and be named or clear.
 - Inspect the page at the ends of parameter ranges, not only at the start values.
 - Numbers follow the rules of significant figures, strictly. `check` names every breach:
@@ -42,7 +42,7 @@ Plan in one line each: mechanism (`title` names it, never a question; `about` ex
 ## The model
 
 - `states` (ODE `init`/`rate`), `events`, `vars` (any order), `fns` (functions/tables), `lists`, `fields` (1D PDE). Give every quantity a `unit` (`"1"` for visible ratios). Radians, `*` for products, `^` for powers; `hidden: true` hides constants.
-- Axes: x right, y up, z toward reader. Omit `view.center`/`view.width` for auto-framing; use `view.mini` only when 3D depth is easily confused.
+- Axes: x right, y up, z toward reader. Omit `view.center`/`view.width`: the camera fits each setting by itself and stands still during play. Do not fix it to hold the ends of the sliders, or the picture is nearly empty at the start; use `view.mini` only when 3D depth is easily confused.
 - `group` moves children (`"in": "<group>"`, never `"children"`). `cylinder` uses `from`/`to` or `at`+`h`+`axis`, not both.
 - `material` = look; `tone` = semantic colour (`accent` for focal quantity); `color`+`map`+`range`+`key` = continuous value. Legend auto-lists arrows/machines, and paths and curves without a `label`, by the start of their `about`: begin it with the name ("Weight, drawn at 0.05 m per newton"). (`"legend": "none"` hides helpers; never duplicate an arrow's variable in top-level `legend[]`). Omit `ui` unless asked.
 - Take prose numbers from `compute` (`{name}` in text), constants/properties from `data`.
