@@ -261,8 +261,15 @@ function unitsAs(b: Block, out: Issue[], /** Names without a unit that count as 
       /** Units that the author wrote behind a value. "3 times a second instead of 2" says it once for both */
       const told: Known[] = [];
       parts.forEach((p, i) => {
-        if (p.t !== "value" || p.unit !== undefined) return;
+        if (p.t !== "value") return;
         const next = parts[i + 1];
+        if (p.unit !== undefined) {
+          const suffix = next?.t === "text" ? next.s.trimStart() : "";
+          if (p.unit && p.unit !== "1" && suffix.startsWith(p.unit) && !/[\w/^·]/.test(suffix[p.unit.length] ?? "")) {
+            out.push({ level: "warning", path, message: `{${p.src}} already prints ${p.unit} and the unit appears twice`, hint: `Remove the ${p.unit} after the closing brace` });
+          }
+          return;
+        }
         let k: Known = null;
         try {
           k = infer(parse(p.src), sym, fn);
@@ -535,7 +542,7 @@ function letters(v: unknown, path: string, out: Issue[]): void {
 }
 function drawing(doc: StemDoc, out: Issue[]) {
   const nodes = Object.entries(doc.nodes);
-  if (!nodes.length) out.push({ level: "warning", path: "nodes", message: "The scene is empty, so only the physics was checked", hint: "Add nodes. `stemblocks format` lists the types" });
+  if (!nodes.length) out.push({ level: "warning", path: "nodes", message: "The scene is empty, so only the physics was checked", hint: doc.plots?.length ? "Draw what the block is about. For a graph that is the graph itself, large: `axes` with curves. `stemblocks format` lists the types" : "Add nodes. `stemblocks format` lists the types" });
   const numbers = nodes.filter(([, n]) => n.type === "label" && typeof n.text === "string" && /^[-−]?\d+([.,]\d+)?$/.test(n.text.trim()));
   // A scale stands in one line. Values that are spread over a machine are something else
   const rows = new Map<string, number>();
@@ -635,14 +642,15 @@ function* composition(b: Block, out: Issue[]) {
   // Parts that are named, until one of the pictures shows them
   const named = new Set([...b.scene.nodes.filter((n) => n.label && n.type !== "label").map((n) => n.id), ...b.legend.flatMap((r) => (r.node ? [r.node] : []))]);
   const behind = new Map<string, string>();
-  // The opening view also as a phone shows it, where the same words need twice the room
-  for (const [mode, small] of [...modes.map((m) => [m, false] as const), [view.mode ?? modes[0], true] as const]) {
+  const collisions = new Set<string>();
+  const mode = view.mode ?? modes[0];
+  for (const small of [false, true]) {
     const frame = framesOf(b, false, {}, small)[mode];
     const { width } = frame;
     const aspect = aspectOf(doc, small);
-    const where = small ? `${mode} view on a phone` : `${mode} view`;
+
     const pose = poseOf(view, mode, frame);
-    for (const t of !T ? [0] : small ? [T * 0.21] : [0, T * 0.21, T * 0.55]) {
+    for (const t of !T ? [0] : [0, T]) {
       yield;
       sim.at(t);
       const items = run.items({ theme: light, coarse: true, width, small, flat: +(mode === "2d") });
@@ -650,16 +658,13 @@ function* composition(b: Block, out: Issue[]) {
       arrange(items, cam, { env: sim.e, w: small ? 360 : 720, h: (small ? 360 : 720) / cam.aspect, letter: small ? 7.4 : 8.4 });
       unveil(items, cam, named, behind);
       const box = boxOf(items, cam);
-      if (Number.isFinite(box[0]) && !said.has("size")) {
+      if (!small && view.center && view.width && Number.isFinite(box[0]) && !out.some((i) => i.path === "view")) {
         const [x0, y0, x1, y1] = box;
         const pct = (v: number) => `${Math.round(v * 100)}%`;
         const need = Math.max(x1 - 0.5, 0.5 - x0, y1 - 0.5, 0.5 - y0) * 2;
         if (need > 1.06) {
           said.add("size");
-          out.push({ level: "warning", path: "view", message: `Parts leave the picture in the ${mode} view at t = ${+t.toPrecision(3)}: the scene spans ${pct(x0)} to ${pct(x1)} across and ${pct(y0)} to ${pct(y1)} down`, hint: `Leave out view.center and view.width to have it framed, or try width ${+(width * need * 1.04).toPrecision(3)}` });
-        } else if (Math.max(x1 - x0, y1 - y0) < 0.5) {
-          said.add("size");
-          out.push({ level: "warning", path: "view", message: `The scene fills only ${pct(x1 - x0)} by ${pct(y1 - y0)} of the picture`, hint: `Try width ${+(width * Math.max(x1 - x0, y1 - y0) * 1.2).toPrecision(3)}` });
+          out.push({ level: "warning", path: "view", message: `Parts leave the picture in the ${mode} view at t = ${+t.toPrecision(3)}: the scene spans ${pct(x0)} to ${pct(x1)} across and ${pct(y0)} to ${pct(y1)} down`, hint: "Leave out view.center and view.width" });
         }
       }
       const labels = items.filter((i): i is LabelItem => i.t === "label" && i.alpha > 0.3 && !i.inside?.of.below).map((l) => ({ id: l.node, ...wordBox(l, cam, sim.e, small) }));
@@ -673,20 +678,14 @@ function* composition(b: Block, out: Issue[]) {
       }
       labels.forEach((l, i) => {
         const [x0, y0, x1, y1] = l.box;
-        if ((x0 < -0.01 || x1 > 1.01 || y0 < 0 || y1 > 1) && !said.has(l.id)) {
-          said.add(l.id);
-          out.push({ level: "warning", path: `nodes.${l.id}`, message: `Its words "${l.s}" leave the picture in the ${where}`, hint: "Set side, or widen the view" });
-        }
+        if (x0 < -0.01 || x1 > 1.01 || y0 < -0.01 || y1 > 1.01) collisions.add(l.id);
         for (const o of labels.slice(i + 1)) {
-          const over = Math.min(x1, o.box[2]) - Math.max(x0, o.box[0]) > 0.008 && Math.min(y1, o.box[3]) - Math.max(y0, o.box[1]) > 0.008;
-          const key = `${l.id}/${o.id}`;
-          if (!over || said.has(key)) continue;
-          said.add(key);
-          out.push({ level: "warning", path: `nodes.${o.id}`, message: `Its words "${o.s}" cover "${l.s}" of ${l.id} in the ${where} at t = ${+t.toPrecision(3)}`, hint: "Set side on one of them, or move it" });
+          if (Math.min(x1, o.box[2]) - Math.max(x0, o.box[0]) > 0.008 && Math.min(y1, o.box[3]) - Math.max(y0, o.box[1]) > 0.008) collisions.add(l.id).add(o.id);
         }
       });
     }
   }
+  if (collisions.size) out.push({ level: "warning", path: "nodes", message: `Words overlap or leave the picture on ${[...collisions].join(", ")}`, hint: "Shorten the names or remove helper labels. Start about with the name for the legend" });
   for (const id of behind.keys()) if (!named.has(id)) behind.delete(id);
   // What pulls apart shows its inside
   if (behind.size && !b.scene.explodes) yield* veiled(b, behind, new Set(behind.keys()), modes, out);

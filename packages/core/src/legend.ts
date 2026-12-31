@@ -190,7 +190,7 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
     };
     if (node.type === "arrow" && Array.isArray(raw.vec)) {
       const src = raw.vec.map(String).filter((s) => !/^\s*-?0*\.?0*\s*$/.test(s));
-      if (src.some((s) => Number.isNaN(+s))) add({ src, label: plain });
+      if (src.some((s) => Number.isNaN(+s))) add({ src, label: plain, signed: src.length === 1 && /^[a-zA-Z_]\w*$/.test(src[0]) });
     } else node.vocab?.legend?.(node, plain).forEach(add);
   }
   const list = doc.legend ?? [];
@@ -218,7 +218,7 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
     const followed = new Set(scene.nodes.filter((n) => n.type === "trail" && typeof n.raw.at === "string").map((n) => n.raw.at as string));
     for (const node of scene.nodes) {
       const raw = node.raw as SceneNode & { label?: Text; tone?: Tone; about?: Text; dash?: unknown; opacity?: unknown };
-      const ball = node.type === "sphere" || node.type === "point";
+      const ball = ["sphere", "point", "box", "cylinder", "cone", "prism"].includes(node.type);
       if (!(node.type === "trail" || (node.type === "line" && raw.curve) || (ball && !followed.has(node.id)))) continue;
       const tone = node.tone ? undefined : (raw.tone ?? (node.type === "trail" ? "velocity" : node.type === "line" ? "ink" : undefined));
       const name = first(raw.about);
@@ -228,9 +228,9 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
     // Words in the scene in the same colour name it already
     const written = new Set(scene.nodes.filter((n) => n.type === "label").map((n) => n.raw.tone));
     const open = out.filter((r) => !written.has(r.tone));
-    if (!open.length) return [];
+
     const tones = new Set([...rows, ...out].map((r) => r.tone));
-    const all = [...open, ...balls.filter((r) => !tones.has(r.tone))];
+    const all = [...open, ...balls.filter((r) => !tones.has(r.tone) && !written.has(r.tone))];
     // Two names behind the same mark would tell nothing
     const clear = all.filter((r) => !all.some((o) => o !== r && o.sign === r.sign && o.tone === r.tone && JSON.stringify(o.label) !== JSON.stringify(r.label)));
     return new Set(clear.map((r) => JSON.stringify(r.label))).size > 1 ? clear : [];

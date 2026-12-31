@@ -127,7 +127,10 @@ test("preview: words are on the picture, and trouble is told with ids", () => {
   const nodes = { a: { type: "label", at: [0, 0, 0], text: "First name" }, b: { type: "label", at: [0.2, 0.05, 0], text: "Second name" }, c: { type: "label", at: [3.9, 1, 0], side: "right", text: "Outside" }, d: { type: "label", at: [0, -1.5, 0], text: "Alone" } };
   const s = tiny(nodes, { view: { mode: "2d", center: [0, 0, 0], width: 8 } });
   const { picture, words } = sceneView(s, { width: 720, background: WHITE });
-  const said = trouble(words, picture.width, picture.height);
+  // Names step aside by themselves, so what stands here has nothing to tell
+  assert.deepEqual(trouble(words, picture.width, picture.height), []);
+  const word = (node: string, text: string, box: [number, number, number, number]) => ({ node, s: text, box });
+  const said = trouble([word("a", "First name", [300, 100, 380, 120]), word("b", "Second name", [320, 105, 410, 125]), word("c", "Outside", [700, 20, 760, 40])], picture.width, picture.height);
   assert.equal(said.length, 2, said.join("\n"));
   assert.match(said[0], /^a and b: "First name" and "Second name" cover/);
   assert.match(said[1], /^c: "Outside" leaves the picture at the right/);

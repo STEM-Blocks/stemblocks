@@ -164,7 +164,7 @@ export function* unseen(b: Block, others: readonly Settings[], out: Issue[]): Ge
         first ??= now;
       }
     }
-    if (!moves) out.push({ level: "warning", path: "time", message: "Play changes nothing you can see: the scene looks the same at every moment that was tried", hint: "Let a part of the scene follow `t` or a state, so that it moves by itself. If nothing happens in time, leave `time` out" });
+    if (!moves) out.push({ level: "warning", path: "time", message: "Play changes nothing you can see: the scene looks the same at every moment that was tried", hint: "Leave `time` out if nothing happens in time. If something does, let that part of the scene follow `t` or a state" });
   }
 
   // Where a control stands: beside the opening scene, and in the beats that show it

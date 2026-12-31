@@ -14,7 +14,10 @@ Plan in one line each: mechanism (`title` names it, never a question; `about` ex
 ## What the reader must see
 
 - Show everything the task asks for: every member of a set, not only the first and last, and an `arrow` for whatever the task calls a vector.
-- Give a name (`label`) to every path and every body; if labels collide, move them with `side` or `labelAt`, never delete them.
+- Start each path or body's `about` with its name for the legend. Reserve scene `label` for names the reader needs. Never label helpers. Names step aside automatically.
+- Graph or function task? Make the graph large in the scene with `axes` and curves or 2D plots. Show the main result at t = 0. Set plot `now` to the actual state.
+- Coordinates are y up. For z up draw every position and vector as [x,z,-y]. Write `{u}` alone, it includes the unit.
+- Use `"readouts":["u",{"expr":"2*u","label":"Double"}]`, plot `"points":{"p":{"x":"a","y":"b"}}`, and plain numbers in check `with`. Divide time by a duration in seconds before using it as a fraction.
 - Say what every mark, dot or dashed line means in its label or legend.
 - Add `time` (and its time bar) only when something moves over time; leave `time` out for static models.
 - Add no unexplained decoration: every visible part must serve the physics and be named or clear.

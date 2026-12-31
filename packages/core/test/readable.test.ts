@@ -120,3 +120,15 @@ test("the view that comes by itself holds a quick turn between its moments, for 
     assert.ok(Math.abs(s.pose.width - frame.width) < frame.width * 0.3, "the camera follows the setting");
   }
 });
+
+test("the checker explains the vertical axis and repeated units", () => {
+  const s = said(doc({ weight: arrow("Weight", { vec: [0, 0, "-W"] }) }, { params, about: "The speed at the start is {v} m/s." })).join();
+  assert.match(s, /y up/);
+  assert.match(s, /already prints m\/s/);
+});
+
+test("one fixed view gets one repair", () => {
+  const s = said(doc({ ball: { type: "sphere", r: 1 } }, { view: { center: [4, 0, 0], width: 1 } })).filter((x) => x.startsWith("view:"));
+  assert.equal(s.length, 1);
+  assert.match(s[0], /Leave out view.center and view.width$/);
+});

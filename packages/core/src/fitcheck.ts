@@ -37,6 +37,8 @@ export class Fit {
   private readonly home = new Map<string, Box>();
   private readonly gone = new Map<string, { by: number; with: string }>();
   private readonly seen = new Map<string, { free: number; long: number; body?: string }[]>();
+  private readonly range = new Map<string, { min: number; max: number }>();
+  private vertical?: string;
   private first = true;
   constructor(b: Block) {
     this.b = b;
@@ -51,13 +53,25 @@ export class Fit {
   *look(sim: Sim, run: SceneRunner, setting: string): Generator<void, void> {
     const { first } = this;
     this.first = false;
-    if (!first && !this.fixed) return;
+    if (!first && !this.fixed && !this.seen.size) return;
     const T = sim.duration;
     for (const q of !T ? [0] : first ? [0, 0.1, 0.25, 0.5, 0.75, 1] : [0, 0.4, 1]) {
       yield;
       sim.at(q * T);
       const items = run.items({ theme: light, coarse: true, width: this.width, flat: +(this.mode === "2d") });
       if (first) this.arrows(run, items);
+      for (const { id, d } of run.vectors()) {
+        const length = len(d);
+        if (!(length > 1e-12)) continue;
+        const range = this.range.get(id) ?? { min: Infinity, max: 0 };
+        range.min = Math.min(range.min, length);
+        range.max = Math.max(range.max, length);
+        this.range.set(id, range);
+        if (first && q === 0 && Math.abs(d[2]) > length * 0.99) {
+          const raw = this.b.scene.byId.get(id)?.raw;
+          if (/^(weight|gravity|up)\b/i.test(pick(raw?.about ?? "").trim()) || /^(weight|gravity|up)$/i.test(id)) this.vertical = id;
+        }
+      }
       if (!this.fixed) continue;
       const parts = new Map<string, Item[]>();
       for (const i of items) if (i.t !== "label") parts.set(i.node, [...(parts.get(i.node) ?? []), i]);
@@ -89,6 +103,7 @@ export class Fit {
   issues(out: Issue[]): void {
     const { b, width } = this;
     const { nodes } = b.flat;
+    if (this.vertical) out.push({ level: "warning", path: `nodes.${this.vertical}`, message: "This vertical arrow points along z. The picture has y up", hint: "Map every position and vector from z up to [x, z, -y], including gravity" });
     const pixel = width / PAGE[0];
     for (const [id, all] of this.seen) {
       // What it mostly looks like. Moments at which it is about zero do not count
@@ -96,7 +111,12 @@ export class Fit {
       const some = all.filter((q) => q.long > top * 0.1).sort((x, y) => x.free - y.free);
       const { free, long, body } = some[some.length >> 1];
       if (free >= LOST * pixel) continue;
-      const k = (long - free + CLEAR * pixel) / long;
+      const range = this.range.get(id)!;
+      const k = Math.max((long - free + CLEAR * pixel) / long, LOST * pixel / range.min);
+      if (range.max / range.min > 15 || k * range.max > width) {
+        out.push({ level: "warning", path: `nodes.${id}`, message: "One arrow scale cannot show this range clearly", hint: "Show the magnitude in readouts and use a unit direction arrow, or omit the arrow" });
+        continue;
+      }
       const { len: scale = 1 } = nodes[id] as SceneNode & { len?: number | string };
       const longer = Number.isFinite(+scale) ? `\`len\` ${+(+scale * k).toPrecision(2)} would do` : `Make its \`len\` ${+k.toPrecision(2)} times as large`;
       out.push({ level: "warning", path: `nodes.${id}`, message: body ? `This arrow is mostly hidden in "${body}" at the values the block opens with` : `This arrow is only about ${Math.max(1, Math.round(long / pixel))} pixels long at the values the block opens with, too short to see`, hint: `${longer}. Arrows that a reader compares need the same \`len\`, so change them all, or say in \`about\` that this one has its own scale` });
@@ -104,10 +124,10 @@ export class Fit {
     const [worst] = [...this.gone].sort((x, y) => y[1].by - x[1].by);
     if (worst) {
       const more = this.gone.size - 1;
-      out.push({ level: "warning", path: "view", message: `"${worst[0]}"${more ? ` and ${more} more leave` : " leaves"} the picture in the ${this.mode} view, by ${pct(worst[1].by)} of it, with ${worst[1].with}`, hint: "Leave out view.center and view.width, and the picture follows the settings. Or narrow the sliders" });
+      out.push({ level: "warning", path: "view", message: `"${worst[0]}"${more ? ` and ${more} more leave` : " leaves"} the picture in the ${this.mode} view, by ${pct(worst[1].by)} of it, with ${worst[1].with}`, hint: "Leave out view.center and view.width" });
     }
     // A view that holds many runs, or a pinned one, is wide for them
-    if (this.fixed && !b.doc.ensemble && !b.doc.pin) this.wide(out);
+    if (!worst && this.fixed && !b.doc.ensemble && !b.doc.pin) this.wide(out);
     this.alike(out);
   }
   private wide(out: Issue[]): void {
@@ -117,7 +137,7 @@ export class Fit {
     const q = rest.reduce(join);
     const [w, h] = [q[2] - q[0], q[3] - q[1]];
     if (Math.max(w, h) >= FULL) return;
-    out.push({ level: "warning", path: "view", message: `Over the whole run the scene uses only ${pct(w)} of the width and ${pct(h)} of the height of the picture`, hint: `Leave out view.center and view.width, and it fits itself for every setting${ground.length ? `. Make "${ground[0]}" no longer than what happens on it, since then all of it is shown` : ""}` });
+    out.push({ level: "warning", path: "view", message: `Over the whole run the scene uses only ${pct(w)} of the width and ${pct(h)} of the height of the picture`, hint: "Leave out view.center and view.width" });
   }
   /** Two forces on one point in one colour. Parts of one vector, such as F_x and F_y, may share theirs. */
   private alike(out: Issue[]): void {

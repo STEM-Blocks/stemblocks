@@ -100,13 +100,26 @@ const parse = (s: string, what: string): StemDoc => {
   if (big) throw new Error(`${what}: ${big}. Remove what a reader does not need, and use repeat for parts that are alike`);
   return v as StemDoc;
 };
-const plainReport = (r: { ok: boolean; issues: Issue[]; laws: { about: string; settings: number; worst: number }[] }) => ({
+const priority = (i: Issue) => i.level === "error" ? 0
+  : /already prints|vertical arrow|leave[s]? the picture|never drawn|always hidden|overlap|arrow scale|too short|mostly hidden/.test(i.message) ? 1
+  : /is not used|^Draws |points typed by hand|labelled objects stand|^Says little|font of a PNG/.test(i.message) ? 3 : 2;
+const plainReport = (full: { ok: boolean; issues: Issue[]; laws: { about: string; settings: number; worst: number }[] }) => {
+  const issues = full.issues.filter((i) => priority(i) < 3).sort((a, b) => priority(a) - priority(b));
+  const r = { ...full, issues };
+  return {
   ok: r.ok,
   // Errors first, so that none is cut
-  issues: [...r.issues].sort((a, b) => +(b.level === "error") - +(a.level === "error")).slice(0, MANY).map(({ level, path, message, hint }) => ({ level, path, message, ...(hint ? { hint } : {}) })),
+  issues: r.issues.slice(0, MANY).map(({ level, path, message, hint }) => {
+    if (path === "readouts" || (path.startsWith("readouts.") && message.startsWith("Unknown name"))) hint = 'Use ["v", {"expr":"2*v","label":"Double"}]. Define each name in params, vars or states';
+    if (/^plots\.[^.]+\.points$/.test(path)) hint = 'Use {"p":{"x":"angle","y":"M"}}';
+    if (/^checks\.\d+\.with\./.test(path)) hint = "Use plain numbers in with. Put formulas in expr or equals";
+    if (path.endsWith(".side") && message.startsWith("Unknown field")) hint = "Remove side. Names move automatically";
+    return { level, path, message, ...(hint ? { hint } : {}) };
+  }),
   ...(r.issues.length > MANY ? { more: r.issues.length - MANY } : {}),
   laws: r.laws.map((l) => ({ about: l.about, settings: l.settings, worst: Number.isFinite(l.worst) ? l.worst : null })),
-});
+  };
+};
 const inWords = (r: ReturnType<typeof plainReport>) => {
   const out = [...r.issues.map((i) => line(i)), ...(r.more ? [`and ${r.more} more`] : [])];
   if (r.ok && r.laws.length === 1) {
@@ -307,6 +320,7 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
       const next = !r.ok ? "Fix the errors, then check again. stem_guide gives the fields of a section or node type"
         : !r.laws.length ? "No law was tested. Add checks that would fail if the physics were wrong"
         : bare ? "The model holds. Now add nodes, and look at them with stem_render"
+        : !r.issues.length && !proof?.open.length && !proof?.left ? "Good enough. Stop here."
         : `${proof?.open.length ? "Add checks for the formulas that none covers. " : proof?.left ? "Check once with prove: true to try all formulas. " : ""}Look at it with stem_render, and at the whole story with beats: true`;
       return { content: [text([r.ok ? "It passes." : "It does not pass.", ...inWords(r), ...(proof ? [proofInWords(proof)] : []), next].join("\n"))], structuredContent: { ...r, ...(proof ? { proof } : {}), next } };
     } catch (e) {
@@ -440,13 +454,13 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
         return { content };
       }
       if (save_to !== undefined) {
-        return { content: [text([`Saved to ${save_to}.`, ...inWords(r)].join("\n"))], structuredContent: { ...r, saved: save_to } };
+        return { content: [text([`Saved to ${save_to}.`, ...inWords(r), ...(!r.issues.length && r.laws.length ? ["Good enough. Stop here."] : [])].join("\n"))], structuredContent: { ...r, saved: save_to } };
       }
       if (!echo) {
-        return { content: [text(["It passes, but nothing was saved because save_to was omitted. Pass save_to to write the file.", ...inWords(r)].join("\n"))], structuredContent: { ...r } };
+        return { content: [text(["It passes, but nothing was saved because save_to was omitted. Pass save_to to write the file.", ...inWords(r), ...(!r.issues.length && r.laws.length ? ["Good enough. Stop here."] : [])].join("\n"))], structuredContent: { ...r } };
       }
       // The document last and alone, so that it can be copied
-      return { content: [text(["It passes. The new document follows. No file was written.", ...inWords(r)].join("\n")), { type: "text", text: print(doc) }], structuredContent: { ...r, document: doc as unknown as Record<string, unknown> } };
+      return { content: [text(["It passes. The new document follows. No file was written.", ...inWords(r), ...(!r.issues.length && r.laws.length ? ["Good enough. Stop here."] : [])].join("\n")), { type: "text", text: print(doc) }], structuredContent: { ...r, document: doc as unknown as Record<string, unknown> } };
     } catch (e) {
       return failed(e);
     }

@@ -380,11 +380,11 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       }
       freeNames.push({ l, x, y, deep: d, fixedSide: false });
     } else {
-      fixedNames.push({ l, x, y, deep: d, fixedSide: true });
+      fixedNames.push({ l, x, y, deep: d, fixedSide: !l.autoSide });
     }
   }
   // Nothing movable or obstructing (e.g. a scene of plain authored labels only)
-  if (!freeNames.length && !hCount && !ns && !nm && !ticks.length) return;
+  if (!fixedNames.length && !freeNames.length && !hCount && !ns && !nm && !ticks.length) return;
   // Place authored/point labels first so free arrow labels step aside from them
   const names = [...fixedNames, ...freeNames];
 
@@ -452,7 +452,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       return c;
     };
 
-    const first = l.free ? l.free.side : l.side;
+    const first = l.free?.side ?? l.autoSide ?? l.side;
     const was = memory?.get(l.key);
     let side = was && was.first === first ? was.side : first;
     let c = cost(side, x, y, Infinity);
