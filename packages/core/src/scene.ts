@@ -460,12 +460,15 @@ export class SceneRunner {
   /** What is in a zoom lens, and so not in the scene */
   private readonly inside: ReadonlySet<CNode>;
   readonly arrows: ReadonlySet<string>;
+  /** Surfaces, each with its number */
+  private readonly sheets: ReadonlyMap<string, number>;
   /** `bare` leaves the places of the layout to the one who asks. */
   constructor(s: SceneProgram, sim: Sim, bare = false) {
     this.s = s;
     this.sim = sim;
     this.bare = bare;
     this.inside = new Set([...s.loupes.values()].flat());
+    this.sheets = new Map(s.nodes.filter((n) => n.type === "surface").map((n, i) => [n.id, i]));
     this.arrows = new Set(s.nodes.filter((n) => n.type === "arrow").map((n) => n.id));
     this.postVocabs = [...new Set(s.nodes.map((n) => n.vocab).filter((v): v is Vocab => !!v?.post))];
   }
@@ -497,6 +500,11 @@ export class SceneRunner {
     for (const node of this.s.nodes) if (!this.inside.has(node)) one(node, o, out);
     slide(out);
     onBodies(out, this.arrows, this.only ? 0 : (o.flat ?? 0), flatDir(this.sim.p.doc.view), this.spans, this.steps);
+    // Two surfaces in one plane, such as an area on the ground: the later one lies on the other
+    if (this.sheets.size > 1) out.forEach((it, i) => {
+      const k = it.t === "mesh" && !it.fore ? this.sheets.get(it.node) : undefined;
+      if (k) out[i] = { ...(it as MeshItem), fore: k * 0.0015 * o.width };
+    });
     if (!this.only) wholeBalls(out, o.flat ?? 0, flatDir(this.sim.p.doc.view));
     if (this.s.loupes.size && !this.only) this.lenses(e, o, one, out);
     if (!this.postVocabs.length) return out;
@@ -910,7 +918,10 @@ export class SceneRunner {
             for (let i = 0; i <= nu; i += Math.max(1, Math.round(nu / 12))) line(Array.from({ length: nv + 1 }, (_, j) => at(i, j)).flat(), a * 0.35, 1, false, "ink");
             for (let j = 0; j <= nv; j += Math.max(1, Math.round(nv / 12))) line(Array.from({ length: nu + 1 }, (_, i) => at(i, j)).flat(), a * 0.35, 1, false, "ink");
           }
-          return words(m, [pos[0], pos[1], pos[2]], a);
+          // A surface that has folded up to a line, such as the area between two arrows of one direction, has nothing to name
+          if (!node.label || !broad(pos, nu, nv)) return;
+          const mid = ((nv >> 1) * (nu + 1) + (nu >> 1)) * 3;
+          return words(m, [pos[mid], pos[mid + 1], pos[mid + 2]], a, "center");
         }
         case "arrow": {
           const d = v3(p.vec).map((x) => x * (p.len ? (p.len as Fn)(e) : 1)) as V3;
@@ -1542,6 +1553,18 @@ function eachCopy(node: CNode, e: Env, explode: number, f: (m: M4, alpha: number
 
 // ------------------------------------------------------------------ measuring and picking
 
+/** Whether a sheet of points has an area to speak of, for its size. */
+function broad(pos: Float32Array, nu: number, nv: number): boolean {
+  const at = (i: number, j: number): V3 => [0, 1, 2].map((q) => pos[(j * (nu + 1) + i) * 3 + q]) as V3;
+  let [area, far] = [0, 0];
+  const zero = at(0, 0);
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+    const p = at(i, j);
+    area += len(cross(sub(at(i + 1, j), p), sub(at(i, j + 1), p)));
+    far = Math.max(far, len(sub(at(i + 1, j + 1), zero)), len(sub(at(i, j + 1), zero)), len(sub(at(i + 1, j), zero)));
+  }
+  return area > far * far * 0.01;
+}
 /** The sphere around everything that is drawn. */
 export function boundsOf(items: readonly Item[]): { c: V3; r: number } {
   const lo = [Infinity, Infinity, Infinity];

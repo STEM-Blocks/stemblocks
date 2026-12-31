@@ -21,7 +21,7 @@ function nameIn(s: string): string {
   const [head] = all.split(/,\s|\s\(/);
   return head === all || OPENS.test(all) || LISTS.test(all) ? all : head.trim();
 }
-const each = (t: Text, f: (s: string) => string): Text => (typeof t === "string" ? f(t) : Object.fromEntries(Object.entries(t).map(([l, s]) => [l, f(s)])));
+export const each = (t: Text, f: (s: string) => string): Text => (typeof t === "string" ? f(t) : Object.fromEntries(Object.entries(t).map(([l, s]) => [l, f(s)])));
 const fits = (t: Text) => Object.values(typeof t === "string" ? { t } : t).every((s) => s && s.length <= LONGEST);
 /** A name out of what a part says about itself, or nothing when it is too long for a row. */
 export const first = (t: Text | undefined, f = nameIn): Text | undefined => {

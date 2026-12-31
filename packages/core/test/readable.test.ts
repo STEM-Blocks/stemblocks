@@ -337,3 +337,37 @@ test("two arrows with one tip have names that do not cover each other", () => {
   const s = new Stem(doc({ a: arrow("Torque", { vec: [0, 2], label: "M" }), b: arrow("Its part along z", { vec: [0, 2], label: "Mz" }), c: arrow("Force", { at: [1, 1.8], vec: [-1, 0.2], label: "F" }) }, { params }), { calm: true });
   assert.deepEqual(pageView(s, { width: 600, background: "#ffffff" }).trouble, []);
 });
+test("a body that is only missing at the start is told, and arrows that go on without their body", () => {
+  const nodes = (show: string, own?: string) => ({ ...thrown({ show }), W: arrow("Weight", { at: ["4*t", "v*t - 5*t^2"], vec: [0, -1], ...(own && { show: own }) }) });
+  const told = (n: object) => said(doc(n, { params: speed, time: { duration: 3 }, view: { mode: "2d" } })).filter((s) => /missing when|still drawn when "ball"/.test(s));
+  const [late, stray] = [told(nodes("v*t - 5*t^2 > 0", "v*t - 5*t^2 > 0")), told(nodes("v*t - 5*t^2 >= 0"))];
+  assert.equal(late.length, 1);
+  assert.match(late[0], /^nodes\.ball\.show: This body is missing when the block opens/);
+  assert.equal(stray.length, 1);
+  assert.match(stray[0], /^nodes\.W\.show: "W" is still drawn when "ball" is gone/);
+  assert.deepEqual(told(nodes("v*t - 5*t^2 >= 0", "v*t - 5*t^2 >= 0")), []);
+});
+test("a stub of a force that is drawn at a smaller scale than another force is told", () => {
+  const pair = (more: object) => said(doc({ a: arrow("Weight", { len: 1, label: "W", legend: { value: "W", unit: "N" } }), b: arrow("Pull", { vec: [0, "W"], len: 0.012, label: "T", legend: { value: "W", unit: "N" }, ...more }) }, { params })).filter((s) => s.includes("though both are in N"));
+  assert.match(pair({})[0], /^nodes\.b\.len: .* drawn at 0\.012 and "a" at 1/);
+  assert.deepEqual(pair({ about: "Pull, drawn at its own scale" }), []);
+});
+test("a surface has its name in its middle, and none when it has no area", () => {
+  const area = (k: number) => ({ s: { type: "surface", over: { a: [0, 1, 4], b: [0, 1, 4] }, point: ["2*a + 2*b", `${k}*b`, 0], label: "area", about: "Area" }, g: { type: "surface", over: { a: [0, 4, 2], b: [0, 1, 2] }, point: ["a", "b", 0], about: "Ground" } });
+  const items = (k: number) => {
+    const b = block(doc(area(k)));
+    const sim = new Sim(b.program);
+    sim.at(0);
+    return new SceneRunner(b.scene, sim).items({ theme: light, width: 6 });
+  };
+  const word = items(1).find((i) => i.t === "label")!;
+  assert.deepEqual([...(word as unknown as { at: number[] }).at].map((v) => +v.toFixed(6)), [2, 0.5, 0]);
+  assert.equal(items(0).some((i) => i.t === "label"), false);
+  // In one plane the later one lies on the other
+  const fores = items(1).filter((i): i is MeshItem => i.t === "mesh").map((i) => i.fore ?? 0);
+  assert.ok(fores[1] > 0 && fores[0] === 0, String(fores));
+});
+test("a value without a label is called what the document says it is", () => {
+  const b = block(doc({ a: arrow("Weight") }, { params, vars: { rms: { expr: "W/2", unit: "N", about: "Half of the weight, for a test" }, q: { expr: "2*W", unit: "N" }, z: { expr: "W", unit: "N", tex: "Z" } }, readouts: ["rms", "q", "z"] }));
+  assert.deepEqual(b.readouts.map((r) => r.label), ["Half of the weight", "q", undefined]);
+});

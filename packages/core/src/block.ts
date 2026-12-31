@@ -1,4 +1,5 @@
 /** A document, compiled as a whole, with everything that is wrong with it. */
+import { each, first, sentence } from "./apart.ts";
 import { nearest, parse, Scope, type Fn } from "./expr.ts";
 import { shapeOf, shapes } from "./frame.ts";
 import { shapeBy } from "./layout.ts";
@@ -135,6 +136,12 @@ export function validateDoc(doc: unknown): Issue[] {
   return out.length ? out : expand(d).issues.filter((i) => i.level === "error");
 }
 
+/** What stands beside a value that has neither a label nor a symbol: what the document says it is, or its formula. */
+const nameOf = (q: Readout, about: Info | undefined): Text | undefined => {
+  if (q.tex || about?.tex) return undefined;
+  if (about?.about === undefined) return String(q.expr);
+  return first(about.about) ?? each(about.about, sentence);
+};
 /** Compiles a document. Check `issues`: with an error in it, the block cannot run. */
 export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: StemDoc } {
   const shape = validateDoc(doc);
@@ -165,7 +172,7 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     const q: Readout = typeof r === "string" ? { expr: r } : r;
     const about = known(String(q.expr));
     const c = tryCompile(q.expr, new Scope(scope), `readouts.${i}`, issues);
-    return c ? [{ id: String(q.expr), f: tidy(c, scope), src: String(q.expr), label: q.label ?? about?.label, tex: q.tex ?? about?.tex, unit: q.unit ?? about?.unit, gap: isGap(String(q.expr), q.unit ?? about?.unit, known), ...figures(q.digits, about, c.ast, q.unit ?? about?.unit, known) }] : [];
+    return c ? [{ id: String(q.expr), f: tidy(c, scope), src: String(q.expr), label: q.label ?? about?.label ?? nameOf(q, about), tex: q.tex ?? about?.tex, unit: q.unit ?? about?.unit, gap: isGap(String(q.expr), q.unit ?? about?.unit, known), ...figures(q.digits, about, c.ast, q.unit ?? about?.unit, known) }] : [];
   });
   const moving = new Set([program.t, ...program.states.map((s) => s.slot), ...program.vars.filter((v) => v.moves).map((v) => v.slot)]);
   const log = compileLog(doc, scope, known, issues, moving);

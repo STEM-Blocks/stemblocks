@@ -51,6 +51,8 @@ function letterFor(about: string, had: ReadonlySet<string>): string {
   for (let i = 2; ; i++) if (!had.has(`${good[0]}_${i}`)) return `${good[0]}_${i}`;
 }
 
+/** A place as it is written, so that two parts at one point are known */
+const spot = (at: unknown) => JSON.stringify(Array.isArray(at) ? [0, 1, 2].map((i) => String(at[i] ?? 0).replace(/\s/g, "")) : (at ?? "0"));
 /** What marks a letter as a vector or as a value in a formula. */
 const ACCENT = /\\(?:vec|mathbf|boldsymbol|mathrm|sym)(?![A-Za-z])/g;
 /** From where to where a part reaches in height. */
@@ -84,6 +86,11 @@ export class Fit {
   /** How high each body that starts on the ground was at the last moment, and those still coming down at the end */
   private readonly air = new Map<string, number>();
   private readonly hangs = new Map<string, string>();
+  /** Arrows that start at a body, or at the same point as it, by the body */
+  private readonly riders = new Map<string, string[]>();
+  /** Arrows that go on when their body is gone, with the moment, and bodies that are only missing at the very start */
+  private readonly left = new Map<string, { body: string; t: number }>();
+  private readonly late = new Set<string>();
   private first = true;
   constructor(b: Block) {
     this.b = b;
@@ -94,6 +101,28 @@ export class Fit {
     this.cam = cameraOf(poseOf(view, this.mode, frame), aspectOf(b.doc, false));
     this.fixed = !!view.center && !!view.width;
     this.floors = floorsOf(b.scene);
+    for (const n of b.scene.nodes) {
+      if (n.raw.show === undefined || n.type === "arrow" || n.type === "line" || n.type === "trail" || n.type === "label" || n.raw.at === undefined) continue;
+      const own = b.scene.nodes.filter((a) => a.type === "arrow" && (a.raw.at === n.id || (a.raw.in === n.raw.in && a.raw.at !== undefined && spot(a.raw.at) === spot(n.raw.at))));
+      if (own.length) this.riders.set(n.id, own.map((a) => a.id));
+    }
+  }
+  /** Whether a body is there when its arrows are. */
+  private rides(sim: Sim, run: SceneRunner, items: readonly Item[], q: number): void {
+    const drawn = (all: readonly Item[], id: string) => all.some((i) => i.node === id && i.t === "mesh" && i.n > 0 && i.c[3] > 0.2);
+    let soon: Item[] | undefined;
+    for (const [id, arrows] of this.riders) {
+      if (drawn(items, id)) continue;
+      if (q === 0 && sim.duration) {
+        if (!soon) {
+          sim.at(sim.duration * 0.004);
+          soon = run.items({ theme: light, coarse: true, width: this.width, flat: +(this.mode === "2d") });
+          sim.at(0);
+        }
+        if (drawn(soon, id)) this.late.add(id);
+      }
+      if (q > 0) for (const a of arrows) if (!this.left.has(a) && drawn(items, a)) this.left.set(a, { body: id, t: q * sim.duration });
+    }
   }
   /** Looks through the run that `sim` holds. The first one has the values the block opens with. */
   *look(sim: Sim, run: SceneRunner, setting: string): Generator<void, void> {
@@ -108,6 +137,7 @@ export class Fit {
       const items = run.items({ theme: light, coarse: true, width: this.width, flat: +(this.mode === "2d") });
       if (first) {
         this.arrows(run, items);
+        if (this.riders.size) this.rides(sim, run, items, q);
         for (const [id, was] of this.bodies) {
           const box = boxOf(items.filter((i) => i.node === id && i.t === "mesh"), this.cam);
           if (Number.isFinite(box[0] + box[2])) this.bodies.set(id, Math.max(was, (box[2] - box[0]) * PAGE[0]));
@@ -240,6 +270,13 @@ export class Fit {
       out.push({ level: "warning", path: `nodes.${id}.at`, message: `This body falls through "${floor}": at t = ${+t.toPrecision(3)} it is below it, and the picture shrinks to hold its way down`, hint: `Its numbers may go on, but stop drawing it there. Make a \`var\` such as "shownY": "${y} < 0 ? none : ${y}" (with the height of the ground for 0) and use it in \`at\` of the body and of its arrows. What is at \`none\` is not drawn, and its path ends there. Do the same for a second body` });
     }
     for (const [id, when] of [...this.hangs].slice(0, 1)) out.push({ level: "warning", path: "time.duration", message: `With ${when} the run ends while "${id}" is still coming down, so its path breaks off in the air`, hint: "Let the duration reach the landing at every setting. When the duration is given, draw the whole path up to the landing as a `line` with a `curve`, in place of the `trail`" });
+    for (const id of this.late) out.push({ level: "warning", path: `nodes.${id}.show`, message: "This body is missing when the block opens, and there a moment later", hint: "A condition such as y > 0 is false at the start, where y is 0. Write y >= 0, here and in its arrows" });
+    const strays = [...this.left.keys()];
+    if (strays.length) {
+      const { body, t } = this.left.get(strays[0])!;
+      const [last, ...rest] = [...strays].reverse();
+      out.push({ level: "warning", path: `nodes.${strays[0]}.show`, message: `${rest.length ? `${rest.reverse().map((a) => `"${a}"`).join(", ")} and ` : ""}"${last}" ${rest.length ? "are" : "is"} still drawn when "${body}" is gone, at t = ${+t.toPrecision(3)}, and the picture gets smaller to hold ${rest.length ? "them" : "it"}`, hint: `Give each of them the \`show\` of "${body}"` });
+    }
     this.rods(out);
     if (this.vertical) out.push({ level: "warning", path: `nodes.${this.vertical}`, message: "This vertical arrow points along z. The picture has y up", hint: "Map every position and vector from z up to [x, z, -y], including gravity" });
     const pixel = width / PAGE[0];
@@ -252,7 +289,7 @@ export class Fit {
     }));
     const scaleOf = (id: string) => JSON.stringify((nodes[id] as { len?: unknown } | undefined)?.len ?? 1);
     for (const [id, { free, long, body, low }] of usual) {
-      if (this.small(id, low.free, low.long, [...usual].filter(([o]) => scaleOf(o) === scaleOf(id)).map(([o, q]) => [o, q.long]), out)) continue;
+      if (this.small(id, low.free, low.long, [...usual].filter(([o]) => scaleOf(o) === scaleOf(id)).map(([o, q]) => [o, q.long]), out) || this.unlike(id, low.free, low.long, out)) continue;
       if (free >= LOST * pixel) continue;
       const range = this.range.get(id)!;
       const k = Math.max((long - free + CLEAR * pixel) / long, LOST * pixel / range.min);
@@ -287,17 +324,33 @@ export class Fit {
     const pixel = this.width / PAGE[0];
     const { len: scale = 1 } = (this.b.flat.nodes[id] ?? {}) as { len?: number | string };
     const [top, most] = others.reduce((a, q) => (q[1] > a[1] ? q : a));
-    if (free >= SMALL * pixel || most < LONGER * long || !Number.isFinite(+scale) || id.includes("/") || this.told(id)) return false;
+    if (free >= SMALL * pixel || most < LONGER * long || id.includes("/") || this.told(id)) return false;
     const k = (CLEAR * pixel) / long;
     // At the values that the block opens with, and at the ends of the sliders, where it may be a rare one
     const longest = Math.max(...others.flatMap(([o]) => this.seen.get(o)!.map((q) => q.long)));
     const rare = Math.max(...others.map(([o]) => this.range.get(o)?.max ?? 0));
-    const value = +(+scale * k).toPrecision(2);
+    const value = Number.isFinite(+scale) ? +(+scale * k).toPrecision(2) : JSON.stringify(`${+k.toPrecision(2)}*(${scale})`);
     const names = others.map(([o]) => `"${o}"`).join(", ");
     out.push({
       level: "warning", path: `nodes.${id}.len`, message: `For a part of the run this arrow is only about ${Math.max(1, Math.round(long / pixel))} pixels long, and "${top}" with the same scale is ${Math.round(most / long)} times as long`,
       hint: longest * k <= MOST * this.width && rare * k <= this.width ? `Write \`"len": ${value}\` in ${names}, all of them, and the same number where an \`about\` tells the scale`
         : `Write \`"len": ${value}\` in this arrow only, and "drawn at its own scale" in its \`about\`. The others keep theirs`,
+    });
+    return true;
+  }
+  /** An arrow that is a stub because it has a smaller scale than another one of the same unit. */
+  private unlike(id: string, free: number, long: number, out: Issue[]): boolean {
+    const pixel = this.width / PAGE[0];
+    const partOf = (n: string) => (this.b.flat.nodes[n] ?? {}) as { len?: unknown; about?: Text };
+    const unitOf = (n: string) => this.b.legend.find((r) => r.node === n && !r.bare)?.unit;
+    const [scale, unit] = [+(partOf(id).len ?? 1), unitOf(id)];
+    if (free >= SMALL * pixel || !(scale > 0) || !unit || unit === "1" || id.includes("/") || this.told(id) || /own scale|skala(nya)? sendiri/i.test(pick(partOf(id).about ?? ""))) return false;
+    const [o] = [...this.seen.keys()].filter((n) => n !== id && unitOf(n) === unit && +(partOf(n).len ?? 1) > scale * 2);
+    if (!o) return false;
+    const wide = +(partOf(o).len ?? 1);
+    out.push({
+      level: "warning", path: `nodes.${id}.len`, message: `This arrow is only about ${Math.max(1, Math.round(long / pixel))} pixels long, since it is drawn at ${scale} and "${o}" at ${wide}, though both are in ${unit}`,
+      hint: `Write \`"len": ${wide}\` here too, so that a reader can compare the two, or say "drawn at its own scale" in its \`about\``,
     });
     return true;
   }
@@ -314,7 +367,6 @@ export class Fit {
     const labelOf = (n: CNode) => (n.raw as { label?: Text }).label;
     const toneOf = (n: CNode) => (n.raw.tone as string | undefined) ?? n.quiet ?? "force";
     const aboutOf = (n: CNode) => pick((n.raw as { about?: Text }).about ?? n.id);
-    const spot = (at: unknown) => JSON.stringify(Array.isArray(at) ? [0, 1, 2].map((i) => String(at[i] ?? 0).replace(/\s/g, "")) : (at ?? "0"));
     const groups = new Map<string, CNode[]>();
     for (const n of nodes) {
       if (n.type !== "arrow" || n.id.includes("/") || n.tone) continue;
