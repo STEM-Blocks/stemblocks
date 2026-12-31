@@ -10,7 +10,7 @@ import { gapOf, ticks, ticksAcross, ticksLog, type CPlot, type Curves, type Name
 import { changeOf, type Gap } from "./shown.ts";
 import type { Side } from "./side.ts";
 import { through } from "./math.ts";
-import { fmt, plain, plainMaths, rawPick, unitText } from "./text.ts";
+import { fmt, mark, plain, plainMaths, power, rawPick, unitText } from "./text.ts";
 
 type P2 = [number, number];
 type Box = [x0: number, y0: number, x1: number, y1: number];
@@ -57,8 +57,6 @@ export const about: Measure = (s, size, bold = false) => {
 export const SMALL = 12.5;
 export const BOLD = 13;
 const PAD = { l: 44, r: 10, t: 8, b: 24 };
-const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
-const power = (p: number) => `10${[...String(p)].map((c) => (c === "-" ? "⁻" : SUP[+c])).join("")}`;
 
 /** The numbers of an axis, and the power of ten that they have in common. */
 function numbers(all: readonly number[], log: boolean, locale: string): { s: string[]; p: number } {
@@ -70,8 +68,9 @@ function numbers(all: readonly number[], log: boolean, locale: string): { s: str
   const p = top >= 1e5 || (top > 0 && top < 1e-3) ? Math.floor(Math.log10(top * 1.0000001)) : 0;
   const k = 10 ** p;
   const step = Math.abs((all[1] ?? k) - (all[0] ?? 0)) / k || 1;
-  const digits = Math.max(0, Math.min(6, 1 - Math.floor(Math.log10(step))));
-  return { p, s: all.map((v) => (v / k).toLocaleString(locale, { maximumFractionDigits: digits }).replace("-", "−")) };
+  // Each has the decimals that the step needs: 0, 0.5, 1.0
+  const by = +step.toPrecision(9);
+  return { p, s: all.map((v) => (Math.abs(v / k) < by * 1e-6 ? "0" : mark(v / k, by, locale))) };
 }
 /** "Pressure (10⁵ Pa)" */
 const named = (name: string, unit: string | undefined, p: number) => {

@@ -44,6 +44,19 @@ Somebody who has never used such a tool must see at once what to press. So a pag
 - **A front page has at most four parts below the first screen.** Things to try share one part with tabs, and one is open at a time.
 - **The header has what this reader needs.** On a phone it is the name, the search and the menu. Language and theme wait in the menu.
 
+## Numbers
+
+Every number on a page follows the rules of significant figures. `fmt` in `text.ts` writes them, and `figurecheck.ts` checks them.
+
+1. A measured or computed value has exactly three significant figures, unless the author gives `digits`: 7.20, 0.0123, 1.23×10³, and never 1234. The same quantity has the same number of figures in the scene, the values, the legend, the chart, the story, the table and the equation. `digits: 1` or `2` gives fewer, but a value below 1000 is still written to the unit: 118, not 120.
+2. A counted or exact whole number is written whole: 25, never 25.0. A counting slider and a formula made only of counted things are known by themselves. For any other formula the author writes `digits: 0`, or `{n:0}` in a text.
+3. A setting is written with the decimals of the step of its slider, wherever it stands. Numbers at an axis are round marks and have the decimals of their step: 0, 0.5, 1.0.
+4. A value is rounded only when it is written, never in a formula.
+5. A value that is zero but for rounding is 0.
+6. In a unit that the reader chose a value keeps its number of figures: 7.20 m/s is 25.9 km/h. A temperature has another zero, so there the place of the last figure stays, with one figure more at most: 20.0 °C is 293.2 K and 68.0 °F. What is whole is only whole in its own unit, so 5 m is 16.4 ft. A setting has the decimals that its step needs in the new unit.
+
+While a run plays, a value below a tenth of the largest it has had keeps the last decimal of that tenth, so a swing through zero does not flicker between 0.12 and 1.2×10⁻⁴. It has fewer figures then, and never more. At rest it has all three.
+
 ## Values
 
 | | Light | Dark |

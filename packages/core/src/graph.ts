@@ -117,7 +117,7 @@ type Props = Partial<Link> & {
   algorithm?: Run; progress?: Fn; named?: boolean; distance?: Fn; weight?: Fn; count?: Fn;
   rows?: string[]; columns?: string[]; indices?: number[]; value?: Fn; numbers?: boolean;
   range?: Fn[]; map?: MapName; depends?: Fn[][]; current?: Fn | Fn[]; visited?: Fn; directed?: boolean; route?: Link; s?: Fn; values?: Fn[]; swap?: Fn[]; head?: Fn; tail?: Fn; tone?: Tone };
-const number = (v: number) => v === Infinity ? "∞" : Number.isInteger(v) ? String(v) : Number.isFinite(v) ? String(+v.toPrecision(4)) : "";
+const number = (v: number) => v === Infinity ? "∞" : Number.isInteger(v) ? String(v) : Number.isFinite(v) ? String(+v.toPrecision(3)) : "";
 export function drawGraph(type: string, p: Props, kit: Kit, value: (key: string, at: V3, text: string, tone?: Tone) => void) {
   const { e, m, theme, flat, alpha, put, words, sides } = kit;
   const run = p.algorithm, step = Math.max(0, p.progress?.(e) || 0);

@@ -122,7 +122,7 @@
                 }
               ]
             },
-            "say": "At $E = {E:3}$, $\\lambda = {lam:3}$ and $\\Delta z = {gap:3}$, exactly half the [300 eV marks](old). In the top-down view, the [matter wave](after) crests are twice as dense."
+            "say": "At $E = {E}$, $\\lambda = {lam:3}$ and $\\Delta z = {gap:3}$, exactly half the [300 eV marks](old). In the top-down view, the [matter wave](after) crests are twice as dense."
           },
           {
             "id": "born",

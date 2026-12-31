@@ -873,7 +873,7 @@ export const marks: Vocab = {
         names: list(text(), 'Names for the components, e.g. ["$W_\\\\parallel$", "$W_\\\\perp$"]', { min: 1, max: 3 }),
         values: f("bool", "Show numeric values beside the component names, true by default"),
         signed: f("bool", "Show signed component values instead of magnitudes"),
-        digits: f("number", "Significant digits for component values, 3 by default"),
+        digits: f("number", "Significant figures of the component values, 3 by default"),
         unit: f("string", "Unit for component values. Found from the arrow by default"),
         tones: list(one(TONES), "Tone for each component arrow", { min: 1, max: 3 }),
         tone: one(TONES, "Single tone for all components and box"),

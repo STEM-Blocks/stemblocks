@@ -16,9 +16,10 @@ const curve = (names: string) => obj({ over: over('The running variable and its 
 
 const AXIS = one(["x", "y", "z"], "Direction of the long axis, y by default");
 
+const DIGITS = f("number", "Significant figures, 3 by default. 0 writes a counted number whole");
 const ROW = obj({
   value: req(expr("A name of the model or a formula")), label: text("Its name. That of the value by default"), tex: f("string"), unit: f("string", "Found from the formula by default"),
-  digits: f("number", "Significant digits, 3 by default"), tone: one(TONES), sign: one(["arrow", "line", "dot", "area"], "The mark in front of it"),
+  digits: DIGITS, tone: one(TONES), sign: one(["arrow", "line", "dot", "area"], "The mark in front of it"),
 });
 
 export const UI_PARTS = ["title", "views", "mini", "keys", "player", "controls", "legend", "trials", "story", "readouts", "plots", "equations", "units"] as const;
@@ -363,7 +364,7 @@ export const DOC: Fields = {
     over: { ...map(list(expr(), "[from, to] or [from, to, steps]", { min: 2, max: 3 }), 'The variable that runs along the curve: { "s": [0, "L"] }. Time by default. It may be a parameter. A third number is how many steps it takes. Stems and bars take whole numbers by themselves'), min: 1, max: 1 },
     x: expr("Horizontal value, the running variable by default"),
     xLabel: text(), xUnit: f("string"),
-    y: req(list({ ...obj({ expr: req(expr()), label: text("Its name in the key. Without one the key shows the symbol of the quantity, such as T, or its label if it has no `tex`"), tex: f("string"), unit: f("string"), tone: one(TONES), x: expr("Horizontal value of this curve alone, instead of the `x` of the plot"), fill: f("bool", "Area to zero"), inside: f("bool", "Fills what the curve goes around"), mark: f("bool", "false: no marker and no value, for a curve that only gives the background"), dash: f("bool"), as: one(["line", "stems", "bars", "dots", "boxes"], "How it is drawn, line by default. stems: a line from zero with a dot, for samples and spectra. bars: for counts and shares. dots: points alone. boxes: a box plot of the values that `sample` runs through"), width: expr("Of a line, a stem or a dot in pixels. Of a bar in the unit of the x axis; by default bars fill most of the room between them"),
+    y: req(list({ ...obj({ expr: req(expr()), label: text("Its name in the key. Without one the key shows the symbol of the quantity, such as T, or its label if it has no `tex`"), tex: f("string"), unit: f("string"), digits: DIGITS, tone: one(TONES), x: expr("Horizontal value of this curve alone, instead of the `x` of the plot"), fill: f("bool", "Area to zero"), inside: f("bool", "Fills what the curve goes around"), mark: f("bool", "false: no marker and no value, for a curve that only gives the background"), dash: f("bool"), as: one(["line", "stems", "bars", "dots", "boxes"], "How it is drawn, line by default. stems: a line from zero with a dot, for samples and spectra. bars: for counts and shares. dots: points alone. boxes: a box plot of the values that `sample` runs through"), width: expr("Of a line, a stem or a dot in pixels. Of a bar in the unit of the x axis; by default bars fill most of the room between them"),
       to: expr("The other end. With a line it shades the region between `expr` and `to`, without an outline: a tail with 0, the room between two curves, the values that are allowed. With bars or stems they begin there and not at zero. With dots it draws a thin line from the dot to there: a residual"),
       between: f("span", "Only this part of the running variable: [\"zc\", 4] with `to` 0 shades the tail of a distribution"),
       err: { ...expr("Half the length of an error bar, up and down. On a line it is a shaded band around it"), or: f("span", "[down, up]") },
@@ -387,8 +388,8 @@ export const DOC: Fields = {
     names: list(text(), "Names under the axis for the first, the second, ... whole number, for bars, boxes and dots"),
     about: text(),
   })),
-  readouts: list({ ...obj({ expr: req(expr()), label: text(), tex: f("string"), unit: f("string"), digits: f("number", "Significant digits, 3 by default") }), or: f("string") }, "Values shown next to the scene: names or formulas"),
-  log: list({ ...obj({ expr: req(expr()), label: text(), tex: f("string"), unit: f("string"), digits: f("number", "Significant digits, 3 by default") }), or: f("string") }, "Columns of the table of saved runs: parameter names, \"t\", readouts or formulas. Left out: what the reader changed and the main readouts"),
+  readouts: list({ ...obj({ expr: req(expr()), label: text(), tex: f("string"), unit: f("string"), digits: DIGITS }), or: f("string") }, "Values shown next to the scene: names or formulas"),
+  log: list({ ...obj({ expr: req(expr()), label: text(), tex: f("string"), unit: f("string"), digits: DIGITS }), or: f("string") }, "Columns of the table of saved runs: parameter names, \"t\", readouts or formulas. Left out: what the reader changed and the main readouts"),
   legend: list({ ...ROW, or: f("string") }, "More rows for the legend, beside those that the nodes make themselves"),
   units: { ...map(list(f("string"), "Other units of the same kind"), 'Other units that a reader can have the values shown in, for each unit of the document: { "kPa": ["bar", "psi"], "deg": [] }. An empty list offers none. Left out, common units have choices of their own, such as km/h for m/s. The model, the checks and the trials keep the units of the document. `"ui": { "units": "none" }` leaves the panel out'), units: true },
   ui: obj({
@@ -418,7 +419,7 @@ export const DOC: Fields = {
       expr: expr("Value of this term, in the unit of the equation. Defaults to the term id if it is a name in the model"),
       label: text("Short name for readers and screen readers"),
       unit: f("string", "Unit of the term, checked against `expr`"),
-      digits: f("number", "Significant digits, 3 by default"),
+      digits: DIGITS,
       nodes: list(node([], "Scene nodes this term belongs to, when dependencies alone are not enough")),
       series: list(f("string", 'Plot curves this term belongs to: "Ec", "energy.Ec", or a single-curve plot id')),
     }), "Terms marked with \\term{id}{...} in `tex`"),

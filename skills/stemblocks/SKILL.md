@@ -19,6 +19,10 @@ Plan in one line each: mechanism (`title` names it, never a question; `about` ex
 - Add `time` (and its time bar) only when something moves over time; leave `time` out for static models.
 - Add no unexplained decoration: every visible part must serve the physics and be named or clear.
 - Inspect the page at the ends of parameter ranges, not only at the start values.
+- Numbers follow the rules of significant figures, strictly. `check` names every breach:
+  - A measured or computed value has 3 figures everywhere (scene, values, chart, story, equation). That is the default, so leave `digits` out. Right: 7.20 N, 0.0123 m, 1.23 kJ. Wrong: 7.2 N beside 45.3 N, 1234 J.
+  - A counted number is whole. Counting sliders do it by themselves; a formula says `"digits": 0` or `{turns:0}`. Right: N = 25. Wrong: N = 25.0.
+  - Never type a value that the model has: `{m}`, not "2 kg". Never round in a formula. From 1000 on take the larger unit, or `digits: 4` when the fourth figure matters.
 
 ## Order of work
 

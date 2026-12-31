@@ -85,6 +85,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `levels.ts` | One block for several school levels: a merge patch for each. The patches are in `blocks/levels` |
 | `patch.ts`, `format.ts` | Merge patches and parts of a document; the format in short, for agents |
 | `shots.ts`, `render.ts` | Pictures of moments and beats, for every host; the same as PNG files |
+| `figurecheck.ts` | Significant figures of all numbers that a reader sees: counts with decimals, typed values, other figures in another place, larger units. `fmt` in `text.ts` writes them |
 | `saycheck.ts` | Numbers in the story that are named as an end while they still move |
 | `agent.ts` | What an assistant can read and do |
 

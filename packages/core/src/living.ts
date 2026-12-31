@@ -8,6 +8,7 @@ import { clamp, compose, cross, len, mul, sub, unit, type V3 } from "./math.ts";
 import { ENDS, expr, f, list, map, MAPS, obj, one, place, req, side, text, TONES } from "./form.ts";
 import * as G from "./geo.ts";
 import { painted, type RGB, type Tone } from "./look.ts";
+import { fmt, mark } from "./text.ts";
 import { axonOf, drawNeuron, nervePort, nerves, pale, pebble, type NerveWork } from "./nerve.ts";
 import type { CNode, Draw, Props, Vocab, Words } from "./vocab.ts";
 
@@ -342,7 +343,9 @@ function drawIons(n: CNode, kit: Draw): void {
     const mid = Math.max(gap + high / 2, (kinds.length * step) / 2);
     kinds.forEach((q, k) => {
       const value = s > 0 ? val(q.up) : val(q.down);
-      const said = `${Number(value.toPrecision(3))}${raw.unit ? ` ${raw.unit}` : ""}`;
+      // A number that the author typed is data and stays as it is. A computed one has three figures
+      const typed = s > 0 ? own[k].up : own[k].down;
+      const said = `${typeof typed === "number" ? mark(typed, 10 ** -(String(typed).split(".")[1]?.length ?? 0), kit.locale) : fmt(value, 3, kit.locale)}${raw.unit ? ` ${raw.unit}` : ""}`;
       const name = wordsOf(q.name, "");
       const words = Object.fromEntries(Object.entries(name).map(([lang, parts]) => [lang, [...parts, { t: "text" as const, s: ` ${said}` }]])) as Words;
       kit.say(at(L + r * 2 + kit.u, s * mid + ((kinds.length - 1) / 2 - k) * step), "right", words, { tone: (own[k].tone as Tone) ?? defaults[k % 6], key: `k${s}${k}` });

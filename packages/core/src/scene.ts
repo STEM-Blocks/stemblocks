@@ -54,7 +54,10 @@ export function compileScene(p: Program): SceneProgram {
     const v = doc.vars?.[name];
     return name === "t" ? (doc.time?.unit ?? "s") : (doc.params?.[name]?.unit ?? doc.states?.[name]?.unit ?? doc.lists?.[name]?.unit ?? (typeof v === "object" ? v.unit : undefined));
   };
-  const aboutOf = (name: string) => ({ unit: unitOf(name), digits: infoOf(doc, name)?.digits });
+  const aboutOf = (name: string) => {
+    const q = infoOf(doc, name);
+    return { unit: unitOf(name), digits: q?.digits, step: q?.step };
+  };
   const inner = innerOf(doc);
   const byId = new Map<string, CNode>();
   const room = { left: ROOM };
@@ -231,7 +234,7 @@ export function compileScene(p: Program): SceneProgram {
       return false;
     };
     const say = (words: Text | undefined, key: string) => words === undefined ? undefined : Object.fromEntries(Object.entries(typeof words === "string" ? { "": words } : words).map(([l, s]) => {
-      const ps = richText(s, own, (n) => (copyOf(n) ? { digits: 1 } : aboutOf(n)), `${path}.${key}`, issues);
+      const ps = richText(s, own, (n) => (copyOf(n) ? { digits: 0 } : aboutOf(n)), `${path}.${key}`, issues);
       for (const q of valuesOf(ps)) q.deps.forEach((d) => deps.add(d));
       return [l, ps];
     }));

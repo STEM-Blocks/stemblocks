@@ -325,7 +325,7 @@
     { "value": "100*useP", "label": "Pile load share", "unit": "%", "tone": "accent", "sign": "line" },
     { "value": "100*useS", "label": "Spread load share", "unit": "%", "tone": "cold", "sign": "line" }
   ],
-  "readouts": ["useP", "useS", "most"],
+  "readouts": ["useP", "useS", { "expr": "most", "digits": 4 }],
   "plots": {
     "bend": {
       "title": "Bending moment along each plank",

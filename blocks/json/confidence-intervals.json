@@ -252,7 +252,7 @@
     }
   },
   "legend": [],
-  "readouts": ["zCrit", "half", "width", "caught", "missed"],
+  "readouts": ["zCrit", "half", "width", { "expr": "caught", "digits": 0 }, { "expr": "missed", "digits": 0 }],
   "equations": {
     "ci": {
       "tex": "\\text{CI} = \\bar{x} \\pm \\sym{zCrit}\\,\\frac{\\sigma}{\\sqrt{\\sym{n}}}",

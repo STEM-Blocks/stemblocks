@@ -1,6 +1,6 @@
 "use client";
 import type { Param, Stem } from "@sulur/stemblocks";
-import { alike, askedOf, spread, strands, coveredIn, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, changeOf, decimals, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, told, typed, unitNow, unitText, layout, marksOf, markerOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type Quantity, type Side, type TrialCurve, type TrialDot } from "@sulur/stemblocks/internal";
+import { alike, askedOf, spread, strands, coveredIn, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, changeOf, decimals, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, told, topOf, typed, unitNow, unitText, layout, marksOf, markerOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type CReadout, type Side, type TrialCurve, type TrialDot } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
@@ -188,34 +188,32 @@ export function StemReadouts({ only, ...props }: { only?: readonly string[] } & 
       {readouts.map((r) => (
         <div key={r.id} data-path={`readouts.${places.get(r.id) ?? -1}`} onPointerEnter={(e) => e.pointerType === "mouse" && light(stem, r.src)} onPointerLeave={() => unlight(stem)}>
           <dt><Named text={r.label} tex={r.tex} /> {r.tex && <StemTex>{r.tex}</StemTex>}</dt>
-          <Readout f={r.f} digits={r.digits} unit={r.unit} gap={r.gap} />
+          <Readout r={r} />
         </div>
       ))}
     </dl>
   );
 }
-function Readout({ f, digits, unit, gap, alone }: { f: (e: Float64Array) => number; digits: number; unit?: string; gap?: Quantity["gap"]; /** Without the difference from a pinned setting */ alone?: boolean }) {
+function Readout({ r }: { r: CReadout }) {
   const { stem, words } = useBlock();
-  // Decimals follow the largest value so far, so a number that swings through zero stays still
-  const top = useRef(0);
   const text = () => {
-    const v = f(stem.env);
-    top.current = Math.max(Number.isFinite(v) ? Math.abs(v) : 0, top.current);
-    return orWait(stem, words, v, told(v, top.current || !Number.isFinite(v) ? digits : 1, { unit, gap }, stem.env, stem.locale, top.current));
+    const v = r.f(stem.env);
+    return orWait(stem, words, v, told(v, r.digits, r, stem.env, stem.locale));
   };
   const ref = useLive<HTMLElement>(stem, (el) => {
     const s = text();
     if (el.textContent !== s) el.textContent = s;
   }, 100);
-  return <>{!alone && <Difference f={f} digits={digits} unit={unit} top={top} />}<dd ref={ref} suppressHydrationWarning>{text()}</dd></>;
+  return <><Difference of={r} /><dd ref={ref} suppressHydrationWarning>{text()}</dd></>;
 }
 /** How far a value is from the pinned one at the same time. Nothing stands here while nothing is pinned. */
-export function Difference({ f, digits, unit, top }: { f: (e: Float64Array) => number; digits: number; /** With it the difference follows the unit that the reader chose */ unit?: string; top: { current: number } }) {
+export function Difference({ of }: { of: Compared }) {
   const { stem } = useBlock();
   const on = useSnap(stem, (s) => !!stem.pinned && !stem.pinned.same(s.params));
-  return on ? <Apart f={f} digits={digits} unit={unit} top={top} /> : null;
+  return on ? <Apart of={of} /> : null;
 }
-function Apart({ f, digits, unit, top }: { f: (e: Float64Array) => number; digits: number; unit?: string; top: { current: number } }) {
+type Compared = { f: (e: Float64Array) => number; digits: number; /** With it the difference follows the unit that the reader chose */ unit?: string; src?: string };
+function Apart({ of: { f, digits, unit, src } }: { of: Compared }) {
   const { stem, words } = useBlock();
   const text = () => {
     const pin = stem.pinned;
@@ -224,9 +222,9 @@ function Apart({ f, digits, unit, top }: { f: (e: Float64Array) => number; digit
     if (!Number.isFinite(v - was)) return "";
     // As many decimals as the value beside it, and nothing left of rounding
     const k = changeOf({ unit, gap: true }, stem.env)?.k ?? 1;
-    const most = Math.max(top.current, Math.abs(was)) * k;
+    const most = Math.max(topOf(src, v, stem.env), Math.abs(v), Math.abs(was)) * k;
     const d = Math.abs(v - was) * k < most * 1e-6 ? 0 : (v - was) * k;
-    const s = fmt(Math.abs(d), most ? digits : 1, stem.locale, most);
+    const s = fmt(Math.abs(d), digits, stem.locale, most);
     return `Δ\u202f${/[1-9]/.test(s) ? (d < 0 ? "−" : "+") : ""}${s}`;
   };
   const ref = useLive<HTMLElement>(stem, (el) => {
@@ -367,11 +365,10 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
       }
       if (!fresh) return;
       if (at.cursor) {
-        const value = told(m.x, 3, { unit: plot.xUnit }, s.env, s.locale, Math.max(Math.abs(c.curves.x[0]), Math.abs(c.curves.x[1])));
+        const value = told(m.x, plot.xAs.digits, plot.xAs, s.env, s.locale);
         put(at.cursor, "", covered || !Number.isFinite(m.x) ? "" : `${plot.name} = ${value}`);
       }
-      const top = Math.max(Math.abs(c.curves.y[0]), Math.abs(c.curves.y[1]));
-      m.y.forEach((v, i) => plot.y[i].mark && put(at.vals[i], "", covered ? "" : told(v, plot.whole && !plot.y[i].unit && Number.isInteger(v) ? 1 : 3, plot.y[i], s.env, s.locale, top)));
+      m.y.forEach((v, i) => plot.y[i].mark && put(at.vals[i], "", covered ? "" : told(v, plot.y[i].digits, plot.y[i], s.env, s.locale)));
     });
   });
   const shuts = (c: Chart) => shutIn(stem, c.plot);
@@ -682,8 +679,8 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
       const xTop = Math.max(Math.abs(curves.x[0]), Math.abs(curves.x[1]));
       const yRange = s.right && curves.y2 ? curves.y2 : curves.y;
       const yTop = Math.max(Math.abs(yRange[0]), Math.abs(yRange[1]));
-      const xStr = told(hit.x, 3, { unit: plot.xUnit }, stem.env, stem.locale, xTop);
-      const yStr = told(hit.y, 3, s, stem.env, stem.locale, yTop);
+      const xStr = told(hit.x, plot.xAs.digits, plot.xAs, stem.env, stem.locale, xTop);
+      const yStr = told(hit.y, s.digits, s, stem.env, stem.locale, yTop);
       const label = `(${xStr}, ${yStr})`;
       if (crossTextRef.current && crossTextRef.current.textContent !== label) {
         crossTextRef.current.textContent = label;

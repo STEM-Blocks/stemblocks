@@ -151,7 +151,6 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
     }
     names.push(titleWords(saidLine));
   }
-  const top = Math.max(Math.abs(curves.y[0]), Math.abs(curves.y[1]));
   const own = askedOf(s);
   const covered = coveredIn(s, plot, curves.ys);
   const keys = plot.y.map((y, i) => {
@@ -161,7 +160,7 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
     const tex = y.tex || !y.label ? (y.tex ?? infoOf(s.block.doc, y.src)?.tex ?? `\\text{${y.src}}`) : "";
     const parts = [...(showLabel ? [...mathSpans(labelRaw), { t: "text" as const, s: " " }] : []), ...(tex ? [{ t: "tex" as const, s: tex }, { t: "text" as const, s: " " }] : [])];
     const words = typeset(parts, said(s), { size: 14 * k });
-    return { y, words, gone: !!covered?.[i] && (own!.guess as { curve: number }).curve !== i, value: line(now && y.mark && !covered ? told(now.y[i], plot.whole && !y.unit && Number.isInteger(now.y[i]) ? 1 : 3, y, s.env, locale, top) : "", 14 * k, true) };
+    return { y, words, gone: !!covered?.[i] && (own!.guess as { curve: number }).curve !== i, value: line(now && y.mark && !covered ? told(now.y[i], y.digits, y, s.env, locale) : "", 14 * k, true) };
   });
   const seen = keys.filter((q) => !q.gone);
   const rows: { x: number; row: number }[] = [];
