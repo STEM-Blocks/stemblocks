@@ -44,9 +44,7 @@ const LISTS = /^[^,]{1,24}(,[^,]{1,24})*,? (and|or|dan|atau) \S+( \S+)?$/i;
 function nameIn(s: string): string {
   const all = sentence(s);
   const [head] = all.split(/,\s|\s\(/);
-  const name = head === all || OPENS.test(all) || LISTS.test(all.slice(head.length + 1)) ? all : head.trim();
-  // "The ball" is a name with an article, "The path of the middle" reads better whole
-  return /^(the|an?) \S+( \S+)?$/i.test(name) ? name.replace(/^\S+ /, "") : name;
+  return head === all || OPENS.test(all) || LISTS.test(all) ? all : head.trim();
 }
 const each = (t: Text, f: (s: string) => string): Text => (typeof t === "string" ? f(t) : Object.fromEntries(Object.entries(t).map(([l, s]) => [l, f(s)])));
 const fits = (t: Text) => Object.values(typeof t === "string" ? { t } : t).every((s) => s && s.length <= LONGEST);
@@ -227,9 +225,12 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
       if (raw.label !== undefined || raw.legend !== undefined || node.p.color || node.vocab?.legend || node.id.includes("/") || many(node) || told.has(node.id) || !tone || !name || live(name)) continue;
       (ball ? balls : out).push({ node: node.id, sign: ball ? "dot" : raw.dash ? "dash" : "line", tone, label: cap(name), digits: 3, f: () => NaN, bare: true, on: shows(node), needs: needs(node) });
     }
-    if (!out.length) return [];
+    // Words in the scene in the same colour name it already
+    const written = new Set(scene.nodes.filter((n) => n.type === "label").map((n) => n.raw.tone));
+    const open = out.filter((r) => !written.has(r.tone));
+    if (!open.length) return [];
     const tones = new Set([...rows, ...out].map((r) => r.tone));
-    const all = [...out, ...balls.filter((r) => !tones.has(r.tone))];
+    const all = [...open, ...balls.filter((r) => !tones.has(r.tone))];
     // Two names behind the same mark would tell nothing
     const clear = all.filter((r) => !all.some((o) => o !== r && o.sign === r.sign && o.tone === r.tone && JSON.stringify(o.label) !== JSON.stringify(r.label)));
     return new Set(clear.map((r) => JSON.stringify(r.label))).size > 1 ? clear : [];

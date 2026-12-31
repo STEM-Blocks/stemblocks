@@ -5,7 +5,7 @@
  * the checker says when nothing of an arrow comes out (`fitcheck.ts`).
  */
 import type { Geo } from "./geo.ts";
-import { apply, dot, invert, len, turn, unit, type M4, type V3 } from "./math.ts";
+import { apply, cross, dot, invert, len, sub, turn, unit, type M4, type V3 } from "./math.ts";
 import type { Item, MeshItem } from "./scene.ts";
 
 type Box = { mid: V3; half: V3 };
@@ -22,6 +22,26 @@ function boxOf(g: Geo): Box {
     boxes.set(g, (b = { mid: lo.map((v, i) => (v + hi[i]) / 2) as V3, half: lo.map((v, i) => Math.max((hi[i] - v) / 2, 1e-9)) as V3 }));
   }
   return b;
+}
+/** Whether a point is in the solid part of a shape: a ray from it leaves through an odd number of faces. */
+function within(g: Geo, p: V3): boolean {
+  // Not along an axis, where it would run through edges
+  const d: V3 = [0.5377, 0.2113, 0.8162];
+  const at = (i: number): V3 => [g.c[i * 3], g.c[i * 3 + 1], g.c[i * 3 + 2]];
+  let odd = false;
+  for (let k = 0; k < g.i.length; k += 3) {
+    const a = at(g.i[k]);
+    const [u, v] = [sub(at(g.i[k + 1]), a), sub(at(g.i[k + 2]), a)];
+    const n = cross(d, v);
+    const det = dot(u, n);
+    if (Math.abs(det) < 1e-15) continue;
+    const s = sub(p, a);
+    const x = dot(s, n) / det;
+    const q = cross(s, u);
+    const y = dot(d, q) / det;
+    if (x >= 0 && y >= 0 && x + y <= 1 && dot(v, q) / det > 0) odd = !odd;
+  }
+  return odd;
 }
 /** So many copies are a crowd or a pattern, and no body that a force acts on. */
 const CROWD = 20;
@@ -47,6 +67,8 @@ export function bodiesAt(items: readonly Item[], at: V3, self: string, arrows: R
       const most = Math.max(...deep);
       if (!p.every((v, i) => Math.abs(v) <= (most && deep[i] === most ? 1 : MIDDLE))) continue;
       const round = it.geo.round === "sphere";
+      // A ring or a pipe has nothing in its middle
+      if (!round && !within(it.geo, apply(back, ...at))) continue;
       found.push({
         node: it.node,
         out: (way) => {

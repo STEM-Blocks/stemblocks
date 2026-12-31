@@ -25,7 +25,7 @@ const said = (d: StemDoc) => check(d).issues.map((i) => `${i.path}: ${i.message}
 test("a name in the legend ends with its sentence or at a comma, not at a decimal point", () => {
   assert.deepEqual(names({ a: arrow("Weight, drawn at 0.05 m per newton") }), ["Weight"]);
   assert.deepEqual(names({ a: arrow("Pull at 0.05 m per newton. It grows.") }), ["Pull at 0.05 m per newton"]);
-  assert.deepEqual(names({ a: arrow("The vacuum path: a parabola") }), ["Vacuum path"]);
+  assert.deepEqual(names({ a: arrow("The vacuum path: a parabola") }), ["The vacuum path"]);
   assert.deepEqual(names({ a: arrow("At rest, the push") }), ["At rest, the push"]);
   assert.deepEqual(names({ a: arrow("Weight, push and drag") }), ["Weight, push and drag"]);
   assert.deepEqual(names({ a: arrow({ en: "Weight, 0.5 m long", id: "Gaya berat, panjang 0.5 m" }) }), [{ en: "Weight", id: "Gaya berat" }]);
@@ -43,7 +43,7 @@ const paths = {
 };
 test("paths without a label have a row without a value, when there are two to tell apart", () => {
   const { legend } = block(doc(paths, { time }));
-  assert.deepEqual(legend.map((r) => [r.label, r.sign, r.tone, r.bare]), [["Real path", "line", "accent", true], ["The path without air", "dash", "muted", true]]);
+  assert.deepEqual(legend.map((r) => [r.label, r.sign, r.tone, r.bare]), [["The real path", "line", "accent", true], ["The path without air", "dash", "muted", true]]);
   assert.equal(block(doc({ one: paths.one, way: paths.way }, { time })).legend.length, 0, "one alone needs none");
   assert.equal(block(doc({ ...paths, ideal: { ...paths.ideal, legend: "none" } }, { time })).legend.length, 0);
   assert.equal(block(doc({ ...paths, ideal: { ...paths.ideal, tone: "accent", dash: false } }, { time })).legend.length, 0, "the same mark twice tells nothing");
@@ -66,6 +66,16 @@ test("in 2D an arrow stands on the body it starts in, with its place and length 
 test("an arrow that comes out of a side wall stays in it", () => {
   const { a } = drawn({ wall: { type: "box", size: [2, 2, 2] }, a: arrow("Heat", { at: [0.9, 0] }) }, 1);
   assert.ok(Math.abs(front(a[0])) < 1e-6);
+});
+
+test("an arrow in the hole of a ring is not in the ring", () => {
+  const ring = (inner?: number) => ({ ring: { type: "cylinder", r: 2, h: 1, axis: "z", ...(inner ? { inner } : {}) }, a: arrow("Radius", { len: 0.5 }) });
+  assert.ok(Math.abs(front(drawn(ring(1.5), 1).a[0])) < 1e-6);
+  assert.ok(front(drawn(ring(), 1).a[0]) > 0.5);
+});
+test("a curve in the colour of a word in the scene is named by it", () => {
+  const word = { type: "label", text: "real", tone: "accent", at: [0, 1] };
+  assert.equal(block(doc({ ...paths, word }, { time })).legend.length, 0);
 });
 
 test("the checker names an arrow that nobody sees, with a len that would do", () => {

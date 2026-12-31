@@ -102,7 +102,8 @@ export class Fit {
       const more = this.gone.size - 1;
       out.push({ level: "warning", path: "view", message: `"${worst[0]}"${more ? ` and ${more} more leave` : " leaves"} the picture in the ${this.mode} view, by ${pct(worst[1].by)} of it, with ${worst[1].with}`, hint: "Leave out view.center and view.width, and the picture follows the settings. Or narrow the sliders" });
     }
-    if (this.fixed) this.wide(out);
+    // A view that holds many runs, or a pinned one, is wide for them
+    if (this.fixed && !b.doc.ensemble && !b.doc.pin) this.wide(out);
     this.alike(out);
   }
   private wide(out: Issue[]): void {
