@@ -25,6 +25,8 @@ export type CTerm = {
   deps: number[];
   syms: string[];
   label?: Text;
+  /** As `f`, but rounding is not made 0 */
+  exact?: Fn;
   unit?: string;
   digits: number;
   /** Estimated character width for "Show numbers" so digits do not shift the equation line */
@@ -38,7 +40,7 @@ export type CEquation = {
   raw: Equation;
   words: Words;
   terms: CTerm[];
-  sum?: { src: string; f: Fn };
+  sum?: { src: string; f: Fn; exact: Fn };
   /** Standalone \sym{name} references outside \term{...} */
   syms: string[];
   /** All \sym{name} references anywhere in the equation */
@@ -239,6 +241,7 @@ export function compileEquations(
         eq: id,
         src: exprSrc,
         f: compiled ? tidy(compiled, scope) : undefined,
+        exact: compiled?.f,
         deps,
         syms: termSyms.get(tid) ?? [],
         label: def?.label ?? about?.label,
@@ -253,7 +256,7 @@ export function compileEquations(
     if (raw.sum !== undefined) {
       if (!terms.some((t) => t.f)) err(`equations.${id}.sum`, "Cannot check `sum` without terms that have formulas", "Add `terms` with `expr` formulas");
       const c = tryCompile(raw.sum, new Scope(scope), `equations.${id}.sum`, issues);
-      if (c) sum = { src: String(raw.sum), f: tidy(c, scope) };
+      if (c) sum = { src: String(raw.sum), f: tidy(c, scope), exact: c.f };
     }
     return { id, raw, words: words(raw.about, `equations.${id}.about`), terms, sum, syms: standaloneSyms, allSyms };
   });
@@ -659,17 +662,20 @@ export function checkEquationSums(
     for (const eq of checked) {
       const key = `eqsum:${eq.id}`;
       if (bad.has(key)) continue;
-      const expected = eq.sum!.f(sim.e);
-      let total = 0;
-      let mag = Math.abs(expected);
-      for (const term of eq.terms) {
-        if (!term.f) continue;
-        const v = term.f(sim.e);
-        total += v;
-        mag += Math.abs(v);
-      }
-      const scale = Math.max(mag, 1e-12);
-      const err = Math.abs(total - expected) / scale;
+      const added = (how: "f" | "exact") => {
+        const expected = eq.sum![how](sim.e);
+        let total = 0;
+        let mag = Math.abs(expected);
+        for (const term of eq.terms) {
+          const v = term[how]?.(sim.e) ?? 0;
+          total += v;
+          mag += Math.abs(v);
+        }
+        return { expected, total, err: Math.abs(total - expected) / Math.max(mag, 1e-12) };
+      };
+      // Near a balance, rounding may be made 0 in the sum and not in a term. Then the exact values decide
+      const { expected, total, err } = added("f");
+      if (added("exact").err <= 1e-3) continue;
       if (Number.isFinite(err) && err <= 1e-3) continue;
       bad.add(key);
       out.push({

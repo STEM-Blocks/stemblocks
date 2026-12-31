@@ -97,6 +97,7 @@ What is new in StemBlocks, month by month. The site and the Studio on it change 
 
 ### Repaired
 
+- **Blocks, Format:** The block about osmosis let water through the cell membrane ten times too fast. A red blood cell now swells and shrinks over seconds, as measured. The checker also no longer calls a correct equation wrong when its terms almost cancel. (31 Dec)
 - **Blocks, Format:** Repaired physics of some parts: Fresnel reflection changes the polarization of light, total internal reflection its phase, ions show the right shells, the pump of a membrane points the right way, and slip planes in hexagonal crystals are right. R134a has values near its critical point, and the first radiation constant for spectral radiance is a constant of its own. (30 Dec)
 - **Studio:** When you rename a parameter, a term of an equation that is linked to a curve by its formula follows the new name. (29 Dec, [#37](https://github.com/sulurdotdev/stemblocks/pull/37))
 - **Site:** The page for developers no longer jumps when you choose another model. The docs line up with the header, and the buttons of the control panel have the same size. (28 Dec, [#36](https://github.com/sulurdotdev/stemblocks/pull/36))
