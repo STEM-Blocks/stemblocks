@@ -193,7 +193,7 @@
   "A lamp with a filament.": "Lampu berfilamen.",
   "Diameter of the glass": "Diameter kaca",
   "How bright it is, 0 to 1": "Tingkat terang, 0 sampai 1",
-  "A connection to earth. `from` is on the circuit, `to` is in the ground.": "Sambungan ke tanah. `from` pada rangkaian, `to` di tanah.",
+  "In a circuit, a connection to earth: `from` is on the circuit, `to` is in the ground. In a scene without a circuit, a line from `from` to `to` that is not steep is the surface of the ground, with short strokes below it.": "Pada rangkaian, sambungan ke tanah: `from` pada rangkaian, `to` di tanah. Pada adegan tanpa rangkaian, garis dari `from` ke `to` yang tidak curam adalah permukaan tanah, dengan goresan pendek di bawahnya.",
   "Its width": "Lebarnya",
   "Charge that moves along a path, as beads. Its speed follows the current, and it goes back when the current does. End the path at a gap that charge cannot cross.": "Muatan berupa butiran yang bergerak sepanjang lintasan. Kelajuannya mengikuti arus dan arahnya berbalik saat arus berbalik. Akhiri lintasan di celah yang tidak bisa dilintasi muatan.",
   "The parts and wires it runs through, in this order: [\"source\", \"w1\", \"diode\", \"w2\"]. Through a part with ports name both: \"q.collector\", \"q.emitter\"": "Urutan komponen dan kawat yang dilalui, misalnya [\"source\", \"w1\", \"diode\", \"w2\"]. Untuk komponen berport, sebutkan kedua port, misalnya \"q.collector\", \"q.emitter\"",
