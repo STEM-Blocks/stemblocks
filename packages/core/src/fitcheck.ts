@@ -306,6 +306,8 @@ export class Fit {
   /** Axes that reach for the largest setting of a slider, so that what is drawn on them is small at all others. */
   private spread(items: readonly Item[]): void {
     const [axes, ...more] = this.b.scene.nodes.filter((n) => n.type === "axes");
+    // A point alone says little about how far the axes should reach
+    if (!this.b.scene.nodes.some((n) => n.type === "trail" || n.type === "line")) return;
     if (!axes || more.length || this.mode !== "2d" || axes.raw.system !== undefined && axes.raw.system !== "cartesian") return;
     const raw = axes.raw as { x?: unknown; y?: unknown };
     const typed = (v: unknown) => Array.isArray(v) && v.every((q) => typeof q === "number");

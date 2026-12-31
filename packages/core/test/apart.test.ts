@@ -147,7 +147,12 @@ test("ground slab respects material and works with z up, and 3d scenes infer a s
   const zDoc = { stem: 1, id: "zg", title: "Z", about: "Z.", view: { up: "z" }, nodes: { floor: { type: "ground", from: [-3, 0, 0], to: [3, 0, 0], material: "wood" }, b: { type: "box", at: [0, 0, 0.5], size: [1, 1, 1] } } } as unknown as StemDoc;
   const s = new Stem(zDoc, { calm: true });
   assert.equal(s.snap.mode, "3d");
-  assert.ok(s.ground !== undefined && s.ground < 0, `expected inferred ground below 0, got ${s.ground}`);
+  // The slab takes the shadows by itself, so no unseen floor lies below it
+  assert.equal(s.ground, undefined);
+  const { floor: _, ...bare } = zDoc.nodes;
+  const free = new Stem({ ...zDoc, nodes: bare } as StemDoc, { calm: true });
+  void free.items();
+  assert.ok(Math.abs(free.ground!) < 1e-6, `expected a floor under the box, got ${free.ground}`);
   const slab = s.items().find((i) => i.t === "mesh" && i.node === "floor");
   assert.ok(slab && slab.t === "mesh");
   // Wood is warm (red > blue), unlike grey concrete
