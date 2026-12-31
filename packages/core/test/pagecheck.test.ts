@@ -138,3 +138,22 @@ test("a point is drawn again when the other one at its x passes it", () => {
   s.set({ q: 1.02 });
   assert.deepEqual(sides(), ["top-right", "bottom-right"]);
 });
+
+test("stems returning 0 in an excluded branch with now are warned to use none", () => {
+  const make = (fallback: string) => said(doc({
+    params: { N: { value: 3, min: 1, max: 10, step: 1, label: "Count" } },
+    plots: {
+      spec: {
+        title: "Spectrum",
+        over: { k: [1, 10, 9] },
+        now: "N",
+        y: [
+          { expr: `k <= N ? 1/k : ${fallback}`, as: "stems", label: "Included", tone: "accent" },
+          { expr: `k > N ? 1/k : ${fallback}`, as: "stems", label: "Excluded", tone: "muted" },
+        ],
+      },
+    },
+  }));
+  assert.match(make("0"), /returns 0 in its excluded branch.*none/);
+  assert.doesNotMatch(make("none"), /returns 0 in its excluded branch/);
+});

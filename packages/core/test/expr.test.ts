@@ -132,3 +132,19 @@ test("converts between units", () => {
   // New names do not change old ones
   for (const [name, f] of [["min", 60], ["cd", 1], ["Pa", 1], ["mPa", 1e-3], ["kN", 1e3], ["mol", 1], ["nm", 1e-9], ["GPa", 1e9], ["mT", 1e-3], ["dm", 0.1], ["hPa", 100], ["kpc", 3.08567758149e19]] as const) near(parseUnit(name)!.f / f, 1);
 });
+
+test("unknown functions like mod and maxof fail with an alias hint before evaluating arguments", () => {
+  const err = (src: string) => {
+    try { compile(src, new Scope()); } catch (e) { return e as ExprError; }
+    assert.fail(`expected ${src} to throw`);
+  };
+  const maxofErr = err("maxof(j, 0, 10, sin(j))");
+  assert.match(maxofErr.message, /Unknown function "maxof"/);
+  assert.match(maxofErr.hint ?? "", /no maxof binder/);
+  const modErr = err("mod(k, 2)");
+  assert.match(modErr.message, /Unknown function "mod"/);
+  assert.match(modErr.hint ?? "", /%|wrap/);
+  const stepErr = err("step(0, 1, x)");
+  assert.match(stepErr.message, /Unknown function "step"/);
+  assert.match(stepErr.hint ?? "", /smooth/);
+});

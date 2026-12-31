@@ -1,7 +1,7 @@
 /** Minimal, valid StemDoc skeletons that already pass `check`, so agents can scaffold and iterate with `stem_patch`. */
 import type { StemDoc } from "@sulur/stemblocks";
 
-export const ARCHETYPES = ["ode-2d", "ode-3d", "circuit", "pde-1d", "statics", "optics", "granular"] as const;
+export const ARCHETYPES = ["ode-2d", "ode-3d", "graph", "vectors-3d", "circuit", "pde-1d", "statics", "optics", "granular"] as const;
 export type Archetype = (typeof ARCHETYPES)[number];
 
 const BUILDERS: Record<Archetype, () => StemDoc> = {
@@ -50,7 +50,7 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Mechanical energy is conserved", expr: "E", equals: "0.5*k*x0^2", scale: "0.5*k*x0^2" },
     ],
     story: [
-      { id: "start", title: "Energy trade", say: "The [mass](mass) trades spring energy {pe:2} and kinetic energy {ke:2}.", at: 0, until: 4 },
+      { id: "start", title: "Energy trade", say: "The [mass](mass) trades spring energy {pe} and kinetic energy {ke}.", at: 0, until: 4 },
     ],
   }),
 
@@ -69,6 +69,7 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       vx0: { expr: "v0*cos(rad)", unit: "m/s" },
       vy0: { expr: "v0*sin(rad)", unit: "m/s" },
       tFlight: { expr: "2*vy0/g", unit: "s" },
+      r: { expr: "0.04*max(v0^2/g, 2)", unit: "m", about: "Drawn radius of the ball, which grows with the picture" },
       ke: { expr: "0.5*(vx^2 + vy^2)", label: "Specific kinetic", unit: "m^2/s^2" },
       pe: { expr: "g*y", label: "Specific potential", unit: "m^2/s^2" },
       E: { expr: "ke + pe", label: "Specific energy", unit: "m^2/s^2" },
@@ -80,11 +81,11 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       vy: { init: "vy0", rate: "-g", unit: "m/s" },
     },
     time: { duration: "tFlight" },
-    view: { mode: "3d", modes: ["3d", "2d"], ground: -0.45 },
+    view: { mode: "3d", modes: ["3d", "2d"] },
     nodes: {
-      floor: { type: "ground", from: [-1, -0.45, 0], to: ["v0^2/g + 1", -0.45, 0], material: "concrete", about: "Flat ground" },
-      ball: { type: "sphere", at: ["x", "y", 0], r: 0.45, material: "copper", about: "Launched projectile" },
-      vel: { type: "arrow", at: ["x", "y", 0], vec: ["vx/3", "vy/3", 0], tone: "velocity", about: "Velocity vector" },
+      floor: { type: "ground", from: [-1, "-r", 0], to: ["v0^2/g + 1", "-r", 0], material: "concrete", about: "Flat ground" },
+      ball: { type: "sphere", at: ["x", "y", 0], r: "r", material: "copper", about: "Launched projectile" },
+      vel: { type: "arrow", at: ["x", "y", 0], vec: ["vx", "vy", 0], len: 0.25, tone: "velocity", label: "$v$", about: "Velocity, drawn at 0.25 m per m/s" },
       arc: { type: "trail", at: "ball", tone: "accent", about: "Trajectory" },
     },
     plots: {
@@ -105,7 +106,85 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Specific mechanical energy is conserved", expr: "E", equals: "0.5*v0^2", scale: "0.5*v0^2" },
     ],
     story: [
-      { id: "flight", title: "Parabolic arc", say: "Launched at {v0:2}, the [ball](ball) rises and falls in {tFlight:2}.", at: 0 },
+      { id: "flight", title: "Parabolic arc", say: "Launched at {v0}, the [ball](ball) rises and falls in {tFlight}.", at: 0 },
+    ],
+  }),
+
+  graph: () => ({
+    stem: 1,
+    id: "graph-block",
+    title: "How the half-life sets the speed of decay",
+    about: "Each half-life takes away half of what is left. The curve shows the share that is left over time, and dashed curves show shorter and longer half-lives to compare with.",
+    params: {
+      h: { value: 3, min: 1, max: 6, step: 0.5, label: "Half-life", tex: "h", unit: "h" },
+      tq: { value: 4, min: 0, max: 12, step: 0.5, label: "Time looked at", tex: "t_1", unit: "h" },
+    },
+    fns: {
+      left: { args: ["x", "half"], expr: "exp(-ln(2)*x/half)", about: "Share that is left after the time x" },
+    },
+    vars: {
+      after: { expr: "left(tq, h)", label: "Share left then", tex: "f(t_1)", unit: "1" },
+    },
+    view: { mode: "2d", modes: ["2d"] },
+    nodes: {
+      ax: { type: "axes", x: [0, 12], y: [0, 1], names: ["Time (h)", "Share left"], about: "Coordinate axes" },
+      others: {
+        type: "line",
+        repeat: { i: 3 },
+        let: { half: "2^i" },
+        curve: { over: { x: [0, 12, 120] }, at: ["x", "left(x, half)", 0] },
+        dash: true,
+        tone: "muted",
+        about: "Half-lives of 1, 2 and 4 h, dashed",
+      },
+      main: { type: "line", curve: { over: { x: [0, 12, 160] }, at: ["x", "left(x, h)", 0] }, tone: "accent", width: 2.5, about: "Chosen half-life" },
+      now: { type: "point", on: "ax", at: ["tq", "after"], tone: "accent", label: "$t_1$", about: "Time looked at" },
+    },
+    readouts: ["after"],
+    equations: {
+      law: { tex: "f(t) = 2^{-t/h}", about: "Share left after the time t." },
+    },
+    checks: [
+      { about: "Half is left after one half-life", expr: "left(h, h)", equals: "0.5" },
+      { about: "A quarter is left after 4 h with a half-life of 2 h", expr: "after", equals: "0.25", with: { h: 2, tq: 4 } },
+    ],
+    story: [
+      { id: "half", title: "Half, and half again", say: "With a half-life of {h}, the [curve](main) falls to {after} after {tq}." },
+    ],
+  }),
+
+  "vectors-3d": () => ({
+    stem: 1,
+    id: "vectors-3d-block",
+    title: "How three pulls at right angles add up",
+    about: "Three cables pull on the top of a post along x, y and z. They are three edges of a box, and the single force that replaces them is its diagonal.",
+    params: {
+      Fx: { value: 60, min: 20, max: 120, step: 5, label: "Pull along x", tex: "F_x", unit: "N" },
+      Fy: { value: 50, min: 20, max: 120, step: 5, label: "Pull along y", tex: "F_y", unit: "N" },
+      Fz: { value: 40, min: 20, max: 120, step: 5, label: "Pull along z", tex: "F_z", unit: "N" },
+    },
+    vars: {
+      R: { expr: "sqrt(Fx^2 + Fy^2 + Fz^2)", label: "Force that replaces them", tex: "R", unit: "N" },
+      sc: { expr: "1/R", about: "Scale of all arrows" },
+    },
+    view: { mode: "3d", modes: ["3d", "2d"], up: "z" },
+    nodes: {
+      ax: { type: "axes", x: [0, 1], y: [0, 1], z: [0, 1], about: "Directions x, y and z" },
+      post: { type: "cylinder", from: [0, 0, -0.6], to: [0, 0, 0], r: 0.04, material: "steel", about: "Post" },
+      fx: { type: "arrow", at: [0, 0, 0], vec: ["Fx", 0, 0], len: "sc", tone: "force", label: "$F_x$", about: "Pull along x" },
+      fy: { type: "arrow", at: [0, 0, 0], vec: [0, "Fy", 0], len: "sc", tone: "velocity", label: "$F_y$", about: "Pull along y" },
+      fz: { type: "arrow", at: [0, 0, 0], vec: [0, 0, "Fz"], len: "sc", tone: "ok", label: "$F_z$", about: "Pull along z" },
+      sum: { type: "arrow", at: [0, 0, 0], vec: ["Fx", "Fy", "Fz"], len: "sc", tone: "accent", label: "$R$", about: "Force that replaces them" },
+    },
+    readouts: ["R"],
+    equations: {
+      law: { tex: "R = \\sqrt{F_x^2 + F_y^2 + F_z^2}", about: "Diagonal of a box." },
+    },
+    checks: [
+      { about: "Pulls of 20, 40 and 40 N add up to 60 N", expr: "R", equals: "60", with: { Fx: 20, Fy: 40, Fz: 40 } },
+    ],
+    story: [
+      { id: "sum", title: "One force for three", say: "The [sum](sum) of the three pulls is {R}." },
     ],
   }),
 
@@ -158,7 +237,7 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Capacitor voltage follows 1 - exp(-t/RC)", expr: "vC", equals: "V*(1 - exp(-t/tc))", scale: "V" },
     ],
     story: [
-      { id: "charge", title: "Exponential charging", say: "The [capacitor](cap) approaches {V:2} with time constant {tc:2}.", at: 0 },
+      { id: "charge", title: "Exponential charging", say: "The [capacitor](cap) approaches {V} with time constant {tc}.", at: 0 },
     ],
   }),
 
@@ -212,7 +291,7 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Midpoint temperature matches exact first-mode decay", expr: "Tmid", equals: "Tref", scale: "T0", tol: 0.02 },
     ],
     story: [
-      { id: "cool", title: "Diffusion decay", say: "The middle of the [rod](rod) is now at {Tmid:2}.", at: 0, until: 2 },
+      { id: "cool", title: "Diffusion decay", say: "The middle of the [rod](rod) is now at {Tmid}.", at: 0, until: 2 },
     ],
   }),
 
@@ -238,7 +317,7 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       beam: { type: "member", from: "jA", to: "jB", s: "a", about: "Simply supported beam" },
       supA: { type: "support", at: "jA", kind: "pin", ry: "Ra", about: "Left pin support" },
       supB: { type: "support", at: "jB", kind: "roller", ry: "Rb", about: "Right roller support" },
-      push: { type: "arrow", at: "beam.station", vec: [0, "-F/25", 0], tone: "force", about: "Applied point load" },
+      push: { type: "arrow", at: "beam.station", vec: [0, "-F", 0], len: 0.04, tone: "force", label: "$F$", about: "Applied point load, drawn at 0.04 m per kN" },
     },
     plots: {
       reactions: { title: "Support reactions", over: { a: [0.2, 0.8] }, y: [{ expr: "Ra", tone: "force" }, { expr: "Rb", tone: "accent" }] },
@@ -259,7 +338,7 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Moments about A balance", expr: "Rb*L", equals: "F*xLoad", scale: "F*L" },
     ],
     story: [
-      { id: "eq", title: "Reaction split", say: "The [load](push) splits into {Ra:2} on the left and {Rb:2} on the right." },
+      { id: "eq", title: "Reaction split", say: "The [load](push) splits into {Ra} on the left and {Rb} on the right." },
     ],
   }),
 
@@ -302,7 +381,7 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Traced image matches thin-lens equation", expr: "rays_imageDist()", equals: "dImg", scale: "f", tol: 0.02 },
     ],
     story: [
-      { id: "focus", title: "Real image", say: "The [lens](lens) focuses rays from the [object](obj) at {dImg:2}." },
+      { id: "focus", title: "Real image", say: "The [lens](lens) focuses rays from the [object](obj) at {dImg}." },
     ],
   }),
 
@@ -353,7 +432,7 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Mean grain shift is non-negative", expr: "moved >= 0" },
     ],
     story: [
-      { id: "settle", title: "Granular settling", say: "The [sand](soil) settles to a slope of {slope:2}.", at: 0, until: 1.5 },
+      { id: "settle", title: "Granular settling", say: "The [sand](soil) settles to a slope of {slope}.", at: 0, until: 1.5 },
     ],
   }),
 };

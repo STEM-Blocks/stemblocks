@@ -151,6 +151,8 @@ export const BUILTINS = table<Builtin>({
 const ALIAS = table<string>({
   log: "Use ln for the natural logarithm or log10 for base 10", E1: "The exponential integral is expint(x)", W: "The well function of Theis is expint(u)",
   gamma: "The gamma function is gamma_fn(x)", Gamma: "The gamma function is gamma_fn(x)", factorial: "Use gamma_fn(n + 1)", J0: "The Bessel function is bessel_J0(x)", J1: "The Bessel function is bessel_J1(x)",
+  mod: "Use % for remainder or wrap(x, m) for non-negative modulo", step: "Use smooth(a, b, x) or a ternary (x >= a ? 1 : 0)",
+  maxof: "There is no maxof binder; sample points or use an analytic peak", minof: "There is no minof binder; sample points or use an analytic minimum", prod: "There is no prod binder; use exp(sum(i, a, b, ln(...)))",
 });
 /** Bind a variable: name(variable, from, to, expression) */
 export const BINDERS = table<string>({
@@ -593,8 +595,13 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
       };
     }
     if (BUILTINS[n.fn]?.row) return pieces(n, s, bound);
-    const args = n.args.map((a) => go(a, s, bound));
     const user = s.fns.get(n.fn);
+    const b = BUILTINS[n.fn];
+    if (!user && !b) {
+      const near = nearest(n.fn, [...Object.keys(BUILTINS), ...Object.keys(BINDERS), ...s.fns.keys()]);
+      throw new ExprError(`Unknown function "${n.fn}"`, n.pos, scope.rows?.has(n.fn) ? `It is a list. Read one value as ${n.fn}[i]` : ALIAS[n.fn] ?? (near ? `Did you mean "${near}"?` : "Define it in fns"));
+    }
+    const args = n.args.map((a) => go(a, s, bound));
     if (user) {
       if (args.length !== user.args.length) throw new ExprError(`${n.fn} takes ${user.args.length} argument${user.args.length === 1 ? "" : "s"}, not ${args.length}`, n.pos, `${n.fn}(${user.args.join(", ")})`);
       cost += user.cost ?? 1;
@@ -633,12 +640,7 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
         return body(e);
       };
     }
-    const b = BUILTINS[n.fn];
-    if (!b) {
-      const near = nearest(n.fn, [...Object.keys(BUILTINS), ...Object.keys(BINDERS), ...s.fns.keys()]);
-      throw new ExprError(`Unknown function "${n.fn}"`, n.pos, scope.rows?.has(n.fn) ? `It is a list. Read one value as ${n.fn}[i]` : ALIAS[n.fn] ?? (near ? `Did you mean "${near}"?` : "Define it in fns"));
-    }
-    if (args.length < b.n[0] || args.length > b.n[1]) throw new ExprError(`${n.fn} takes ${b.n[0] === b.n[1] ? b.n[0] : b.n.join(" to ")} arguments, not ${args.length}`, n.pos, b.doc);
+    if (args.length < b!.n[0] || args.length > b!.n[1]) throw new ExprError(`${n.fn} takes ${b!.n[0] === b!.n[1] ? b!.n[0] : b!.n.join(" to ")} arguments, not ${args.length}`, n.pos, b!.doc);
     if (n.fn === "pick") {
       const k = args[0];
       const last = args.length - 2;
