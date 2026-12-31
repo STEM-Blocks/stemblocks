@@ -112,6 +112,8 @@ test("the guide and the bundled blocks", async () => {
   const half = await call(reads, "stem_guide", { topics: ["damper", "rod"] });
   assert.ok(!half.isError && /There is no "rod"[\s\S]*damper/.test(words(half)), "one wrong name does not cost the others");
   assert.match(words(await call(reads, "stem_guide", { topics: ["spring"] })), /already shown above/);
+  // A long session may have lost it: the next request brings it back
+  assert.doesNotMatch(words(await call(reads, "stem_guide", { topics: ["spring"] })), /already shown above/);
   assert.match(words(await call(reads, "stem_guide", { topics: ["plots.polar"] })), /clockwise/);
   refused(await call(reads, "stem_guide", { topics: ["constructor"] }), /Sections: /);
   const own = { stem: 1, id: "own", title: "Own", about: "A.", parts: { cell: { about: "One cell.", inputs: { V: { value: 3, unit: "V" } }, nodes: { b: { type: "sphere", r: 1 } } } }, nodes: { c: { type: "cell" } } };

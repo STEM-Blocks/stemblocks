@@ -180,7 +180,7 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
     }
   });
 
-  // Topics already sent by stem_guide in this session, so none is repeated twice
+  // Topics already sent by stem_guide in this session, so none is repeated at once
   const told = new Set<string>();
   server.registerTool("stem_guide", {
     title: "Guide to the document format",
@@ -204,7 +204,9 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
       const key = file ? `guide:${file}` : t;
       const own = doc ? [doc.parts, doc.styles, doc.tones, doc.maps].some((x) => x && Object.hasOwn(x, t)) : false;
       if (!own && told.has(key)) {
-        parts.push(`${t}: already shown above`);
+        // A long session may have lost it, so asking once more gives it again
+        told.delete(key);
+        parts.push(`${t}: already shown above (ask again if you no longer have it)`);
         continue;
       }
       const s = t === "skill" ? skill() : file ? guideOf(file) : formatOf(t, doc, true) ?? guideOf(t);

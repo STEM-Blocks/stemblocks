@@ -13,7 +13,7 @@ Plan in one line each: mechanism (`title` names it, never a question; `about` ex
 
 ## What the reader must see
 
-- Show everything the task asks for: all harmonics (not only the first and last), and an `arrow` whenever the task calls something a vector.
+- Show everything the task asks for: every member of a set, not only the first and last, and an `arrow` for whatever the task calls a vector.
 - Give a name (`label`) to every path and every body; if labels collide, move them with `side` or `labelAt`, never delete them.
 - Say what every mark, dot or dashed line means in its label or legend.
 - Add `time` (and its time bar) only when something moves over time; leave `time` out for static models.
