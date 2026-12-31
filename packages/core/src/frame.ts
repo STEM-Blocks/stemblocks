@@ -91,6 +91,8 @@ class Hull {
   private readonly dirs: Float64Array;
   private readonly best: Float64Array;
   private last: readonly Item[] = [];
+  private readonly since: Float64Array;
+  private readonly start: Float64Array;
   constructor(cams: readonly Camera[]) {
     const dirs: number[] = [];
     for (const c of cams) {
@@ -101,9 +103,18 @@ class Hull {
     this.dirs = Float64Array.from(dirs);
     this.best = new Float64Array(dirs.length / 3).fill(-Infinity);
     this.points = new Float64Array(dirs.length).fill(NaN);
+    this.since = new Float64Array(this.best.length);
+    this.start = new Float64Array(this.best.length);
   }
-  add(items: readonly Item[]): void {
-    const { dirs, best, points, lo, hi } = this;
+  /** The moments of the run at which something that moves reached furthest. */
+  peaks(): Set<number> {
+    const { best, since, start, lo, hi } = this;
+    const much = Math.hypot(...lo.map((v, i) => hi[i] - v)) * 0.01;
+    return new Set([...since].filter((_, i) => best[i] > start[i] + much));
+  }
+  add(items: readonly Item[], moment = 0): void {
+    const { dirs, best, points, lo, hi, since } = this;
+    const first = !this.last.length;
     const n = best.length;
     const see = (x: number, y: number, z: number) => {
       if (x < lo[0]) lo[0] = x;
@@ -116,6 +127,7 @@ class Hull {
         const v = dirs[k] * x + dirs[k + 1] * y + dirs[k + 2] * z;
         if (v > best[i]) {
           best[i] = v;
+          since[i] = moment;
           points[k] = x;
           points[k + 1] = y;
           points[k + 2] = z;
@@ -125,6 +137,7 @@ class Hull {
     // Most of a machine stands still, and what has not moved cannot reach further
     items.forEach((it, i) => same(it, this.last[i]) || each(it, see));
     this.last = items;
+    if (first) this.start.set(best);
   }
 }
 function same(a: Item, b: Item | undefined): boolean {
@@ -181,6 +194,8 @@ export const holds = (was: Frame, now: Frame): boolean =>
   now.width * 0.96 + 2 * Math.hypot(...now.center.map((v, i) => v - was.center[i])) <= was.width && now.width > was.width * 0.72;
 // Uneven, so that a part that turns is not always met on the same side
 export const MOMENTS = [0, 0.1, 0.22, 0.33, 0.47, 0.6, 0.71, 0.86, 0.999];
+const SMALL = 14;
+const BETWEEN = [0.03, 0.065, 0.14, 0.18, 0.26, 0.295, 0.37, 0.42, 0.51, 0.555, 0.64, 0.675, 0.755, 0.805, 0.905, 0.95];
 function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, number])[], small: boolean, from: readonly (Mode | Face)[]): Generator<void, Record<string, Frame>> {
   // What the author framed by hand was framed for the view of the author
   const view = isFace(from[0]) ? { ...b.doc.view, center: undefined, width: undefined } : (b.doc.view ?? {});
@@ -206,7 +221,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
     sim.at(sim.duration * s);
     for (const flat of looks) {
       const items = run.items({ theme: light, coarse: true, width: widths[flat], small, explode: +apart, flat });
-      hulls[flat].add(items);
+      hulls[flat].add(items, s);
       for (const l of items) if (l.t === "label" && l.alpha > 0.3 && !l.inside?.of.below) words[flat].push({ l, s: plain(l.text, l.values ?? sim.e) });
     }
   };
@@ -256,9 +271,23 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
     start();
     look(0);
   }
-  if (sim.duration && !apart) for (const t of MOMENTS.slice(1)) {
+  // A small scene is drawn at once, so its quick turns are not missed either
+  const grid = b.scene.nodes.length > SMALL ? MOMENTS : [...MOMENTS, ...BETWEEN].sort((a, b) => a - b);
+  if (sim.duration && !apart) for (const t of grid.slice(1)) {
     yield;
     look(t);
+  }
+  // What turns or flies may have reached further just before or after the moments that were looked at
+  if (sim.duration && !apart) {
+    const near = new Set<number>();
+    for (const h of hulls) for (const t of h.peaks()) {
+      const i = grid.indexOf(t);
+      for (const o of [grid[i - 1], grid[i + 1]]) if (o !== undefined) near.add((t + o) / 2);
+    }
+    for (const t of near) {
+      yield;
+      look(t);
+    }
   }
   return Object.fromEntries(from.map((m, i) => [m, fit(poses[i], m === "2d")]));
 }

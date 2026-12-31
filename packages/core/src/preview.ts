@@ -369,7 +369,7 @@ function legendView(s: Stem, w: number, k: number, background: string): Canvas |
   if (all.every((r) => r.away)) return null;
   const items = all.map((r) => ({
     r, name: typeset([{ t: "text", s: `${pick(r.label, s.locale)} ` }, ...(r.tex ? [{ t: "tex", s: r.tex } as const] : [])], said(s), { size: 13.5 * k }),
-    value: line(r.told ? (r.most?.now ? "≤ " : "") + told(r.value, r.digits, r, s.env, s.locale) : "", 13.5 * k, true),
+    value: line(r.told && !r.bare ? (r.most?.now ? "≤ " : "") + told(r.value, r.digits, r, s.env, s.locale) : "", 13.5 * k, true),
   }));
   const gap = 22 * k;
   const need = Math.max(...items.map((q) => 26 * k + q.name.w + 10 * k + q.value.w));
@@ -383,6 +383,7 @@ function legendView(s: Stem, w: number, k: number, background: string): Canvas |
     const m = y - 4.5 * k;
     if (q.r.sign === "dot") cv.circle(x + 8 * k, m, 4.5 * k, tone, a);
     else if (q.r.sign === "area") cv.fill([[[x + 3 * k, m - 5 * k], [x + 13 * k, m - 5 * k], [x + 13 * k, m + 5 * k], [x + 3 * k, m + 5 * k]]], tone, a);
+    else if (q.r.sign === "dash") for (const from of [0, 6.5, 13]) cv.stroke([[x + from * k, m], [x + (from + 4) * k, m]], 2.5 * k, tone, a);
     else cv.stroke([[x, m], [x + (q.r.sign === "arrow" ? 11 : 17) * k, m]], 2.5 * k, tone, a);
     if (q.r.sign === "arrow") cv.fill([[[x + 10 * k, m - 4.5 * k], [x + 18 * k, m], [x + 10 * k, m + 4.5 * k]]], tone, a);
     const text = q.r.seen ? ink(s.theme.tones.ink) : soft(s.theme.dark);

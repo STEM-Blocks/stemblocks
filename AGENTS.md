@@ -79,6 +79,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `tip.ts`, `tiphands.ts` | An arrow that is dragged by its end: from the arrow back to its parameters, and its checks; the ring, the pointer, the keys and the words |
 | `shown.ts` | Units on the screen: what each is made of, the others it can be shown in, readings against differences, and the change of a value on its way to the reader |
 | `proof.ts` | What a check is worth: the laws of a run, checks that cannot fail, mistyped constants, and formulas that no check covers |
+| `onbody.ts`, `fitcheck.ts` | Arrows that start inside a body: on top of it in 2D; checks of what a reader sees: arrows too short, hidden or alike, and fixed views that lose parts or are too wide |
 | `check.ts`, `sight.ts` | The checker; whether play and each control change what a reader sees |
 | `repair.ts` | All errors of a document at once, also those that a first one hides |
 | `translate.ts` | A document in another language, from a list of its sentences. The lists are in `blocks/id` |

@@ -15,6 +15,7 @@ import { Sim, reuseSolutions, snapped, tryCompile, varOf } from "./model.ts";
 import { samplePlot } from "./plot.ts";
 import { boxOf, framesOf, frameSteps, wordBox } from "./frame.ts";
 import { pick as pointed, SceneRunner, type Item, type LabelItem, type MeshItem } from "./scene.ts";
+import { Fit } from "./fitcheck.ts";
 import { emptyChecks, errorOf, lawsOf, momentsOf, wrongConstants, type Kept } from "./proof.ts";
 import { sayIssues } from "./saycheck.ts";
 import { unseen } from "./sight.ts";
@@ -343,6 +344,7 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
   if (issues.length) return [];
   const sim = new Sim(p);
   const run = new SceneRunner(b.scene, sim);
+  const fit = new Fit(b);
   const bad = new Set<string>();
   // A law under a condition gets runs of its own, with that condition on
   const held = [...new Set(checks.map((c) => c.condition))].filter((w) => w !== "{}");
@@ -440,6 +442,7 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
     checkEquationSums(b.equations, sim, times, show(doc, s), bad, out);
     // The scene only at a few moments, it is the slowest part
     if (k > 18) continue;
+    yield* fit.look(sim, run, show(doc, s));
     // A part may show for a short while only, so more moments are tried while one is still missing
     for (const t of T ? [0, T * 0.37, ...MOMENTS.map((q) => q * T)] : [0]) {
       if (t > 0 && t !== T * 0.37 && b.scene.nodes.every((q) => !appears(q) || bad.has(`drawn:${q.id}`))) break;
@@ -468,6 +471,7 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
       }
     }
   }
+  fit.issues(out);
   for (const c of b.plots) if (c.log.x || c.log.y) {
     // Nothing at or below zero has a place on an axis in powers of ten
     const plain = new Sim(p);
