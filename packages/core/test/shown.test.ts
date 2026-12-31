@@ -80,17 +80,17 @@ test("a reading has an offset and a difference has none", () => {
   two.showUnit("degC", "degF");
   assert.deepEqual(readouts(two), ["15.0 °C"]);
   const s = new Stem(doc());
-  assert.deepEqual(readouts(s), ["25.0 m/s", "20.0 °C", "15.0 K", "15.0 °C"]);
+  assert.deepEqual(readouts(s), ["25 m/s", "20 °C", "15.0 K", "15.0 °C"]);
   assert.ok(s.showUnit("degC", "degF"));
-  assert.deepEqual(readouts(s), ["25.0 m/s", "68.0 °F", "15.0 K", "27.0 °F"]);
+  assert.deepEqual(readouts(s), ["25 m/s", "68.0 °F", "15.0 K", "27.0 °F"]);
   assert.ok(s.showUnit("degC", "K"));
-  assert.deepEqual(readouts(s), ["25.0 m/s", "293 K", "15.0 K", "15.0 K"]);
+  assert.deepEqual(readouts(s), ["25 m/s", "293 K", "15.0 K", "15.0 K"]);
 });
 test("a choice reaches words, names in the scene and the values of a pin, and goes back", () => {
   const s = new Stem(doc());
   s.pin();
   const said = () => flat(plain(inLocale(s.block.say[0].words, "en"), s.env));
-  assert.equal(said(), "It runs at 25.0 m/s, 15.0 °C warmer.");
+  assert.equal(said(), "It runs at 25 m/s, 15.0 °C warmer.");
   assert.ok(s.showUnit("m/s", "km/h"));
   s.showUnit("degC", "degF");
   assert.equal(said(), "It runs at 90.0 km/h, 27.0 °F warmer.");
@@ -98,7 +98,7 @@ test("a choice reaches words, names in the scene and the values of a pin, and go
   s.showUnit("m/s", "m/s");
   s.showUnit("degC");
   assert.deepEqual(s.snap.units, {});
-  assert.equal(said(), "It runs at 25.0 m/s, 15.0 °C warmer.");
+  assert.equal(said(), "It runs at 25 m/s, 15.0 °C warmer.");
 });
 test("the model, trials, addresses and checks keep the units of the document", () => {
   const one = new Stem(doc());
@@ -134,7 +134,7 @@ test("offers what fits, what the document says, and nothing else", () => {
   const r = own.patch({ units: { "m/s": ["mph"], degC: null, kPa: null } } as never);
   assert.ok(r.ok, JSON.stringify(r.issues));
   assert.deepEqual(own.snap.units, {});
-  assert.equal(readouts(own)[0], "25.0 m/s");
+  assert.equal(readouts(own)[0], "25 m/s");
 });
 test("the checker finds wrong lists", () => {
   const says = (units: object) => { const b = compileBlock(doc({ units })); return b.issues.map((i) => `${i.level} ${i.path}`); };

@@ -8,6 +8,7 @@ import type { CPlot } from "./plot.ts";
 import type { Program, Sim } from "./model.ts";
 import { tryCompile } from "./model.ts";
 import type { SceneProgram } from "./scene.ts";
+import { figures, topOf } from "./shown.ts";
 import { parseTex, pick, unitText, type Part, type Tex } from "./text.ts";
 import { tidy } from "./tidy.ts";
 import type { Equation, Issue, StemDoc, Text } from "./types.ts";
@@ -29,6 +30,7 @@ export type CTerm = {
   exact?: Fn;
   unit?: string;
   digits: number;
+  step?: number;
   /** Estimated character width for "Show numbers" so digits do not shift the equation line */
   ch: number;
   explicitNodes?: string[];
@@ -96,7 +98,7 @@ export const sameTarget = (a: LinkTarget | null, b: LinkTarget | null): boolean 
 
 export const seriesKey = (plotId: string, index: number): string => `${plotId}:${index}`;
 
-type KnownInfo = (name: string) => { label?: Text; tex?: string; unit?: string; digits?: number } | undefined;
+type KnownInfo = (name: string) => { label?: Text; tex?: string; unit?: string; digits?: number; step?: number } | undefined;
 
 /** Extracts \term and \sym usages from a TeX AST without altering parseTex. */
 function scanTex(tree: Tex): { termSyms: Map<string, string[]>; standaloneSyms: string[]; allSyms: string[]; termOrder: string[] } {
@@ -226,7 +228,7 @@ export function compileEquations(
       }
       const about = exprSrc ? known(exprSrc) : known(tid);
       const unit = def?.unit ?? about?.unit;
-      const digits = def?.digits ?? about?.digits ?? 3;
+      const { digits, step } = figures(def?.digits, about, compiled?.ast, unit, known);
       const uLen = unit && unit !== "1" ? unitText(unit).length + (unit === "°" || unit === "deg" ? 0 : 1) : 0;
       const ch = Math.max(6, digits + 3 + uLen);
       const deps = compiled
@@ -247,6 +249,7 @@ export function compileEquations(
         label: def?.label ?? about?.label,
         unit,
         digits,
+        step,
         ch,
         explicitNodes,
         explicitSeries,
@@ -689,7 +692,7 @@ export function checkEquationSums(
 }
 
 /** Evaluates live values and signed relative bar ratios for all numeric terms of an equation. */
-export function termReadings(eq: CEquation, env: Env, tops: Map<string, number>): TermReading[] {
+export function termReadings(eq: CEquation, env: Env): TermReading[] {
   const raw: { term: CTerm; value: number; top: number }[] = [];
   let maxAbs = 0;
   for (const term of eq.terms) {
@@ -697,8 +700,7 @@ export function termReadings(eq: CEquation, env: Env, tops: Map<string, number>)
     const rawVal = term.f(env);
     const value = rawVal === 0 ? 0 : rawVal;
     const abs = Number.isFinite(value) ? Math.abs(value) : 0;
-    const top = Math.max(abs, tops.get(term.key) ?? 0);
-    tops.set(term.key, top);
+    const top = topOf(term.src, value, env);
     if (abs > maxAbs) maxAbs = abs;
     raw.push({ term, value, top });
   }

@@ -505,7 +505,7 @@ export const probes: Vocab = {
         stop: expr("Which of the `stops` it stands at, 0 for the first. A parameter with step 1, so that a hand can drag it from stop to stop"),
         range: f("span", "Values at both ends of its scale. Found from the whole run by default. Give it when readers move the probe or compare settings"),
         unit: f("string", "Unit of the reading, when `value` is a formula. A plain name brings its own"),
-        digits: f("number", "Significant digits, 3 by default"),
+        digits: f("number", "Significant figures, 3 by default. 0 writes a counted number whole"),
         last: expr("Seconds on the screen of a scope, the whole run by default"),
         minus: node(["probe"], "Another probe. Draws a line to it with the difference of the two readings, which is also <probe>_minus()"),
         secret: f("bool", "Shows ? while a question of the story waits, so that it does not give the answer away"),
@@ -595,7 +595,7 @@ export const probes: Vocab = {
     p.placed = !own || c.slots([raw.value]).some((s) => PLACE.some((k) => scope.slots.get(k) === s));
     p.unitOf = raw.unit ?? (raw.value !== undefined ? known(doc, raw.value)?.unit : (shown?.unit ?? map?.raw.unit));
     const slot = scope.slots.get("reading")!;
-    p.says = { t: "value", src: "reading", f: (e) => e[slot], unit: p.unitOf, digits: (raw.digits as number | undefined) ?? 3, deps: new Set() } satisfies Part;
+    p.says = { t: "value", src: `${n.id} reading`, f: (e) => e[slot], unit: p.unitOf, digits: (raw.digits as number | undefined) ?? 3, deps: new Set() } satisfies Part;
     const run = c.program.runs.get(n.id) as Reading;
     run.read = (e) => read(n, e);
     run.deps.forEach((d) => c.deps.add(d));

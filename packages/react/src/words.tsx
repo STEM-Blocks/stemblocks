@@ -1,6 +1,6 @@
 "use client";
 import { parseCite, type Answer, type Stem, type StemDoc, type Text } from "@sulur/stemblocks";
-import { infoOf, inLocale, math, mathSpans, partText, plain, rawPick, texNow, told, replyOf, toneCss, type CAsk, type Part } from "@sulur/stemblocks/internal";
+import { figures, infoOf, inLocale, math, mathSpans, partText, plain, rawPick, texNow, told, replyOf, toneCss, type CAsk, type Part } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { askOf, orWait, said, useBlock, useLive, useMaybeSnap, useSnap, useStem } from "./root.tsx";
@@ -37,8 +37,11 @@ export const symbolOf = (stem: Stem, name: string, tex?: string): string => tex 
 /** A number from the model that stays right while the block runs. */
 export function StemValue({ name, of, digits, unit, ...props }: { /** A name in the model */ name: string; /** Id of the block, when this is not inside it */ of?: string; digits?: number; unit?: string } & ComponentProps<"span">) {
   const stem = useStem(of as string);
-  const top = useRef(0);
-  const text = (s: Stem) => told(s.sim.read(name), digits ?? infoOf(s.block.doc, name)?.digits ?? 3, { unit: unit ?? infoOf(s.block.doc, name)?.unit }, s.env, s.locale, (top.current = Math.max(top.current, Math.abs(s.sim.get(name)) || 0)));
+  const text = (s: Stem) => {
+    const about = infoOf(s.block.doc, name);
+    const as = figures(digits, about);
+    return told(s.sim.read(name), as.digits, { unit: unit ?? about?.unit, src: name, step: as.step }, s.env, s.locale);
+  };
   const ref = useLive<HTMLSpanElement>(stem, (el, s) => put(el, text(s)), 100);
   return <span data-slot="stem-value" ref={ref} suppressHydrationWarning {...props}>{stem ? text(stem) : "…"}</span>;
 }

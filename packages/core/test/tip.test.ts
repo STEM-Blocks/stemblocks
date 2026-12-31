@@ -192,7 +192,7 @@ test("while time runs, the hold of an arrow says a new setting, and nothing of t
     const draw = () => (s.sim.at(s.t), hands.draw(s.camera(1.6), [400, 250], (p) => [100 + p[0], 100 - p[1]]));
     draw();
     const hold = made_.find((e) => e.attrs.role === "slider")!;
-    assert.match(hold.attrs["aria-valuetext"], /Pull 5.N/);
+    assert.match(hold.attrs["aria-valuetext"], /Pull 5\.0.N/);
     s.snap.playing = true;
     s.seek(1);
     s.snap.playing = true;
@@ -202,7 +202,7 @@ test("while time runs, the hold of an arrow says a new setting, and nothing of t
     s.set({ F: 8 }, 0);
     s.snap.playing = true;
     draw();
-    assert.match(hold.attrs["aria-valuetext"], /Pull 8.N/);
+    assert.match(hold.attrs["aria-valuetext"], /Pull 8\.0.N/);
     s.set({ a: 60 }, 0);
     s.snap.playing = true;
     draw();

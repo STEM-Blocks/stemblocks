@@ -13,6 +13,7 @@ import { light } from "./look.ts";
 import type { Solved } from "./field.ts";
 import { Sim, reuseSolutions, snapped, tryCompile, varOf } from "./model.ts";
 import { samplePlot } from "./plot.ts";
+import { Figures, typedIssues } from "./figurecheck.ts";
 import { boxOf, framesOf, frameSteps, wordBox } from "./frame.ts";
 import { pick as pointed, SceneRunner, type Item, type LabelItem, type MeshItem } from "./scene.ts";
 import { Fit } from "./fitcheck.ts";
@@ -96,7 +97,8 @@ function* inspect(input: unknown, full: boolean, block?: ReturnType<typeof compi
   issues.push(...emptyChecks(b.doc), ...wrongConstants(b.doc));
   yield;
   yield* frameSteps(b);
-  const laws = full ? yield* physics(b, issues) : [];
+  const figures = new Figures(b);
+  const laws = full ? yield* physics(b, issues, figures) : [];
   yield* checkGuesses(b, issues);
   yield* composition(b, issues);
   // What does not hold is mended first
@@ -104,6 +106,7 @@ function* inspect(input: unknown, full: boolean, block?: ReturnType<typeof compi
   yield* lensIssues(b, issues);
   yield* ensembleIssues(b, issues);
   yield* sayIssues(b, issues);
+  issues.push(...figures.issues(), ...typedIssues(b));
   issues.push(...tipIssues(b), ...cutIssues(b), ...measureIssues(b.doc));
   drawing(b.flat, issues);
   if (b.flat !== b.doc || b.doc.tones) idle(b.doc, issues);
@@ -336,7 +339,7 @@ export function settings(doc: StemDoc, extra = 14): Record<string, number>[] {
 }
 const show = (doc: StemDoc, s: Record<string, number>) => Object.entries(s).filter(([k]) => !doc.params![k].hidden).map(([k, v]) => `${k} = ${+v.toPrecision(4)}`).join(", ") || "the defaults";
 
-function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
+function* physics(b: Block, out: Issue[], figures: Figures): Generator<void, Report["laws"]> {
   const { doc, program: p } = b;
   const issues: Issue[] = [];
   const checks = lawsOf(b, issues);
@@ -404,6 +407,7 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
     for (const t of times) {
       yield;
       sim.at(t);
+      figures.look(sim.e);
       for (const [id,run] of p.runs) {
         if ((!b.flat.nodes[id]?.run && run.at === undefined) || bad.has("run:"+id)) continue;
         const message = run.valid?.(sim.e);

@@ -5,7 +5,7 @@
 import { nearest, type Env, type Fn, type Scope } from "./expr.ts";
 import { tryCompile } from "./model.ts";
 import { tidy } from "./tidy.ts";
-import { isGap, isTemperature, told, type Gap } from "./shown.ts";
+import { figures, isGap, isTemperature, told, type Gap } from "./shown.ts";
 import type { Issue, Text } from "./types.ts";
 
 /** `\$` is a dollar sign. One that stands alone starts maths. */
@@ -81,28 +81,63 @@ export const DRAWN = "°²³·×±µßæøåéèêëáàäãâíïóöôõúüç
 export const undrawn = (s: string): string[] => [...new Set(s.normalize("NFC").match(/[^\s!-~]/gu) ?? [])].filter((c) => !DRAWN.includes(c));
 
 const formats = new Map<string, Intl.NumberFormat>();
+/** A number with a fixed number of decimals. A comma or point between thousands comes from 10,000 on. */
+export function fixed(v: number, d: number, locale: string): string {
+  const key = `${locale}|${d}`;
+  let f = formats.get(key);
+  if (!f) formats.set(key, (f = new Intl.NumberFormat(locale, { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: "min2" })));
+  // -0.00 is 0.00
+  return f.format(v).replace("-", "\u2212").replace(/^\u2212(0([.,]0+)?)$/, "$1");
+}
+const RAISED = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+/** 10⁻³ */
+export const power = (p: number): string => `10${[...String(p)].map((c) => (c === "-" ? "⁻" : RAISED[+c])).join("")}`;
 /**
- * A number for people: three significant digits, powers of ten when it is very large or small.
- * `top` is the largest size it is known to reach; the number of decimals follows that, and what is a
- * billion times smaller is zero. Without it no value is too small to print: "zero but for rounding" is
+ * The power of ten of the first figure, once `v` is rounded to so many figures: 9.996 with three of them
+ * is 10.0, so 1.
+ */
+export function firstFigure(v: number, digits: number): number {
+  const p = Math.floor(Math.log10(v));
+  return v / 10 ** p >= 10 - 0.5 * 10 ** (1 - digits) ? p + 1 : p;
+}
+/**
+ * A measured or computed value for people, with exactly `digits` significant figures: 7.20, 0.0123,
+ * 1.23×10³. The power of ten comes as soon as plain digits would say more than is known, and below 0.001.
+ * With fewer than three figures a value below 1000 is still written to the unit: 118, not 120. `digits: 0`
+ * is for what is counted or exact, and writes it whole.
+ *
+ * `top` is for a value that moves: the largest size it has had in this run. Below a tenth of that the last
+ * decimal and the power of ten stay where they are, so that a swing through zero does not flicker between
+ * 0.12 and 1.2×10⁻⁴. No value ever gets more figures from it. Zero is always 0. "Zero but for rounding" is
  * for tidy.ts, which knows the formula.
  */
 export function fmt(v: number, digits = 3, locale = "en", top = 0): string {
   if (!Number.isFinite(v)) return "–";
-  if (Math.abs(v) < top * 1e-9) v = 0;
-  const a = Math.max(Math.abs(v), top >= 1e-3 && top < 1e6 ? top : 0);
-  if (v !== 0 && (a >= 1e6 || a < 1e-3)) {
-    let p = Math.floor(Math.log10(a));
-    // 9.999 reads as 10.0, and that is the next power
-    if (+(a / 10 ** p).toPrecision(Math.max(1, digits)) >= 10) p++;
-    return `${fmt(+(v / 10 ** p).toPrecision(Math.max(1, digits)), digits, locale)}×10${[...String(p)].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c])).join("")}`;
+  const size = Math.abs(v);
+  if (size === 0 || size < top * 1e-9) return "0";
+  if (digits < 1) {
+    if (size < 1e15) return fixed(v, 0, locale);
+    digits = 3;
   }
-  // The number of decimals follows the size, and stays put while the value moves inside it
-  const d = a === 0 ? 0 : Math.max(0, Math.min(6, digits - 1 - Math.floor(Math.log10(a * 1.0000001))));
-  const key = `${locale}|${d}`;
-  let f = formats.get(key);
-  if (!f) formats.set(key, (f = new Intl.NumberFormat(locale, { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: a >= 1e4 })));
-  return f.format(v).replace("-", "\u2212").replace(/^\u2212(0([.,]0+)?)$/, "$1");
+  const p = firstFigure(Math.max(size, top / 10), digits);
+  if (p >= Math.max(3, digits) || p < -3) return `${fixed(v / 10 ** p, digits - 1, locale)}×${power(p)}`;
+  return fixed(v, Math.max(0, digits - 1 - p), locale);
+}
+/** Decimals that a step needs: 0.05 needs two, and so does 0.25. */
+export function decimalsOf(step: number): number {
+  const d = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+  const x = step * 10 ** d;
+  return Math.abs(x - Math.round(x)) > 1e-6 * x ? d + 1 : d;
+}
+/** A round number of a scale or a setting, with the decimals that its step needs. `top` is the largest number of the scale. */
+export function mark(v: number, step: number, locale = "en", top = 0): string {
+  if (!Number.isFinite(v)) return "–";
+  if (v === 0) return "0";
+  const size = Math.max(Math.abs(v), top);
+  const p = Math.floor(Math.log10(size * 1.0000001));
+  const d = decimalsOf(step);
+  if (p === 0 || (p < 6 && d <= 6)) return fixed(v, Math.min(6, d), locale);
+  return `${fixed(v / 10 ** p, Math.min(6, decimalsOf(+(step / 10 ** p).toPrecision(9))), locale)}×${power(p)}`;
 }
 /** Units as people write them: m/s^2 becomes m/s². */
 export const unitText = (u?: string) =>
@@ -111,7 +146,7 @@ export const withUnit = (v: string, u?: string) => (!u || u === "1" || v === "�
 
 // ------------------------------------------------------------------ rich text
 
-export type ValuePart = { t: "value"; f: Fn; src: string; unit?: string; /** A difference between two temperatures */ gap?: Gap; digits: number; deps: Set<number> };
+export type ValuePart = { t: "value"; f: Fn; src: string; unit?: string; /** A difference between two temperatures */ gap?: Gap; digits: number; /** Of the slider that sets it */ step?: number; deps: Set<number> };
 export type Part =
   | { t: "text"; s: string }
   /** `live` are the values in it. They stand in `s` as \live{0}, \live{1}, and `src` is what the author wrote */
@@ -119,8 +154,8 @@ export type Part =
   | ValuePart
   | { t: "ref"; s: string; to: string };
 
-/** What the document says about a name: its unit, and the digits it needs when it only comes whole. */
-export type Known = (name: string) => { unit?: string; digits?: number } | undefined;
+/** What the document says about a name: its unit, the figures it is written with, and the step of its slider. */
+export type Known = (name: string) => { unit?: string; digits?: number; step?: number } | undefined;
 
 /** Reads `expression:digits|unit`. A colon that belongs to `a ? b : c` stays in the expression. */
 function slot(s: string): { body: string; digits?: number; unit?: string } {
@@ -198,7 +233,7 @@ export function richText(src: string, scope: Scope, known: Known, path: string, 
     if (!c) return null;
     const about = known(body);
     const of = unit === undefined ? about?.unit : dollars(unit);
-    return { t: "value", f: tidy(c, scope), src: body, unit: of, ...(isTemperature(of) && { gap: isGap(body, of, known) }), digits: digits ?? about?.digits ?? 3, deps: c.deps };
+    return { t: "value", f: tidy(c, scope), src: body, unit: of, ...(isTemperature(of) && { gap: isGap(body, of, known) }), ...figures(digits, about, c.ast, of, known), deps: c.deps };
   };
   for (let m = re.exec(src); m; m = re.exec(src)) {
     if (m.index > last) out.push(...bare(dollars(src.slice(last, m.index))));

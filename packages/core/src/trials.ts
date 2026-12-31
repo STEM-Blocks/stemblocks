@@ -2,12 +2,12 @@
  * Saved trials: snapshots of settings, moment, readouts, parameter-plot points and pale time curves
  * that the reader records on demand. Nothing here runs automatically or per frame.
  */
-import type { Block, CReadout } from "./block.ts";
+import { infoOf, type Block, type CReadout } from "./block.ts";
 import { Scope, type Env } from "./expr.ts";
 import { alike } from "./pin.ts";
 import { markerOf, samplePlot, type CPlot, type Curves } from "./plot.ts";
 import { Sim, tryCompile } from "./model.ts";
-import { isGap, told, toldStep, type Gap } from "./shown.ts";
+import { figures, isGap, told, toldSetting, type Gap } from "./shown.ts";
 import { fmt, pick, withUnit } from "./text.ts";
 import { tidy } from "./tidy.ts";
 import type { Issue, Param, Readout, StemDoc, Text } from "./types.ts";
@@ -82,7 +82,7 @@ type Sampled = Omit<Curves, "now">;
 export function compileLog(
   doc: StemDoc,
   scope: Scope,
-  known: (n: string) => { label?: Text; tex?: string; unit?: string; digits?: number } | undefined,
+  known: (n: string) => { label?: Text; tex?: string; unit?: string; digits?: number; step?: number } | undefined,
   issues: Issue[],
   moving?: ReadonlySet<number>,
 ): CLogCol[] | undefined {
@@ -107,7 +107,7 @@ export function compileLog(
       tex: q.tex ?? about?.tex,
       unit: q.unit ?? about?.unit,
       gap: isGap(src, q.unit ?? about?.unit, known),
-      digits: q.digits ?? about?.digits ?? 3,
+      ...figures(q.digits, about, c.ast, q.unit ?? about?.unit, known),
     }];
   });
 }
@@ -157,7 +157,7 @@ function defaultOutputs(block: Block): CLogCol[] {
     const slot = scope.find(name);
     if (slot === undefined) continue;
     const info = typeof raw === "object" ? raw : undefined;
-    out.push({ id: name, f: (e: Env) => e[slot], src: name, label: info?.label ?? name, tex: info?.tex, unit: info?.unit, digits: 3 });
+    out.push({ id: name, f: (e: Env) => e[slot], src: name, label: info?.label ?? name, tex: info?.tex, unit: info?.unit, ...figures(undefined, infoOf(block.doc, name)) });
   }
   return out;
 }
@@ -218,9 +218,7 @@ export function captureTrial(id: number, block: Block, sim: Sim, t: number): Tri
 /** Formats one parameter value using its option label or step precision. With the values of a running block it is in the unit that the reader chose. */
 export function formatTrialParam(p: Param, v: number, locale: string, e?: Env): string {
   if (p.options) return pick(p.options.find((o) => o.value === v)?.label, locale) || String(v);
-  if (p.min === undefined || p.max === undefined) return told(v, 3, p, e, locale);
-  const step = p.step ?? (p.max - p.min) / 100;
-  return toldStep(v, step, p, e, locale);
+  return toldSetting(v, p, e, locale);
 }
 
 /** Reads the value of one column from a saved trial. */

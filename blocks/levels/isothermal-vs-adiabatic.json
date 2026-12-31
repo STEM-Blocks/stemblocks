@@ -236,13 +236,13 @@
           }
         },
         "readouts": [
-          "Wb",
-          "Wf",
-          "Hb",
-          "Ub",
-          "Uf",
-          "Fb",
-          "Ff"
+          { "expr": "Wb", "digits": 4 },
+          { "expr": "Wf", "digits": 4 },
+          { "expr": "Hb", "digits": 4 },
+          { "expr": "Ub", "digits": 4 },
+          { "expr": "Uf", "digits": 4 },
+          { "expr": "Fb", "digits": 4 },
+          { "expr": "Ff", "digits": 4 }
         ],
         "equations": {
           "gas": null,

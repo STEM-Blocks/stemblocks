@@ -216,7 +216,7 @@
           {
             "expr": "t90",
             "label": "Sand on top only: 90 % after",
-            "digits": 3
+            "digits": 4
           },
           {
             "expr": "t90r",
@@ -413,7 +413,7 @@
                 }
               ]
             },
-            "say": "The left bed needs {t90:3}, four times as long as at 2 m. On the right the sideways flow alone reaches 90 % after {t90r:3}, with any thickness. The length that counts is no longer the thickness $H$, but $D_e$, the width of the clay cylinder that one drain serves."
+            "say": "The left bed needs {t90:4}, four times as long as at 2 m. On the right the sideways flow alone reaches 90 % after {t90r:3}, with any thickness. The length that counts is no longer the thickness $H$, but $D_e$, the width of the clay cylinder that one drain serves."
           },
           {
             "id": "ring",

@@ -1124,20 +1124,20 @@
       "show": [
         "ends"
       ],
-      "say": "The [piston](body) needs {mp*hard:3|N} downwards. That is {hard/g:0} times its own weight. The [rod](beam) and the [wrist pin](wrist) have to pull that hard in every turn. At twice the speed it would be four times as much.",
+      "say": "The [piston](body) needs {mp*hard:4|N} downwards. That is {hard/g:0} times its own weight. The [rod](beam) and the [wrist pin](wrist) have to pull that hard in every turn. At twice the speed it would be four times as much.",
       "ask": {
         "question": "In a car on the road the crank turns at {car:0}. With $r$ = {1000*r:2|mm} and $l$ = {1000*l:3|mm}, how large is the force that pulls the {mp:1} [piston](body) down at the top, without gas pressure?",
         "options": [
           {
-            "text": "$m\\omega^2 r(1 - r/l)$ = {mp*(car*tau/60)^2*r*(1 - r/l):3|N}",
+            "text": "$m\\omega^2 r(1 - r/l)$ = {mp*(car*tau/60)^2*r*(1 - r/l):4|N}",
             "reply": "That is the force at the bottom. At the top both terms point down, so they add up."
           },
           {
-            "text": "$m\\omega^2 r$ = {mp*(car*tau/60)^2*r:3|N}",
+            "text": "$m\\omega^2 r$ = {mp*(car*tau/60)^2*r:4|N}",
             "reply": "That leaves out the tilt of the rod. It would hold for an endless rod."
           },
           {
-            "text": "$m\\omega^2 r(1 + r/l)$ = {mp*hard:3|N}",
+            "text": "$m\\omega^2 r(1 + r/l)$ = {mp*hard:4|N}",
             "right": true,
             "reply": "At the top both terms of the acceleration point down. Newton's second law then gives the force on the piston."
           }

@@ -4,8 +4,8 @@ import type { Theme } from "./look.ts";
 import { len, sub, type V3 } from "./math.ts";
 import type { Item } from "./scene.ts";
 import type { Stem } from "./stem.ts";
-import { changeOf, told } from "./shown.ts";
-import { fmt, pick, withUnit } from "./text.ts";
+import { told, toldSetting } from "./shown.ts";
+import { fmt, pick } from "./text.ts";
 import type { Param } from "./types.ts";
 import { atLimit, endsOf, guides, nudge, pull, reachOf, shows, tipsOf, valuesOf, type Tip } from "./tip.ts";
 
@@ -24,13 +24,11 @@ export function wayOf(d: V3, w: TipWords, locale = "en"): string {
   const parts = [x > 0.17 ? w.right : x < -0.17 ? w.left : "", y > 0.17 ? w.up : y < -0.17 ? w.down : "", z > 0.17 ? w.near : z < -0.17 ? w.away : ""].filter(Boolean);
   const tilt = Math.round((Math.asin(Math.max(-1, Math.min(1, y))) * 180) / Math.PI);
   const one = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} ${w.and} ${parts.at(-1)}` : (parts[0] ?? "");
-  return tilt && Math.abs(tilt) < 90 ? `${one}, ${fmt(Math.abs(tilt), 2, locale)}° ${tilt > 0 ? w.above : w.below}` : one;
+  return tilt && Math.abs(tilt) < 90 ? `${one}, ${fmt(Math.abs(tilt), 0, locale)}° ${tilt > 0 ? w.above : w.below}` : one;
 }
 
-/** A setting without zeros that say nothing: 45, 2.5, 0.125. */
 /** The setting behind an arrow, in the unit that the reader chose */
-const valueOf = (v: number, p: Param, stem: Stem): string => (changeOf(p, stem.env) ? told(v, 3, p, stem.env, stem.locale) : withUnit(short(v, stem.locale), p.unit));
-const short = (v: number, locale: string): string => fmt(v, [1, 2, 3].find((d) => +v.toPrecision(d) === +v.toPrecision(4)) ?? 4, locale);
+const valueOf = (v: number, p: Param, stem: Stem): string => toldSetting(v, p, stem.env, stem.locale);
 /** A name for the ear: the first words of what the author wrote. */
 const brief = (s: string): string => s.replace(/\$/g, "").split(/[.:](?:\s|$)/)[0];
 

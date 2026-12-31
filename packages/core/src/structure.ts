@@ -391,7 +391,7 @@ export const structures: Vocab = {
   draw: (n, kit) => drawStructure(n.type, n.p, kit, n.scope.slots.get("px"), (key, at, side, tone, name, value, unit) => {
     const title = n.p[key + "Label"] ?? name;
     const parts: Part[] = title ? [{ t: "text", s: title + " " }] : [];
-    parts.push({ t: "value", f: () => value, src: key, unit, digits: 3, deps: new Set() });
+    parts.push({ t: "value", f: () => value, src: `${n.id} ${key}`, unit, digits: 3, deps: new Set() });
     kit.say(at, side, { "": parts }, { tone, key });
   }),
   legend: (n) => (SHOWN[n.type] ?? []).flatMap(([key, or, tone]) => (n.raw[key] === undefined ? [] : [{ src: [String(n.raw[key])], label: n.raw[key + "Label"] as Text | undefined, or, tone, unit: n.p.units?.[key], signed: true }])),

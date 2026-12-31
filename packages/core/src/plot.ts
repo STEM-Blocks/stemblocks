@@ -1,18 +1,19 @@
 /** Curves of the model: over time, over a place, or over a parameter ("what if"). */
 import { nearest, Scope, type Env, type Fn } from "./expr.ts";
-import { isGap, type Gap } from "./shown.ts";
+import { figures, isGap, type Gap, type Quantity } from "./shown.ts";
 import { compileSide, type Side } from "./side.ts";
 import { counts, Sim, tryCompile, type Program } from "./model.ts";
 import type { Tone } from "./look.ts";
 import { fiveOf } from "./marking.ts";
 import { checkTex, hold, mathSpans, richText, valuesOf, type Known, type Part } from "./text.ts";
+import { tidy } from "./tidy.ts";
 import type { Issue, Plot, Series, Text } from "./types.ts";
 
 export type Way = "line" | "stems" | "bars" | "dots" | "boxes";
-export type CSeries = { f: Fn; src: string; label?: Text;
+export type CSeries = { f: Fn; /** The same for people: 0 where only rounding is left */ read: Fn; src: string; label?: Text;
   /** The author gave this curve its own name, which is then shown next to the symbol */
   named?: boolean;
-  tex?: string; unit?: string; /** A difference between two temperatures */ gap?: Gap; tone: Tone; fill: boolean; dash: boolean;
+  tex?: string; unit?: string; /** A difference between two temperatures */ gap?: Gap; tone: Tone; fill: boolean; dash: boolean; digits: number; step?: number;
   /** Its own horizontal value */
   x?: Fn; inside: boolean; mark: boolean;
   /** How it is drawn, and how wide: pixels, or the unit of the axis for bars */
@@ -42,6 +43,8 @@ export type CPlot = {
   /** Runs over something that is counted: only whole steps exist, so only those are worked out */
   whole?: { step: number; from: number };
   xUnit?: string; yUnit?: string;
+  /** How the value on the x axis is written */
+  xAs: Quantity & { digits: number };
   log: { x: boolean; y: boolean };
   /** The plot it stands below */
   under?: string;
@@ -130,7 +133,7 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
       yCompiled?.deps.forEach((d) => deps.add(d));
       const sDeps = [...(yCompiled?.deps ?? [])].filter((d) => d !== slot && d !== sample?.slot);
       return { band, right: q.axis === "right", sample, to: q.to === undefined ? undefined : c(q.to, `y.${i}.to`), between: q.between && [c(q.between[0], `y.${i}.between.0`), c(q.between[1], `y.${i}.between.1`)], err: pair(q.err, "err"), errX: pair(q.errX, "errX"),
-        f: yCompiled?.f ?? (() => NaN), deps: sDeps, src, label: q.label ?? known?.label, named: !!q.label, tex: q.tex ?? known?.tex, unit: q.unit ?? known?.unit, gap: isGap(src, q.unit ?? known?.unit, info), tone: (q.tone as Tone) ?? TONES[i % TONES.length], fill: !!q.fill, dash: !!q.dash, as, width: q.width === undefined ? undefined : c(q.width, `y.${i}.width`), x: q.x === undefined ? undefined : c(q.x, `y.${i}.x`), inside: !!q.inside, mark: as !== "boxes" && (q.mark ?? !band) };
+        f: yCompiled?.f ?? (() => NaN), read: yCompiled ? tidy(yCompiled, inner) : () => NaN, deps: sDeps, src, label: q.label ?? known?.label, named: !!q.label, tex: q.tex ?? known?.tex, unit: q.unit ?? known?.unit, ...figures(q.digits, about(src), yCompiled?.ast, q.unit ?? known?.unit, about), gap: isGap(src, q.unit ?? known?.unit, info), tone: (q.tone as Tone) ?? TONES[i % TONES.length], fill: !!q.fill, dash: !!q.dash, as, width: q.width === undefined ? undefined : c(q.width, `y.${i}.width`), x: q.x === undefined ? undefined : c(q.x, `y.${i}.x`), inside: !!q.inside, mark: as !== "boxes" && (q.mark ?? !band) };
     });
     const second = y.find((s) => s.right);
     if (second && y.every((s) => s.right)) issues.push({ level: "error", path: `${path}.y`, message: "Every curve stands on the right axis", hint: "Leave `axis` out for the first one" });
@@ -139,6 +142,8 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
     if (raw.polar && (raw.log === "y" || raw.log === "both")) issues.push({ level: "error", path: `${path}.log`, message: "The distance from the middle does not go in powers of ten", hint: 'Plot decibels, "20*log10(abs(y))", with a `range` such as [-40, 0]' });
     const round = typeof raw.polar === "object" ? raw.polar : {};
     const run = kind === "param" ? doc.params?.[name] : undefined;
+    const xSrc = raw.x === undefined ? name : String(raw.x);
+    const xUnit = raw.xUnit ?? (raw.x === undefined ? (name === "t" ? (doc.time?.unit ?? "s") : info(name)?.unit) : info(String(raw.x))?.unit);
     const out: CPlot = {
       id, raw, slot, name, kind, whole: run && counts(run) ? { step: run.step!, from: run.min ?? 0 } : undefined,
       from: ends ? c(ends[0], `over.${name}.0`) : () => 0,
@@ -148,7 +153,7 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
       x: raw.x === undefined ? (e) => e[slot] : c(raw.x, "x"),
       y, now: raw.now === undefined ? undefined : c(raw.now, "now"),
       range: raw.range && [c(raw.range[0], "range.0"), c(raw.range[1], "range.1")],
-      deps: [], solve: false, along: [], lively: kind === "local", xUnit: raw.xUnit ?? (raw.x === undefined ? (name === "t" ? (doc.time?.unit ?? "s") : info(name)?.unit) : info(String(raw.x))?.unit),
+      deps: [], solve: false, along: [], lively: kind === "local", xUnit, xAs: { src: xSrc, unit: xUnit, ...figures(undefined, about(xSrc)) },
       yUnit: raw.yUnit ?? y[0]?.unit,
       points: Object.entries(raw.points ?? {}).map(([k, q]) => ({ id: k, x: c(q.x, `points.${k}.x`), y: c(q.y, `points.${k}.y`), label: named(q.label ?? k, `${path}.points.${k}.label`), side: compileSide(q.side, own, `${path}.points.${k}.side`, issues, deps) })),
       high: Math.min(400, Math.max(80, raw.high ?? (raw.polar ? 260 : 148))),
@@ -445,7 +450,7 @@ function sweep(sim: Sim): Sim {
 }
 const place = (c: CPlot, q: Env) => {
   const x = c.x(q);
-  return { x, xs: c.y.map((s) => (s.x ? s.x(q) : x)), y: c.y.map((s) => (s.mark && !(s.between && !(q[c.slot] >= s.between[0](q) && q[c.slot] <= s.between[1](q))) ? s.f(q) : NaN)) };
+  return { x, xs: c.y.map((s) => (s.x ? s.x(q) : x)), y: c.y.map((s) => (s.mark && !(s.between && !(q[c.slot] >= s.between[0](q) && q[c.slot] <= s.between[1](q))) ? s.read(q) : NaN)) };
 };
 /** The marker: the state of the model right now, on its own curve. */
 export function markerOf(c: CPlot, sim: Sim, scratch: Env, paused = false): Curves["now"] {

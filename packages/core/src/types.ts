@@ -92,7 +92,7 @@ export type View = {
 
 export type SceneNode = { type: string; in?: string; about?: Text; [prop: string]: unknown };
 
-export type Series = { expr: Expr; label?: Text; tex?: string; unit?: string; tone?: string; fill?: boolean; dash?: boolean; x?: Expr; inside?: boolean; mark?: boolean; as?: "line" | "stems" | "bars" | "dots" | "boxes"; width?: Expr;
+export type Series = { expr: Expr; label?: Text; tex?: string; unit?: string; digits?: number; tone?: string; fill?: boolean; dash?: boolean; x?: Expr; inside?: boolean; mark?: boolean; as?: "line" | "stems" | "bars" | "dots" | "boxes"; width?: Expr;
   /** The other end of a band, a bar, a stem or a residual line */
   to?: Expr; between?: [Expr, Expr]; err?: Expr | [Expr, Expr]; errX?: Expr | [Expr, Expr]; sample?: Record<string, Expr>; axis?: "left" | "right" };
 export type Plot = {

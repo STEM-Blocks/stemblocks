@@ -51,7 +51,7 @@
             "label": "$\\vec{v}$"
           },
           "name7": {
-            "text": "Li-7: {gone7:2}"
+            "text": "Li-7: {gone7:0}"
           },
           "name6": {
             "text": "Li-6: {gone6:1}"
@@ -250,7 +250,7 @@
               "U",
               "sep"
             ],
-            "say": "With the full plate exposed, {gone6:1} ions of lithium-6 and {gone7:2} ions of lithium-7 separate by {1000*sep:3|mm}. Vary $B$ and $U$ to check how resolution $\\Delta d \\propto \\sqrt{U}/B$ responds."
+            "say": "With the full plate exposed, {gone6:1} ions of lithium-6 and {gone7:0} ions of lithium-7 separate by {1000*sep:3|mm}. Vary $B$ and $U$ to check how resolution $\\Delta d \\propto \\sqrt{U}/B$ responds."
           }
         ]
       },

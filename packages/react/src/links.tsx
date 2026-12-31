@@ -1,6 +1,6 @@
 "use client";
 import type { Stem } from "@sulur/stemblocks";
-import { fmt, infoOf, math, sameTarget, seriesKey, termReadings, withUnit, type CEquation, type CTerm, type LinkSet, type LinkTarget } from "@sulur/stemblocks/internal";
+import { infoOf, math, sameTarget, seriesKey, termReadings, told, topOf, type CEquation, type CTerm, type LinkSet, type LinkTarget } from "@sulur/stemblocks/internal";
 import { Toggle } from "@ui-sdk/react/toggle";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { inLocale, nearBlock, said, useBlock, useSnap } from "./root.tsx";
@@ -71,27 +71,19 @@ function targetFromEl(el: Element | null): LinkTarget | null {
   return null;
 }
 
-function formatTermValue(stem: Stem, term: CTerm, tops: Map<string, number>): string {
+const termText = (v: number, term: CTerm, locale: string, top: number) => told(v, term.digits, term, undefined, locale, top);
+function formatTermValue(stem: Stem, term: CTerm): string {
   if (!term.f || stem.asking) return "";
-  const raw = term.f(stem.env);
-  const v = raw === 0 ? 0 : raw;
-  const abs = Number.isFinite(v) ? Math.abs(v) : 0;
-  const top = Math.max(abs, tops.get(term.key) ?? 0);
-  tops.set(term.key, top);
-  return withUnit(fmt(v, top || !Number.isFinite(v) ? term.digits : 1, stem.locale, top), term.unit);
+  const v = term.f(stem.env);
+  return termText(v, term, stem.locale, topOf(term.src, v, stem.env));
 }
 
-function formatSymValue(stem: Stem, name: string, tops: Map<string, number>): string {
+function formatSymValue(stem: Stem, name: string): string {
   if (stem.asking) return "";
   const info = infoOf(stem.block.doc, name);
   if (!info) return "";
-  const raw = stem.sim.get(name);
-  const v = raw === 0 ? 0 : raw;
-  const abs = Number.isFinite(v) ? Math.abs(v) : 0;
-  const key = `sym:${name}`;
-  const top = Math.max(abs, tops.get(key) ?? 0);
-  tops.set(key, top);
-  return withUnit(fmt(v, top || !Number.isFinite(v) ? (info.digits ?? 3) : 1, stem.locale, top), info.unit);
+  const v = stem.sim.get(name);
+  return told(v, info.digits ?? 3, { unit: info.unit, step: info.step }, undefined, stem.locale, topOf(name, v, stem.env));
 }
 
 /** Builds a clean 1-line live numeric substitution summary for an equation's terms. */
@@ -108,18 +100,17 @@ export function formatEquationSubstitution(
   if (q.sum) {
     const first = readings[0].term;
     const total = q.sum.f(env);
-    const maxTop = Math.max(...readings.map((r) => r.top), Number.isFinite(total) ? Math.abs(total) : 0);
     const parts = readings.map((r, idx) => {
-      const mag = withUnit(fmt(Math.abs(r.value), r.top || !Number.isFinite(r.value) ? r.term.digits : 1, locale, r.top), r.term.unit);
+      const mag = termText(Math.abs(r.value), r.term, locale, r.top);
       if (idx === 0) return r.value < 0 ? `−${mag}` : mag;
       return r.value < 0 ? `− ${mag}` : `+ ${mag}`;
     });
-    const sumText = withUnit(fmt(total, maxTop || !Number.isFinite(total) ? first.digits : 1, locale, maxTop), first.unit);
+    const sumText = told(total, first.digits, { unit: first.unit }, undefined, locale, topOf(q.sum.src, total, env));
     return `${parts.join(" ")} = ${sumText}`;
   }
   return readings
     .map((r) => {
-      const val = withUnit(fmt(r.value, r.top || !Number.isFinite(r.value) ? r.term.digits : 1, locale, r.top), r.term.unit);
+      const val = termText(r.value, r.term, locale, r.top);
       return `${labelOf(r.term)} = ${val}`;
     })
     .join(" · ");
@@ -140,13 +131,11 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
   const [showNumbers, setShowNumbers] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
-  const tops = useRef(new Map<string, number>());
 
   usePinDismiss(stem);
 
   // Reset peak tracking when document changes
   useEffect(() => {
-    tops.current.clear();
   }, [version]);
 
   // Pre-render each equation's interactive HTML once per doc/locale/version (never on hover or frame)
@@ -188,14 +177,14 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
     if (active.term) {
       delete el.dataset.key;
       const label = (active.term.label && said(stem, active.term.label)) || active.term.id;
-      const val = formatTermValue(stem, active.term, tops.current);
+      const val = formatTermValue(stem, active.term);
       const next = val ? `${label}: ${val}` : label;
       if (el.textContent !== next) el.textContent = next;
       return;
     }
     if (active.sym) {
       const info = infoOf(stem.block.doc, active.sym);
-      const val = formatSymValue(stem, active.sym, tops.current);
+      const val = formatSymValue(stem, active.sym);
       const label = info?.label ? said(stem, info.label) : "";
       const symHtml = math(symbolOf(stem, active.sym));
       const key = `${active.sym}|${val}|${label}`;
@@ -218,14 +207,14 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
       if (!q.terms.some((t) => t.f)) continue;
       const eqEl = root.querySelector<HTMLElement>(`[data-eq-id="${CSS.escape(q.id)}"]`);
       if (!eqEl) continue;
-      const readings = termReadings(q, stem.env, tops.current);
+      const readings = termReadings(q, stem.env);
       for (const r of readings) {
         const termEl = eqEl.querySelector<HTMLElement>(`[data-stem-term="${CSS.escape(r.term.id)}"]`);
         if (!termEl) continue;
         const valEl = termEl.querySelector<HTMLElement>('[data-slot="stem-term-val"]');
         const barEl = termEl.querySelector<HTMLElement>('[data-slot="stem-term-bar"]');
         const fillEl = termEl.querySelector<HTMLElement>('[data-slot="stem-term-fill"]');
-        const s = hidden ? "–" : withUnit(fmt(r.value, r.top || !Number.isFinite(r.value) ? r.term.digits : 1, stem.locale, r.top), r.term.unit);
+        const s = hidden ? "–" : termText(r.value, r.term, stem.locale, r.top);
         if (valEl && valEl.textContent !== s) valEl.textContent = s;
         if (barEl) barEl.dataset.sign = hidden ? "zero" : r.ratio > 1e-4 ? "pos" : r.ratio < -1e-4 ? "neg" : "zero";
         if (fillEl) {
@@ -375,13 +364,13 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
       const term = stem.block.links.termByKey.get(t.id);
       if (term) {
         const name = (term.label && said(stem, term.label)) || term.id;
-        const val = formatTermValue(stem, term, tops.current);
+        const val = formatTermValue(stem, term);
         el.setAttribute("aria-label", val ? `${name}: ${val}` : name);
       }
     } else if (t.kind === "sym") {
       const info = infoOf(stem.block.doc, t.id);
       const name = (info?.label && said(stem, info.label)) || t.id;
-      const val = formatSymValue(stem, t.id, tops.current);
+      const val = formatSymValue(stem, t.id);
       el.setAttribute("aria-label", val ? `${name}: ${val}` : name);
     }
     // Only keyboard focus hovers; pointer/touch taps use onClick so a second tap clears cleanly

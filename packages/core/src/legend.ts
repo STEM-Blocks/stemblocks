@@ -8,7 +8,7 @@ import { parse, type Ast, type Env, type Fn, type Scope } from "./expr.ts";
 import { tryCompile, type Program } from "./model.ts";
 import { tidy } from "./tidy.ts";
 import type { SceneProgram } from "./scene.ts";
-import { isGap, type Gap } from "./shown.ts";
+import { figures, isGap, type Gap } from "./shown.ts";
 import { NODES } from "./spec.ts";
 import type { Text, Tone, Issue, LegendRow, SceneNode, StemDoc } from "./types.ts";
 import { dimName, infer, parseUnit, sameDim, UnitError, type Known } from "./units.ts";
@@ -19,7 +19,7 @@ export type CLegend = {
   /** The node it belongs to, if there is one */
   node?: string;
   sign: Sign; tone: Tone;
-  label: Text; tex?: string; unit?: string; gap?: Gap; digits: number;
+  label: Text; tex?: string; unit?: string; gap?: Gap; digits: number; /** Its formula, and the step of its slider when it is a setting */ src?: string; step?: number;
   f: Fn;
   /** Whether what it names is in the picture now */
   on: (e: Env, flat: boolean) => boolean;
@@ -148,14 +148,14 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
   const auto: CLegend[] = [];
   /** The whole sentence behind a name that was cut out of it */
   const whole = new Map<CLegend, Text>();
-  const row = (r: LegendRow, path: string, base: Omit<CLegend, "f" | "digits" | "label"> & { label?: Text }, node?: CNode) => {
+  const row = (r: LegendRow, path: string, base: Omit<CLegend, "f" | "digits" | "step" | "src" | "label"> & { label?: Text }, node?: CNode) => {
     if (r.value === "none") return;
     const own_ = node ? node.scope : scope;
     const c = tryCompile(r.value, own_, `${path}.value`, issues);
     if (!c) return;
     const known = infoOf(doc, String(r.value).replace(/^\s*-|\s/g, ""));
     const label = r.label ?? known?.label ?? base.label ?? String(r.value);
-    own.push({ ...base, sign: r.sign ?? base.sign, tone: r.tone ?? base.tone, label: cap(label), tex: r.tex ?? known?.tex ?? base.tex, unit: r.unit ?? known?.unit ?? unit(String(r.value), node), gap: isGap(String(r.value), r.unit ?? known?.unit ?? unit(String(r.value), node), (n) => infoOf(doc, n)), digits: r.digits ?? known?.digits ?? 3, ...value(tidy(c, own_), node) });
+    own.push({ ...base, sign: r.sign ?? base.sign, tone: r.tone ?? base.tone, label: cap(label), tex: r.tex ?? known?.tex ?? base.tex, unit: r.unit ?? known?.unit ?? unit(String(r.value), node), gap: isGap(String(r.value), r.unit ?? known?.unit ?? unit(String(r.value), node), (n) => infoOf(doc, n)), src: String(r.value).replace(/^\s*-|\s/g, ""), ...figures(r.digits, known, c.ast, r.unit ?? known?.unit, (n) => infoOf(doc, n)), ...value(tidy(c, own_), node) });
   };
   for (const node of scene.nodes) {
     const raw = node.raw as SceneNode & { label?: Text; legend?: LegendRow | string | number; vec?: unknown[]; tone?: Tone; about?: Text };
@@ -183,7 +183,7 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
       if (said === undefined || !u || u === "1" || (u === "rad" && many(node))) return;
       const c = tryCompile(src.length > 1 ? `hypot(${src.join(", ")})` : signed ? src[0] : `abs(${src[0]})`, node.scope, "", []);
       if (!c) return;
-      const r: CLegend = { ...base, tone: own.tone ?? tone, label: cap(said), tex: tex ?? one?.tex, unit: u, digits: 3, ...value(tidy(c, node.scope), node) };
+      const r: CLegend = { ...base, tone: own.tone ?? tone, label: cap(said), tex: tex ?? one?.tex, unit: u, src: src.length === 1 ? src[0].replace(/^\s*-|\s/g, "") : src.join(), ...figures(undefined, one), ...value(tidy(c, node.scope), node) };
       auto.push(r);
       const long = (label ?? one?.label ?? or) === undefined ? first(raw.about, sentence) : undefined;
       if (long) whole.set(r, cap(long));

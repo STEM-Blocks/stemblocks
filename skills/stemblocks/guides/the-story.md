@@ -1,7 +1,7 @@
 ## The story
 
 - Four to six beats. Each has one idea: what to look at, what happens, why.
-- `{name}` is a live value and `{name:4}` has four digits. A formula works too: `{60*f:4|rpm}`.
+- `{name}` is a live value with three significant figures. `{name:4}` has four, and `{name:0}` is a counted number, whole. A formula works too: `{60*f|rpm}`.
 - A formula in a text has no unit of its own: `{top - h0:2|m}`, not `{top - h0:2}`. The checker warns.
 - It works in maths too: `$v = {v}$`. The braces of a command are not a value, so a fraction of values is `$\frac{{F}}{{m}}$`.
 - Every symbol in a text is maths, also in a question and its options: `$K_{12}$` and `$x_G$`, not K_12 and x_G. So is a formula: `$d_1 = L/6 - x_G$`. A `label` is words only, "Centre of mass", because its `tex` stands beside it.
