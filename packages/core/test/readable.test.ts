@@ -442,7 +442,7 @@ test("in 2D an arrow along a coplanar curve stands ahead of it with a casing, wh
 });
 test("axes and points are marked as non-body marks so they cast no floor shadow and do not lower frame.base", () => {
   const d = doc({
-    ax: { type: "axes", x: [-2, 2], y: [-2, 2], z: [-2, 2] },
+    ax: { type: "axes", x: [-2, 2], y: [-2, 2] },
     p: { type: "point", on: "ax", at: [0, -2, 0] },
     box: { type: "box", at: [0, 0.5, 0], size: [1, 1, 1], material: "copper" },
   }, { view: { mode: "3d" } });
@@ -588,4 +588,15 @@ test("a drawn slab takes the shadows, and a ground that is a little longer is sh
   assert.equal(base({ b: ball, g: { type: "ground", from: [-2, 0, 0], to: [2, 0, 0] } }), undefined);
   const wide = (to: number) => new Stem(doc({ a: { ...ball, at: [0, 3, 0] }, b: { ...ball, at: [5, 0.5, 0] }, ground: { type: "box", at: [to / 2, -0.1, 0], size: [to, 0.2, 1], about: "Ground" } }, { view: { mode: "2d" } }), { calm: true }).camera().width;
   assert.ok(wide(7.5) > 7.5 && wide(40) < 12, `${wide(7.5)} ${wide(40)}`);
+});
+test("a family of curves has a row of its own, and space axes stay close to what stands among them", () => {
+  const curve = (at: string) => ({ over: { x: [0, 6, 60] }, at: ["x", at, 0] });
+  const s = new Stem(doc({ a: { type: "axes", x: [0, 6], y: [-1, 1], names: ["x", "y"] }, k: { type: "line", repeat: { i: 3 }, curve: curve("sin((i+1)*x)/(i+1)"), tone: "muted", about: "Single harmonic, one curve for each" }, w: { type: "line", curve: curve("sin(x)/2"), tone: "ink", about: "Wave" } }), { calm: true });
+  assert.deepEqual(s.block.legend.map((r) => r.label), ["Single harmonic", "Wave"]);
+  const space = (far: number) => doc({ a: { type: "axes", x: [-far, far], y: [-far, far], z: [-far, far] }, r: { type: "arrow", at: [0, 0, 0], vec: [1, 0, 0], label: "r" }, f: { type: "arrow", at: [1, 0, 0], vec: [0, 1, 0], label: "F" }, b: { type: "cylinder", from: [0, -0.4, 0], to: [0, 0, 0], r: 0.1 } }, { view: { mode: "3d" } });
+  const long = (far: number) => check(space(far)).issues.some((i) => /far longer than what stands/.test(i.message));
+  assert.deepEqual([long(4), long(1.1)], [true, false]);
+  const free = new Stem(space(1.1), { calm: true });
+  void free.items();
+  assert.equal(free.ground, undefined);
 });

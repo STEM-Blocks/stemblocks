@@ -215,7 +215,7 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
       if (!(node.type === "trail" || (node.type === "line" && raw.curve) || (ball && !followed.has(node.id)))) continue;
       const tone = node.tone ? undefined : (raw.tone ?? node.quiet ?? (node.type === "trail" ? "velocity" : node.type === "line" ? "ink" : node.type === "point" ? "accent" : undefined));
       const name = first(raw.about);
-      if (raw.label !== undefined || raw.legend !== undefined || node.p.color || node.vocab?.legend?.(node).length || node.id.includes("/") || many(node) || told.has(node.id) || !tone || !name || live(name)) continue;
+      if (raw.label !== undefined || raw.legend !== undefined || node.p.color || node.vocab?.legend?.(node).length || node.id.includes("/") || (ball && many(node)) || told.has(node.id) || !tone || !name || live(name)) continue;
       (ball ? balls : out).push({ node: node.id, sign: ball ? "dot" : raw.dash ? "dash" : "line", tone, label: cap(name), digits: 3, f: () => NaN, bare: true, on: shows(node), needs: needs(node) });
     }
     // Words in the scene in the same colour name it already
@@ -238,7 +238,7 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
     const silent = scene.nodes.some((n) => n.type === "trail" && n.raw.legend === "none" && n.raw.label === undefined);
     // Two names behind the same mark would tell nothing
     const clear = all.filter((r) => !all.some((o) => o !== r && o.sign === r.sign && o.tone === r.tone && JSON.stringify(o.label) !== JSON.stringify(r.label)));
-    return new Set(clear.map((r) => JSON.stringify(r.label))).size > 1 || (clear.length && silent) ? clear : [];
+    return new Set(clear.map((r) => JSON.stringify(r.label))).size > 1 || (clear.length && (silent || (out.length > 1 && clear.some((r) => many(scene.byId.get(r.node!)!))))) ? clear : [];
   }
 }
 

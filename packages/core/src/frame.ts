@@ -226,6 +226,8 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
   const floored = under.length > 0;
   /** A slab that somebody drew catches the shadows by itself. A floor that nobody sees would show them beside it, in the air */
   const slab = under.some((id) => b.scene.byId.get(id)?.type === "ground");
+  /** Between axes of a space nothing stands on a floor, and a shadow there looks like one more part */
+  const space = b.scene.nodes.some((n) => n.type === "axes" && (n.raw.z !== undefined || (Array.isArray(n.raw.names) && n.raw.names.length > 2)));
   let bare: Hull | undefined;
   /** The lowest solid at each moment, lowest and highest of them. Only what stays as low all the time stands on something */
   let lows = [Infinity, -Infinity];
@@ -296,7 +298,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
     }
     const across = 2 * Math.max(box[2] - 0.5, 0.5 - box[0]);
     const round = 2 * Math.hypot(...[0, 2].map((i) => Math.max(hi[i] - pose.center[i], pose.center[i] - lo[i])));
-    return { center: pose.center, width: pose.width, span: Math.min(1, flat ? across : Math.max(across, round / pose.width)), ...(!flat && Number.isFinite(lows[1]) && lows[1] - lows[0] < 0.01 * pose.width && !slab && (above < 0.18 * pose.width || floored) && { base: lows[0] }) };
+    return { center: pose.center, width: pose.width, span: Math.min(1, flat ? across : Math.max(across, round / pose.width)), ...(!flat && Number.isFinite(lows[1]) && lows[1] - lows[0] < 0.01 * pose.width && !slab && !space && (above < 0.18 * pose.width || floored) && { base: lows[0] }) };
   };
   start();
   look(0);

@@ -1034,8 +1034,9 @@ export const axes: Vocab = {
     // The graph of a function in the scene belongs to its axes when there is only one pair of them
     const all = nodes.filter((n) => n.type === "axes");
     // Arrows in space have scales of their own, so numbers on the axes would only stand in their way
-    if (nodes.some((n) => n.type === "arrow") && !nodes.some((n) => n.type === "point" || (n.type === "line" && n.raw.curve !== undefined)))
-      for (const n of all) if (solidOf(n) && systemOf(n.raw) === "cartesian" && [n.raw.numbers, n.raw.ticks, n.raw.step, n.raw.unit].every((v) => v === undefined)) n.p.bare = true;
+    const arrows = nodes.filter((n) => n.type === "arrow").length;
+    if (arrows && !nodes.some((n) => n.type === "point" || (arrows < 2 && n.type === "line" && n.raw.curve !== undefined)))
+      for (const n of all) if (solidOf(n) && systemOf(n.raw) === "cartesian" && [n.raw.numbers, n.raw.ticks, n.raw.step].every((v) => v === undefined)) n.p.bare = true;
     if (all.length === 1) {
       const ax = all[0];
       const flatCart = systemOf(ax.raw) === "cartesian" && !solidOf(ax);

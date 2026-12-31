@@ -79,6 +79,8 @@ const HUES: Record<string, readonly Tone[]> = {
 const HUED = new RegExp(`\\b(${Object.keys(HUES).join("|")}) (?:dashed |solid |thin |thick )?(curve|line|arrow|path|dot|bar)s?\\b`, "gi");
 /** Less than these shares of its axes makes a graph small. */
 const NARROW = [0.55, 0.5] as const;
+/** In space, less than this share of the picture of the axes. */
+const SPARSE = 0.25;
 /** So far may a path run out below its axes, as a share of their height. */
 const PAST = 0.15;
 
@@ -306,16 +308,19 @@ export class Fit {
   /** Axes that reach for the largest setting of a slider, so that what is drawn on them is small at all others. */
   private spread(items: readonly Item[]): void {
     const [axes, ...more] = this.b.scene.nodes.filter((n) => n.type === "axes");
+    const { nodes, byId } = this.b.scene;
+    const deep = this.mode !== "2d";
     // A point alone says little about how far the axes should reach
-    if (!this.b.scene.nodes.some((n) => n.type === "trail" || n.type === "line")) return;
-    if (!axes || more.length || this.mode !== "2d" || axes.raw.system !== undefined && axes.raw.system !== "cartesian") return;
-    const raw = axes.raw as { x?: unknown; y?: unknown };
+    if (!deep && !nodes.some((n) => n.type === "trail" || n.type === "line")) return;
+    if (!axes || more.length || (axes.raw.system !== undefined && axes.raw.system !== "cartesian")) return;
+    const raw = axes.raw as { x?: unknown; y?: unknown; triad?: unknown };
     const typed = (v: unknown) => Array.isArray(v) && v.every((q) => typeof q === "number");
-    if (!typed(raw.x) || !typed(raw.y)) return;
+    if (raw.triad || !typed(raw.x) || !typed(raw.y)) return;
     const kinds = new Set(["line", "trail", "sphere", "point"]);
     for (const it of items) {
       const own = it.node === axes.id;
-      if (it.t === "label" || !(own || kinds.has(this.b.scene.byId.get(it.node)?.type ?? ""))) continue;
+      const type = byId.get(it.node)?.type ?? "";
+      if (it.t === "label" || !(own || kinds.has(type) || (deep && type !== "axes"))) continue;
       const box = boxOf([it], this.cam);
       if (!Number.isFinite(box[0] + box[1] + box[2] + box[3])) continue;
       if (own) this.frameOfAxes = this.frameOfAxes ? join(this.frameOfAxes, box) : box;
@@ -327,15 +332,19 @@ export class Fit {
     if (!a || !d) return;
     const [w, h] = [(d[2] - d[0]) / (a[2] - a[0]), (d[3] - d[1]) / (a[3] - a[1])];
     // Down in the picture is up in its numbers
-    const below = (d[3] - a[3]) / (a[3] - a[1]);
+    const below = this.mode !== "2d" ? 0 : (d[3] - a[3]) / (a[3] - a[1]);
     const path = this.b.scene.nodes.find((n) => n.type === "trail" && Array.isArray(n.raw.at));
     if (below > PAST && path) {
       const y = String((path.raw.at as unknown[])[1] ?? "y");
       out.push({ level: "warning", path: `nodes.${path.id}.at`, message: `This path goes on below the axes, by ${pct(below)} of their height, and the picture shrinks to hold it`, hint: `Its numbers may go on, but stop drawing it there: a \`var\` such as "shownY": "${y} < 0 ? none : ${y}", used in \`at\` of the path, the body and its arrows` });
       return;
     }
-    if (!(w < NARROW[0] && h < NARROW[1])) return;
     const axes = this.b.scene.nodes.find((n) => n.type === "axes")!;
+    if (this.mode !== "2d") {
+      if (w * h < SPARSE && Math.max(w, h) < FULL) out.push({ level: "warning", path: `nodes.${axes.id}`, message: `The axes are far longer than what stands among them, which takes up only ${pct(w)} of their width and ${pct(h)} of their height. So the picture shows mostly axes, and the parts are small`, hint: 'Let them reach only a little past the parts, and only to the sides where something is, by a formula of the sizes: "x": [0, "1.3*R"], "y": [0, "1.3*R"], "z": ["-1.2*R", "0.3*R"]' });
+      return;
+    }
+    if (!(w < NARROW[0] && h < NARROW[1])) return;
     out.push({ level: "warning", path: `nodes.${axes.id}`, message: `What is drawn takes up only ${pct(w)} of the width and ${pct(h)} of the height of these axes at the values the block opens with, so a reader sees a small drawing in an empty grid`, hint: 'Let both ends follow the parameters, not the largest setting of the sliders: a formula works, as in "x": [0, "1.1*<how far it reaches>"], and the same for y. The picture then fits each setting' });
   }
   /** A colour in the text that nothing on the page has. */
