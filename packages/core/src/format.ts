@@ -148,9 +148,9 @@ const STYLES = `Example:
 
 const FORMULAS_SHORT = [
   `Formula: number or expr string. Knows t, params, vars, states, lists, fns, ${Object.keys(CONSTANTS).join(", ")}.`,
-  "Ops: + - * / % ^ < > <= >= == != && || ! c?a:b (* required, radians).",
-  "Math: sin cos tan asin acos atan atan2 sinh cosh tanh exp ln log10 sqrt cbrt abs sign floor ceil round fract min max hypot clamp mix unmix step mod pick rand.",
-  "Binders: sum/prod/minof/maxof(i,a,b,e), integral(x,a,b,e), quantile(i,a,b,e,p).",
+  "Ops: + - * / % ^ < > <= >= == != && || ! c?a:b (* required, radians; use % or wrap(x,m) for modulo).",
+  "Math: sin cos tan asin acos atan atan2 sinh cosh tanh exp ln log10 sqrt cbrt abs sign floor ceil round fract min max hypot clamp mix unmix remap smooth pulse bounce even slot pick wrap rand.",
+  "Binders: sum(i,a,b,e), integral(x,a,b,e), quantile(i,a,b,e,p). (There is no prod, minof or maxof.)",
   "Special/stats/SVD: See: format formulas.more. Fluids: See: format fluids",
 ].join("\n");
 
@@ -197,7 +197,7 @@ function formatCore(topic: string, doc: Own | undefined, full: boolean): string 
   if (topic === "paint") return full
     ? ["Fields for colour, lines and words. A node takes those that its type names:", ...table({ ...SHARED, label: { t: "text", doc: `${LABEL}, \\$ a dollar sign, {name} is a value` } }, "  ", new Map(), true), ...WORDS.map(([l, n]) => `Each ${n}: ${l.join(", ")}`)] .join("\n")
     : [
-      "Paint fields (colour, lines, labels): material, tone (or expr), color+map+range+key, opacity, dash, tip (cone|both|dot|bar|none), tipSize, label ($...$ maths, {name} value), labelSize.",
+      "Paint fields (colour, lines, labels; only use those listed on the node type, e.g. arrow has no dash): material, tone (or expr), color+map+range+key, opacity, dash, tip (cone|both|dot|bar|none), tipSize, label ($...$ maths, {name} value), labelSize.",
       ...WORDS.map(([l, n]) => `Each ${n}: ${l.join(", ")}`),
     ].join("\n");
   if (topic === "formulas") return full ? FORMULAS_FULL : FORMULAS_SHORT;

@@ -206,16 +206,26 @@ function unitsAs(b: Block, out: Issue[], /** Names without a unit that count as 
     table.set(name, k && !k.lit ? { d: k.d, f: k.f } : null);
     return table.get(name);
   };
+  const timeUnit = doc.time?.unit ?? "s";
+  const timeHint = (src: string | number, msg: string) =>
+    typeof src === "string" && /\bt\b/.test(src) && /\bs\b|no unit/.test(msg)
+      ? `\`t\` carries the unit "${timeUnit}". Divide \`t\` by a hidden duration param with "unit": "${timeUnit}" to get a pure number, or multiply rates by \`t\` instead of a bare number`
+      : /\bm·s\^-1\b|\bm·s\^-2\b/.test(msg) && /\*\s*\d/.test(String(src))
+        ? `A bare number has no unit; multiply rates by \`t\` (or a param with "unit": "${timeUnit}")`
+        : undefined;
   const test = (src: string | number, want: Known | undefined, path: string, what: string) => {
     try {
       const k = infer(parse(src), sym, fn);
       if (!want || !k || k.lit) return;
-      if (!sameDim(k.d, want.d)) say(path, `${what} is in ${dimName(want.d)}, but the formula gives ${dimName(k.d)}`);
+      if (!sameDim(k.d, want.d)) {
+        const msg = `${what} is in ${dimName(want.d)}, but the formula gives ${dimName(k.d)}`;
+        say(path, msg, timeHint(src, msg));
+      }
       // Turns become radians with tau, which is not told apart from the tau of a law
       else if (k.f !== null && want.f !== null && ![1, Math.PI * 2, 0.5 / Math.PI].some((x) => Math.abs(k.f! / want.f! / x - 1) < 1e-6)) say(path, `The formula is off by a factor of ${+(k.f / want.f).toPrecision(4)}: its units are scaled differently`, "Convert in the formula");
     } catch (e) {
       if (!(e instanceof UnitError)) throw e;
-      say(path, e.message);
+      say(path, e.message, timeHint(src, e.message));
     }
   };
   for (const [n, v] of Object.entries(doc.vars ?? {})) test(varOf(v).expr, varOf(v).unit === undefined ? undefined : table.get(n), typeof v === "object" ? `vars.${n}.expr` : `vars.${n}`, `"${n}"`);

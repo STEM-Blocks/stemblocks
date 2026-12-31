@@ -5,6 +5,7 @@ Run `pnpm stem format formulas` (or `stem_guide` with `"formulas"`) for the comp
 #### Syntax and units
 
 - Every product needs `*`; powers use `^` (not `**`). Angles are in radians (for degrees write `a*pi/180`).
+- Modulo: use `%` for remainder or `wrap(x, m)` for non-negative modulo. There is no `mod`, `step`, `prod`, `minof` or `maxof`.
 - Reserved names: `t`, `pi`, `tau`, `none`, `px`, `py`, `pz`.
 - `none` leaves a value out: a readout shows nothing and a curve has a gap.
 - Transcendental functions (`ln`, `log10`, `exp`, `sinh`, `asin`, `erf`, `expint`, etc.) take a dimensionless number. Divide by a reference in the same unit first: `ln(r/r0)`, `exp(-t/tau_c)`, `ln(p/p0)`.

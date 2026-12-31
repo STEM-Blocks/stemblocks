@@ -11,33 +11,28 @@ A block is one JSON document (model + scene). Use `pnpm stem <command>` in this 
 
 Plan in one line each: mechanism (`title` names it, never a question; `about` explains how it works then what is shown), best picture (moving machine, flat scheme, or `plots` + `axes`), visible quantity, law to `check`, and data (`pnpm stem data`, never from memory).
 
-## What the reader must see
-
-- Show everything the task asks for: every member of a set, not only the first and last, and an `arrow` for whatever the task calls a vector, also for one that lies along a rod (r in M = r x F, beside the solid wrench), and for every force on a body, also a small one.
-- Give each arrow its symbol as `label` ("W", "T", "v") and a tone of its own.
-- What leaves the picture is not drawn: `"shownY": "y < 0 ? none : y"` for a ball that has landed. Its numbers go on. A path reaches the ground at every setting: if the run is too short for it, draw the whole path as a `line` with a `curve`.
-- What a reader compares starts at the same place and has the same scale. `at` is the centre of a body: do not lift it by its drawn radius, or its path no longer meets the other one.
-- Start each path or body's `about` with its name for the legend. Reserve scene `label` for names the reader needs. Never label helpers. Names step aside automatically. Number a family alike ("Harmonic 1", "Harmonic 2"): it shares one row.
-- Graph or function task? The graph itself is the scene: `axes`, and a `line` with a `curve` for each function. `plots` stand small beside the scene, and formulas go to `equations`. Leave out `view.aspect`: a flat graph gets a low picture by itself. Choose a range that makes it at most twice as wide as high: one period is enough. Show the whole result at t = 0, before play. Set plot `now` to the actual state.
-- Draw a body that moves at least 14 pixels wide, a 50th of the picture, also when it is smaller in truth. Hide an arrow of fixed length with `show` while its quantity is 0.
-- Coordinates are y up. For a 3D problem with z up set `"view": { "up": "z" }` and write everything as [x, y, z], axes too: no swapped or negated coordinates. Write `{u}` alone, it includes the unit.
-- Use `"readouts":["u",{"expr":"2*u","label":"Double"}]`, plot `"points":{"p":{"x":"a","y":"b"}}`, and plain numbers in check `with`. Divide time by a duration in seconds before using it as a fraction.
-- Say what every mark, dot or dashed line means in its label or legend.
-- Add `time` (and its time bar) only when something moves over time; leave `time` out for static models. If a static model has to play, let one small named point run along a curve of the finished picture, or of its chart, with `"show": "t > 0"`, so that it is only there while the page plays; never let the result grow from nothing.
-- Add no unexplained decoration: every visible part must serve the physics and be named or clear.
-- Inspect the page at the ends of parameter ranges, not only at the start values.
-- Numbers follow the rules of significant figures, strictly. `check` names every breach:
-  - A measured or computed value has 3 figures everywhere (scene, values, chart, story, equation). That is the default, so leave `digits` out. Right: 7.20 N, 0.0123 m, 1.23 kJ. Wrong: 7.2 N beside 45.3 N, 1234 J.
-  - A counted number is whole. Counting sliders do it by themselves; a formula says `"digits": 0` or `{turns:0}`. Right: N = 25. Wrong: N = 25.0.
-  - Never type a value that the model has: `{m}`, not "2 kg". Never round in a formula. From 1000 on take the larger unit, or `digits: 4` when the fourth figure matters.
-
 ## Order of work
 
-1. Pick domain types from Guides below; ask `format` for needed sections/types at once (`.<field>` or `.all` for full detail). Never guess a field.
-2. Start from `stem_scaffold` or write `params`, `states`, `vars`, `checks` and `"nodes": {}`; run `check` until physics holds.
-3. Add `nodes`, `plots`, `readouts`, `equations`, `story`; inspect with `render` across `view.modes`, moments, and parameter extremes.
-4. Iterate with `patch` (always pass `save_to` for files; add `render` to check, save and look in one step). Fix every error and visible warning.
-5. Run `prove` (`stem_check` with `prove: true`) and add checks (balance, conservation, limit or known value) for uncovered formulas.
+1. **Look up once:** Pick domain types from Guides below; call `format` (`stem_guide`) once for all needed sections and node types, with `"nodes"` and `"paint"` (do not ask for `"skill"` again). Never guess a field; only use paint fields listed on the node type. Optionally read one close block with `only: ["nodes", "view", "plots"]`.
+2. **Start clean:** Use `stem_scaffold` (`ode-2d`, `ode-3d`, `graph`, `vectors-3d`, `circuit`, `pde-1d`, `statics`, `optics`, `granular`) or write `params`, `states`/`vars`, `checks` and `"nodes": {}`; run `check` until physics holds.
+3. **Build scene and plots:** Add `nodes`, `plots`, `readouts`, `equations`, `story`. Iterate with `patch` (always pass `save_to` for files; add `render` to check, save and look in one step).
+4. **Inspect the pictures:** Run `render` with `review: true` (shows start, middle, end and the ends of the controls on one sheet), plus `beats: true` if there is a story. Fix every error, visible warning, and any oversized, tiny, hidden or crowded part.
+5. **Prove and check the task's list:** Run `prove` (`stem_check` with `prove: true`) and add checks for uncovered formulas. Before finishing, re-read the task and verify:
+   - Every control name, range, step and start value matches the task.
+   - Every requested object and **every member of a set** is drawn (use `repeat`, not only the first and last).
+   - Every visible mark, dot, dashed line or colour is explained in its label or legend.
+   - Static models omit `time` (never add a dummy moving arrow; only if playback is required, move one small named point along a curve with `"show": "t > 0"`).
+
+## What the reader must see
+
+- Draw an `arrow` for every vector the task names (also along a rod, e.g. `r` in `M = r x F`) and every force on a body, with its symbol as `label` ("W", "T", "v") and a tone of its own.
+- Clip what leaves the picture (`"shownY": "y < 0 ? none : y"` for a landed ball; numbers go on). Keep moving bodies at least 14 px wide, and scale body `r` and arrow `len` with a scene-size formula when slider ranges vary widely, so nothing shrinks to a dot or blows up at the low end. Hide fixed-length arrows with `show` while 0.
+- Compared items share origin and scale (`at` is body centre, never lifted by radius).
+- Start each path or body's `about` with its name for the legend. Reserve scene `label` for names the reader needs; never label helpers. Number a family alike ("Harmonic 1", "Harmonic 2"): it shares one row.
+- Graph/function task: the graph itself is the scene (`axes` + `line` with `curve`, `repeat` for families); `plots` stand small beside it and formulas go to `equations`. Omit `view.aspect`; keep range within 2:1 (one period is enough). In `stems`/`bars` with `now`, return `none` (not `0`) when excluded. Show the whole result at `t = 0`.
+- 3D with z up: set `"view": { "up": "z" }` and write every position, vector and `axes` as `[x, y, z]` (no swapped coordinates, no `up: "z"` on `axes` alone, no swapped axis names).
+- Syntax: `"readouts":["u",{"expr":"2*u","label":"Double"}]`; plot `"points":{"p":{"x":"a","y":"b"}}`; plain numbers in check `with`; divide `t` by a hidden duration param (`unit: "s"`) before using it as a fraction; write `{u}` alone (it includes its unit).
+- Significant figures (`check` enforces): 3 figures by default (leave `digits` out); whole counts use `digits: 0` or `{n:0}`; never type model values (`{m}`, not `"2 kg"`); never round in formulas; use a larger unit from 1000 on.
 
 ## The model
 

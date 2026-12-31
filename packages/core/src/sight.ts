@@ -193,7 +193,15 @@ export function* unseen(b: Block, others: readonly Settings[], out: Issue[]): Ge
       });
       return Number.isFinite(at[0] + at[1]) && at[0] !== at[1];
     }));
-    if (!moves && !chart()) out.push({ level: "warning", path: "time", message: "Play changes nothing you can see: the scene looks the same at every moment that was tried", hint: "Leave `time` out if nothing happens in time. If something does, let that part of the scene follow `t` or a state" });
+    const staticModel = !doc.states && !doc.fields && !b.program.events?.length;
+    if (!moves && !chart()) out.push({
+      level: "warning",
+      path: "time",
+      message: "Play changes nothing you can see: the scene looks the same at every moment that was tried",
+      hint: staticModel
+        ? 'This model has no states or fields. Remove `time` so there is no unused time bar (do not invent a dummy moving arrow; only if playback is required, move one small named point along a curve with `"show": "t > 0"`)'
+        : "Leave `time` out if nothing happens in time. If something does, let that part of the scene follow `t` or a state",
+    });
   }
 
   // Without states time only adds a show. The reader who does not press play has to see the result all the same,

@@ -1,7 +1,7 @@
 /** Minimal, valid StemDoc skeletons that already pass `check`, so agents can scaffold and iterate with `stem_patch`. */
 import type { StemDoc } from "@sulur/stemblocks";
 
-export const ARCHETYPES = ["ode-2d", "ode-3d", "circuit", "pde-1d", "statics", "optics", "granular"] as const;
+export const ARCHETYPES = ["ode-2d", "ode-3d", "graph", "vectors-3d", "circuit", "pde-1d", "statics", "optics", "granular"] as const;
 export type Archetype = (typeof ARCHETYPES)[number];
 
 const BUILDERS: Record<Archetype, () => StemDoc> = {
@@ -49,7 +49,7 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Mechanical energy is conserved", expr: "E", equals: "0.5*k*x0^2", scale: "0.5*k*x0^2" },
     ],
     story: [
-      { id: "start", title: "Energy trade", say: "The [mass](mass) trades spring energy {pe:2} and kinetic energy {ke:2}.", at: 0, until: 4 },
+      { id: "start", title: "Energy trade", say: "The [mass](mass) trades spring energy {pe} and kinetic energy {ke}.", at: 0, until: 4 },
     ],
   }),
 
@@ -81,8 +81,8 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
     time: { duration: "tFlight" },
     view: { mode: "3d", modes: ["3d", "2d"], ground: -0.2 },
     nodes: {
-      ball: { type: "sphere", at: ["x", "y", 0], r: 0.45, material: "copper", about: "Launched projectile" },
-      vel: { type: "arrow", at: ["x", "y", 0], vec: ["vx/3", "vy/3", 0], tone: "velocity", about: "Velocity vector" },
+      ball: { type: "sphere", at: ["x", "y", 0], r: "0.04*max(v0^2/g, 2)", material: "copper", about: "Launched projectile" },
+      vel: { type: "arrow", at: ["x", "y", 0], vec: ["vx", "vy", 0], len: 0.25, tone: "velocity", label: "$v$", about: "Velocity, drawn at 0.25 m per m/s" },
       arc: { type: "trail", at: "ball", tone: "accent", about: "Trajectory" },
     },
     plots: {
@@ -103,7 +103,137 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Specific mechanical energy is conserved", expr: "E", equals: "0.5*v0^2", scale: "0.5*v0^2" },
     ],
     story: [
-      { id: "flight", title: "Parabolic arc", say: "Launched at {v0:2}, the [ball](ball) rises and falls in {tFlight:2}.", at: 0 },
+      { id: "flight", title: "Parabolic arc", say: "Launched at {v0}, the [ball](ball) rises and falls in {tFlight}.", at: 0 },
+    ],
+  }),
+
+  graph: () => ({
+    stem: 1,
+    id: "graph-block",
+    title: "How width and shape change a bell curve",
+    about: "A bell curve narrows and grows taller or flatter as its width changes. The main scene draws the chosen curve, a family of reference widths and a probe point; a stem chart beside it shows sample heights.",
+    params: {
+      shape: {
+        value: 0,
+        options: [
+          { value: 0, label: "Gaussian" },
+          { value: 1, label: "Lorentzian" },
+        ],
+        label: "Curve shape",
+      },
+      w: { value: 1, min: 0.4, max: 2, step: 0.1, label: "Half width", tex: "w", unit: "1" },
+      count: { value: 3, min: 1, max: 5, step: 1, label: "Reference curves", tex: "M" },
+      xq: { value: 0.8, min: -2.5, max: 2.5, step: 0.1, label: "Probe point", tex: "x_q", unit: "1" },
+    },
+    fns: {
+      bell: { args: ["x", "s"], expr: "shape == 0 ? exp(-(x/s)^2) : 1/(1 + (x/s)^2)", about: "Unit-peak bell curve of width s" },
+    },
+    vars: {
+      yq: { expr: "bell(xq, w)", label: "Value at probe", tex: "f(x_q)", unit: "1" },
+      area: { expr: "integral(s, -6, 6, bell(s, w))", label: "Area under curve", tex: "A", unit: "1" },
+    },
+    view: { mode: "2d", modes: ["2d"] },
+    nodes: {
+      ax: { type: "axes", x: [-3, 3], y: [0, 1.3], names: ["$x$", "$f(x)$"], about: "Coordinate axes" },
+      refs: {
+        type: "line",
+        repeat: { i: 5 },
+        let: { s: "0.4 + 0.4*i" },
+        show: "i < count ? 1 : 0",
+        curve: { over: { x: [-3, 3, 120] }, at: ["x", "bell(x, s)", 0] },
+        dash: true,
+        tone: "muted",
+        width: 1.2,
+        about: "Reference curves, dashed",
+      },
+      main: { type: "line", curve: { over: { x: [-3, 3, 160] }, at: ["x", "bell(x, w)", 0] }, tone: "accent", width: 2.5, about: "Selected curve" },
+      probe: { type: "point", on: "ax", at: ["xq", "yq"], tone: "accent", label: "Probe", about: "Probe point on the curve" },
+    },
+    plots: {
+      samples: {
+        title: "Reference peak heights at x = 1",
+        over: { k: [1, 5, 4] },
+        xLabel: "Curve index k",
+        now: "count",
+        y: [
+          { expr: "k <= count ? bell(1, 0.4*k) : none", as: "stems", label: "Included", tone: "accent" },
+          { expr: "k > count ? bell(1, 0.4*k) : none", as: "stems", label: "Excluded", tone: "muted" },
+        ],
+      },
+    },
+    readouts: ["yq", "area"],
+    equations: {
+      gauss: { tex: "f(x) = e^{-(x/w)^2}", about: "Gaussian bell curve of width w." },
+    },
+    checks: [
+      { about: "At x = 0 the curve peaks at 1", expr: "bell(0, w)", equals: "1" },
+      { about: "Gaussian area approaches sqrt(pi) * w", expr: "area", equals: "sqrt(pi)*w", with: { shape: 0, w: 1 }, tol: 0.005 },
+    ],
+    story: [
+      { id: "width", title: "Width scales the spread", say: "At {xq}, the [curve](main) has height {yq} and total area {area}." },
+    ],
+  }),
+
+  "vectors-3d": () => ({
+    stem: 1,
+    id: "vectors-3d-block",
+    title: "How two 3D forces add to a single resultant",
+    about: "Two forces pull from the top of a vertical post in 3D space. Their resultant is the diagonal of the parallelogram they span, and its magnitude depends on the angle between them.",
+    params: {
+      F1: { value: 60, min: 20, max: 120, step: 5, label: "First force", tex: "F_1", unit: "N" },
+      F2: { value: 50, min: 20, max: 120, step: 5, label: "Second force", tex: "F_2", unit: "N" },
+      phi: { value: 70, min: 0, max: 180, step: 5, label: "Azimuth of second force", tex: "\\phi", unit: "deg" },
+      el: { value: 25, min: -45, max: 60, step: 5, label: "Elevation of second force", tex: "\\beta", unit: "deg" },
+    },
+    vars: {
+      phir: { expr: "phi*pi/180", unit: "rad" },
+      elr: { expr: "el*pi/180", unit: "rad" },
+      f2x: { expr: "F2*cos(elr)*cos(phir)", unit: "N" },
+      f2y: { expr: "F2*cos(elr)*sin(phir)", unit: "N" },
+      f2z: { expr: "F2*sin(elr)", unit: "N" },
+      Rx: { expr: "F1 + f2x", unit: "N" },
+      Ry: { expr: "f2y", unit: "N" },
+      Rz: { expr: "f2z", unit: "N" },
+      R: { expr: "sqrt(Rx^2 + Ry^2 + Rz^2)", label: "Resultant size", tex: "R", unit: "N" },
+      cosA: { expr: "(F1*f2x)/(F1*F2)", unit: "1" },
+      ang: { expr: "acos(clamp(cosA, -1, 1))*180/pi", label: "Angle between forces", tex: "\\theta", unit: "deg" },
+      sc: { expr: "1/max(F1, F2, R)", about: "Shared arrow drawing scale" },
+    },
+    view: { mode: "3d", modes: ["3d", "iso", "2d"], up: "z" },
+    nodes: {
+      ax: { type: "axes", x: [-1.2, 1.5], y: [-1.2, 1.2], z: [-0.5, 1.2], about: "3D coordinate axes" },
+      post: { type: "cylinder", from: [0, 0, -0.5], to: [0, 0, 0], r: 0.04, material: "steel", about: "Anchor post" },
+      v1: { type: "arrow", at: [0, 0, 0], vec: ["F1", 0, 0], len: "sc", tone: "force", label: "$F_1$", about: "First force" },
+      v2: { type: "arrow", at: [0, 0, 0], vec: ["f2x", "f2y", "f2z"], len: "sc", tone: "velocity", label: "$F_2$", about: "Second force" },
+      res: { type: "arrow", at: [0, 0, 0], vec: ["Rx", "Ry", "Rz"], len: "sc", tone: "accent", label: "$R$", about: "Resultant force" },
+      span: {
+        type: "surface",
+        over: { s: [0, 1, 2], u: [0, 1, 2] },
+        point: ["(s*F1 + u*f2x)*sc", "u*f2y*sc", "u*f2z*sc"],
+        tone: "accent",
+        opacity: 0.2,
+        about: "Parallelogram spanned by the two forces",
+      },
+    },
+    plots: {
+      resultant: {
+        title: "Resultant against angle",
+        over: { a: [0, 180] },
+        xLabel: "Angle between forces",
+        xUnit: "deg",
+        now: "ang",
+        y: [{ expr: "sqrt(F1^2 + F2^2 + 2*F1*F2*cos(a*pi/180))", label: "Resultant", unit: "N", tone: "accent" }],
+      },
+    },
+    readouts: ["R", "ang"],
+    equations: {
+      law: { tex: "R^2 = F_1^2 + F_2^2 + 2 F_1 F_2 \\cos\\theta", about: "Law of cosines for the sum of two vectors." },
+    },
+    checks: [
+      { about: "Resultant obeys the law of cosines", expr: "R^2", equals: "F1^2 + F2^2 + 2*F1*F2*cos(ang*pi/180)", scale: "(F1 + F2)^2" },
+    ],
+    story: [
+      { id: "sum", title: "Vector sum in 3D", say: "At angle {ang}, the [resultant](res) has size {R}." },
     ],
   }),
 
@@ -156,7 +286,7 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Capacitor voltage follows 1 - exp(-t/RC)", expr: "vC", equals: "V*(1 - exp(-t/tc))", scale: "V" },
     ],
     story: [
-      { id: "charge", title: "Exponential charging", say: "The [capacitor](cap) approaches {V:2} with time constant {tc:2}.", at: 0 },
+      { id: "charge", title: "Exponential charging", say: "The [capacitor](cap) approaches {V} with time constant {tc}.", at: 0 },
     ],
   }),
 
@@ -209,7 +339,7 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Midpoint temperature matches exact first-mode decay", expr: "Tmid", equals: "Tref", scale: "T0", tol: 0.02 },
     ],
     story: [
-      { id: "cool", title: "Diffusion decay", say: "The middle of the [rod](rod) is now at {Tmid:2}.", at: 0, until: 2 },
+      { id: "cool", title: "Diffusion decay", say: "The middle of the [rod](rod) is now at {Tmid}.", at: 0, until: 2 },
     ],
   }),
 
@@ -235,7 +365,7 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       beam: { type: "member", from: "jA", to: "jB", s: "a", about: "Simply supported beam" },
       supA: { type: "support", at: "jA", kind: "pin", ry: "Ra", about: "Left pin support" },
       supB: { type: "support", at: "jB", kind: "roller", ry: "Rb", about: "Right roller support" },
-      push: { type: "arrow", at: "beam.station", vec: [0, "-F/25", 0], tone: "force", about: "Applied point load" },
+      push: { type: "arrow", at: "beam.station", vec: [0, "-F", 0], len: 0.04, tone: "force", label: "$F$", about: "Applied point load, drawn at 0.04 m per kN" },
     },
     plots: {
       reactions: { title: "Support reactions", over: { a: [0.2, 0.8] }, y: [{ expr: "Ra", tone: "force" }, { expr: "Rb", tone: "accent" }] },
@@ -256,7 +386,7 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Moments about A balance", expr: "Rb*L", equals: "F*xLoad", scale: "F*L" },
     ],
     story: [
-      { id: "eq", title: "Reaction split", say: "The [load](push) splits into {Ra:2} on the left and {Rb:2} on the right." },
+      { id: "eq", title: "Reaction split", say: "The [load](push) splits into {Ra} on the left and {Rb} on the right." },
     ],
   }),
 
@@ -299,7 +429,7 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Traced image matches thin-lens equation", expr: "rays_imageDist()", equals: "dImg", scale: "f", tol: 0.02 },
     ],
     story: [
-      { id: "focus", title: "Real image", say: "The [lens](lens) focuses rays from the [object](obj) at {dImg:2}." },
+      { id: "focus", title: "Real image", say: "The [lens](lens) focuses rays from the [object](obj) at {dImg}." },
     ],
   }),
 
@@ -350,7 +480,7 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Mean grain shift is non-negative", expr: "moved >= 0" },
     ],
     story: [
-      { id: "settle", title: "Granular settling", say: "The [sand](soil) settles to a slope of {slope:2}.", at: 0, until: 1.5 },
+      { id: "settle", title: "Granular settling", say: "The [sand](soil) settles to a slope of {slope}.", at: 0, until: 1.5 },
     ],
   }),
 };

@@ -36,6 +36,7 @@ const HELP = `stemblocks <command>
       --beat <id>                  What a story beat shows at its end
       --beats                      Every beat on one sheet, with its question first if it has one
       --times 0,0.5,2              Several moments on one sheet
+      --review                     Start, middle, end and the ends of the controls on one sheet
       --marks                      Numbers on the parts instead, and a list of what they are
       --view 2d|iso|3d  --from front|top|side  --explode 1  --dark  --phone  --width 900  --plain (only the scene, no words)
       --at "stem:id?t=2.4&k=300"   A cited moment
@@ -158,7 +159,7 @@ const { positionals, values: o } = parseArgs({
   options: {
     into: { type: "string" }, kelvin: { type: "string" }, property: { type: "string" }, as: { type: "string" }, curve: { type: "string" },
     out: { type: "string", short: "o" }, t: { type: "string" }, set: { type: "string", multiple: true }, pin: { type: "string", multiple: true }, beat: { type: "string" }, at: { type: "string" }, view: { type: "string" }, from: { type: "string" }, explode: { type: "string" },
-    dark: { type: "boolean" }, phone: { type: "boolean" }, width: { type: "string" }, plain: { type: "boolean" }, marks: { type: "boolean" }, beats: { type: "boolean" }, times: { type: "string" }, over: { type: "string" }, write: { type: "boolean" }, help: { type: "boolean", short: "h" },
+    dark: { type: "boolean" }, phone: { type: "boolean" }, width: { type: "string" }, plain: { type: "boolean" }, marks: { type: "boolean" }, beats: { type: "boolean" }, review: { type: "boolean" }, times: { type: "string" }, over: { type: "string" }, write: { type: "boolean" }, help: { type: "boolean", short: "h" },
   },
 });
 const [cmd, file, ...rest] = positionals;
@@ -175,10 +176,10 @@ const open = (): Stem => {
 /** Draws a block with the options of the command line, and says what is hard to read. */
 function picture(s: Stem): void {
   const { doc } = s.block;
-  const sheet = !!(o.beats || o.times);
+  const sheet = !!(o.beats || o.times || o.review);
   const shot: Shot = {
     at: o.at, beat: o.beat, set: numbers(o.set), pin: o.pin && numbers(o.pin), t: o.t ? +o.t : undefined, view: o.view as Mode | undefined, from: o.from as Face | undefined, explode: o.explode ? +o.explode : undefined, dark: o.dark,
-    width: +(o.width ?? 0), plain: o.plain, marks: o.marks, beats: o.beats, phone: o.phone,
+    width: +(o.width ?? 0), plain: o.plain, marks: o.marks, beats: o.beats, review: o.review, phone: o.phone,
   };
   try {
     aim(s, shot);
@@ -195,7 +196,7 @@ function picture(s: Stem): void {
     writeFileSync(out, png(r.picture));
     for (const m of r.marks) say(`${String(m.n).padStart(3)}  ${m.node} (${m.type}) ${m.about}`.trimEnd());
     r.trouble.forEach((q) => say(`  ${q}`));
-    say(sheet ? `${out}, ${r.count} ${o.beats ? "beats" : "moments"} of ${s.id}` : `${out}, ${s.cite()}`);
+    say(sheet ? `${out}, ${r.count} ${o.beats ? "beats" : o.review ? "views" : "moments"} of ${s.id}` : `${out}, ${s.cite()}`);
   } catch (e) {
     fail((e as Error).message);
   }

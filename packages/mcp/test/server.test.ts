@@ -384,4 +384,20 @@ test("the checks are tested as well", async () => {
   assert.match(words(weak), /not covered: states\.v\.rate = -g/);
   assert.match(weak.structuredContent!.next, /^Add checks for the formulas/);
   assert.equal((await call(reads, "stem_check", { document: poor, prove: false })).structuredContent!.proof, undefined);
+  assert.doesNotMatch(good.structuredContent!.next, /Good enough\. Stop here/);
+  assert.match(good.structuredContent!.next, /review: true/);
+});
+
+test("stem_guide aliases common names, stem_blocks avoids substring traps, and stem_render supports review", async () => {
+  refused(await call(reads, "stem_guide", { topics: ["polygon"] }), /surface[\s\S]*extrude/);
+  refused(await call(reads, "stem_guide", { topics: ["dot"] }), /point[\s\S]*sphere/);
+  const air = await call(reads, "stem_blocks", { query: "projectile drag air" });
+  const ids = air.structuredContent!.blocks.map((b: { id: string }) => b.id);
+  assert.ok(ids.includes("projectile-independence"), JSON.stringify(ids));
+  assert.ok(!ids.includes("vsepr-lone-pair-squeeze"), "short word 'air' must not match 'pair'");
+  assert.ok(air.structuredContent!.blocks[0].mode && air.structuredContent!.blocks[0].nodeTypes.length > 0);
+  const rev = await call(reads, "stem_render", { path: "fall.json", review: true, width: 200 });
+  assert.equal(rev.content[0].type, "image", words(rev));
+  assert.match(words(rev), /5 pictures of fall/);
+  refused(await call(reads, "stem_render", { path: "fall.json", review: true, t: 0.5 }), /one moment/);
 });
