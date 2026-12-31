@@ -55,14 +55,108 @@ function drawn(nodes: object, flat: number) {
   const items = new SceneRunner(b.scene, new Sim(b.program)).items({ theme: light, width: 6, flat }).filter((i): i is MeshItem => i.t === "mesh");
   return Object.fromEntries(["a", "b"].map((id) => [id, items.filter((i) => i.node === id)]));
 }
-test("in 2D an arrow stands on the body it starts in, with its place and length kept", () => {
-  const nodes = { ball: { type: "sphere", r: 1 }, a: arrow("Weight", { len: 0.2 }), b: arrow("Weight", { at: [3, 0], len: 0.2 }) };
+test("in 2D a long arrow stands on the body it starts in, with its place and length kept", () => {
+  const nodes = { ball: { type: "sphere", r: 1 }, a: arrow("Weight", { len: 3 }), b: arrow("Weight", { at: [3, 0], len: 0.2 }) };
   const [deep, flat] = [drawn(nodes, 0), drawn(nodes, 1)];
   assert.ok(Math.abs(front(deep.a[0])) < 1e-6, "3D is left alone");
   assert.ok(front(flat.a[0]) > 1, "in front of the ball");
   assert.ok(Math.abs(front(flat.b[0])) < 1e-6, "one beside the ball stays");
   for (const [k, i] of flat.a.entries()) for (const c of [0, 1, 4, 5, 12, 13]) assert.ok(Math.abs(i.m[c] - deep.a[k].m[c]) < 1e-6);
 });
+/** Where an arrow along x starts and ends: both run along the y axis of their matrices, the shaft from its middle and the head from its base. */
+function span(nodes: object, flat = 0, id = "a"): [number, number] {
+  const ends = drawn(nodes, flat)[id].flatMap((i, k) => (k ? [0, 1] : [-0.5, 0.5]).map((s) => i.m[12] + i.m[4] * s));
+  return [Math.min(...ends), Math.max(...ends)];
+}
+const ball = { type: "sphere", r: 1 };
+const near = (a: number, b: number, by = 0.02) => assert.ok(Math.abs(a - b) < by, `${a} is not ${b}`);
+test("a short arrow starts at the surface of its body, with its length kept, in both views", () => {
+  for (const flat of [0, 0.5, 1]) {
+    const [from, to] = span({ ball, a: arrow("Weight", { len: 0.2 }) }, flat);
+    near(from, 1);
+    near(to - from, 0.4);
+  }
+  // A long one stays, and so does one that starts outside
+  near(span({ ball, a: arrow("Weight", { len: 3 }) })[0], 0);
+  near(span({ ball, a: arrow("Weight", { at: [1, 0], len: 0.2 }) })[0], 1);
+  // One that points at its place comes from the other side
+  near(span({ ball, a: arrow("Push", { len: 0.2, head: true }) })[1], -1);
+  // To the face of a box, and not to the ball around it
+  near(span({ box: { type: "box", size: [2, 4, 2] }, a: arrow("Weight", { len: 0.2 }) })[0], 1);
+});
+test("its end moves on smoothly while an arrow grows and turns", () => {
+  for (const flat of [0, 1]) {
+    let was = 0;
+    for (let L = 0.05; L < 8; L *= 1.02) {
+      const [, to] = span({ ball, a: arrow("Weight", { len: L / 2 }) }, flat);
+      if (was) assert.ok(to > was - 1e-6 && to - was < 0.03 * L + 0.05, `at ${L} from ${was} to ${to}`);
+      was = to;
+    }
+    let last: number[] | undefined;
+    for (let a = 0; a < 6.3; a += 0.02) {
+      const [i] = drawn({ box: { type: "box", size: [2, 1, 1] }, a: arrow("Weight", { vec: [`W*cos(${a})`, `W*sin(${a})`], len: 0.4 }) }, flat).a;
+      const at = [i.m[12], i.m[13]];
+      if (last) assert.ok(Math.hypot(at[0] - last[0], at[1] - last[1]) < 0.15, `at ${a}`);
+      last = at;
+    }
+  }
+});
+test("arrows that others are added to stay in their place, and so does one that a hand drags", () => {
+  const a = arrow("Weight", { len: 0.2 });
+  near(span({ ball, a, next: arrow("Push", { at: ["0.2*W", 0], vec: [0, "W"], len: 0.2 }) })[0], 0);
+  near(span({ ball, a, side: { type: "line", points: [["0.2*W", 0], [2, 2]] } })[0], 0);
+  // The other arrow of that sum stays with it
+  near(span({ ball, a: arrow("Drag", { vec: ["-W", 0], len: 0.2 }), b: a, side: { type: "line", points: [["0.2*W", 0], [2, 2]] } })[1], 0);
+  near(span({ ball, a: { ...a, drag: { tip: true } } })[0], 0);
+});
+test("the name of an arrow goes with it", () => {
+  const at = (r: number) => {
+    const b = block(doc({ ball: { type: "sphere", r }, a: arrow("Weight", { len: 0.2, label: "W" }) }, { params }));
+    const l = new SceneRunner(b.scene, new Sim(b.program)).items({ theme: light, width: 6, flat: 0 }).find((i) => i.t === "label")!;
+    return l.t === "label" ? l.at[0] : NaN;
+  };
+  near(at(1) - at(0.01), 1, 0.05);
+});
+test("an arrow along a rod lies around it", () => {
+  const thick = (rod: object) => Math.hypot(...drawn({ ...rod, a: arrow("Tension", { len: 0.5 }) }, 0).a[0].m.slice(0, 3)) / 2;
+  assert.ok(thick({ rod: { type: "cylinder", from: [-2, 0, 0], to: [4, 0, 0], r: 0.05 } }) > 0.05);
+  near(thick({ rod: { type: "cylinder", from: [0, -2, 0], to: [0, 4, 0], r: 0.05 } }), thick({}), 1e-6);
+});
+
+test("arrows without a tone get one by what they show, and another one when it is taken", () => {
+  const tones = (nodes: object) => {
+    const b = block(doc(nodes, { params }));
+    return Object.fromEntries(b.legend.map((r) => [r.node, r.tone]));
+  };
+  const w = arrow("Weight"), d = arrow("Drag", { vec: [0, "W"] }), v = arrow("Velocity", { vec: ["v", 0] });
+  assert.deepEqual(tones({ w }), { w: "force" });
+  assert.deepEqual(tones({ v, w, d }), { v: "velocity", w: "force", d: "reaction" });
+  // A direction with its size in the legend counts as that
+  assert.deepEqual(tones({ v: arrow("Velocity", { vec: [1, 0], legend: "v" }) }), { v: "velocity" });
+  // What the author wrote stays, and is not used twice
+  assert.deepEqual(tones({ w: { ...w, tone: "reaction" }, d, p: arrow("Push", { vec: ["-W", 0] }) }), { w: "reaction", d: "force", p: "warn" });
+  assert.deepEqual(tones({ w: { ...w, tone: "force" }, d }), { w: "force", d: "reaction" });
+  // The parts of one vector are one thing
+  assert.deepEqual(tones({ x: arrow("Push to the right", { label: "$F_x$" }), y: arrow("Push up", { vec: [0, "W"], label: "$F_y$" }) }), { x: "force", y: "force" });
+});
+test("an arrow without a name beside others is told, with a letter for it", () => {
+  const told = (nodes: object) => said(doc(nodes, { params })).filter((s) => /what this one is|no name beside it/.test(s));
+  const none = { legend: "none" };
+  const both = told({ a: arrow("Weight", none), b: arrow("Air drag", { vec: [0, "W"], ...none }) });
+  assert.match(both[0], /^nodes\.a\.label:.*"label": "\$W\$"/);
+  assert.match(both[1], /"label": "\$F_d\$"/);
+  assert.deepEqual(told({ a: arrow("Weight"), b: arrow("Air drag", { vec: [0, "W"] }) }), [], "rows in two colours tell them apart");
+  assert.equal(told({ a: arrow("Weight", { tone: "force" }), b: arrow("Air drag", { tone: "force", vec: [0, "W"] }) }).length, 2);
+  assert.deepEqual(told({ a: arrow("Weight", none) }), [], "one alone needs none");
+});
+test("a stub beside a long arrow of its scale is told, and the hint makes it clear", () => {
+  const two = (len: number) => doc({ a: arrow("Weight", { len }), b: arrow("Drag", { vec: [0, "W/4"], len }), far: { type: "box", at: [20, 0], size: [1, 1, 1] } }, { params, view: { mode: "2d" } });
+  const small = (d: StemDoc) => said(d).filter((s) => /with the same scale/.test(s));
+  const [hint] = small(two(0.5));
+  assert.match(hint, /^nodes\.b\.len: .*"a" with the same scale is 4 times as long.*in "a", "b", all of them/);
+  assert.deepEqual(small(two(+/"len": ([\d.]+)/.exec(hint)![1])), []);
+});
+
 test("an arrow that comes out of a side wall stays in it", () => {
   const { a } = drawn({ wall: { type: "box", size: [2, 2, 2] }, a: arrow("Heat", { at: [0.9, 0] }) }, 1);
   assert.ok(Math.abs(front(a[0])) < 1e-6);
@@ -81,7 +175,10 @@ test("a curve in the colour of a word in the scene is named by it", () => {
 test("the checker names an arrow that nobody sees, with a len that would do", () => {
   const ball = { ball: { type: "sphere", r: 1 } };
   const lost = (d: StemDoc) => said(d).filter((s) => /arrow is (mostly hidden|only about)/.test(s));
-  const [hidden] = lost(doc({ ...ball, a: arrow("Weight", { len: 0.1 }) }, { params }));
+  assert.deepEqual(lost(doc({ ...ball, a: arrow("Weight", { len: 0.2 }) }, { params })), [], "it steps out of the ball by itself");
+  // A line goes on from its end, so it keeps its place
+  const sum = { l: { type: "line", points: [["0.1*W", 0], [3, 0]] } };
+  const [hidden] = lost(doc({ ...ball, ...sum, a: arrow("Weight", { len: 0.1 }) }, { params }));
   assert.match(hidden, /^nodes\.a: This arrow is mostly hidden in "ball".*`len` [\d.]+ would do/);
   const len = +/`len` ([\d.]+)/.exec(hidden)![1];
   assert.deepEqual(lost(doc({ ...ball, a: arrow("Weight", { len }) }, { params })), []);
@@ -90,7 +187,8 @@ test("the checker names an arrow that nobody sees, with a len that would do", ()
   assert.deepEqual(lost(doc({ ...ball, a: arrow("Weight", { vec: ["W - 2", 0] }) }, { params })), [], "one that is zero has nothing to show");
 });
 test("two forces on one point in one colour are told, the parts of one vector are not", () => {
-  const alike = (x: string, y: string) => said(doc({ a: arrow("Weight", { label: x }), b: arrow("Drag", { vec: [0, "W"], label: y }) }, { params })).filter((s) => /same colour/.test(s)).length;
+  const tone = "force";
+  const alike = (x: string, y: string) => said(doc({ a: arrow("Weight", { tone, label: x }), b: arrow("Drag", { tone, vec: [0, "W"], label: y }) }, { params })).filter((s) => /same colour/.test(s)).length;
   assert.equal(alike("$mg$", "$F_d$"), 1);
   assert.equal(alike("$F_x$", "$F_y$"), 0);
 });

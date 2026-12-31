@@ -142,7 +142,7 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
     const raw = node.raw as SceneNode & { label?: Text; legend?: LegendRow | string | number; vec?: unknown[]; tone?: Tone; about?: Text };
     const kind = NODES[node.type];
     const sign: Sign = kind.sign ?? (node.type === "arrow" || node.type === "angle" ? "arrow" : ["line", "trail", "stream"].includes(node.type) ? "line" : ["sphere", "flow"].includes(node.type) ? "dot" : "area");
-    const tone: Tone = raw.tone ?? kind.tone ?? (node.type === "arrow" ? "force" : "accent");
+    const tone: Tone = raw.tone ?? kind.tone ?? (node.type === "arrow" ? (node.quiet ?? "force") : "accent");
     // The row of an own part belongs to the part as a whole
     const base = { node: node.id.replace(/\/@.*$/, ""), sign, tone, on: shows(node), needs: needs(node) };
     const mark = letter(raw.label);

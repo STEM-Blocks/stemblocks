@@ -296,7 +296,7 @@ export function guides(tip: Tip, reach: Reach, now: readonly number[], theme: Th
   const out: Item[] = [];
   const { grips, node } = tip;
   const at = (i: number, s: number) => grips[i].lo + s * (grips[i].hi - grips[i].lo);
-  const color = theme.tones[(node.raw.tone as Tone | undefined) ?? "force"] ?? theme.tones.force;
+  const color = theme.tones[(node.raw.tone as Tone | undefined) ?? node.quiet ?? "force"] ?? theme.tones.force;
   if (grips.length > 1) {
     const p = new Float32Array((NET + 1) ** 2 * 3);
     for (let j = 0, k = 0; j <= NET; j++) for (let i = 0; i <= NET; i++, k += 3) p.set(reach([at(0, i / NET), at(1, j / NET)]).tip, k);

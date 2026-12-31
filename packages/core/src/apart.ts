@@ -4,6 +4,7 @@
  * told apart: a family (harmonic 1, 2, 3) shares one quiet tone, others get one each.
  */
 import type { Text, Tone, SceneNode, StemDoc } from "./types.ts";
+import { parseUnit, sameDim } from "./units.ts";
 import type { CNode } from "./vocab.ts";
 
 const LONGEST = 44;
@@ -102,5 +103,71 @@ export function tellApart(doc: StemDoc, nodes: readonly CNode[]): void {
     const tone = ink ? "ink" : free.shift();
     ink = false;
     if (tone) n.quiet = tone;
+  }
+}
+
+/** What an arrow stands for, by its unit, and the tone of that. The first is taken when there is no unit. */
+const KINDS: readonly (readonly [Tone, string])[] = [["force", "N"], ["velocity", "m/s"], ["acceleration", "m/s^2"], ["moment", "N*m"]];
+/** Tones for a second arrow of a kind. Those in one group look alike, so only one of them is used. A velocity or an acceleration keeps its own */
+const MORE: readonly Tone[] = ["reaction", "warn", "field", "moment", "muted", "ok", "current"];
+const HUES: readonly (readonly Tone[])[] = [["reaction", "ok"], ["warn", "moment", "current", "hot"], ["field", "velocity", "cold"], ["force", "accent"], ["acceleration"], ["muted"], ["ink"]];
+const hue = (t: Tone) => HUES.findIndex((h) => h.includes(t));
+
+/**
+ * Gives arrows without a tone one of their own: that of a velocity, an acceleration, a moment or a force,
+ * and another one to the second of a kind. What the author wrote stays, and is not used twice. Arrows of
+ * one name, and the parts of one vector, such as F_x and F_y, share theirs. It follows from the document
+ * alone, so nothing changes its colour while the reader plays.
+ */
+export function toneArrows(nodes: readonly CNode[], unitOf: (src: string, node: CNode) => string | undefined): void {
+  const arrows = nodes.filter((n) => n.type === "arrow");
+  const open = arrows.filter((n) => {
+    const raw = n.raw as Raw;
+    return raw.tone === undefined && raw.color === undefined && raw.material === undefined;
+  });
+  if (!open.length) return;
+  const kindOf = (n: CNode): Tone => {
+    const { legend, vec } = n.raw as { legend?: unknown; vec?: unknown[] };
+    const row = typeof legend === "object" && legend ? (legend as { value?: unknown; unit?: string }) : { value: legend };
+    const src = (vec ?? []).map(String).filter((x) => !/^\s*-?[\d.]+\s*$/.test(x));
+    const said = row.value === undefined || row.value === "none" ? undefined : (row.unit ?? unitOf(String(row.value), n));
+    const u = said ?? (src.length ? unitOf(src.length > 1 ? `hypot(${src.join(", ")})` : src[0], n) : undefined);
+    const d = u === undefined ? null : parseUnit(u);
+    return (d && KINDS.find(([, k]) => sameDim(parseUnit(k)!.d, d.d))?.[0]) || "force";
+  };
+  const raw = (n: CNode) => n.raw as Raw;
+  const plain = (t: Text | undefined) => (t === undefined ? "" : typeof t === "string" ? t : (Object.values(t)[0] ?? ""));
+  /** F_x and $F_{y}$ are parts of F. W_1 and W_2 are two weights */
+  const part = (n: CNode) => /^\$?\s*(?:\\vec\s*)?\{?([A-Za-z]+)\}?_\{?[xyz]\}?\s*\$?$/.exec(plain(raw(n).label))?.[1];
+  const name = (n: CNode) => part(n) ?? JSON.stringify(first(raw(n).about) ?? raw(n).label ?? n.id.split("/").at(-1));
+  const had = new Map<string, Tone>();
+  const used = new Set<Tone>();
+  for (const n of arrows) if (raw(n).tone !== undefined) {
+    used.add(raw(n).tone!);
+    had.set(`${kindOf(n)}|${name(n)}`, raw(n).tone!);
+  }
+  const written = new Set(nodes.flatMap((n) => (typeof n.raw.tone === "string" ? [n.raw.tone as Tone] : [])));
+  const waiting: CNode[] = [];
+  for (const n of open) {
+    const kind = kindOf(n);
+    const key = `${kind}|${name(n)}`;
+    if (!had.has(key) && !used.has(kind)) {
+      had.set(key, kind);
+      used.add(kind);
+    }
+    n.quiet = had.get(key);
+    if (!n.quiet) waiting.push(n);
+  }
+  for (const n of waiting) {
+    const kind = kindOf(n);
+    const key = `${kind}|${name(n)}`;
+    if (!had.has(key)) {
+      const taken = new Set([...used, ...written]);
+      const hues = new Set([...taken].map(hue));
+      const tone = MORE.find((t) => !hues.has(hue(t))) ?? MORE.find((t) => !taken.has(t));
+      if (tone) used.add(tone);
+      had.set(key, tone ?? kind);
+    }
+    n.quiet = had.get(key);
   }
 }

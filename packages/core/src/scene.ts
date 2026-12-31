@@ -2,7 +2,7 @@
  * The scene: nodes with formulas in, things to draw out. A node is worked out again only when a
  * value it uses has changed, so a still machine around a moving flow costs nothing.
  */
-import { tellApart } from "./apart.ts";
+import { tellApart, toneArrows } from "./apart.ts";
 import { infoOf } from "./block.ts";
 import { compile, copyEnv, ExprError, LIMIT, spend, nearest, Scope, type Env, type Fn } from "./expr.ts";
 import { route } from "./routing.ts";
@@ -15,7 +15,8 @@ import { along, apply, clamp, compose, cross, det3, dot, ident, invert, len, mix
 import { tryCompile, type Program, type Sim } from "./model.ts";
 import { project, ray, type Camera } from "./camera.ts";
 import { Arranger } from "./arrange.ts";
-import { onBodies } from "./onbody.ts";
+import { unitsOf } from "./legend.ts";
+import { fixedArrows, onBodies, type Span } from "./onbody.ts";
 import { besideOf, dashpot, edgeOf, EDGED, Edges, flatDir, LINES, paperOf, TILES, zigzag } from "./drawn.ts";
 import { covers, goesBelow, placeAt, roundOf, within, type LoupeItem } from "./loupe.ts";
 import { endsWrong, planLayout } from "./layout.ts";
@@ -319,6 +320,7 @@ export function compileScene(p: Program): SceneProgram {
   for (const s of laid.values()) inputs.add(s).add(s + 1);
   const nodes = [...byId.values()];
   tellApart(doc, nodes);
+  toneArrows(nodes, unitsOf(doc, scope));
   for (const v of new Set(nodes.map((n) => n.vocab))) v?.link?.(nodes, { program: p, unitOf, uses });
   for (const n of nodes) {
     // A path shows other moments too. A setting can change those and leave this one as it is
@@ -492,7 +494,7 @@ export class SceneRunner {
     };
     for (const node of this.s.nodes) if (!this.inside.has(node)) one(node, o, out);
     slide(out);
-    if (o.flat && !this.only) onBodies(out, this.arrows, o.flat, flatDir(this.sim.p.doc.view));
+    onBodies(out, this.arrows, this.only ? 0 : (o.flat ?? 0), flatDir(this.sim.p.doc.view), this.spans, this.steps);
     if (this.s.loupes.size && !this.only) this.lenses(e, o, one, out);
     if (!this.postVocabs.length) return out;
     let cur: Item[] = out;
@@ -1176,6 +1178,23 @@ export class SceneRunner {
     return out;
   }
 
+  /** How far each arrow stepped out of the body that it starts in, in the last picture. */
+  readonly steps = new Map<string, V3>();
+  /** The copies of an arrow in the order they are drawn, or none when it has to keep its place. */
+  private readonly spans = (id: string): readonly Span[] => {
+    let fixed = still.get(this.s);
+    if (!fixed) still.set(this.s, (fixed = fixedArrows(this.s.nodes, this.sim)));
+    const node = this.s.byId.get(id)!;
+    const out: Span[] = [];
+    if (!fixed.has(id)) eachCopy(node, this.sim.e, 0, (m) => {
+      const { vec, len: scale } = node.p as { vec: Fn[]; len?: Fn };
+      const { e } = this.sim;
+      const k = (scale ? scale(e) : 1) * (node.raw.head ? -1 : 1);
+      out.push({ at: [m[12], m[13], m[14]], way: turn(m, ...(vec.map((f) => f(e) * k) as V3)) });
+    });
+    return out;
+  };
+
   /** The arrows that are in the picture now, one of each: where they start and what they span. */
   vectors(): { id: string; from: V3; d: V3 }[] {
     const { e } = this.sim;
@@ -1434,6 +1453,8 @@ function slide(items: readonly Item[]): void {
   }
 }
 
+/** Arrows of a scene that never step aside */
+const still = new WeakMap<SceneProgram, ReadonlySet<string>>();
 /** Runs through every copy of a node, with the loops and places of its groups. */
 function eachCopy(node: CNode, e: Env, explode: number, f: (m: M4, alpha: number) => void | false): void {
   const { chain } = node;
