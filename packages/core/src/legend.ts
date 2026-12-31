@@ -3,6 +3,7 @@
  * themselves, from arrows and machines that show a quantity with a unit. `legend` on a node adds or
  * changes its row, and `legend` of the document adds rows.
  */
+import { family, first, kin, onlyFlat, sentence, symbols } from "./apart.ts";
 import { infoOf } from "./block.ts";
 import { parse, type Ast, type Env, type Fn, type Scope } from "./expr.ts";
 import { tryCompile, type Program } from "./model.ts";
@@ -33,26 +34,6 @@ export type CLegend = {
 
 /** Rows that make themselves. More would be a table, and not a legend. */
 const FEW = 6;
-const LONGEST = 44;
-/** A point inside a number, as in 0.05 m, ends nothing. */
-const sentence = (s: string) => /^.*?(?=[.:!?;](?:\s|$)|\n|$)/.exec(s.trim())![0].trim();
-/** "At rest, the ball" and "Dalam air, bola" do not start with a name. */
-const OPENS = /^(at|in|on|when|while|if|with|without|as|after|before|here|from|to|under|over|between|di|pada|dalam|saat|ketika|jika|bila|dengan|tanpa|setelah|sebelum|dari|ke|antara) /i;
-/** "Mass, length and time" is one name. */
-const LISTS = /^[^,]{1,24}(,[^,]{1,24})*,? (and|or|dan|atau) \S+( \S+)?$/i;
-/** The name at the start of a sentence: "Weight, drawn at 0.05 m per newton" is about the weight. */
-function nameIn(s: string): string {
-  const all = sentence(s);
-  const [head] = all.split(/,\s|\s\(/);
-  return head === all || OPENS.test(all) || LISTS.test(all) ? all : head.trim();
-}
-const each = (t: Text, f: (s: string) => string): Text => (typeof t === "string" ? f(t) : Object.fromEntries(Object.entries(t).map(([l, s]) => [l, f(s)])));
-const fits = (t: Text) => Object.values(typeof t === "string" ? { t } : t).every((s) => s && s.length <= LONGEST);
-/** A name out of what a part says about itself, or nothing when it is too long for a row. */
-const first = (t: Text | undefined, f = nameIn): Text | undefined => {
-  const out = t === undefined ? undefined : each(t, f);
-  return out !== undefined && fits(out) ? out : undefined;
-};
 /** A name starts a row here, and stands in the middle of nothing: "weight" is written "Weight". */
 const cap = (t: Text): Text => typeof t === "string" ? (/^[a-z]{2}/.test(t) ? t[0].toUpperCase() + t.slice(1) : t) : Object.fromEntries(Object.entries(t).map(([l, s]) => [l, cap(s) as string]));
 /** More copies than this are not looked at for one number. */
@@ -205,8 +186,20 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
     const key = `${JSON.stringify(r.label)}|${r.tone}`;
     return !seen.has(key) && seen.add(key);
   });
-  return once.slice(0, Math.max(FEW, own.length));
+  return once.slice(0, Math.max(FEW, own.length)).map((r) => ({ ...r, label: symbols(r.label) }));
 
+  /** Curves of one family and one look share a row: "Harmonic 1, 2, 3". */
+  function families(rows: readonly CLegend[]): CLegend[] {
+    const done = new Set<CLegend>();
+    return rows.flatMap((r) => {
+      if (done.has(r)) return [];
+      const all = kin(rows.filter((o) => !done.has(o) && o.sign === r.sign && o.tone === r.tone), r, (o) => o.label);
+      if (!all.length) return [r];
+      for (const o of all) done.add(o);
+      const needs = new Set(all.flatMap((o) => [...(o.needs ?? [])]));
+      return [{ ...r, label: family(all.map((o) => o.label))!, on: (e: Env, flat: boolean) => all.some((o) => o.on(e, flat)), needs: all.every((o) => o.needs) ? needs : undefined }];
+    });
+  }
   /**
    * Paths, curves and balls that say what they are and have no name in the scene. One alone needs no
    * row; two or more have to be told apart. A ball on its own path is explained by the path.
@@ -220,17 +213,19 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
       const raw = node.raw as SceneNode & { label?: Text; tone?: Tone; about?: Text; dash?: unknown; opacity?: unknown };
       const ball = node.type === "sphere" || node.type === "point";
       if (!(node.type === "trail" || (node.type === "line" && raw.curve) || (ball && !followed.has(node.id)))) continue;
-      const tone = node.tone ? undefined : (raw.tone ?? (node.type === "trail" ? "velocity" : node.type === "line" ? "ink" : undefined));
+      const tone = node.tone ? undefined : (raw.tone ?? node.quiet ?? (node.type === "trail" ? "velocity" : node.type === "line" ? "ink" : undefined));
       const name = first(raw.about);
       if (raw.label !== undefined || raw.legend !== undefined || node.p.color || node.vocab?.legend || node.id.includes("/") || many(node) || told.has(node.id) || !tone || !name || live(name)) continue;
       (ball ? balls : out).push({ node: node.id, sign: ball ? "dot" : raw.dash ? "dash" : "line", tone, label: cap(name), digits: 3, f: () => NaN, bare: true, on: shows(node), needs: needs(node) });
     }
     // Words in the scene in the same colour name it already
     const written = new Set(scene.nodes.filter((n) => n.type === "label").map((n) => n.raw.tone));
-    const open = out.filter((r) => !written.has(r.tone));
+    const open = families(out.filter((r) => !written.has(r.tone)));
     if (!open.length) return [];
     const tones = new Set([...rows, ...out].map((r) => r.tone));
-    const all = [...open, ...balls.filter((r) => !tones.has(r.tone) && !written.has(r.tone))];
+    // On a drawing of curves two dots or more are readings, and each says what it reads
+    const read = onlyFlat(doc) && balls.length > 1;
+    const all = [...open, ...balls.filter((r) => (read || !tones.has(r.tone)) && !written.has(r.tone))];
     // Two names behind the same mark would tell nothing
     const clear = all.filter((r) => !all.some((o) => o !== r && o.sign === r.sign && o.tone === r.tone && JSON.stringify(o.label) !== JSON.stringify(r.label)));
     return new Set(clear.map((r) => JSON.stringify(r.label))).size > 1 ? clear : [];

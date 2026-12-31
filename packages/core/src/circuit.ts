@@ -7,9 +7,9 @@ import { expr, f, one, place, req, SHADE, side, TONES, type Fields } from "./for
 import * as G from "./geo.ts";
 import { materials, onDark, painted, rgb, type RGB, type Surface, type Theme, type Tone } from "./look.ts";
 import { v3 as v3At } from "./place.ts";
-import { route } from "./routing.ts";
+import { LINKS, route } from "./routing.ts";
 import type { CNode, End, Vocab } from "./vocab.ts";
-import { along, clamp, cross, dot, len, mix, mul, scaled, sub, unit, type M4, type V3 } from "./math.ts";
+import { along, clamp, cross, dot, len, mix, mul, scaled, sub, turn as toward, unit, type M4, type V3 } from "./math.ts";
 
 export { circuitPlaces, PARTS, route } from "./routing.ts";
 
@@ -284,6 +284,22 @@ export function drawPart(type: string, p: Props, raw: Props, kit: Kit): void {
       return name(r);
     }
     case "ground": {
+      if (p.land && Math.abs((kit.m[1] * x[0] + kit.m[5] * x[1] + kit.m[9] * x[2]) / (len(toward(kit.m, ...x)) || 1)) < 0.7) {
+        // Level ground: a slab, and in the flat view a line with short strokes below it
+        const down = toward(kit.m, ...y)[1] > 0 ? -1 : 1;
+        const t = u * 1.4;
+        box([0, (down * t) / 2, 0], [L, t, num(p.size, u * 16)], materials.concrete);
+        draw([[-E, 0], [E, 0]]);
+        const n = clamp(Math.round(L / (u * 2.4)), 1, 200);
+        const lean = toward(kit.m, ...x)[0] < 0 ? 1 : -1;
+        for (let k = 0; k < n; k++) {
+          const a = -E + ((k + 0.5) * L) / n - (lean * t) / 2;
+          draw([[clamp(a, -E, E), 0], [clamp(a + lean * t, -E, E), down * t]], 1, "muted");
+        }
+        const side = (raw.side as string) ?? "bottom";
+        const h = side === "bottom" ? -t : 0;
+        return kit.words([mid[0], mid[1] + h, mid[2]], side);
+      }
       const w = num(p.size, u * 6);
       const s = Math.min(w, L) * 0.55;
       rod([-E, 0, 0], [E - s, 0, 0], lead, materials.steel);
@@ -327,7 +343,12 @@ export const circuits: Vocab = {
     source: { doc: "A source of voltage. Its minus end is `from`, its plus end is `to`.", fields: { ...PART, size: expr("Its thickness"), kind: one(["battery", "dc", "ac"], "battery by default. dc and ac are supplies, drawn as a circle") }, start: HERE, words: "battery voltage" },
     switch: { doc: "A switch with a blade that turns.", fields: { ...PART, size: expr("Its thickness"), on: req(expr("1 closed, 0 open. The blade turns in between")) }, start: { ...HERE, on: 0 } },
     lamp: { doc: "A lamp with a filament.", fields: { ...PART, size: expr("Diameter of the glass"), light: expr("How bright it is, 0 to 1") }, start: { ...HERE, light: 1 } },
-    ground: { doc: "A connection to earth. `from` is on the circuit, `to` is in the ground.", fields: { ...PART, size: expr("Its width") }, start: { from: [0, 0, 0], to: [0, -0.08, 0] } },
+    ground: { doc: "In a circuit, a connection to earth: `from` is on the circuit, `to` is in the ground. In a scene without a circuit, a line from `from` to `to` that is not steep is the surface of the ground, with short strokes below it.", fields: { ...PART, size: expr("Its width") }, start: { from: [0, 0, 0], to: [0, -0.08, 0] } },
+  },
+  link: (nodes) => {
+    // The same word means the floor in mechanics. Only parts of a circuit can be earthed
+    const joined = nodes.some((n) => n.type !== "ground" && (n.vocab === circuits || LINKS.has(n.type) || n.vocab?.name === "Logic and control"));
+    for (const n of nodes) if (n.type === "ground") n.p.land = !joined;
   },
   place: leadOf,
   draw: (n, kit) => drawPart(n.type, n.p, n.raw, kit),

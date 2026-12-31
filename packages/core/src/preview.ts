@@ -57,8 +57,8 @@ export function sceneView(s: Stem, o: Look): { picture: Canvas; words: Placed[] 
     const env = l.values ?? s.env;
     const w = typeset(l.text, { ...said(s), env }, { size: size * (l.size ?? 1), bold: true });
     const [x, y] = [at[0] * p.width, at[1] * p.height];
-    const left = l.side === "left" ? x - w.w - 9 * k : l.side === "right" ? x + 9 * k : x - w.w / 2;
-    const base = l.side === "top" ? y - 6 * k - w.down : l.side === "bottom" ? y + 7 * k + w.up : y + (w.up - w.down) / 2;
+    const left = l.side === "left" ? x - w.w - 9 * k : l.side === "right" ? x + 9 * k : l.side.endsWith("-left") ? x - w.w - 7 * k : l.side.endsWith("-right") ? x + 7 * k : x - w.w / 2;
+    const base = l.side === "top" ? y - 6 * k - w.down : l.side === "bottom" ? y + 7 * k + w.up : l.side.startsWith("top-") ? y - 5 * k - w.down : l.side.startsWith("bottom-") ? y + 6 * k + w.up : y + (w.up - w.down) / 2;
     const day = s.theme.dark && overLight(items, cam, l, p.width / k, p.height / k, w.w / k);
     picture.words(w, left, base, toned(s, l.tone, day ? dayOf(s.block.doc) : s.theme), { alpha, casing: ink(day ? PALE_EDGE : o.background), edge: 2 * k });
     if (alpha > 0.3) words.push({ node: l.node, s: w.marks.map((g) => g.ch).join(""), box: [left, base - w.up, left + w.w, base + w.down] });
@@ -367,7 +367,7 @@ function legendView(s: Stem, w: number, k: number, background: string): Canvas |
   const all = shows ? s.rows() : [];
   if (all.every((r) => r.away)) return null;
   const items = all.map((r) => ({
-    r, name: typeset([{ t: "text", s: `${pick(r.label, s.locale)} ` }, ...(r.tex ? [{ t: "tex", s: r.tex } as const] : [])], said(s), { size: 13.5 * k }),
+    r, name: typeset([...mathSpans(rawPick(r.label, s.locale)), { t: "text", s: " " },...(r.tex ? [{ t: "tex", s: r.tex } as const] : [])], said(s), { size: 13.5 * k }),
     value: line(r.told && !r.bare ? (r.most?.now ? "≤ " : "") + told(r.value, r.digits, r, s.env, s.locale) : "", 13.5 * k, true),
   }));
   const gap = 22 * k;

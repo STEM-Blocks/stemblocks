@@ -19,7 +19,7 @@ import { ownerOf } from "./parts.ts";
 import { pick as pickAt, type Item, type LabelItem } from "./scene.ts";
 import type { Stem } from "./stem.ts";
 import { toneCss } from "./style.ts";
-import { math, partText, texNow } from "./text.ts";
+import { casingOf, math, partText, texNow } from "./text.ts";
 import { targetOn } from "./target.ts";
 import type { StemDoc } from "./types.ts";
 import { isCommon } from "./spec.ts";
@@ -310,8 +310,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       q.seen = round;
       if (l.size) {
         q.el.style.fontSize = `${l.size}em`;
-        // The casing gets thin faster than the letters: as thick as their strokes, it looks like a second word
-        q.el.style.setProperty("--casing", `${(4 * Math.min(1, l.size) ** 3).toFixed(1)}px`);
+        q.el.style.setProperty("--casing", `${casingOf(l.size).toFixed(1)}px`);
       } else if (q.el.style.fontSize) {
         q.el.style.removeProperty("font-size");
         q.el.style.removeProperty("--casing");

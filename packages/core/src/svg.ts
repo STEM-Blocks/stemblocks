@@ -12,7 +12,7 @@ import { FAINT, fadeOf, groundOf, inkOf, LEAD, leadsOf, RIM, roundOf, within } f
 import { hex, light, type Theme } from "./look.ts";
 import { unit } from "./math.ts";
 import type { Item, LabelItem } from "./scene.ts";
-import { esc, partText } from "./text.ts";
+import { casingOf, esc, partText } from "./text.ts";
 
 export type SvgOptions = { width?: number; theme?: Theme; env: Env; locale?: string; fade?: (n: string) => number; title?: string; background?: string; labels?: boolean };
 
@@ -73,7 +73,7 @@ export function toSvg(items: readonly Item[], cam: Camera, o: SvgOptions): strin
     // Over something light a name takes the colour that it has on a light page
     const day = theme.dark && l.tone in light.tones && overLight(items, cam, l, W, H, s.length * 8 * (l.size ?? 1));
     const halo = day ? PALE_EDGE : (o.background ?? groundOf(theme));
-    const sw = l.size ? n1(4 * Math.min(1, l.size) ** 3) : "4";
+    const sw = n1(casingOf(l.size));
     return `<text${l.size ? ` font-size="${n1(15*l.size)}"` : ""} x="${n1(px + dx)}" y="${n1(py + dy)}" text-anchor="${anchor}" fill="${hex((day ? light : theme).tones[l.tone])}" stroke="${esc(halo)}" stroke-width="${sw}" paint-order="stroke" stroke-linejoin="round"${op(l.alpha * (o.fade?.(l.node) ?? 1))}>${esc(s)}</text>`;
   }).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img"${o.title ? ` aria-label="${esc(o.title)}"` : ""}>${defs.size ? `<defs>${[...defs.values()].join("")}</defs>` : ""}${o.background ? `<rect width="${W}" height="${H}" fill="${esc(o.background)}"/>` : ""}<g stroke-linejoin="round">${shapes}${round}</g>${words ? `<g font-family='B612, "STIX Two Text", system-ui, sans-serif' font-size="15" font-weight="600">${words}</g>` : ""}</svg>`;
