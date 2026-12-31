@@ -318,6 +318,8 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
     else el.textContent = v;
   };
   const cursorNames = useMemo(() => plots.map((plot) => {
+    // A chart over x reads "x = 1.00", whatever sets its cursor. A name of the model, such as th, says less than its symbol
+    if (!infoOf(stem.block.doc, plot.name) && plot.name.length === 1) return plot.name;
     const own = infoOf(stem.block.doc, String(plot.raw.now ?? plot.name)) ?? infoOf(stem.block.doc, plot.name);
     const label = rawPick(plot.raw.xLabel, stem.locale) || rawPick(own?.label, stem.locale);
     return own?.tex ? texText(own.tex) : plainMaths(label || plot.name);

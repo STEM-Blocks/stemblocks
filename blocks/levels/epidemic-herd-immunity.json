@@ -54,7 +54,7 @@
           {
             "id": "none",
             "title": "A town without a vaccine",
-            "say": "Each figure is one person. [Blue](keySbody) is at risk of catching the infection, [red](keyIbody) is ill, and [grey](keyRbody) has recovered. Somebody who falls ill on the first day infects {R0:1} others, and each of those infects more. After {t:1} already {nC:3} of {N:3} people have caught it.",
+            "say": "Each figure is one person. [Blue](keySbody) is at risk of catching the infection, [red](keyIbody) is ill, and [grey](keyRbody) has recovered. Somebody who falls ill on the first day infects {R0:1} others, and each of those infects more. After {t:1} already {nC:0} of {N:0} people have caught it.",
             "set": {
               "R0": 5,
               "D": 5,
