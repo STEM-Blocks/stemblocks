@@ -200,8 +200,8 @@ There are more than a hundred. They use ready-made parts for structures, circuit
 | [Harmonics of a guitar string: the Fourier series](blocks/json/guitar-string-touch.json) | Fourier series, waves |
 | [How a heavy ball calms a swaying tower](blocks/json/forced-resonance-phase.json) | vibrations, resonance |
 | [How a double integral adds up a volume](blocks/json/double-integral.json) | multivariable calculus, double integrals |
-| [From speed to distance: the area under a graph](blocks/json/riemann-sum-signed-area.json) | calculus, Riemann sum |
-| [From average speed to speed at one moment: the derivative](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |
+| [Riemann sums and signed area under a curve](blocks/json/riemann-sum-signed-area.json) | calculus, Riemann sum |
+| [From secant to tangent: the derivative](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |
 | [The volume of a turned bowl](blocks/json/solid-of-revolution-washer.json) | calculus, solid of revolution |
 | [How momentum passes from ball to ball](blocks/json/collision.json) | dynamics, impact |
 | [How a thrown ball falls: projectile motion](blocks/json/projectile-independence.json) | kinematics, projectile motion |
@@ -213,7 +213,7 @@ There are more than a hundred. They use ready-made parts for structures, circuit
 | [How a mass spectrometer sorts isotopes](blocks/json/mass-spectrometer-isotopes.json) | electromagnetism, magnetic force |
 | [How to read stress in any direction: Mohr's circle](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
 | [How three fixed coils make a turning field](blocks/json/rotating-field.json) | electric machines, three-phase |
-| [How a turning wheel draws a sine wave](blocks/json/unit-circle-trig-waves.json) | trigonometry, unit circle |
+| [How the unit circle draws sine and cosine waves](blocks/json/unit-circle-trig-waves.json) | trigonometry, unit circle |
 | [How convolution works, with a leaking bucket](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |
 | [How sampling can fool you: aliasing](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
 | [How a lens makes an image](blocks/json/thin-lens-image.json) | optics, lenses, ray optics |
