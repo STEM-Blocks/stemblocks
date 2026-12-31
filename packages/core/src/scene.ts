@@ -703,7 +703,8 @@ export class SceneRunner {
       const said = name ? undefined : node.side ? node.side(e) : (raw.side as string | undefined);
       out.push({ t: "label", size: big ? (size ?? 1) * big : size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? toneNow() ?? (vector ? "force" : "ink"), side: said ?? side, autoSide: said || node.type === "label" ? undefined : side, free: shaft && !said ? { side, from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, shaft: shaft && said ? { from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, alpha: Math.min(1, p.opacity && alpha >= 0.15 ? Math.max(alpha, 0.85) : alpha), values: own_ });
     };
-    const curve = (c: Curve, dim: number, few = 24, many = 72): number[][] => {
+    /** With `fine` a curve gets more points between two that leave it by more than that. */
+    const curve = (c: Curve, dim: number, few = 24, many = 72, fine = 0): number[][] => {
       const r = c.over[0];
       const n = Math.max(1, Math.min(800, Math.round(r.n ? r.n(e) : sides(few, many))));
       const [a, b] = [r.from(e), r.to(e)];
@@ -715,8 +716,34 @@ export class SceneRunner {
         if (dim === 3) q.push(c.at[2] ? c.at[2](e) : 0);
         return q;
       });
+      if (!fine || n < 8) return (keep.at = copy), out;
+      // The second difference of three neighbours tells how far the curve leaves the straight line between two
+      const parts = new Uint8Array(n).fill(1);
+      let extra = 0;
+      for (let k = 1; k < n; k++) {
+        const off = Math.hypot(...out[k].map((v, i) => out[k - 1][i] - 2 * v + out[k + 1][i])) / 8;
+        if (off > fine && off < Infinity) for (const j of [k - 1, k]) {
+          const more = Math.max(parts[j], Math.min(6, Math.ceil(Math.sqrt(off / fine))));
+          extra += more - parts[j];
+          parts[j] = more;
+        }
+      }
+      if (!extra) return (keep.at = copy), out;
+      const share = Math.min(1, (2 * n) / extra);
+      // They change their places with the settings and with time, so nothing is kept for them
+      keep.at = -1;
+      const all: number[][] = [];
+      for (let k = 0; k <= n; k++) {
+        all.push(out[k]);
+        const m = k < n ? 1 + Math.floor((parts[k] - 1) * share) : 1;
+        for (let j = 1; j < m; j++) {
+          e[r.slot] = a + ((b - a) * (k + j / m)) / n;
+          all.push(c.at.slice(0, dim).map((f) => f(e)));
+          if (all[all.length - 1].length < dim) all[all.length - 1].push(0);
+        }
+      }
       keep.at = copy;
-      return out;
+      return all;
     };
     const home = () => {
       const key = `${node.id}#${copies}${coarse ? "c" : ""}`;
@@ -948,7 +975,8 @@ export class SceneRunner {
         }
         case "line": {
           const c = p.curve as Curve | undefined;
-          const pts = path3();
+          // A colour for each point needs even steps
+          const pts = c && !p.points && !p.color ? (curve(c, 3, 24, 72, (o.width / 720) * 0.3) as V3[]) : path3();
           const closed = !!raw.closed && pts.length >= 2;
           let col: Float32Array | undefined;
           if (p.color) {
