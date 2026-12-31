@@ -72,10 +72,10 @@ test("a fixed range that cuts off a stem is named, with one that holds it", () =
   assert.match(cut, /plots\.s\.range The range cuts off stems of "In the sum": up to 1, and the chart ends at 0\.8.*"range": \[0, 1\.1\]/);
   assert.doesNotMatch(said(spectrum({ range: [0, 1.1] })), /cuts off/);
 });
-test("a line that leaves at the end of a slider is named, and one that runs to a pole is not", () => {
+test("a line may run out of a fixed range", () => {
   const params = { A: { value: 1, min: 0.5, max: 3, label: "Size of the wave" } };
   const hump = said(doc({ params, plots: { p: { over: { x: [0, 3.14] }, range: [0, 1.2], y: ["A*sin(x)"] } } }));
-  assert.match(hump, /cuts off a part of "A\*sin\(x\)": up to 3.*with A = 3/);
+  assert.doesNotMatch(hump, /cuts off/);
   assert.doesNotMatch(said(doc({ params, plots: { p: { over: { x: [0, 0.99] }, range: [0, 10], y: ["A/(1 - x)"] } } })), /cuts off/);
 });
 

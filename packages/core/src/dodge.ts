@@ -506,9 +506,11 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
 
     /** How far it slides to be whole inside the picture, as long as what it names is there. So it moves along the edge and does not hop */
     const [outX, outY] = [Math.min(Math.max(x, 0), w) - x, Math.min(Math.max(y, 0), h) - y];
+    // Words that the author placed by a side may stand close to the edge, among others that were placed with them
+    const air = fixedSide && !own ? 0 : AIR;
     const slide = (b: Box): [number, number] => [
-      long + 2 * AIR < w ? Math.max(0, AIR - b[0] - outX) - Math.max(0, b[2] + outX - w + AIR) : 0,
-      high + 2 * AIR < h ? Math.max(0, AIR - b[1] - outY) - Math.max(0, b[3] + outY - h + AIR) : 0,
+      long + 2 * AIR < w ? Math.max(0, air - b[0] - outX) - Math.max(0, b[2] + outX - w + air) : 0,
+      high + 2 * AIR < h ? Math.max(0, air - b[1] - outY) - Math.max(0, b[3] + outY - h + air) : 0,
     ];
     /** How badly the words stand there. */
     const cost = (side: string, cx: number, cy: number, most: number): number => {

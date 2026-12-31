@@ -18,8 +18,6 @@ type Cut = { k: number; right: boolean; to: number; end: number; with: string; r
 export class Ranges {
   private readonly plots: readonly CPlot[];
   private readonly cuts = new Map<string, Cut>();
-  /** Curves that the author lets run out of the chart: those towards a pole, or a parabola that goes on. The lines beside one may do so too */
-  private readonly free = new Set<string>();
   private opening = true;
   constructor(b: Block) {
     this.plots = b.plots.filter((c) => (c.range || c.right?.range) && !c.polar && !([...b.program.runs.values()].some((r) => r.slow)));
@@ -33,24 +31,20 @@ export class Ranges {
       const got = samplePlot(c, sim, copyEnv(sim.e));
       c.y.forEach((y, k) => {
         const range = y.right ? c.right?.range && got.y2 : c.range && got.y;
-        const key = `${c.id}|${k}`;
-        if (!range || !(range[1] > range[0]) || this.free.has(key) || (y.as === "line" && c.y.some((o, i) => o.right === y.right && this.free.has(`${c.id}|${i}`)))) return;
+        // A stem or a bar ends at its value. A line that runs out of the chart is how an author comes closer to one part
+        if (!range || !(range[1] > range[0]) || (y.as !== "stems" && y.as !== "bars")) return;
         const log = y.right ? !!c.right?.log : c.log.y;
         const f = log ? (v: number) => (v > 0 ? Math.log10(v) : NaN) : (v: number) => v;
         const ys = got.ys[k];
-        let [lo, hi, low, top] = [Infinity, -Infinity, -1, -1];
+        let [lo, hi] = [Infinity, -Infinity];
         for (let i = 0; i < ys.length; i++) {
           if (!Number.isFinite(f(ys[i]))) continue;
-          if (ys[i] < lo) [lo, low] = [ys[i], i];
-          if (ys[i] > hi) [hi, top] = [ys[i], i];
+          lo = Math.min(lo, ys[i]);
+          hi = Math.max(hi, ys[i]);
         }
         const span = f(range[1]) - f(range[0]);
         const [over, below] = [f(hi) - f(range[1]), f(range[0]) - f(lo)].map((v) => v / span);
         if (!(Math.max(over, below) > EDGE)) return;
-        const at = over >= below ? top : low;
-        // A line that is still on its way out at its end was cut on purpose. The end of a stem or of a bar is its value
-        const ends = at <= 1 || at >= ys.length - 2 || !Number.isFinite(ys[at - 1]) || !Number.isFinite(ys[at + 1]);
-        if (opening && y.as === "line" && c.kind !== "time" && ends) return void this.free.add(key);
         const id = `${c.id}|${y.right}`;
         const was = this.cuts.get(id);
         if (was) [was.lo, was.hi] = [Math.min(was.lo, lo), Math.max(was.hi, hi)];
@@ -67,7 +61,7 @@ export class Ranges {
       const n = (v: number) => +v.toPrecision(3);
       out.push({
         level: "warning", path: `plots.${c.id}.${q.right ? "right.range" : "range"}`,
-        message: `The range cuts off ${as === "stems" ? "stems" : as === "bars" ? "bars" : as === "dots" ? "dots" : as === "boxes" ? "boxes" : "a part"} of "${label ? plainMaths(pick(label)) : src}": ${q.to > q.end ? "up" : "down"} to ${n(q.to)}, and the chart ends at ${n(q.end)}${q.with ? `, with ${q.with}` : ""}`,
+        message: `The range cuts off ${as} of "${label ? plainMaths(pick(label)) : src}": ${q.to > q.end ? "up" : "down"} to ${n(q.to)}, and the chart ends at ${n(q.end)}${q.with ? `, with ${q.with}` : ""}`,
         hint: `Write "range": [${+a.toPrecision(6)}, ${+b.toPrecision(6)}], or leave \`range\` out`,
       });
     }
