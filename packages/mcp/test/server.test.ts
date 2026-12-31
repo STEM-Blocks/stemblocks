@@ -109,8 +109,10 @@ test("the guide and the bundled blocks", async () => {
   for (const w of ["rate", "Radius of the coil", "quantile", "Before you write"]) assert.ok(g.includes(w), w);
   refused(await call(reads, "stem_guide", { topics: ["sprung"] }), /Close to it: spring/);
   assert.match(words(await call(reads, "stem_guide", { topics: ["guides/formulas.md"] })), /^#/);
-  const half = await call(reads, "stem_guide", { topics: ["spring", "rod"] });
-  assert.ok(!half.isError && /There is no "rod"[\s\S]*Radius of the coil/.test(words(half)), "one wrong name does not cost the others");
+  const half = await call(reads, "stem_guide", { topics: ["damper", "rod"] });
+  assert.ok(!half.isError && /There is no "rod"[\s\S]*damper/.test(words(half)), "one wrong name does not cost the others");
+  assert.match(words(await call(reads, "stem_guide", { topics: ["spring"] })), /already shown above/);
+  assert.match(words(await call(reads, "stem_guide", { topics: ["plots.polar"] })), /clockwise/);
   refused(await call(reads, "stem_guide", { topics: ["constructor"] }), /Sections: /);
   const own = { stem: 1, id: "own", title: "Own", about: "A.", parts: { cell: { about: "One cell.", inputs: { V: { value: 3, unit: "V" } }, nodes: { b: { type: "sphere", r: 1 } } } }, nodes: { c: { type: "cell" } } };
   assert.match(words(await call(reads, "stem_guide", { topics: ["cell"], document: own })), /One cell[\s\S]*V[\s\S]*3 by default/);
@@ -227,6 +229,12 @@ test("a patch goes round: returned, refused, saved", async () => {
 
   const bad = await call(writes, "stem_patch", { path: "fall.json", patch: { states: { v: { rate: "-gg" } } }, save_to: "fall.json" });
   refused(bad, /Nothing changed[\s\S]*states\.v/);
+  const noSave = await call(writes, "stem_patch", { path: "fall.json", patch });
+  assert.match(words(noSave), /nothing was saved because save_to was omitted/);
+  assert.equal(noSave.structuredContent!.document, undefined);
+  const noType = await call(writes, "stem_patch", { path: "fall.json", patch: { nodes: { extra: { r: 0.2 } } }, save_to: "fall.json" });
+  refused(noType, /Include "type" for a new node/);
+  assert.ok(words(noType).length < 600, "unknown node type does not dump all 140 types");
   refused(await call(reads, "stem_patch", { path: "fall.json", patch, save_to: "fall.json" }), /--write/);
   assert.deepEqual(JSON.parse(readFileSync(join(root, "fall.json"), "utf8")), base);
 

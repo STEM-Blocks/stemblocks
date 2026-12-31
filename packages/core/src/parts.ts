@@ -8,7 +8,7 @@
  * it is given is put where it is used. A formula gets a name of its own, `c1__V`, bound with `let` on
  * just the nodes that read it, so that what stands still is not worked out again.
  */
-import { BINDERS, BUILTINS, CONSTANTS, nearest } from "./expr.ts";
+import { CONSTANTS, nearest } from "./expr.ts";
 import type { Field, Fields } from "./form.ts";
 import { mapText } from "./look.ts";
 import { documentLimit } from "./patch.ts";
@@ -133,13 +133,24 @@ export function once(issues: readonly Issue[]): Issue[] {
 
 // ------------------------------------------------------------------ what a part may be
 
-const RESERVED = new Set(["t", "px", "py", "pz", ...Object.keys(CONSTANTS), ...Object.keys(BUILTINS), ...Object.keys(BINDERS)]);
+const RESERVED = new Set(["t", ...Object.keys(CONSTANTS)]);
+const CORE_LOCALS: Record<string, readonly string[]> = { sweep: ["px", "py"], stream: ["px", "py", "pz"], flow: ["px", "py", "pz"] };
+function partLocals(nodes: Record<string, unknown>): Map<string, string> {
+  const used = new Map<string, string>();
+  for (const n of Object.values(nodes)) {
+    const t = isObj(n) && typeof n.type === "string" ? n.type : "";
+    const locals = CORE_LOCALS[t] ?? NODES[t]?.locals;
+    if (locals) for (const k of locals) if ((k === "px" || k === "py" || k === "pz") && !used.has(k)) used.set(k, t);
+  }
+  return used;
+}
 function checkParts(doc: StemDoc, out: Issue[]) {
   const err = (path: string, message: string, hint?: string) => void out.push({ level: "error", path, message, hint });
   const parts = doc.parts ?? {};
   for (const [name, def] of Object.entries(parts)) {
     const at = `parts.${name}`;
     if (Object.hasOwn(NODES, name)) err(at, `"${name}" is a type of the format already`, `Give your part another name, such as "my-${name}"`);
+    const locals = partLocals(def.nodes);
     const names = new Set<string>();
     for (const [k, x] of Object.entries(def.inputs ?? {})) {
       const path = `${at}.inputs.${k}`;
@@ -147,6 +158,7 @@ function checkParts(doc: StemDoc, out: Issue[]) {
       if (TAKEN.has(k)) err(path, `Every node has a field "${k}" already, so an input cannot be named that`, "Pick another name");
       else if (!WORD.test(k)) err(path, `"${k}" cannot stand in a formula`, "Use letters, digits and _");
       else if (RESERVED.has(k)) err(path, `"${k}" already means something in formulas`, "Pick another name");
+      else if (locals.has(k)) err(path, `"${k}" is a local coordinate of "${locals.get(k)}" nodes`, "Pick another name");
       const kind = inputKind(x);
       if (k === "label" && kind !== "text") err(path, 'An input "label" holds the words of the part', 'Give it "kind": "text"');
       const v = isObj(x) ? x.value : x;
@@ -156,6 +168,7 @@ function checkParts(doc: StemDoc, out: Issue[]) {
       const path = `${at}.vars.${k}`;
       if (!WORD.test(k)) err(path, `"${k}" cannot stand in a formula`, "Use letters, digits and _");
       else if (RESERVED.has(k)) err(path, `"${k}" already means something in formulas`, "Pick another name");
+      else if (locals.has(k)) err(path, `"${k}" is a local coordinate of "${locals.get(k)}" nodes`, "Pick another name");
       else if (names.has(k)) err(path, `"${k}" is an input of this part already`, "Pick another name");
     }
     for (const [id, n] of Object.entries(def.nodes)) {

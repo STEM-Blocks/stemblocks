@@ -29,7 +29,15 @@ const TEXT = 60_000;
 const cut = (s: string) => (s.length > TEXT ? `${s.slice(0, TEXT)}\n[Cut here: ${s.length - TEXT} more characters]` : s);
 const text = (s: string) => ({ type: "text" as const, text: cut(s) });
 const failed = (e: unknown): CallToolResult => ({ content: [text((e as Error).message)], isError: true });
-const line = (i: Issue) => `${i.level} at ${i.path || "the document"}: ${i.message}${i.hint ? `. ${i.hint}` : ""}`;
+const line = (i: Issue) => {
+  const m = /^Unknown node type "([^"]*)"$/.exec(i.message);
+  const hint = m?.[1] === "undefined"
+    ? 'Include "type" for a new node, or pass save_to before patching an existing one'
+    : i.hint && i.hint.startsWith("Types: ")
+      ? "Call stem_guide without topics to list node types"
+      : i.hint;
+  return `${i.level} at ${i.path || "the document"}: ${i.message}${hint ? `. ${hint}` : ""}`;
+};
 /** The most problems that are told at once. The rest is mostly a result of the first ones. */
 const MANY = 50;
 /** The most blocks that a search gives. */
@@ -99,10 +107,18 @@ const plainReport = (r: { ok: boolean; issues: Issue[]; laws: { about: string; s
   ...(r.issues.length > MANY ? { more: r.issues.length - MANY } : {}),
   laws: r.laws.map((l) => ({ about: l.about, settings: l.settings, worst: Number.isFinite(l.worst) ? l.worst : null })),
 });
-const inWords = (r: ReturnType<typeof plainReport>) => [
-  ...r.issues.map((i) => line(i)), ...(r.more ? [`and ${r.more} more`] : []),
-  ...r.laws.map((l) => `tested: ${l.about} (${l.settings} settings, largest error ${l.worst === null ? "not a number" : +l.worst.toPrecision(2)})`),
-];
+const inWords = (r: ReturnType<typeof plainReport>) => {
+  const out = [...r.issues.map((i) => line(i)), ...(r.more ? [`and ${r.more} more`] : [])];
+  if (r.ok && r.laws.length === 1) {
+    const l = r.laws[0];
+    out.push(`tested: ${l.about} (${l.settings} settings, largest error ${l.worst === null ? "not a number" : +l.worst.toPrecision(2)})`);
+  } else if (r.ok && r.laws.length > 1) {
+    const bad = r.laws.some((l) => l.worst === null);
+    const worst = bad ? "not a number" : +Math.max(...r.laws.map((l) => l.worst!)).toPrecision(2);
+    out.push(`tested: ${r.laws.length} checks passed (largest error ${worst})`);
+  }
+  return out;
+};
 
 // ------------------------------------------------------------------ the server
 
@@ -164,9 +180,11 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
     }
   });
 
+  // Topics already sent by stem_guide in this session, so none is repeated twice
+  const told = new Set<string>();
   server.registerTool("stem_guide", {
     title: "Guide to the document format",
-    description: "Explains the StemBlocks document format. Without topics it lists all sections and node types. Topics: \"skill\" (how to plan, write and check a good block: read it first), \"formulas\", \"fluids\" (properties of water, steam and R134a), \"nodes\" (what every node takes), \"paint\" (colour, lines and labels), a guide that the skill names, such as \"optics\" or \"the-story\", any section such as \"params\", \"view\" or \"story\", and any node type such as \"box\", \"arrow\" or \"spring\". Ask for several at once.",
+    description: "Explains the StemBlocks document format. Without topics it lists all sections and node types. Topics: \"skill\" (how to plan, write and check a good block: read it first), \"formulas\", \"fluids\", \"nodes\", \"paint\", a guide named by the skill, any section (\"params\", \"plots\", \"story\", ...), any node type (\"box\", \"arrow\", ...), or \"<topic>.<field>\" / \"<topic>.all\" for full details. Ask for several at once; topics already shown are not repeated.",
     inputSchema: z.strictObject({ topics: z.array(z.string().max(60)).max(40).optional().describe('As in ["states", "checks", "spring"]'), ...source }),
     annotations: READS,
   }, async ({ topics, ...from }) => {
@@ -183,9 +201,25 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
     for (const t of new Set(topics)) {
       // The skill names its guides as files. "formulas" is a guide and a topic of the format as well
       const file = /^guides\/(.+?)(?:\.md)?$/.exec(t)?.[1];
-      const s = t === "skill" ? skill() : file ? guideOf(file) : formatOf(t, doc) ?? guideOf(t);
+      const key = file ? `guide:${file}` : t;
+      const own = doc ? [doc.parts, doc.styles, doc.tones, doc.maps].some((x) => x && Object.hasOwn(x, t)) : false;
+      if (!own && told.has(key)) {
+        parts.push(`${t}: already shown above`);
+        continue;
+      }
+      const s = t === "skill" ? skill() : file ? guideOf(file) : formatOf(t, doc, true) ?? guideOf(t);
       if (s === undefined) missing.push(t);
-      else parts.push(s.replace(/See: format (\w+)/g, 'See the topic "$1"'));
+      else {
+        if (!own) told.add(key);
+        let out = s.replace(/See: format ([\w.<>-]+)/g, 'See the topic "$1"');
+        // Do not repeat the common-fields footer once `nodes` or a prior node type already mentioned it
+        if (NODE_TYPES.includes(t)) {
+          if (told.has("nodes") || told.has("__node_common__")) out = out.replace(/\nLike every node it also takes [^\n]+$/, "");
+          else told.add("__node_common__");
+          if (told.has("paint")) out = out.replace(/: See the topic "paint"$/m, " (paint)");
+        }
+        parts.push(out);
+      }
     }
     // One wrong name does not cost the others
     if (missing.length) {
@@ -193,7 +227,7 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
       const close = missing.map((t) => nearest(t, all)).filter((t) => t !== undefined);
       const none = `There is no ${missing.map((t) => JSON.stringify(t)).join(", ")}`;
       // The whole list costs more than most guides, so it comes only when nothing is close
-      const note = close.length === missing.length ? `${none}. Close to it: ${close.join(", ")}. Without topics you get the list of all` : `${noFormat(missing[0], doc).replace(/^There is no "[^"]*"/, none)}. Also: skill, and the guides ${guides().join(", ")}`;
+      const note = close.length === missing.length ? `${none}. Close to it: ${close.join(", ")}. Without topics you get the list of all` : `${noFormat(missing[0], doc).replace(/^There is no "[^"]*"/, none)}. Also: skill, or a guide name`;
       if (!parts.length) return failed(new Error(note));
       parts.unshift(note);
     }
@@ -395,15 +429,19 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
         await writeText(folders(), save_to, print(doc), path === undefined ? undefined : { path, text: old.text! });
       }
       if (draft !== undefined) drafts.delete(draft);
+      const echo = save_to === undefined && !(write && path !== undefined);
       if (drawn) {
         const { image, notes } = drawn;
-        const head = save_to !== undefined ? `Saved to ${save_to}.` : "It passes. No file was written.";
+        const head = save_to !== undefined ? `Saved to ${save_to}.` : write && path !== undefined ? "It passes, but nothing was saved because save_to was omitted. Pass save_to to write the file." : "It passes. No file was written.";
         const content: CallToolResult["content"] = [image, text([head, ...inWords(r), ...notes].join("\n"))];
-        if (save_to === undefined) content.push({ type: "text", text: print(doc) });
+        if (echo) content.push({ type: "text", text: print(doc) });
         return { content };
       }
       if (save_to !== undefined) {
         return { content: [text([`Saved to ${save_to}.`, ...inWords(r)].join("\n"))], structuredContent: { ...r, saved: save_to } };
+      }
+      if (!echo) {
+        return { content: [text(["It passes, but nothing was saved because save_to was omitted. Pass save_to to write the file.", ...inWords(r)].join("\n"))], structuredContent: { ...r } };
       }
       // The document last and alone, so that it can be copied
       return { content: [text(["It passes. The new document follows. No file was written.", ...inWords(r)].join("\n")), { type: "text", text: print(doc) }], structuredContent: { ...r, document: doc as unknown as Record<string, unknown> } };
@@ -419,7 +457,7 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
       archetype: z.enum(ARCHETYPES).describe("The kind of model to start from"),
       id: z.string().max(100).optional().describe("Optional document id"),
       title: z.string().max(200).optional().describe("Optional document title"),
-      save_to: z.string().max(1000).optional().describe(write ? "New .json file to write the skeleton to" : "Not available: the server was started without --write"),
+      save_to: z.string().max(1000).optional().describe(write ? "New .json file to write the skeleton to (its folder must already exist)" : "Not available: the server was started without --write"),
     }),
     outputSchema: z.object({
       archetype: z.enum(ARCHETYPES),

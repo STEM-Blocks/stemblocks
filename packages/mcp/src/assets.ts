@@ -30,23 +30,8 @@ export function search(query: string, head = false): readonly Sample[] {
 }
 
 /** The skill speaks of the command line of the repository. This says which tool does the same. */
-const HERE = `> You are using StemBlocks through its MCP server. Where this text says \`pnpm stem <command>\`, use the tool instead. No repository is needed.
->
-> | In the text | Here |
-> | --- | --- |
-> | \`format\`, \`format nodes box\` | \`stem_guide\`, \`stem_guide\` with \`topics: ["nodes", "box"]\` |
-> | \`guides/optics.md\` | \`stem_guide\` with \`topics: ["optics"]\` |
-> | \`read file.json params nodes\` | \`stem_read\` with \`path\` and \`only: ["params", "nodes"]\`. For a bundled block give \`block\` |
-> | \`check file.json\` | \`stem_check\` |
-> | \`prove file.json\` | \`stem_check\` does it by itself for a few seconds. \`prove: true\` tries every formula |
-> | \`render file.json --t 1.2 --beats --marks\` | \`stem_render\` with \`t\`, \`beats\`, \`marks\` and so on |
-> | \`compute file.json "x" --over k:1:5:8\` | \`stem_compute\` with \`exprs\` and \`over\` |
-> | \`describe file.json\` | \`stem_describe\` |
-> | \`data copper conductivity\` | \`stem_data\` with \`query\` |
-> | a file in \`blocks/json\` | \`stem_blocks\` with its \`id\` |
-> | \`patch file.json edit.json --write\` | \`stem_patch\` with \`patch\` and \`save_to\` |
->
-> \`stem_control\` exists only on a web page with a block. DESIGN.md is in the repository.
+const HERE = `> You are using StemBlocks through its MCP server. Use the MCP tools instead of \`pnpm stem\`:
+> \`format\`/\`guides/<x>.md\` -> \`stem_guide\`; \`read\` -> \`stem_read\`; \`check\`/\`prove\` -> \`stem_check\`; \`render\` -> \`stem_render\`; \`compute\` -> \`stem_compute\`; \`describe\` -> \`stem_describe\`; \`data\` -> \`stem_data\`; \`blocks/json/<id>\` -> \`stem_blocks\`; \`patch\` -> \`stem_patch\`.
 
 `;
 let text: string | undefined;
