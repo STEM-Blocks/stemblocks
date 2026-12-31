@@ -47,6 +47,11 @@
         "readouts": [
           "Re"
         ],
+        "nodes": {
+          "onename": {
+            "text": "One ill person infects {Re}"
+          }
+        },
         "equations": {
           "re": null
         },
@@ -54,7 +59,7 @@
           {
             "id": "none",
             "title": "A town without a vaccine",
-            "say": "Each figure is one person. [Blue](keySbody) is at risk of catching the infection, [red](keyIbody) is ill, and [grey](keyRbody) has recovered. Somebody who falls ill on the first day infects {R0:1} others, and each of those infects more. After {t:1} already {nC:0} of {N:0} people have caught it.",
+            "say": "Each figure is one person. [Blue](keySbody) is at risk of catching the infection, [red](keyIbody) is ill, and [grey](keyRbody) has recovered. Somebody who falls ill on the first day infects {R0} others, and each of those infects more. After {t:1} already {nC:0} of {N:0} people have caught it.",
             "set": {
               "R0": 5,
               "D": 5,
@@ -112,7 +117,7 @@
           {
             "id": "eighty",
             "title": "One for one is the limit",
-            "say": "Now 80 % are vaccinated. Of five people, only one can catch it, so an ill person at most replaces themselves. The number of ill people only goes down. If one person infects $R_0$ others, the share $1 - 1/R_0$ must be immune. Here $1 - 1/5$ is {need:2}.",
+            "say": "Now {v} are vaccinated. Of five people, only one can catch it, so an ill person at most replaces themselves. The number of ill people only goes down. If one person infects $R_0$ others, the share $1 - 1/R_0$ must be immune. Here $1 - 1/5$ is {need:2}.",
             "set": {
               "R0": 5,
               "D": 5,
@@ -130,7 +135,7 @@
           {
             "id": "others",
             "title": "Who else is protected",
-            "say": "In this town {N - V:2} people have no vaccine. Yet {nS:2} of them never caught the infection. It died out before it reached them. This is herd immunity. It helps people who cannot be vaccinated, such as some with a weak immune system.",
+            "say": "In this town {N - V:2} people have no vaccine. Yet {nS:0} of them never caught the infection. It died out before it reached them. This is herd immunity. It helps people who cannot be vaccinated, such as some with a weak immune system.",
             "set": {
               "R0": 5,
               "D": 5,
@@ -147,7 +152,7 @@
           {
             "id": "own",
             "title": "Another infection, another share",
-            "say": "This infection spreads less: one ill person infects {R0:2} others at the start. Work out the share $1 - 1/R_0$ first. Then find it with the control, where the number of ill people just stops growing. The model takes a vaccine that always works.",
+            "say": "This infection spreads less: one ill person infects {R0} others at the start. Work out the share $1 - 1/R_0$ first. Then find it with the control, where the number of ill people just stops growing. The model takes a vaccine that always works.",
             "set": {
               "R0": 2.5,
               "D": 5,

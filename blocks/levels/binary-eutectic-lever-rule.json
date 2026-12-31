@@ -226,7 +226,7 @@
                 }
               ]
             },
-            "say": "The lever rule gives no eutectic at all, but here it is {eut:2|%} of the weight. The [mean of the solid](mean) lies far to the left of the solidus, and the melt must hold the missing tin. In a casting, these films melt at {TE:3}, long before the diagram says so."
+            "say": "The lever rule gives no eutectic at all, but here it is {eut|%} of the weight. The [mean of the solid](mean) lies far to the left of the solidus, and the melt must hold the missing tin. In a casting, these films melt at {TE:3}, long before the diagram says so."
           },
           {
             "id": "core",
@@ -253,7 +253,7 @@
                   "reply": "That is the mean of the whole alloy. The core froze first, from a melt that had this much, and took only a part of it."
                 },
                 {
-                  "text": "{core:2}",
+                  "text": "{core}",
                   "right": true,
                   "reply": "Go from the liquidus at {C0:2} straight across to the solidus. The core keeps that value."
                 },
@@ -263,7 +263,7 @@
                 }
               ]
             },
-            "say": "The core has {core:2} tin and the rim 18.3%. This is called coring. The lever rule needs one value for the whole grain, and the dashed line shows it. Real castings lie between the two curves, near Scheil when $Dt_f/\\lambda^2$ is small: $D$ for tin in the solid, $t_f$ the time of freezing, $\\lambda$ the distance of the branches."
+            "say": "The core has {core} tin and the rim 18.3%. This is called coring. The lever rule needs one value for the whole grain, and the dashed line shows it. Real castings lie between the two curves, near Scheil when $Dt_f/\\lambda^2$ is small: $D$ for tin in the solid, $t_f$ the time of freezing, $\\lambda$ the distance of the branches."
           },
           {
             "id": "where",

@@ -13,6 +13,14 @@
       "patch": {
         "title": "Work and orthogonal projection via the dot product",
         "about": "The dot product connects geometry to physics: work $W = \\vec{F}\\cdot\\vec{s}$ keeps only the component of force along the displacement. In linear algebra, it decomposes any vector into parts parallel and orthogonal to a direction. Here, the blue vector rotates while its orthogonal projection onto the black vector and the dot product update.",
+        "nodes": {
+          "arcLabel": {
+            "text": "$\\theta = {th}$"
+          },
+          "projLabel": {
+            "text": "{proj}"
+          }
+        },
         "story": [
           {
             "id": "work",
@@ -79,7 +87,7 @@
               "b": 4,
               "showProj": 1
             },
-            "say": "Past $90^\\circ$, the [projection](projSeg) reverses sign so $\\vec{a}\\cdot\\vec{b} = {dot:2} < 0$, which means the force opposes the motion. In Cartesian coordinates, $a_1 b_1 + a_2 b_2 = {dotComp:2}$ computes the same inner product directly.",
+            "say": "Past $90^\\circ$, the [projection](projSeg) reverses sign so $\\vec{a}\\cdot\\vec{b} = {dot} < 0$, which means the force opposes the motion. In Cartesian coordinates, $a_1 b_1 + a_2 b_2 = {dotComp:2}$ computes the same inner product directly.",
             "show": [
               "dotCurve",
               "comp",

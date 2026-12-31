@@ -442,7 +442,7 @@
                 }
               ]
             },
-            "say": "The [axle](axle) dives to {deep:0} from the vertical and rises again. No energy is lost, so it does this over and over. At 6 turns a second it sank by only {sink(6*n1/spin) - lean0:2|deg}.",
+            "say": "The [axle](axle) dives to {deep} from the vertical and rises again. No energy is lost, so it does this over and over. At 6 turns a second it sank by only {sink(6*n1/spin) - lean0:2|deg}.",
             "show": [
               "nodding"
             ]

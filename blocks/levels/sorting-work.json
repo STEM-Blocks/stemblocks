@@ -210,7 +210,7 @@
         },
         "nodes": {
           "nameB": {
-            "text": "Bubble sort (early-exit)"
+            "text": "Bubble sort"
           },
           "nameI": {
             "text": "Insertion sort"

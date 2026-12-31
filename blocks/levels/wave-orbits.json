@@ -367,7 +367,7 @@
               "zero": {
                 "x": "back > 0.5 ? d0 : none",
                 "y": "0*c",
-                "label": "{d0:2}",
+                "label": "{d0}",
                 "side": "top"
               }
             }
@@ -469,7 +469,7 @@
               "back": 0
             },
             "ask": {
-              "question": "The crests run to the right at {c:2}. In linear theory every water particle goes around a closed loop. Where is the [float](float) after five waves?",
+              "question": "The crests run to the right at {c}. In linear theory every water particle goes around a closed loop. Where is the [float](float) after five waves?",
               "options": [
                 {
                   "text": "Back on the dashed line, five loops later",
@@ -486,7 +486,7 @@
                 }
               ]
             },
-            "say": "After {t:3} the float has come {x0 - xS:2|m}. That is {seen:2} on average, against {c:3} for the crests. The [grain near the bed](lower) has hardly moved on.",
+            "say": "After {t:3} the float has come {x0 - xS:2|m}. That is {seen} on average, against {c:3} for the crests. The [grain near the bed](lower) has hardly moved on.",
             "show": [
               "seen",
               "c"
@@ -512,7 +512,7 @@
                 0
               ]
             },
-            "say": "The float goes forward under a crest, where it is high and the water moves faster. It goes back in the trough, where it is lower and slower. It also runs with the crest, so the forward part lasts longer. Both effects have the size $(kA)^2 c$, and together they give {drift:2}.",
+            "say": "The float goes forward under a crest, where it is high and the water moves faster. It goes back in the trough, where it is lower and slower. It also runs with the crest, so the forward part lasts longer. Both effects have the size $(kA)^2 c$, and together they give {drift}.",
             "show": [
               "stokes",
               "profile"
@@ -556,7 +556,7 @@
                 }
               ]
             },
-            "say": "The drift goes with $A^2$, like the energy of the wave. Now it is {drift:2}. That is why a storm carries oil and plastic, and a calm swell hardly does.",
+            "say": "The drift goes with $A^2$, like the energy of the wave. Now it is {drift}. That is why a storm carries oil and plastic, and a calm swell hardly does.",
             "show": [
               "square"
             ]
@@ -593,7 +593,7 @@
                 }
               ]
             },
-            "say": "The [grain near the bed](lower) drifts back, while the float still goes forward at {drift:2}. The current back is {Ur:2}. Near the real bed, friction adds a thin layer that streams forward, which this model leaves out.",
+            "say": "The [grain near the bed](lower) drifts back, while the float still goes forward at {drift}. The current back is {Ur:2}. Near the real bed, friction adds a thin layer that streams forward, which this model leaves out.",
             "show": [
               "profile",
               "tank"
@@ -616,7 +616,7 @@
               "d0",
               "profile"
             ],
-            "say": "Above the [dashed level](still), at {d0:2}, the water goes forward, and below it goes back. Raise the water depth to 6 m, more than twice as deep: the level sinks only to about 1.5 m, because the drift fades within a fraction of the wavelength. Now find a wavelength that brings it below 1.7 m."
+            "say": "Above the [dashed level](still), at {d0}, the water goes forward, and below it goes back. Raise the water depth to 6 m, more than twice as deep: the level sinks only to about 1.5 m, because the drift fades within a fraction of the wavelength. Now find a wavelength that brings it below 1.7 m."
           }
         ]
       },

@@ -154,7 +154,10 @@
             "label": "Downhill"
           },
           "hold2": {
-            "label": "Friction {fric2:0}"
+            "label": "Friction {fric2}"
+          },
+          "tiltName": {
+            "text": "{deg|deg}"
           },
           "mass1": {
             "text": "{m1:0}"
@@ -174,7 +177,7 @@
           {
             "id": "balance",
             "title": "Two arrows on each crate",
-            "say": "On each crate the arrows are equally long. Friction balances the downhill pull. Compare {fric1:0} on the small crate with {fric2:0} on the big one.",
+            "say": "On each crate the arrows are equally long. Friction balances the downhill pull. Compare {fric1} on the small crate with {fric2} on the big one.",
             "at": 0,
             "until": 4,
             "set": {
@@ -326,7 +329,7 @@
           {
             "id": "balance",
             "title": "Resolve the weight",
-            "say": "Draw the large crate alone, with all forces on it. At rest the bed pushes with a normal force $N=mg\\cos\\theta$, and static friction holds with $f_s=mg\\sin\\theta$. Compare the {pull2:1} that friction has to give with its limit of {most2:1}.",
+            "say": "Draw the large crate alone, with all forces on it. At rest the bed pushes with a normal force $N=mg\\cos\\theta$, and static friction holds with $f_s=mg\\sin\\theta$. Compare the {pull2} that friction has to give with its limit of {most2}.",
             "at": 0,
             "until": 4,
             "set": {

@@ -251,6 +251,57 @@
             ],
             "say": "Switch High St between a jam and a clear road. Add the minutes on each way to check which one wins."
           }
+        ],
+        "checks": [
+          {
+            "about": "High St is geometrically shorter on the town map than the southern ring road",
+            "expr": "distHigh < distRing * 0.85"
+          },
+          {
+            "about": "In default traffic, the ring road beats High St and Hill, settling Home at 8 min",
+            "with": { "jam": 9, "bridge": 3 },
+            "expr": "tHome",
+            "equals": "8*min1"
+          },
+          {
+            "about": "At the stopping moment in default traffic, High St is still unfinished",
+            "with": { "jam": 9, "bridge": 3 },
+            "at": 8,
+            "expr": "sHigh",
+            "equals": "6/9",
+            "tol": 0.005
+          },
+          {
+            "about": "Clearing High St to 4 min makes the straight route win at 6 min",
+            "with": { "jam": 4, "bridge": 3 },
+            "expr": "tHome",
+            "equals": "6*min1"
+          },
+          {
+            "about": "When High St is 3 min, Dijkstra stops at 5 min before Hill (6 min) is settled",
+            "with": { "jam": 3, "bridge": 3 },
+            "at": 8,
+            "expr": "tHome < tHill"
+          },
+          {
+            "about": "Lifting the bridge to 8 min with jammed High St makes Hill win at 10 min",
+            "with": { "jam": 9, "bridge": 8 },
+            "expr": "tHome",
+            "equals": "10*min1"
+          },
+          {
+            "about": "Hill is settled via Square (6 min) faster than along the direct steep lane (7 min)",
+            "with": { "jam": 9, "bridge": 3 },
+            "expr": "tHill",
+            "equals": "6*min1"
+          },
+          {
+            "about": "When the search stops, the way that is left on High St takes as long as High St is slower than the winner.",
+            "with": { "jam": 9, "bridge": 3 },
+            "at": 8,
+            "expr": "(1 - sHigh)*jam",
+            "equals": "tViaHigh - tHome"
+          }
         ]
       }
     },
@@ -288,8 +339,14 @@
           "lblHome_w": {
             "show": "settled < 0.5"
           },
+          "lblHill_d": {
+            "text": "Hill ({tHill})"
+          },
+          "lblHome_d": {
+            "text": "Home ({tHome})"
+          },
           "lblHighSt": {
-            "text": "High St ({jam:0})"
+            "text": "High St ({jam})"
           },
           "wLblShopSq": {
             "type": "label",
@@ -316,7 +373,7 @@
             "type": "label",
             "at": [3.5, -1.45, 0.4],
             "side": "center",
-            "text": "{bridge:0}",
+            "text": "{bridge}",
             "tone": "muted"
           },
           "wLblSqHill": {
@@ -361,16 +418,16 @@
               "options": [
                 {
                   "text": "Through Square and High St, because it uses fewer roads",
-                  "reply": "Two roads look shorter, but 2 + 9 equals {tViaHigh:0}. The three-road route adds up to less."
+                  "reply": "Two roads look shorter, but 2 + 9 equals {tViaHigh}. The three-road route adds up to less."
                 },
                 {
                   "text": "Through Park and Bridge, because its total time is smaller",
                   "right": true,
-                  "reply": "Adding 3 + 2 + 3 gives {tViaRing:0}, which beats {tViaHigh:0} on High St."
+                  "reply": "Adding 3 + 2 + 3 gives {tViaRing}, which beats {tViaHigh} on High St."
                 }
               ]
             },
-            "say": "The blue wave reaches [Home](nodeHome) through [Park](nodePark) and [Bridge](nodeBr) in {tHome:2}. Adding up the minutes matters more than counting roads."
+            "say": "The blue wave reaches [Home](nodeHome) through [Park](nodePark) and [Bridge](nodeBr) in {tHome}. Adding up the minutes matters more than counting roads."
           },
           {
             "id": "detour",
@@ -394,11 +451,11 @@
                 {
                   "text": "Yes, Shop to Square to Hill takes 2 + 4 = 6 min",
                   "right": true,
-                  "reply": "The wave through Square arrives at {tHill:2}, one minute before the direct lane."
+                  "reply": "The wave through Square arrives at {tHill}, one minute before the direct lane."
                 }
               ]
             },
-            "say": "At {tHill:2} the wave from [Square](nodeSq) settles [Hill](nodeHill) before the 7 min direct lane arrives. Shortest paths often bend."
+            "say": "At {tHill} the wave from [Square](nodeSq) settles [Hill](nodeHill) before the 7 min direct lane arrives. Shortest paths often bend."
           },
           {
             "id": "clear",
@@ -415,7 +472,7 @@
               "tViaRing",
               "tHome"
             ],
-            "say": "Lower [High St](roadHigh) to {jam:2}. Now 2 + 3 = {tHome:2}, so the straight road beats the ring road ({tViaRing:2})."
+            "say": "Lower [High St](roadHigh) to {jam}. Now 2 + 3 = {tHome}, so the straight road beats the ring road ({tViaRing})."
           },
           {
             "id": "lift",
@@ -432,7 +489,7 @@
               "tViaHill",
               "tHome"
             ],
-            "say": "With High St jammed and the [bridge](roadBrHome) lifted to {bridge:2}, the ring road needs {tViaRing:2}. Now the route over [Hill](nodeHill) wins at {tHome:2}."
+            "say": "With High St jammed and the [bridge](roadBrHome) lifted to {bridge}, the ring road needs {tViaRing}. Now the route over [Hill](nodeHill) wins at {tHome}."
           }
         ]
       }
@@ -452,8 +509,14 @@
         "nodes": {
           "lblClock": null,
           "lblStopped": null,
+          "lblHill_d": {
+            "text": "Hill ({tHill})"
+          },
+          "lblHome_d": {
+            "text": "Home ({tHome})"
+          },
           "lblHighSt": {
-            "text": "High St ({jam:0})"
+            "text": "High St ({jam})"
           },
           "wLblShopSq": {
             "type": "label",
@@ -480,7 +543,7 @@
             "type": "label",
             "at": [3.5, -1.45, 0.4],
             "side": "center",
-            "text": "{bridge:0}",
+            "text": "{bridge}",
             "tone": "muted"
           },
           "wLblSqHill": {
@@ -571,7 +634,7 @@
               "tKnownHome",
               "relax"
             ],
-            "say": "With $d[\\text{Shop}] = 0$, the priority queue first pops [Square](nodeSq) at {tSq:2}. Relaxing its outgoing edges sets tentative distances $d[\\text{Hill}] = {tHill:2}$ (beating the direct edge of 7 min) and $d[\\text{Home}] = {tViaHigh:2}$."
+            "say": "With $d[\\text{Shop}] = 0$, the priority queue first pops [Square](nodeSq) at {tSq:2}. Relaxing its outgoing edges sets tentative distances $d[\\text{Hill}] = {tHill}$ (beating the direct edge of 7 min) and $d[\\text{Home}] = {tViaHigh}$."
           },
           {
             "id": "pop-vs-push",
@@ -597,7 +660,7 @@
                 {
                   "text": "On pop, every remaining key in the queue is at least $d[\\text{Home}]$, and non-negative edges cannot reduce it.",
                   "right": true,
-                  "reply": "When Home is popped at {tHome:2}, every unsettled vertex has key $\\ge {tHome:2}$. Adding any $w(u,v) \\ge 0$ can never produce a shorter path."
+                  "reply": "When Home is popped at {tHome}, every unsettled vertex has key $\\ge {tHome}$. Adding any $w(u,v) \\ge 0$ can never produce a shorter path."
                 },
                 {
                   "text": "It must empty the entire priority queue before $d[\\text{Home}]$ is guaranteed final.",
@@ -605,7 +668,7 @@
                 }
               ]
             },
-            "say": "The queue pops vertices in non-decreasing order: Square ({tSq:2}), Park ({tPark:2}), Bridge ({tBr:2}), Hill ({tHill:2}), then Home ({tHome:2}). Relaxing Bridge to Home drops $d[\\text{Home}]$ from {tViaHigh:2} to {tHome:2}, and the search terminates before scanning unfinished edges."
+            "say": "The queue pops vertices in non-decreasing order: Square ({tSq:2}), Park ({tPark:2}), Bridge ({tBr:2}), Hill ({tHill}), then Home ({tHome}). Relaxing Bridge to Home drops $d[\\text{Home}]$ from {tViaHigh} to {tHome}, and the search terminates before scanning unfinished edges."
           },
           {
             "id": "sensitivity",
@@ -622,7 +685,7 @@
               "routes",
               "tHome"
             ],
-            "say": "The chart plots the three path totals against the High St weight. With the [bridge](roadBrHome) lifted to {bridge:2}, the Ring Rd line sits at {tViaRing:2} and Hill wins at {tViaHill:2} whenever High St exceeds 8 min."
+            "say": "The chart plots the three path totals against the High St weight. With the [bridge](roadBrHome) lifted to {bridge}, the Ring Rd line sits at {tViaRing} and Hill wins at {tViaHill} whenever High St exceeds 8 min."
           },
           {
             "id": "negative",
@@ -639,20 +702,20 @@
               "relax"
             ],
             "ask": {
-              "question": "Here High St is {jam:2}, so Home is popped at {tHome:2} before [Hill](nodeHill) ({tHill:2}) is ever popped. Suppose the edge from Hill to Home had a negative weight of $-2\\text{ min}$. What would Dijkstra's algorithm return?",
+              "question": "Here High St is {jam}, so Home is popped at {tHome} before [Hill](nodeHill) ({tHill}) is ever popped. Suppose the edge from Hill to Home had a negative weight of $-2\\text{ min}$. What would Dijkstra's algorithm return?",
               "options": [
                 {
                   "text": "The true shortest cost $4\\text{ min}$, because it checks Hill next.",
-                  "reply": "Dijkstra stops when Home is popped at {tHome:2} and marks it final. Even without early exit, a settled vertex is never re-popped."
+                  "reply": "Dijkstra stops when Home is popped at {tHome} and marks it final. Even without early exit, a settled vertex is never re-popped."
                 },
                 {
-                  "text": "The wrong cost {tHome:2}, because non-negative weights were violated.",
+                  "text": "The wrong cost {tHome}, because non-negative weights were violated.",
                   "right": true,
-                  "reply": "With a negative edge, an unsettled vertex at {tHill:2} can still lead to a path of $6 - 2 = 4\\text{ min}$. You need Bellman-Ford instead."
+                  "reply": "With a negative edge, an unsettled vertex at {tHill} can still lead to a path of $6 - 2 = 4\\text{ min}$. You need Bellman-Ford instead."
                 }
               ]
             },
-            "say": "Because Home is settled at {tHome:2} while [Hill](nodeHill) is still unsettled at {tHill:2}, any edge from Hill with $w < -1\\text{ min}$ would break the greedy invariant. Dijkstra's $O((V + E)\\log V)$ guarantee depends strictly on $w(u,v) \\ge 0$."
+            "say": "Because Home is settled at {tHome} while [Hill](nodeHill) is still unsettled at {tHill}, any edge from Hill with $w < -1\\text{ min}$ would break the greedy invariant. Dijkstra's $O((V + E)\\log V)$ guarantee depends strictly on $w(u,v) \\ge 0$."
           }
         ]
       }

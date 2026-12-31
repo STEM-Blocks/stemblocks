@@ -875,7 +875,7 @@
                 }
               ]
             },
-            "say": "The two colours have run into each other, although no light was lost. In the real guide the {M:0} angles come out over {spread:2} after 1 km. The limit angle would give {rays:2}. So about ten million flashes in a second is the most that such a line can keep apart."
+            "say": "The two colours have run into each other, although no light was lost. In the real guide the {M:0} angles come out over {spread} after 1 km. The limit angle would give {rays:2}. So about ten million flashes in a second is the most that such a line can keep apart."
           },
           {
             "id": "modes",
@@ -913,7 +913,7 @@
                 }
               ]
             },
-            "say": "Now there are {M:0}. The number $V$, here {V:3}, says how thick the core is for this wavelength and these two indices. Each $\\pi/2$ of it brings one more angle. The spread only falls to {spread:2}, because the steepest one still runs near the limit. To make the flash short again, all but one have to go."
+            "say": "Now there are {M:0}. The number $V$, here {V:3}, says how thick the core is for this wavelength and these two indices. Each $\\pi/2$ of it brings one more angle. The spread only falls to {spread}, because the steepest one still runs near the limit. To make the flash short again, all but one have to go."
           },
           {
             "id": "tail",
@@ -951,7 +951,7 @@
                 }
               ]
             },
-            "say": "The field reaches {depth:2} into the outer glass, and {100*outside:2} % of the power runs there. So the picture of a ray that turns at the wall fails in a thin core. The outer glass must be clean and much thicker than this reach."
+            "say": "The field reaches {depth} into the outer glass, and {100*outside:2} % of the power runs there. So the picture of a ray that turns at the wall fails in a thin core. The outer glass must be clean and much thicker than this reach."
           },
           {
             "id": "single",
@@ -971,7 +971,7 @@
               "spread",
               "outside"
             ],
-            "say": "With {M:0} angles the flashes still fall apart by {spread:2} per km. Make the core thinner until one is left, but not more than needed: the thinner it is, the more light runs outside. Then set the wavelength to 0.85 µm. The same guide has more than one angle again."
+            "say": "With {M:0} angles the flashes still fall apart by {spread} per km. Make the core thinner until one is left, but not more than needed: the thinner it is, the more light runs outside. Then set the wavelength to 0.85 µm. The same guide has more than one angle again."
           }
         ],
         "checks": [

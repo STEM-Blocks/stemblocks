@@ -297,7 +297,7 @@
               "angW",
               "angLP"
             ],
-            "say": "At $q = 0$, lone pairs exert no push: $\\text{NH}_3$ flattens to trigonal planar ({angA:4}) and $\\text{H}_2\\text{O}$ opens to linear ({angW:3}). Vary $q$ to see how lone-pair dominance sets the bond angles."
+            "say": "At $q = 0$, lone pairs exert no push: $\\text{NH}_3$ flattens to trigonal planar ({angA:4}) and $\\text{H}_2\\text{O}$ opens to linear ({angW:4}). Vary $q$ to see how lone-pair dominance sets the bond angles."
           }
         ],
         "checks": [

@@ -69,6 +69,9 @@
           "arc": {
             "future": false
           },
+          "heightDim": {
+            "label": "{h0:3}"
+          },
           "vLandArrow": {
             "type": "arrow",
             "at": [
@@ -115,7 +118,7 @@
               1.6,
               0
             ],
-            "text": "$\\alpha = {impactDeg:2}$",
+            "text": "$\\alpha = {impactDeg}$",
             "side": "right",
             "tone": "force",
             "show": "flying < 0.5"
@@ -146,7 +149,7 @@
                 "h0": 10,
                 "showComp": 0
               },
-              "question": "The ball leaves the {h0:2} platform at {v0:2}. Compared with a 45° launch, how far does a {theta:2} launch travel?",
+              "question": "The ball leaves the {h0:3} platform at {v0:3}. Compared with a 45° launch, how far does a {theta:3} launch travel?",
               "options": [
                 {
                   "text": "Shorter, because 45° always gives the longest range",
@@ -169,7 +172,7 @@
               "horiz",
               "vert"
             ],
-            "say": "At {theta:2} the ball reaches {xFlight:3}, past the pinned 45° arc. From {h0:2} at {v0:2}, the optimal launch angle drops from 45° to {thetaOpt:3}."
+            "say": "At {theta:3} the ball reaches {xFlight:3}, past the pinned 45° arc. From {h0:3} at {v0:3}, the optimal launch angle drops from 45° to {thetaOpt:3}."
           },
           {
             "id": "impact",
@@ -195,7 +198,7 @@
                 "h0": 10,
                 "showComp": 0
               },
-              "question": "Compare launching upward at {theta:2} with launching flat at 0°, both at {v0:2} from {h0:2}. Which launch hits the ground with a larger total speed?",
+              "question": "Compare launching upward at {theta:3} with launching flat at 0°, both at {v0:3} from {h0:3}. Which launch hits the ground with a larger total speed?",
               "options": [
                 {
                   "text": "The 45° launch, because it falls from a higher peak",
@@ -218,7 +221,7 @@
               "impSpeed",
               "impAng"
             ],
-            "say": "By energy or $v_x^2 + v_y^2$, both land at {vImpact:3}. Only the direction changes: the 45° launch strikes steeper, at {impactDeg:3} below horizontal, shown by the [impact arrow](vLandArrow)."
+            "say": "By energy or $v_x^2 + v_y^2$, both land at {vImpact:3}. Only the direction changes: the {theta:3} launch strikes steeper, at {impactDeg:3} below horizontal, shown by the [impact arrow](vLandArrow)."
           },
           {
             "id": "explore",

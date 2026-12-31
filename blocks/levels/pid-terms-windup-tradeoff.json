@@ -357,7 +357,7 @@
                 }
               ]
             },
-            "say": "The level swings {Sd:2} times as far as with the [fixed valve](ghost). Lags of valve and float turn the correction around, and what should damp the swing feeds it."
+            "say": "The level swings {Sd} times as far as with the [fixed valve](ghost). Lags of valve and float turn the correction around, and what should damp the swing feeds it."
           },
           {
             "id": "bed",
@@ -403,7 +403,7 @@
                 }
               ]
             },
-            "say": "At 8 minutes $|S|$ is now {Sd:2}, but its peak has grown to {Ms:3}. The axis of $|S|$ is logarithmic, so the areas above and below 1 are equal. Engineers call it the waterbed."
+            "say": "At 8 minutes $|S|$ is now {Sd}, but its peak has grown to {Ms:3}. The axis of $|S|$ is logarithmic, so the areas above and below 1 are equal. Engineers call it the waterbed."
           },
           {
             "id": "edge",
@@ -444,7 +444,7 @@
                 }
               ]
             },
-            "say": "The controller asks for far too much and then for far too little, about once every {Tc:2}, and the valve never rests. The level moves by less than two centimetres either way, but such a valve soon wears out. The gain at the limit and this time are what the Ziegler-Nichols rules start from."
+            "say": "The controller asks for far too much and then for far too little, about once every {Tc}, and the valve never rests. The level moves by less than two centimetres either way, but such a valve soon wears out. The gain at the limit and this time are what the Ziegler-Nichols rules start from."
           },
           {
             "id": "own",

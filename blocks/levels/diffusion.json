@@ -759,7 +759,7 @@
                 }
               ]
             },
-            "say": "Mode $n$ dies at the rate $n^2/\\tau_1$. After 8 days the second mode is down to {100*second:2} % of the mean, while the first still has {200*flat*exp(-slow*t):2} %."
+            "say": "Mode $n$ dies at the rate $n^2/\\tau_1$. After 8 days the second mode is down to {100*second} % of the mean, while the first still has {200*flat*exp(-slow*t):2} %."
           },
           {
             "id": "one",
@@ -795,7 +795,7 @@
                 }
               ]
             },
-            "say": "The dashed curve has the mean and the first mode only. At $\\mathrm{Fo} = {Fo:2}$ it lies on the full solution, for the second mode has only {100*second:1} % left. Go back to the first days, and the two curves part."
+            "say": "The dashed curve has the mean and the first mode only. At $\\mathrm{Fo} = {Fo}$ it lies on the full solution, for the second mode has only {100*second} % left. Go back to the first days, and the two curves part."
           },
           {
             "id": "solve",
@@ -1295,7 +1295,7 @@
                 }
               ]
             },
-            "say": "Here $\\mathrm{Da}_1 = {Da:2}$: used up after {gone/day1:2} days, mixed after {t90/day1:2}. In general it takes $\\mathrm{Da}_1 = \\ln 10/\\ln 38$, about 0.63. Above that, the substance is gone before it has mixed. Raise $k_r$ and watch which curve gets there first."
+            "say": "Here $\\mathrm{Da}_1 = {Da}$: used up after {gone/day1:2} days, mixed after {t90/day1:2}. In general it takes $\\mathrm{Da}_1 = \\ln 10/\\ln 38$, about 0.63. Above that, the substance is gone before it has mixed. Raise $k_r$ and watch which curve gets there first."
           },
           {
             "id": "fed",

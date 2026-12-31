@@ -30,10 +30,10 @@
               "amp"
             ],
             "ask": {
-              "question": "The [long straws](longStraws) start with $w_0$ = {w0:2|mm}. Three books bring them to {3*W/limL*100:2|%} of the Euler load. How large does $w$ become?",
+              "question": "The [long straws](longStraws) start with $w_0$ = {w0|mm}. Three books bring them to {3*W/limL*100:2|%} of the Euler load. How large does $w$ become?",
               "options": [
                 {
-                  "text": "It stays at {w0:2|mm}, as the load is below Euler's",
+                  "text": "It stays at {w0|mm}, as the load is below Euler's",
                   "reply": "That holds only for a perfectly straight column. In a bent one the load has a lever arm from the first moment."
                 },
                 {
@@ -70,7 +70,7 @@
                 "N": 3,
                 "a0": 0.008
               },
-              "question": "The start bow is only {w0:2|mm}, and yet three books made it more than five times as large. Compared with the Euler load of {limL:3}, how much can these straws carry at most?",
+              "question": "The start bow is only {w0|mm}, and yet three books made it more than five times as large. Compared with the Euler load of {limL:3}, how much can these straws carry at most?",
               "options": [
                 {
                   "text": "Only about a fifth of it",
@@ -111,7 +111,7 @@
                   "reply": "The Euler load is an upper bound for straight straws that never yield. A large bow uses up the strength of the plastic earlier."
                 },
                 {
-                  "text": "They stand, with a bow {1/(1 - 3*W/limL):2} times as large",
+                  "text": "They stand, with a bow {1/(1 - 3*W/limL)} times as large",
                   "reply": "The linear factor would ask for a bow of {w0/(1 - 3*W/limL):2|mm}, a third of the length. The plastic yields long before."
                 },
                 {
@@ -138,7 +138,7 @@
               "a0",
               "resistance"
             ],
-            "say": "With $w_0$ = {w0:2|mm} the peak lies at {100*top(a0)/limL:2|%} of the Euler load, and three books stand. Raise the initial slope until the peak sinks to the line of the books. The trays fall from about 11 mm on. Design codes lower the Euler load for this reason."
+            "say": "With $w_0$ = {w0|mm} the peak lies at {100*top(a0)/limL:2|%} of the Euler load, and three books stand. Raise the initial slope until the peak sinks to the line of the books. The trays fall from about 11 mm on. Design codes lower the Euler load for this reason."
           }
         ],
         "time": {
