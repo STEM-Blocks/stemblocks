@@ -104,6 +104,7 @@ What is new in StemBlocks, month by month. The site and the Studio on it change 
 
 ### Repaired
 
+- **Blocks:** After a slider moves, the camera now always goes on to its new place. On a page where nothing else moved it could stop before it had started, and a longer path or a higher throw then left the picture until the reader touched the block again. (31 Dec)
 - **Blocks, Format:** Automatic views no longer ask for a fixed width. The checker groups overlapping names, checks arrow scales across settings and points out repeated units. Names move aside even in a picture made entirely of labels. (31 Dec)
 - **Blocks, Format:** The block about osmosis let water through the cell membrane ten times too fast. A red blood cell now swells and shrinks over seconds, as measured. The checker also no longer calls a correct equation wrong when its terms almost cancel. (31 Dec)
 - **Blocks, Format:** Labels in the scene now step clear of drag handles, filled bodies, arrow shafts, axis numbers and other labels, and axis numbers give way when no free spot is left. Overlapping drag handles for the same parameter collapse to one. The small inset view omits axis numbers and keeps only readable names that fit without touching. (31 Dec)
