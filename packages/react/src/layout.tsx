@@ -73,7 +73,7 @@ export function StemPanel({ part, only, runs, place, at, x, y, width, height, si
   const word = part === "readouts" ? words.values : words[part];
   const name = word[0].toLocaleUpperCase(stem.locale) + word.slice(1);
   return (
-    <div data-slot="stem-box" data-part={part} data-place={place} data-size={size} data-columns={columns ? "" : undefined} style={{ ...sized({ width, height, columns, x, y }), ...style }} {...props}>
+    <div data-slot="stem-box" data-part={part} data-place={place} data-size={size} data-columns={columns ? Math.max(1, Math.round(columns)) : undefined} style={{ ...sized({ width, height, columns, x, y }), ...style }} {...props}>
       {fold ? (
         <StemFold open={own ?? open ?? (part !== "trials")} onOpenChange={(on) => stem.fold(part, on)} trigger={<><Icon name="more" />{name}{trialCount > 0 && <span data-slot="stem-trials-badge">({trialCount})</span>}</>} triggerProps={{ "data-kind": "more" }}>{body}</StemFold>
       ) : body}

@@ -8,6 +8,7 @@ import { Guessing } from "./guess.tsx";
 import { Icon } from "./icons.tsx";
 import { StemControls } from "./panels.tsx";
 import { goalsOf, lowOf, roomOf, type Goal } from "./reach.ts";
+import { unsaid } from "./named.ts";
 import { tied } from "./tied.ts";
 import { lacks, sentences } from "./waiting.ts";
 
@@ -136,12 +137,16 @@ export function Maths({ text }: { text: string }): ReactNode {
 }
 
 const bareTex = (s: string) => s.replace(/[\s{}]|\\(?:mathrm|text)/g, "");
-/** A name with its maths. The symbol that stands beside it is not said twice: "Centre of mass x_G" with x_G. */
+/** A name with its maths. The symbol that stands beside it is not said twice: "Centre of mass x_G" with x_G, or "Force F" with F. */
 export function Named({ text, tex }: { text: Text | undefined; tex?: string }): ReactNode {
   const { stem } = useBlock();
   const raw = rawPick(text, stem.locale);
   const spans = tex ? mathSpans(raw) : [];
   const last = spans.at(-1);
+  if (last?.t === "text") {
+    const s = unsaid(last.s, tex!);
+    if (s !== last.s) return [...spans.slice(0, -1), { ...last, s }].map((p, i) => <Fragment key={i}>{p.t === "tex" ? <StemTex>{p.s}</StemTex> : p.s}</Fragment>);
+  }
   if (!last || last.t !== "tex" || bareTex(last.s) !== bareTex(tex!)) return <Maths text={raw} />;
   return spans.slice(0, -1).map((p, i) => <Fragment key={i}>{p.t === "tex" ? <StemTex>{p.s}</StemTex> : i === spans.length - 2 ? p.s.trimEnd() : p.s}</Fragment>);
 }

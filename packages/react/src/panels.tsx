@@ -6,6 +6,7 @@ import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } fro
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/react/slider";
 import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type PointerEvent } from "react";
+import { unsaid, wholeRows } from "./named.ts";
 import { SketchPad } from "./sketch.tsx";
 import { StemEquations, usePlotLinks } from "./links.tsx";
 import { TrialCurves, TrialDots } from "./trials.tsx";
@@ -122,7 +123,7 @@ function Control({ name, p }: { name: string; p: Param }) {
   const text = (v: number) => valueOf(stem, p, v);
   return (
     <div data-slot="stem-control" data-path={`params.${name}`} onPointerEnter={(e) => e.pointerType === "mouse" && !e.buttons && light(stem, name)} onPointerLeave={() => unlight(stem)}>
-      <span data-slot="stem-control-label" id={id}><Named text={p.label ?? name} tex={p.tex} /> {p.tex && <StemTex>{p.tex}</StemTex>}</span>
+      <span data-slot="stem-control-label" data-bare={bare(label, p.tex)} id={id}><Named text={p.label ?? name} tex={p.tex} /> {p.tex && <StemTex>{p.tex}</StemTex>}</span>
       {p.control === "slider"
         ? <output data-slot="stem-control-value">{text(value)}</output>
         : <Field name={name} p={p} step={step} digits={digits} label={label} />}
@@ -184,19 +185,22 @@ export function StemReadouts({ only, ...props }: { only?: readonly string[] } & 
   const places = useMemo(() => new Map((stem.block.doc.readouts ?? []).map((x, i) => [String(typeof x === "string" ? x : x.expr), i])), [stem.block]);
   const readouts = stem.block.readouts.filter((r) => !only || only.includes(r.id));
   if (!readouts.length) return null;
+  const whole = wholeRows(readouts.map((r) => longer(rawPick(r.label, stem.locale), r.tex, r.unit)));
   return (
     <dl data-slot="stem-readouts" {...props}>
-      {readouts.map((r) => (
-        <div key={r.id} data-long={longer(rawPick(r.label, stem.locale), r.tex, r.unit) ? "" : undefined} data-path={`readouts.${places.get(r.id) ?? -1}`} onPointerEnter={(e) => e.pointerType === "mouse" && light(stem, r.src)} onPointerLeave={() => unlight(stem)}>
-          <dt><Named text={r.label} tex={r.tex} /> {r.tex && <StemTex>{r.tex}</StemTex>}</dt>
+      {readouts.map((r, i) => (
+        <div key={r.id} data-long={whole[i] ? "" : undefined} data-path={`readouts.${places.get(r.id) ?? -1}`} onPointerEnter={(e) => e.pointerType === "mouse" && light(stem, r.src)} onPointerLeave={() => unlight(stem)}>
+          <dt data-bare={bare(rawPick(r.label, stem.locale), r.tex)}><Named text={r.label} tex={r.tex} /> {r.tex && <StemTex>{r.tex}</StemTex>}</dt>
           <Readout r={r} />
         </div>
       ))}
     </dl>
   );
 }
+/** Set where the symbol is all there is of a name, so that it stands at the edge. */
+const bare = (name: string, tex?: string) => (tex && !unsaid(name, tex) ? "" : undefined);
 /** Whether a name needs a line of its own where values stand in two columns. */
-const longer = (name: string, tex?: string, unit?: string) => plainMaths(name).length + (tex ? texText(tex).length + 1 : 0) + unitText(unit).length > 17;
+const longer = (name: string, tex?: string, unit?: string) => (tex ? unsaid(plainMaths(name), tex) : plainMaths(name)).length + (tex ? texText(tex).length + 1 : 0) + unitText(unit).length > 17;
 function Readout({ r }: { r: CReadout }) {
   const { stem, words } = useBlock();
   const text = () => {
@@ -885,7 +889,7 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
           return (
             <span key={i} data-slot="stem-plot-key" data-tone={s.tone} style={toned(stem.block.doc, s.tone)} {...keyProps(i)}>
               <i aria-hidden="true" data-dash={s.pattern ?? (s.dash || undefined)} data-as={s.band ? "band" : s.as === "line" ? undefined : s.as} />
-              {s.label && (!s.tex || s.named) && !(plot.y.length === 1 && labelPlain === title) && <Maths text={labelRaw} />} {(s.tex || !s.label) && <StemTex title={labelPlain}>{symbolOf(stem, s.src, s.tex)}</StemTex>} {s.mark && <b ref={(el) => void (at.vals[i] = el)} />}
+              {s.label && (!s.tex || s.named) && !(plot.y.length === 1 && labelPlain === title) && <Named text={s.label} tex={s.tex} />} {(s.tex || !s.label) && <StemTex title={labelPlain}>{symbolOf(stem, s.src, s.tex)}</StemTex>} {s.mark && <b ref={(el) => void (at.vals[i] = el)} />}
             </span>
           );
         })}

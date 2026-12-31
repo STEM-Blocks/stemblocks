@@ -28,3 +28,16 @@ test("a little free room moves nothing, and a lot is given back", () => {
   assert.ok(nextShare({ height: 500, room: 700, charts: 300, share: 0.6 })! > 0.6);
   assert.equal(nextShare({ height: 500, room: 700, charts: 0 }), null);
 });
+test("a chart whose names go beside it when it gets narrow does not chase its own height", () => {
+  const column = (share: number) => 420 + Math.round(300 * share) + Math.round(148 * share) + (share < 0.75 ? 0 : 60);
+  let [share, high] = [1, Infinity];
+  for (let n = 0; ; n++) {
+    assert.ok(n < 16, "It never comes to rest");
+    const height = column(share);
+    if (height > 750) high = Math.min(high, share);
+    const next = nextShare({ height, room: 750, charts: Math.round(300 * share) + Math.round(148 * share), share, high });
+    if (next === null) break;
+    share = next;
+  }
+  assert.ok(column(share) <= 750, `${share} ${column(share)}`);
+});

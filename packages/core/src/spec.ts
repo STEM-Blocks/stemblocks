@@ -380,7 +380,7 @@ export const DOC: Fields = {
     yLabel: text("Name of the vertical axis, above it"), yUnit: f("string"),
     now: expr("Where the marker is, in the running variable"),
     range: f("span", "Fixed vertical range"),
-    equal: f("bool", "Same scale on both axes"),
+    equal: f("bool", "Same scale on both axes. By itself for a path in space: `x` and `y` in the same unit of length, and about as long. false: never"),
     right: obj({ label: text("Its name, above it"), unit: f("string", "That of its first curve by default"), range: f("span", "Fixed range"), log: f("bool", "In powers of ten") }, 'A second axis on the right, for curves with `"axis": "right"`. Only for a quantity with another unit'),
     polar: { ...obj({
       zero: one(["right", "top"], "Where the angle is 0, right by default"), clockwise: f("bool", "Angles go round like a clock"), angles: one(["degrees", "radians", "none"], "Numbers around the rim"),

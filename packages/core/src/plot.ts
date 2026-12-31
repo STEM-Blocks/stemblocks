@@ -41,9 +41,11 @@ export type CPlot = {
   id: string; raw: Plot; slot: number; name: string;
   /** What has to be worked out again for each point */
   kind: "time" | "param" | "local";
-  from: Fn; to: Fn; x: Fn; y: CSeries[]; now?: Fn; range?: [Fn, Fn]; deps: number[];
+  from: Fn; to: Fn; x: Fn; /** The same for people: 0 where only rounding is left */ xRead: Fn; y: CSeries[]; /** Where the marker stands, without what rounding leaves */ now?: Fn; range?: [Fn, Fn]; deps: number[];
   /** Over a parameter that changes the motion, and a curve that shows it: the equations are solved again for each point */
   solve: boolean;
+  /** One unit is as long along x as along y */
+  equal: boolean | "auto";
   /** How many steps the author wants */
   steps?: Fn;
   /** Runs over something that is counted: only whole steps exist, so only those are worked out */
@@ -67,6 +69,16 @@ export type CPlot = {
   right?: { unit?: string; range?: [Fn, Fn]; log: boolean };
   polar?: { zero: number; turn: 1 | -1; angles: "degrees" | "radians" | "none" };
 };
+/** A name that says no more than the marker does */
+const NOW = /^(now|sekarang|kini|saat ini)$/i;
+/** A path in space: both axes are lengths in one unit, and each curve has a horizontal value of its own. */
+function inSpace(raw: Plot, y: readonly CSeries[], xUnit?: string, yUnit?: string): boolean {
+  if (raw.polar || raw.log || raw.under !== undefined || !y.length || y.some((s) => s.right || s.as === "bars" || s.as === "boxes")) return false;
+  const own = y.map((s, i) => (raw.y[i] as Series).x);
+  if (raw.x === undefined && own.some((x) => x === undefined)) return false;
+  const [a, b, m] = [xUnit, yUnit, "m"].map((u) => (u ? parseUnit(u) : undefined));
+  return !!a && !!b && !!m && sameDim(a.d, m.d) && sameDim(b.d, m.d) && Math.abs(a.f / b.f - 1) < 1e-9 && y.every((s) => s.unit === undefined || s.unit === yUnit);
+}
 const TONES: Tone[] = ["velocity", "force", "reaction", "acceleration", "moment", "muted"];
 
 /** How far two colours are apart for the eye, in OKLab. Black and white are 1 apart. */
@@ -132,11 +144,12 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
     const slot = known ?? own.add(name);
     const kind = name === "t" ? "time" : known === undefined ? "local" : "param";
     const deps = new Set<number>();
-    const c = (src: unknown, at: string, scope = own): Fn => {
+    const made = (src: unknown, at: string, scope = own) => {
       const x = tryCompile(src, scope, `${path}.${at}`, issues);
       x?.deps.forEach((d) => deps.add(d));
-      return x?.f ?? (() => NaN);
+      return x;
     };
+    const c = (src: unknown, at: string, scope = own): Fn => made(src, at, scope)?.f ?? (() => NaN);
     // The name of a point may hold values. One that moves is written again as it goes
     const told = new Set<number>();
     const named = (x: Text, at: string): Name => Object.fromEntries(Object.entries(typeof x === "string" ? { "": x } : x).map(([l, s]) => {
@@ -208,18 +221,27 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
     const run = kind === "param" ? doc.params?.[name] : undefined;
     const xSrc = raw.x === undefined ? name : String(raw.x);
     const xUnit = raw.xUnit ?? (raw.x === undefined ? (name === "t" ? (doc.time?.unit ?? "s") : info(name)?.unit) : info(String(raw.x))?.unit);
+    const xMade = raw.x === undefined ? undefined : made(raw.x, "x");
+    const nowMade = raw.now === undefined ? undefined : made(raw.now, "now");
+    // A place that a setting or a counted value gives is written as that value is: n = 25, not 25.0
+    const xFigures = figures(undefined, about(xSrc) ?? (raw.x === undefined && nowMade ? about(String(raw.now)) : undefined), raw.x === undefined ? nowMade?.ast : undefined, xUnit, about);
+    // The marker of this moment. A point that is only called "Now" there says it twice
+    const here = String(raw.now ?? (kind === "local" ? "" : name));
+    const twice = (q: { x: unknown; label?: Text }, k: string) => raw.x === undefined && String(q.x) === here && y.some((s) => s.mark) && Object.values(typeof q.label === "object" ? q.label : { "": q.label ?? k }).every((s) => NOW.test(s.trim()));
     const out: CPlot = {
       id, raw, slot, name, kind, whole: run && counts(run) ? { step: run.step!, from: run.min ?? 0 } : undefined,
       from: ends ? c(ends[0], `over.${name}.0`) : () => 0,
       to: ends ? c(ends[1], `over.${name}.1`) : p.duration,
       steps: ends?.[2] === undefined ? undefined : c(ends[2], `over.${name}.2`),
       log: { x: raw.log === "x" || raw.log === "both", y: raw.log === "y" || raw.log === "both" }, under: raw.under,
-      x: raw.x === undefined ? (e) => e[slot] : c(raw.x, "x"),
-      y, now: raw.now === undefined ? undefined : c(raw.now, "now"),
+      x: raw.x === undefined ? (e) => e[slot] : (xMade?.f ?? (() => NaN)),
+      xRead: raw.x === undefined ? (e) => e[slot] : xMade ? tidy(xMade, own) : () => NaN,
+      equal: raw.equal ?? (inSpace(raw, y, xUnit, raw.yUnit ?? y[0]?.unit) ? "auto" : false),
+      y, now: raw.now === undefined ? undefined : nowMade ? tidy(nowMade, own) : () => NaN,
       range: raw.range && [c(raw.range[0], "range.0"), c(raw.range[1], "range.1")],
-      deps: [], solve: false, along: [], lively: kind === "local", xUnit, xAs: { src: xSrc, unit: xUnit, gap: isGap(xSrc, xUnit, info), ...figures(undefined, about(xSrc)) },
+      deps: [], solve: false, along: [], lively: kind === "local", xUnit, xAs: { src: xSrc, unit: xUnit, gap: isGap(xSrc, xUnit, info), ...xFigures },
       yUnit: raw.yUnit ?? y[0]?.unit,
-      points: Object.entries(raw.points ?? {}).map(([k, q]) => ({ id: k, x: c(q.x, `points.${k}.x`), y: c(q.y, `points.${k}.y`), label: named(q.label ?? k, `${path}.points.${k}.label`), side: compileSide(q.side, own, `${path}.points.${k}.side`, issues, deps), moves: false })),
+      points: Object.entries(raw.points ?? {}).map(([k, q]) => ({ id: k, x: c(q.x, `points.${k}.x`), y: c(q.y, `points.${k}.y`), label: twice(q, k) ? {} : named(q.label ?? k, `${path}.points.${k}.label`), side: compileSide(q.side, own, `${path}.points.${k}.side`, issues, deps), moves: false })),
       high: Math.min(400, Math.max(80, raw.high ?? (raw.polar ? 260 : 148))),
       right: second && { unit: raw.right?.unit ?? second.unit, range: raw.right?.range && [c(raw.right.range[0], "right.range.0"), c(raw.right.range[1], "right.range.1")], log: !!raw.right?.log },
       polar: raw.polar ? { zero: round.zero === "top" ? Math.PI / 2 : 0, turn: round.clockwise ? -1 : 1, angles: round.angles ?? "degrees" } : undefined,
@@ -526,7 +548,7 @@ function sweep(sim: Sim): Sim {
   return s;
 }
 const place = (c: CPlot, q: Env) => {
-  const x = c.x(q);
+  const x = c.xRead(q);
   return { x, xs: c.y.map((s) => (s.x ? s.x(q) : x)), y: c.y.map((s) => (s.mark && !(s.between && !(q[c.slot] >= s.between[0](q) && q[c.slot] <= s.between[1](q))) ? s.read(q) : NaN)) };
 };
 /** The marker: the state of the model right now, on its own curve. */

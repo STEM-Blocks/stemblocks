@@ -114,7 +114,9 @@ export function open(c: CPlot, q: Omit<Curves, "now">): Omit<Curves, "now"> {
 /** Only whole numbers stand along the x axis. Bars that stand a little beside theirs still count from 1 to 2 */
 const counted = ({ plot, curves }: Sheet) => {
   const whole = (xs: Float64Array) => xs.every((v) => !(v % 1));
-  return curves.xss.every(whole) || (plot.raw.x === undefined && plot.y.every((s, k) => s.as === "bars" && curves.xss[k].every((v, i) => Math.abs(v - curves.run[i]) < 0.5)) && whole(curves.run));
+  // A line over the same index, such as the envelope of a spectrum, does not make halves of it
+  const single = plot.raw.x === undefined && plot.kind !== "time" ? curves.xss.filter((_, k) => plot.y[k].as !== "line" && !plot.y[k].x) : [];
+  return curves.xss.every(whole) || (single.length > 0 && single.every(whole)) || (plot.raw.x === undefined && plot.y.every((s, k) => s.as === "bars" && curves.xss[k].every((v, i) => Math.abs(v - curves.run[i]) < 0.5)) && whole(curves.run));
 };
 /** One number alone gives no scale. */
 const few = (lo: number, hi: number) => [3, 4, 5, 6].map((n) => ticks(lo, hi, n)).find((at) => at.length > 1) ?? ticks(lo, hi, 3);
@@ -138,10 +140,23 @@ const MIN = { high: 92, equal: 176, round: 190, l: 96 };
 /** Pixels in which a title and the names of curves can stand beside a chart */
 const SIDE = 130;
 /** The height of a chart, in the room that there is for all of them. */
-function tall(plot: CPlot, o: ChartLook): number {
+function tall(plot: CPlot, o: ChartLook, equal = false): number {
   const { raw } = plot;
-  const own = raw.equal ? 300 : o.compact && raw.high === undefined && !plot.polar ? 112 : plot.high;
-  return o.share === undefined ? own : Math.round(Math.min(own, Math.max(raw.equal ? MIN.equal : plot.polar ? MIN.round : MIN.high, own * o.share)));
+  const own = equal ? 300 : o.compact && raw.high === undefined && !plot.polar ? 112 : plot.high;
+  return o.share === undefined ? own : Math.round(Math.min(own, Math.max(equal ? MIN.equal : plot.polar ? MIN.round : MIN.high, own * o.share)));
+}
+/** The longer axis is at most this many times the other, for a path that gets one scale by itself */
+const LIKE = 3;
+const decided = new WeakMap<CPlot, boolean>();
+/** Whether one unit is as long along x as along y. What the author leaves open is decided once, so that a chart does not jump under a slider. */
+function even(plot: CPlot, x: readonly [number, number], y: readonly [number, number]): boolean {
+  if (plot.equal !== "auto") return plot.equal;
+  let on = decided.get(plot);
+  if (on === undefined) {
+    const by = (x[1] - x[0]) / (y[1] - y[0]);
+    decided.set(plot, (on = by >= 1 / LIKE && by <= LIKE));
+  }
+  return on;
 }
 /** Lays out charts that share an x axis, from the top down. Most often it is one. */
 export function layout(all: readonly Sheet[], w: number, o: ChartLook): Chart[] {
@@ -179,9 +194,10 @@ export function layout(all: readonly Sheet[], w: number, o: ChartLook): Chart[] 
   let r = w - Math.round(Math.min(w * 0.3, Math.max(PAD.r, ...rows.map((q) => q.need2))));
   // One unit is as long along x as along y. Where the height ends, the chart gets narrower and does not bend
   const [alone] = rows;
-  if (rows.length === 1 && alone.plot.raw.equal) {
+  const equal = all.map(({ plot, curves }) => even(plot, x, curves.y));
+  if (rows.length === 1 && equal[0]) {
     const { y } = alone.curves;
-    const room = tall(alone.plot, o) - PAD.t - (alone.yName || alone.name2 ? 16 : 0) - PAD.b;
+    const room = tall(alone.plot, o, true) - PAD.t - (alone.yName || alone.name2 ? 16 : 0) - PAD.b;
     r = Math.min(r, l + Math.max(MIN.l, Math.round((room * (x[1] - x[0])) / (y[1] - y[0]))));
   }
   const flat = Math.log10;
@@ -199,14 +215,14 @@ export function layout(all: readonly Sheet[], w: number, o: ChartLook): Chart[] 
   const xShown = log ? ticksLog(...u, w < 300 ? 4 : 6) : k === 1 ? ticksAcross(...u, w, all.every(counted)) : ticksAcross(u[0] / k, u[1] / k, w).map((v) => v * k);
   const xAll = tags ? tags.map((q) => q.v) : xShown.map(sx.from);
   const xn = tags ? { p: 0, s: tags.map((q) => q.s) } : numbers(xShown, log, locale);
-  const slim = rows.length === 1 && !!alone.plot.raw.equal && !alone.plot.right && w - r - 14 >= SIDE;
+  const slim = rows.length === 1 && equal[0] && !alone.plot.right && w - r - 14 >= SIDE;
   const edge = slim ? r + 14 : w;
-  return rows.map(({ plot, curves, sides, last, sy, yAt, n, yName, at2, n2, name2 }) => {
+  return rows.map(({ plot, curves, sides, last, sy, yAt, n, yName, at2, n2, name2 }, i) => {
     const { raw } = plot;
     const t = PAD.t + (yName || name2 ? 16 : 0);
     const under = last ? PAD.b : 8;
-    const high = tall(plot, o);
-    const h = raw.equal ? Math.min(rows.length > 1 ? 300 : high, (r - l) * ((curves.y[1] - curves.y[0]) / (x[1] - x[0])) + t + under) : high + t - PAD.t - (PAD.b - under);
+    const high = tall(plot, o, equal[i]);
+    const h = equal[i] ? Math.min(rows.length > 1 ? 300 : high, (r - l) * ((curves.y[1] - curves.y[0]) / (x[1] - x[0])) + t + under) : high + t - PAD.t - (PAD.b - under);
     const b = h - under;
     const yr: [number, number] = plot.log.y ? [flat(curves.y[0]), flat(curves.y[1])] : curves.y;
     const Y = (v: number) => b - (((plot.log.y ? (v > 0 ? flat(v) : NaN) : v) - yr[0]) / (yr[1] - yr[0])) * (b - t);
@@ -259,7 +275,7 @@ function ring({ plot, curves, sides }: Sheet, w: number, o: ChartLook): Chart {
   const yName = name || n.p ? named(name, s.unit, n.p) : "";
   const t = yName ? 18 : 2;
   const side = polar.angles === "none" ? 6 : Math.ceil(measure(polar.angles === "degrees" ? "180°" : "3π/2", SMALL)) + 9;
-  const R = Math.max(30, Math.min(tall(plot, o) / 2 - 18, w / 2 - side));
+  const R = Math.max(30, Math.min(tall(plot, o, plot.equal === true) / 2 - 18, w / 2 - side));
   const [cx, cy, lip] = [w / 2, t + R + (polar.angles === "none" ? 6 : 18), polar.angles === "none" ? 6 : 18];
   const h = cy + R + lip;
   const round = spokes(polar, cx, cy, R, rim, at.map((v, i) => ({ v, s: n.s[i] })));
@@ -374,10 +390,12 @@ export const sizeOf = (way: Way, width: number | undefined): number => Math.min(
 
 // ------------------------------------------------------------------ names of points
 
+/** As far as a word has to go up to leave the line through its point, in pixels */
+const LIFT = 11;
 const SIDES: Side[] = ["top", "right", "left", "bottom"];
 /** Where the words start, and the box they fill. Along the diagonal they sit a little closer. */
-function stand(x: number, y: number, side: Side, w: number, dx = 0): { tx: number; ty: number; anchor: PointName["anchor"]; box: Box } {
-  const [tx, ty, anchor] = side === "left" ? [x - 8, y + 4.5, "end" as const] : side === "right" ? [x + 8, y + 4.5, "start" as const] : [x + dx, y + (side === "top" ? -8 : side === "bottom" ? 17 : 4.5), "middle" as const];
+function stand(x: number, y: number, side: Side, w: number, dx = 0, dy = 0): { tx: number; ty: number; anchor: PointName["anchor"]; box: Box } {
+  const [tx, ty, anchor] = side === "left" ? [x - 8, y + dy + 4.5, "end" as const] : side === "right" ? [x + 8, y + dy + 4.5, "start" as const] : [x + dx, y + (side === "top" ? -8 : side === "bottom" ? 17 : 4.5), "middle" as const];
   const left = anchor === "end" ? tx - w : anchor === "start" ? tx : tx - w / 2;
   return { tx, ty, anchor, box: [left, ty - BOLD * 0.8, left + w, ty + BOLD * 0.25] };
 }
@@ -391,7 +409,7 @@ export function pointsNow(c: Chart, e: Env, o: ChartLook, sides?: Map<string, Si
   return place({ ...c, curves: { ...curves, points } }, o, sides);
 }
 /** The curves of a chart as short lines. Laid out again it has another scale upwards, and so another key */
-const drawnLines = new WeakMap<Chart["Y"], [P2, P2][]>();
+const drawnLines = new WeakMap<Chart["Y"], { lines: [P2, P2][]; dots: Box[] }>();
 /** Its values are held already */
 const NOTHING = new Float64Array(0);
 function place(c: Chart, { locale, measure = about, env = NOTHING }: ChartLook, sides?: Map<string, Side>): PointName[] {
@@ -404,15 +422,18 @@ function place(c: Chart, { locale, measure = about, env = NOTHING }: ChartLook, 
   if (!pts.length) return [];
   // The curves as short lines in pixels, without the pieces that nobody could tell apart
   const had = drawnLines.get(c.Y);
-  const lines: [P2, P2][] = had ?? [];
-  if (!had) drawnLines.set(c.Y, lines);
+  const { lines, dots } = had ?? { lines: [], dots: [] };
+  if (!had) drawnLines.set(c.Y, { lines, dots });
+  // The line at zero is as dark as a curve, and goes through a word that stands on it
+  if (!had && !c.round && !plot.log.y && curves.y[0] <= 0 && curves.y[1] >= 0) lines.push([[c.l, c.Y(0)], [c.r, c.Y(0)]]);
   if (!had) plot.y.forEach((s, k) => {
     if (s.as === "bars" || s.as === "boxes" || s.band) return;
     if (s.as !== "line") return curves.ys[k].forEach((v, i) => {
       const p: P2 = c.round ? c.round.at(curves.xss[k][i], v) : [c.X(curves.xss[k][i]), inside(c, v, k)];
       if (!Number.isFinite(p[0] + p[1])) return;
       if (s.as === "stems") lines.push([c.round ? [c.round.cx, c.round.cy] : [p[0], baseOf(c, k)], p]);
-      lines.push([[p[0] - 4, p[1]], [p[0] + 4, p[1]]]);
+      const size = sizeOf(s.as, s.width?.(env) || undefined) + (s.as === "stems" ? 1.4 : 0);
+      dots.push([p[0] - size, p[1] - size, p[0] + size, p[1] + size]);
     });
     for (const { p: run } of stretches(c, k)) {
       let last = run[0];
@@ -437,21 +458,29 @@ function place(c: Chart, { locale, measure = about, env = NOTHING }: ChartLook, 
     for (const d of done) if (d.s) n += overlap(box, d.box) * 0.6;
     for (const p of pts) n += overlap(box, [p.x - 5, p.y - 5, p.x + 5, p.y + 5]) * (p.x === x && p.y === y ? 1 : 0.6);
     for (const [a, b] of lines) n += through(box, a, b);
+    for (const d of dots) n += overlap(box, d) * 0.6;
     return n;
   };
   // Those with a side of their own come first, so that the others keep off them
   for (const p of [...pts.filter((p) => p.q.side), ...pts.filter((p) => !p.q.side)]) {
     let best = keep(stand(p.x, p.y, p.q.side ?? "top", p.w));
     let side: Side = p.q.side ?? "top";
-    if (!p.q.side && p.w) {
-      const was = sides?.get(p.q.id);
+    if (p.w) {
+      const own = p.q.side;
+      const was = own ? undefined : sides?.get(p.q.id);
+      const goes = plot.points.some((q) => q.id === p.q.id && q.moves);
       let low = Infinity;
-      for (const [i, one] of SIDES.entries()) for (const dx of one === "top" || one === "bottom" ? [0, p.w / 2 + 4, -p.w / 2 - 4] : [0]) {
-        const at = keep(stand(p.x, p.y, one, p.w, dx));
-        const n = cost(at, p.x, p.y) + i * 1.5 + (dx ? 5 : 0) - (was === one ? 8 : 0);
-        if (n < low - 1e-6) [low, best, side] = [n, at, one];
+      for (const [i, one] of SIDES.entries()) {
+        if (own && one !== own) continue;
+        const upright = one === "top" || one === "bottom";
+        // A little along its side: beside the point, or above and below the line that the point stands on. The side that the author gave stays. One that moves would jump
+        for (const by of own && goes ? [0] : upright ? [0, p.w / 2 + 4, -p.w / 2 - 4] : goes ? [0] : [0, -LIFT, LIFT]) {
+          const at = keep(stand(p.x, p.y, one, p.w, upright ? by : 0, upright ? 0 : by));
+          const n = cost(at, p.x, p.y) + (own ? 0 : i * 1.5) + (by ? (own ? 12 : 5) : 0) - (was === one ? 8 : 0);
+          if (n < low - 1e-6) [low, best, side] = [n, at, one];
+        }
       }
-      sides?.set(p.q.id, side);
+      if (!own) sides?.set(p.q.id, side);
     }
     done.push({ id: p.q.id, x: p.x, y: p.y, s: p.s, side, tx: best.tx, ty: best.ty, anchor: best.anchor, box: best.box });
   }
