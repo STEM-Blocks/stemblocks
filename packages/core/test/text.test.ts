@@ -58,6 +58,9 @@ test("symbols without dollar signs are maths, names of files and of code are not
   assert.equal(spans("omega_1, x_{node,1} and $v_0$"), "[\\omega_{1}], [x_{node,1}] and [v_0]");
   assert.equal(spans("my_file.x_1 a_b_c f_1(path) x_max(row_2)"), "my_file.x_1 a_b_c f_1(path) x_max(row_2)");
   assert.equal(spans("Partial sum S_N(x) of v_0(t, x_1)"), "Partial sum [S_{N}(x)] of [v_{0}(t, x_{1})]");
+  assert.equal(spans("Torque M = r x F about the bolt"), "Torque [M = r \\times F] about the bolt");
+  assert.equal(spans("M = R F sin(angle)"), "[M = R F \\sin(\\text{angle})]");
+  assert.equal(spans("the case x = L a wall stands there"), "the case [x = L] a wall stands there");
   assert.equal(spans("coordinates q = [y_G, theta]^T about G"), "coordinates [q = [y_{G}, \\theta]^{T}] about G");
   assert.equal(spans("spring k at x = L/6 (d_1 = L/6 - x_G) and 2k at x = L (d_2 = L - x_G)."), "spring k at [x = L/6] ([d_{1} = L/6 - x_{G}]) and 2k at [x = L] ([d_{2} = L - x_{G}]).");
   assert.equal(spans("K_12 = kd_1 + 2kd_2"), "[K_{12} = kd_{1} + 2kd_{2}]");

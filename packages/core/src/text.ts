@@ -30,14 +30,18 @@ const FORMULA = (() => {
   const up = String.raw`(?:\^(?:\{[^{}]+\}|-?\d+|[A-Za-z]))?`;
   const name = String.raw`(?:\\?(?:${LETTER_NAMES})|[A-Za-z](?=[A-Za-z]_)[A-Za-z]|[A-Za-zα-ωΑ-Ω])(?:_(?:\{[^{}]+\}|[A-Za-z0-9]+))?(?![A-Za-z_])${up}`;
   const one = String.raw`-?(?:\d+(?:\.\d+)?${name}|${name}|\d+(?:\.\d+)?(?![\w.]*\w)${up})`;
-  const sign = String.raw`\s*(?:[-+*/=<>≤≥≈·−×]|<=|>=)\s*`;
-  const group = String.raw`(?:(?:sin|cos|tan|exp|ln|log|sqrt)\s*)?[([]\s*${one}(?:(?:${sign}|,\s*)${one})*\s*[)\]]${up}`;
+  const call = "(?:sin|cos|tan|exp|ln|log|sqrt)";
+  // Also a cross product, as in r x F, and factors side by side that lead to a function, as in R F sin(angle)
+  const sign = String.raw`(?:\s*(?:[-+*/=<>≤≥≈·−×]|<=|>=)\s*|\s+x\s+(?=[A-Za-z]\b)|\s+(?=(?:[A-Za-z]\s+)*${call}\s*\())`;
+  const group = String.raw`${call}\s*\(\s*[A-Za-z]{2,}\s*\)|(?:${call}\s*)?[([]\s*${one}(?:(?:${sign}|,\s*)${one})*\s*[)\]]${up}`;
   const part = `(?:${group}|${one}(?:${group})?)`;
   return String.raw`(?<![\w\\$.^/*?&#])${part}(?:${sign}${part})+(?![\w(]|\.\w)`;
 })();
 const PLAIN = new RegExp(`(${FORMULA})|(${SYMBOL})`, "g");
 /** What an author wrote in plain letters, as TeX */
 const texOf = (s: string): string => s
+  .replace(/\b(sin|cos|tan|exp|ln|log|sqrt)\s*\(\s*([A-Za-z]{3,})\s*\)/g, (all, f: string, w: string) => (new RegExp(`^(?:${LETTER_NAMES})$`).test(w) ? all : `${f}(\\text{${w}})`))
+  .replace(/(?<=\S)\s+x\s+(?=[A-Za-z]\b)/g, " \\times ")
   .replace(/_([A-Za-z0-9]+)/g, "_{$1}").replace(/\^(-?\d+|[A-Za-z])/g, "^{$1}")
   .replace(/sqrt\s*\(([^()]*)\)/g, "\\sqrt{$1}")
   .replace(new RegExp(String.raw`(?<![\\A-Za-z{])(${LETTER_NAMES}|sin|cos|tan|exp|ln|log)(?![A-Za-z])`, "g"), "\\$1")
