@@ -3,6 +3,7 @@
  * camera, so the scene is worked out once. A mark shows from where the large picture looks.
  */
 import { project, type Camera } from "./camera.ts";
+import { isAxisNumber } from "./dodge.ts";
 import type { Env } from "./expr.ts";
 import { dot, type V3 } from "./math.ts";
 import type { Item, LabelItem } from "./scene.ts";
@@ -23,44 +24,59 @@ const NS = "http://www.w3.org/2000/svg";
 const REACH = 0.84;
 /** The field that the eye sees, across and up, seen from the middle */
 const WIDE = 0.5;
-const SIDE: Record<string, string> = { left: "translate(calc(-100% - 5px), -50%)", right: "translate(5px, -50%)", top: "translate(-50%, calc(-100% - 4px))", bottom: "translate(-50%, 5px)", center: "translate(-50%, -50%)" };
-const SIDES = ["top", "bottom", "right", "left", "center"] as const;
+const SIDE: Record<string, string> = {
+  left: "translate(calc(-100% - 5px), -50%)",
+  right: "translate(5px, -50%)",
+  top: "translate(-50%, calc(-100% - 4px))",
+  bottom: "translate(-50%, 5px)",
+  "top-right": "translate(5px, calc(-100% - 4px))",
+  "top-left": "translate(calc(-100% - 5px), calc(-100% - 4px))",
+  "bottom-right": "translate(5px, 4px)",
+  "bottom-left": "translate(calc(-100% - 5px), 4px)",
+  center: "translate(-50%, -50%)",
+};
+const SIDES = ["top", "bottom", "right", "left", "top-right", "top-left", "bottom-right", "bottom-left"] as const;
 
 export type MiniLabel = { item: LabelItem; x: number; y: number; side: string; alpha: number; text: string };
 type Rect = [x0: number, y0: number, x1: number, y1: number];
 const hits = (a: Rect, b: Rect) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
-/** Places readable, non-overlapping part names inside the small picture, clear of its corner controls. */
-export function miniLabels(items: readonly Item[], mini: Camera, w: number, h: number, o: { env: Env; locale: string; fade: (node: string) => number }): MiniLabel[] {
+/** Places readable, non-overlapping part names inside the small picture, clear of its corner controls and eye mark. Axis numbers are left out at this size. */
+export function miniLabels(items: readonly Item[], mini: Camera, w: number, h: number, o: { env: Env; locale: string; fade: (node: string) => number; eye?: { x: number; y: number } }): MiniLabel[] {
   if (w < 60 || h < 40) return [];
-  // Keep clear of the view name at top-left and the close button at top-right
+  // Keep clear of the view name at top-left, the close button at top-right, and the eye mark
   const taken: Rect[] = [[0, 0, 56, 24], [w - 30, 0, w, 28]];
+  if (o.eye) taken.push([o.eye.x - 13, o.eye.y - 13, o.eye.x + 13, o.eye.y + 13]);
   const out: MiniLabel[] = [];
   const boxFor = (px: number, py: number, side: string, bw: number, bh: number): Rect => {
     if (side === "left") return [px - 5 - bw, py - bh / 2, px - 5, py + bh / 2];
     if (side === "right") return [px + 5, py - bh / 2, px + 5 + bw, py + bh / 2];
     if (side === "top") return [px - bw / 2, py - 4 - bh, px + bw / 2, py - 4];
     if (side === "bottom") return [px - bw / 2, py + 5, px + bw / 2, py + 5 + bh];
+    if (side === "top-right") return [px + 5, py - 4 - bh, px + 5 + bw, py - 4];
+    if (side === "top-left") return [px - 5 - bw, py - 4 - bh, px - 5, py - 4];
+    if (side === "bottom-right") return [px + 5, py + 4, px + 5 + bw, py + 4 + bh];
+    if (side === "bottom-left") return [px - 5 - bw, py + 4, px - 5, py + 4 + bh];
     return [px - bw / 2, py - bh / 2, px + bw / 2, py + bh / 2];
   };
   for (const l of items) {
-    if (l.t !== "label" || l.inside) continue;
+    if (l.t !== "label" || l.inside || isAxisNumber(l)) continue;
     const alpha = l.alpha * o.fade(l.node);
     if (alpha <= 0.2) continue;
     const p = project(mini, ...l.at);
     if (!(p[2] > 0 && p[0] > 0.02 && p[0] < 0.98 && p[1] > 0.02 && p[1] < 0.98)) continue;
     const text = plain(l.text, l.values ?? o.env, o.locale).trim();
     if (!text) continue;
-    const bw = Math.min(w, text.length * 6.4 + 4);
-    const bh = 14;
+    const bw = Math.min(w, Math.max(20, text.length * 8 + 8));
+    const bh = 20;
     if (bw > w * 0.72) continue;
     const [px, py] = [p[0] * w, p[1] * h];
-    const order = [l.side, ...SIDES.filter((s) => s !== l.side)];
+    const order = l.side === "center" ? ["center", ...SIDES] : [l.side, ...SIDES.filter((s) => s !== l.side)];
     for (const side of order) {
       const r = boxFor(px, py, side, bw, bh);
       if (r[0] < 3 || r[2] > w - 3 || r[1] < 2 || r[3] > h - 2) continue;
       if (taken.some((b) => hits(r, b))) continue;
-      taken.push([r[0] - 2, r[1] - 1, r[2] + 2, r[3] + 1]);
+      taken.push([r[0] - 4, r[1] - 3, r[2] + 4, r[3] + 3]);
       out.push({ item: l, x: px, y: py, side, alpha: Math.round(alpha * 100) / 100, text });
       break;
     }
@@ -83,6 +99,7 @@ export function mountMini(stem: Stem, host: HTMLElement, o: { tex?: (src: string
   const still = document.createElement("div");
   const labels = document.createElement("div");
   labels.dataset.slot = "stem-mini-labels";
+  labels.style.fontSize = "max(10px, 0.6875rem)";
   labels.setAttribute("aria-hidden", "true");
   const mark = document.createElementNS(NS, "svg");
   const cone = document.createElementNS(NS, "path");
@@ -146,8 +163,9 @@ export function mountMini(stem: Stem, host: HTMLElement, o: { tex?: (src: string
       canvas.style.display = "none";
       still.innerHTML = svg.toSvg(items, mini, { width: w, theme, env: stem.env, fade: stem.focused ? stem.fade : undefined, labels: false });
     }
+    const { x, y, cone: field, behind } = eyeOf(cam, mini, w, h);
     round++;
-    for (const p of miniLabels(items, mini, w, h, { env: stem.env, locale: stem.locale, fade: stem.fade })) {
+    for (const p of miniLabels(items, mini, w, h, { env: stem.env, locale: stem.locale, fade: stem.fade, eye: { x, y } })) {
       const l = p.item;
       let q = pool.get(l.key);
       if (q && q.src !== l.text) {
@@ -169,7 +187,6 @@ export function mountMini(stem: Stem, host: HTMLElement, o: { tex?: (src: string
       q.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) ${SIDE[p.side] ?? SIDE.right}`;
     }
     for (const [k, q] of pool) if (q.seen !== round) (q.el.remove(), pool.delete(k));
-    const { x, y, cone: field, behind } = eyeOf(cam, mini, w, h);
     if (field === was) return;
     was = field;
     cone.setAttribute("d", field);

@@ -155,3 +155,18 @@ test("the small picture places readable part names without covering its corner c
     assert.ok(p.x >= 0 && p.x <= 184 && p.y >= 0 && p.y <= 122, `${p.text} stays inside mini bounds`);
   }
 });
+
+test("the small picture omits axis tick numbers and keeps only non-overlapping names", () => {
+  const s = made({
+    nodes: {
+      ax: { type: "axes", x: [-2, 2], y: [-2, 2], z: [-2, 2], names: ["$x$", "$y$", "$z$"] },
+      bar: { type: "box", at: [0, 0, 0], size: [2, 0.2, 0.2], label: "Wrench" },
+    },
+  });
+  const cam = s.miniCamera(1.5)!;
+  const placed = miniLabels(s.items(true), cam, 184, 122, { env: s.env, locale: "en", fade: s.fade, eye: { x: 92, y: 108 } });
+  for (const p of placed) {
+    assert.ok(!p.item.key.includes(":tick:"), `axis number ${p.text} should not appear in mini view`);
+  }
+  assert.ok(placed.length > 0, "at least one real name fits in mini view");
+});
