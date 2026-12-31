@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { compileBlock, Stem, validateDoc, type Block, type StemDoc } from "../src/index.ts";
-import { uiOf } from "../src/internal.ts";
+import { hasPlayback, uiOf } from "../src/internal.ts";
 
 const base: StemDoc = {
   stem: 1, id: "push", title: "Push", about: "A push.",
@@ -63,4 +63,24 @@ test("a document can leave out the full screen and the floating picture", () => 
   const ui = (scene: object) => validateDoc({ ...base, ui: { scene } });
   assert.deepEqual(ui({ full: false, float: false }), []);
   assert.match(JSON.stringify(ui({ float: "left" })), /ui\.scene\.float/);
+});
+
+test("a wide page opens free plots and readings but keeps explicit places", () => {
+  for (const part of ["plots", "readouts"] as const) {
+    assert.equal(uiOf(base, part).place, "more");
+    assert.equal(uiOf(base, part, undefined, true).place, "beside");
+    assert.equal(uiOf(base, part, { [part]: "more" }, true).place, "more");
+    assert.equal(uiOf(base, part, { [part]: { at: "auto" } }, true).place, "over");
+  }
+  assert.equal(uiOf(base, "equations", undefined, true).place, "more");
+});
+
+test("a clock with no motion still accepts seek, and a moving part keeps its player", () => {
+  const doc = { ...base, time: { duration: 8 } };
+  const still = new Stem(doc);
+  assert.equal(hasPlayback(still.block), false);
+  still.seek(3);
+  assert.equal(still.t, 3);
+  assert.equal(hasPlayback(new Stem({ ...doc, nodes: { ball: { type: "sphere", r: 0.1, at: ["t", 0, 0] } } }).block), true);
+  assert.equal(hasPlayback(new Stem({ ...doc, readouts: ["t"] }).block), true);
 });

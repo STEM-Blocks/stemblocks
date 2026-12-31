@@ -222,3 +222,11 @@ test("maths between dollar signs is read in plot titles, axis names, category na
     assert.ok(bad.some((i) => i.path === path), `missing warning for ${path}: ${JSON.stringify(bad)}`);
   }
 });
+
+test("compact charts keep heights chosen by the author and equal scales", () => {
+  const { s, sheets, charts } = make({ a: { y: ["t"] }, b: { high: 180, y: ["t"] }, c: { equal: true, y: ["t"] } });
+  const small = sheets.map((sheet) => layout([sheet], 300, { doc: s.block.doc, locale: "en", compact: true })[0]);
+  assert.ok(small[0].h < charts[0].h);
+  assert.equal(small[1].h, charts[1].h);
+  assert.equal(small[2].h, charts[2].h);
+});

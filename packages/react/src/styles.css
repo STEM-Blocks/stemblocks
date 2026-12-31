@@ -475,6 +475,7 @@
   [data-slot="stem-plot-stack"] { display: grid; gap: 0.375rem; min-width: 0; }
   [data-slot="stem-plot"] { min-width: 0; }
   [data-slot="stem-plot-head"] { display: flex; flex-wrap: wrap; gap: 0.125rem 1rem; align-items: baseline; margin-bottom: 0.25rem; }
+  [data-slot="stem-cursor"] { color: var(--stem-soft); font-variant-numeric: tabular-nums; }
   [data-slot="stem-plot-title"] { font-weight: 600; margin-right: auto; }
   /* With three curves or more the names get a line of their own */
   [data-slot="stem-plot-head"]:has(> :nth-child(4)) > [data-slot="stem-plot-title"] { flex-basis: 100%; }
@@ -669,13 +670,22 @@
   }
   /* The words stand beside the scene, at rest and in the story, so opening the story moves nothing. A long text scrolls past the scene */
   @container stem (width >= 860px) {
-    [data-slot="stem-body"]:has(> [data-slot="stem-desk"]) { display: grid; grid-template-columns: minmax(0, var(--stem-share, 1.6fr)) minmax(0, var(--stem-rest, 1fr)); column-gap: 2.5rem; align-items: start; padding-top: 0.5rem; }
+    [data-slot="stem-body"]:has(> [data-slot="stem-desk"]) { display: grid; grid-template-columns: minmax(0, var(--stem-share, var(--stem-default-share, 1.6fr))) minmax(0, var(--stem-rest, 1fr)); column-gap: 2.5rem; align-items: start; padding-top: 0.5rem; }
     [data-slot="stem-body"]:has(> [data-slot="stem-desk"]) > [data-slot="stem-show"] { position: sticky; top: calc(var(--stem-top, 0px) + 0.5rem); }
     [data-slot="stem-body"] [data-slot="stem-scene"] { max-height: max(20rem, calc(100svh - 11rem)); }
     [data-slot="stem-body"]:has(> [data-slot="stem-desk"]) [data-slot="stem-show"]:has(> [data-slot="stem-dock"] [data-slot="collapsible-panel"]) [data-slot="stem-scene"] { max-height: max(20rem, calc(100svh - 21rem)); }
-    [data-slot="stem-body"][data-turned]:has(> [data-slot="stem-desk"]) { grid-template-columns: minmax(0, var(--stem-rest, 1fr)) minmax(0, var(--stem-share, 1.6fr)); }
+    [data-slot="stem-body"][data-turned]:has(> [data-slot="stem-desk"]) { grid-template-columns: minmax(0, var(--stem-rest, 1fr)) minmax(0, var(--stem-share, var(--stem-default-share, 1.6fr))); }
     [data-slot="stem-body"][data-turned] > [data-slot="stem-desk"] { order: -1; }
     [data-slot="stem-body"] > [data-slot="stem-desk"] { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
+  }
+  @container stem (width >= 1120px) {
+    [data-slot="stem-body"] { --stem-default-share: 1.8fr; }
+    [data-slot="stem-body"][data-many] { --stem-default-share: 1.15fr; }
+    [data-slot="stem-body"]:not([data-story]) [data-place="beside"][data-part="plots"]:not([data-columns]) { container: charts / inline-size; }
+  }
+  @container charts (width >= 500px) {
+    [data-slot="stem-plots"]:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1rem; align-items: start; font-size: 0.875rem; }
+    [data-slot="stem-plots"]:has(> :nth-child(4)) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   }
   @container stem (width < 860px) {
     /* What gets the focus, or is brought into sight, must not hide under the scene */

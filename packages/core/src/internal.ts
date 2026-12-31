@@ -21,7 +21,7 @@ export { eventLabel, hasAutoSlow, momentsOf, slowAt, stepMoment, visibleMoments,
 export { describeLinks, linkFocus, sameTarget, seriesKey, termReadings, type CEquation, type CTerm, type LinkGraph, type LinkSet, type LinkSummary, type LinkTarget, type TermReading } from "./links.ts";
 export { toneCss } from "./style.ts";
 export { esc, fmt, math, mathSpans, partText, plain, plainMaths, rawPick, texNow, texText, unitText, withUnit, type MathOptions, type Part } from "./text.ts";
-export { UI, uiOf } from "./ui.ts";
+export { UI, uiOf, hasPlayback } from "./ui.ts";
 export { aspectOf, phoneAspect } from "./layout.ts";
 export type { Panel, Room } from "./float.ts";
 /** Room for panels on the scene. It comes when it is asked for, because few blocks need it. */

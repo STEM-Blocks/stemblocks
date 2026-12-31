@@ -245,14 +245,14 @@ export function StemPlots({ only, ...props }: { only?: readonly string[] } & Com
   const wanted = only?.join();
   const all = useMemo(() => stacks(stem.block.plots.filter((p) => wanted === undefined || wanted.split(",").includes(p.id))), [stem, stem.block, version, wanted]);
   if (!all.length) return null;
-  return <div data-slot="stem-plots" {...props}>{all.map((plots) => <PlotStack key={`${plots.map((p) => p.id).join()}${version}`} plots={plots} />)}</div>;
+  return <div data-slot="stem-plots" {...props}>{all.map((plots) => <PlotStack key={`${plots.map((p) => p.id).join()}${version}`} plots={plots} compact={only === undefined && all.length >= 3} />)}</div>;
 }
 const settingsOf = ({ p, e }: Stem["sim"]) => p.params.map((q) => e[q.slot]).join();
 /** What the frames of one chart move. */
-type Moving = { mark: SVGGElement | null; rule: SVGLineElement | null; past: SVGRectElement | null; vals: (HTMLElement | null)[]; dots: (SVGCircleElement | null)[]; /** The places of the pinned setting */ was: (SVGCircleElement | null)[]; lines: (SVGPathElement | null)[]; points: (SVGGElement | null)[]; singles: (SVGGElement | null)[] };
-const still = (): Moving => ({ mark: null, rule: null, past: null, vals: [], dots: [], was: [], lines: [], points: [], singles: [] });
+type Moving = { cursor: HTMLElement | null; mark: SVGGElement | null; rule: SVGLineElement | null; past: SVGRectElement | null; vals: (HTMLElement | null)[]; dots: (SVGCircleElement | null)[]; /** The places of the pinned setting */ was: (SVGCircleElement | null)[]; lines: (SVGPathElement | null)[]; points: (SVGGElement | null)[]; singles: (SVGGElement | null)[] };
+const still = (): Moving => ({ cursor: null, mark: null, rule: null, past: null, vals: [], dots: [], was: [], lines: [], points: [], singles: [] });
 
-function PlotStack({ plots }: { plots: readonly CPlot[] }) {
+function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boolean }) {
   const { stem } = useBlock();
   // The hand on the slider comes first, the curves follow when there is time
   const params = useDeferredValue(useSnap(stem, (s) => s.params));
@@ -308,7 +308,7 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
   const many = useSnap(stem, () => (stem.ensemble?.whole ? stem.ensemble : null));
   const runs = useMemo(() => plots.map((plot) => many?.curves(plot, stem.t) ?? []), [many, plots, stem]);
   const sides = useRef(plots.map(() => new Map<string, Side>()));
-  const charts = useMemo(() => layout(plots.map((plot, i) => ({ plot, curves: shownTo(stem, plot, withTrialRange(spread(held ? wide(curves[i], held[i]) : curves[i], runs[i]), plot, dots[i], timeCurves[i]), end), sides: sides.current[i] })), w, { doc: stem.block.doc, locale: stem.locale, env: stem.env }), [plots, units, curves, held, runs, dots, timeCurves, w, ahead, stem, sketching, end]);
+  const charts = useMemo(() => layout(plots.map((plot, i) => ({ plot, curves: shownTo(stem, plot, withTrialRange(spread(held ? wide(curves[i], held[i]) : curves[i], runs[i]), plot, dots[i], timeCurves[i]), end), sides: sides.current[i] })), w, { doc: stem.block.doc, locale: stem.locale, env: stem.env, compact }), [compact, plots, units, curves, held, runs, dots, timeCurves, w, ahead, stem, sketching, end]);
   const pales = useMemo(() => held && charts.map((c, i): Chart => ({ ...c, curves: { ...held[i], x: c.curves.x, y: c.curves.y, y2: c.curves.y2 } })), [held, charts]);
   const parts = useRef<Moving[]>(plots.map(still));
   // What each of them says now: only a change is written. A new drawing starts from nothing
@@ -366,6 +366,10 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
         });
       }
       if (!fresh) return;
+      if (at.cursor) {
+        const value = told(m.x, 3, { unit: plot.xUnit }, s.env, s.locale, Math.max(Math.abs(c.curves.x[0]), Math.abs(c.curves.x[1])));
+        put(at.cursor, "", covered || !Number.isFinite(m.x) ? "" : `${plot.name} = ${value}`);
+      }
       const top = Math.max(Math.abs(c.curves.y[0]), Math.abs(c.curves.y[1]));
       m.y.forEach((v, i) => plot.y[i].mark && put(at.vals[i], "", covered ? "" : told(v, plot.whole && !plot.y[i].unit && Number.isInteger(v) ? 1 : 3, plot.y[i], s.env, s.locale, top)));
     });
@@ -829,6 +833,7 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
     <div data-slot="stem-plot" data-path={`plots.${plot.id}`} ref={plotRoot}>
       <div data-slot="stem-plot-head">
         {titleRaw && <span data-slot="stem-plot-title"><Maths text={titleRaw} /></span>}
+        {plot.kind !== "time" && (plot.now || plot.kind === "param") && plot.raw.x === undefined && plot.y.some((s) => s.mark && !s.x) && <span data-slot="stem-cursor" ref={(el) => void (at.cursor = el)} />}
         {plot.y.map((s, i) => {
           if (covered?.[i] && (asked!.guess as { curve: number }).curve !== i) return null;
           const labelRaw = rawPick(s.label, stem.locale);

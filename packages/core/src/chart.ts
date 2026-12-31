@@ -118,7 +118,7 @@ const counted = ({ plot, curves }: Sheet) => {
 /** One number alone gives no scale. */
 const few = (lo: number, hi: number) => [3, 4, 5, 6].map((n) => ticks(lo, hi, n)).find((at) => at.length > 1) ?? ticks(lo, hi, 3);
 
-export type ChartLook = { doc: StemDoc; locale: string; measure?: Measure; /** The values of the running block, which know the units that the reader chose */ env?: Env };
+export type ChartLook = { compact?: boolean; doc: StemDoc; locale: string; measure?: Measure; /** The values of the running block, which know the units that the reader chose */ env?: Env };
 /** The unit of an axis on the screen. Curves stay as they are, and only the round numbers beside them are worked out in this unit. */
 type Scale = { to: (v: number) => number; from: (v: number) => number; unit?: string };
 const plainScale = (unit?: string): Scale => ({ to: (v) => v, from: (v) => v, unit });
@@ -184,7 +184,8 @@ export function layout(all: readonly Sheet[], w: number, o: ChartLook): Chart[] 
     const { raw } = plot;
     const t = PAD.t + (yName || name2 ? 16 : 0);
     const under = last ? PAD.b : 8;
-    const h = raw.equal ? Math.min(300, (r - l) * ((curves.y[1] - curves.y[0]) / (x[1] - x[0])) + t + under) : plot.high + t - PAD.t - (PAD.b - under);
+    const high = o.compact && raw.high === undefined ? 108 : plot.high;
+    const h = raw.equal ? Math.min(300, (r - l) * ((curves.y[1] - curves.y[0]) / (x[1] - x[0])) + t + under) : high + t - PAD.t - (PAD.b - under);
     const b = h - under;
     const yr: [number, number] = plot.log.y ? [flat(curves.y[0]), flat(curves.y[1])] : curves.y;
     const Y = (v: number) => b - (((plot.log.y ? (v > 0 ? flat(v) : NaN) : v) - yr[0]) / (yr[1] - yr[0])) * (b - t);
