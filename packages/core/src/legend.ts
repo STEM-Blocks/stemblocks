@@ -227,8 +227,10 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
     const read = onlyFlat(doc) && balls.length > 1;
     const all = [...open, ...balls.filter((r) => (read || !tones.has(r.tone)) && !written.has(r.tone))];
     // Two names behind the same mark would tell nothing
+    // A path without a row is still seen beside the others
+    const silent = scene.nodes.some((n) => n.type === "trail" && n.raw.legend === "none" && n.raw.label === undefined);
     const clear = all.filter((r) => !all.some((o) => o !== r && o.sign === r.sign && o.tone === r.tone && JSON.stringify(o.label) !== JSON.stringify(r.label)));
-    return new Set(clear.map((r) => JSON.stringify(r.label))).size > 1 ? clear : [];
+    return new Set(clear.map((r) => JSON.stringify(r.label))).size > 1 || (clear.length && silent) ? clear : [];
   }
 }
 

@@ -107,6 +107,19 @@ export class Fit {
       }
     }
   }
+  /** Two paths are there to be compared: both need a name, and both start at the same point. */
+  private paths(out: Issue[]): void {
+    const { scene, legend } = this.b;
+    for (const { id, type, raw } of scene.nodes) {
+      if (type !== "trail" || id.includes("/") || !legend.some((r) => r.bare && r.node !== id && (r.sign === "line" || r.sign === "dash"))) continue;
+      if (raw.legend === "none" && raw.label === undefined) out.push({ level: "warning", path: `nodes.${id}.legend`, message: "The picture shows more than one path, and this one has no name", hint: "Take out `legend`, and start its `about` with the name of the path" });
+      const body = typeof raw.at === "string" ? scene.byId.get(raw.at)?.raw : undefined;
+      const [at, r] = [body?.at, body?.r];
+      if (body && Array.isArray(at) && typeof r === "string" && at.some((x) => new RegExp(`[+-]\\s*${r.replace(/[^\w]/g, "\\$&")}\\s*$`).test(String(x)))) {
+        out.push({ level: "warning", path: `nodes.${raw.at}.at`, message: "This body is moved by its own radius, so its path lies beside the curve it is compared with", hint: `Put its centre on the point itself: take "${r}" out of \`at\`, here and in its arrows` });
+      }
+    }
+  }
   /** How large the quantity is that an arrow stands for: that of its row in the legend, or the first name in its label. */
   private value(sim: Sim, id: string): number | undefined {
     const row = this.b.legend.find((r) => r.node === id && !r.bare);
@@ -133,6 +146,7 @@ export class Fit {
   issues(out: Issue[]): void {
     const { b, width } = this;
     const { nodes } = b.flat;
+    this.paths(out);
     if (this.vertical) out.push({ level: "warning", path: `nodes.${this.vertical}`, message: "This vertical arrow points along z. The picture has y up", hint: "Map every position and vector from z up to [x, z, -y], including gravity" });
     const pixel = width / PAGE[0];
     for (const [id, all] of this.seen) {
