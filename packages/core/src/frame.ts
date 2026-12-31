@@ -220,9 +220,12 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
   let hulls: Hull[] = [];
   /** What stands on the ground, and the ground by itself. Only a flat drawing cuts the ground off */
   const floors = new Set((from as readonly string[]).includes("2d") ? floorsOf(b.scene) : []);
+  const floored = floorsOf(b.scene).length > 0;
   let bare: Hull | undefined;
   /** The lowest solid at each moment, lowest and highest of them. Only what stays as low all the time stands on something */
   let lows = [Infinity, -Infinity];
+  /** How far the highest hanging solid is above it. Its shadow on a floor that nobody drew would look like a stray mark */
+  let above = 0;
   let words: { l: LabelItem; s: string }[][] = [];
   let widths = looks.map(() => 6);
   const start = () => {
@@ -230,6 +233,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
     words = looks.map(() => []);
     bare = floors.size ? new Hull(poses.map((p) => cameraOf(p, aspect))) : undefined;
     lows = [Infinity, -Infinity];
+    above = 0;
   };
   const look = (s: number) => {
     sim.at(sim.duration * s);
@@ -238,7 +242,12 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
       hulls[flat].add(items, s);
       if (flat === 0) {
         let low = Infinity;
-        for (const it of items) if (it.t === "mesh" && !it.arrow && !it.mark && !it.glass && !it.pale && it.geo.solid && it.n > 0) each(it, (_, y) => { if (y < low) low = y; });
+        const under = new Map<string, number>();
+        for (const it of items) if (it.t === "mesh" && !it.arrow && !it.mark && !it.glass && !it.pale && it.geo.solid && it.n > 0) each(it, (_, y) => {
+          if (y < low) low = y;
+          if (y < (under.get(it.node) ?? Infinity)) under.set(it.node, y);
+        });
+        above = Math.max(above, ...[...under.values()].map((y) => y - low));
         lows = [Math.min(lows[0], low), Math.max(lows[1], low)];
       }
       if (flat === looks.length - 1) bare?.add(items.filter((i) => !floors.has(i.node) && i.t !== "label"), s);
@@ -275,7 +284,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
     }
     const across = 2 * Math.max(box[2] - 0.5, 0.5 - box[0]);
     const round = 2 * Math.hypot(...[0, 2].map((i) => Math.max(hi[i] - pose.center[i], pose.center[i] - lo[i])));
-    return { center: pose.center, width: pose.width, span: Math.min(1, flat ? across : Math.max(across, round / pose.width)), ...(!flat && Number.isFinite(lows[1]) && lows[1] - lows[0] < 0.01 * pose.width && { base: lows[0] }) };
+    return { center: pose.center, width: pose.width, span: Math.min(1, flat ? across : Math.max(across, round / pose.width)), ...(!flat && Number.isFinite(lows[1]) && lows[1] - lows[0] < 0.01 * pose.width && (above < 0.18 * pose.width || floored) && { base: lows[0] }) };
   };
   start();
   look(0);

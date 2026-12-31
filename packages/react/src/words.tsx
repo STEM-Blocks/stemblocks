@@ -1,6 +1,6 @@
 "use client";
 import { parseCite, type Answer, type Stem, type StemDoc, type Text } from "@sulur/stemblocks";
-import { beside, figures, infoOf, inLocale, isGap, math, mathSpans, partText, plain, rawPick, texNow, told, replyOf, toneCss, type CAsk, type Part } from "@sulur/stemblocks/internal";
+import { beside, figures, infoOf, inLocale, isGap, math, mathSpans, partText, plain, plainMaths, rawPick, texNow, texText, told, replyOf, toneCss, type CAsk, type Part } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { askOf, orWait, said, useBlock, useLive, useMaybeSnap, useSnap, useStem } from "./root.tsx";
@@ -142,6 +142,8 @@ export function Named({ text, tex }: { text: Text | undefined; tex?: string }): 
   const { stem } = useBlock();
   const said = rawPick(text, stem.locale);
   const raw = tex ? (beside(said, tex) as string) : said;
+  // "f(x_q)" beside the symbol f(x_q) is the symbol
+  if (tex && bareTex(plainMaths(raw)) === bareTex(texText(tex))) return null;
   const spans = tex ? mathSpans(raw) : [];
   const last = spans.at(-1);
   if (last?.t === "text") {

@@ -29,11 +29,11 @@ Plan in one line each: mechanism (`title` names it, never a question; `about` sa
 ## What the reader must see
 
 - Draw an `arrow` for every vector the task names (also one that lies along a rod) and every force on a body, with its symbol as `label` ("W", "T", "v") and a tone of its own.
-- Clip what leaves the picture (`"shownY": "y < 0 ? none : y"` for a landed ball; numbers go on). Keep moving bodies at least 14 px wide, and scale body `r` and arrow `len` with a scene-size formula when slider ranges vary widely, so nothing shrinks to a dot or blows up at the low end. Hide fixed-length arrows with `show` while 0.
+- Clip what leaves the picture (`"shownY": "y < 0 ? none : y"` for a landed ball; numbers go on). Keep moving bodies at least 14 px wide and arrows on a body 4 or more times its radius long, and scale body `r` and arrow `len` with a scene-size formula when slider ranges vary widely, so nothing shrinks to a dot or blows up at the low end. Hide fixed-length arrows with `show` while 0.
 - Compared items share origin and scale (`at` is body centre, never lifted by radius).
 - Start each path or body's `about` with its name for the legend. Reserve scene `label` for names the reader needs; never label helpers. Number a family alike ("Mode 1", "Mode 2"): it shares one row.
 - Graph/function task: the graph itself is the scene (`axes` + `line` with `curve`, `repeat` for families); `plots` stand small beside it and formulas go to `equations`. Omit `view.aspect` and axes `size`: x and y get a scale of their own. What stands in values of other axes says `"on": "<axes>"`. In `stems`/`bars` with `now`, return `none` (not `0`) when excluded. Show the whole result at `t = 0`.
-- 3D with z up: set `"view": { "up": "z" }` and write every position, vector and `axes` as `[x, y, z]` (no swapped coordinates, no `up: "z"` on `axes` alone, no swapped axis names).
+- x right, y up in the picture. Only when the task gives three coordinates with z up: set `"view": { "up": "z" }` and write every position, vector and `axes` as `[x, y, z]` (no swapped coordinates, no `up: "z"` on `axes` alone, no swapped axis names).
 - Syntax: `"readouts":["u",{"expr":"2*u","label":"Double"}]`; plot `"points":{"p":{"x":"a","y":"b"}}`; plain numbers in check `with`; divide `t` by a hidden duration param (`unit: "s"`) before using it as a fraction; write `{u}` alone (it includes its unit).
 - Significant figures (`check` enforces): 3 figures by default (leave `digits` out); whole counts use `digits: 0` or `{n:0}`; never type model values (`{m}`, not `"2 kg"`); never round in formulas; use a larger unit from 1000 on.
 

@@ -9,9 +9,9 @@ const DEG = Math.PI / 180;
 export type Pose = { yaw: number; pitch: number; /** Opening angle; near 0 there is no perspective */ fov: number; width: number; center: V3; /** Share of the width that is taken up, from whichever side; in a tall picture the rest can go */ span?: number; /** How far the lamps of the studio are turned around the vertical */ light?: number };
 export const FLAT = 0.7 * DEG;
 export const DEEP = 20 * DEG;
-/** Where the camera stands when the document does not say, in degrees. Gentle enough that compared lengths and angles stay readable, with clear depth; z-up scenes open slightly further round so x does not point straight at the eye. */
+/** Where the camera stands when the document does not say, in degrees. Gentle enough that compared lengths and angles stay readable, with clear depth; z-up scenes are seen from the other side, so that x comes a little nearer and y goes away to the right. */
 const HOME = -18;
-const HOME_Z = -24;
+const HOME_Z = 35;
 const PITCH = 16;
 const PITCH_Z = 20;
 

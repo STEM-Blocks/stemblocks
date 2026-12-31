@@ -1294,6 +1294,16 @@ export class SceneRunner {
     return node.vocab.reach(p.doc, node, apply(back, ...from), turn(back, ...dir), e, (env) => void this.sim.fill(env, env[p.t]));
   }
 
+  /** The height of level ground, a little below it, or -Infinity in a scene without one. */
+  private floorNow(e: Env): number {
+    let low = Infinity;
+    for (const n of this.s.nodes) if (n.type === "ground" && n.p.land && Array.isArray(n.p.from) && !n.chain.some((c) => c.loops.length)) {
+      const v = (n.p.from as Fn[]).map((f) => f(e)) as V3;
+      const m = matrixOf(n, e);
+      low = Math.min(low, m[1] * v[0] + m[5] * v[1] + m[9] * v[2] + m[13]);
+    }
+    return low < Infinity ? low - 1e-3 * Math.max(1, Math.abs(low)) : -Infinity;
+  }
   /** Follows a point through the past (and optionally future) of the run. */
   private trail(
     node: CNode, e: Env, o: SceneOptions,
@@ -1320,6 +1330,8 @@ export class SceneRunner {
     const colorFn = p.color as Fn | undefined;
     // A body that is gone from some moment on, such as one that has landed, leaves no path after it
     let seen = typeof raw.at === "string" ? (this.s.byId.get(raw.at)?.p.show as Fn | undefined) : undefined;
+    // Nothing goes on below the ground that it came down to
+    const floor = this.floorNow(e);
     const at = (t: number, out: number[] | Float32Array, k: number, colOut?: Float32Array | number[], ck = 0) => {
       const probe: Env = (this.probe ??= new Float64Array(e.length));
       probe.set(e);
@@ -1333,6 +1345,7 @@ export class SceneRunner {
         for (let i = 0; i < 3; i++) out[k + i] = m[12 + i];
         return false;
       });
+      if (out[k + 1] < floor) for (let i = 0; i < 3; i++) out[k + i] = NaN;
       if (colOut && colorFn && shade) shade(colorFn(probe), colOut, ck);
     };
     // The way of the whole run is known; only the settings and the places of the layout change it. Measured once, then cut to length

@@ -22,6 +22,8 @@ const CLEAR = 30;
 /** Beside one of the same scale that is some times as long, an arrow needs a little more. */
 const SMALL = 12;
 const LONGER = 3;
+/** An arrow on a body is at least this many times as long as the way from the middle of the body to its side. */
+const STUB = 1.7;
 /** An arrow that is longer than this share of the picture is in the way. */
 const MOST = 0.3;
 /** Parts may reach this far over the edge, as a share of the picture. */
@@ -79,7 +81,7 @@ export class Fit {
   /** The place of each part over the run, at the values the block opens with */
   private readonly home = new Map<string, Box>();
   private readonly gone = new Map<string, { by: number; with: string }>();
-  private readonly seen = new Map<string, { free: number; long: number; body?: string }[]>();
+  private readonly seen = new Map<string, { free: number; long: number; body?: string; /** From its place to the skin of that body */ deep: number }[]>();
   private readonly range = new Map<string, { min: number; max: number }>();
   private vertical?: string;
   /** Arrows and the largest value each stands for, and those that keep their length while it is 0 */
@@ -309,10 +311,11 @@ export class Fit {
         if (out > inside) [inside, body] = [out, q.node];
       }
       // It may have stepped out by itself
+      const deep = Math.max(inside, len(run.steps.get(id) ?? [0, 0, 0]));
       const step = run.steps.get(id);
       if (step) inside = Math.max(0, inside - len(step));
       const all = this.seen.get(id) ?? [];
-      all.push({ free: L - inside, long: L, body });
+      all.push({ free: L - inside, long: L, body, deep });
       this.seen.set(id, all);
     }
   }
@@ -353,8 +356,14 @@ export class Fit {
       return [id, { ...some[some.length >> 1], low: some[some.length >> 2] }] as const;
     }));
     const scaleOf = (id: string) => JSON.stringify((nodes[id] as { len?: unknown } | undefined)?.len ?? 1);
-    for (const [id, { free, long, body, low }] of usual) {
+    for (const [id, { free, long, body, low, deep }] of usual) {
       if (this.small(id, low.free, low.long, [...usual].filter(([o]) => scaleOf(o) === scaleOf(id)).map(([o, q]) => [o, q.long]), out) || this.unlike(id, low.free, low.long, out)) continue;
+      if (free >= LOST * pixel && deep > 0 && long < STUB * deep && !id.includes("/")) {
+        const { len: scale = 1 } = nodes[id] as SceneNode & { len?: number | string };
+        const k = +((2 * STUB * deep) / long).toPrecision(2);
+        out.push({ level: "warning", path: `nodes.${id}.len`, message: `This arrow is no longer than its body is wide, so a reader sees only a stub of it`, hint: `Make it ${k} times as long: \`"len": ${Number.isFinite(+scale) ? +(+scale * k).toPrecision(2) : JSON.stringify(`${k}*(${scale})`)}\`, and the same for the other arrows with this \`len\`. Or draw the body smaller` });
+        continue;
+      }
       if (free >= LOST * pixel) continue;
       const range = this.range.get(id)!;
       const k = Math.max((long - free + CLEAR * pixel) / long, LOST * pixel / range.min);

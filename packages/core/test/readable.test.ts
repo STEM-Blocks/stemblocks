@@ -396,7 +396,7 @@ test("a scene with z up is written as [x, y, z], and its axes, arrows and points
   const top = Math.max(...items.filter((i): i is MeshItem => i.t === "mesh" && i.node === "a").map((i) => i.m[13]));
   assert.ok(top > 1, `${top}`);
   const at = (id: string) => [...items.find((i): i is MeshItem => i.t === "mesh" && i.node === id)!.m.slice(12, 15)].map((v) => Math.round(v * 100) / 100 + 0);
-  assert.deepEqual(at("q"), [0, 0, 1]);
+  assert.deepEqual(at("q"), [1, 0, 0]);
   assert.deepEqual(at("p"), at("q"));
   assert.equal(items.filter((i) => i.t === "label" && /n[012]$/.test(i.key)).length, 3);
 });
@@ -543,4 +543,22 @@ test("review sheet renders start, middle, end and slider ends and restores param
   const r = draw(s, { review: true, width: 240 });
   assert.equal(r.count, 5);
   assert.equal(s.snap.params.k, 2);
+});
+
+test("with z up, x goes to the right and z to the top, and a path ends at the ground", () => {
+  const up = new Stem(doc({ a: { type: "arrow", at: [0, 0, 0], vec: [1, 0, 0] }, b: { type: "arrow", at: [0, 0, 0], vec: [0, 0, 1] } }, { view: { mode: "2d", up: "z" } }), { calm: true });
+  const way = (id: string) => {
+    const { m } = up.items(true).find((i) => i.t === "mesh" && i.node === id) as { m: Float32Array };
+    return [m[4], m[5], m[6]].map((v) => Math.round((v / Math.hypot(m[4], m[5], m[6])) * 100) / 100 + 0);
+  };
+  assert.deepEqual([way("a"), way("b")], [[1, 0, 0], [0, 1, 0]]);
+  const fall = new Stem(doc({ g: { type: "ground", from: [-1, 0, 0], to: [9, 0, 0] }, p: { type: "trail", at: ["t", "2*t - t^2", 0] } }, { time: { duration: 8 } }), { calm: true });
+  fall.sim.at(8);
+  const path = fall.items(true).find((i) => i.t === "line" && i.node === "p") as { p: Float32Array };
+  assert.ok(Math.min(...path.p.filter((_, i) => i % 3 === 1)) > -0.02);
+  assert.ok(fall.frame().width < 12, `${fall.frame().width}`);
+});
+test("an arrow that is no longer than its body is named", () => {
+  const said = (r: number) => check(doc({ b: { type: "sphere", at: [0, 0, 0], r }, w: { type: "arrow", at: [0, 0, 0], vec: [0, -1, 0], tone: "force", label: "W", about: "Weight" }, g: { type: "box", at: [0, -3, 0], size: [6, 0.2, 1] } }, { view: { mode: "3d" } })).issues.some((i) => /only a stub/.test(i.message));
+  assert.deepEqual([said(0.9), said(0.25)], [true, false]);
 });

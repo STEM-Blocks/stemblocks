@@ -473,7 +473,7 @@ function drawAxes(n: CNode, kit: Draw): void {
     // The frame is measured at a width that is only near the final one, and on a phone words are large
     const spare = (q: number, l: number) => kit.out.push({ t: "line", node: n.id, p: Float32Array.from([...apply(kit.m, ...at(q)), ...apply(kit.m, ...at(q + l))]), c: [0, 0, 0, 0], width: 1, dash: false });
     if (small && kit.coarse && names[i]) spare(t, row(kit) * 1.45);
-    if (!marked || !(steps[i] > 0) || Math.hypot(look[i][0], look[i][1]) < 0.12) continue;
+    if (!marked || p.bare || !(steps[i] > 0) || Math.hypot(look[i][0], look[i][1]) < 0.12) continue;
     const by = asideOf(i);
     // None where the axes cross, unless that is a corner with a value of its own
     // Beside the graph of a function the numbers stand at its edge, where no curve runs over them
@@ -1033,6 +1033,9 @@ export const axes: Vocab = {
     for (const n of nodes) if (!n.vocab && n.parent?.type === "axes") attach(n, n.parent);
     // The graph of a function in the scene belongs to its axes when there is only one pair of them
     const all = nodes.filter((n) => n.type === "axes");
+    // Arrows in space have scales of their own, so numbers on the axes would only stand in their way
+    if (nodes.some((n) => n.type === "arrow") && !nodes.some((n) => n.type === "point" || (n.type === "line" && n.raw.curve !== undefined)))
+      for (const n of all) if (solidOf(n) && systemOf(n.raw) === "cartesian" && [n.raw.numbers, n.raw.ticks, n.raw.step, n.raw.unit].every((v) => v === undefined)) n.p.bare = true;
     if (all.length === 1) {
       const ax = all[0];
       const flatCart = systemOf(ax.raw) === "cartesian" && !solidOf(ax);
