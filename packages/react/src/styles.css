@@ -537,6 +537,8 @@
   [data-slot="stem-plot"] [data-point] { fill: var(--tone); }
   [data-slot="stem-plot"] [data-single] { fill: var(--tone); stroke: var(--tone); }
   [data-slot="stem-plot"] [data-single] circle { stroke: none; }
+  /* Where nothing is, the dot only says so */
+  [data-slot="stem-plot"] [data-rest] { fill: color-mix(in oklab, var(--stem-soft) 55%, var(--stem-page)); }
   [data-slot="stem-plot"] [data-bar] { stroke: none; opacity: 0.75; }
   [data-slot="stem-plot"] [data-around] { fill: none; stroke: var(--tone); }
   [data-slot="stem-plot"] [data-around="bars"] { stroke: var(--stem-text); }
@@ -560,6 +562,8 @@
   [data-slot="stem-plot-point"] text { paint-order: stroke; stroke: var(--stem-page); stroke-width: 4; stroke-linejoin: round; fill: var(--stem-text); font-size: 13px; font-weight: 600; }
   [data-slot="stem-plot"] [data-now] line { stroke: var(--stem-text); stroke-width: 1; opacity: 0.45; }
   [data-slot="stem-plot"] [data-now] circle { fill: var(--tone); stroke: var(--stem-page); stroke-width: 2; }
+  /* On a stem or a dot a mark is a ring, so that it hides neither that one nor its neighbours */
+  [data-slot="stem-plot"] :is([data-now], [data-slot="stem-plot-point"]) circle[data-ring] { fill: none; stroke: var(--stem-text); stroke-width: 1.5; }
   [data-slot="stem-trial-dot"] { cursor: pointer; outline: none; }
   [data-slot="stem-trial-dot"] circle { fill: var(--stem-page); stroke: var(--stem-text); stroke-width: 1.5; transition: fill var(--stem-quick), stroke-width var(--stem-quick); }
   [data-slot="stem-trial-dot"] text { fill: var(--stem-text); font-size: 10.5px; font-weight: 650; font-variant-numeric: tabular-nums; pointer-events: none; }

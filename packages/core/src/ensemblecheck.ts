@@ -5,10 +5,15 @@ import { Ensemble, valuesOf } from "./ensemble.ts";
 import { each, framesOf } from "./frame.ts";
 import { light } from "./look.ts";
 import { Stem } from "./stem.ts";
-import { samplePlot } from "./plot.ts";
+import { lastAt, samplePlot, type Curves } from "./plot.ts";
 import type { Issue } from "./types.ts";
 
 const MOMENTS = [0.21, 0.5, 0.83, 1];
+/** A curve between two of its samples. Each run has more of them where its own curve bends. */
+const valueAt = ({ run, ys }: Omit<Curves, "now">, i: number, v: number): number => {
+  const [n, y] = [Math.max(0, lastAt(run, v)), ys[i]];
+  return n + 1 < run.length && run[n + 1] > run[n] ? y[n] + ((y[n + 1] - y[n]) * (v - run[n])) / (run[n + 1] - run[n]) : y[n];
+};
 
 export function* ensembleIssues(b: Block, out: Issue[]): Generator<void, void> {
   if (!b.ensembles || out.some((i) => i.level === "error")) return;
@@ -51,7 +56,7 @@ export function* ensembleIssues(b: Block, out: Issue[]): Generator<void, void> {
       s.sim.at(s.t);
       return [samplePlot(c, s.sim, new Float64Array(s.env.length)), ...many.curves(c, 0)];
     });
-    let differ = curves.some(([live, ...all]) => live.ys.some((_, i) => all.some((q) => q.ys[i].some((y, n) => Math.abs(y - all[0].ys[i][n]) > 0.02 * (live.y[1] - live.y[0])))));
+    let differ = curves.some(([live, ...all]) => live.ys.some((_, i) => all.some((q) => q.ys[i].some((y, n) => Math.abs(y - valueAt(all[0], i, q.run[n])) > 0.02 * (live.y[1] - live.y[0])))));
     let drawn = !of.nodes.length;
     for (const q of of.nodes.length ? MOMENTS : []) {
       const places = many.values.map((_, i) => {

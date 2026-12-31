@@ -15,7 +15,7 @@ import { fmt, mark, mathSpans, plain, plainMaths, power, rawPick, unitless, unit
 type P2 = [number, number];
 type Box = [x0: number, y0: number, x1: number, y1: number];
 export type Tick = { v: number; at: number; s: string; end?: boolean };
-export type PointName = { id: string; x: number; y: number; s: string; side: Side; tx: number; ty: number; anchor: "start" | "middle" | "end" };
+export type PointName = { id: string; x: number; y: number; s: string; side: Side; tx: number; ty: number; anchor: "start" | "middle" | "end"; /** It stands on a stem or a dot, so its mark is a ring of this size around that */ on?: number };
 export type Chart = {
   plot: CPlot; curves: Omit<Curves, "now">;
   w: number; h: number;
@@ -387,6 +387,31 @@ export function bars(c: Chart, k: number, env: Float64Array): Box[] {
 export const pathOf = (c: CPlot): boolean => c.kind === "time" && c.raw.x !== undefined && !c.polar;
 /** The size of a mark in pixels. */
 export const sizeOf = (way: Way, width: number | undefined): number => Math.min(40, Math.max(0.25, way === "boxes" ? 2 : width ?? (way === "line" ? 2 : way === "stems" ? 2 : 2.8)));
+/** The dot of a stem or of a series of dots. Where a stem has no height, a small one is enough. */
+export const dotOf = (way: Way, size: number, rest = false): number => (way !== "stems" ? size : rest ? Math.min(2, size) : size + 1.4);
+/** The ring that marks a stem or a dot. A curve has none: there the mark is a dot. */
+export const ringOf = (s: CPlot["y"][number], env: Env): number | undefined => (s.as === "stems" || s.as === "dots" ? dotOf(s.as, sizeOf(s.as, s.width?.(env) || undefined)) + 2 : undefined);
+/**
+ * A stem of no height. Where another group has one that is not 0 it is gone: "In the sum" and "Left out" share
+ * their places, and a dot at 0 would stand there as if it told something. Where all are 0 one quiet dot stays.
+ */
+export function restOf(c: Chart, i: number, n: number): "gone" | "quiet" | undefined {
+  const { plot, curves } = c;
+  const group = (k: number) => plot.y[k].as === "stems" && !plot.y[k].to;
+  if (!group(i) || c.round) return undefined;
+  const nil = (k: number) => {
+    const [lo, hi] = plot.y[k].right && curves.y2 ? curves.y2 : curves.y;
+    return Math.abs(curves.ys[k][n]) <= 1e-9 * (hi - lo);
+  };
+  if (!nil(i)) return undefined;
+  const others = plot.y.flatMap((_, k) => (k !== i && group(k) && curves.xss[k][n] === curves.xss[i][n] ? [k] : []));
+  return others.some((k) => (nil(k) ? k < i : Number.isFinite(curves.ys[k][n]))) ? "gone" : "quiet";
+}
+/** What the marker reads on each curve, without the zeros of groups of stems that have none at this place. */
+export function readAt(plot: CPlot, m: { xs: readonly number[]; y: readonly number[] }): number[] {
+  const group = (k: number) => plot.y[k].as === "stems" && !plot.y[k].to;
+  return m.y.map((v, i) => (v === 0 && group(i) && m.y.some((w, k) => k !== i && group(k) && m.xs[k] === m.xs[i] && Number.isFinite(w) && w !== 0) ? NaN : v));
+}
 
 // ------------------------------------------------------------------ names of points
 
@@ -394,8 +419,8 @@ export const sizeOf = (way: Way, width: number | undefined): number => Math.min(
 const LIFT = 11;
 const SIDES: Side[] = ["top", "right", "left", "bottom"];
 /** Where the words start, and the box they fill. Along the diagonal they sit a little closer. */
-function stand(x: number, y: number, side: Side, w: number, dx = 0, dy = 0): { tx: number; ty: number; anchor: PointName["anchor"]; box: Box } {
-  const [tx, ty, anchor] = side === "left" ? [x - 8, y + dy + 4.5, "end" as const] : side === "right" ? [x + 8, y + dy + 4.5, "start" as const] : [x + dx, y + (side === "top" ? -8 : side === "bottom" ? 17 : 4.5), "middle" as const];
+function stand(x: number, y: number, side: Side, w: number, dx = 0, dy = 0, off = 0): { tx: number; ty: number; anchor: PointName["anchor"]; box: Box } {
+  const [tx, ty, anchor] = side === "left" ? [x - 8 - off, y + dy + 4.5, "end" as const] : side === "right" ? [x + 8 + off, y + dy + 4.5, "start" as const] : [x + dx, y + (side === "top" ? -8 - off : side === "bottom" ? 17 + off : 4.5), "middle" as const];
   const left = anchor === "end" ? tx - w : anchor === "start" ? tx : tx - w / 2;
   return { tx, ty, anchor, box: [left, ty - BOLD * 0.8, left + w, ty + BOLD * 0.25] };
 }
@@ -429,10 +454,12 @@ function place(c: Chart, { locale, measure = about, env = NOTHING }: ChartLook, 
   if (!had) plot.y.forEach((s, k) => {
     if (s.as === "bars" || s.as === "boxes" || s.band) return;
     if (s.as !== "line") return curves.ys[k].forEach((v, i) => {
+      const rest = restOf(c, k, i);
+      if (rest === "gone") return;
       const p: P2 = c.round ? c.round.at(curves.xss[k][i], v) : [c.X(curves.xss[k][i]), inside(c, v, k)];
       if (!Number.isFinite(p[0] + p[1])) return;
       if (s.as === "stems") lines.push([c.round ? [c.round.cx, c.round.cy] : [p[0], baseOf(c, k)], p]);
-      const size = sizeOf(s.as, s.width?.(env) || undefined) + (s.as === "stems" ? 1.4 : 0);
+      const size = dotOf(s.as, sizeOf(s.as, s.width?.(env) || undefined), !!rest);
       dots.push([p[0] - size, p[1] - size, p[0] + size, p[1] + size]);
     });
     for (const { p: run } of stretches(c, k)) {
@@ -443,6 +470,14 @@ function place(c: Chart, { locale, measure = about, env = NOTHING }: ChartLook, 
       }
     }
   });
+  // A point on a stem or on a dot: the mark goes around it
+  const on = pts.map((p) => {
+    const d = dots.find((q) => Math.hypot((q[0] + q[2]) / 2 - p.x, (q[1] + q[3]) / 2 - p.y) < 1.5);
+    return d && (d[2] - d[0]) / 2 + 2;
+  });
+  // The line of the marker goes through a point that stands where the reader reads the curves
+  const here = String(plot.raw.now ?? (plot.kind === "param" ? plot.name : ""));
+  const ruled = (id: string) => !c.round && !pathOf(plot) && !!here && String(plot.raw.points?.[id]?.x) === here && !plot.y.some((s) => s.x);
   const field: Box = c.round ? [1, c.t, c.w - 1, c.b] : [c.l + 2, 1, c.y2 ? c.r : c.w - 1, c.b - 1];
   /** A name moves along until it is inside the chart */
   const keep = (at: ReturnType<typeof stand>) => {
@@ -452,18 +487,21 @@ function place(c: Chart, { locale, measure = about, env = NOTHING }: ChartLook, 
     return { ...at, tx: at.tx + dx, ty: at.ty + dy, box: [x0 + dx, y0 + dy, x1 + dx, y1 + dy] as Box, moved: Math.abs(dx) + Math.abs(dy) };
   };
   const done: (PointName & { box: Box })[] = [];
-  const cost = (at: ReturnType<typeof keep>, x: number, y: number) => {
+  const cost = (at: ReturnType<typeof keep>, x: number, y: number, rule: boolean) => {
     let n = at.moved * 0.4;
     const box: Box = [at.box[0] - 2, at.box[1] - 1, at.box[2] + 2, at.box[3] + 1];
     for (const d of done) if (d.s) n += overlap(box, d.box) * 0.6;
-    for (const p of pts) n += overlap(box, [p.x - 5, p.y - 5, p.x + 5, p.y + 5]) * (p.x === x && p.y === y ? 1 : 0.6);
+    for (const p of pts) n += overlap(box, p.x === x && p.y === y ? [x - 3.5, y - 3.5, x + 3.5, y + 3.5] : [p.x - 5, p.y - 5, p.x + 5, p.y + 5]) * (p.x === x && p.y === y ? 1 : 0.6);
+    if (rule) n += through(box, [x, c.t], [x, c.b]);
     for (const [a, b] of lines) n += through(box, a, b);
     for (const d of dots) n += overlap(box, d) * 0.6;
     return n;
   };
   // Those with a side of their own come first, so that the others keep off them
   for (const p of [...pts.filter((p) => p.q.side), ...pts.filter((p) => !p.q.side)]) {
-    let best = keep(stand(p.x, p.y, p.q.side ?? "top", p.w));
+    const ring = on[pts.indexOf(p)];
+    const off = ring ? Math.max(0, ring - 3.4) : 0;
+    let best = keep(stand(p.x, p.y, p.q.side ?? "top", p.w, 0, 0, off));
     let side: Side = p.q.side ?? "top";
     if (p.w) {
       const own = p.q.side;
@@ -475,14 +513,14 @@ function place(c: Chart, { locale, measure = about, env = NOTHING }: ChartLook, 
         const upright = one === "top" || one === "bottom";
         // A little along its side: beside the point, or above and below the line that the point stands on. The side that the author gave stays. One that moves would jump
         for (const by of own && goes ? [0] : upright ? [0, p.w / 2 + 4, -p.w / 2 - 4] : goes ? [0] : [0, -LIFT, LIFT]) {
-          const at = keep(stand(p.x, p.y, one, p.w, upright ? by : 0, upright ? 0 : by));
-          const n = cost(at, p.x, p.y) + (own ? 0 : i * 1.5) + (by ? (own ? 12 : 5) : 0) - (was === one ? 8 : 0);
+          const at = keep(stand(p.x, p.y, one, p.w, upright ? by : 0, upright ? 0 : by, off));
+          const n = cost(at, p.x, p.y, ruled(p.q.id)) + (own ? 0 : i * 1.5) + (by ? (own ? 12 : 5) : 0) - (was === one ? 8 : 0);
           if (n < low - 1e-6) [low, best, side] = [n, at, one];
         }
       }
       if (!own) sides?.set(p.q.id, side);
     }
-    done.push({ id: p.q.id, x: p.x, y: p.y, s: p.s, side, tx: best.tx, ty: best.ty, anchor: best.anchor, box: best.box });
+    done.push({ id: p.q.id, x: p.x, y: p.y, s: p.s, side, tx: best.tx, ty: best.ty, anchor: best.anchor, ...(ring && { on: ring }), box: best.box });
   }
   return done;
 }

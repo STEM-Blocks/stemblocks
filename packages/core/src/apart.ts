@@ -3,6 +3,7 @@
  * says what each is, but gives no colours, gets five black lines. Here those that look the same are
  * told apart: a family (harmonic 1, 2, 3) shares one quiet tone, others get one each.
  */
+import { texText } from "./text.ts";
 import type { Text, Tone, SceneNode, StemDoc } from "./types.ts";
 import { parseUnit, sameDim } from "./units.ts";
 import type { CNode } from "./vocab.ts";
@@ -31,6 +32,40 @@ export const first = (t: Text | undefined, f = nameIn): Text | undefined => {
 /** A letter with an index in plain words is maths: "Partial sum S_N(x)" is written "Partial sum $S_N(x)$". */
 const INDEXED = /(?<![\w\\])([A-Za-z])_(\w+)(\([a-z]\))?/g;
 export const symbols = (t: Text): Text => each(t, (s) => (s.includes("$") ? s : s.replace(INDEXED, (_, a: string, i: string, of = "") => `$${a}_{${i}}${of}$`)));
+
+/** R_0, R₀ and (R0) are one symbol, and so are F and a bold F or one with an arrow */
+const same = (s: string) => s.normalize("NFKD").replace(/[\s_{}()^\p{M}]/gu, "");
+/** Where an equation in plain words ends: "M = r × F about the origin" goes on with "about" */
+const GOES_ON = /^(?!(?:sin|cos|tan|cot|exp|log|sqrt|abs|max|min)$)(?:\p{L}{3,}|at|of|on|in|by|to|di|ke)$/iu;
+/** Words that are no symbol, though they look like one */
+const ARTICLE = /^[aAI]$/;
+/**
+ * A name beside its symbol. "Weight W = m g" with W is "Weight", "Force F at the end" with F is "Force at the end":
+ * the symbol that stands after it says the rest. A name that would lose all its words stays as it is.
+ */
+export function beside(t: Text, tex: string): Text {
+  // Maths that cannot be read has its own message elsewhere, and is only no symbol here
+  const plain = (q: string): string => {
+    try { return same(texText(q)); } catch { return ""; }
+  };
+  const mark = plain(tex);
+  const one = (s: string): string => {
+    const is = (q: string) => q.trim() !== "" && plain(q) === mark;
+    let out = s.replace(/\s*\$([^$]+)\$/g, (all, q: string) => (is(q.split("=")[0]) ? "" : all));
+    if (out === s && !s.includes("$")) {
+      const words = s.split(" ");
+      const at = words.findIndex((w, i) => i > 0 && same(w) === mark && (words[i + 1] === "=" || !ARTICLE.test(w)));
+      if (at < 0) return s;
+      let end = at + 1;
+      if (words[end] === "=") while (end < words.length && !GOES_ON.test(words[end])) end++;
+      words.splice(at, end - at);
+      out = words.join(" ");
+    }
+    out = out.trim().replace(/[\s,:]+$/, "");
+    return /\p{L}{3}/u.test(out.replace(/\$[^$]*\$/g, "")) ? out : s;
+  };
+  return mark ? each(t, one) : t;
+}
 
 /** A number or a letter that counts the members of a family. */
 const INDEX = /^(\d+|[A-Za-z]|[A-Za-z]_\w+)$/;

@@ -1,6 +1,6 @@
 "use client";
 import { parseCite, type Answer, type Stem, type StemDoc, type Text } from "@sulur/stemblocks";
-import { figures, infoOf, inLocale, isGap, math, mathSpans, partText, plain, rawPick, texNow, told, replyOf, toneCss, type CAsk, type Part } from "@sulur/stemblocks/internal";
+import { beside, figures, infoOf, inLocale, isGap, math, mathSpans, partText, plain, rawPick, texNow, told, replyOf, toneCss, type CAsk, type Part } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { askOf, orWait, said, useBlock, useLive, useMaybeSnap, useSnap, useStem } from "./root.tsx";
@@ -140,7 +140,8 @@ const bareTex = (s: string) => s.replace(/[\s{}]|\\(?:mathrm|text)/g, "");
 /** A name with its maths. The symbol that stands beside it is not said twice: "Centre of mass x_G" with x_G, or "Force F" with F. */
 export function Named({ text, tex }: { text: Text | undefined; tex?: string }): ReactNode {
   const { stem } = useBlock();
-  const raw = rawPick(text, stem.locale);
+  const said = rawPick(text, stem.locale);
+  const raw = tex ? (beside(said, tex) as string) : said;
   const spans = tex ? mathSpans(raw) : [];
   const last = spans.at(-1);
   if (last?.t === "text") {

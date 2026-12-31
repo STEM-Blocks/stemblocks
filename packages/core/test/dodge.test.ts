@@ -96,8 +96,8 @@ test("labels stand at least 4 px clear of drag handles and do not overlap each o
     const [x, y] = [p[0] * w, p[1] * h];
     const wide = Math.max(14, (id === "p1" ? 4 : 3) * 8.4 + 2);
     const high = 8.4 * 2.2;
-    const left = l.side === "left" ? x - wide - 9 : l.side === "right" ? x + 9 : x - wide / 2;
-    const top = l.side === "top" ? y - high - 6 : l.side === "bottom" ? y + 7 : y - high / 2;
+    const left = l.side === "left" ? x - wide - 9 : l.side === "right" ? x + 9 : l.side.endsWith("-left") ? x - wide - 7 : l.side.endsWith("-right") ? x + 7 : x - wide / 2;
+    const top = l.side === "top" ? y - high - 6 : l.side === "bottom" ? y + 7 : l.side.startsWith("top-") ? y - high - 5 : l.side.startsWith("bottom-") ? y + 6 : y - high / 2;
     return [left, top, left + wide, top + high] as const;
   };
   const b1 = boxOfLabel("p1");

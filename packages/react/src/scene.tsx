@@ -70,7 +70,7 @@ function LegendRow({ row }: { row: CLegend }) {
   const { seen, away, last, gone } = stem.rowState(row);
   return (
     <div ref={ref} onPointerEnter={(e) => row.node && e.pointerType === "mouse" && light(stem, row.node)} onPointerLeave={() => unlight(stem)} data-off={seen ? undefined : ""} data-away={away ? "" : undefined} data-last={last ? "" : undefined} data-gone={gone ? "" : undefined} suppressHydrationWarning data-tone={row.tone} style={toned(stem.block.doc, row.tone)}>
-      <dt><i aria-hidden="true" data-sign={row.sign} /><Named text={row.label} tex={row.tex} />{row.tex && <> <StemTex>{row.tex}</StemTex></>}</dt>
+      <dt><i aria-hidden="true" data-sign={row.sign} /><span><Named text={row.label} tex={row.tex} />{row.tex && <> <StemTex>{row.tex}</StemTex></>}</span></dt>
       <dd suppressHydrationWarning>{text()}</dd>
       {!row.most && !row.bare && <Difference of={row} />}
     </div>

@@ -339,6 +339,11 @@ export type More = {
 };
 
 const N = 240;
+/** A bend that differs from a straight line by less than this share of the height of a chart is not seen: a quarter of a pixel */
+const FINE = 0.002;
+/** Between two even samples there are at most this many steps, and in all curves of one pass this many samples more */
+const PARTS = 8;
+const MORE = 2 * N;
 /** Stems and bars where nothing says how many */
 const FEW = 24;
 const single = (s: CSeries) => s.as !== "line";
@@ -379,14 +384,16 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
   // Where a point that goes along will come, so that the axis has room for it from the start
   const goes = c.kind === "time" ? c.points.filter((q) => q.moves) : [];
   const far = goes.map((): [number, number] => [Infinity, -Infinity]);
-  const pass = (n: number, at: (i: number) => number, of: (s: CSeries) => boolean) => {
+  const pass = (n: number, at: (i: number) => number, of: (s: CSeries) => boolean, had?: { from: (i: number) => number; run: Float64Array; xs: Float64Array }) => {
     const run = new Float64Array(n + 1);
+    // What the even samples have worked out already is taken over
+    const old = had && { ys: [...ys], xss: [...xss], more: [...more] };
     const xs = new Float64Array(n + 1);
     c.y.forEach((s, k) => {
       if (!of(s)) return;
       ys[k] = new Float64Array(n + 1);
       xss[k] = s.x ? new Float64Array(n + 1) : xs;
-      const m = more[k];
+      const m = old && more[k] ? (more[k] = {}) : more[k];
       if (!m) return;
       const two = (): [Float64Array, Float64Array] => [new Float64Array(n + 1), new Float64Array(n + 1)];
       if (s.to) m.to = new Float64Array(n + 1);
@@ -396,6 +403,19 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
     });
     for (let i = 0; i <= n; i++) {
       const v = (run[i] = at(i));
+      const j = had ? had.from(i) : -1;
+      if (j >= 0) {
+        xs[i] = had!.xs[j];
+        for (let k = 0; k < c.y.length; k++) {
+          if (!of(c.y[k])) continue;
+          ys[k][i] = old!.ys[k][j];
+          if (c.y[k].x) xss[k][i] = old!.xss[k][j];
+          const [m, w] = [more[k], old!.more[k]];
+          if (m?.to) m.to[i] = w!.to![j];
+          if (m?.err) for (const q of [0, 1]) m.err[q][i] = w!.err![q][j];
+        }
+        continue;
+      }
       let q = scratch;
       if (c.kind === "time") sim.fill(scratch, v, c.along);
       else if (other) {
@@ -435,7 +455,30 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
         }
       }
     }
+    if (had && main?.run === had.run) main = { xs, run };
     main ??= { xs, run };
+    return { xs, run };
+  };
+  /**
+   * Even samples, and more of them only where a curve bends more than these can show. Each point that is another run
+   * of the equations costs too much for that.
+   */
+  const bent = (m: number, at: (i: number) => number, of: (s: CSeries) => boolean) => {
+    const even = pass(m, at, of);
+    if (n !== N || said || other) return;
+    const parts = partsOf(c, even.xs, xss, ys, of);
+    if (!parts) return;
+    const run: number[] = [];
+    const from: number[] = [];
+    for (let i = 0; i <= m; i++) {
+      run.push(even.run[i]);
+      from.push(i);
+      for (let k = 1; i < m && k < parts[i]; k++) {
+        run.push(even.run[i] + ((even.run[i + 1] - even.run[i]) * k) / parts[i]);
+        from.push(-1);
+      }
+    }
+    pass(run.length - 1, (i) => run[i], of, { from: (i) => from[i], ...even });
   };
   /** Steps of a fixed size from the first one that lies in the range */
   const steps = (first: number, step: number, most: number, of: (s: CSeries) => boolean) => {
@@ -448,12 +491,12 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
   if (whole) steps(whole.from + Math.ceil((a - whole.from) / whole.step - 1e-9) * whole.step, whole.step, n, all);
   else {
     const m = said && !lone ? said : n;
-    if (c.y.some(curve) || !lone) pass(m, even ? (i) => a * (b / a) ** (i / m) : (i) => a + ((b - a) * i) / m, curve);
+    if (c.y.some(curve) || !lone) bent(m, even ? (i) => a * (b / a) ** (i / m) : (i) => a + ((b - a) * i) / m, curve);
     // A piece of a curve begins and ends exactly at its limits
     c.y.forEach((s, k) => {
       if (!own(s)) return;
       const [lo, hi] = [Math.max(a, Math.min(limits[k]![0], b)), Math.min(b, Math.max(limits[k]![1], a))];
-      pass(m, !(hi > lo) ? () => NaN : even ? (i) => (i === m ? hi : lo * (hi / lo) ** (i / m)) : (i) => (i === m ? hi : lo + ((hi - lo) * i) / m), (q) => q === s);
+      bent(m, !(hi > lo) ? () => NaN : even ? (i) => (i === m ? hi : lo * (hi / lo) ** (i / m)) : (i) => (i === m ? hi : lo + ((hi - lo) * i) / m), (q) => q === s);
     });
     if (lone) {
       const step = c.kind === "param" ? p.doc.params?.[c.name]?.step : c.kind === "local" ? 1 : undefined;
@@ -465,10 +508,10 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
   const { xs, run } = main!;
   const points = c.points.map((q) => ({ id: q.id, x: q.x(e), y: q.y(e), label: Object.fromEntries(Object.entries(q.label).map(([l, ps]) => [l, hold(ps, e)])), side: q.side(e) }));
   const good = (v: number, log: boolean) => Number.isFinite(v) && (!log || v > 0);
-  const y2 = c.right && (c.right.range ? ([c.right.range[0](e), c.right.range[1](e)] as [number, number]) : reach(c, ys, more, true, c.right.log));
+  const y2 = c.right && (c.right.range ? ([c.right.range[0](e), c.right.range[1](e)] as [number, number]) : reach(c, ys, more, true, c.right.log, e));
   let [lo, hi] = [Infinity, -Infinity];
   if (c.range) [lo, hi] = [c.range[0](e), c.range[1](e)];
-  else [lo, hi] = reach(c, ys, more, false, c.log.y, [...points.map((q) => q.y), ...far.flat()]);
+  else [lo, hi] = reach(c, ys, more, false, c.log.y, e, [...points.map((q) => q.y), ...far.flat()]);
   // The name of a point at the top needs room above it, and one that has to stand below needs room there
   if (!c.range && !c.polar && hi > lo && (!c.log.y || lo > 0)) for (const [i, q] of points.entries()) {
     // One that goes along finds room at its side
@@ -505,8 +548,57 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
   if (!(x1 > x0)) [x0, x1] = c.log.x ? [x0 / 2, x0 * 2] : [x0 - 1, x0 + 1];
   return { xs, run, xss, ys, more, y2, points, x: [x0, x1], y: [lo, hi] };
 }
+/**
+ * How many steps each interval between two even samples needs, or nothing when all are fine. The second difference of
+ * three neighbours tells how far the curve leaves the straight line between two of them.
+ */
+function partsOf(c: CPlot, xs: Float64Array, xss: readonly Float64Array[], ys: readonly Float64Array[], of: (s: CSeries) => boolean): Uint8Array | undefined {
+  const m = xs.length - 1;
+  const out = new Uint8Array(m).fill(1);
+  const spanOf = (vs: readonly ArrayLike<number>[], log: boolean): number => {
+    let [lo, hi] = [Infinity, -Infinity];
+    for (const q of vs) for (let i = 0; i < q.length; i++) if (Number.isFinite(q[i]) && (!log || q[i] > 0)) [lo, hi] = [Math.min(lo, q[i]), Math.max(hi, q[i])];
+    return log ? Math.log10(hi / lo) : hi - lo;
+  };
+  const look = (vs: Float64Array, log: boolean, span: number) => {
+    if (!(span > 0)) return;
+    const f = log ? Math.log10 : (v: number) => v;
+    let [a, b] = [f(vs[0]), f(vs[1])];
+    for (let i = 1; i < m; i++) {
+      const d = f(vs[i + 1]);
+      const off = Math.abs(a - 2 * b + d) / 8 / span;
+      if (off > FINE && off < Infinity) {
+        const k = Math.min(PARTS, Math.ceil(Math.sqrt(off / FINE)));
+        if (k > out[i - 1]) out[i - 1] = k;
+        if (k > out[i]) out[i] = k;
+      }
+      [a, b] = [b, d];
+    }
+  };
+  for (const right of [false, true]) {
+    const all = c.y.flatMap((s, k) => (of(s) && s.right === right ? [k] : []));
+    const log = !c.polar && (right ? !!c.right?.log : c.log.y);
+    const span = spanOf(all.map((k) => ys[k]), log);
+    for (const k of all) look(ys[k], log, span);
+  }
+  // A path bends along x too
+  const paths = c.y.flatMap((s, k) => (of(s) && s.x ? [xss[k]] : [])).concat(c.raw.x === undefined || c.polar ? [] : [xs]);
+  const wide = spanOf(paths, c.log.x);
+  for (const q of paths) look(q, c.log.x, wide);
+  let extra = 0;
+  for (const k of out) extra += k - 1;
+  if (!extra) return undefined;
+  // Where there are too many, each interval gets its share
+  if (extra > MORE) for (let i = 0, had = 0, given = 0; i < m; i++) {
+    had += out[i] - 1;
+    const upTo = Math.floor((had * MORE) / extra);
+    out[i] = 1 + upTo - given;
+    given = upTo;
+  }
+  return out;
+}
 /** The values that the curves of one axis reach, with some room, and with everything that stands around them. */
-function reach(c: CPlot, ys: readonly Float64Array[], more: readonly (More | undefined)[], right: boolean, log: boolean, extra: readonly number[] = []): [number, number] {
+function reach(c: CPlot, ys: readonly Float64Array[], more: readonly (More | undefined)[], right: boolean, log: boolean, e: Env, extra: readonly number[] = []): [number, number] {
   let [lo, hi] = [Infinity, -Infinity];
   const see = (vs: ArrayLike<number>) => {
     for (let i = 0; i < vs.length; i++) if (Number.isFinite(vs[i]) && (!log || vs[i] > 0)) [lo, hi] = [Math.min(lo, vs[i]), Math.max(hi, vs[i])];
@@ -521,6 +613,8 @@ function reach(c: CPlot, ys: readonly Float64Array[], more: readonly (More | und
     if (!log && !s.to && (s.fill || s.as === "stems" || s.as === "bars")) see([0]);
   });
   see(extra);
+  // Dots and thick lines go on around their value. The lowest chart has a field of 60 pixels
+  const wide = Math.max(0, ...c.y.flatMap((s) => (s.right !== right || s.as === "bars" || s.as === "boxes" || s.band ? [] : [((s.as === "line" ? (s.width?.(e) || 2) / 2 : Math.min(40, s.width?.(e) || 2.8) + (s.as === "stems" ? 1.4 : 0)) + 1) / 60])));
   // A round chart begins in the middle. What is below zero lies on the other side
   if (c.polar) return [0, Math.max(Math.abs(lo), Math.abs(hi)) || 1];
   if (!Number.isFinite(lo)) return log ? [1, 10] : [0, 1];
@@ -530,8 +624,19 @@ function reach(c: CPlot, ys: readonly Float64Array[], more: readonly (More | und
     const pad = Math.max(1.12, (hi / lo) ** 0.05);
     return [lo / pad, hi * pad];
   }
-  const pad = (hi - lo) * 0.06 || Math.abs(hi) * 0.1 || 1;
+  const pad = (hi - lo) * Math.max(0.06, wide) || Math.abs(hi) * 0.1 || 1;
   return [Math.abs(lo) > 1e-12 * Math.max(1, Math.abs(hi)) || lo < 0 ? lo - pad : lo, hi + pad];
+}
+/** The last sample that is not after `v`. The samples of a curve are not evenly spaced where it bends. */
+export function lastAt(run: ArrayLike<number>, v: number): number {
+  let [lo, hi] = [0, run.length - 1];
+  if (v < run[0]) return -1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (run[mid] <= v) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
 }
 /** The smallest distance between two neighbours. */
 export function gapOf(xs: ArrayLike<number>): number {
