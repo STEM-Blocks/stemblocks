@@ -16,7 +16,7 @@ import { compileScene, SceneRunner, type Item, type LabelItem } from "./scene.ts
 import { pick, plain } from "./text.ts";
 import type { Face, Mode, StemDoc } from "./types.ts";
 
-/** `span` is the share of the width that the scene takes up, from whichever side it is seen. `base` is the lowest y of solid bodies over the run, for grounding shadows when `view.ground` is omitted. */
+/** `span` is the share of the width that the scene takes up, from whichever side it is seen. `base` is the height that the scene stands on, for shadows without a `view.ground`. What hangs or flies has none. */
 export type Frame = { center: V3; width: number; span: number; base?: number };
 export type Box = [x0: number, y0: number, x1: number, y1: number];
 const MODES: readonly Mode[] = ["2d", "iso", "3d"];
@@ -221,22 +221,25 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
   /** What stands on the ground, and the ground by itself. Only a flat drawing cuts the ground off */
   const floors = new Set((from as readonly string[]).includes("2d") ? floorsOf(b.scene) : []);
   let bare: Hull | undefined;
-  let floorY = Infinity;
+  /** The lowest solid at each moment, lowest and highest of them. Only what stays as low all the time stands on something */
+  let lows = [Infinity, -Infinity];
   let words: { l: LabelItem; s: string }[][] = [];
   let widths = looks.map(() => 6);
   const start = () => {
     hulls = looks.map(() => new Hull(poses.map((p) => cameraOf(p, aspect))));
     words = looks.map(() => []);
     bare = floors.size ? new Hull(poses.map((p) => cameraOf(p, aspect))) : undefined;
-    floorY = Infinity;
+    lows = [Infinity, -Infinity];
   };
   const look = (s: number) => {
     sim.at(sim.duration * s);
     for (const flat of looks) {
       const items = run.items({ theme: light, coarse: true, width: widths[flat], small, explode: +apart, flat });
       hulls[flat].add(items, s);
-      if (flat === 0) for (const it of items) {
-        if (it.t === "mesh" && !it.arrow && !it.glass && !it.pale && it.geo.solid && it.n > 0) each(it, (_, y) => { if (y < floorY) floorY = y; });
+      if (flat === 0) {
+        let low = Infinity;
+        for (const it of items) if (it.t === "mesh" && !it.arrow && !it.glass && !it.pale && it.geo.solid && it.n > 0) each(it, (_, y) => { if (y < low) low = y; });
+        lows = [Math.min(lows[0], low), Math.max(lows[1], low)];
       }
       if (flat === looks.length - 1) bare?.add(items.filter((i) => !floors.has(i.node) && i.t !== "label"), s);
       for (const l of items) if (l.t === "label" && l.alpha > 0.3 && !l.inside?.of.below) words[flat].push({ l, s: plain(l.text, l.values ?? sim.e) });
@@ -272,7 +275,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
     }
     const across = 2 * Math.max(box[2] - 0.5, 0.5 - box[0]);
     const round = 2 * Math.hypot(...[0, 2].map((i) => Math.max(hi[i] - pose.center[i], pose.center[i] - lo[i])));
-    return { center: pose.center, width: pose.width, span: Math.min(1, flat ? across : Math.max(across, round / pose.width)), ...(!flat && Number.isFinite(floorY) && { base: floorY }) };
+    return { center: pose.center, width: pose.width, span: Math.min(1, flat ? across : Math.max(across, round / pose.width)), ...(!flat && Number.isFinite(lows[1]) && lows[1] - lows[0] < 0.01 * pose.width && { base: lows[0] }) };
   };
   start();
   look(0);

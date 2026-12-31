@@ -192,3 +192,15 @@ test("pixels: a 3d floor shadow grounds solids on the workbench", () => {
   }
   assert.ok(darker > 40, `expected shadow pixels on the floor, got ${darker}`);
 });
+
+test("only what stands on something has a floor", () => {
+  const floor = (nodes: object, more: object = {}) => {
+    const s = new Stem({ stem: 1, id: "x", title: "Test", about: "Floors.", nodes, ...more } as unknown as StemDoc);
+    s.start();
+    return s.ground;
+  };
+  const time = { time: { duration: 4 } };
+  const near = (a: number | undefined, b: number) => assert.ok(a !== undefined && Math.abs(a - b) < 0.02, `${a} is not ${b}`);
+  near(floor({ a: { type: "box", size: [1, 1, 1], at: ["t", 0, 0] } }, time), -0.5);
+  assert.equal(floor({ a: { type: "sphere", r: 0.2, at: ["sin(t)", "-cos(t)", 0] } }, time), undefined);
+});
