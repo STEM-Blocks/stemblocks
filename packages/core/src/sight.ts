@@ -168,8 +168,9 @@ export function* unseen(b: Block, others: readonly Settings[], out: Issue[]): Ge
   }
 
   // Without states time only adds a show. The reader who does not press play has to see the result all the same,
-  // unless a story leads through the run
-  if (doc.time && !doc.story?.some((beat) => beat.until !== undefined || beat.at !== undefined) && !doc.states && !doc.fields && !b.program.events?.length) {
+  // unless a story leads through the run. One that stays at a single later moment does not
+  const times = new Set(doc.story?.flatMap((beat) => [beat.until, beat.at].filter((t) => t !== undefined)));
+  if (doc.time && (!times.size || (times.size === 1 && !times.has(0))) && !doc.states && !doc.fields && !b.program.events?.length) {
     const other = new Eye(b);
     yield* eye.put(base);
     const drawn = (q: number) => {

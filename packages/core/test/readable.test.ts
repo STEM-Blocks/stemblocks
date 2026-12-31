@@ -281,3 +281,35 @@ test("without states the picture is complete before play", () => {
   assert.equal(told("sin((1 + (n - 1)*clamp(t, 0, 1))*x)").length, 1);
   assert.equal(told("sin(n*x)", { late: { type: "sphere", r: 0.3, at: [2, 2], show: "t > 0.5" } }).length, 1);
 });
+test("a story that stays at one later moment does not lead through the run", () => {
+  const late = { late: { type: "sphere", r: 0.3, at: [2, 2], show: "t > 0.5" }, dot: { type: "sphere", r: 0.2, at: ["t", 0] } };
+  const beat = (id: string, at: number) => ({ id, title: "One", say: "It is there.", at });
+  const told = (...story: object[]) => said(doc(late, { time, story })).filter((s) => s.includes("Before play"));
+  assert.equal(told(beat("a", 1), beat("b", 1)).length, 1);
+  assert.equal(told(beat("a", 0), beat("b", 1)).length, 0);
+});
+const thrown = (more: object = {}, end: object = {}) => ({
+  ground: { type: "line", points: [[-5, 0], [50, 0]], about: "Level ground" },
+  ball: { type: "sphere", at: ["4*t", "v*t - 5*t^2"], r: 0.1, about: "Ball", ...more }, way: { type: "trail", at: "ball", about: "Path" }, ...end,
+});
+const speed = { v: { value: 5, min: 2, max: 9, unit: "1" } };
+test("a run that ends in the air is told, with the setting", () => {
+  const told = (duration: string | number) => said(doc(thrown({ show: "v*t - 5*t^2 >= 0" }), { params: speed, time: { duration }, view: { mode: "2d" } })).filter((s) => s.includes("breaks off in the air"));
+  assert.match(told(1.1)[0], /^time\.duration: With v = 9 /);
+  assert.deepEqual(told("v/5"), []);
+});
+test("the path of a body that is gone ends where it went, and a long ground does not make the picture wide", () => {
+  const b = block(doc(thrown({ show: "v*t - 5*t^2 >= 0" }), { params: speed, time: { duration: 6 }, view: { mode: "2d" } }));
+  const sim = new Sim(b.program);
+  sim.at(6);
+  const way = new SceneRunner(b.scene, sim).items({ theme: light, width: 10, flat: 1 }).find((i) => i.node === "way") as { p: number[] };
+  assert.ok(Math.min(...Array.from(way.p).filter((_, i) => i % 3 === 1)) > -0.1);
+  assert.ok(framesOf(b)["2d"].width < 9, `${framesOf(b)["2d"].width}`);
+});
+test("the vectors of a cross product are arrows, all of them", () => {
+  const nodes = { rod: { type: "cylinder", from: [0, 0, 0], to: [1, 0, 0], r: 0.05, label: "r" }, F: arrow("Force", { label: "$\\vec{F}$" }), M: arrow("Torque", { vec: [0, "W"], label: "M" }) };
+  const told = (n: object, about: string) => said({ ...doc(n, { params }), about } as StemDoc).filter((s) => s.includes("is a vector of"));
+  assert.match(told(nodes, "The torque is M = r x F here.")[0], /^nodes\.rod: "r" is a vector of M = r x F.*"label": "\$r\$"/);
+  assert.deepEqual(told({ ...nodes, r: arrow("Lever", { label: "$r$", vec: ["-W", 0] }) }, "The torque is M = r x F here."), []);
+  assert.deepEqual(told(nodes, "The torque turns the bolt."), []);
+});

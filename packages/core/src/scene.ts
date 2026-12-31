@@ -1255,11 +1255,17 @@ export class SceneRunner {
     if (alpha < 0.004) return;
     const hasCol = !!(p.color && shade);
     const colorFn = p.color as Fn | undefined;
+    // A body that is gone from some moment on, such as one that has landed, leaves no path after it
+    let seen = typeof raw.at === "string" ? (this.s.byId.get(raw.at)?.p.show as Fn | undefined) : undefined;
     const at = (t: number, out: number[] | Float32Array, k: number, colOut?: Float32Array | number[], ck = 0) => {
       const probe: Env = (this.probe ??= new Float64Array(e.length));
       probe.set(e);
       probe.flat = e.flat;
       sim.fill(probe, t);
+      if (seen && !(seen(probe) > 0)) {
+        for (let i = 0; i < 3; i++) out[k + i] = NaN;
+        return;
+      }
       eachCopy(node, probe, o.explode ?? 0, (m) => {
         for (let i = 0; i < 3; i++) out[k + i] = m[12 + i];
         return false;
@@ -1272,11 +1278,20 @@ export class SceneRunner {
     const gap = sim.duration / n || 1;
     let way = this.ways.get(node.id);
     if (way?.sig !== sig) {
-      way = { sig, p: new Float32Array((n + 1) * 3).fill(NaN), c: hasCol ? new Float32Array((n + 1) * 3) : undefined };
+      // One that a setting hides from the start is another matter
+      const start = seen && (this.probe ??= new Float64Array(e.length));
+      if (start) {
+        start.set(e);
+        sim.fill(start, 0);
+      }
+      way = { sig, p: new Float32Array((n + 1) * 3), c: hasCol ? new Float32Array((n + 1) * 3) : undefined, had: new Uint8Array(n + 1), ends: !!start && seen!(start) > 0 };
       this.ways.set(node.id, way);
     }
+    if (!way.ends) seen = undefined;
     const ensure = (k: number) => {
-      if (Number.isNaN(way!.p[k * 3])) at(k * gap, way!.p, k * 3, way!.c, k * 3);
+      if (way!.had[k]) return;
+      way!.had[k] = 1;
+      at(k * gap, way!.p, k * 3, way!.c, k * 3);
     };
     // Past path: [from, now]
     const pts: number[] = [];
@@ -1364,7 +1379,7 @@ export class SceneRunner {
     return (this.spotted ??= [...(this.s.arranger?.slots.values() ?? [])].flatMap((k) => [k, k + 1]));
   }
   private spotted?: number[];
-  private readonly ways = new Map<string, { sig: string; p: Float32Array; c?: Float32Array }>();
+  private readonly ways = new Map<string, { sig: string; p: Float32Array; c?: Float32Array; had: Uint8Array; ends: boolean }>();
 }
 
 const AXES: Record<string, V3> = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };

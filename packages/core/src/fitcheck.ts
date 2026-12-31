@@ -4,7 +4,7 @@
  */
 import type { Block } from "./block.ts";
 import { cameraOf, poseOf, type Camera } from "./camera.ts";
-import { boxOf, each, framesOf, PAGE, type Box } from "./frame.ts";
+import { boxOf, each, floorsOf, framesOf, PAGE, type Box } from "./frame.ts";
 import { aspectOf } from "./layout.ts";
 import { light } from "./look.ts";
 import { len, unit } from "./math.ts";
@@ -51,6 +51,15 @@ function letterFor(about: string, had: ReadonlySet<string>): string {
   for (let i = 2; ; i++) if (!had.has(`${good[0]}_${i}`)) return `${good[0]}_${i}`;
 }
 
+/** What marks a letter as a vector or as a value in a formula. */
+const ACCENT = /\\(?:vec|mathbf|boldsymbol|mathrm|sym)(?![A-Za-z])/g;
+/** From where to where a part reaches in height. */
+const tallIn = (items: readonly Item[]) => (id: string) => {
+  let [low, high] = [Infinity, -Infinity];
+  for (const i of items) if (i.node === id && i.t !== "label") each(i, (_x, y) => { low = Math.min(low, y); high = Math.max(high, y); });
+  return { low, high };
+};
+
 export class Fit {
   private readonly b: Block;
   private readonly mode: Mode;
@@ -72,6 +81,9 @@ export class Fit {
   /** What stands for the ground, and a body that goes on below it, with the moment */
   private readonly floors: string[];
   private readonly sunk = new Map<string, { floor: string; t: number }>();
+  /** How high each body that starts on the ground was at the last moment, and those still coming down at the end */
+  private readonly air = new Map<string, number>();
+  private readonly hangs = new Map<string, string>();
   private first = true;
   constructor(b: Block) {
     this.b = b;
@@ -81,16 +93,16 @@ export class Fit {
     this.width = frame.width;
     this.cam = cameraOf(poseOf(view, this.mode, frame), aspectOf(b.doc, false));
     this.fixed = !!view.center && !!view.width;
-    this.floors = b.scene.nodes.filter((n) => ["ground", "box", "plate", "line"].includes(n.type) && /\b(ground|floor|table)\b/i.test(`${n.id} ${n.type} ${pick(n.raw.about ?? "").split(/[.,:;]/)[0]}`)).map((n) => n.id);
+    this.floors = floorsOf(b.scene);
   }
   /** Looks through the run that `sim` holds. The first one has the values the block opens with. */
   *look(sim: Sim, run: SceneRunner, setting: string): Generator<void, void> {
     const { first } = this;
     this.first = false;
     if (first) for (const n of this.b.scene.nodes) if (n.type === "trail" && typeof n.raw.at === "string") this.bodies.set(n.raw.at, 0);
-    if (!first && !this.fixed && !this.seen.size) return;
+    if (!first && !this.fixed && !this.seen.size && !(this.floors.length && this.bodies.size)) return;
     const T = sim.duration;
-    for (const q of !T ? [0] : first ? [0, 0.1, 0.25, 0.5, 0.75, 1] : [0, 0.4, 1]) {
+    for (const q of !T ? [0] : first ? [0, 0.1, 0.25, 0.5, 0.75, 1] : this.floors.length ? [0, 0.4, 0.9, 1] : [0, 0.4, 1]) {
       yield;
       sim.at(q * T);
       const items = run.items({ theme: light, coarse: true, width: this.width, flat: +(this.mode === "2d") });
@@ -102,6 +114,7 @@ export class Fit {
         }
         if (this.floors.length) this.sinks(items, q * T);
       }
+      if (this.floors.length && T) this.flies(items, q, setting);
       for (const { id, d } of run.vectors()) {
         const length = len(d);
         if (!(length > 1e-12)) continue;
@@ -134,17 +147,48 @@ export class Fit {
   }
   /** Bodies that have gone through the ground at this moment. */
   private sinks(items: readonly Item[], t: number): void {
-    const tall = (id: string) => {
-      let [low, high] = [Infinity, -Infinity];
-      for (const i of items) if (i.node === id && i.t !== "label") each(i, (_x, y) => { low = Math.min(low, y); high = Math.max(high, y); });
-      return { low, high };
-    };
+    const tall = tallIn(items);
     for (const floor of this.floors) {
       const top = tall(floor).high;
       for (const id of this.bodies.keys()) if (!this.sunk.has(id)) {
         const { low, high } = tall(id);
         if (Number.isFinite(low) && high < top - (high - low) / 2) this.sunk.set(id, { floor, t });
       }
+    }
+  }
+  /** Bodies that leave the ground and are on their way down, but not there yet, when the run ends. */
+  private flies(items: readonly Item[], q: number, setting: string): void {
+    const tall = tallIn(items);
+    const ground = Math.max(...this.floors.map((f) => tall(f).high));
+    if (q === 0) this.air.clear();
+    for (const id of this.bodies.keys()) {
+      if (this.hangs.has(id)) continue;
+      const { low, high } = tall(id);
+      const up = (low + high) / 2 - ground;
+      const was = this.air.get(id);
+      if (q === 0) {
+        if (up < (high - low) * 0.8) this.air.set(id, 0);
+      } else if (was !== undefined && q < 1) this.air.set(id, up || 0);
+      else if (was !== undefined && up < was && up > high - low) this.hangs.set(id, setting);
+    }
+  }
+  /** The vectors of a cross product that the scene names. When one of them is an arrow, the others are arrows too. */
+  private rods(out: Issue[]): void {
+    const { doc, scene } = this.b;
+    const equations = Object.values(doc.equations ?? {}).map((q) => (typeof q === "string" ? q : (q.tex ?? "")));
+    const words = [pick(doc.about ?? ""), ...equations].map((s) => s.replace(ACCENT, "").replace(/\\times/g, "×").replace(/[{}$]/g, "")).join("\n");
+    const found = /(?<![A-Za-z])([A-Za-z])\s*=\s*([A-Za-z])\s*[x×]\s*([A-Za-z])(?![A-Za-z])/.exec(words);
+    if (!found) return;
+    const nameOf = (n: CNode) => {
+      const { label, text } = n.raw as { label?: Text; text?: Text };
+      return pick(label ?? text ?? "").replace(ACCENT, "").replace(/[{}$\s]/g, "");
+    };
+    const arrows = new Set(scene.nodes.filter((n) => n.type === "arrow").map(nameOf));
+    const names = found.slice(1);
+    if (!names.some((n) => arrows.has(n))) return;
+    for (const n of names) if (!arrows.has(n)) {
+      const word = scene.nodes.find((q) => q.type !== "arrow" && nameOf(q) === n);
+      out.push({ level: "warning", path: word ? `nodes.${word.id}` : "nodes", message: `"${n}" is a vector of ${found[0]}, and the scene has no arrow with that name`, hint: `Draw it as an \`arrow\` with \`"label": "$${n}$"\` and a tone of its own, also when it runs along a solid part` });
     }
   }
   /** Two paths are there to be compared: both need a name, and both start at the same point. */
@@ -195,6 +239,8 @@ export class Fit {
       const y = Array.isArray(at) ? String(at[1]) : "y";
       out.push({ level: "warning", path: `nodes.${id}.at`, message: `This body falls through "${floor}": at t = ${+t.toPrecision(3)} it is below it, and the picture shrinks to hold its way down`, hint: `Its numbers may go on, but stop drawing it there. Make a \`var\` such as "shownY": "${y} < 0 ? none : ${y}" (with the height of the ground for 0) and use it in \`at\` of the body and of its arrows. What is at \`none\` is not drawn, and its path ends there. Do the same for a second body` });
     }
+    for (const [id, when] of [...this.hangs].slice(0, 1)) out.push({ level: "warning", path: "time.duration", message: `With ${when} the run ends while "${id}" is still coming down, so its path breaks off in the air`, hint: "Let the duration reach the landing at every setting. When the duration is given, draw the whole path up to the landing as a `line` with a `curve`, in place of the `trail`" });
+    this.rods(out);
     if (this.vertical) out.push({ level: "warning", path: `nodes.${this.vertical}`, message: "This vertical arrow points along z. The picture has y up", hint: "Map every position and vector from z up to [x, z, -y], including gravity" });
     const pixel = width / PAGE[0];
     // What each mostly looks like. Moments at which it is about zero do not count
@@ -310,7 +356,7 @@ export class Fit {
     const q = rest.reduce(join);
     const [w, h] = [q[2] - q[0], q[3] - q[1]];
     if (Math.max(w, h) >= FULL) return;
-    out.push({ level: "warning", path: "view", message: `Over the whole run the scene uses only ${pct(w)} of the width and ${pct(h)} of the height of the picture`, hint: "Leave out view.center and view.width" });
+    out.push({ level: "warning", path: "view", message: `At the values the page opens with, the drawing uses only ${pct(w)} of the width and ${pct(h)} of the height of the picture, over the whole run. A reader sees a small drawing in an empty box`, hint: "Leave out view.center and view.width. The camera then fits each setting by itself and stands still while it plays. It need not hold the ends of the sliders, so do not fix it for them" });
   }
   /** Two forces on one point in one colour. Parts of one vector, such as F_x and F_y, may share theirs. */
   private alike(out: Issue[]): void {

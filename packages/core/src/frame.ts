@@ -13,7 +13,7 @@ import { wordAt } from "./loupe.ts";
 import type { V3 } from "./math.ts";
 import { Sim } from "./model.ts";
 import { compileScene, SceneRunner, type Item, type LabelItem } from "./scene.ts";
-import { plain } from "./text.ts";
+import { pick, plain } from "./text.ts";
 import type { Face, Mode, StemDoc } from "./types.ts";
 
 /** `span` is the share of the width that the scene takes up, from whichever side it is seen. */
@@ -23,6 +23,12 @@ const MODES: readonly Mode[] = ["2d", "iso", "3d"];
 /** Words keep their size while a picture gets narrower, so a phone has a frame of its own: width, one letter, one line, in pixels. */
 export const PAGE = [720, 8.4, 20] as const;
 export const PHONE = [360, 7.4, 17] as const;
+
+/** The parts of a scene that are its ground. They may run out of the picture. */
+export const floorsOf = (scene: Block["scene"]): string[] =>
+  scene.nodes.filter((n) => ["ground", "box", "plate", "line"].includes(n.type) && /\b(ground|floor|table)\b/i.test(`${n.id} ${n.type} ${pick(n.raw.about ?? "").split(/[.,:;]/)[0]}`)).map((n) => n.id);
+/** How far a ground may reach past the rest, as a share of the width of the rest. */
+const PAST = 0.15;
 
 /** Goes through points that together reach as far as what is drawn. */
 export function each(it: Item, f: (x: number, y: number, z: number) => void): void {
@@ -212,24 +218,35 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
   /** What the flat view shows can be another picture than the rest */
   const looks = b.scene.twofold && from[0] === "2d" ? [0, 1] : [0];
   let hulls: Hull[] = [];
+  /** What stands on the ground, and the ground by itself. Only a flat drawing cuts the ground off */
+  const floors = new Set((from as readonly string[]).includes("2d") ? floorsOf(b.scene) : []);
+  let bare: Hull | undefined;
   let words: { l: LabelItem; s: string }[][] = [];
   let widths = looks.map(() => 6);
   const start = () => {
     hulls = looks.map(() => new Hull(poses.map((p) => cameraOf(p, aspect))));
     words = looks.map(() => []);
+    bare = floors.size ? new Hull(poses.map((p) => cameraOf(p, aspect))) : undefined;
   };
   const look = (s: number) => {
     sim.at(sim.duration * s);
     for (const flat of looks) {
       const items = run.items({ theme: light, coarse: true, width: widths[flat], small, explode: +apart, flat });
       hulls[flat].add(items, s);
+      if (flat === looks.length - 1) bare?.add(items.filter((i) => !floors.has(i.node) && i.t !== "label"), s);
       for (const l of items) if (l.t === "label" && l.alpha > 0.3 && !l.inside?.of.below) words[flat].push({ l, s: plain(l.text, l.values ?? sim.e) });
     }
   };
   const fit = (first: Pose, flat: boolean): Frame => {
     const look = flat ? hulls.length - 1 : 0;
-    const { lo, hi, points } = hulls[look];
+    const { lo, hi, points: all } = hulls[look];
     if (!Number.isFinite(lo[0])) return NOWHERE;
+    // A long ground would make everything on it small
+    const points = all.slice();
+    if (flat && bare && bare.hi[0] - bare.lo[0] > 0) {
+      const past = (bare.hi[0] - bare.lo[0]) * PAST;
+      for (let i = 0; i < points.length; i += 3) points[i] = Math.min(bare.hi[0] + past, Math.max(bare.lo[0] - past, points[i]));
+    }
     const pose = { ...first, center: view.center ? ([...view.center] as V3) : (lo.map((v, i) => (v + hi[i]) / 2) as V3), width: view.width ?? Math.hypot(...lo.map((v, i) => hi[i] - v)) };
     let box!: Box;
     for (let k = 0; k < 7; k++) {
