@@ -39,6 +39,15 @@ test("the manifests agree with each other and with the server", () => {
   const skill = readFileSync(join(plugin, "skills/stemblocks/SKILL.md"), "utf8");
   assert.match(skill, /^---\nname: stemblocks\n[\s\S]*?\n---\n+> You are using StemBlocks through its MCP server/);
   assert.deepEqual(readdirSync(join(plugin, "skills/stemblocks/guides")), readdirSync(join(repo, "skills/stemblocks/guides")), "run pnpm build:plugin");
+  const notices = readFileSync(join(plugin, "server/THIRD-PARTY.md"), "utf8");
+  for (const rel of ["packages/core/THIRD-PARTY.md", "packages/mcp/THIRD-PARTY.md"]) {
+    for (const sec of readFileSync(join(repo, rel), "utf8").replaceAll("\r\n", "\n").split(/^(?=## )/m).slice(1)) {
+      assert.ok(notices.includes(sec.trim()), `plugin THIRD-PARTY.md lacks a section from ${rel}. Run pnpm build:plugin`);
+    }
+  }
+  for (const pkg of ["@modelcontextprotocol/server", "@modelcontextprotocol/node", "@modelcontextprotocol/core", "zod", "earcut"]) {
+    assert.ok(notices.includes(pkg), `plugin THIRD-PARTY.md lacks notice for bundled package ${pkg}. Run pnpm build:plugin`);
+  }
 });
 
 test("it runs without npm and has the tools of the server", async () => {

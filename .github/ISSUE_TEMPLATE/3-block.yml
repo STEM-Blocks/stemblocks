@@ -17,9 +17,9 @@ body:
   - type: input
     id: title
     attributes:
-      label: What will they understand after it?
-      description: This becomes the title. It says what is true, not what the topic is.
-      placeholder: The current is largest at the first moment
+      label: Which mechanism does it explain?
+      description: This becomes the title. Name the mechanism in plain words, and never as a question.
+      placeholder: How a capacitor charges
     validations:
       required: true
   - type: textarea
