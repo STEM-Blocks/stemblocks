@@ -17,14 +17,19 @@ export const samples = (): readonly Sample[] => (all ??= readdirSync(folder).fil
 }));
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-/** Blocks with the words of a question, the best first. A word in the title or the topics counts most, and with `head` only those count. */
+const tokens = (s: string) => new Set(fold(s).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1));
+const hasWord = (text: string, words: ReadonlySet<string>, w: string) => words.has(w) || (w.length >= 4 && text.includes(w));
+/** Blocks with the words of a question, the best first. Whole-word matches count most, and short words never match inside unrelated words. */
 export function search(query: string, head = false): readonly Sample[] {
   const words = fold(query).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1).slice(0, 20);
   if (!words.length) return samples();
   return samples()
     .map((s) => {
-      const [top, rest] = [fold([s.id, s.title, ...s.topics].join(" ")), fold(`${s.about} ${Object.keys(s.doc).join(" ")} ${Object.values(s.doc.nodes).map((n) => n.type).join(" ")}`)];
-      return { s, score: words.reduce((n, w) => n + (top.includes(w) ? 3 : !head && rest.includes(w) ? 1 : 0), 0) };
+      const topText = fold([s.id, s.title, ...s.topics].join(" "));
+      const restText = fold(`${s.about} ${Object.keys(s.doc).join(" ")} ${Object.values(s.doc.nodes).map((n) => n.type).join(" ")}`);
+      const [topWords, restWords] = [tokens(topText), tokens(restText)];
+      const score = words.reduce((n, w) => n + (topWords.has(w) ? 4 : hasWord(topText, topWords, w) ? 3 : !head && restWords.has(w) ? 2 : !head && hasWord(restText, restWords, w) ? 1 : 0), 0);
+      return { s, score };
     })
     .filter((x) => x.score > 0).sort((a, b) => b.score - a.score).map((x) => x.s);
 }

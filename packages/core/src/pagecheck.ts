@@ -136,9 +136,28 @@ function controls(doc: StemDoc, out: Issue[]): void {
 /** The first words of a sentence, where a name of a control ends. */
 const short = (s: string) => (s.length <= 24 ? s : s.replace(/^(.{6,}?) (in|of|at|on|for|from|with|to|that|which|when|di|pada|dari|untuk|yang) .*$/i, "$1"));
 
+/** Stems or bars that return 0 instead of `none` when excluded print "0" in the key beside nonzero bars. */
+function zeroStems(doc: StemDoc, out: Issue[]): void {
+  for (const [id, p] of Object.entries(doc.plots ?? {})) {
+    if (p.now === undefined) continue;
+    p.y.forEach((y, k) => {
+      if (typeof y !== "object" || (y.as !== "stems" && y.as !== "bars")) return;
+      if (/\?[^:]+:\s*0\s*$/.test(String(y.expr))) {
+        out.push({
+          level: "warning",
+          path: `plots.${id}.y.${k}.expr`,
+          message: `This ${y.as} curve returns 0 in its excluded branch, so the key prints 0 beside nonzero ${y.as}`,
+          hint: "Return `none` instead of `0` in the excluded branch (for example `k > N ? amp(k) : none`)",
+        });
+      }
+    });
+  }
+}
+
 export function pageIssues(b: Block): Issue[] {
   const out: Issue[] = [];
   rows(b, out);
   controls(b.doc, out);
+  zeroStems(b.doc, out);
   return out;
 }

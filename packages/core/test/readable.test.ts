@@ -440,3 +440,90 @@ test("in 2D an arrow along a coplanar curve stands ahead of it with a casing, wh
   });
   assert.equal(cross.some((i) => i.t === "line" && i.node === "a"), false, "perpendicular arrow does not notch ground line");
 });
+test("mismatched axes up: z or swapped names without view.up: z are told", () => {
+  const upZ = said(doc({
+    ax: { type: "axes", x: [-1, 1], y: [-1, 1], z: [-1, 1], up: "z" },
+    f: { type: "arrow", at: [0, 0, 0], vec: [0, 0, 1], label: "F", about: "Force" },
+  }, { view: { mode: "3d" } }));
+  assert.ok(upZ.some((s) => /nodes\.ax\.up.*do not line up.*"view": \{ "up": "z" \}/.test(s)), upZ.join("\n"));
+  const swapped = said(doc({
+    ax: { type: "axes", x: [-1, 1], y: [-1, 1], z: [-1, 1], names: ["$x$", "$z$", "$y$"] },
+    f: { type: "arrow", at: [0, 0, 0], vec: [0, 1, 0], label: "F", about: "Force" },
+  }, { view: { mode: "3d" } }));
+  assert.ok(swapped.some((s) => /nodes\.ax\.names.*wrong way.*"view": \{ "up": "z" \}/.test(s)), swapped.join("\n"));
+  const ok = said(doc({
+    ax: { type: "axes", x: [-1, 1], y: [-1, 1], z: [-1, 1] },
+    f: { type: "arrow", at: [0, 0, 0], vec: [0, 0, 1], label: "F", about: "Force" },
+  }, { view: { mode: "3d", up: "z" } }));
+  assert.ok(!ok.some((s) => /do not line up|wrong way/.test(s)), ok.join("\n"));
+});
+test("an unexplained point on axes is told, and a labelled or legend point is not", () => {
+  const bare = said(doc({
+    ax: { type: "axes", x: [-3, 3], y: [-2, 2] },
+    w: { type: "line", curve: { over: { s: [-3, 3, 40] }, at: ["s", "sin(s)", 0] }, about: "Wave" },
+    p: { type: "point", on: "ax", at: [1, 1] },
+  }, { view: { mode: "2d" } }));
+  assert.ok(bare.some((s) => /nodes\.p: This point has no label and no legend entry/.test(s)), bare.join("\n"));
+  const named = said(doc({
+    ax: { type: "axes", x: [-3, 3], y: [-2, 2] },
+    w: { type: "line", curve: { over: { s: [-3, 3, 40] }, at: ["s", "sin(s)", 0] }, about: "Wave" },
+    p: { type: "point", on: "ax", at: [1, 1], label: "Probe" },
+  }, { view: { mode: "2d" } }));
+  assert.ok(!named.some((s) => /no label and no legend/.test(s)), named.join("\n"));
+});
+test("a fixed body or arrow that blows up at the low end of a slider is told", () => {
+  const big = said(doc({
+    g: { type: "line", points: [[0, 0], [100, 0]], about: "Ground" },
+    arc: { type: "line", curve: { over: { s: [0, "v0/5", 40] }, at: ["v0*s", "v0*s - 5*s^2", 0] }, about: "Path" },
+    ball: { type: "sphere", at: ["v0*t", "v0*t - 5*t^2", 0], r: 2, about: "Ball" },
+    w: { type: "arrow", at: ["v0*t", "v0*t - 5*t^2", 0], vec: [0, -1, 0], len: 10, label: "W", about: "Weight" },
+    tr: { type: "trail", at: "ball", about: "Trail" },
+  }, { params: { v0: { value: 35, min: 5, max: 50, label: "Speed" } }, time: { duration: 1 }, view: { mode: "2d" } }));
+  assert.ok(big.some((s) => /nodes\.ball\.r: With v0 = 5.*grows to/.test(s)), big.join("\n"));
+  assert.ok(big.some((s) => /nodes\.w\.len: With v0 = 5.*grows to/.test(s)), big.join("\n"));
+});
+test("a long arrow buried inside a cylinder is told it is hidden, not that its range is too wide", () => {
+  const d = doc({
+    bolt: { type: "cylinder", from: [0, -0.3, 0], to: [0, 0.3, 0], r: 0.02, about: "Bolt" },
+    mz: { type: "arrow", at: [0, 0, 0], vec: [0, "M*sin(a)", 0], len: 0.01, label: "Mz", about: "Torque z" },
+  }, {
+    params: { M: { value: 25, min: 5, max: 50, label: "Torque" }, a: { value: 1.2, min: 0.01, max: 3.1, label: "Angle" } },
+    view: { mode: "3d" },
+  });
+  const got = said(d);
+  assert.ok(got.some((s) => /nodes\.mz: This arrow is mostly hidden in "bolt"/.test(s)), got.join("\n"));
+  assert.ok(!got.some((s) => /One arrow scale cannot show this range/.test(s)), got.join("\n"));
+});
+test("time unit mismatch gives an exact hint about dividing t by a duration param", () => {
+  const r = check(doc({ b: { type: "sphere", at: ["x", 0, 0], r: 0.2 } }, {
+    vars: { x: { expr: "1 + fract(t/8)", unit: "1" } },
+    time: { duration: 8 },
+  }));
+  const e = r.issues.find((i) => i.path === "vars.x.expr");
+  assert.ok(e && /Divide `t` by a hidden duration param/.test(e.hint ?? ""), JSON.stringify(r.issues));
+});
+test("compact formulas guide only lists real functions and binders", async () => {
+  const { formatOf } = await import("../src/format.ts");
+  const f = formatOf("formulas", undefined, true)!;
+  const mathLine = f.split("\n").find((l) => l.startsWith("Math:"))!;
+  const binderLine = f.split("\n").find((l) => l.startsWith("Binders:"))!.split("(")[0];
+  assert.doesNotMatch(mathLine, /\b(mod|step)\b/);
+  assert.doesNotMatch(binderLine, /\b(prod|minof|maxof)\b/);
+  assert.match(mathLine, /\bwrap\b/);
+  assert.match(mathLine, /\bsmooth\b/);
+  const p = formatOf("paint", undefined, true)!;
+  assert.match(p, /only use those listed on the node type/i);
+});
+test("review sheet renders start, middle, end and slider ends and restores params", async () => {
+  const { draw } = await import("../src/shots.ts");
+  const s = new Stem(doc({
+    b: { type: "sphere", at: ["k*t", 0, 0], r: 0.2, about: "Ball" },
+  }, {
+    params: { k: { value: 2, min: 1, max: 5, label: "Speed" } },
+    time: { duration: 2 },
+    view: { mode: "2d" },
+  }), { calm: true });
+  const r = draw(s, { review: true, width: 240 });
+  assert.equal(r.count, 5);
+  assert.equal(s.snap.params.k, 2);
+});

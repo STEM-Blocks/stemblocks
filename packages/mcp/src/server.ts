@@ -1,6 +1,6 @@
 /** The tools, resources and prompts. The core does the work, and `Pool` keeps it in bounds. */
 import { conversion, print, type Issue, type Patch, type StemDoc } from "@sulur/stemblocks";
-import { nearest } from "@sulur/stemblocks/internal";
+import { defaultMode, nearest } from "@sulur/stemblocks/internal";
 import { docSchema, formatList, formatOf, noFormat, NODE_TYPES, partOf, proofInWords, SECTIONS, tooLarge, type Proof } from "@sulur/stemblocks/node";
 import { completable, McpServer, ResourceNotFoundError, ResourceTemplate, type CallToolResult } from "@modelcontextprotocol/server";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -18,12 +18,13 @@ export type Setup = { roots: Roots; pool: Pool; /** Files may be written */ writ
 const INSTRUCTIONS = `StemBlocks turns a JSON document into an interactive physics model. These tools write, check, look at and edit such documents.
 
 To write a block:
-1. stem_guide with topics ["skill"] says how to plan and write one. Read it before your first block. stem_blocks finds a bundled block to learn from.
-2. stem_guide lists sections and node types, and gives the fields of those you name. Ask for all you need at once, with "nodes" and "paint", and do not guess a field. The skill names the guides, such as "optics" or "the-story": read those you need.
-3. Start from stem_scaffold (or write params, states, vars and checks first and run stem_check). Then add nodes and look at them with stem_render. Then add the story, and render it with beats: true.
-4. stem_read reads a file, or parts of it. Change a document with stem_patch and send only what changes; pass render in the same call to check, save and look at the result in one step. Fix every error, and every warning that a reader would see.
+1. If you have not read the skill yet, call stem_guide with topics ["skill"]. (Do not ask for "skill" again once it is in context.) Use stem_blocks to find a close bundled block and read only the sections you need with only: ["nodes", "view", "plots"].
+2. Ask stem_guide once for all sections and node types you need, with "nodes" and "paint", and never guess a field.
+3. Start from stem_scaffold (ode-2d, ode-3d, graph, vectors-3d, circuit, pde-1d, statics, optics, granular) or write params, states/vars and checks first and run stem_check.
+4. Iterate with stem_patch (always pass save_to for files; pass render to check, save and look in one call). Fix every error and visible warning.
+5. Before finishing, call stem_render with review: true (and beats: true if there is a story) to inspect start, middle, end and the ends of the controls, and check every item the task asked for.
 
-If you can write files, keep the document in a .json file and pass its path: that is much shorter than sending the document each time. Take numbers in an answer from stem_compute, not from memory.`;
+Keep the document in a .json file and pass its path. Take numbers in an answer from stem_compute, not from memory.`;
 
 const TEXT = 60_000;
 const cut = (s: string) => (s.length > TEXT ? `${s.slice(0, TEXT)}\n[Cut here: ${s.length - TEXT} more characters]` : s);
@@ -47,8 +48,8 @@ const MOST = 8;
 
 const source = {
   path: z.string().max(1000).optional().describe("A .json file with the document, relative to the folder of the server or absolute. Shorter than sending the document"),
-  document: z.union([z.record(z.string(), z.unknown()), z.string()]).optional().describe("The whole document inline, as a JSON object"),
-  block: z.string().max(100).optional().describe("The id of a bundled block, as stem_blocks lists them"),
+  document: z.union([z.record(z.string(), z.unknown()), z.string()]).optional().describe("The whole document inline, as a JSON object. Omit when using path, block or draft"),
+  block: z.string().max(100).optional().describe("The id of a bundled block, as stem_blocks lists them. Omit when using path, document or draft"),
 };
 const ONLY = z.array(z.string().max(200)).min(1).max(24).optional().describe('Only these sections or entries, as in ["params", "vars", "nodes.rod"]');
 /** Refused changes that wait for their repair, the newest last. They live as long as the server. */
@@ -74,6 +75,7 @@ const shotFields = {
   beat: z.string().max(100).optional().describe("Show the end of this story beat"),
   beats: z.boolean().optional().describe("The whole story on one sheet, each question before its answer. Each beat has the plots that it shows, so look at the others with t"),
   times: z.array(number).min(1).max(9).optional().describe("Several moments on one sheet, as in [0, 0.5, 2]"),
+  review: z.boolean().optional().describe("Start, middle, end and the ends of the controls on one sheet. Call this before finishing to catch framing, scale and overlap faults"),
   set: settings.describe('Parameters and their values, as in {"k": 300}'),
   pin: settings.describe('Another setting beside it, as when a reader pins one: pale in the scene, dashed in the plots. As in {"k": 150}, over the setting that is drawn without `set`'),
   view: z.enum(["2d", "iso", "3d"]).optional(),
@@ -101,7 +103,7 @@ const parse = (s: string, what: string): StemDoc => {
   return v as StemDoc;
 };
 const priority = (i: Issue) => i.level === "error" ? 0
-  : /already prints|vertical arrow|leave[s]? the picture|never drawn|always hidden|overlap|arrow scale|too short|mostly hidden/.test(i.message) ? 1
+  : /already prints|vertical arrow|leave[s]? the picture|never drawn|always hidden|overlap|arrow scale|too short|mostly hidden|line up with the axes|point the wrong way|grows to|no label and no legend|returns 0 in its excluded/.test(i.message) ? 1
   : /is not used|^Draws |points typed by hand|labelled objects stand|^Says little|font of a PNG/.test(i.message) ? 3 : 2;
 const plainReport = (full: { ok: boolean; issues: Issue[]; laws: { about: string; settings: number; worst: number }[] }) => {
   const issues = full.issues.filter((i) => priority(i) < 3).sort((a, b) => priority(a) - priority(b));
@@ -238,11 +240,33 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
     }
     // One wrong name does not cost the others
     if (missing.length) {
+      const GUIDE_ALIAS: Record<string, string> = Object.assign(Object.create(null), {
+        dot: "point (on axes) or sphere",
+        marker: "point (on axes) or mark",
+        polygon: "surface (3D sheet), extrude (2D/3D shape), or line with closed: true",
+        quad: "surface (3D sheet) or line with closed: true",
+        panel: "surface or box",
+        plane: "surface, box (thin slab), or view.ground",
+        fill: "surface, extrude, or plots.y.fill / plots.y.inside",
+        text: "label",
+        chart: "plots or guides/charts.md",
+        vector: "arrow",
+      });
       const all = ["skill", "nodes", "paint", "formulas", "fluids", ...SECTIONS, ...NODE_TYPES, ...guides()];
-      const close = missing.map((t) => nearest(t, all)).filter((t) => t !== undefined);
+      const hints = missing.map((t) => {
+        const alias = GUIDE_ALIAS[t.toLowerCase()];
+        if (alias) return `${t} -> ${alias}`;
+        const c = nearest(t, all);
+        return c ? `${t} -> ${c}` : undefined;
+      }).filter((x): x is string => x !== undefined);
       const none = `There is no ${missing.map((t) => JSON.stringify(t)).join(", ")}`;
-      // The whole list costs more than most guides, so it comes only when nothing is close
-      const note = close.length === missing.length ? `${none}. Close to it: ${close.join(", ")}. Without topics you get the list of all` : `${noFormat(missing[0], doc).replace(/^There is no "[^"]*"/, none)}. Also: skill, or a guide name`;
+      const close = missing.map((t) => nearest(t, all)).filter((t) => t !== undefined);
+      // The whole list costs more than most guides, so it comes only when nothing is close or aliased
+      const note = hints.length === missing.length
+        ? `${none}. Close to it: ${hints.map((h) => h.split(" -> ")[1]).join("; ")}. Without topics you get the list of all`
+        : close.length === missing.length
+          ? `${none}. Close to it: ${close.join(", ")}. Without topics you get the list of all`
+          : `${noFormat(missing[0], doc).replace(/^There is no "[^"]*"/, none)}. Also: skill, or a guide name`;
       if (!parts.length) return failed(new Error(note));
       parts.unshift(note);
     }
@@ -252,16 +276,23 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
 
   server.registerTool("stem_blocks", {
     title: "Bundled blocks",
-    description: "Finds and reads the finished blocks that come with StemBlocks. With query it searches by topic, as in \"vibration\" or \"electric circuits\". With id it returns the document (about 6000 tokens, a few up to 25,000), which is the best way to see how a good block is written. With only it returns those sections or entries, which is much shorter. With neither it lists the id and title of all.",
+    description: "Finds and reads finished blocks that come with StemBlocks. With query it searches by topic and shows each block's view mode and node types. With id and only (e.g. only: [\"nodes\", \"view\", \"plots\"]) it returns just those sections (much shorter than reading the whole block). With neither it lists all ids and titles.",
     inputSchema: z.strictObject({ query: z.string().max(200).optional().describe("Words of a topic, in English"), id: z.string().max(100).optional().describe("Read this block"), only: ONLY }),
     outputSchema: z.object({
-      blocks: z.array(z.object({ id: z.string(), title: z.string(), about: z.string().optional(), topics: z.array(z.string()).optional() })),
+      blocks: z.array(z.object({ id: z.string(), title: z.string(), about: z.string().optional(), topics: z.array(z.string()).optional(), mode: z.string().optional(), nodeTypes: z.array(z.string()).optional() })),
       note: z.string().optional(), document: z.record(z.string(), z.unknown()).optional(),
     }),
     annotations: READS,
   }, async ({ query, id, only }) => {
     try {
-      const short = ({ id, title, about, topics }: ReturnType<typeof sample>) => ({ id, title, about, topics: [...topics] });
+      const short = ({ id, title, about, topics, doc }: ReturnType<typeof sample>) => ({
+        id,
+        title,
+        about,
+        topics: [...topics],
+        mode: defaultMode(doc),
+        nodeTypes: [...new Set(Object.values(doc.nodes ?? {}).map((n) => n.type))],
+      });
       if (id !== undefined) {
         const s = sample(id);
         if (only) {
@@ -274,8 +305,11 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
       const hits = query ? search(query) : [];
       const best = hits.slice(0, MOST).map(short);
       if (best.length) {
-        const note = hits.length > MOST ? `${hits.length - MOST} more fit less well. Use other words to find them` : undefined;
-        return { content: [text([...best.map((b) => `${b.id}: ${b.title}. ${b.about} [${b.topics.join(", ")}]`), ...(note ? [note] : [])].join("\n"))], structuredContent: { blocks: best, ...(note ? { note } : {}) } };
+        const note = `${hits.length > MOST ? `${hits.length - MOST} more fit less well. ` : ""}Read one with id and only: ["nodes", "view", "plots"] to keep context small`;
+        return {
+          content: [text([...best.map((b) => `${b.id}: ${b.title} [${b.mode}; nodes: ${b.nodeTypes.slice(0, 8).join(", ")}]. ${b.about}`), note].join("\n"))],
+          structuredContent: { blocks: best, note },
+        };
       }
       const note = query ? `No bundled block is about "${query}". These are all of them. One with a similar motion or drawing still helps` : undefined;
       const blocks = samples().map(({ id, title }) => ({ id, title }));
@@ -319,9 +353,9 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
       }
       const next = !r.ok ? "Fix the errors, then check again. stem_guide gives the fields of a section or node type"
         : !r.laws.length ? "No law was tested. Add checks that would fail if the physics were wrong"
-        : bare ? "The model holds. Now add nodes, and look at them with stem_render"
-        : !r.issues.length && !proof?.open.length && !proof?.left ? "Good enough. Stop here."
-        : `${proof?.open.length ? "Add checks for the formulas that none covers. " : proof?.left ? "Check once with prove: true to try all formulas. " : ""}Look at it with stem_render, and at the whole story with beats: true`;
+        : bare ? "The model holds. Now add nodes, and look at them with stem_render (review: true)"
+        : !r.issues.length && !proof?.open.length && !proof?.left ? "Checks pass. Before finishing: (1) call stem_render with review: true (and beats: true if there is a story) to inspect start, middle, end and the ends of the controls; (2) check the task's list: every requested item and every member of a set is drawn, every control matches the task's name/range/start, and every visible mark/dot/line is explained in a label or legend."
+        : `${proof?.open.length ? "Add checks for the formulas that none covers. " : proof?.left ? "Check once with prove: true to try all formulas. " : ""}Inspect with stem_render (review: true, and beats: true if there is a story), and check every item the task asked for`;
       return { content: [text([r.ok ? "It passes." : "It does not pass.", ...inWords(r), ...(proof ? [proofInWords(proof)] : []), next].join("\n"))], structuredContent: { ...r, ...(proof ? { proof } : {}), next } };
     } catch (e) {
       return failed(e);
@@ -329,17 +363,17 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
   });
 
   const renderDoc = async (doc: StemDoc, shot: ShotArgs, signal?: AbortSignal) => {
-    if (shot.at !== undefined && [shot.t, shot.beat, shot.beats || undefined, shot.times].some((x) => x !== undefined)) throw new Error('"at" is a whole moment. Give it without "t", "beat", "beats" and "times"');
-    if ([shot.beat, shot.beats || undefined, shot.times].filter((x) => x !== undefined).length > 1) throw new Error('Give only one of "beat", "beats" and "times"');
-    if (shot.t !== undefined && (shot.beats || shot.times)) throw new Error('"t" is one moment. For a sheet give "times" or "beats" without it');
-    if (shot.marks && (shot.beats || shot.times)) throw new Error('"marks" works on one picture. Give "t" or "beat" with it');
+    if (shot.at !== undefined && [shot.t, shot.beat, shot.beats || undefined, shot.times, shot.review || undefined].some((x) => x !== undefined)) throw new Error('"at" is a whole moment. Give it without "t", "beat", "beats", "times" and "review"');
+    if ([shot.beat, shot.beats || undefined, shot.times, shot.review || undefined].filter((x) => x !== undefined).length > 1) throw new Error('Give only one of "beat", "beats", "times" and "review"');
+    if (shot.t !== undefined && (shot.beats || shot.times || shot.review)) throw new Error('"t" is one moment. For a sheet give "times", "beats" or "review" without it');
+    if (shot.marks && (shot.beats || shot.times || shot.review)) throw new Error('"marks" works on one picture. Give "t" or "beat" with it');
     const pictures = shot.beats && Array.isArray(doc.story) ? doc.story.reduce((n, b) => n + (b?.ask ? 2 : 1), 0) : 0;
     if (pictures > 16) throw new Error(`The story needs ${pictures} pictures, and a sheet has at most 16. Look at one beat at a time with "beat". A good story has four to six beats`);
     const r = await pool.run("render", { doc, shot: { ...shot, limit: 4e6 } }, signal);
     // What the APIs of the large models take
     if (Math.max(r.width, r.height) > 8000 || r.png.length > 3_700_000) throw new Error(`The image of ${r.width} by ${r.height} pixels is too large to be shown. Ask for fewer moments or a smaller width`);
     const notes = [
-      shot.beats || shot.times ? `${r.count} pictures of ${doc.id}.` : `${r.address}, ${r.width} by ${r.height} pixels.`,
+      shot.beats || shot.times || shot.review ? `${r.count} pictures of ${doc.id}.` : `${r.address}, ${r.width} by ${r.height} pixels.`,
       ...r.marks.map((m) => `${m.n}  ${m.node} (${m.type}) ${m.about}`.trimEnd()),
       ...(r.trouble.length ? ["Words that cannot be read well:", ...r.trouble.slice(0, MANY).map((q) => `- ${q}`), "Move a label with its at or side, or shorten it."] : shot.marks ? [] : ["All words are inside the picture and none cover each other."]),
     ];
@@ -350,7 +384,7 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
   // lost. So this tool has no output schema.
   server.registerTool("stem_render", {
     title: "Look at a block",
-    description: "Draws what a reader sees, as an image: the scene with its words, and the plots. Lists words that cover each other or leave the picture. By default the first moment; t, beat, beats and times choose others. Look at every view, and at the first, a middle and the last moment. Give one of path, document and block.",
+    description: "Draws what a reader sees, as an image: the scene with its words, and the plots. Lists words that cover each other or leave the picture. Use review: true to see start, middle, end and the ends of the controls on one sheet, beats: true for the story, or t/times/set for specific moments. Give one of path, document and block.",
     inputSchema: z.strictObject({ ...source, ...shotFields }),
     annotations: READS,
   }, async ({ path, document, block, ...shot }, ctx) => {
@@ -454,13 +488,13 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
         return { content };
       }
       if (save_to !== undefined) {
-        return { content: [text([`Saved to ${save_to}.`, ...inWords(r), ...(!r.issues.length && r.laws.length ? ["Good enough. Stop here."] : [])].join("\n"))], structuredContent: { ...r, saved: save_to } };
+        return { content: [text([`Saved to ${save_to}.`, ...inWords(r), ...(!r.issues.length && r.laws.length ? ["Inspect with stem_render (review: true) and verify the task's list before finishing."] : [])].join("\n"))], structuredContent: { ...r, saved: save_to } };
       }
       if (!echo) {
-        return { content: [text(["It passes, but nothing was saved because save_to was omitted. Pass save_to to write the file.", ...inWords(r), ...(!r.issues.length && r.laws.length ? ["Good enough. Stop here."] : [])].join("\n"))], structuredContent: { ...r } };
+        return { content: [text(["It passes, but nothing was saved because save_to was omitted. Pass save_to to write the file.", ...inWords(r)].join("\n"))], structuredContent: { ...r } };
       }
       // The document last and alone, so that it can be copied
-      return { content: [text(["It passes. The new document follows. No file was written.", ...inWords(r), ...(!r.issues.length && r.laws.length ? ["Good enough. Stop here."] : [])].join("\n")), { type: "text", text: print(doc) }], structuredContent: { ...r, document: doc as unknown as Record<string, unknown> } };
+      return { content: [text(["It passes. The new document follows. No file was written.", ...inWords(r)].join("\n")), { type: "text", text: print(doc) }], structuredContent: { ...r, document: doc as unknown as Record<string, unknown> } };
     } catch (e) {
       return failed(e);
     }

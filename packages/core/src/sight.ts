@@ -2,6 +2,7 @@
  * What a reader would notice. The checker asks two things here: does play change the scene, and does
  * each control change anything? Both stop at the first difference, so a good block costs a few drawings.
  */
+import { defaultMode, modesOf } from "./apart.ts";
 import { inLocale, type Block } from "./block.ts";
 import { cameraOf, poseOf, project, type Camera } from "./camera.ts";
 import { copyEnv, type Env } from "./expr.ts";
@@ -120,7 +121,7 @@ class Eye {
     return JSON.stringify([
       say ? plain(inLocale(say.words, "en"), e) : plain(inLocale(b.about, "en"), e),
       b.readouts.filter((r) => show.readouts.includes(r.id)).map((r) => fmt(r.f(e), r.digits)),
-      b.legend.filter((r) => r.on(e, b.doc.view?.mode === "2d")).map((r) => fmt(r.f(e), r.digits)),
+      b.legend.filter((r) => r.on(e, defaultMode(b.doc) === "2d")).map((r) => fmt(r.f(e), r.digits)),
       b.equations.filter((q) => show.equations.includes(q.id)).map((q) => plain(inLocale(q.words, "en"), e)),
     ]);
   }
@@ -166,7 +167,7 @@ function runners(b: Block, at: (q: number) => Env): { nodes: string[]; points: s
 export function* unseen(b: Block, others: readonly Settings[], out: Issue[]): Generator<void, void> {
   const { doc } = b;
   if (!b.scene.nodes.length) return;
-  const modes = [...new Set([doc.view?.mode ?? "3d", ...(doc.view?.modes ?? [])])] as Mode[];
+  const modes = [...new Set([defaultMode(doc), ...modesOf(doc)])] as Mode[];
   const base: Settings = Object.fromEntries(Object.entries(doc.params ?? {}).map(([n, p]) => [n, p.value]));
   const eye = new Eye(b);
 
@@ -193,7 +194,15 @@ export function* unseen(b: Block, others: readonly Settings[], out: Issue[]): Ge
       });
       return Number.isFinite(at[0] + at[1]) && at[0] !== at[1];
     }));
-    if (!moves && !chart()) out.push({ level: "warning", path: "time", message: "Play changes nothing you can see: the scene looks the same at every moment that was tried", hint: "Leave `time` out if nothing happens in time. If something does, let that part of the scene follow `t` or a state" });
+    const staticModel = !doc.states && !doc.fields && !b.program.events?.length;
+    if (!moves && !chart()) out.push({
+      level: "warning",
+      path: "time",
+      message: "Play changes nothing you can see: the scene looks the same at every moment that was tried",
+      hint: staticModel
+        ? 'This model has no states or fields. Remove `time` so there is no unused time bar (do not invent a dummy moving arrow; only if playback is required, move one small named point along a curve with `"show": "t > 0"`)'
+        : "Leave `time` out if nothing happens in time. If something does, let that part of the scene follow `t` or a state",
+    });
   }
 
   // Without states time only adds a show. The reader who does not press play has to see the result all the same,

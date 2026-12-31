@@ -3,7 +3,7 @@
  * in the flat view they are the symbols of IEC 60617. Both have the same place and about the same size.
  */
 import type { Env, Fn } from "./expr.ts";
-import { expr, f, one, place, req, SHADE, side, TONES, type Fields } from "./form.ts";
+import { expr, f, MATERIALS, one, place, req, SHADE, side, TONES, type Fields } from "./form.ts";
 import * as G from "./geo.ts";
 import { materials, onDark, painted, rgb, type RGB, type Surface, type Theme, type Tone } from "./look.ts";
 import { v3 as v3At } from "./place.ts";
@@ -286,9 +286,13 @@ export function drawPart(type: string, p: Props, raw: Props, kit: Kit): void {
     case "ground": {
       if (p.land && Math.abs((kit.m[1] * x[0] + kit.m[5] * x[1] + kit.m[9] * x[2]) / (len(toward(kit.m, ...x)) || 1)) < 0.7) {
         // Level ground: a slab, and in the flat view a line with short strokes below it
-        const down = toward(kit.m, ...y)[1] > 0 ? -1 : 1;
+        const [wy, wz] = [toward(kit.m, ...y)[1], toward(kit.m, ...z)[1]];
+        const zUp = Math.abs(wz) > Math.abs(wy);
+        const down = (zUp ? wz : wy) > 0 ? -1 : 1;
         const t = u * 1.4;
-        box([0, (down * t) / 2, 0], [L, t, num(p.size, u * 16)], materials.concrete);
+        const slab = materials[(raw.material as keyof typeof materials) ?? "concrete"];
+        const span = num(p.size, u * 16);
+        box(zUp ? [0, 0, (down * t) / 2] : [0, (down * t) / 2, 0], zUp ? [L, span, t] : [L, t, span], slab);
         draw([[-E, 0], [E, 0]]);
         const n = clamp(Math.round(L / (u * 2.4)), 1, 200);
         const lean = toward(kit.m, ...x)[0] < 0 ? 1 : -1;
@@ -343,7 +347,7 @@ export const circuits: Vocab = {
     source: { doc: "A source of voltage. Its minus end is `from`, its plus end is `to`.", fields: { ...PART, size: expr("Its thickness"), kind: one(["battery", "dc", "ac"], "battery by default. dc and ac are supplies, drawn as a circle") }, start: HERE, words: "battery voltage" },
     switch: { doc: "A switch with a blade that turns.", fields: { ...PART, size: expr("Its thickness"), on: req(expr("1 closed, 0 open. The blade turns in between")) }, start: { ...HERE, on: 0 } },
     lamp: { doc: "A lamp with a filament.", fields: { ...PART, size: expr("Diameter of the glass"), light: expr("How bright it is, 0 to 1") }, start: { ...HERE, light: 1 } },
-    ground: { doc: "In a circuit, a connection to earth: `from` is on the circuit, `to` is in the ground. In a scene without a circuit, a line from `from` to `to` that is not steep is the surface of the ground, with short strokes below it.", fields: { ...PART, size: expr("Its width") }, start: { from: [0, 0, 0], to: [0, -0.08, 0] } },
+    ground: { doc: "In a circuit, a connection to earth: `from` is on the circuit, `to` is in the ground. In a scene without a circuit, a line from `from` to `to` that is not steep is a 3d floor slab (and a hatched ground line in 2d).", fields: { ...PART, size: expr("Its width"), material: one(MATERIALS, "concrete by default, for the ground slab in 3d") }, start: { from: [0, 0, 0], to: [0, -0.08, 0] } },
   },
   link: (nodes) => {
     // The same word means the floor in mechanics. Only parts of a circuit can be earthed

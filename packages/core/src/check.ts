@@ -2,6 +2,7 @@
  * The checker: names, units, numbers, physics and composition. It answers what an author who
  * cannot see the picture needs to know: is it right for every setting, and can it be read?
  */
+import { defaultMode } from "./apart.ts";
 import { checkGuesses, guessUnits } from "./guess.ts";
 import { compileBlock, compiled, type Block, type Words } from "./block.ts";
 import { cameraOf, poseOf, project, type Camera } from "./camera.ts";
@@ -206,16 +207,26 @@ function unitsAs(b: Block, out: Issue[], /** Names without a unit that count as 
     table.set(name, k && !k.lit ? { d: k.d, f: k.f } : null);
     return table.get(name);
   };
+  const timeUnit = doc.time?.unit ?? "s";
+  const timeHint = (src: string | number, msg: string) =>
+    typeof src === "string" && /\bt\b/.test(src) && /\bs\b|no unit/.test(msg)
+      ? `\`t\` carries the unit "${timeUnit}". Divide \`t\` by a hidden duration param with "unit": "${timeUnit}" to get a pure number, or multiply rates by \`t\` instead of a bare number`
+      : /\bm·s\^-1\b|\bm·s\^-2\b/.test(msg) && /\*\s*\d/.test(String(src))
+        ? `A bare number has no unit; multiply rates by \`t\` (or a param with "unit": "${timeUnit}")`
+        : undefined;
   const test = (src: string | number, want: Known | undefined, path: string, what: string) => {
     try {
       const k = infer(parse(src), sym, fn);
       if (!want || !k || k.lit) return;
-      if (!sameDim(k.d, want.d)) say(path, `${what} is in ${dimName(want.d)}, but the formula gives ${dimName(k.d)}`);
+      if (!sameDim(k.d, want.d)) {
+        const msg = `${what} is in ${dimName(want.d)}, but the formula gives ${dimName(k.d)}`;
+        say(path, msg, timeHint(src, msg));
+      }
       // Turns become radians with tau, which is not told apart from the tau of a law
       else if (k.f !== null && want.f !== null && ![1, Math.PI * 2, 0.5 / Math.PI].some((x) => Math.abs(k.f! / want.f! / x - 1) < 1e-6)) say(path, `The formula is off by a factor of ${+(k.f / want.f).toPrecision(4)}: its units are scaled differently`, "Convert in the formula");
     } catch (e) {
       if (!(e instanceof UnitError)) throw e;
-      say(path, e.message);
+      say(path, e.message, timeHint(src, e.message));
     }
   };
   for (const [n, v] of Object.entries(doc.vars ?? {})) test(varOf(v).expr, varOf(v).unit === undefined ? undefined : table.get(n), typeof v === "object" ? `vars.${n}.expr` : `vars.${n}`, `"${n}"`);
@@ -641,7 +652,8 @@ function* composition(b: Block, out: Issue[]) {
   const run = new SceneRunner(b.scene, sim);
   yield* sim.prepare();
   const view = doc.view ?? {};
-  const modes = view.modes ?? [view.mode ?? "3d"];
+  const mode = defaultMode(doc);
+  const modes = view.modes ?? [mode];
   if (view.mode && !modes.includes(view.mode)) out.push({ level: "error", path: "view.modes", message: `The opening view "${view.mode}" is not among the views on offer` });
   const T = sim.duration;
   const said = new Set<string>();
@@ -649,7 +661,6 @@ function* composition(b: Block, out: Issue[]) {
   const named = new Set([...b.scene.nodes.filter((n) => n.label && n.type !== "label").map((n) => n.id), ...b.legend.flatMap((r) => (r.node ? [r.node] : []))]);
   const behind = new Map<string, string>();
   const collisions = new Set<string>();
-  const mode = view.mode ?? modes[0];
   for (const small of [false, true]) {
     const frame = framesOf(b, false, {}, small)[mode];
     const { width } = frame;
