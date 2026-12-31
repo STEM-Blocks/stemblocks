@@ -39,11 +39,11 @@ test("a spike at the end of a long line is in the picture", () => {
 });
 
 test("a setting that only shows from the side moves the camera there", () => {
-  const doc = tiny({ params: { d: { label: "Depth", value: 1, min: 1, max: 20 } }, nodes: { b: { type: "box", size: [1, 1, "d"] } }, view: { mode: "2d" } } as Partial<StemDoc>);
+  const doc = tiny({ params: { d: { label: "Depth", value: 1, min: 1, max: 20 } }, nodes: { b: { type: "box", size: [1, 1, "d"] } }, view: { mode: "2d", aspect: 1.6 } } as Partial<StemDoc>);
   const s = new Stem(doc);
   s.set({ d: 20 });
   s.look("3d", 0);
-  const far = new Stem({ ...doc, params: { d: { ...doc.params!.d, value: 20 } }, view: { mode: "3d" } });
+  const far = new Stem({ ...doc, params: { d: { ...doc.params!.d, value: 20 } }, view: { mode: "3d", aspect: 1.6 } });
   assert.ok(Math.abs(s.pose.width / far.pose.width - 1) < 0.05, `${s.pose.width} is not ${far.pose.width}`);
 });
 

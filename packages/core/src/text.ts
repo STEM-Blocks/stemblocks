@@ -597,3 +597,10 @@ export function texText(src: string, symTex?: (n: string) => string | undefined)
   const wrap = (x: Tex) => (x.t === "row" && x.c.length > 1 ? `(${go(x)})` : go(x));
   return go(parseTex(src, symTex)).replace(/\s+/g, " ").trim();
 }
+
+/**
+ * How thick the casing of words in the scene is, in pixels: a rim in the colour of the paper, so that no
+ * line strikes them through. The numbers of an axis have nearly all of it. In small print it gets thin
+ * faster than the letters: as thick as their strokes, it looks like a second word.
+ */
+export const casingOf = (size = 1): number => (size >= 0.8 ? 4 : 4 * size ** 3);

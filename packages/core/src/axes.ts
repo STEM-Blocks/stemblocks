@@ -167,6 +167,11 @@ const lettersIn = (ps: readonly Part[]): number => {
   return n;
 };
 const countOf = (ps: readonly Part[]) => ps.reduce((s, q) => s + (q.t === "value" ? 5 + (q.unit?.length ?? 0) : q.t === "tex" ? texText(q.s).replace(/[_^()]/g, "").length : q.s.length), 0);
+/** Whether a curve is the graph of a function: its first coordinate is the variable that it runs over. */
+const isGraph = (curve: unknown): boolean => {
+  const { over, at } = (curve ?? {}) as { over?: Record<string, unknown>; at?: unknown[] };
+  return !!over && Array.isArray(at) && Object.keys(over).includes(String(at[0]).trim());
+};
 /** Phasors that turn would run over the numbers, so these are left out there. */
 const numbered = (raw: CNode["raw"]) => (raw.numbers as boolean | undefined) ?? raw.turn === undefined;
 class Pen {
@@ -446,6 +451,10 @@ function drawAxes(n: CNode, kit: Draw): void {
     if (!marked || !(steps[i] > 0) || Math.hypot(look[i][0], look[i][1]) < 0.12) continue;
     const by = asideOf(i);
     // None where the axes cross, unless that is a corner with a value of its own
+    // Beside the graph of a function the numbers stand at its edge, where no curve runs over them
+    const j = d.findIndex((_, w) => w !== i && w < 2 && Math.abs(dot(by, d[w])) > 0.5);
+    const edge = p.curves && j >= 0 && planes.length ? (dot(by, d[j]) < 0 ? -from[j] : to[j]) * kit.flat : 0;
+    const aside = edge > u * 0.5;
     const list = inner(i).filter((v) => (Math.abs(v - c[i]) > steps[i] * 1e-3 || (Math.abs(c[i]) > steps[i] * 1e-3 && c[i] <= lo[i])) && !(system === "polar" && v <= 0));
     const half = u * 0.6;
     still(kit, n.id, `ticks${i}`, `${net},${by.join()}`, () => list.flatMap((v) => [-half, half].flatMap((q) => at((v - c[i]) * k[i]).map((x, w) => x + by[w] * q))), 1.25, tone, a * 0.9);
@@ -453,7 +462,10 @@ function drawAxes(n: CNode, kit: Draw): void {
     const top = Math.max(Math.abs(lo[i]), Math.abs(hi[i]));
     // At another width a number can come to stand at the very end
     if (small && kit.coarse && from[i] < 0) spare(from[i], -row(kit) * 0.8);
-    for (const v of list) pen.name(at((v - c[i]) * k[i]), by, saidIn(v, steps[i], top, raw.unit, kit), `:tick:t${i},${Math.round(v / steps[i])}`, { size: 0.85, tone, alpha: a * 0.85, gap: u * 0.9 });
+    const out = (q: V3): V3 => (aside ? (q.map((x, w) => x + by[w] * edge) as V3) : q);
+    for (const v of list) pen.name(out(at((v - c[i]) * k[i])), by, saidIn(v, steps[i], top, raw.unit, kit), `:tick:t${i},${Math.round(v / steps[i])}`, { size: 0.85, tone, alpha: a * 0.85, gap: u * 0.9 });
+    // At the edge the 0 has room too
+    if (aside && lo[i] < c[i] && Math.abs(c[i] / steps[i] - Math.round(c[i] / steps[i])) < 1e-3) pen.name(out([0, 0, 0]), by, saidIn(c[i], steps[i], top, raw.unit, kit), `:tick:t${i},${Math.round(c[i] / steps[i])}`, { size: 0.85, tone, alpha: a * 0.85 * kit.flat, gap: u * 0.9 });
   }
 
   if (n.label) {
@@ -929,6 +941,9 @@ export const axes: Vocab = {
     }
   },
   link: (nodes) => {
+    // The graph of a function in the scene belongs to its axes when there is only one pair of them
+    const all = nodes.filter((n) => n.type === "axes");
+    if (all.length === 1) all[0].p.curves = systemOf(all[0].raw) === "cartesian" && !solidOf(all[0].raw) && nodes.some((n) => n.only !== "3d" && n.type === "line" && isGraph(n.raw.curve));
     const count = new Map<CNode, { n: number; arcs: number }>();
     for (const n of nodes) {
       if (n.type !== "phasor" || !n.parent) continue;

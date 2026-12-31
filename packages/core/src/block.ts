@@ -1,5 +1,7 @@
 /** A document, compiled as a whole, with everything that is wrong with it. */
 import { nearest, parse, Scope, type Fn } from "./expr.ts";
+import { shapeOf, shapes } from "./frame.ts";
+import { shapeBy } from "./layout.ts";
 import { compileEnsemble, type CEnsemble } from "./ensemble.ts";
 import { compileGuess } from "./guess.ts";
 import { compileLegend, type CLegend } from "./legend.ts";
@@ -246,6 +248,7 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     for (let k = issues.length - 1; k >= 0; k--) if (issues[k].path.startsWith(`nodes.${g.node}`) && bad.some((i) => i.message === issues[k].message)) issues.splice(k, 1);
     issues.push(...bad);
   }
+  if (shapes(doc) && !issues.some((i) => i.level === "error")) shapeBy(doc, () => shapeOf({ doc, program }));
   return { doc, flat, trace, given, program, scene, plots, readouts, log, say, about, equations, links, legend, keys, ensembles, issues: flat === doc ? issues : once(issues.map(trace)) };
 }
 export const compiled = (b: ReturnType<typeof compileBlock>): b is Block => "program" in b && !b.issues.some((i) => i.level === "error");

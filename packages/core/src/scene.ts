@@ -2,6 +2,7 @@
  * The scene: nodes with formulas in, things to draw out. A node is worked out again only when a
  * value it uses has changed, so a still machine around a moving flow costs nothing.
  */
+import { tellApart } from "./apart.ts";
 import { infoOf } from "./block.ts";
 import { compile, copyEnv, ExprError, LIMIT, spend, nearest, Scope, type Env, type Fn } from "./expr.ts";
 import { route } from "./routing.ts";
@@ -317,6 +318,7 @@ export function compileScene(p: Program): SceneProgram {
   const inputs = new Set([p.t, ...p.params, ...p.vars, ...p.states].map((s) => (typeof s === "number" ? s : s.slot)));
   for (const s of laid.values()) inputs.add(s).add(s + 1);
   const nodes = [...byId.values()];
+  tellApart(doc, nodes);
   for (const v of new Set(nodes.map((n) => n.vocab))) v?.link?.(nodes, { program: p, unitOf, uses });
   for (const n of nodes) {
     // A path shows other moments too. A setting can change those and leave this one as it is
@@ -553,7 +555,7 @@ export class SceneRunner {
     // Copies of one thing come one after the other
     let last: { geo: G.Geo; s: Surface; see: boolean; b: Drawn } | undefined;
     const matName = raw.material as MaterialName | undefined;
-    const staticTone = node.tone ? undefined : (raw.tone as Tone | undefined);
+    const staticTone = node.tone ? undefined : ((raw.tone as Tone | undefined) ?? node.quiet);
     const toneNow = (): Tone | undefined => (node.tone ? node.tone(e) : staticTone);
     const map = (raw.map as MapName | undefined) ?? "thermal";
     const vector = type === "arrow" || type === "angle";

@@ -63,6 +63,8 @@ export type CNode = {
   side?: (e: Env) => string | undefined;
   /** Which tone it takes, when `tone` is a formula */
   tone?: (e: Env) => Tone;
+  /** The tone it gets by itself when it looks like another part and has none of its own */
+  quiet?: Tone;
   /** Looks different in the flat view: a part with a symbol, or something that only one view shows */
   twofold: boolean; only?: "2d" | "3d";
 };
