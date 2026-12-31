@@ -20,6 +20,7 @@
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "build": "pnpm --filter \"./packages/*\" build",
+    "build:plugin": "node scripts/plugin.mjs",
     "build:site": "pnpm --filter @sulur/stemblocks-site build",
     "check:words": "node scripts/translations.ts",
     "changelog": "node scripts/changelog.ts",

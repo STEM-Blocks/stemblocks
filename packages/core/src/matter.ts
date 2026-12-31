@@ -132,12 +132,14 @@ const SHELL_EXCEPTIONS: Record<number, number[]> = {
   47: [2, 8, 18, 18, 1], // Ag
   78: [2, 8, 18, 32, 17, 1], // Pt
   79: [2, 8, 18, 32, 18, 1], // Au
+  92: [2, 8, 18, 32, 21, 9, 2], // U
 };
 
 /** Ground-state electron shell occupancies for atomic number z and net charge q. */
 export function shellsOf(z: number, charge = 0): number[] {
   const total = Math.max(0, z - charge);
   if (total < 1e-4) return [];
+  if (charge > 0) return ionised(fillShells(Math.round(z)), charge);
   const whole = Math.floor(total + 1e-9);
   const frac = total - whole;
   const out = fillShells(whole);
@@ -146,6 +148,23 @@ export function shellsOf(z: number, charge = 0): number[] {
     while (out.length < next.length) out.push(0);
     for (let i = 0; i < next.length; i++) if (next[i] > out[i]) out[i] += frac;
   }
+  return out;
+}
+
+/** An atom loses its outermost electrons first: iron gives its two of 4s before any of 3d, so Fe2+ is 2, 8, 14. */
+function ionised(out: number[], charge: number): number[] {
+  for (let left = charge; left > 1e-9; ) {
+    while (out.length && out[out.length - 1] < 1e-9) out.pop();
+    if (!out.length) break;
+    const last = out.length - 1;
+    // Under a full s and p of the outer shell an open f shell gives next, as in Eu3+
+    const from = last > 1 && Math.abs(out[last] - 8) < 1e-9 && out[last - 1] > 18 && out[last - 1] < 32 ? last - 1 : last;
+    // One at a time, because the shell that gives may change
+    const n = Math.min(1, left, out[from]);
+    out[from] -= n;
+    left -= n;
+  }
+  while (out.length && out[out.length - 1] < 1e-9) out.pop();
   return out;
 }
 
@@ -689,7 +708,8 @@ export function crystalData(raw: Props, p?: Props, e?: Env): CrystalData {
 
   if (hasPlane) {
     const hkl: V3 = p?.plane && e ? [p.plane[0](e), p.plane[1](e), p.plane[2](e)] : (raw.plane as number[]).map(Number) as V3;
-    const rawN: V3 = kind === "hcp" ? [hkl[0], hkl[2], hkl[1]] : hkl;
+    // The normal of a plane is h b1 + k b2 + l b3. In hcp these are not at right angles: a2 stands 60 degrees from a1, and c/a = sqrt(8/3)
+    const rawN: V3 = kind === "hcp" ? [hkl[0], hkl[2] / Math.sqrt(8 / 3), (2 * hkl[1] - hkl[0]) / Math.sqrt(3)] : hkl;
     if (len(rawN) > 1e-6) {
       planeNormal = unit(rawN);
       const levels = uniqueSorted(sites.map((s) => dot(planeNormal, s.at)));
@@ -719,7 +739,7 @@ export function crystalData(raw: Props, p?: Props, e?: Env): CrystalData {
   let slipVec = defaultSlipVec(kind, a, planeNormal);
   if (raw.slipDir !== undefined) {
     const sv: V3 = p?.slipDir && e ? [p.slipDir[0](e), p.slipDir[1](e), p.slipDir[2](e)] : (raw.slipDir as number[]).map(Number) as V3;
-    const rawS: V3 = kind === "hcp" ? [sv[0], sv[2], sv[1]] : sv;
+    const rawS: V3 = kind === "hcp" ? [sv[0] + sv[1] / 2, sv[2] * Math.sqrt(8 / 3), (sv[1] * Math.sqrt(3)) / 2] : sv;
     const proj: V3 = [rawS[0] - planeNormal[0] * dot(rawS, planeNormal), rawS[1] - planeNormal[1] * dot(rawS, planeNormal), rawS[2] - planeNormal[2] * dot(rawS, planeNormal)];
     const d = len(proj) > 1e-6 ? unit(proj) : unit(rawS);
     const bLen = shortestRepeat(kind, a, d);

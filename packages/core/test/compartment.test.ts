@@ -165,3 +165,17 @@ test("reactor reuses plant loop layout, pipes and tracer", () => {
   // At t = 1.5 the tracer is at the reactor (index 1: top of loop at [0, 2.5])
   assert.ok(Math.abs(m.m[12]) < 0.1 && Math.abs(m.m[13] - 2.5) < 0.1, `got ${m.m[12]}, ${m.m[13]}`);
 });
+
+test("a pump that runs backwards moves its particles the other way", () => {
+  // Particles that go up, seen a moment later
+  const up = (rate: number, more: object = {}) => {
+    const at = (t: number) => run({ ...base, time: { duration: 4 }, nodes: { m: { type: "membrane", from: [-2, 0], to: [2, 0], pumps: [{ at: 0.5, rate, outTone: "hot", ...more }] } } } as unknown as StemDoc, t, 0).items
+      .flatMap((i) => (i.t === "mesh" && i.geo.c.length > 100 ? Array.from({ length: i.n }, (_, k) => i.m[k * 16 + 13]) : []));
+    const [a, b] = [at(1), at(1.02)];
+    const d = a.map((y, k) => b[k] - y).filter((v) => Math.abs(v) > 1e-6 && Math.abs(v) < 0.1);
+    assert.ok(d.length > 0);
+    return Math.sign(d.reduce((s, v) => s + v, 0));
+  };
+  assert.deepEqual([up(1), up(-1)], [1, -1]);
+  assert.deepEqual([up(1, { moved: "t" }), up(-1, { moved: "-t" })], [1, -1]);
+});

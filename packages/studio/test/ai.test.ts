@@ -5,6 +5,7 @@ import { after, before, test } from "node:test";
 import { check } from "../../core/src/check.ts";
 import { compute, describe } from "../../core/src/agent.ts";
 import { Stem } from "../../core/src/stem.ts";
+import { data } from "../../data/src/index.ts";
 import { anthropic } from "../src/ai/anthropic.ts";
 import { parseSetup, owner, saveKey, keyFor } from "../src/ai/keys.ts";
 import { misfit, run, type Event, type Tool } from "../src/ai/loop.ts";
@@ -16,7 +17,7 @@ import { contents, guideFor, readSkill, wholeSkill } from "../src/ai/guides.ts";
 import { Talk } from "../src/ai/talk.ts";
 import { leftOver, nothingOpen, tools, type Bench } from "../src/ai/tools.ts";
 import type { Message, Provider, Turn } from "../src/ai/types.ts";
-import { NODES, VOCABS, type StemDoc } from "../src/model/core.ts";
+import { conversion, NODES, prove, VOCABS, type StemDoc } from "../src/model/core.ts";
 import { Desk } from "../src/model/desk.ts";
 import { Drafts } from "../src/model/drafts.ts";
 import type { Engine } from "../src/model/engine.ts";
@@ -72,6 +73,8 @@ function bench(start: StemDoc): Bench & { doc: StemDoc } {
       return r;
     },
     check: async (doc: StemDoc) => check(doc),
+    prove: async (doc: StemDoc) => prove(doc, 5),
+    data: async (query: string, ask: object) => conversion(query) ?? data(query, ask),
     describe: async (doc: StemDoc) => describe(new Stem(doc, { calm: true }).block),
     compute: async (doc: StemDoc, q: Parameters<typeof compute>[1]) => compute(new Stem(doc, { calm: true }), { t: 0, ...q }),
     look: async () => ({ image: { mime: "image/png" as const, base64: "AAAA" }, notes: [] }),
@@ -689,4 +692,14 @@ test("ten providers, model filtering, legacy setup migration and per-origin key 
   assert.equal(pickDefaultModel(filtered, ["missing/model", "openai/gpt-6.3-astra"]), "openai/gpt-6.3-astra");
   assert.equal(pickDefaultModel(filtered, ["missing/model"]), null);
   assert.equal(briefError('{"error":{"message":"Bad param. Check sk-1234567890abcd. Third."}}', "sk-1234567890abcd"), "Bad param. Check .");
+});
+
+test("the assistant looks values up, and hears which formulas no check covers", async () => {
+  const doc = { stem: 1, id: "fall", title: "A fall", about: "A ball falls", params: { g: { value: 9.81, unit: "m/s^2", hidden: true } }, states: { v: { init: 0, rate: "-g", unit: "m/s" } }, time: { duration: 1 }, readouts: ["v"], checks: [{ about: "it falls", expr: "v > -100" }], nodes: { ball: { type: "sphere", r: 0.1, at: [0, "v", 0] } } } as unknown as StemDoc;
+  const b = bench(doc);
+  const use = (name: string, input: Record<string, unknown>) => tools(b, nothingOpen(doc)).find((t) => t.name === name)!.run(input, new AbortController().signal);
+  assert.match(String(await use("check_block", {})), /not covered: states\.v\.rate = -g/);
+  const { params } = JSON.parse(String(await use("data", { query: "R, k_B" })));
+  assert.deepEqual([params.R.unit, params.k_B.value], ["J/(mol*K)", 1.380649e-23]);
+  assert.match(String(await use("data", { query: "100 psi in kPa" })), /689\.47/);
 });

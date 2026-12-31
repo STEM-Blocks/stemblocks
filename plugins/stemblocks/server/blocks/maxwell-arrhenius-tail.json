@@ -1,0 +1,108 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "maxwell-arrhenius-tail",
+  "title": "How warmth speeds up a reaction",
+  "about": "Molecules react only when they collide hard enough to get over an energy barrier. In warm water a few more of them are that fast, so more react every second. A glow stick makes this visible: each reaction between its two liquids gives one flash of light. One stick stands in ice water, one in warm water, and hours pass in seconds.",
+  "topics": ["chemistry", "chemical kinetics", "Maxwell distribution", "Arrhenius law"],
+  "params": {
+    "T": {"value": 40, "min": 0, "max": 60, "step": 5, "unit": "degC", "label": "Water in the right glass"},
+    "Ea": {"value": 50, "min": 44, "max": 56, "step": 1, "unit": "kJ/mol", "label": "Energy barrier", "tex": "E_a", "about": "A hit with less energy than this does nothing. A catalyst lowers it."},
+    "map": {"value": 0, "hidden": true, "about": "1 shows the energies of the molecules"},
+    "Tc": {"value": 5, "unit": "degC", "hidden": true, "about": "Water in the left glass"},
+    "Rg": {"value": 0.008314, "unit": "kJ/mol/K", "hidden": true, "about": "Gas constant"},
+    "life": {"value": 6, "unit": "h", "hidden": true, "about": "Mean life of the stick at 20 °C with a barrier of 50 kJ/mol"},
+    "E50": {"value": 50, "unit": "kJ/mol", "hidden": true},
+    "kj": {"value": 1, "unit": "kJ/mol", "hidden": true},
+    "h1": {"value": 1, "unit": "h", "hidden": true},
+    "K1": {"value": 1, "unit": "K", "hidden": true}
+  },
+  "vars": {
+    "Kc": {"expr": "kelvin(Tc)", "unit": "K"},
+    "Kh": {"expr": "kelvin(T)", "unit": "K"},
+    "kc": {"expr": "pace(Kc, Ea)", "unit": "1/h", "label": "Share that reacts each hour, cold"},
+    "kh": {"expr": "pace(Kh, Ea)", "unit": "1/h", "label": "Share that reacts each hour, warm"},
+    "faster": {"expr": "kh/kc", "label": "Warm against cold: reactions"},
+    "speed": {"expr": "sqrt(Kh/Kc)", "label": "Warm against cold: speed of the molecules"},
+    "lc": {"expr": "kc*Nc*life", "about": "Light of the cold stick, against a fresh one at 20 °C"},
+    "lh": {"expr": "kh*Nh*life", "about": "Light of the warm stick"},
+    "gc": "min(1, 0.72*lc^0.4)",
+    "gh": "min(1, 0.72*lh^0.4)",
+    "nc": {"expr": "round(1e9*above(Ea/(Rg*Kc)))", "label": "Of a billion cold molecules, over the barrier"},
+    "nh": {"expr": "round(1e9*above(Ea/(Rg*Kh)))", "label": "Of a billion warm molecules, over the barrier"},
+    "xb": {"expr": "0.1*Ea/kj", "about": "Place of the barrier on the map"}
+  },
+  "fns": {
+    "kelvin": {"args": ["c"], "expr": "c + 273.15*K1", "about": "From degrees Celsius to kelvin"},
+    "pace": {"args": ["K", "E"], "expr": "exp(E50/(Rg*kelvin(20*K1)) - E/(Rg*K))/life", "about": "Arrhenius: the share of the hits over the barrier sets the pace"},
+    "above": {"args": ["z"], "expr": "erfc(sqrt(z)) + 2*sqrt(z/pi)*exp(-z)", "about": "Share of molecules with more than z times R T of energy, after Maxwell and Boltzmann"},
+    "many": {"args": ["e", "K"], "expr": "e <= 0 ? 0 : 2/sqrt(pi)*(kj/(Rg*K))^1.5*sqrt(e)*exp(-e*kj/(Rg*K))", "about": "How many molecules have the energy e, in kJ/mol"}
+  },
+  "states": {
+    "Nc": {"init": 1, "rate": "-kc*Nc", "label": "Left to react in the cold stick"},
+    "Nh": {"init": 1, "rate": "-kh*Nh", "label": "Left to react in the warm stick"}
+  },
+  "time": {"duration": 12, "rate": 1.3, "unit": "h", "label": "Hours"},
+  "view": {"mode": "2d", "modes": ["2d"], "aspect": 1.75, "phone": 0.8},
+  "maps": {
+    "pale": ["#dfe9f2", "#dfe9f2"],
+    "night": ["#10182b", "#10182b"],
+    "lime": ["#7dff4a", "#7dff4a"],
+    "shine": ["#1d3a2a", "#2f8f3a", "#7dff4a", "#efffd0"]
+  },
+  "nodes": {
+    "both": {"type": "group", "layout": "row", "wrap": true, "gap": 0.5, "room": "run"},
+    "desk": {"type": "group", "in": "both"},
+    "chart": {"type": "group", "in": "both", "show": "map"},
+    "dark": {"type": "box", "in": "desk", "at": [0, 0.38, -1.2], "size": [6.6, 4.5, 0.05], "round": 0.12, "color": 0.5, "map": "night", "finish": "matt", "about": "A dark room at night"},
+    "table": {"type": "box", "in": "desk", "at": [0, -1.72, -0.6], "size": [6.6, 0.36, 0.2], "material": "wood", "about": "Table"},
+    "cold": {"type": "group", "in": "desk", "at": [-1.6, 0, 0]},
+    "coldWater": {"type": "box", "in": "cold", "at": [0, -0.35, -0.5], "size": [2.0, 2.3, 0.1], "round": 0.08, "tone": "cold", "opacity": 0.3, "about": "Cold water"},
+    "coldHalo": {"type": "sphere", "in": "cold", "repeat": {"a": 5}, "at": [0, 0.1, "-0.4 + 0.02*a"], "r": "(0.35 + 0.24*a)", "scale": [0.75, 1.45, 0.05], "color": 0.5, "map": "lime", "finish": "glow", "opacity": "0.13*gc", "about": "Light of the stick"},
+    "coldStick": {"type": "extrude", "in": "cold", "at": [0, 0.1, 0.2], "rect": {"w": 0.42, "h": 2.9, "round": 0.2}, "depth": 0.2, "rot": [0, 0, -0.12], "color": "gc", "map": "shine", "range": [0, 1], "finish": "glow", "about": "A glow stick. It shines as brightly as its liquids react."},
+    "coldCap": {"type": "extrude", "in": "cold", "at": [0.18, 1.55, 0.25], "rect": {"w": 0.46, "h": 0.3, "round": 0.08}, "depth": 0.2, "rot": [0, 0, -0.12], "color": 0.5, "map": "pale"},
+    "coldGlass": {"type": "line", "in": "cold", "points": [[-1.12, 1.15, 0.3], [-1.02, -1.5, 0.3], [1.02, -1.5, 0.3], [1.12, 1.15, 0.3]], "color": 0.5, "map": "pale", "width": 3, "about": "A glass"},
+    "iceCubes": {"type": "box", "in": "cold", "repeat": {"a": 3}, "at": ["-0.68 + 0.62*a + (a > 0 ? 0.1 : 0)", "0.72 + 0.05*sin(5*a)", 0.1], "size": [0.36, 0.36, 0.1], "rot": [0, 0, "0.4*a - 0.2"], "round": 0.06, "color": 0.5, "map": "pale", "opacity": 0.7, "about": "Ice"},
+    "coldName": {"type": "label", "in": "cold", "at": [0, 2.95, 0.5], "side": "center", "text": "{Tc:2}", "tone": "cold", "labelSize": 1.2},
+    "warm": {"type": "group", "in": "desk", "at": [1.6, 0, 0]},
+    "warmWater": {"type": "box", "in": "warm", "at": [0, -0.35, -0.5], "size": [2.0, 2.3, 0.1], "round": 0.08, "tone": "hot", "opacity": 0.3, "about": "Warm water"},
+    "warmHalo": {"type": "sphere", "in": "warm", "repeat": {"a": 5}, "at": [0, 0.1, "-0.4 + 0.02*a"], "r": "(0.35 + 0.24*a)", "scale": [0.75, 1.45, 0.05], "color": 0.5, "map": "lime", "finish": "glow", "opacity": "0.13*gh", "about": "Light of the stick"},
+    "warmStick": {"type": "extrude", "in": "warm", "at": [0, 0.1, 0.2], "rect": {"w": 0.42, "h": 2.9, "round": 0.2}, "depth": 0.2, "rot": [0, 0, 0.12], "color": "gh", "map": "shine", "range": [0, 1], "finish": "glow", "about": "A glow stick. It shines as brightly as its liquids react."},
+    "warmCap": {"type": "extrude", "in": "warm", "at": [-0.18, 1.55, 0.25], "rect": {"w": 0.46, "h": 0.3, "round": 0.08}, "depth": 0.2, "rot": [0, 0, 0.12], "color": 0.5, "map": "pale"},
+    "warmGlass": {"type": "line", "in": "warm", "points": [[-1.12, 1.15, 0.3], [-1.02, -1.5, 0.3], [1.02, -1.5, 0.3], [1.12, 1.15, 0.3]], "color": 0.5, "map": "pale", "width": 3, "about": "A glass"},
+    "warmName": {"type": "label", "in": "warm", "at": [0, 2.95, 0.5], "side": "center", "text": "{T:2}", "tone": "hot", "labelSize": 1.2},
+    "clock": {"type": "label", "in": "desk", "at": [0, -1.72, 0.5], "side": "center", "text": "After {t/h1:2} hours", "tone": "ink"},
+    "axis": {"type": "axes", "in": "chart", "x": [0, 60], "y": [0, 1], "size": [6, 3.6], "names": ["", ""], "step": [20, 2], "about": "Molecules sorted by their energy"},
+    "cCurve": {"type": "line", "in": "chart", "curve": {"over": {"e": [0, 60, 140]}, "at": ["0.1*e", "14*many(e, Kc)", 0.1]}, "tone": "cold", "width": 3.5, "about": "How many molecules have each energy in the cold stick"},
+    "hCurve": {"type": "line", "in": "chart", "curve": {"over": {"e": [0, 60, 140]}, "at": ["0.1*e", "14*many(e, Kh)", 0.1]}, "tone": "hot", "width": 3.5, "about": "How many molecules have each energy in the warm stick"},
+    "wall": {"type": "box", "in": "chart", "at": ["xb", 1.7, 0.05], "size": [0.09, 3.4, 0.05], "tone": "accent", "drag": {"param": "Ea", "along": "x", "gain": 10}, "about": "The barrier. Only a molecule beyond it can react."},
+    "wallName": {"type": "label", "in": "chart", "at": ["xb", 3.75, 0.2], "side": "center", "text": "Barrier", "tone": "accent"},
+    "cFew": {"type": "sphere", "in": "chart", "repeat": {"j": 120}, "at": ["xb + 0.25 + 0.17*floor(j/8)", "0.35 + 0.17*(j % 5)", 0.2], "r": 0.07, "tone": "cold", "show": "j < nc ? 1 : 0", "about": "Molecules out of a billion that have enough energy"},
+    "hFew": {"type": "sphere", "in": "chart", "repeat": {"j": 120}, "at": ["xb + 0.25 + 0.17*floor(j/8)", "1.45 + 0.17*(j % 8)", 0.2], "r": 0.07, "tone": "hot", "show": "j < nh ? 1 : 0", "about": "Molecules out of a billion that have enough energy"},
+    "cTell": {"type": "label", "in": "chart", "at": [3.1, 0.62, 0.2], "side": "center", "text": "Cold: {nc:0}", "tone": "cold"},
+    "hTell": {"type": "label", "in": "chart", "at": [3.1, 2.0, 0.2], "side": "center", "text": "Warm: {nh:0}", "tone": "hot"},
+    "bill": {"type": "label", "in": "chart", "at": [3.1, 2.75, 0.2], "side": "center", "text": "Out of a billion:", "tone": "ink"},
+    "xName": {"type": "label", "in": "chart", "at": [3, -0.72, 0.2], "side": "center", "text": "Energy of a molecule, kJ/mol", "tone": "ink"}
+  },
+  "plots": {
+    "light": {"title": "Light of the sticks", "xLabel": "Time", "xUnit": "h", "yLabel": "Against a fresh one at 20 °C", "y": [{"expr": "lc", "label": "Cold", "tone": "cold"}, {"expr": "lh", "label": "Warm", "tone": "hot"}]}
+  },
+  "equations": {
+    "arrhenius": {"tex": "k = A\\,e^{-\\frac{\\sym{Ea}}{R\\,T}}", "about": "The barrier divided by R T stands in the exponent. So a little more temperature gives many times more reactions."}
+  },
+  "story": [
+    {"id": "night", "title": "The cold one lasts", "at": 0, "until": 12, "set": {"T": 40, "Ea": 50, "map": 0}, "show": ["light"], "ask": {"question": "Two fresh glow sticks stand in the dark, one in ice water and one in water of {T:2}. Which one still glows in the morning, after 12 hours?", "set": {"T": 40, "Ea": 50, "map": 0}, "options": [{"text": "The warm one, because heat gives it energy", "reply": "Heat does make it brighter. But then its liquids are used up sooner. The light comes from them, not from the water."}, {"text": "The cold one", "right": true, "reply": "In the cold its liquids react slowly, so they last."}, {"text": "Both go out together", "reply": "They hold the same liquids. But warm ones react much faster, and then they are used up."}]}, "say": "The warm stick starts much brighter, because its liquids react {faster:2} times as fast. But after 12 hours it is used up. The cold one still has {100*exp(-kc*12*h1):2} % of its liquids left. So put a glow stick in the freezer to save it."},
+    {"id": "why", "title": "Only the fastest few can react", "at": 0.6, "until": 4, "set": {"T": 40, "Ea": 50, "map": 1}, "show": [], "say": "The warm glass is only 35 degrees warmer. Why does that do so much? The molecules move only {100*(speed - 1):2} % faster, and the two curves look almost alike. But a hit counts only if it gets over the [barrier](wall). Out of a billion molecules {nc:0} can do it in the cold, and {nh:0} in the warm."},
+    {"id": "try", "title": "Move the barrier", "at": 0, "until": 6, "set": {"T": 20, "Ea": 46, "map": 1}, "show": ["T", "Ea", "arrhenius"], "say": "Pull the [barrier](wall) to the left, as a catalyst does, and both sticks get brighter without any heat. Or warm the right glass: around room temperature, 10 degrees more make a reaction with this barrier about {pace(kelvin(30*K1), Ea)/pace(kelvin(20*K1), Ea):2} times as fast."}
+  ],
+  "checks": [
+    {"about": "What is left follows the exact decay", "at": 5, "expr": "Nh", "equals": "exp(-kh*t)", "tol": 0.002},
+    {"about": "All the light of a stick is what has reacted", "at": 9, "expr": "integral(u, 0, 1, kh*exp(-kh*u*t)*t)", "equals": "1 - Nh", "tol": 0.003},
+    {"about": "The share over the barrier is the area of the curve beyond it", "with": {"Ea": 44, "T": 60}, "expr": "integral(e, 0, 40, many(e + Ea/kj, Kh))", "equals": "above(Ea/(Rg*Kh))", "tol": 0.02},
+    {"about": "The curve holds all molecules", "expr": "integral(e, 0, 60, many(e, Kh))", "equals": 1, "tol": 0.01},
+    {"about": "The mean energy of the curve is 3/2 R T", "expr": "integral(e, 0, 80, e*many(e, Kh))*kj", "equals": "1.5*Rg*Kh", "tol": 0.01},
+    {"about": "Ten degrees more, near room temperature, make it about twice as fast", "with": {"Ea": 50}, "expr": "pace(kelvin(30*K1), Ea)/pace(kelvin(20*K1), Ea)", "equals": 1.97, "tol": 0.01},
+    {"about": "The warm stick is brighter at first and darker in the morning", "at": 12, "with": {"T": 40, "Ea": 50}, "expr": "kh > 5*kc && lh < 0.1*lc"},
+    {"about": "At the same temperature both sticks are the same", "with": {"T": 5}, "at": 7, "expr": "lh", "equals": "lc"}
+  ]
+}

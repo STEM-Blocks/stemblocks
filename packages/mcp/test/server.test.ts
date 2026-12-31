@@ -74,10 +74,11 @@ after(async () => {
 
 test("tools, resources and prompts are described", async () => {
   const { tools } = await reads.listTools();
-  assert.deepEqual(tools.map((t) => t.name), ["stem_data", "stem_guide", "stem_blocks", "stem_check", "stem_render", "stem_describe", "stem_compute", "stem_patch", "stem_scaffold"]);
+  assert.deepEqual(tools.map((t) => t.name), ["stem_data", "stem_guide", "stem_blocks", "stem_read", "stem_check", "stem_render", "stem_describe", "stem_compute", "stem_patch", "stem_scaffold"]);
   for (const t of tools) {
     assert.ok(t.description && t.title && t.annotations?.readOnlyHint, t.name);
-    assert.ok(t.outputSchema || t.name === "stem_render" || t.name === "stem_patch", t.name);
+    // Long texts are not sent a second time as data
+    assert.equal(!t.outputSchema, ["stem_guide", "stem_read", "stem_render", "stem_describe", "stem_patch"].includes(t.name), t.name);
   }
   const edit = (await writes.listTools()).tools.find((t) => t.name === "stem_patch");
   assert.equal(edit?.annotations?.readOnlyHint, false);
@@ -105,7 +106,8 @@ test("the guide and the bundled blocks", async () => {
   assert.match(words(await reads.callTool({ name: "stem_guide", arguments: {} }) as unknown as Result), /Node types:[\s\S]*spring/);
   const g = words(await call(reads, "stem_guide", { topics: ["states", "spring", "formulas", "skill"] }));
   for (const w of ["rate", "Radius of the coil", "quantile", "Before you write"]) assert.ok(g.includes(w), w);
-  refused(await call(reads, "stem_guide", { topics: ["sprung"] }), /Sections: /);
+  refused(await call(reads, "stem_guide", { topics: ["sprung"] }), /Close to it: spring/);
+  assert.match(words(await call(reads, "stem_guide", { topics: ["guides/formulas.md"] })), /^#/);
   const half = await call(reads, "stem_guide", { topics: ["spring", "rod"] });
   assert.ok(!half.isError && /There is no "rod"[\s\S]*Radius of the coil/.test(words(half)), "one wrong name does not cost the others");
   refused(await call(reads, "stem_guide", { topics: ["constructor"] }), /Sections: /);
@@ -113,9 +115,12 @@ test("the guide and the bundled blocks", async () => {
   assert.match(words(await call(reads, "stem_guide", { topics: ["cell"], document: own })), /One cell[\s\S]*V[\s\S]*3 by default/);
   const found = await call(reads, "stem_blocks", { query: "vibration" });
   assert.ok(found.structuredContent!.blocks.some((b: { id: string }) => b.id === "coupled-carts"));
-  assert.match((await call(reads, "stem_blocks", { query: "zzzz" })).structuredContent!.note, /No bundled block/);
+  const none = await call(reads, "stem_blocks", { query: "zzzz" });
+  assert.match(none.structuredContent!.note, /No bundled block/);
+  assert.ok(words(none).length < 12_000, "a search without a hit costs little");
+  assert.ok((await call(reads, "stem_blocks", { query: "force" })).structuredContent!.blocks.length <= 8);
   assert.equal((await call(reads, "stem_blocks", { id: "collision" })).structuredContent!.document.id, "collision");
-  refused(await call(reads, "stem_blocks", { id: "nope" }), /There is .*collision/);
+  refused(await call(reads, "stem_blocks", { id: "colision" }), /Close to it: collision/);
 });
 
 test("check, describe and compute take a path, a document or a block", async () => {
@@ -331,4 +336,41 @@ test("HTTP answers a client on this machine, and no web page", { timeout: 20_000
 
 test("The list of blocks shows numbers, not formulas", () => {
   assert.deepEqual(samples().filter((s) => /[{}]/.test(s.about)).map((s) => s.id), []);
+});
+
+test("a file is read in parts, as the skill says", async () => {
+  assert.deepEqual(JSON.parse(words(await call(reads, "stem_read", { path: "fall.json", only: ["params", "nodes.ball"] }))), { params: base.params, nodes: base.nodes });
+  assert.deepEqual(JSON.parse(words(await call(reads, "stem_read", { path: "fall.json" }))), base);
+  refused(await call(reads, "stem_read", { path: "../root-outside/secret.json" }), /outside/);
+});
+
+test("a refused change is kept, and only its repair is sent", async () => {
+  writeFileSync(join(root, "draft.json"), JSON.stringify(base));
+  const bad = await call(writes, "stem_patch", { path: "draft.json", patch: { title: "On Mars", params: { g: { value: 3.7 } }, states: { v: { rate: "-gg" } } }, save_to: "draft.json" });
+  const { draft } = bad.structuredContent!;
+  refused(bad, new RegExp(`only the repairs[\\s\\S]*${draft}`));
+  refused(await call(writes, "stem_patch", { draft, path: "draft.json", patch: {} }), /without "path"/);
+  const good = await call(writes, "stem_patch", { draft, patch: { states: { v: { rate: "-g" } } }, save_to: "draft.json" });
+  assert.equal(good.structuredContent!.saved, "draft.json", words(good));
+  const now = JSON.parse(readFileSync(join(root, "draft.json"), "utf8"));
+  assert.deepEqual([now.title, now.params.g.value, now.states.v.rate], ["On Mars", 3.7, "-g"]);
+  refused(await call(writes, "stem_patch", { draft, patch: {} }), /no draft/);
+});
+
+test("nothing is saved when the picture fails", async () => {
+  writeFileSync(join(root, "keep.json"), JSON.stringify(base));
+  refused(await call(writes, "stem_patch", { path: "keep.json", patch: { title: "Changed" }, save_to: "keep.json", render: { beat: "wrong" } }), /was not saved/);
+  assert.equal(JSON.parse(readFileSync(join(root, "keep.json"), "utf8")).title, base.title);
+});
+
+test("the checks are tested as well", async () => {
+  const good = await call(reads, "stem_check", { document: { ...base, readouts: ["v"] }, prove: true });
+  assert.deepEqual(good.structuredContent!.proof.open, [], words(good));
+  assert.ok(good.structuredContent!.proof.tried >= 1);
+  const poor = { ...base, readouts: ["v"], checks: [{ about: "it is above the ground at first", expr: "y > -100" }] };
+  // Without being asked for, so an agent cannot forget it
+  const weak = await call(reads, "stem_check", { document: poor });
+  assert.match(words(weak), /not covered: states\.v\.rate = -g/);
+  assert.match(weak.structuredContent!.next, /^Add checks for the formulas/);
+  assert.equal((await call(reads, "stem_check", { document: poor, prove: false })).structuredContent!.proof, undefined);
 });

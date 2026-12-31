@@ -10,7 +10,7 @@ const rows: Entry[] = [
   {"id":"unit/nautical-mile","name":"nautical mile","symbol":"nmi","also":"length","source":"sp811","condition":"Exact by definition","properties":{"value":{"value":1852,"unit":"m"}}},
   {"id":"unit/angstrom","name":"ångström","symbol":"Å","also":"length angstrom","source":"sp811","condition":"Exact by definition","properties":{"value":{"value":1e-10,"unit":"m"}}},
   {"id":"unit/astronomical-unit","name":"astronomical unit","symbol":"au","also":"length distance","source":"jplastro","condition":"Exact by definition","properties":{"value":{"value":149597870700,"unit":"m"}}},
-  {"id":"unit/light-year","name":"light year","symbol":"ly","also":"length distance","source":"jplastro","condition":"Exact by definition","properties":{"value":{"value":9460730472580000,"unit":"m"}}},
+  {"id":"unit/light-year","name":"light year","symbol":"ly","also":"length distance","source":"jplastro","condition":"Exact by definition","properties":{"value":{"value":9460730472580800,"unit":"m"}}},
   {"id":"unit/parsec","name":"parsec","symbol":"pc","also":"length distance","source":"jplastro","condition":"Exact by definition","properties":{"value":{"value":30856775814900000,"unit":"m"}}},
   {"id":"unit/acre","name":"acre","symbol":"acre","also":"area","source":"sp811","condition":"43560 square feet, international foot","properties":{"value":{"value":4046.8564224,"unit":"m^2"}}},
   {"id":"unit/hectare","name":"hectare","symbol":"ha","also":"area","source":"sp811","condition":"Exact by definition","properties":{"value":{"value":10000,"unit":"m^2"}}},

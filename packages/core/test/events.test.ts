@@ -96,3 +96,12 @@ test("a value that only the change at an event needs is worked out when it happe
   s.at(1);
   near(s.get("kept"), 1.8);
 });
+
+test("a counter that starts again at each event, however small its line, misses none", () => {
+  for (const line of [0.4, 0.001]) {
+    const p = compileModel({ stem: 1, id: "e", title: "E", about: "E", states: { x: { init: 0, rate: 1 }, n: { init: 0, rate: 0 } }, events: [{ when: `${line} - x`, set: { x: 0, n: "n + 1" } }], time: { duration: 2 * (1 + 1e-6) }, nodes: {} } as never);
+    const s = new Sim(p);
+    s.ready();
+    assert.equal(s.run!.hits.length, Math.round(2 / line));
+  }
+});

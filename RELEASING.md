@@ -7,6 +7,7 @@ For maintainers. All packages have the same version. [Changesets](https://change
 1. Pull requests with changesets reach `main`.
 2. The workflow opens or updates the pull request **Version packages**. It has the new versions and changelogs.
 3. Start the checks. GitHub does not run them on a pull request that a workflow made. Close it and open it again, and they run.
+   In the same pull request run `pnpm build:plugin` and commit `plugins/stemblocks`. The plugin is installed straight from `main`, so it is out as soon as this is merged.
 4. Merge. The workflow tests, builds and packs. If the environment `npm` has a reviewer, approve the job.
 5. It publishes to npm with provenance, adds a tag for each package, and makes the GitHub releases.
 6. Look at the packages on npm, and install one in an empty project.

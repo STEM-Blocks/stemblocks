@@ -17,14 +17,14 @@ export const samples = (): readonly Sample[] => (all ??= readdirSync(folder).fil
 }));
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-/** Blocks with the words of a question, the best first. A word in the title or the topics counts most. */
-export function search(query: string): readonly Sample[] {
+/** Blocks with the words of a question, the best first. A word in the title or the topics counts most, and with `head` only those count. */
+export function search(query: string, head = false): readonly Sample[] {
   const words = fold(query).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1).slice(0, 20);
   if (!words.length) return samples();
   return samples()
     .map((s) => {
-      const [head, rest] = [fold([s.id, s.title, ...s.topics].join(" ")), fold(`${s.about} ${Object.keys(s.doc).join(" ")} ${Object.values(s.doc.nodes).map((n) => n.type).join(" ")}`)];
-      return { s, score: words.reduce((n, w) => n + (head.includes(w) ? 3 : rest.includes(w) ? 1 : 0), 0) };
+      const [top, rest] = [fold([s.id, s.title, ...s.topics].join(" ")), fold(`${s.about} ${Object.keys(s.doc).join(" ")} ${Object.values(s.doc.nodes).map((n) => n.type).join(" ")}`)];
+      return { s, score: words.reduce((n, w) => n + (top.includes(w) ? 3 : !head && rest.includes(w) ? 1 : 0), 0) };
     })
     .filter((x) => x.score > 0).sort((a, b) => b.score - a.score).map((x) => x.s);
 }
@@ -36,8 +36,9 @@ const HERE = `> You are using StemBlocks through its MCP server. Where this text
 > | --- | --- |
 > | \`format\`, \`format nodes box\` | \`stem_guide\`, \`stem_guide\` with \`topics: ["nodes", "box"]\` |
 > | \`guides/optics.md\` | \`stem_guide\` with \`topics: ["optics"]\` |
-> | \`read file.json params nodes\` | \`stem_blocks\` with \`id\` and \`only: ["params", "nodes"]\` |
+> | \`read file.json params nodes\` | \`stem_read\` with \`path\` and \`only: ["params", "nodes"]\`. For a bundled block give \`block\` |
 > | \`check file.json\` | \`stem_check\` |
+> | \`prove file.json\` | \`stem_check\` does it by itself for a few seconds. \`prove: true\` tries every formula |
 > | \`render file.json --t 1.2 --beats --marks\` | \`stem_render\` with \`t\`, \`beats\`, \`marks\` and so on |
 > | \`compute file.json "x" --over k:1:5:8\` | \`stem_compute\` with \`exprs\` and \`over\` |
 > | \`describe file.json\` | \`stem_describe\` |
@@ -45,7 +46,7 @@ const HERE = `> You are using StemBlocks through its MCP server. Where this text
 > | a file in \`blocks/json\` | \`stem_blocks\` with its \`id\` |
 > | \`patch file.json edit.json --write\` | \`stem_patch\` with \`patch\` and \`save_to\` |
 >
-> \`stem_read\` and \`stem_control\` exist only on a web page with a block. DESIGN.md is in the repository.
+> \`stem_control\` exists only on a web page with a block. DESIGN.md is in the repository.
 
 `;
 let text: string | undefined;

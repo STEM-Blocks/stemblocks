@@ -10,7 +10,27 @@ npx -y @sulur/stemblocks-mcp --help
 
 In the examples below, replace `/path/to/documents` with the folder that holds your documents. Use an absolute path.
 
-## Set it up
+## Claude Code and Codex: the plugin
+
+The plugin holds this server, the skill that teaches an assistant how to write a block, and all blocks. It installs from GitHub, so it needs no clone, no npm and no folder path. Run the two commands for your assistant in a terminal.
+
+Claude Code:
+
+```sh
+claude plugin marketplace add sulurdotdev/stemblocks
+claude plugin install stemblocks@stemblocks
+```
+
+Codex:
+
+```sh
+codex plugin marketplace add sulurdotdev/stemblocks
+codex plugin add stemblocks@stemblocks
+```
+
+Then start the assistant in the folder of your documents, and ask for a block. The server reaches the `.json` files in that folder and nothing else.
+
+## Set up the server alone
 
 ### Claude Code
 
@@ -98,6 +118,7 @@ The server then speaks Streamable HTTP at `http://127.0.0.1:3900/mcp`.
 | --- | --- |
 | `--root <folder>` | Documents may be read below this folder. You can give it more than once. Without it, that is the folder the server is started in |
 | `--write` | Lets `stem_patch` write files below these folders, when it is asked to |
+| `--workspace` | Takes the folder from the client with each call, instead of `--root`. Codex sends it. Without a folder no file is read |
 | `--http <port>` | HTTP on this machine instead of stdio |
 | `--timeout <seconds>` | The longest time for one document, 20 by default |
 
@@ -107,8 +128,9 @@ The server then speaks Streamable HTTP at `http://127.0.0.1:3900/mcp`.
 | --- | --- |
 | `stem_guide` | Explains the format: how to write a block, each section, each node type, formulas, and a guide for each field of study |
 | `stem_blocks` | Finds a bundled block by topic, and reads one or parts of it |
+| `stem_read` | Reads a file, or parts of it |
 | `stem_data` | Finds constants and properties of materials, and converts units |
-| `stem_check` | Checks names, units, numbers, physics and layout |
+| `stem_check` | Checks names, units, numbers, physics and layout. Then it makes each formula 10 % wrong, one at a time, and names those that no check notices |
 | `stem_render` | Draws a moment, a story beat, the whole story or several moments, as an image |
 | `stem_describe` | Tells in words what a document holds |
 | `stem_compute` | Works out formulas of the model, for any time and any parameters |

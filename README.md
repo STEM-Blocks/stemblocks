@@ -139,6 +139,7 @@ A coding agent can write a block and look at it without a browser. [The skill](s
 ```sh
 pnpm stem format                                    # the format, one piece at a time
 pnpm stem check my-block.json                       # names, units, physics, layout
+pnpm stem prove my-block.json                       # formulas that no check covers
 pnpm stem render my-block.json --beats -o out.png   # a picture of every step of the story
 pnpm stem compute my-block.json "m*v^2/2" --t 1.2   # values of the model
 pnpm stem patch my-block.json edit.json --write     # an edit, if the result passes
@@ -146,6 +147,22 @@ pnpm stem data "g, R, k_B"                          # constants, properties of m
 ```
 
 In a project of your own that has `@sulur/stemblocks`, write `npx stemblocks` for `pnpm stem`. The [data guide](apps/site/content/docs/guides/data.mdx) tells where the constants and properties come from.
+
+### Plugin for Claude Code and Codex
+
+One plugin brings the skill, the tools and all blocks from GitHub. You need Node 22.18 or later, with no clone and no npm. Run the two commands for your assistant in a terminal:
+
+```sh
+# Claude Code
+claude plugin marketplace add sulurdotdev/stemblocks
+claude plugin install stemblocks@stemblocks
+
+# Codex
+codex plugin marketplace add sulurdotdev/stemblocks
+codex plugin add stemblocks@stemblocks
+```
+
+Then start Claude Code or Codex in the folder where you want to save your blocks, and ask for one.
 
 ### MCP server
 
@@ -335,7 +352,7 @@ Something missing? [Suggest a block](https://github.com/sulurdotdev/stemblocks/i
 
 - `packages/core`: the formula language, units, solver, scene, renderer, checker, agent tools and the command line. It has one small dependency, for cutting outlines into triangles.
 - `packages/react`: the React components.
-- `packages/mcp`: the MCP server.
+- `packages/mcp`: the MCP server. `plugins/stemblocks` is the plugin that `pnpm build:plugin` makes from it.
 - `packages/studio` (`@sulur/stemblocks-studio`): the Studio, one editor and classroom view for the site and the desktop app. It is not published.
 - `packages/data`: constants, units and properties of materials, with their sources.
 - `blocks`: the documents, with their school levels and their Indonesian.

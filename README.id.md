@@ -139,6 +139,7 @@ Agen coding dapat menulis blok dan memeriksa tampilannya tanpa browser. [Panduan
 ```sh
 pnpm stem format                                    # format dokumen, bagian demi bagian
 pnpm stem check my-block.json                       # nama, satuan, fisika, tata letak
+pnpm stem prove my-block.json                       # rumus yang belum dijaga pemeriksaan
 pnpm stem render my-block.json --beats -o out.png   # gambar untuk setiap langkah cerita
 pnpm stem compute my-block.json "m*v^2/2" --t 1.2   # menghitung nilai dari model
 pnpm stem patch my-block.json edit.json --write     # menyunting dokumen bila hasilnya lolos
@@ -146,6 +147,22 @@ pnpm stem data "g, R, k_B"                          # konstanta, sifat material,
 ```
 
 Di proyekmu sendiri yang memasang `@sulur/stemblocks`, ganti `pnpm stem` dengan `npx stemblocks`. [Panduan data](apps/site/content/id/docs/guides/data.mdx) menjelaskan sumber konstanta dan sifat material tersebut.
+
+### Plugin untuk Claude Code dan Codex
+
+Satu plugin memuat skill, alat, dan semua blok langsung dari GitHub. Kamu hanya butuh Node 22.18 atau lebih baru, tanpa perlu mengklon repositori atau memakai npm. Jalankan dua perintah untuk asistenmu di terminal:
+
+```sh
+# Claude Code
+claude plugin marketplace add sulurdotdev/stemblocks
+claude plugin install stemblocks@stemblocks
+
+# Codex
+codex plugin marketplace add sulurdotdev/stemblocks
+codex plugin add stemblocks@stemblocks
+```
+
+Setelah itu, buka Claude Code atau Codex di folder tempat blokmu akan disimpan, lalu minta dibuatkan blok.
 
 ### Server MCP
 
@@ -210,7 +227,7 @@ Ada topik yang belum tersedia? [Usulkan blok baru](https://github.com/sulurdotde
 
 - `packages/core`: bahasa rumus, satuan, penyelesai numerik, adegan, perender, pemeriksa, alat agen, dan antarmuka baris perintah. Paket ini hanya memiliki satu dependensi kecil untuk memotong kontur menjadi segitiga.
 - `packages/react`: komponen React.
-- `packages/mcp`: server MCP.
+- `packages/mcp`: server MCP. `plugins/stemblocks` adalah plugin yang dihasilkan dari paket ini lewat `pnpm build:plugin`.
 - `packages/studio` (`@sulur/stemblocks-studio`): Studio, editor dan tampilan kelas yang dipakai situs dan aplikasi desktop. Paket ini tidak diterbitkan ke npm.
 - `packages/data`: konstanta, satuan, dan sifat material beserta sumbernya.
 - `blocks`: dokumen blok, lengkap dengan jenjang sekolah dan terjemahan bahasa Indonesianya.

@@ -12,6 +12,8 @@ export { inside, localsOf, plus, renameIn, slotOf, visit, type Visit } from "../
 export type { Issue, SceneNode, StemDoc } from "../../../core/src/types.ts";
 export { formatOf, noFormat, SECTIONS } from "../../../core/src/format.ts";
 export { compileBlock, compiled } from "../../../core/src/block.ts";
+export { proofInWords, prove, type Proof } from "../../../core/src/proof.ts";
+export { conversion } from "../../../core/src/units.ts";
 export { moreErrors } from "../../../core/src/repair.ts";
 export type { Report } from "../../../core/src/check.ts";
 export { liveIn, MATHS } from "../../../core/src/text.ts";

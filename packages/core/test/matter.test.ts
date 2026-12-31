@@ -187,3 +187,17 @@ test("water and hydrogen bond layout stays clean on desktop and phone", () => {
   assert.equal(r.ok, true);
   assert.deepEqual(r.issues.filter((i) => /cover|leave/.test(i.message)), []);
 });
+
+test("an ion loses the outermost electrons first", () => {
+  assert.deepEqual(shellsOf(26, 2), [2, 8, 14], "iron gives its two of 4s");
+  assert.deepEqual(shellsOf(30, 2), [2, 8, 18]);
+  assert.deepEqual(shellsOf(11, 1), [2, 8]);
+  assert.deepEqual(shellsOf(17, -1), [2, 8, 8]);
+  assert.deepEqual(shellsOf(92), [2, 8, 18, 32, 21, 9, 2]);
+});
+
+test("in a hexagonal crystal the planes of one family hold whole rows of atoms", () => {
+  // Atoms per plane of (1 0 0), (0 1 0) and (1 -1 0): the three prism faces are alike
+  const on = (plane: number[]) => crystalData({ kind: "hcp", cells: [3, 3, 3], plane }).sites.filter((s) => s.onPlane).length;
+  for (const plane of [[1, 0, 0], [0, 1, 0], [1, -1, 0], [0, 0, 1]]) assert.ok(on(plane) >= 6, `${plane}: ${on(plane)}`);
+});

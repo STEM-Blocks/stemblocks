@@ -1,0 +1,837 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "euler-column-buckling",
+  "title": "How a slender column buckles",
+  "about": "A short stick under a load gets crushed. A slender one gives way earlier: it bows out sideways, although the material could still take more. Each bit of bow gives the load a longer lever arm, which bends the stick further. Here two trays stand on four drinking straws each, and one set is cut to half the length. Books are laid on until the straws fold.",
+  "topics": [
+    "mechanics of materials",
+    "stability"
+  ],
+  "params": {
+    "L": {
+      "value": 0.2,
+      "unit": "m",
+      "label": "Length of the long straws",
+      "tex": "L",
+      "min": 0.16,
+      "max": 0.24,
+      "step": 0.01,
+      "about": "The straws on the right are always half as long."
+    },
+    "N": {
+      "value": 4,
+      "label": "Books to lay on",
+      "min": 1,
+      "max": 16,
+      "step": 1,
+      "about": "One book weighs half a kilogram."
+    },
+    "card": {
+      "value": 0,
+      "label": "Hold the long straws",
+      "options": [
+        {
+          "value": 0,
+          "label": "Only at the ends"
+        },
+        {
+          "value": 1,
+          "label": "Also in the middle"
+        }
+      ]
+    },
+    "E": {
+      "value": 1445000000.0,
+      "unit": "Pa",
+      "label": "Stiffness of the plastic",
+      "tex": "E",
+      "hidden": true
+    },
+    "r": {
+      "value": 0.003,
+      "unit": "m",
+      "label": "Radius of a straw",
+      "hidden": true
+    },
+    "wall": {
+      "value": 0.00015,
+      "unit": "m",
+      "label": "Wall of a straw",
+      "hidden": true
+    },
+    "Y": {
+      "value": 30000000.0,
+      "unit": "Pa",
+      "hidden": true,
+      "about": "Stress at which the plastic gives way for good"
+    },
+    "book": {
+      "value": 0.5,
+      "unit": "kg",
+      "hidden": true
+    },
+    "g": {
+      "value": 9.81,
+      "unit": "m/s^2",
+      "hidden": true
+    },
+    "a0": {
+      "value": 0.008,
+      "hidden": true,
+      "about": "Largest slope of a straw before it is loaded, in radians. In 20 cm that is a bend of half a millimetre"
+    },
+    "slow": {
+      "value": 0.45,
+      "unit": "N*s",
+      "hidden": true,
+      "about": "How strongly the motion is slowed, so that a reader can watch it. It does not change where a straw comes to rest"
+    },
+    "drop": {
+      "value": 0.16,
+      "hidden": true,
+      "about": "The stops catch the tray when it has come down by this share of the length"
+    },
+    "aS": {
+      "value": 0.8166,
+      "hidden": true,
+      "about": "Largest slope at the stop, where bessel_J0(aS) = 1 - drop"
+    },
+    "pace": {
+      "value": 0.62,
+      "unit": "s",
+      "hidden": true,
+      "about": "Time between two books"
+    },
+    "sec": {
+      "value": 1,
+      "unit": "s",
+      "hidden": true
+    },
+    "dm": {
+      "value": 0.1,
+      "unit": "m",
+      "hidden": true
+    }
+  },
+  "fns": {
+    "J2": {
+      "args": [
+        "A"
+      ],
+      "expr": "2*bessel_J1(A)/A - bessel_J0(A)"
+    },
+    "J3": {
+      "args": [
+        "A"
+      ],
+      "expr": "4*J2(A)/A - bessel_J1(A)"
+    },
+    "sx": {
+      "args": [
+        "A",
+        "u",
+        "m"
+      ],
+      "expr": "2*(bessel_J1(A)*sin(m*pi*u) - J3(A)*sin(3*m*pi*u)/3)/(m*pi)",
+      "about": "Sideways place of a point of the straw, as a share of its length. u runs along the straw, A is its largest slope, m counts the half waves. The length of the straw stays the same"
+    },
+    "sy": {
+      "args": [
+        "A",
+        "u",
+        "m"
+      ],
+      "expr": "bessel_J0(A)*u - J2(A)*sin(2*m*pi*u)/(m*pi)",
+      "about": "Height of the same point"
+    },
+    "holds": {
+      "args": [
+        "A",
+        "lim",
+        "ay"
+      ],
+      "expr": "lim*min(A - a0, 1.27*ay)/(2*bessel_J1(A))",
+      "about": "The load at which straws with this slope are in balance. Beyond 1.27 times the yield slope the plastic gives no more resistance"
+    },
+    "grow": {
+      "args": [
+        "A",
+        "load",
+        "lim",
+        "ay"
+      ],
+      "expr": "(load - holds(A, lim, ay))*bessel_J1(A)/slow*smooth(aS, aS - 0.02, A)",
+      "about": "The load bends the straws further, their stiffness bends them back. The stop ends the motion"
+    },
+    "land": {
+      "args": [
+        "i"
+      ],
+      "expr": "0.6*sec + i*pace",
+      "about": "When book i lies on the tray"
+    },
+    "laid": {
+      "args": [
+        "n"
+      ],
+      "expr": "W*sum(j, 0, 15, j < n ? smooth(land(j) - 0.02*sec, land(j) + 0.15*sec, t) : 0)",
+      "about": "Weight of the books that lie on the tray"
+    },
+    "fold": {
+      "args": [
+        "l"
+      ],
+      "expr": "4*pi^2*E*I/l^2",
+      "about": "Euler's load for four straws of this length"
+    }
+  },
+  "vars": {
+    "I": {
+      "expr": "pi*r^3*wall",
+      "unit": "m^4",
+      "label": "How the plastic lies round the middle",
+      "tex": "I"
+    },
+    "W": {
+      "expr": "book*g",
+      "unit": "N",
+      "label": "Weight of a book"
+    },
+    "half": {
+      "expr": "L/2",
+      "unit": "m",
+      "label": "Length of the short straws"
+    },
+    "m": {
+      "expr": "card == 1 ? 2 : 1",
+      "about": "Half waves in a long straw"
+    },
+    "limL": {
+      "expr": "fold(L/m)",
+      "unit": "N",
+      "label": "Load that folds the long straws"
+    },
+    "limS": {
+      "expr": "fold(half)",
+      "unit": "N",
+      "label": "Load that folds the short straws"
+    },
+    "canL": {
+      "expr": "limL/W",
+      "label": "Long straws, in books"
+    },
+    "canS": {
+      "expr": "limS/W",
+      "label": "Short straws, in books"
+    },
+    "nL": {
+      "expr": "min(N, floor(canL) + 1)",
+      "about": "Books laid on the long straws"
+    },
+    "nS": {
+      "expr": "min(N, floor(canS) + 1)"
+    },
+    "loadL": {
+      "expr": "laid(nL)",
+      "unit": "N",
+      "label": "Load on the long straws"
+    },
+    "loadS": {
+      "expr": "laid(nS)",
+      "unit": "N",
+      "label": "Load on the short straws"
+    },
+    "onlong": {
+      "expr": "sum(j, 0, 15, j < nL && t >= land(j) ? 1 : 0)",
+      "label": "Books on the long straws"
+    },
+    "onshort": {
+      "expr": "sum(j, 0, 15, j < nS && t >= land(j) ? 1 : 0)",
+      "label": "Books on the short straws"
+    },
+    "ayL": {
+      "expr": "Y/E*(L/m)/(pi*r)",
+      "about": "Extra slope at which the plastic of the long straws begins to yield"
+    },
+    "ayS": {
+      "expr": "Y/E*half/(pi*r)"
+    },
+    "crush": {
+      "expr": "4*2*pi*r*wall*Y/W",
+      "label": "Books that would crush the plastic of a straight straw"
+    },
+    "ll": "L/dm",
+    "ls": "half/dm"
+  },
+  "states": {
+    "sL": {
+      "init": "a0",
+      "rate": "grow(sL, loadL, limL, ayL)",
+      "label": "Largest slope of the long straws"
+    },
+    "sS": {
+      "init": "a0",
+      "rate": "grow(sS, loadS, limS, ayS)",
+      "label": "Largest slope of the short straws"
+    }
+  },
+  "time": {
+    "duration": 12
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "yaw": -24,
+    "pitch": 12
+  },
+  "tones": {
+    "blueBook": {
+      "light": "#4d7fae",
+      "dark": "#6f9fcb"
+    },
+    "greenBook": {
+      "light": "#5f9382",
+      "dark": "#7fb5a2"
+    },
+    "greyBook": {
+      "light": "#7d818b",
+      "dark": "#a5a9b3"
+    },
+    "sandBook": {
+      "light": "#9a8152",
+      "dark": "#cbb68f"
+    }
+  },
+  "nodes": {
+    "table": {
+      "type": "box",
+      "at": [
+        0,
+        -0.06,
+        0
+      ],
+      "size": [
+        6.1,
+        0.12,
+        1.2
+      ],
+      "material": "white"
+    },
+    "long": {
+      "type": "group",
+      "at": [
+        -1.55,
+        0,
+        0
+      ]
+    },
+    "longRods": {
+      "type": "cylinder",
+      "in": "long",
+      "repeat": {
+        "i": 2
+      },
+      "at": [
+        "i*2.5 - 1.25",
+        "(ll + 0.12)/2",
+        0
+      ],
+      "r": 0.022,
+      "h": "ll + 0.12",
+      "material": "steel",
+      "about": "Two smooth rods guide the tray, so that it can only go straight down."
+    },
+    "longStraws": {
+      "type": "sweep",
+      "in": "long",
+      "repeat": {
+        "i": 4
+      },
+      "path": {
+        "over": {
+          "u": [
+            0,
+            1,
+            32
+          ]
+        },
+        "at": [
+          "pick(i, -0.62, 0.38, -0.38, 0.62) + ll*sx(sL, u, m)",
+          "ll*sy(sL, u, m)",
+          "i < 2 ? 0.25 : -0.25"
+        ]
+      },
+      "disc": 0.036,
+      "tone": "accent",
+      "finish": "satin",
+      "about": "Four plastic drinking straws, 6 mm thick. No straw is perfectly straight."
+    },
+    "longCard": {
+      "type": "box",
+      "in": "long",
+      "at": [
+        0,
+        "ll*sy(sL, 0.5, m)",
+        0
+      ],
+      "size": [
+        2.6,
+        0.05,
+        0.8
+      ],
+      "material": "wood",
+      "show": "card == 1",
+      "about": "A strip with four holes. It slides on the rods and keeps the middle of each straw from going sideways. It carries no weight."
+    },
+    "longStops": {
+      "type": "box",
+      "in": "long",
+      "repeat": {
+        "i": 2
+      },
+      "at": [
+        "i*2.5 - 1.25",
+        "ll*(1 - drop) - 0.075",
+        0
+      ],
+      "size": [
+        0.16,
+        0.07,
+        0.2
+      ],
+      "material": "rubber",
+      "about": "Rubber stops. They catch the tray."
+    },
+    "longTray": {
+      "type": "box",
+      "in": "long",
+      "at": [
+        0,
+        "ll*sy(sL, 1, m) + 0.03",
+        0
+      ],
+      "size": [
+        2.7,
+        0.07,
+        0.8
+      ],
+      "material": "wood",
+      "about": "A light tray. The straws can turn a little at both ends."
+    },
+    "longBooks": {
+      "type": "box",
+      "in": "long",
+      "repeat": {
+        "i": 16
+      },
+      "let": {
+        "up": "1 - smooth(land(i) - 0.45*sec, land(i), t)"
+      },
+      "at": [
+        "0.05*(hash01(i, 3) - 0.5)*2",
+        "ll*sy(sL, 1, m) + 0.065 + 0.2*(i + 0.5) + 0.9*up",
+        0
+      ],
+      "size": [
+        "1.35 + 0.2*hash01(i, 1)",
+        0.185,
+        0.75
+      ],
+      "round": 0.02,
+      "tone": "pick(i - 4*floor(i/4), blueBook, greenBook, greyBook, sandBook)",
+      "show": "i < nL && t > land(i) - 0.45*sec",
+      "about": "Books of half a kilogram each. Nobody lays a further one on once the straws have folded."
+    },
+    "longCount": {
+      "type": "label",
+      "in": "long",
+      "at": [
+        0,
+        -0.62,
+        0.4
+      ],
+      "side": "bottom",
+      "text": "Books: {onlong:1}",
+      "tone": "ink"
+    },
+    "short": {
+      "type": "group",
+      "at": [
+        1.55,
+        0,
+        0
+      ]
+    },
+    "shortRods": {
+      "type": "cylinder",
+      "in": "short",
+      "repeat": {
+        "i": 2
+      },
+      "at": [
+        "i*2.5 - 1.25",
+        "(ls + 0.12)/2",
+        0
+      ],
+      "r": 0.022,
+      "h": "ls + 0.12",
+      "material": "steel",
+      "about": "Two smooth rods guide the tray, so that it can only go straight down."
+    },
+    "shortStraws": {
+      "type": "sweep",
+      "in": "short",
+      "repeat": {
+        "i": 4
+      },
+      "path": {
+        "over": {
+          "u": [
+            0,
+            1,
+            32
+          ]
+        },
+        "at": [
+          "pick(i, -0.62, 0.38, -0.38, 0.62) + ls*sx(sS, u, 1)",
+          "ls*sy(sS, u, 1)",
+          "i < 2 ? 0.25 : -0.25"
+        ]
+      },
+      "disc": 0.036,
+      "tone": "accent",
+      "finish": "satin",
+      "about": "Four plastic drinking straws, 6 mm thick. No straw is perfectly straight."
+    },
+    "shortStops": {
+      "type": "box",
+      "in": "short",
+      "repeat": {
+        "i": 2
+      },
+      "at": [
+        "i*2.5 - 1.25",
+        "ls*(1 - drop) - 0.075",
+        0
+      ],
+      "size": [
+        0.16,
+        0.07,
+        0.2
+      ],
+      "material": "rubber",
+      "about": "Rubber stops. They catch the tray."
+    },
+    "shortTray": {
+      "type": "box",
+      "in": "short",
+      "at": [
+        0,
+        "ls*sy(sS, 1, 1) + 0.03",
+        0
+      ],
+      "size": [
+        2.7,
+        0.07,
+        0.8
+      ],
+      "material": "wood",
+      "about": "A light tray. The straws can turn a little at both ends."
+    },
+    "shortBooks": {
+      "type": "box",
+      "in": "short",
+      "repeat": {
+        "i": 16
+      },
+      "let": {
+        "up": "1 - smooth(land(i) - 0.45*sec, land(i), t)"
+      },
+      "at": [
+        "0.05*(hash01(i, 3) - 0.5)*2",
+        "ls*sy(sS, 1, 1) + 0.065 + 0.2*(i + 0.5) + 0.9*up",
+        0
+      ],
+      "size": [
+        "1.35 + 0.2*hash01(i, 1)",
+        0.185,
+        0.75
+      ],
+      "round": 0.02,
+      "tone": "pick(i - 4*floor(i/4), blueBook, greenBook, greyBook, sandBook)",
+      "show": "i < nS && t > land(i) - 0.45*sec",
+      "about": "Books of half a kilogram each. Nobody lays a further one on once the straws have folded."
+    },
+    "shortCount": {
+      "type": "label",
+      "in": "short",
+      "at": [
+        0,
+        -0.62,
+        0.4
+      ],
+      "side": "bottom",
+      "text": "Books: {onshort:1}",
+      "tone": "ink"
+    },
+    "nameL": {
+      "type": "label",
+      "at": [
+        -1.55,
+        -0.16,
+        0.4
+      ],
+      "side": "bottom",
+      "text": "{L*100:2} cm"
+    },
+    "nameS": {
+      "type": "label",
+      "at": [
+        1.55,
+        -0.16,
+        0.4
+      ],
+      "side": "bottom",
+      "text": "{half*100:2} cm"
+    }
+  },
+  "plots": {
+    "span": {
+      "title": "Books that straws can carry",
+      "over": {
+        "l": [
+          0.07,
+          0.24
+        ]
+      },
+      "x": "l*100",
+      "xLabel": "Length of the straws",
+      "xUnit": "cm",
+      "range": [
+        0,
+        20
+      ],
+      "y": [
+        {
+          "expr": "fold(l)/W",
+          "label": "Books",
+          "tone": "accent"
+        }
+      ],
+      "points": {
+        "s": {
+          "x": "half*100",
+          "y": "canS",
+          "label": "Short"
+        },
+        "l": {
+          "x": "L*100",
+          "y": "fold(L)/W",
+          "label": "Long"
+        }
+      }
+    }
+  },
+  "readouts": [
+    "canL",
+    "canS",
+    "crush"
+  ],
+  "equations": {
+    "euler": {
+      "tex": "P = 4\\,\\frac{\\pi^2 \\sym{E} \\sym{I}}{\\sym{L}^2}",
+      "about": "Euler's load for four straws. Half the length gives four times the load."
+    }
+  },
+  "log": [
+    "L",
+    "card",
+    {
+      "expr": "canL",
+      "label": "Long, books",
+      "digits": 3
+    },
+    {
+      "expr": "canS",
+      "label": "Short, books",
+      "digits": 3
+    }
+  ],
+  "story": [
+    {
+      "id": "fold",
+      "title": "Three books stand, the fourth folds the straws",
+      "at": 0,
+      "until": 7,
+      "set": {
+        "L": 0.2,
+        "card": 0,
+        "N": 4
+      },
+      "show": [
+        "euler",
+        "canL"
+      ],
+      "say": "The [long straws](longStraws) carry {floor(canL):1} books. With one more they bow out, slowly at first. Each bit of bow gives the weight a longer arm to bend them further, and so they fold. The [short ones](shortStraws) carry the same four books and stay straight."
+    },
+    {
+      "id": "half",
+      "title": "Half the length, four times the books",
+      "at": 0,
+      "until": 12,
+      "set": {
+        "L": 0.2,
+        "card": 0,
+        "N": 16
+      },
+      "ask": {
+        "question": "The [long straws](longStraws) fold under the fourth book. The [short ones](shortStraws) are the same straws, cut in half. How many books can they carry?",
+        "options": [
+          {
+            "text": "Also three, it is the same plastic",
+            "reply": "The plastic is the same and is squeezed just as hard. But squeezing is not what breaks it. The straws bend, and a short straw is much harder to bend."
+          },
+          {
+            "text": "Six or seven, twice as many",
+            "reply": "Half the length does more than that. The weight has half the arm to bend a short straw, and the straw also bends half as easily."
+          },
+          {
+            "text": "About fourteen",
+            "right": true,
+            "reply": "Half the length counts twice: a shorter arm for the weight, and a straw that is harder to bend."
+          }
+        ]
+      },
+      "show": [
+        "span"
+      ],
+      "say": "{floor(canS):1} books stand on the short straws, and one more folds them. The plastic itself is far from its limit: straws that could not bend would carry about {crush:2} books before they are crushed."
+    },
+    {
+      "id": "card",
+      "title": "A strip halfway saves the tray",
+      "at": 0,
+      "until": 12,
+      "set": {
+        "L": 0.2,
+        "card": 1,
+        "N": 14
+      },
+      "show": [
+        "canL",
+        "canS"
+      ],
+      "say": "Now the long straws go through a [strip](longCard) at half height. It carries no weight. It only keeps the middle from going sideways, so each half acts like a short straw. The long straws now hold {nL:1} books too. That is why scaffolds and tall masts are tied halfway."
+    }
+  ],
+  "checks": [
+    {
+      "about": "Euler's load for one pinned straw: pi^2 E I / L^2, times four",
+      "expr": "limL",
+      "equals": 18.156,
+      "with": {
+        "L": 0.2,
+        "card": 0
+      },
+      "tol": 0.002
+    },
+    {
+      "about": "Half the length carries four times the load",
+      "expr": "limS/limL",
+      "equals": 4,
+      "with": {
+        "card": 0
+      }
+    },
+    {
+      "about": "A strip in the middle does the same as cutting in half",
+      "expr": "limL/limS",
+      "equals": 1,
+      "with": {
+        "card": 1
+      }
+    },
+    {
+      "about": "Below the limit the bow settles at its first value divided by 1 - load/limit",
+      "expr": "sL",
+      "at": 12,
+      "equals": "a0/(1 - loadL/limL)",
+      "with": {
+        "L": 0.2,
+        "card": 0,
+        "N": 2
+      },
+      "tol": 0.02
+    },
+    {
+      "about": "Three books stand on the long straws",
+      "expr": "sy(sL, 1, m) > 0.99",
+      "at": 12,
+      "equals": 1,
+      "with": {
+        "L": 0.2,
+        "card": 0,
+        "N": 3
+      }
+    },
+    {
+      "about": "Four books bring the tray down to the stops",
+      "expr": "sy(sL, 1, m)",
+      "at": 7,
+      "equals": "1 - drop",
+      "with": {
+        "L": 0.2,
+        "card": 0,
+        "N": 4
+      },
+      "tol": 0.02
+    },
+    {
+      "about": "Fourteen books stand on the short straws",
+      "expr": "sy(sS, 1, 1) > 0.95",
+      "at": 12,
+      "equals": 1,
+      "with": {
+        "L": 0.2,
+        "N": 14
+      }
+    },
+    {
+      "about": "Fifteen fold them",
+      "expr": "sy(sS, 1, 1)",
+      "at": 12,
+      "equals": "1 - drop",
+      "with": {
+        "L": 0.2,
+        "N": 16
+      },
+      "tol": 0.03
+    },
+    {
+      "about": "With the strip the long straws carry fourteen",
+      "expr": "sy(sL, 1, m) > 0.95",
+      "at": 12,
+      "equals": 1,
+      "with": {
+        "L": 0.2,
+        "card": 1,
+        "N": 14
+      }
+    },
+    {
+      "about": "A straw keeps its length while it bends",
+      "expr": "sum(i, 0, 49, hypot(sx(sL, (i + 1)/50, m) - sx(sL, i/50, m), sy(sL, (i + 1)/50, m) - sy(sL, i/50, m)))",
+      "equals": 1,
+      "tol": 0.003
+    },
+    {
+      "about": "The plastic is far from being crushed when the straws fold",
+      "expr": "crush > 2.5*canS",
+      "equals": 1
+    }
+  ]
+}

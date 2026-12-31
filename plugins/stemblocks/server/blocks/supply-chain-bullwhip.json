@@ -1,0 +1,1193 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "supply-chain-bullwhip",
+  "title": "How a small rise in sales swings a whole supply chain",
+  "about": "Each stage orders what it has sold, plus some extra to fill its stock and the lorries on the way. The next stage takes that whole order for real demand and adds its own extra. Follow the crates from the factory on the right to the shop on the left. All numbers are an invented example.",
+  "topics": [
+    "operations management",
+    "supply chain",
+    "industrial engineering",
+    "inventory",
+    "forecasting"
+  ],
+  "tones": {
+    "shop": {
+      "light": "#0f7a72",
+      "dark": "#3cc9bc"
+    },
+    "whole": {
+      "light": "#2f5fc4",
+      "dark": "#86a8ff"
+    }
+  },
+  "params": {
+    "road": {
+      "value": 2,
+      "options": [
+        {
+          "value": 1,
+          "label": "1 week"
+        },
+        {
+          "value": 2,
+          "label": "2 weeks"
+        },
+        {
+          "value": 3,
+          "label": "3 weeks"
+        }
+      ],
+      "label": "Time on the road",
+      "tex": "L",
+      "about": "How long a lorry drives from one stage to the next. The factory needs as long to make a batch."
+    },
+    "trust": {
+      "value": 0.4,
+      "min": 0.1,
+      "max": 0.5,
+      "step": 0.1,
+      "label": "Weight of the newest week",
+      "tex": "\\alpha",
+      "about": "How far each stage moves its forecast towards what it has seen this week. 0.4 is 40 % of the way."
+    },
+    "share": {
+      "value": 0,
+      "options": [
+        {
+          "value": 0,
+          "label": "Orders from next door"
+        },
+        {
+          "value": 1,
+          "label": "Sales at the till"
+        }
+      ],
+      "label": "What everyone can see",
+      "about": "What the wholesaler and the factory make their forecast from."
+    },
+    "extra": {
+      "value": 2,
+      "hidden": true,
+      "label": "Extra crates that customers buy",
+      "about": "One more customer, from week 3 on"
+    },
+    "base": {
+      "value": 20,
+      "hidden": true,
+      "about": "Crates a week before the change"
+    },
+    "spare": {
+      "value": 20,
+      "hidden": true,
+      "label": "Spare stock",
+      "about": "The stock that each stage wants to have left at the end of a week"
+    },
+    "noise": {
+      "value": 0,
+      "hidden": true,
+      "label": "Spread of weekly sales",
+      "tex": "\\sigma"
+    },
+    "seed": {
+      "value": 4,
+      "hidden": true,
+      "label": "Another year"
+    },
+    "pre": {
+      "value": 5,
+      "hidden": true,
+      "about": "Quiet weeks before the start"
+    },
+    "week": {
+      "value": 1,
+      "unit": "wk",
+      "hidden": true,
+      "about": "One week"
+    },
+    "weeks": {
+      "value": 24,
+      "hidden": true,
+      "about": "Weeks that are shown"
+    }
+  },
+  "lists": {
+    "sale": {
+      "count": 64,
+      "expr": "base + (i >= pre + 3 ? extra : 0) + (i >= pre ? round(noise*rnorm(i, seed)) : 0)",
+      "about": "Crates that customers buy in each week"
+    },
+    "f1": {
+      "count": 64,
+      "expr": "i == 0 ? base : f1[i - 1] + trust*(sale[i] - f1[i - 1])",
+      "about": "What this stage expects to sell in a week"
+    },
+    "p1": {
+      "count": 64,
+      "expr": "i == 0 ? (road + 1)*base + spare : max(p1[i - 1] - sale[i], round((road + 1)*f1[i] + spare))",
+      "about": "Crates in stock and on their way, less what is owed, after the order"
+    },
+    "o1": {
+      "count": 64,
+      "expr": "i == 0 ? base : p1[i] - p1[i - 1] + sale[i]",
+      "about": "The order of this week"
+    },
+    "f2": {
+      "count": 64,
+      "expr": "i == 0 ? base : f2[i - 1] + trust*((share > 0.5 ? sale[i] : o1[i - 1]) - f2[i - 1])",
+      "about": "What this stage expects to sell in a week"
+    },
+    "p2": {
+      "count": 64,
+      "expr": "i == 0 ? (road + 1)*base + spare : max(p2[i - 1] - o1[i - 1], round((road + 1)*f2[i] + spare))",
+      "about": "Crates in stock and on their way, less what is owed, after the order"
+    },
+    "o2": {
+      "count": 64,
+      "expr": "i == 0 ? base : p2[i] - p2[i - 1] + o1[i - 1]",
+      "about": "The order of this week"
+    },
+    "f3": {
+      "count": 64,
+      "expr": "i == 0 ? base : f3[i - 1] + trust*((share > 0.5 ? sale[i] : o2[i - 1]) - f3[i - 1])",
+      "about": "What this stage expects to sell in a week"
+    },
+    "p3": {
+      "count": 64,
+      "expr": "i == 0 ? (road + 1)*base + spare : max(p3[i - 1] - o2[i - 1], round((road + 1)*f3[i] + spare))",
+      "about": "Crates in stock and on their way, less what is owed, after the order"
+    },
+    "o3": {
+      "count": 64,
+      "expr": "i == 0 ? base : p3[i] - p3[i - 1] + o2[i - 1]",
+      "about": "The order of this week"
+    },
+    "n3": {
+      "count": 64,
+      "expr": "i == 0 ? spare : n3[i - 1] + (i < road + 1 ? base : o3[i - road - 1]) - o2[i - 1]",
+      "about": "Stock at the end of the week. Below zero it is what is still owed"
+    },
+    "q3": {
+      "count": 64,
+      "expr": "i == 0 ? base : o2[i - 1] + max(-n3[i - 1], 0) - max(-n3[i], 0)",
+      "about": "Crates that really leave in this week"
+    },
+    "n2": {
+      "count": 64,
+      "expr": "i == 0 ? spare : n2[i - 1] + (i < road ? base : q3[i - road]) - o1[i - 1]",
+      "about": "Stock at the end of the week. Below zero it is what is still owed"
+    },
+    "q2": {
+      "count": 64,
+      "expr": "i == 0 ? base : o1[i - 1] + max(-n2[i - 1], 0) - max(-n2[i], 0)",
+      "about": "Crates that really leave in this week"
+    },
+    "n1": {
+      "count": 64,
+      "expr": "i == 0 ? spare : n1[i - 1] + (i < road ? base : q2[i - road]) - sale[i]",
+      "about": "Stock at the end of the week. Below zero it is what is still owed"
+    },
+    "q1": {
+      "count": 64,
+      "expr": "i == 0 ? base : sale[i] + max(-n1[i - 1], 0) - max(-n1[i], 0)",
+      "about": "Crates that really leave in this week"
+    },
+    "h1": {
+      "count": 64,
+      "expr": "i == 0 ? base : max(h1[i - 1], i < pre + weeks ? o1[i] : 0)",
+      "about": "Largest order so far"
+    },
+    "h2": {
+      "count": 64,
+      "expr": "i == 0 ? base : max(h2[i - 1], i < pre + weeks ? o2[i] : 0)",
+      "about": "Largest order so far"
+    },
+    "h3": {
+      "count": 64,
+      "expr": "i == 0 ? base : max(h3[i - 1], i < pre + weeks ? o3[i] : 0)",
+      "about": "Largest order so far"
+    }
+  },
+  "vars": {
+    "now": {
+      "expr": "min(t/week, weeks - 0.001)",
+      "about": "Weeks since the start"
+    },
+    "w": {
+      "expr": "floor(now)",
+      "about": "The week that runs now"
+    },
+    "g": {
+      "expr": "now - w",
+      "about": "How much of this week is over"
+    },
+    "j": {
+      "expr": "w + pre",
+      "about": "Place of this week in the lists"
+    },
+    "jo": {
+      "expr": "g < 0.5 ? j - 1 : j",
+      "about": "Orders go out in the middle of the week"
+    },
+    "buy": {
+      "expr": "sale[j]",
+      "label": "Customers buy"
+    },
+    "ord1": {
+      "expr": "o1[jo]",
+      "label": "Shop orders"
+    },
+    "ord2": {
+      "expr": "o2[jo]",
+      "label": "Wholesaler orders"
+    },
+    "ord3": {
+      "expr": "o3[jo]",
+      "label": "Factory makes"
+    },
+    "in1": {
+      "expr": "q2[j - road]"
+    },
+    "in2": {
+      "expr": "q3[j - road]"
+    },
+    "in3": {
+      "expr": "o3[j - road - 1]"
+    },
+    "hand1": {
+      "expr": "max(n1[j - 1], 0) + in1*unmix(0, 0.12, g) - q1[j]*unmix(0.12, 1, g)",
+      "label": "Crates in the shop"
+    },
+    "hand2": {
+      "expr": "max(n2[j - 1], 0) + in2*unmix(0, 0.12, g) - q2[j]*unmix(0.15, 0.35, g)",
+      "label": "Crates at the wholesaler"
+    },
+    "hand3": {
+      "expr": "max(n3[j - 1], 0) + in3*unmix(0, 0.12, g) - q3[j]*unmix(0.15, 0.35, g)",
+      "label": "Crates at the factory"
+    },
+    "owe1": {
+      "expr": "max(-n1[j], 0)"
+    },
+    "owe2": {
+      "expr": "max(-n2[j], 0)"
+    },
+    "owe3": {
+      "expr": "max(-n3[j], 0)"
+    },
+    "sold1": {
+      "expr": "sale[jo]",
+      "label": "Sold this week",
+      "tex": "D"
+    },
+    "f_now": {
+      "expr": "f1[jo]",
+      "label": "Expected sales now",
+      "tex": "F"
+    },
+    "f_old": {
+      "expr": "f1[jo - 1]",
+      "label": "Expected sales before",
+      "tex": "F_{old}"
+    },
+    "ordr": {
+      "expr": "o1[jo]",
+      "label": "Order of the shop",
+      "tex": "O"
+    },
+    "top1": {
+      "expr": "h1[63]",
+      "label": "Largest order of the shop"
+    },
+    "top2": {
+      "expr": "h2[63]",
+      "label": "Largest order of the wholesaler"
+    },
+    "top3": {
+      "expr": "h3[63]",
+      "label": "Largest batch of the factory"
+    }
+  },
+  "time": {
+    "duration": 24,
+    "rate": 1,
+    "unit": "wk",
+    "label": "Week"
+  },
+  "view": {
+    "mode": "3d",
+    "modes": [
+      "3d"
+    ],
+    "aspect": 2.3,
+    "phone": 2,
+    "yaw": -6,
+    "pitch": 20
+  },
+  "nodes": {
+    "road": {
+      "type": "box",
+      "at": [
+        "(-0.8 + 12.4)/2",
+        -0.05,
+        1.55
+      ],
+      "size": [
+        13.6,
+        0.05,
+        1.0
+      ],
+      "material": "graphite",
+      "opacity": 0.5,
+      "about": "The road. Lorries drive to the left, from the factory to the shop.",
+      "round": 0.02
+    },
+    "shop": {
+      "type": "box",
+      "at": [
+        0,
+        0.75,
+        -1.3
+      ],
+      "size": [
+        2.2,
+        1.5,
+        0.9
+      ],
+      "about": "The shop. Customers buy here.",
+      "material": "white",
+      "round": 0.03
+    },
+    "awning": {
+      "type": "box",
+      "at": [
+        0,
+        1.25,
+        -0.72
+      ],
+      "size": [
+        2.2,
+        0.07,
+        0.45
+      ],
+      "rot": [
+        0.45,
+        0,
+        0
+      ],
+      "tone": "shop",
+      "round": 0.02,
+      "about": "Awning of the shop."
+    },
+    "shopdoor": {
+      "type": "box",
+      "at": [
+        0.0,
+        0.45,
+        -0.84
+      ],
+      "size": [
+        0.5,
+        0.9,
+        0.04
+      ],
+      "material": "graphite",
+      "about": "Door of the shop."
+    },
+    "whole": {
+      "type": "box",
+      "at": [
+        5.8,
+        0.95,
+        -1.3
+      ],
+      "size": [
+        2.9,
+        1.9,
+        0.9
+      ],
+      "about": "The wholesaler. It sells to the shop and buys from the factory.",
+      "material": "white",
+      "round": 0.03
+    },
+    "roof": {
+      "type": "box",
+      "at": [
+        5.8,
+        1.95,
+        -1.3
+      ],
+      "size": [
+        3.05,
+        0.12,
+        1.05
+      ],
+      "tone": "whole",
+      "round": 0.02,
+      "about": "Roof of the warehouse."
+    },
+    "gates": {
+      "type": "box",
+      "at": [
+        "5.8 + (i - 1)*0.85",
+        0.5,
+        -0.84
+      ],
+      "size": [
+        0.6,
+        1.0,
+        0.04
+      ],
+      "repeat": {
+        "i": 3
+      },
+      "material": "graphite",
+      "about": "Gates of the warehouse."
+    },
+    "factory": {
+      "type": "box",
+      "at": [
+        11.6,
+        0.8,
+        -1.3
+      ],
+      "size": [
+        3,
+        1.6,
+        0.9
+      ],
+      "about": "The factory. It makes the crates.",
+      "material": "white",
+      "round": 0.03
+    },
+    "teeth": {
+      "type": "extrude",
+      "points": [
+        [
+          -0.5,
+          0
+        ],
+        [
+          0.5,
+          0
+        ],
+        [
+          0.5,
+          0.55
+        ]
+      ],
+      "depth": 0.9,
+      "at": [
+        "11.6 + (i - 1)*1",
+        1.6,
+        -1.3
+      ],
+      "repeat": {
+        "i": 3
+      },
+      "tone": "accent",
+      "about": "Roof of the factory."
+    },
+    "chimney": {
+      "type": "cylinder",
+      "r": 0.16,
+      "h": 2.1,
+      "at": [
+        13.45,
+        1.05,
+        -1.4
+      ],
+      "material": "concrete",
+      "about": "Chimney of the factory."
+    },
+    "people": {
+      "type": "person",
+      "height": 1,
+      "at": [
+        "-1.5 - 0.62*(i%4)",
+        0,
+        "-0.75 + 0.85*floor(i/4)"
+      ],
+      "dir": "right",
+      "repeat": {
+        "i": 10
+      },
+      "show": "clamp(buy/2 - i, 0, 1)",
+      "tone": "muted",
+      "about": "Customers. Each one buys two crates a week."
+    },
+    "newone": {
+      "type": "person",
+      "height": 1,
+      "at": [
+        "-1.5 - 0.62*(i%4)",
+        0,
+        "-0.75 + 0.85*floor(i/4)"
+      ],
+      "dir": "right",
+      "repeat": {
+        "k": 4
+      },
+      "let": {
+        "i": "k + 10"
+      },
+      "show": "clamp(buy/2 - i, 0, 1)",
+      "tone": "ink",
+      "about": "The new customer. Buys two crates a week, like the others."
+    },
+    "stock1": {
+      "type": "box",
+      "size": [
+        0.2232,
+        0.2232,
+        0.5
+      ],
+      "round": 0.015,
+      "at": [
+        "0 + 0.24*(n%5 - 2)",
+        "0 + 0.24*(floor(n/5) + 0.5)",
+        "0.1"
+      ],
+      "repeat": {
+        "n": 64
+      },
+      "material": "wood",
+      "show": "clamp(hand1 - n, 0, 1)",
+      "about": "Stock of the shop. Five crates make one layer."
+    },
+    "stock2": {
+      "type": "box",
+      "size": [
+        0.2232,
+        0.2232,
+        0.5
+      ],
+      "round": 0.015,
+      "at": [
+        "5.8 + 0.24*(n%5 - 2)",
+        "0 + 0.24*(floor(n/5) + 0.5)",
+        "0.1"
+      ],
+      "repeat": {
+        "n": 64
+      },
+      "material": "wood",
+      "show": "clamp(hand2 - n, 0, 1)",
+      "about": "Stock of the wholesaler. Five crates make one layer."
+    },
+    "stock3": {
+      "type": "box",
+      "size": [
+        0.2232,
+        0.2232,
+        0.5
+      ],
+      "round": 0.015,
+      "at": [
+        "11.6 + 0.24*(n%5 - 2)",
+        "0 + 0.24*(floor(n/5) + 0.5)",
+        "0.1"
+      ],
+      "repeat": {
+        "n": 64
+      },
+      "material": "wood",
+      "show": "clamp(hand3 - n, 0, 1)",
+      "about": "Stock of the factory. Five crates make one layer."
+    },
+    "owed3": {
+      "type": "box",
+      "size": [
+        0.2232,
+        0.2232,
+        0.5
+      ],
+      "round": 0.015,
+      "at": [
+        "11.6 + 0.24*(n%5 - 2)",
+        "0 + 0.24*(floor(n/5) + 0.5)",
+        "0.1"
+      ],
+      "repeat": {
+        "n": 24
+      },
+      "show": "n < owe3 && g > 0.35 ? 1 : 0",
+      "tone": "warn",
+      "opacity": 0.4,
+      "about": "Crates that are ordered, but not there. They are sent as soon as they come in."
+    },
+    "lorry2": {
+      "type": "box",
+      "at": [
+        "x",
+        0.16,
+        1.55
+      ],
+      "size": [
+        1.3,
+        0.1,
+        0.62
+      ],
+      "round": 0.02,
+      "material": "steel",
+      "repeat": {
+        "b": 3
+      },
+      "let": {
+        "s": "j - b",
+        "p": "clamp((g + b - 0.35)/(road - 0.35), 0, 1)",
+        "x": "4.8999999999999995 - 4.0*p",
+        "on": "b < road && g + b > 0.12 ? 1 : 0"
+      },
+      "show": "on",
+      "about": "A lorry. What it carries was ordered the week before it left."
+    },
+    "cab2": {
+      "type": "box",
+      "at": [
+        "x - 0.82",
+        0.33,
+        1.55
+      ],
+      "size": [
+        0.32,
+        0.5,
+        0.58
+      ],
+      "round": 0.06,
+      "tone": "whole",
+      "repeat": {
+        "b": 3
+      },
+      "let": {
+        "s": "j - b",
+        "p": "clamp((g + b - 0.35)/(road - 0.35), 0, 1)",
+        "x": "4.8999999999999995 - 4.0*p",
+        "on": "b < road && g + b > 0.12 ? 1 : 0"
+      },
+      "show": "on",
+      "about": "Cab of the lorry."
+    },
+    "wheels2": {
+      "type": "cylinder",
+      "r": 0.1,
+      "h": 0.66,
+      "axis": "z",
+      "at": [
+        "x - 0.78 + 0.6*v",
+        0.08,
+        1.55
+      ],
+      "material": "rubber",
+      "repeat": {
+        "b": 3,
+        "v": 3
+      },
+      "let": {
+        "s": "j - b",
+        "p": "clamp((g + b - 0.35)/(road - 0.35), 0, 1)",
+        "x": "4.8999999999999995 - 4.0*p",
+        "on": "b < road && g + b > 0.12 ? 1 : 0"
+      },
+      "show": "on",
+      "about": "Wheels of the lorry."
+    },
+    "load2": {
+      "type": "box",
+      "size": [
+        0.2232,
+        0.2232,
+        0.5
+      ],
+      "round": 0.015,
+      "at": [
+        "x + 0.24*(n%5 - 2)",
+        "0.21 + 0.24*(floor(n/5) + 0.5)",
+        "1.55"
+      ],
+      "repeat": {
+        "b": 3,
+        "n": 48
+      },
+      "let": {
+        "s": "j - b",
+        "p": "clamp((g + b - 0.35)/(road - 0.35), 0, 1)",
+        "x": "4.8999999999999995 - 4.0*p",
+        "on": "b < road && g + b > 0.12 ? 1 : 0"
+      },
+      "show": "on*clamp(q2[s]*(b == 0 ? unmix(0.15, 0.35, g) : 1) - n, 0, 1)",
+      "material": "wood",
+      "about": "Crates on their way. Five crates make one layer."
+    },
+    "lorry3": {
+      "type": "box",
+      "at": [
+        "x",
+        0.16,
+        1.55
+      ],
+      "size": [
+        1.3,
+        0.1,
+        0.62
+      ],
+      "round": 0.02,
+      "material": "steel",
+      "repeat": {
+        "b": 3
+      },
+      "let": {
+        "s": "j - b",
+        "p": "clamp((g + b - 0.35)/(road - 0.35), 0, 1)",
+        "x": "10.7 - 4.0*p",
+        "on": "b < road && g + b > 0.12 ? 1 : 0"
+      },
+      "show": "on",
+      "about": "A lorry. What it carries was ordered the week before it left."
+    },
+    "cab3": {
+      "type": "box",
+      "at": [
+        "x - 0.82",
+        0.33,
+        1.55
+      ],
+      "size": [
+        0.32,
+        0.5,
+        0.58
+      ],
+      "round": 0.06,
+      "tone": "accent",
+      "repeat": {
+        "b": 3
+      },
+      "let": {
+        "s": "j - b",
+        "p": "clamp((g + b - 0.35)/(road - 0.35), 0, 1)",
+        "x": "10.7 - 4.0*p",
+        "on": "b < road && g + b > 0.12 ? 1 : 0"
+      },
+      "show": "on",
+      "about": "Cab of the lorry."
+    },
+    "wheels3": {
+      "type": "cylinder",
+      "r": 0.1,
+      "h": 0.66,
+      "axis": "z",
+      "at": [
+        "x - 0.78 + 0.6*v",
+        0.08,
+        1.55
+      ],
+      "material": "rubber",
+      "repeat": {
+        "b": 3,
+        "v": 3
+      },
+      "let": {
+        "s": "j - b",
+        "p": "clamp((g + b - 0.35)/(road - 0.35), 0, 1)",
+        "x": "10.7 - 4.0*p",
+        "on": "b < road && g + b > 0.12 ? 1 : 0"
+      },
+      "show": "on",
+      "about": "Wheels of the lorry."
+    },
+    "load3": {
+      "type": "box",
+      "size": [
+        0.2232,
+        0.2232,
+        0.5
+      ],
+      "round": 0.015,
+      "at": [
+        "x + 0.24*(n%5 - 2)",
+        "0.21 + 0.24*(floor(n/5) + 0.5)",
+        "1.55"
+      ],
+      "repeat": {
+        "b": 3,
+        "n": 48
+      },
+      "let": {
+        "s": "j - b",
+        "p": "clamp((g + b - 0.35)/(road - 0.35), 0, 1)",
+        "x": "10.7 - 4.0*p",
+        "on": "b < road && g + b > 0.12 ? 1 : 0"
+      },
+      "show": "on*clamp(q3[s]*(b == 0 ? unmix(0.15, 0.35, g) : 1) - n, 0, 1)",
+      "material": "wood",
+      "about": "Crates on their way. Five crates make one layer."
+    },
+    "belt": {
+      "type": "box",
+      "at": [
+        15.0,
+        0.05,
+        0.1
+      ],
+      "size": [
+        4.4,
+        0.1,
+        0.62
+      ],
+      "material": "graphite",
+      "round": 0.04,
+      "about": "The belt of the factory. A batch takes as long as a lorry needs for its road."
+    },
+    "batch": {
+      "type": "box",
+      "size": [
+        0.2232,
+        0.2232,
+        0.5
+      ],
+      "round": 0.015,
+      "at": [
+        "x + 0.24*(n%5 - 2)",
+        "0.1 + 0.24*(floor(n/5) + 0.5)",
+        "0.1"
+      ],
+      "repeat": {
+        "b": 3,
+        "n": 80
+      },
+      "let": {
+        "p": "(g + b)/road",
+        "x": "11.6 + 5.4 - 3.9*p"
+      },
+      "show": "b < road ? clamp(o3[j - 1 - b]*(b == 0 ? unmix(0, 0.2, g) : 1) - n, 0, 1) : 0",
+      "material": "wood",
+      "opacity": 1,
+      "about": "A batch that is being made. Five crates make one layer."
+    },
+    "card1": {
+      "type": "box",
+      "at": [
+        "0 + 5.8*smooth(0.5, 1, g)",
+        "1.5 + 0.5*sin(pi*unmix(0.5, 1, g))",
+        -0.6
+      ],
+      "size": [
+        0.5,
+        0.36,
+        0.03
+      ],
+      "round": 0.02,
+      "tone": "ink",
+      "show": "g > 0.5 ? 1 : 0",
+      "about": "A card with the order of this week. It gets to the next stage at the start of the next week."
+    },
+    "card2": {
+      "type": "box",
+      "at": [
+        "5.8 + 5.8*smooth(0.5, 1, g)",
+        "1.5 + 0.5*sin(pi*unmix(0.5, 1, g))",
+        -0.6
+      ],
+      "size": [
+        0.5,
+        0.36,
+        0.03
+      ],
+      "round": 0.02,
+      "tone": "ink",
+      "show": "g > 0.5 ? 1 : 0",
+      "about": "A card with the order of this week. It gets to the next stage at the start of the next week."
+    },
+    "l0": {
+      "type": "label",
+      "at": [
+        -2.4,
+        -0.1,
+        1.3
+      ],
+      "side": "bottom",
+      "text": "{buy:2} bought",
+      "tone": "ink",
+      "labelSize": 1
+    },
+    "l1": {
+      "type": "label",
+      "at": [
+        -0.2,
+        2.0,
+        -0.8
+      ],
+      "text": "Shop {ord1:2}",
+      "tone": "ink",
+      "labelSize": 1
+    },
+    "l2": {
+      "type": "label",
+      "at": [
+        5.6,
+        3.35,
+        -0.8
+      ],
+      "text": "Wholesaler {ord2:2}",
+      "tone": "ink",
+      "labelSize": 1
+    },
+    "l3": {
+      "type": "label",
+      "at": [
+        11.9,
+        2.4,
+        -0.8
+      ],
+      "text": "Factory {ord3:2}",
+      "tone": "ink",
+      "labelSize": 1
+    }
+  },
+  "legend": [],
+  "plots": {
+    "orders": {
+      "title": "Crates a week",
+      "future": false,
+      "high": 200,
+      "y": [
+        {
+          "expr": "ord3",
+          "label": "Factory makes",
+          "tone": "accent"
+        },
+        {
+          "expr": "ord2",
+          "label": "Wholesaler orders",
+          "tone": "whole"
+        },
+        {
+          "expr": "ord1",
+          "label": "Shop orders",
+          "tone": "shop"
+        },
+        {
+          "expr": "buy",
+          "label": "Customers buy",
+          "tone": "ink"
+        }
+      ]
+    }
+  },
+  "equations": {
+    "rule": {
+      "tex": "\\sym{ordr} \\approx \\sym{sold1} + (\\sym{road} + 1)\\,(\\sym{f_now} - \\sym{f_old})",
+      "about": "What was sold, plus the rise of the forecast for every week until the next delivery. The order is a whole number of crates."
+    }
+  },
+  "readouts": [
+    "sold1",
+    "f_now",
+    "f_old",
+    "ordr",
+    "top1",
+    "top2",
+    "top3"
+  ],
+  "story": [
+    {
+      "id": "meet",
+      "title": "One chain, from the shop back to the factory",
+      "at": 0,
+      "until": 2.9,
+      "play": true,
+      "set": {
+        "road": 2,
+        "trust": 0.4,
+        "share": 0
+      },
+      "show": [],
+      "say": "On the left are ten [customers](people). Each buys two crates a week from the [shop](shop). The shop buys from the [wholesaler](whole), and the wholesaler from the [factory](factory). A [card](card1) carries each order to the next stage, and a [lorry](lorry2) brings the crates. Five crates make one layer. The numbers above the houses are the crates that each one orders or makes this week. For now all orders are {base:2} crates a week, and nothing changes."
+    },
+    {
+      "id": "one",
+      "title": "The swing grows from stage to stage",
+      "at": 0,
+      "until": 6.45,
+      "play": true,
+      "set": {
+        "road": 2,
+        "trust": 0.4,
+        "share": 0
+      },
+      "show": [
+        "orders"
+      ],
+      "ask": {
+        "question": "In week 3 one new customer comes and stays. From then on {base+extra:2} crates a week are bought, not {base:2}. What is the largest batch that the factory will make?",
+        "set": {
+          "road": 2,
+          "trust": 0.4,
+          "share": 0
+        },
+        "options": [
+          {
+            "text": "{base+extra:2} crates, like the customers",
+            "reply": "In the end it comes to this. But first every stage has to fill its stock and its lorries for the higher sales."
+          },
+          {
+            "text": "About 25 crates, a little more to fill the stocks",
+            "reply": "This is close for the shop. But the wholesaler answers the order of the shop, not the customer."
+          },
+          {
+            "text": "About 40 crates, twice as many as before",
+            "right": true,
+            "reply": "Each stage takes the order it gets as its own demand, and adds a little more."
+          }
+        ]
+      },
+      "say": "Two more crates are bought. The shop orders up to {top1:2}, the wholesaler up to {top2:2}, and the factory makes up to {top3:2}. This is the bullwhip effect: a small move of the hand, a large swing at the end of the whip."
+    },
+    {
+      "id": "why",
+      "title": "Each one orders for the weeks until delivery",
+      "at": 3,
+      "until": 3.7,
+      "play": true,
+      "set": {
+        "road": 2,
+        "trust": 0.4,
+        "share": 0
+      },
+      "show": [
+        "rule",
+        "sold1",
+        "f_now",
+        "f_old",
+        "ordr"
+      ],
+      "say": "Look at the shop in week 3. It sold {sale[pre+3]:2}, so it now expects {f1[pre+3]:3} a week, not {base:2}. A new crate takes {road+1:1} weeks from the card to the shelf. So the shop orders the {sale[pre+3]:2} it sold, and {road+1:1} times the rise of {f1[pre+3]-base:1}: {o1[pre+3]:2} whole crates. This is sensible. But the wholesaler sees only the {o1[pre+3]:2}."
+    },
+    {
+      "id": "back",
+      "title": "After the rush comes the hole",
+      "at": 5.6,
+      "until": 9.45,
+      "play": true,
+      "set": {
+        "road": 2,
+        "trust": 0.4,
+        "share": 0
+      },
+      "show": [
+        "orders"
+      ],
+      "ask": {
+        "question": "The factory has just decided to make {o3[pre+5]:2} crates. Customers keep buying {base+extra:2} a week. What will the factory make in the weeks after?",
+        "set": {
+          "road": 2,
+          "trust": 0.4,
+          "share": 0
+        },
+        "options": [
+          {
+            "text": "It stays high, because sales stay higher",
+            "reply": "Sales are higher by {extra:1} crates only. The rest of the batch was for filling up."
+          },
+          {
+            "text": "It falls to {base+extra:2} and stays there",
+            "reply": "It does end there. But first the stages have too much on the way."
+          },
+          {
+            "text": "It falls below what customers buy",
+            "right": true,
+            "reply": "Shop and wholesaler are full again, so they order less than they sell."
+          }
+        ]
+      },
+      "say": "Once the stocks are full, the extra orders stop. The wholesaler lowers its forecast and orders less than it sells. So the factory falls to {o3[pre+8]:2} crates, while customers still buy {buy:2}. Seen from the factory, demand looks wild. Yet at the till it has changed only once."
+    },
+    {
+      "id": "till",
+      "title": "What helps: let everyone see the till",
+      "at": 0,
+      "until": 6.45,
+      "play": true,
+      "set": {
+        "road": 2,
+        "trust": 0.4,
+        "share": 1
+      },
+      "pin": {
+        "set": {
+          "share": 0
+        },
+        "label": "Only orders from next door",
+        "scene": false
+      },
+      "show": [
+        "orders",
+        "share"
+      ],
+      "say": "Now the wholesaler and the factory make their forecast from the sales at the till. The largest batch is {top3:2} crates. The dashed lines show the run before. The swing is not gone, because each stage still has to fill its own stock and lorries. But nobody takes the filling up of a neighbour for new customers."
+    },
+    {
+      "id": "own",
+      "title": "Calm the factory in your own way",
+      "at": 0,
+      "until": 8.45,
+      "play": true,
+      "set": {
+        "road": 3,
+        "trust": 0.4,
+        "share": 0
+      },
+      "show": [
+        "road",
+        "trust",
+        "share",
+        "top3"
+      ],
+      "say": "Now the road takes {road:1} weeks and the factory makes up to {top3:2} crates. In some weeks it owes crates that it does not have: they are drawn pale. Find two ways to keep the largest batch below 30. Which one would you choose if you were the factory, and can the factory do it alone?"
+    }
+  ],
+  "checks": [
+    {
+      "about": "No crate is lost: crates in the three stocks and on the road grow only by what comes off the belt, less what customers take home.",
+      "expr": "(max(n1[40], 0) + max(n2[40], 0) + max(n3[40], 0) + sum(k, 0, road - 1, q3[40 - k] + q2[40 - k])) - (max(n1[6], 0) + max(n2[6], 0) + max(n3[6], 0) + sum(k, 0, road - 1, q3[6 - k] + q2[6 - k]))",
+      "equals": "sum(i, 7, 40, o3[i - road - 1] - q1[i])",
+      "tol": 1e-06,
+      "scale": 1
+    },
+    {
+      "about": "A jump of the sales grows by the same factor at every stage, 1 + (L + 1) times the weight, when each sees only its neighbour. Whole crates move it by a few.",
+      "with": {
+        "share": 0
+      },
+      "expr": "abs(top3 - base - extra*(1 + (road + 1)*trust)^3) < 4"
+    },
+    {
+      "about": "When all see the till, the factory adds only the rise of one shared forecast over three weeks. Whole crates move it by one or two.",
+      "with": {
+        "share": 1
+      },
+      "expr": "abs(top3 - base - extra*(1 + (road + 1)*(1 - (1 - trust)^3))) < 2.5"
+    },
+    {
+      "about": "In the end every stage orders what is sold, whatever it did before.",
+      "with": {
+        "trust": 0.4
+      },
+      "expr": "abs(sum(i, 50, 60, o3[i])/11 - base - extra) < 0.5"
+    },
+    {
+      "about": "Without a change at the till nobody changes an order.",
+      "with": {
+        "extra": 0
+      },
+      "expr": "sum(i, 0, 60, abs(o3[i] - base) + abs(o2[i] - base) + abs(o1[i] - base)) < 0.001"
+    },
+    {
+      "about": "Stocks settle again at the spare stock that each stage wants.",
+      "with": {
+        "trust": 0.4
+      },
+      "expr": "abs(n1[60] - spare) + abs(n2[60] - spare) + abs(n3[60] - spare) < 4"
+    }
+  ]
+}

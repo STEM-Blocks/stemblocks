@@ -1,0 +1,41 @@
+{
+  "name": "stemblocks",
+  "version": "0.1.0",
+  "description": "Interactive models for science and engineering, with checked physics.",
+  "author": {
+    "name": "Sulur",
+    "url": "https://github.com/sulurdotdev"
+  },
+  "homepage": "https://stemblocks.org",
+  "repository": "https://github.com/sulurdotdev/stemblocks",
+  "license": "MIT",
+  "keywords": [
+    "stem",
+    "physics",
+    "chemistry",
+    "biology",
+    "simulation",
+    "teaching",
+    "visualization"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./codex.mcp.json",
+  "interface": {
+    "displayName": "StemBlocks",
+    "shortDescription": "Interactive science models with checked physics",
+    "longDescription": "Write a model of a phenomenon as a JSON document, check its units and its laws, look at the pictures, and give people something that they can move. 125 finished models are inside.",
+    "developerName": "Sulur",
+    "category": "Education",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://stemblocks.org",
+    "defaultPrompt": [
+      "Make an interactive model of a pendulum with friction.",
+      "Show how a capacitor charges, for first-year students.",
+      "Check the physics of my StemBlocks document."
+    ]
+  }
+}

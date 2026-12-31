@@ -16,6 +16,12 @@ const SkillDemo = lazy(() => import("../ui/skill-demo.tsx").then((m) => ({ defau
 export const meta = (at: MetaArgs) => head(at, "Agent skill for physics simulations", "Teach Claude Code, Codex, Cursor and other coding agents to write physics models that are right, and to look at them before they say so.");
 
 const TOOL = snippet("sh", `npx skills add sulurdotdev/stemblocks`);
+const PLUGINS = [
+  { name: "Claude Code", code: snippet("sh", `claude plugin marketplace add sulurdotdev/stemblocks
+claude plugin install stemblocks@stemblocks`) },
+  { name: "Codex", code: snippet("sh", `codex plugin marketplace add sulurdotdev/stemblocks
+codex plugin add stemblocks@stemblocks`) },
+];
 const AGENTS = [
   { name: "Claude Code", folder: ".claude/skills", call: word("Call it with <c>/stemblocks</c>, or describe the task and let Claude find it."), code: snippet("sh", `git clone https://github.com/sulurdotdev/stemblocks
 mkdir -p .claude/skills
@@ -53,16 +59,22 @@ export default function Skills() {
       <section className="pair skills-install" aria-labelledby="get">
         <div>
           <h2 id="get">{say("Install it")}</h2>
-          <p><Said of="The <a>skills</a> tool finds your agent and puts the files in the right folder." with={{ a: (t) => <a href="https://github.com/vercel-labs/skills">{t}</a> }} /></p>
         </div>
         <div className="stack">
+          <p>{say("For Claude Code and Codex, the plugin installs from GitHub and brings the skill together with the tools that check and draw. You need Node 22.18 or later, with no clone and no npm:")}</p>
+          <Tabs defaultValue="Claude Code" className="tab-group">
+            <TabsList className="tabs" aria-label={say("Your agent")}>{PLUGINS.map((p) => <TabsTab key={p.name} value={p.name}>{p.name}</TabsTab>)}<TabsIndicator /></TabsList>
+            <div className="way">{PLUGINS.map((p) => <TabsPanel key={p.name} value={p.name} keepMounted><CodeBlock file={say("Terminal")} code={p.code} /></TabsPanel>)}</div>
+          </Tabs>
+          <p>{say("Then start the assistant in the folder where you want to save your blocks, and ask for one.")}</p>
+          <p><Said of="For the skill alone, the <a>skills</a> tool finds your agent and puts the files in the right folder:" with={{ a: (t) => <a href="https://github.com/vercel-labs/skills">{t}</a> }} /></p>
           <CodeBlock code={TOOL} />
           <p>{say("Or copy it yourself, in the folder of your project:")}</p>
           <Tabs defaultValue="Claude Code" className="tab-group">
             <TabsList className="tabs" aria-label={say("Your agent")}>{AGENTS.map((a) => <TabsTab key={a.name} value={a.name}>{say(a.name)}</TabsTab>)}<TabsIndicator /></TabsList>
             <div className="way">{AGENTS.map((a) => <TabsPanel key={a.name} value={a.name} keepMounted><CodeBlock file={a.folder ? say("Terminal") : "AGENTS.md"} code={a.code} wrap={!a.folder} /><p><Said of={a.call} with={{ c: (t) => <code>{t}</code> }} /></p></TabsPanel>)}</div>
           </Tabs>
-          {!ON_NPM && <p className="soon">{say("The skill checks and draws with the command line, which is not on npm yet. Until then, tell the agent where your clone of the repository is.")} <Link to="/docs/agents/skills" viewTransition>{say("How to do that")}</Link></p>}
+          {!ON_NPM && <p className="soon">{say("Without the plugin, the skill checks and draws with the command line, which is not on npm yet. Until then, tell the agent where your clone of the repository is.")} <Link to="/docs/agents/skills" viewTransition>{say("How to do that")}</Link></p>}
         </div>
       </section>
       <section className="pair" aria-labelledby="teaches">

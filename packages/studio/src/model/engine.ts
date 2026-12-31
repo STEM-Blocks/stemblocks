@@ -1,11 +1,13 @@
 import { say } from "../say.ts";
 /** Heavy work on a document, done beside the page: the checker, numbers, words and pictures. */
 import type { Law, Question, Shot } from "../ai/tools.ts";
-import type { Issue, Report, StemDoc } from "./core.ts";
+import type { Issue, Proof, Report, StemDoc } from "./core.ts";
 
 export type Drawing = { mime: "image/png"; base64: string; notes: string[] };
 export type Jobs = {
   check: { arg: undefined; out: Report };
+  /** Which formulas no check covers. `arg` is the time in seconds */
+  prove: { arg: number; out: Proof };
   describe: { arg: undefined; out: string };
   compute: { arg: Question; out: { columns: string[]; units: (string | undefined)[]; rows: number[][] } };
   look: { arg: Shot; out: Drawing };

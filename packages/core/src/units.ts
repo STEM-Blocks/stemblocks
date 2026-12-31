@@ -107,7 +107,8 @@ const ZERO: Record<string, number> = { "°C": 273.15, degC: 273.15, "°F": 273.1
 export function convert(value: number, from: string, to: string): number {
   const [a, b] = [from, to].map((name) => parseUnit(name) ?? fail(`"${name}" is not a unit. Write it like kN, lbf*ft or W/(m^2*K)`));
   if (!sameDim(a.d, b.d)) fail(`${from} is in ${dimName(a.d)}, and ${to} in ${dimName(b.d)}. They measure different things`);
-  const zero = (name: string) => ZERO[name.trim()] ?? 0;
+  // "(degC)" and "degC^1" are the same reading
+  const zero = (name: string) => ZERO[name.replace(/[\s()]|\^1$/g, "").replace(/\^1$/, "")] ?? 0;
   return Number(((value * a.f + zero(from) - zero(to)) / b.f).toPrecision(12));
 }
 const fail = (message: string): never => {
@@ -199,6 +200,7 @@ export function infer(n: Ast, sym: Lookup, fn: FnLookup): Known {
         if (n.op === "+" || n.op === "-") return same(a, b, n.op === "+" ? "Adds" : "Subtracts");
         if (n.op === "%") return same(a, b, "Takes the remainder of");
         if (n.op === "^") {
+          if (b && !b.lit && !sameDim(b.d, ONE.d)) throw new UnitError(`A power is in ${dimName(b.d)}; it needs a number without a unit. Divide by a reference in the same unit, as in 2^(t/t0)`);
           if (!a) return null;
           if (a.lit || sameDim(a.d, ONE.d)) return a.lit && b?.lit ? { ...free, lit: true } : { d: ONE.d, f: a.f };
           if (b?.v === undefined) throw new UnitError(`A value in ${dimName(a.d)} is raised to a power that changes`);

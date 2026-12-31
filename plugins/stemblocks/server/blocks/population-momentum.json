@@ -1,0 +1,772 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "population-momentum",
+  "title": "How the ages of a population carry its growth",
+  "about": "The people of today are the parents of tomorrow. So the number of births depends on how many children a woman has, and also on how many women are of the age to have them. Each bar is one age group. It moves up as its people grow older, and new children enter at the bottom. The country is invented.",
+  "topics": [
+    "demography",
+    "population",
+    "sociology",
+    "geography",
+    "population pyramid"
+  ],
+  "tones": {
+    "young": {
+      "light": "#c8571b",
+      "dark": "#ff9361"
+    },
+    "after": {
+      "light": "#0f7a72",
+      "dark": "#3cc9bc"
+    },
+    "elder": {
+      "light": "#5c5fb0",
+      "dark": "#a5a8ff"
+    }
+  },
+  "params": {
+    "kids": {
+      "value": 2.1,
+      "min": 1.2,
+      "max": 2.4,
+      "step": 0.1,
+      "label": "Children per woman from now on",
+      "tex": "F",
+      "about": "Total fertility rate: the children that a woman has on average in her life."
+    },
+    "start": {
+      "value": 0,
+      "options": [
+        {
+          "value": 0,
+          "label": "Many young people"
+        },
+        {
+          "value": 1,
+          "label": "All ages alike"
+        },
+        {
+          "value": 2,
+          "label": "Many old people"
+        }
+      ],
+      "label": "The country today",
+      "about": "The shape comes from the past: five children per woman, just enough to replace the parents, or 1.4."
+    },
+    "mum": {
+      "value": 28,
+      "min": 25,
+      "max": 34,
+      "step": 1,
+      "unit": "yr",
+      "label": "Mean age of mothers",
+      "tex": "\\mu",
+      "about": "Mean age of the mothers when their children are born"
+    },
+    "fall": {
+      "value": 0,
+      "min": 0,
+      "max": 20,
+      "step": 5,
+      "unit": "yr",
+      "label": "Years until the change is complete",
+      "about": "0 is a change from one day to the next. No real country changes so fast."
+    },
+    "stay": {
+      "value": 0,
+      "hidden": true,
+      "options": [
+        {
+          "value": 0,
+          "label": "Families change today"
+        },
+        {
+          "value": 1,
+          "label": "Families stay as they were"
+        }
+      ],
+      "label": "Families"
+    },
+    "size0": {
+      "value": 100,
+      "hidden": true,
+      "about": "People today, in millions"
+    },
+    "boys": {
+      "value": 1.05,
+      "hidden": true,
+      "about": "Boys born for every girl"
+    },
+    "yr1": {
+      "value": 1,
+      "unit": "yr",
+      "hidden": true,
+      "about": "One year"
+    },
+    "look": {
+      "value": 0,
+      "hidden": true,
+      "about": "Colours by year of birth, or by age"
+    },
+    "top": {
+      "value": 10,
+      "hidden": true,
+      "about": "Upper end of the marked ages, in groups of five years"
+    }
+  },
+  "fns": {
+    "alive": {
+      "args": [
+        "x"
+      ],
+      "expr": "exp(-0.012 - 0.0006*x - 0.00004/0.093*(exp(0.093*x) - 1))",
+      "about": "Share of the newborn who are alive at age x: an invented life table in the form of Gompertz and Makeham"
+    },
+    "bell": {
+      "args": [
+        "k"
+      ],
+      "expr": "exp(-((5*k + 2.5 - mum/yr1)/6)^2/2)"
+    },
+    "kidsAt": {
+      "args": [
+        "n"
+      ],
+      "expr": "stay > 0.5 ? before : before + (kids - before)*(fall > 0 ? clamp((n - 0.5)*5*yr1/fall, 0, 1) : 1)",
+      "about": "Children per woman in step n"
+    },
+    "grow": {
+      "args": [
+        "n",
+        "a"
+      ],
+      "expr": "mix(pop[18*n + a], pop[18*n + 19 + a], g)",
+      "about": "Women of a group that gets five years older in this step"
+    },
+    "ages": {
+      "args": [
+        "a",
+        "b"
+      ],
+      "expr": "mix(sum(k, a, b, pop[18*n + k]), sum(k, a, b, pop[18*n + 18 + k]), g)",
+      "about": "Women in the age groups a to b now"
+    }
+  },
+  "lists": {
+    "life": {
+      "count": 28,
+      "expr": "sum(h, 0, 9, alive(5*i + h/2 + 0.25))/2",
+      "about": "Years that one newborn lives, on average, in each age group of five years"
+    },
+    "surv": {
+      "count": 18,
+      "expr": "i < 16 ? life[i + 1]/life[i] : i == 16 ? life[17]/life[16] : sum(k, 18, 27, life[k])/sum(k, 17, 27, life[k])",
+      "about": "Share of an age group that is still alive five years later"
+    },
+    "moms": {
+      "count": 18,
+      "expr": "i >= 3 && i <= 9 ? bell(i)/sum(k, 3, 9, bell(k)) : 0",
+      "about": "How the births of a woman are spread over her age"
+    },
+    "past": {
+      "count": 810,
+      "expr": "i < 18 ? 1 : i%18 == 0 ? born/(1 + boys)*before*sum(k, 3, 9, moms[k]*(past[i - 18 + k] + past[i - 19 + k]*surv[k - 1])/2) : i%18 == 17 ? past[i - 19]*surv[16] + past[i - 18]*surv[17] : past[i - 19]*surv[i%18 - 1]",
+      "about": "Women by age in the 220 years before today, in any unit"
+    },
+    "pop": {
+      "count": 558,
+      "expr": "i < 18 ? past[792 + i]/((1 + boys)*sum(k, 792, 809, past[k]))*size0 : i%18 == 0 ? born/(1 + boys)*kidsAt(floor(i/18))*sum(k, 3, 9, moms[k]*(pop[i - 18 + k] + pop[i - 19 + k]*surv[k - 1])/2) : i%18 == 17 ? pop[i - 19]*surv[16] + pop[i - 18]*surv[17] : pop[i - 19]*surv[i%18 - 1]",
+      "about": "Women by age from today on, in millions. Place 18 n + a holds age group a after n steps of five years"
+    },
+    "tot": {
+      "count": 31,
+      "expr": "(1 + boys)*sum(k, 18*i, 18*i + 17, pop[k])",
+      "about": "All people after i steps of five years, in millions"
+    },
+    "bir": {
+      "count": 31,
+      "expr": "(1 + boys)*(i == 0 ? pop[0] : pop[18*i])/born/5",
+      "about": "Births a year in the five years before step i, in millions"
+    },
+    "dea": {
+      "count": 31,
+      "expr": "i == 0 ? size0*(1 + boys)*0 + bir[0] - (size0 - size0*sum(k, 774, 791, past[k])/sum(k, 792, 809, past[k]))/5 : bir[i] - (tot[i] - tot[i - 1])/5",
+      "about": "Deaths a year in the five years before step i, in millions"
+    }
+  },
+  "vars": {
+    "now": {
+      "expr": "min(t/yr1/5, 19.9999)",
+      "about": "Steps of five years since today"
+    },
+    "n": {
+      "expr": "floor(now)"
+    },
+    "g": {
+      "expr": "now - n",
+      "about": "Share of this step that is over"
+    },
+    "born": {
+      "expr": "life[0]/5",
+      "about": "Share of the newborn who are alive at the end of their step"
+    },
+    "girls": {
+      "expr": "1/(1 + boys)",
+      "label": "Share of girls among the newborn",
+      "tex": "g"
+    },
+    "reach": {
+      "expr": "sum(k, 3, 9, moms[k]*life[k]/5)",
+      "label": "Chance of a girl to live to the age of a mother",
+      "tex": "p"
+    },
+    "repl": {
+      "expr": "1/(girls*reach)",
+      "label": "Children per woman that replace the parents"
+    },
+    "before": {
+      "expr": "pick(start, 5, repl, 1.4)",
+      "label": "Children per woman before today"
+    },
+    "r0": {
+      "expr": "kids*girls*reach",
+      "label": "Daughters who replace one mother",
+      "tex": "R_0"
+    },
+    "people": {
+      "expr": "mix(tot[n], tot[n + 1], g)",
+      "label": "Population, millions",
+      "tex": "P"
+    },
+    "births": {
+      "expr": "mix(bir[n], bir[n + 1], g)",
+      "label": "Born in a year, millions"
+    },
+    "deaths": {
+      "expr": "mix(dea[n], dea[n + 1], g)",
+      "label": "Died in a year, millions"
+    },
+    "mothers": {
+      "expr": "ages(3, 9)",
+      "label": "Women aged 15 to 49, millions"
+    },
+    "old": {
+      "expr": "100*ages(13, 17)/ages(0, 17)",
+      "label": "People of 65 or older, in 100"
+    },
+    "dep": {
+      "expr": "100*(ages(0, 2) + ages(13, 17))/ages(3, 12)",
+      "label": "Dependants for every 100 people aged 15 to 64"
+    },
+    "child": {
+      "expr": "100*ages(0, 2)/ages(3, 12)",
+      "label": "Children for every 100"
+    },
+    "aged": {
+      "expr": "100*ages(13, 17)/ages(3, 12)",
+      "label": "Old people for every 100"
+    },
+    "last": {
+      "expr": "tot[20]",
+      "label": "Population after 100 years, millions"
+    }
+  },
+  "time": {
+    "duration": 100,
+    "rate": 5,
+    "unit": "yr",
+    "label": "Years from today"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "center": [
+      0.4,
+      3.75,
+      0
+    ],
+    "width": 14.6,
+    "aspect": 1.5,
+    "phone": 1.4,
+    "yaw": -14,
+    "pitch": 10
+  },
+  "nodes": {
+    "band": {
+      "type": "box",
+      "at": [
+        0,
+        "0.4*(3 + top)/2",
+        -0.35
+      ],
+      "size": [
+        10.8,
+        "0.4*(top - 3)",
+        0.05
+      ],
+      "round": 0.01,
+      "tone": "muted",
+      "opacity": 0.16,
+      "about": "The ages in which women have children, 15 to 49."
+    },
+    "men": {
+      "type": "box",
+      "at": [
+        "-1*(0.06 + 0.36*boys*grow(n, a)/2)",
+        "0.4*(a + g + 0.5)",
+        0
+      ],
+      "size": [
+        "0.36*boys*grow(n, a)",
+        0.336,
+        0.5
+      ],
+      "round": 0.03,
+      "about": "Men. One bar for every five years of age. Its length is the number of people, and it moves up as they grow older.",
+      "repeat": {
+        "a": 17
+      },
+      "tone": "look > 0.5 ? (a + g < 2.999 ? young : a + g < 12.999 ? after : elder) : (n - a > 0.5 ? after : n - a > -3.5 ? young : muted)",
+      "show": "a < 15.5 ? 1 : 1 - g"
+    },
+    "mennew": {
+      "type": "box",
+      "at": [
+        "-1*(0.06 + 0.36*boys*pop[18*n + 18]/2)",
+        "0.4*(g - 0.5)",
+        0
+      ],
+      "size": [
+        "0.36*boys*pop[18*n + 18]",
+        0.336,
+        0.5
+      ],
+      "round": 0.03,
+      "about": "Men. One bar for every five years of age. Its length is the number of people, and it moves up as they grow older.",
+      "show": "smooth(0, 0.7, g)",
+      "tone": "look > 0.5 ? young : after"
+    },
+    "mentop": {
+      "type": "box",
+      "at": [
+        "-1*(0.06 + 0.36*boys*mix(pop[18*n + 17], pop[18*n + 35], g)/2)",
+        "0.4*17.5",
+        0
+      ],
+      "size": [
+        "0.36*boys*mix(pop[18*n + 17], pop[18*n + 35], g)",
+        0.336,
+        0.5
+      ],
+      "round": 0.03,
+      "about": "Men. One bar for every five years of age. Its length is the number of people, and it moves up as they grow older.",
+      "tone": "look > 0.5 ? elder : n > 13.5 ? young : muted"
+    },
+    "women": {
+      "type": "box",
+      "at": [
+        "1*(0.06 + 0.36*grow(n, a)/2)",
+        "0.4*(a + g + 0.5)",
+        0
+      ],
+      "size": [
+        "0.36*grow(n, a)",
+        0.336,
+        0.5
+      ],
+      "round": 0.03,
+      "about": "Women. One bar for every five years of age. Its length is the number of people, and it moves up as they grow older.",
+      "repeat": {
+        "a": 17
+      },
+      "tone": "look > 0.5 ? (a + g < 2.999 ? young : a + g < 12.999 ? after : elder) : (n - a > 0.5 ? after : n - a > -3.5 ? young : muted)",
+      "show": "a < 15.5 ? 1 : 1 - g"
+    },
+    "womennew": {
+      "type": "box",
+      "at": [
+        "1*(0.06 + 0.36*pop[18*n + 18]/2)",
+        "0.4*(g - 0.5)",
+        0
+      ],
+      "size": [
+        "0.36*pop[18*n + 18]",
+        0.336,
+        0.5
+      ],
+      "round": 0.03,
+      "about": "Women. One bar for every five years of age. Its length is the number of people, and it moves up as they grow older.",
+      "show": "smooth(0, 0.7, g)",
+      "tone": "look > 0.5 ? young : after"
+    },
+    "womentop": {
+      "type": "box",
+      "at": [
+        "1*(0.06 + 0.36*mix(pop[18*n + 17], pop[18*n + 35], g)/2)",
+        "0.4*17.5",
+        0
+      ],
+      "size": [
+        "0.36*mix(pop[18*n + 17], pop[18*n + 35], g)",
+        0.336,
+        0.5
+      ],
+      "round": 0.03,
+      "about": "Women. One bar for every five years of age. Its length is the number of people, and it moves up as they grow older.",
+      "tone": "look > 0.5 ? elder : n > 13.5 ? young : muted"
+    },
+    "kid": {
+      "type": "person",
+      "height": 0.75,
+      "at": [
+        -6,
+        0.1,
+        0
+      ],
+      "tone": "muted",
+      "about": "A child, beside the bars of the young."
+    },
+    "adult": {
+      "type": "person",
+      "height": 1.25,
+      "at": [
+        -6,
+        2.0,
+        0
+      ],
+      "tone": "muted",
+      "about": "An adult, beside the bars of the parents."
+    },
+    "elderly": {
+      "type": "person",
+      "height": 1.1,
+      "at": [
+        -6,
+        5.6,
+        0
+      ],
+      "tone": "muted",
+      "about": "An old person, beside the bars of the old."
+    },
+    "total": {
+      "type": "label",
+      "at": [
+        0,
+        7.75,
+        0
+      ],
+      "text": "{people:3} million people",
+      "tone": "ink",
+      "labelSize": 1.25
+    },
+    "lmen": {
+      "type": "label",
+      "at": [
+        -2.6,
+        6.6,
+        0
+      ],
+      "text": "Men",
+      "tone": "ink"
+    },
+    "lwomen": {
+      "type": "label",
+      "at": [
+        2.6,
+        6.6,
+        0
+      ],
+      "text": "Women",
+      "tone": "ink"
+    },
+    "l15": {
+      "type": "label",
+      "at": [
+        5.5,
+        1.2000000000000002,
+        0
+      ],
+      "side": "right",
+      "text": "Age 15",
+      "tone": "ink"
+    },
+    "l50": {
+      "type": "label",
+      "at": [
+        5.5,
+        "0.4*top",
+        0
+      ],
+      "side": "right",
+      "text": "Age {5*top:2}",
+      "tone": "ink"
+    }
+  },
+  "legend": [],
+  "plots": {
+    "size": {
+      "title": "Population",
+      "future": false,
+      "high": 170,
+      "yUnit": "million",
+      "y": [
+        {
+          "expr": "people",
+          "label": "People, in millions",
+          "tone": "ink"
+        }
+      ]
+    },
+    "flow": {
+      "title": "Born and died in a year",
+      "future": false,
+      "high": 170,
+      "yUnit": "million",
+      "y": [
+        {
+          "expr": "births",
+          "label": "Born",
+          "tone": "after"
+        },
+        {
+          "expr": "deaths",
+          "label": "Died",
+          "tone": "elder"
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "mothers",
+    "births",
+    "deaths",
+    "old",
+    "last",
+    "r0"
+  ],
+  "equations": {
+    "r0": {
+      "tex": "\\sym{r0} = \\sym{kids}\\,\\sym{girls}\\,\\sym{reach}",
+      "about": "Children per woman, times the share of girls, times the chance that a girl lives to have children. At 1 each generation replaces itself. Momentum is what still happens then."
+    }
+  },
+  "story": [
+    {
+      "id": "meet",
+      "title": "A country drawn as bars",
+      "at": 0,
+      "until": 10,
+      "play": true,
+      "set": {
+        "kids": 2.1,
+        "start": 0,
+        "mum": 28,
+        "fall": 0,
+        "stay": 1
+      },
+      "show": [],
+      "say": "Each bar holds the people of five years of age: [men](men) on the left, [women](women) on the right. Children are at the bottom, old people at the top. Every five years a bar moves up one step, and gets shorter as people die. Newborn children enter below. The shaded [band](band) marks the ages in which women have children. In this invented country they have five, so each new bar is longer than the last. Grey: adults on the first day. Orange: under 20 on that day. Green: born later."
+    },
+    {
+      "id": "fall",
+      "title": "The population grows on for decades",
+      "at": 0,
+      "until": 60,
+      "play": true,
+      "set": {
+        "kids": 2.1,
+        "start": 0,
+        "mum": 28,
+        "fall": 0,
+        "stay": 0
+      },
+      "show": [
+        "size"
+      ],
+      "ask": {
+        "question": "From today on, women have {kids:2} children on average, not five. That is just enough to replace the parents. What will the population of {tot[0]:3} million do?",
+        "set": {
+          "kids": 2.1,
+          "start": 0,
+          "mum": 28,
+          "fall": 0,
+          "stay": 0
+        },
+        "options": [
+          {
+            "text": "It stops growing at once",
+            "reply": "Two parents, two children: it sounds like a balance. But the number of parents is not fixed yet."
+          },
+          {
+            "text": "It grows for about ten more years",
+            "reply": "It takes far longer. The youngest children of today become parents only in 20 to 40 years."
+          },
+          {
+            "text": "It grows for more than 50 years",
+            "right": true,
+            "reply": "The many who are young today still have to grow up and become parents."
+          }
+        ]
+      },
+      "say": "After {t:2|yr} there are {people:3} million people, although women have had only enough children to replace the parents. The orange bars are the people who were under 20 on the first day. They were already born, so their children were still to come. Demographers call this population momentum."
+    },
+    {
+      "id": "why",
+      "title": "Smaller families, but more of them",
+      "at": 0,
+      "until": 25,
+      "play": true,
+      "set": {
+        "kids": 2.1,
+        "start": 0,
+        "mum": 28,
+        "fall": 0,
+        "stay": 0
+      },
+      "show": [
+        "flow",
+        "mothers"
+      ],
+      "say": "Follow the orange bars into the [band](band). At the start {sum(k, 3, 9, pop[k]):2} million women were of the age to have children, now there are {mothers:2} million. Each has fewer children, but there are more mothers. Deaths stay low for now, because few people are old: {deaths:2} million die in a year and {births:2} million are born."
+    },
+    {
+      "id": "even",
+      "title": "Growth ends when the ages are even",
+      "at": 25,
+      "until": 95,
+      "play": true,
+      "set": {
+        "kids": 2.1,
+        "start": 0,
+        "mum": 28,
+        "fall": 0,
+        "stay": 0
+      },
+      "show": [
+        "flow",
+        "r0"
+      ],
+      "say": "The orange bars have reached the top, and deaths have caught up with births. The pyramid has become a column. $R_0 = {r0:3}$ daughters live to replace each mother, so it is very nearly stable. It holds {people/tot[0]:3} times the people of the first day, and {old:2} in 100 are 65 or older. At the start that was {100*sum(k, 13, 17, pop[k])/sum(k, 0, 17, pop[k]):1}."
+    },
+    {
+      "id": "old",
+      "title": "Momentum works downwards too",
+      "at": 0,
+      "until": 50,
+      "play": true,
+      "set": {
+        "kids": 2.1,
+        "start": 2,
+        "mum": 28,
+        "fall": 0,
+        "stay": 0
+      },
+      "show": [
+        "size"
+      ],
+      "ask": {
+        "question": "Another country has had 1.4 children per woman for a long time. Look at its bars. From today on women have {kids:2} children there. What will its population do?",
+        "set": {
+          "kids": 2.1,
+          "start": 2,
+          "mum": 28,
+          "fall": 0,
+          "stay": 0
+        },
+        "options": [
+          {
+            "text": "It grows, because families get larger",
+            "reply": "More children are born than before. But few young people are left to become parents, and many people are old."
+          },
+          {
+            "text": "It stops shrinking at once",
+            "reply": "The families replace themselves now. But the large groups at the top have no equally large groups below them."
+          },
+          {
+            "text": "It shrinks for decades",
+            "right": true,
+            "reply": "The small groups of the young become the parents, and the large groups grow old."
+          }
+        ]
+      },
+      "say": "After {t:2|yr} there are {people:3} million people, not {tot[0]:3}. The same {kids:2} children per woman made the young country grow. The bars of today hold a large part of the next fifty years, in both directions."
+    },
+    {
+      "id": "own",
+      "title": "Change the start and see what lasts",
+      "at": 0,
+      "until": 100,
+      "play": true,
+      "set": {
+        "kids": 2.1,
+        "start": 0,
+        "mum": 28,
+        "fall": 20,
+        "stay": 0
+      },
+      "show": [
+        "kids",
+        "start",
+        "mum",
+        "fall",
+        "last"
+      ],
+      "say": "Now the change takes 20 years, which is closer to what happens in real countries. After 100 years there are {last:3} million people. Let mothers be older when they have their children, with the same number of children. How many fewer people are there at the end, and why? Then find out what you have to change to get a column that is neither growing nor shrinking from the first day."
+    }
+  ],
+  "checks": [
+    {
+      "about": "People only grow older and die: a group after 50 years is what the life table leaves of the group from before, read directly.",
+      "expr": "pop[18*12 + 14]",
+      "equals": "pop[18*2 + 4]*life[14]/life[4]",
+      "tol": 1e-06
+    },
+    {
+      "about": "The equation of Euler and Lotka: when nothing changes, births discounted with the growth rate replace each mother exactly.",
+      "with": {
+        "stay": 1
+      },
+      "expr": "girls*before*sum(k, 3, 9, moms[k]*life[k]/5*(exp(-(ln(tot[1]/tot[0])/5)*(5*k)) + exp(-(ln(tot[1]/tot[0])/5)*(5*k + 5)))/2)",
+      "equals": 1,
+      "tol": 0.004
+    },
+    {
+      "about": "With even ages and just enough children to replace the parents, the population stands still.",
+      "with": {
+        "start": 1,
+        "stay": 1
+      },
+      "expr": "tot[30]",
+      "equals": "size0",
+      "tol": 0.003
+    },
+    {
+      "about": "Keyfitz's formula for the momentum of a stable population, birth rate times life expectancy over growth rate times age of mothers, gives the same final number.",
+      "with": {
+        "start": 0,
+        "stay": 0,
+        "fall": 0,
+        "mum": 28,
+        "kids": 2.1238392
+      },
+      "expr": "tot[30]/size0",
+      "equals": "bir[0]/(size0*exp(-2.5*(ln(sum(k, 792, 809, past[k])/sum(k, 774, 791, past[k]))/5)))*5*sum(k, 0, 27, life[k])/5*yr1/((ln(sum(k, 792, 809, past[k])/sum(k, 774, 791, past[k]))/5)*sum(k, 3, 9, moms[k]*life[k]*(5*k + 2.5))/sum(k, 3, 9, moms[k]*life[k]))*(before/repl - 1)/(before/repl)/yr1",
+      "tol": 0.02
+    },
+    {
+      "about": "Growth of the young country at replacement is large and ends.",
+      "with": {
+        "start": 0,
+        "kids": 2.1,
+        "fall": 0,
+        "stay": 0,
+        "mum": 28
+      },
+      "expr": "tot[12] > 1.4*tot[0] && abs(tot[30]/tot[24] - 1) < 0.03"
+    }
+  ]
+}

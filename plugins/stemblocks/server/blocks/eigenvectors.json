@@ -1,0 +1,489 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "eigenvectors",
+  "title": "How a Markov chain settles: eigenvectors",
+  "about": "Every year a fixed share of the city moves to the village, and a fixed share of the village moves to the city. The split changes less and less, until as many people leave as arrive. This lasting split is an eigenvector: the yearly step leaves it as it is. Here chance decides for each of 150 people, so the numbers swing a little around the calculated ones.",
+  "topics": [
+    "linear algebra",
+    "eigenvectors",
+    "Markov chains"
+  ],
+  "params": {
+    "away": {
+      "label": "Leave the city each year",
+      "unit": "%",
+      "value": 20,
+      "min": 5,
+      "max": 40,
+      "step": 1,
+      "hidden": true
+    },
+    "back": {
+      "label": "Leave the village each year",
+      "unit": "%",
+      "value": 10,
+      "min": 5,
+      "max": 40,
+      "step": 1,
+      "hidden": true
+    },
+    "start": {
+      "label": "Where all live at first",
+      "value": 0,
+      "options": [
+        {
+          "value": 0,
+          "label": "In the city"
+        },
+        {
+          "value": 1,
+          "label": "In the village"
+        },
+        {
+          "value": 2,
+          "label": "In the lasting split"
+        }
+      ]
+    },
+    "pct": {
+      "value": 100,
+      "unit": "%",
+      "hidden": true
+    },
+    "N": {
+      "value": 150,
+      "hidden": true,
+      "label": "People"
+    }
+  },
+  "lists": {
+    "home": {
+      "count": 1950,
+      "expr": "i < 150 ? (start < 0.5 ? 1 : start < 1.5 ? 0 : i < 150*back/(away + back)) : home[i - 150] ? rand(i, 2489) >= away/pct : rand(i, 2489) < back/pct",
+      "about": "1 when the person lives in the city. A row of all people for each year"
+    },
+    "city": {
+      "count": 13,
+      "expr": "sum(k, 0, 149, home[i*150 + k])",
+      "about": "People in the city in each year"
+    },
+    "went": {
+      "count": 13,
+      "expr": "i > 11 ? 0 : sum(k, 0, 149, home[i*150 + k] && !home[(i + 1)*150 + k])",
+      "about": "People who leave the city in each year"
+    },
+    "came": {
+      "count": 13,
+      "expr": "i > 11 ? 0 : sum(k, 0, 149, !home[i*150 + k] && home[(i + 1)*150 + k])",
+      "about": "People who leave the village in each year"
+    }
+  },
+  "vars": {
+    "yr": {
+      "expr": "min(floor(t), 11)",
+      "about": "The year that runs"
+    },
+    "f": {
+      "expr": "t - yr",
+      "about": "How much of it is over"
+    },
+    "now": {
+      "expr": "yr + (f >= 0.5)",
+      "about": "The numbers change in the middle of the year"
+    },
+    "keep": {
+      "expr": "back/(away + back)",
+      "label": "Share of the city in the lasting split"
+    },
+    "fade": {
+      "expr": "1 - (away + back)/pct",
+      "label": "What is left of a difference after each year",
+      "tex": "\\lambda_2"
+    },
+    "s0": {
+      "expr": "start < 0.5 ? 1 : start < 1.5 ? 0 : keep"
+    }
+  },
+  "fns": {
+    "share": {
+      "args": [
+        "s",
+        "n"
+      ],
+      "expr": "keep + (s - keep)*fade^n",
+      "about": "Calculated share of the city after n years, from the share s"
+    },
+    "next": {
+      "args": [
+        "s"
+      ],
+      "expr": "s*(1 - away/pct) + (1 - s)*back/pct",
+      "about": "The share one year later"
+    }
+  },
+  "time": {
+    "duration": 12,
+    "rate": 1,
+    "unit": "1",
+    "loop": false,
+    "label": "Years"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.7,
+    "phone": 1.3,
+    "center": [
+      0,
+      -0.1,
+      0
+    ],
+    "width": 10.8
+  },
+  "tones": {
+    "folk": {
+      "light": "#3f6f9f",
+      "dark": "#8fbbe6",
+      "about": "People"
+    }
+  },
+  "nodes": {
+    "town": {
+      "type": "cylinder",
+      "from": [
+        -2.8,
+        0,
+        -0.6
+      ],
+      "to": [
+        -2.8,
+        0,
+        -0.5
+      ],
+      "r": 2.3,
+      "tone": "muted",
+      "opacity": 0.2,
+      "about": "The city"
+    },
+    "land": {
+      "type": "cylinder",
+      "from": [
+        2.8,
+        0,
+        -0.6
+      ],
+      "to": [
+        2.8,
+        0,
+        -0.5
+      ],
+      "r": 2.3,
+      "tone": "muted",
+      "opacity": 0.2,
+      "about": "The village"
+    },
+    "folk": {
+      "type": "sphere",
+      "repeat": {
+        "i": 150
+      },
+      "let": {
+        "a": "home[yr*150 + i]",
+        "b": "home[(yr + 1)*150 + i]",
+        "g": "a == b ? 0 : smooth(0.1 + 0.4*rand(i, yr + 40), 0.5 + 0.4*rand(i, yr + 40), f)",
+        "p": "(i*67 + 31) % 150",
+        "rr": "2.15*sqrt((p + 0.5)/150)",
+        "an": "p*2.399963",
+        "side": "mix(a ? -1 : 1, b ? -1 : 1, g)"
+      },
+      "at": [
+        "2.8*side + rr*cos(an)",
+        "rr*sin(an)*(1 - 0.6*sin(pi*g)) + (a ? 1 : -1)*sin(pi*g)",
+        "g > 0 && g < 1 ? 0.3 : 0"
+      ],
+      "r": 0.105,
+      "tone": "folk",
+      "finish": "matt",
+      "color": "g > 0 && g < 1 ? 1 : 0",
+      "map": "move",
+      "range": [
+        0,
+        1
+      ],
+      "about": "One person. Copper while moving."
+    },
+    "nCity": {
+      "type": "label",
+      "at": [
+        -2.8,
+        2.75,
+        0.5
+      ],
+      "text": "City: {city[now]:1}",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.35
+    },
+    "nLand": {
+      "type": "label",
+      "at": [
+        2.8,
+        2.75,
+        0.5
+      ],
+      "text": "Village: {N - city[now]:1}",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.35
+    },
+    "nWent": {
+      "type": "label",
+      "at": [
+        0,
+        2.15,
+        0.5
+      ],
+      "text": "{went[yr]:1} →",
+      "side": "center",
+      "tone": "accent",
+      "labelSize": 1.15
+    },
+    "nCame": {
+      "type": "label",
+      "at": [
+        0,
+        -2.15,
+        0.5
+      ],
+      "text": "← {came[yr]:1}",
+      "side": "center",
+      "tone": "accent",
+      "labelSize": 1.15
+    }
+  },
+  "maps": {
+    "move": [
+      "#4a7aa8",
+      "#c4491b"
+    ]
+  },
+  "plots": {
+    "both": {
+      "title": "Share of the city from both starts",
+      "over": {
+        "n": [
+          0,
+          12
+        ]
+      },
+      "now": "t",
+      "xLabel": "Years",
+      "yUnit": "%",
+      "range": [
+        0,
+        100
+      ],
+      "y": [
+        {
+          "expr": "100*share(1, n)",
+          "label": "All in the city",
+          "tone": "accent",
+          "unit": "%"
+        },
+        {
+          "expr": "100*share(0, n)",
+          "label": "All in the village",
+          "tone": "field",
+          "unit": "%"
+        },
+        {
+          "expr": "100*keep",
+          "label": "Lasting split",
+          "tone": "ink",
+          "unit": "%",
+          "dash": true
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "fade",
+    "keep"
+  ],
+  "equations": {
+    "av": {
+      "tex": "A\\,v = v:\\quad v_c = (1 - \\sym{away})\\,v_c + \\sym{back}\\,v_v,\\quad v_v = \\sym{away}\\,v_c + (1 - \\sym{back})\\,v_v",
+      "about": "The two rows of the Markov balance A v = v. The lasting split v comes out unchanged: it is the eigenvector of A with eigenvalue 1."
+    },
+    "l2": {
+      "tex": "\\sym{fade} = 1 - \\sym{away} - \\sym{back}",
+      "about": "The second eigenvalue. Each year, what is off the lasting split shrinks by this factor."
+    }
+  },
+  "story": [
+    {
+      "id": "city",
+      "title": "Everybody starts in the city",
+      "say": "Each year {away:2} of the people in the [city](town) move out, and {back:2} of those in the [village](land) move in. At first the city empties fast. Then the numbers hardly change any more, though people still move.",
+      "set": {
+        "start": 0,
+        "away": 20,
+        "back": 10
+      },
+      "at": 0,
+      "until": 12,
+      "show": []
+    },
+    {
+      "id": "village",
+      "title": "The start is forgotten",
+      "say": "Again about a third live in the city. The first split made no difference. Only the two yearly shares, {away:2} and {back:2}, decide where it ends.",
+      "set": {
+        "start": 1,
+        "away": 20,
+        "back": 10
+      },
+      "at": 0,
+      "until": 12,
+      "show": [
+        "both"
+      ],
+      "ask": {
+        "question": "Now all 150 people start in the village. The yearly moves stay the same. Where do they live after twelve years?",
+        "options": [
+          {
+            "text": "Most in the village, more than before",
+            "reply": "One would think that the start counts. Watch the numbers."
+          },
+          {
+            "text": "Half in each",
+            "reply": "The two shares are not equal. Watch the numbers."
+          },
+          {
+            "text": "As before: a third in the city",
+            "right": true,
+            "reply": "Yes. Watch the numbers."
+          }
+        ]
+      }
+    },
+    {
+      "id": "stay",
+      "title": "The split that a year does not change",
+      "ask": {
+        "question": "Each year $30\\,\\%$ leave the city and $10\\,\\%$ leave the village. The matrix $A$ turns this year's shares $v = (v_c, v_v)$ into those of the next year. In the lasting split nothing changes, so $Av = v$. For the city this reads $-0.30\\,v_c + 0.10\\,v_v = 0$, and $v_c + v_v = 1$. What share $v_c$ lives in the city then?",
+        "set": {
+          "start": 0,
+          "away": 30,
+          "back": 10
+        },
+        "options": [
+          {
+            "text": "$1/4$ ($25\\,\\%$)",
+            "right": true,
+            "reply": "From $0.30\\,v_c = 0.10(1 - v_c)$ we get $0.40\\,v_c = 0.10$, so $v_c = 1/4$. People leave the city at three times the rate, so it holds a third as many people as the village."
+          },
+          {
+            "text": "$1/2$ ($50\\,\\%$)",
+            "reply": "Equal shares hold only when the two yearly rates are equal. Here $30\\,\\%$ leaving the city outpaces $10\\,\\%$ returning."
+          },
+          {
+            "text": "$3/4$ ($75\\,\\%$)",
+            "reply": "That swaps the two rates: $30/(30 + 10)$ puts the larger share in the town that loses people faster. Balance requires $0.30\\,v_c = 0.10\\,v_v$."
+          }
+        ]
+      },
+      "say": "Solving $(A - I)v = 0$ puts {100*keep:2|%} in the city and {100*(1 - keep):2|%} in the village. Now {away:2} of few people equals {back:2} of many, so on average as many leave as come: this split is an eigenvector of $A$ with eigenvalue $1$.",
+      "set": {
+        "start": 2,
+        "away": 30,
+        "back": 10
+      },
+      "at": 0,
+      "until": 12,
+      "show": [
+        "keep",
+        "av"
+      ]
+    },
+    {
+      "id": "fade",
+      "title": "How fast the start is forgotten",
+      "ask": {
+        "question": "Now $35\\,\\%$ leave the city and $25\\,\\%$ leave the village each year. The matrix has a second eigenvalue, and it falls from $0.60$ to $\\lambda_2 = 1 - 0.35 - 0.25 = 0.40$. How does this change the way to the lasting split?",
+        "set": {
+          "start": 0,
+          "away": 35,
+          "back": 25
+        },
+        "options": [
+          {
+            "text": "It converges slower, because a smaller $\\lambda_2$ means smaller yearly steps",
+            "reply": "Each year multiplies the remaining gap by $\\lambda_2^n$, not adds $\\lambda_2$. A smaller $|\\lambda_2|$ shrinks the gap faster."
+          },
+          {
+            "text": "It converges faster, because each year keeps only $40\\,\\%$ of the remaining gap",
+            "right": true,
+            "reply": "The gap decays as $\\lambda_2^n = 0.40^n$, so after two years only $16\\,\\%$ of the initial offset remains."
+          },
+          {
+            "text": "The speed is unchanged, because $\\lambda_1$ is still $1$",
+            "reply": "The eigenvalue $\\lambda_1 = 1$ sets the steady state, while the ratio $|\\lambda_2 / \\lambda_1| = |\\lambda_2|$ sets how fast the system reaches it."
+          }
+        ]
+      },
+      "say": "Each year only {100*fade:2} % of the difference to the lasting split is left. This is the second eigenvalue. Change the two shares: the split moves, and with more moving it comes sooner.",
+      "set": {
+        "start": 0,
+        "away": 35,
+        "back": 25
+      },
+      "at": 0,
+      "until": 12,
+      "show": [
+        "away",
+        "back",
+        "l2",
+        "both"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "about": "A year does not change the lasting split",
+      "expr": "next(keep)",
+      "equals": "keep"
+    },
+    {
+      "about": "Five single years give the same as the formula",
+      "expr": "next(next(next(next(next(s0)))))",
+      "equals": "share(s0, 5)"
+    },
+    {
+      "about": "In the lasting split as many leave as come",
+      "expr": "keep*away",
+      "equals": "(1 - keep)*back"
+    },
+    {
+      "about": "Where the counted people live fits the calculated share, within five times the usual scatter",
+      "expr": "abs(city[12]/N - share(s0, 12)) < 5*sqrt(0.25/N)"
+    },
+    {
+      "about": "With 20 % and 10 % both starts end within 2 % of a third",
+      "with": {
+        "away": 20,
+        "back": 10
+      },
+      "expr": "abs(share(1, 12) - 1/3) < 0.02 && abs(share(0, 12) - 1/3) < 0.02"
+    },
+    {
+      "about": "Those who leave and come explain the change of the city",
+      "expr": "city[1] - city[0]",
+      "equals": "came[0] - went[0]",
+      "scale": 1
+    }
+  ]
+}

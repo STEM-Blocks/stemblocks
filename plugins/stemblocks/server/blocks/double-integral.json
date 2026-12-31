@@ -1,0 +1,900 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "double-integral",
+  "title": "How a double integral adds up a volume",
+  "about": "To measure a piece with a slanted top, cut it into thin upright sticks. Each has a small base and its own height, and that is easy to work out. Add the sticks along one row, then add the rows: this is a double integral. Here a wire cuts the corner off a block of cheese. The sticks melt into a pan as large as the block.",
+  "topics": [
+    "multivariable calculus",
+    "double integrals"
+  ],
+  "params": {
+    "n": {
+      "label": "Sticks along each side",
+      "value": 8,
+      "min": 2,
+      "max": 20,
+      "step": 1
+    },
+    "c": {
+      "label": "Height of the block",
+      "value": 7,
+      "min": 3,
+      "max": 9,
+      "step": 0.5,
+      "unit": "cm"
+    },
+    "half": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 marks the thin half of the corner piece"
+    },
+    "strip": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 highlights one fixed-x row of sticks summed by the inner integral"
+    },
+    "a": {
+      "value": 10,
+      "hidden": true,
+      "unit": "cm",
+      "about": "Length of the block"
+    },
+    "b": {
+      "value": 8,
+      "hidden": true,
+      "unit": "cm",
+      "about": "Depth of the block"
+    },
+    "S": {
+      "value": 0.32,
+      "hidden": true,
+      "unit": "1/cm",
+      "about": "Scale of the picture"
+    },
+    "s1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "s",
+      "about": "One second"
+    },
+    "X0": {
+      "value": -2.6,
+      "hidden": true,
+      "about": "Middle of the block in the picture"
+    },
+    "X1": {
+      "value": 2.6,
+      "hidden": true,
+      "about": "Middle of the pan in the picture"
+    }
+  },
+  "maps": {
+    "cheese": [
+      "#f0c24f",
+      "#f0c24f"
+    ],
+    "cut": [
+      "#f3cc66",
+      "#d9822b"
+    ],
+    "melt": [
+      "#e8a72e",
+      "#e8a72e"
+    ],
+    "wire": [
+      "#3b3f45",
+      "#3b3f45"
+    ]
+  },
+  "vars": {
+    "A": {
+      "expr": "a*S"
+    },
+    "B": {
+      "expr": "b*S"
+    },
+    "C": {
+      "expr": "c*S"
+    },
+    "M": {
+      "expr": "n*(n - 1)/2",
+      "label": "Sticks"
+    },
+    "done": {
+      "expr": "min((t - 4.4*s1)/(8.6*s1), 1)*M",
+      "about": "Sticks that have melted. Below 0 the first ones are on their way"
+    },
+    "lead": {
+      "expr": "min(2.5, 0.09*M)"
+    },
+    "thinS": {
+      "expr": "sum(m, 0, M - 1, col(m) + 0.5 > n/2 ? tall(col(m), row(m)) : 0)/sum(m, 0, M - 1, tall(col(m), row(m)))",
+      "label": "Thin half, share of the sticks"
+    },
+    "away": {
+      "expr": "smooth(1.2*s1, 2.4*s1, t)",
+      "about": "The large piece is lifted away"
+    },
+    "turned": {
+      "expr": "smooth(2.2*s1, 3.3*s1, t)",
+      "about": "The corner piece is turned round, with its cut side to us"
+    },
+    "diced": {
+      "expr": "t > 3.4*s1 ? 1 : 0"
+    },
+    "melted": {
+      "expr": "sum(m, 0, M - 1, clamp(done - m, 0, 1)*tall(col(m), row(m)))*a*b/n^2",
+      "unit": "cm^3",
+      "label": "Melted so far"
+    },
+    "level": {
+      "expr": "melted/(a*b)",
+      "unit": "cm",
+      "label": "Height in the pan"
+    },
+    "full": {
+      "expr": "100*level/c",
+      "label": "Pan is full, in percent"
+    },
+    "all": {
+      "expr": "sum(m, 0, M - 1, tall(col(m), row(m)))*a*b/n^2",
+      "unit": "cm^3",
+      "label": "All sticks together"
+    },
+    "exact": {
+      "expr": "integral(x, 0, a, slice(x))",
+      "unit": "cm^3",
+      "label": "The corner piece"
+    },
+    "thin": {
+      "expr": "integral(x, a/2, a, slice(x))/exact",
+      "label": "Share of the thin half"
+    }
+  },
+  "fns": {
+    "line": {
+      "args": [
+        "m"
+      ],
+      "expr": "floor((1 + sqrt(8*m + 1))/2)",
+      "about": "Row of stick m, counted from the thin end. Row 1 has one stick, row 2 has two"
+    },
+    "col": {
+      "args": [
+        "m"
+      ],
+      "expr": "n - 1 - line(m)"
+    },
+    "row": {
+      "args": [
+        "m"
+      ],
+      "expr": "m - line(m)*(line(m) - 1)/2"
+    },
+    "tall": {
+      "args": [
+        "i",
+        "j"
+      ],
+      "expr": "c*(1 - (i + 0.5)/n - (j + 0.5)/n)",
+      "about": "Height of a stick: the height of the cut over its middle"
+    },
+    "slice": {
+      "args": [
+        "x"
+      ],
+      "expr": "integral(y, 0, b*(1 - x/a), c*(1 - x/a - y/b))",
+      "about": "Area of an upright slice at x"
+    },
+    "go": {
+      "args": [
+        "m"
+      ],
+      "expr": "smooth(0, 1, (done - m + lead)/lead)",
+      "about": "Way of stick m to the pan"
+    },
+    "gone": {
+      "args": [
+        "m"
+      ],
+      "expr": "clamp(done - m, 0, 1)"
+    },
+    "sx": {
+      "args": [
+        "i"
+      ],
+      "expr": "X0 - A/2 + (i + 0.5)*A/n"
+    },
+    "sz": {
+      "args": [
+        "j"
+      ],
+      "expr": "-B/2 + (j + 0.5)*B/n"
+    }
+  },
+  "time": {
+    "duration": 13.5,
+    "unit": "s",
+    "rate": 1,
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "3d",
+    "modes": [
+      "3d"
+    ],
+    "aspect": 1.75,
+    "phone": 1.4,
+    "yaw": 28,
+    "pitch": 24
+  },
+  "legend": [],
+  "readouts": [
+    "level",
+    "full",
+    "all",
+    "exact"
+  ],
+  "nodes": {
+    "board": {
+      "type": "box",
+      "at": [
+        "X0",
+        -0.09,
+        0
+      ],
+      "size": [
+        "A + 1",
+        "0.14",
+        "B + 0.8"
+      ],
+      "material": "wood",
+      "legend": "none",
+      "about": "A board."
+    },
+    "big": {
+      "type": "group",
+      "at": [
+        "X0",
+        "1.5*away",
+        "-0.6*away"
+      ],
+      "show": "away < 0.99"
+    },
+    "bTop": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0,
+          1,
+          2
+        ],
+        "v": [
+          0,
+          1,
+          2
+        ]
+      },
+      "point": [
+        "(-A/2) + u*((A/2) - (-A/2)) + v*((-A/2) - (-A/2))",
+        "(C) + u*((C) - (C)) + v*((C) - (C))",
+        "(B/2) + u*((B/2) - (B/2)) + v*((-B/2) - (B/2))"
+      ],
+      "color": 0,
+      "map": "cheese",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "in": "big",
+      "about": "The large piece. It keeps the other corners of the block.",
+      "opacity": "1 - away"
+    },
+    "bBack": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0,
+          1,
+          2
+        ],
+        "v": [
+          0,
+          1,
+          2
+        ]
+      },
+      "point": [
+        "(-A/2) + u*((A/2) - (-A/2)) + v*((-A/2) - (-A/2))",
+        "(0) + u*((0) - (0)) + v*((C) - (0))",
+        "(-B/2) + u*((-B/2) - (-B/2)) + v*((-B/2) - (-B/2))"
+      ],
+      "color": 0,
+      "map": "cheese",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "in": "big",
+      "about": "The large piece. It keeps the other corners of the block.",
+      "opacity": "1 - away"
+    },
+    "bLeft": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0,
+          1,
+          2
+        ],
+        "v": [
+          0,
+          1,
+          2
+        ]
+      },
+      "point": [
+        "(-A/2) + u*((-A/2) - (-A/2)) + v*((-A/2) - (-A/2))",
+        "(0) + u*((0) - (0)) + v*((C) - (0))",
+        "(-B/2) + u*((B/2) - (-B/2)) + v*((-B/2) - (-B/2))"
+      ],
+      "color": 0,
+      "map": "cheese",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "in": "big",
+      "about": "The large piece. It keeps the other corners of the block.",
+      "opacity": "1 - away"
+    },
+    "bFront": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0,
+          1,
+          2
+        ],
+        "v": [
+          0,
+          1,
+          2
+        ]
+      },
+      "point": [
+        "(-A/2) + u*((A/2) - (-A/2)) + v*(1 - u)*((-A/2) - (-A/2))",
+        "(C) + u*((C) - (C)) + v*(1 - u)*((0) - (C))",
+        "(B/2) + u*((B/2) - (B/2)) + v*(1 - u)*((B/2) - (B/2))"
+      ],
+      "color": 0,
+      "map": "cheese",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "in": "big",
+      "about": "The large piece. It keeps the other corners of the block.",
+      "opacity": "1 - away"
+    },
+    "bRight": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0,
+          1,
+          2
+        ],
+        "v": [
+          0,
+          1,
+          2
+        ]
+      },
+      "point": [
+        "(A/2) + u*((A/2) - (A/2)) + v*(1 - u)*((A/2) - (A/2))",
+        "(C) + u*((C) - (C)) + v*(1 - u)*((0) - (C))",
+        "(-B/2) + u*((B/2) - (-B/2)) + v*(1 - u)*((-B/2) - (-B/2))"
+      ],
+      "color": 0,
+      "map": "cheese",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "in": "big",
+      "about": "The large piece. It keeps the other corners of the block.",
+      "opacity": "1 - away"
+    },
+    "bCut": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0,
+          1,
+          2
+        ],
+        "v": [
+          0,
+          1,
+          2
+        ]
+      },
+      "point": [
+        "(-A/2) + u*((A/2) - (-A/2)) + v*(1 - u)*((A/2) - (-A/2))",
+        "(0) + u*((C) - (0)) + v*(1 - u)*((0) - (0))",
+        "(B/2) + u*((B/2) - (B/2)) + v*(1 - u)*((-B/2) - (B/2))"
+      ],
+      "color": 0.25,
+      "map": "cut",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "in": "big",
+      "about": "The large piece. It keeps the other corners of the block.",
+      "opacity": "1 - away"
+    },
+    "piece": {
+      "type": "group",
+      "at": [
+        "X0",
+        0,
+        0
+      ],
+      "rot": [
+        0,
+        "pi*turned",
+        0
+      ]
+    },
+    "pFront": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0,
+          1,
+          2
+        ],
+        "v": [
+          0,
+          1,
+          2
+        ]
+      },
+      "point": [
+        "(A/2) + u*((-A/2) - (A/2)) + v*(1 - u)*((A/2) - (A/2))",
+        "(0) + u*((0) - (0)) + v*(1 - u)*((C) - (0))",
+        "(B/2) + u*((B/2) - (B/2)) + v*(1 - u)*((B/2) - (B/2))"
+      ],
+      "color": 0,
+      "map": "cheese",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "in": "piece",
+      "about": "The corner piece.",
+      "show": "diced < 0.5"
+    },
+    "pRight": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0,
+          1,
+          2
+        ],
+        "v": [
+          0,
+          1,
+          2
+        ]
+      },
+      "point": [
+        "(A/2) + u*((A/2) - (A/2)) + v*(1 - u)*((A/2) - (A/2))",
+        "(0) + u*((0) - (0)) + v*(1 - u)*((C) - (0))",
+        "(B/2) + u*((-B/2) - (B/2)) + v*(1 - u)*((B/2) - (B/2))"
+      ],
+      "color": 0,
+      "map": "cheese",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "in": "piece",
+      "about": "The corner piece.",
+      "show": "diced < 0.5"
+    },
+    "pCut": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0,
+          1,
+          2
+        ],
+        "v": [
+          0,
+          1,
+          2
+        ]
+      },
+      "point": [
+        "(-A/2) + u*((A/2) - (-A/2)) + v*(1 - u)*((A/2) - (-A/2))",
+        "(0) + u*((C) - (0)) + v*(1 - u)*((0) - (0))",
+        "(B/2) + u*((B/2) - (B/2)) + v*(1 - u)*((-B/2) - (B/2))"
+      ],
+      "color": 0.25,
+      "map": "cut",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "in": "piece",
+      "about": "The corner piece.",
+      "show": "diced < 0.5"
+    },
+    "wire": {
+      "type": "line",
+      "in": "piece",
+      "points": [
+        [
+          "-A/2",
+          "0",
+          "B/2"
+        ],
+        [
+          "A/2",
+          "C",
+          "B/2"
+        ],
+        [
+          "A/2",
+          "0",
+          "-B/2"
+        ]
+      ],
+      "width": 3.5,
+      "color": 0,
+      "map": "wire",
+      "range": [
+        0,
+        1
+      ],
+      "show": "turned < 0.02",
+      "legend": "none",
+      "about": "The wire cuts along these lines, through three corners of the block."
+    },
+    "sticks": {
+      "type": "box",
+      "repeat": {
+        "m": "M"
+      },
+      "round": 0,
+      "show": "diced > 0.5",
+      "at": [
+        "mix(sx(col(m)), X1, go(m))",
+        "tall(col(m), row(m))*S/2*(1 - gone(m)) + level*S*go(m) + (C + 0.5)*0.55*4*go(m)*(1 - go(m))",
+        "mix(sz(row(m)), 0, go(m))"
+      ],
+      "size": [
+        "A/n*0.96",
+        "max(tall(col(m), row(m))*S*(1 - gone(m)), 0.001)",
+        "B/n*0.96"
+      ],
+      "opacity": "gone(m) > 0.98 ? 0 : 1",
+      "color": "(half > 0.5 && col(m) + 0.5 > n/2) || (strip > 0.5 && col(m) == floor(n/4)) ? 1 : 0.25",
+      "map": "cut",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "about": "The corner piece, cut into upright sticks. Each one is as high as the cut over its middle."
+    },
+    "melt": {
+      "type": "box",
+      "at": [
+        "X1",
+        "level*S/2",
+        0
+      ],
+      "size": [
+        "A",
+        "max(level*S, 0.002)",
+        "B"
+      ],
+      "round": 0,
+      "show": "level > 0",
+      "color": 0,
+      "map": "melt",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "about": "Melted cheese. It is as high everywhere, so its height tells how much there is."
+    },
+    "floorP": {
+      "type": "box",
+      "at": [
+        "X1",
+        -0.05,
+        0
+      ],
+      "size": [
+        "A + 0.12",
+        0.06,
+        "B + 0.12"
+      ],
+      "round": 0,
+      "material": "steel",
+      "legend": "none",
+      "about": "A pan with the size of the block."
+    },
+    "walls": {
+      "type": "box",
+      "repeat": {
+        "k": 4
+      },
+      "at": [
+        "X1 + (k == 0 ? A/2 + 0.03 : k == 1 ? -A/2 - 0.03 : 0)",
+        "C/2",
+        "k == 2 ? B/2 + 0.03 : k == 3 ? -B/2 - 0.03 : 0"
+      ],
+      "size": [
+        "k < 2 ? 0.05 : A + 0.1",
+        "C",
+        "k < 2 ? B + 0.1 : 0.05"
+      ],
+      "round": 0,
+      "material": "glass",
+      "opacity": 0.22,
+      "legend": "none",
+      "about": "A glass pan, exactly as wide, deep and high as the block was."
+    },
+    "rim": {
+      "type": "line",
+      "points": [
+        [
+          "X1 - A/2 - 0.05",
+          "C",
+          "-B/2 - 0.05"
+        ],
+        [
+          "X1 + A/2 + 0.05",
+          "C",
+          "-B/2 - 0.05"
+        ],
+        [
+          "X1 + A/2 + 0.05",
+          "C",
+          "B/2 + 0.05"
+        ],
+        [
+          "X1 - A/2 - 0.05",
+          "C",
+          "B/2 + 0.05"
+        ]
+      ],
+      "closed": true,
+      "width": 2,
+      "tone": "muted",
+      "legend": "none",
+      "about": "The rim of the pan."
+    },
+    "edges": {
+      "type": "line",
+      "repeat": {
+        "k": 4
+      },
+      "points": [
+        [
+          "X1 + (k%2 - 0.5)*(A + 0.1)",
+          0,
+          "(floor(k/2) - 0.5)*(B + 0.1)"
+        ],
+        [
+          "X1 + (k%2 - 0.5)*(A + 0.1)",
+          "C",
+          "(floor(k/2) - 0.5)*(B + 0.1)"
+        ]
+      ],
+      "width": 2,
+      "tone": "muted",
+      "legend": "none",
+      "about": "The rim of the pan."
+    },
+    "sixth": {
+      "type": "line",
+      "repeat": {
+        "k": 6
+      },
+      "points": [
+        [
+          "X1 - A/2 - 0.05",
+          "(k + 1)*C/6",
+          "B/2 + 0.07"
+        ],
+        [
+          "X1 - A/2 + (k == 0 ? (level > 0 ? A + 0.05 : 0.3) : 0.3)",
+          "(k + 1)*C/6",
+          "B/2 + 0.07"
+        ]
+      ],
+      "width": 2,
+      "tone": "ink",
+      "legend": "none",
+      "about": "Marks on the glass at every sixth of the height."
+    },
+    "mark": {
+      "type": "label",
+      "at": [
+        "X1 - A/2 - 0.12",
+        "C/6",
+        "B/2 + 0.07"
+      ],
+      "side": "left",
+      "text": "1/6",
+      "show": "level > 0"
+    },
+    "fullT": {
+      "type": "label",
+      "at": [
+        "X1",
+        "C + 0.85",
+        0
+      ],
+      "side": "top",
+      "text": "{full:0} % full"
+    }
+  },
+  "equations": {
+    "sum": {
+      "tex": "V \\approx \\sum_i \\sum_j z(x_i, y_j)\\,\\Delta x\\,\\Delta y",
+      "about": "All sticks, row by row. z is the height of the cut over the middle of each stick."
+    },
+    "int": {
+      "tex": "V = \\int_0^{a}\\!\\int_0^{b(1 - x/a)} \\sym{c}\\left(1 - \\tfrac{x}{a} - \\tfrac{y}{b}\\right) dy\\,dx = \\tfrac{1}{6}\\,a\\,b\\,\\sym{c}",
+      "about": "The inner integral adds one row of ever thinner sticks and gives the area of a slice. The outer one adds the slices."
+    },
+    "rev": {
+      "tex": "V = \\int_0^{b}\\!\\int_0^{a(1 - y/b)} \\sym{c}\\left(1 - \\tfrac{x}{a} - \\tfrac{y}{b}\\right) dx\\,dy = \\tfrac{1}{6}\\,a\\,b\\,\\sym{c}",
+      "about": "Reversing the integration order integrates x from 0 to a(1 - y/b) first, then y from 0 to b, giving the same volume."
+    }
+  },
+  "checks": [
+    {
+      "about": "The corner piece is one sixth of the block.",
+      "expr": "exact",
+      "equals": "a*b*c/6"
+    },
+    {
+      "about": "The sticks miss one part in n squared of it.",
+      "expr": "all",
+      "equals": "exact*(1 - 1/n^2)"
+    },
+    {
+      "about": "At the end all sticks are in the pan.",
+      "expr": "level*a*b",
+      "equals": "all",
+      "at": 13.5
+    },
+    {
+      "about": "Slices in the other direction give the same volume.",
+      "expr": "integral(y, 0, b, integral(x, 0, a*(1 - y/b), c*(1 - x/a - y/b)))",
+      "equals": "exact"
+    },
+    {
+      "about": "The thin half is a small copy of the whole piece, half as long, as deep and as high.",
+      "expr": "thin",
+      "equals": "0.5^3"
+    },
+    {
+      "about": "No stick is counted twice and none is left out.",
+      "expr": "sum(m, 0, M - 1, col(m) + n*row(m))",
+      "equals": "sum(i, 0, n - 1, sum(j, 0, n - 1, i + j < n - 1 ? i + n*j : 0))"
+    }
+  ],
+  "story": [
+    {
+      "id": "share",
+      "title": "Only one sixth",
+      "at": 0,
+      "until": 13.5,
+      "set": {
+        "n": 8,
+        "c": 7,
+        "half": 0,
+        "strip": 0
+      },
+      "ask": {
+        "question": "A [wire](wire) goes straight through three corners of a block of cheese and takes off the fourth one between them. How much of the cheese is in this corner piece?",
+        "options": [
+          {
+            "text": "About a half",
+            "reply": "On the front of the block the cut takes half, that is right. But farther back it takes less and less."
+          },
+          {
+            "text": "About a third",
+            "reply": "This is what most eyes say, because the piece reaches as far as the block in all three directions. But it gets thin in all three as well."
+          },
+          {
+            "text": "Only a sixth",
+            "right": true,
+            "reply": "Six of these pieces make as much cheese as the whole block, although each is as long, as deep and as high as the block."
+          }
+        ]
+      },
+      "say": "How do you measure a piece with a slanted top? Cut it into [sticks](sticks), and add them row by row. The melted cheese fills {100*all/(a*b*c):0} % of the [pan](walls), nearly up to the lowest line at one sixth. This adding in two directions is a double integral."
+    },
+    {
+      "id": "limits",
+      "title": "The upper limit of y depends on x",
+      "at": 3.55,
+      "until": 7.4,
+      "set": {
+        "n": 8,
+        "c": 7,
+        "half": 0,
+        "strip": 1
+      },
+      "show": [
+        "sum",
+        "int",
+        "exact"
+      ],
+      "ask": {
+        "question": "The dark [row of sticks](sticks) sits at a fixed $x$ over the triangular base $x/a + y/b \\le 1$. To set up the integral in the order $dy\\,dx$, what are the limits of the inner integral over $y$?",
+        "options": [
+          {
+            "text": "From $y = 0$ to $y = b$, the full depth of the block",
+            "reply": "Constant limits $0$ to $b$ cover the entire rectangle $a \\times b$. Here the base is a triangle, so the row shortens as $x$ grows."
+          },
+          {
+            "text": "From $y = 0$ to $y = b(1 - x/a)$, stopping at the slanted edge",
+            "right": true,
+            "reply": "Solving $x/a + y/b = 1$ for $y$ gives the upper limit $y = b(1 - x/a)$ for each fixed $x$."
+          },
+          {
+            "text": "From $y = 0$ to $y = a(1 - x/b)$, swapping $a$ and $b$",
+            "reply": "Check the endpoints: at $x = 0$ the row spans the depth $b$, and at $x = a$ it shrinks to $0$, which gives $b(1 - x/a)$."
+          }
+        ]
+      },
+      "say": "Integrating $z = c(1 - x/a - y/b)$ from $y = 0$ to $b(1 - x/a)$ gives the slice area $A(x) = \\frac{1}{2}bc(1 - x/a)^2$. Integrating $A(x)$ from $x = 0$ to $a$ evaluates to $V = \\frac{1}{6}abc = {exact:3}$."
+    },
+    {
+      "id": "fine",
+      "title": "Reverse the order, and refine the sticks",
+      "at": 0,
+      "until": 13.5,
+      "set": {
+        "n": 16,
+        "c": 7,
+        "half": 0,
+        "strip": 0
+      },
+      "show": [
+        "rev",
+        "n",
+        "c",
+        "all",
+        "exact"
+      ],
+      "say": "With $n = {n:0}$ sticks per side, the Riemann sum gives {all:3}, missing {100/n^2:1} % of the exact value {exact:3}. Reversing the order to $\\int_0^b\\!\\int_0^{a(1 - y/b)} c\\left(1 - \\frac{x}{a} - \\frac{y}{b}\\right) dx\\,dy$ integrates along $x$ first and still yields $\\frac{1}{6}abc$. Change $n$ or $c$ to verify."
+    }
+  ]
+}

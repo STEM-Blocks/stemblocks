@@ -1,0 +1,844 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "osmosis-cell-volume",
+  "title": "How water moves across a cell membrane: osmosis",
+  "about": "Salt cannot cross the membrane of a red blood cell, but water can, and it moves to the side with more salt. So the salt outside decides whether the cell swells or shrinks. Here three cells sit in beakers with different amounts of salt, with a chart of their volume.",
+  "topics": [
+    "biology",
+    "cell membrane",
+    "osmosis",
+    "tonicity",
+    "physiology"
+  ],
+  "tones": {
+    "rbc": {
+      "light": "#b83228",
+      "dark": "#e05a4f"
+    },
+    "inSolute": {
+      "light": "#147a6c",
+      "dark": "#4fd1c5"
+    },
+    "salt": {
+      "light": "#b57614",
+      "dark": "#e6a83a"
+    }
+  },
+  "params": {
+    "cLeft": {
+      "value": 150,
+      "min": 0,
+      "max": 600,
+      "step": 10,
+      "label": "Salt in left beaker",
+      "tex": "C_{\\text{left}}",
+      "unit": "mmol/L",
+      "about": "Concentration of dissolved salt particles in the left beaker (1 mmol/L of particles is 1 mOsm/L)"
+    },
+    "cRight": {
+      "value": 500,
+      "min": 0,
+      "max": 600,
+      "step": 10,
+      "label": "Salt in right beaker",
+      "tex": "C_{\\text{right}}",
+      "unit": "mmol/L",
+      "about": "Concentration of dissolved salt particles in the right beaker"
+    },
+    "cMid": {
+      "value": 300,
+      "min": 0,
+      "max": 600,
+      "step": 10,
+      "hidden": true,
+      "label": "Salt in middle beaker",
+      "tex": "C_{\\text{mid}}",
+      "unit": "mmol/L",
+      "about": "Impermeant salt concentration in the middle beaker"
+    },
+    "cUreaM": {
+      "value": 0,
+      "min": 0,
+      "max": 400,
+      "step": 10,
+      "hidden": true,
+      "label": "Urea in middle beaker",
+      "tex": "C_{\\text{urea}}",
+      "unit": "mmol/L",
+      "about": "Permeant urea concentration in the middle beaker"
+    },
+    "sigma": {
+      "value": 1,
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "hidden": true,
+      "label": "Reflection coefficient of urea",
+      "tex": "\\sigma",
+      "unit": "1",
+      "about": "1 means the solute cannot cross the membrane; 0.05 is typical for urea in human red blood cells"
+    },
+    "V0": {
+      "value": 90,
+      "hidden": true,
+      "label": "Starting cell volume",
+      "tex": "V_0",
+      "unit": "fL",
+      "about": "Normal volume of a human red blood cell"
+    },
+    "Vb": {
+      "value": 36,
+      "hidden": true,
+      "label": "Solid volume of the cell",
+      "tex": "V_b",
+      "unit": "fL",
+      "about": "Non-osmotic volume (40% of V0) taken up by haemoglobin and membrane"
+    },
+    "C0": {
+      "value": 300,
+      "hidden": true,
+      "label": "Solute inside the cell at start",
+      "tex": "C_0",
+      "unit": "mmol/L",
+      "about": "Normal osmolarity inside a red blood cell (300 mOsm/L)"
+    },
+    "A": {
+      "value": 135,
+      "hidden": true,
+      "unit": "um^2",
+      "about": "Surface area of a human red blood cell"
+    },
+    "Lp": {
+      "value": 1.8e-11,
+      "hidden": true,
+      "unit": "m/(Pa*s)",
+      "about": "Hydraulic conductivity of the red blood cell membrane"
+    },
+    "Ps0": {
+      "value": 3.16e-6,
+      "hidden": true,
+      "unit": "m/s",
+      "about": "Base membrane permeability to urea when sigma approaches 0"
+    },
+    "T": {
+      "value": 310.15,
+      "hidden": true,
+      "unit": "K",
+      "about": "Body temperature (37 degC)"
+    },
+    "R": {
+      "value": 8.3145,
+      "hidden": true,
+      "unit": "J/(mol*K)",
+      "about": "Gas constant"
+    },
+    "Vburst": {
+      "value": 153,
+      "hidden": true,
+      "label": "Bursting volume",
+      "tex": "V_{\\text{burst}}",
+      "unit": "fL",
+      "about": "Critical haemolytic volume (1.7 times V0) where a red blood cell bursts"
+    },
+    "Vcap": {
+      "value": 160,
+      "hidden": true,
+      "unit": "fL",
+      "about": "Volume ceiling after membrane rupture so curves stay on the chart"
+    }
+  },
+  "states": {
+    "V_L": {
+      "init": "V0",
+      "rate": "V_L >= Vcap && Jw_L > 0 ? 0 : Jw_L",
+      "label": "Left cell volume",
+      "tex": "V_{\\text{left}}",
+      "unit": "fL"
+    },
+    "V_M": {
+      "init": "V0",
+      "rate": "V_M >= Vcap && Jw_M > 0 ? 0 : Jw_M",
+      "label": "Middle cell volume",
+      "tex": "V_{\\text{mid}}",
+      "unit": "fL"
+    },
+    "V_R": {
+      "init": "V0",
+      "rate": "V_R >= Vcap && Jw_R > 0 ? 0 : Jw_R",
+      "label": "Right cell volume",
+      "tex": "V_{\\text{right}}",
+      "unit": "fL"
+    },
+    "nUreaM": {
+      "init": "0",
+      "rate": "Js_M",
+      "label": "Urea inside middle cell",
+      "unit": "fL*mmol/L"
+    }
+  },
+  "vars": {
+    "Vw0": {
+      "expr": "V0 - Vb",
+      "unit": "fL",
+      "about": "Starting osmotic water volume of the cell"
+    },
+    "nImp": {
+      "expr": "C0 * Vw0",
+      "unit": "fL*mmol/L",
+      "about": "Amount of trapped impermeant solute inside each cell"
+    },
+    "kw": {
+      "expr": "1e6 * Lp * A * R * T",
+      "unit": "fL/(s*mmol/L)",
+      "about": "Water permeability factor Lp * A * R * T in fL/(s * mmol/L)"
+    },
+    "kp": {
+      "expr": "1e6 * Ps0 * (1 - sigma) * A",
+      "unit": "fL/s",
+      "about": "Effective solute permeation factor Ps * A; drops to 0 when sigma = 1"
+    },
+    "Vw_L": {
+      "expr": "max(5, V_L - Vb)",
+      "unit": "fL"
+    },
+    "Vw_M": {
+      "expr": "max(5, V_M - Vb)",
+      "unit": "fL"
+    },
+    "Vw_R": {
+      "expr": "max(5, V_R - Vb)",
+      "unit": "fL"
+    },
+    "cInL": {
+      "expr": "nImp / Vw_L",
+      "unit": "mmol/L",
+      "label": "Solute inside left cell"
+    },
+    "cInM": {
+      "expr": "nImp / Vw_M",
+      "unit": "mmol/L",
+      "label": "Impermeant solute inside middle cell"
+    },
+    "cInUreaM": {
+      "expr": "nUreaM / Vw_M",
+      "unit": "mmol/L",
+      "label": "Urea inside middle cell",
+      "tex": "C_{\\text{in,s}}"
+    },
+    "cInR": {
+      "expr": "nImp / Vw_R",
+      "unit": "mmol/L",
+      "label": "Solute inside right cell"
+    },
+    "Jw_L": {
+      "expr": "kw * (cInL - cLeft)",
+      "unit": "fL/s",
+      "label": "Water flow into left cell"
+    },
+    "Jw_M": {
+      "expr": "effImpM + effUreaM",
+      "unit": "fL/s",
+      "label": "Water flow into middle cell",
+      "tex": "J_w"
+    },
+    "Jw_R": {
+      "expr": "kw * (cInR - cRight)",
+      "unit": "fL/s",
+      "label": "Water flow into right cell"
+    },
+    "Js_M": {
+      "expr": "kp * (cUreaM - cInUreaM)",
+      "unit": "fL*mmol/L/s",
+      "about": "Rate of urea entering the middle cell"
+    },
+    "V_L_eq": {
+      "expr": "cLeft > 0 ? Vb + Vw0 * C0 / cLeft : Vburst",
+      "unit": "fL",
+      "label": "Equilibrium volume, left",
+      "about": "Boyle-van 't Hoff equilibrium volume for the left cell"
+    },
+    "V_R_eq": {
+      "expr": "cRight > 0 ? Vb + Vw0 * C0 / cRight : Vburst",
+      "unit": "fL",
+      "label": "Equilibrium volume, right",
+      "about": "Boyle-van 't Hoff equilibrium volume for the right cell"
+    },
+    "vDrawL": {
+      "expr": "clamp(V_L / V0, 0.45, 1.72)",
+      "unit": "1"
+    },
+    "vDrawM": {
+      "expr": "clamp(V_M / V0, 0.45, 1.72)",
+      "unit": "1"
+    },
+    "vDrawR": {
+      "expr": "clamp(V_R / V0, 0.45, 1.72)",
+      "unit": "1"
+    },
+    "opCellL": {
+      "expr": "1 - 0.65 * smooth(152, 157, V_L)",
+      "unit": "1"
+    },
+    "opCellM": {
+      "expr": "1 - 0.65 * smooth(152, 157, V_M)",
+      "unit": "1"
+    },
+    "opCellR": {
+      "expr": "1 - 0.65 * smooth(152, 157, V_R)",
+      "unit": "1"
+    },
+    "rCellL": {
+      "expr": "0.68 * cbrt(vDrawL)",
+      "unit": "1"
+    },
+    "rCellM": {
+      "expr": "0.68 * cbrt(vDrawM)",
+      "unit": "1"
+    },
+    "rCellR": {
+      "expr": "0.68 * cbrt(vDrawR)",
+      "unit": "1"
+    },
+    "effImpM": {
+      "expr": "kw * (cInM - cMid)",
+      "unit": "fL/s",
+      "about": "Water flow driven by impermeant solute in the middle cell"
+    },
+    "effUreaM": {
+      "expr": "kw * sigma * (cInUreaM - cUreaM)",
+      "unit": "fL/s",
+      "about": "Water flow driven by permeant urea in the middle cell"
+    }
+  },
+  "checks": [
+    {
+      "about": "In isotonic 300 mmol/L salt, the middle cell stays at its starting volume V0",
+      "expr": "V_M",
+      "equals": "V0",
+      "at": 0.5,
+      "tol": 0.002,
+      "with": { "cMid": 300, "cUreaM": 0, "sigma": 1 }
+    },
+    {
+      "about": "Left cell in 150 mmol/L salt settles at the Boyle-van 't Hoff volume 144 fL",
+      "expr": "V_L",
+      "equals": "Vb + (V0 - Vb) * C0 / cLeft",
+      "at": 0.6,
+      "tol": 0.015,
+      "with": { "cLeft": 150 }
+    },
+    {
+      "about": "Right cell in 500 mmol/L salt settles at the Boyle-van 't Hoff volume 68.4 fL",
+      "expr": "V_R",
+      "equals": "Vb + (V0 - Vb) * C0 / cRight",
+      "at": 0.6,
+      "tol": 0.01,
+      "with": { "cRight": 500 }
+    },
+    {
+      "about": "Isosmotic 300 mmol/L urea (sigma = 0.05) causes the middle cell to swell past its 153 fL burst volume",
+      "expr": "V_M > Vburst",
+      "at": 0.5,
+      "with": { "cMid": 0, "cUreaM": 300, "sigma": 0.05 }
+    },
+    {
+      "about": "When sigma = 1, 300 mmol/L solute cannot enter and the middle cell stays at V0",
+      "expr": "V_M",
+      "equals": "V0",
+      "at": 0.5,
+      "tol": 0.002,
+      "with": { "cMid": 0, "cUreaM": 300, "sigma": 1 }
+    }
+  ],
+  "time": {
+    "duration": 0.6,
+    "rate": 0.12,
+    "unit": "s",
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d", "3d"],
+    "aspect": 2.0,
+    "phone": 1.45
+  },
+  "nodes": {
+    "beakerL": {
+      "type": "glassware",
+      "kind": "beaker",
+      "size": 3.5,
+      "volume": 85,
+      "capacity": 100,
+      "marks": false,
+      "tone": "cold",
+      "opacity": 0.35,
+      "at": [-4.2, 0, 0],
+      "about": "Left beaker of water with dissolved salt."
+    },
+    "beakerM": {
+      "type": "glassware",
+      "kind": "beaker",
+      "size": 3.5,
+      "volume": 85,
+      "capacity": 100,
+      "marks": false,
+      "tone": "cold",
+      "opacity": 0.35,
+      "at": [0, 0, 0],
+      "about": "Middle beaker of water with dissolved salt."
+    },
+    "beakerR": {
+      "type": "glassware",
+      "kind": "beaker",
+      "size": 3.5,
+      "volume": 85,
+      "capacity": 100,
+      "marks": false,
+      "tone": "cold",
+      "opacity": 0.35,
+      "at": [4.2, 0, 0],
+      "about": "Right beaker of water with dissolved salt."
+    },
+    "refL": {
+      "type": "line",
+      "closed": true,
+      "dash": true,
+      "tone": "muted",
+      "opacity": 0.45,
+      "curve": {
+        "over": { "a": [0, "2*pi", 40] },
+        "at": ["-4.2 + 0.68*cos(a)", "-0.25 + 0.68*sin(a)", 0.02]
+      },
+      "about": "Starting size of the left cell."
+    },
+    "refM": {
+      "type": "line",
+      "closed": true,
+      "dash": true,
+      "tone": "muted",
+      "opacity": 0.45,
+      "curve": {
+        "over": { "a": [0, "2*pi", 40] },
+        "at": ["0.68*cos(a)", "-0.25 + 0.68*sin(a)", 0.02]
+      },
+      "about": "Starting size of the middle cell."
+    },
+    "refR": {
+      "type": "line",
+      "closed": true,
+      "dash": true,
+      "tone": "muted",
+      "opacity": 0.45,
+      "curve": {
+        "over": { "a": [0, "2*pi", 40] },
+        "at": ["4.2 + 0.68*cos(a)", "-0.25 + 0.68*sin(a)", 0.02]
+      },
+      "about": "Starting size of the right cell."
+    },
+    "cellL": {
+      "type": "livingCell",
+      "kind": "animal",
+      "organelles": [],
+      "size": [1.36, 1.36],
+      "volume": "vDrawL",
+      "tone": "rbc",
+      "opacity": "opCellL",
+      "at": [-4.2, -0.25, 0.05],
+      "about": "Red blood cell in the left beaker. Its size follows the model volume."
+    },
+    "cellM": {
+      "type": "livingCell",
+      "kind": "animal",
+      "organelles": [],
+      "size": [1.36, 1.36],
+      "volume": "vDrawM",
+      "tone": "rbc",
+      "opacity": "opCellM",
+      "at": [0, -0.25, 0.05],
+      "about": "Red blood cell in the middle beaker. Its size follows the model volume."
+    },
+    "cellR": {
+      "type": "livingCell",
+      "kind": "animal",
+      "organelles": [],
+      "size": [1.36, 1.36],
+      "volume": "vDrawR",
+      "tone": "rbc",
+      "opacity": "opCellR",
+      "at": [4.2, -0.25, 0.05],
+      "about": "Red blood cell in the right beaker. Its size follows the model volume."
+    },
+    "inDotL": {
+      "type": "sphere",
+      "repeat": { "i": 9 },
+      "let": {
+        "ang": "i * 2.39996 + 0.3",
+        "rad": "rCellL * 0.72 * sqrt((i + 0.45) / 9)"
+      },
+      "r": 0.048,
+      "tone": "inSolute",
+      "outline": false,
+      "opacity": "opCellL",
+      "at": ["-4.2 + rad * cos(ang) + 0.018*sin(6*t + i)", "-0.25 + rad * sin(ang) + 0.018*cos(5*t + i)", 0.11],
+      "about": "Dissolved solute trapped inside the left cell. The count never changes; it spreads out as the cell swells."
+    },
+    "inDotM": {
+      "type": "sphere",
+      "repeat": { "i": 9 },
+      "let": {
+        "ang": "i * 2.39996 + 0.8",
+        "rad": "rCellM * 0.72 * sqrt((i + 0.45) / 9)"
+      },
+      "r": 0.048,
+      "tone": "inSolute",
+      "outline": false,
+      "opacity": "opCellM",
+      "at": ["rad * cos(ang) + 0.018*sin(6*t + i)", "-0.25 + rad * sin(ang) + 0.018*cos(5*t + i)", 0.11],
+      "about": "Dissolved solute trapped inside the middle cell."
+    },
+    "inDotR": {
+      "type": "sphere",
+      "repeat": { "i": 9 },
+      "let": {
+        "ang": "i * 2.39996 + 1.3",
+        "rad": "rCellR * 0.72 * sqrt((i + 0.45) / 9)"
+      },
+      "r": 0.048,
+      "tone": "inSolute",
+      "outline": false,
+      "opacity": "opCellR",
+      "at": ["4.2 + rad * cos(ang) + 0.018*sin(6*t + i)", "-0.25 + rad * sin(ang) + 0.018*cos(5*t + i)", 0.11],
+      "about": "Dissolved solute trapped inside the right cell. The dots crowd together as the cell shrinks."
+    },
+    "burstL": {
+      "type": "sphere",
+      "repeat": { "i": 10 },
+      "let": {
+        "ang": "i * 2 * pi / 10 + 0.2",
+        "dist": "0.84 + 0.18 * smooth(153, 160, V_L)"
+      },
+      "r": 0.055,
+      "tone": "rbc",
+      "opacity": "0.85 * smooth(152, 156, V_L)",
+      "show": "V_L >= Vburst",
+      "at": ["-4.2 + dist * cos(ang)", "clamp(-0.25 + dist * sin(ang), -1.35, 0.72)", 0.12],
+      "about": "Fragments of the left cell after it bursts."
+    },
+    "saltL": {
+      "type": "sphere",
+      "repeat": { "i": 36 },
+      "let": {
+        "ang": "i * 2.39996",
+        "rad": "max(rCellL + 0.14, 0.84 + 0.34 * ((i * 7 + 3) % 11) / 10)",
+        "dx": "clamp(rad * cos(ang), -1.14, 1.14)",
+        "dy": "clamp(rad * sin(ang), -1.12, 0.78)"
+      },
+      "r": 0.048,
+      "tone": "salt",
+      "outline": false,
+      "show": "i < cLeft / 16",
+      "at": ["-4.2 + dx + 0.025*sin(6*t + i)", "-0.25 + dy + 0.025*cos(5*t + 2*i)", 0.08],
+      "about": "Salt particles in the left beaker. They stay outside the membrane."
+    },
+    "saltM": {
+      "type": "sphere",
+      "repeat": { "i": 36 },
+      "let": {
+        "ang": "i * 2.39996 + 0.5",
+        "rad": "max(rCellM + 0.14, 0.84 + 0.34 * ((i * 7 + 5) % 11) / 10)",
+        "dx": "clamp(rad * cos(ang), -1.14, 1.14)",
+        "dy": "clamp(rad * sin(ang), -1.12, 0.78)"
+      },
+      "r": 0.048,
+      "tone": "salt",
+      "outline": false,
+      "show": "i < cMid / 16",
+      "at": ["dx + 0.025*sin(6*t + i)", "-0.25 + dy + 0.025*cos(5*t + 2*i)", 0.08],
+      "about": "Salt particles in the middle beaker. They stay outside the membrane."
+    },
+    "saltR": {
+      "type": "sphere",
+      "repeat": { "i": 36 },
+      "let": {
+        "ang": "i * 2.39996 + 1.0",
+        "rad": "max(rCellR + 0.14, 0.84 + 0.34 * ((i * 7 + 2) % 11) / 10)",
+        "dx": "clamp(rad * cos(ang), -1.14, 1.14)",
+        "dy": "clamp(rad * sin(ang), -1.12, 0.78)"
+      },
+      "r": 0.048,
+      "tone": "salt",
+      "outline": false,
+      "show": "i < cRight / 16",
+      "at": ["4.2 + dx + 0.025*sin(6*t + i)", "-0.25 + dy + 0.025*cos(5*t + 2*i)", 0.08],
+      "about": "Salt particles in the right beaker. They stay outside the membrane."
+    },
+    "waterInLL": {
+      "type": "particles",
+      "kind": "stream",
+      "from": [-5.36, -0.25, 0.14],
+      "to": ["-4.2 - rCellL + 0.1", -0.25, 0.14],
+      "width": 0.44,
+      "count": 14,
+      "r": 0.036,
+      "moved": "abs(V_L - V0) * 0.03",
+      "fade": true,
+      "tone": "cold",
+      "opacity": "clamp(Jw_L / 220, 0, 0.95)",
+      "show": "t > 0.002 && Jw_L > 6 && V_L < Vburst",
+      "about": "Water streaming into the left cell from the left."
+    },
+    "waterInLR": {
+      "type": "particles",
+      "kind": "stream",
+      "from": [-3.04, -0.25, 0.14],
+      "to": ["-4.2 + rCellL - 0.1", -0.25, 0.14],
+      "width": 0.44,
+      "count": 14,
+      "r": 0.036,
+      "moved": "abs(V_L - V0) * 0.03",
+      "fade": true,
+      "tone": "cold",
+      "opacity": "clamp(Jw_L / 220, 0, 0.95)",
+      "show": "t > 0.002 && Jw_L > 6 && V_L < Vburst",
+      "about": "Water streaming into the left cell from the right."
+    },
+    "waterOutLL": {
+      "type": "particles",
+      "kind": "stream",
+      "from": ["-4.2 - rCellL + 0.1", -0.25, 0.14],
+      "to": [-5.36, -0.25, 0.14],
+      "width": 0.44,
+      "count": 14,
+      "r": 0.036,
+      "moved": "abs(V_L - V0) * 0.03",
+      "fade": true,
+      "tone": "cold",
+      "opacity": "clamp(-Jw_L / 220, 0, 0.95)",
+      "show": "t > 0.002 && Jw_L < -6",
+      "about": "Water streaming out of the left cell."
+    },
+    "waterOutLR": {
+      "type": "particles",
+      "kind": "stream",
+      "from": ["-4.2 + rCellL - 0.1", -0.25, 0.14],
+      "to": [-3.04, -0.25, 0.14],
+      "width": 0.44,
+      "count": 14,
+      "r": 0.036,
+      "moved": "abs(V_L - V0) * 0.03",
+      "fade": true,
+      "tone": "cold",
+      "opacity": "clamp(-Jw_L / 220, 0, 0.95)",
+      "show": "t > 0.002 && Jw_L < -6",
+      "about": "Water streaming out of the left cell."
+    },
+    "waterInRL": {
+      "type": "particles",
+      "kind": "stream",
+      "from": [3.04, -0.25, 0.14],
+      "to": ["4.2 - rCellR + 0.1", -0.25, 0.14],
+      "width": 0.44,
+      "count": 14,
+      "r": 0.036,
+      "moved": "abs(V_R - V0) * 0.03",
+      "fade": true,
+      "tone": "cold",
+      "opacity": "clamp(Jw_R / 220, 0, 0.95)",
+      "show": "t > 0.002 && Jw_R > 6 && V_R < Vburst",
+      "about": "Water streaming into the right cell."
+    },
+    "waterInRR": {
+      "type": "particles",
+      "kind": "stream",
+      "from": [5.36, -0.25, 0.14],
+      "to": ["4.2 + rCellR - 0.1", -0.25, 0.14],
+      "width": 0.44,
+      "count": 14,
+      "r": 0.036,
+      "moved": "abs(V_R - V0) * 0.03",
+      "fade": true,
+      "tone": "cold",
+      "opacity": "clamp(Jw_R / 220, 0, 0.95)",
+      "show": "t > 0.002 && Jw_R > 6 && V_R < Vburst",
+      "about": "Water streaming into the right cell."
+    },
+    "waterOutRL": {
+      "type": "particles",
+      "kind": "stream",
+      "from": ["4.2 - rCellR + 0.1", -0.25, 0.14],
+      "to": [3.04, -0.25, 0.14],
+      "width": 0.44,
+      "count": 14,
+      "r": 0.036,
+      "moved": "abs(V_R - V0) * 0.03",
+      "fade": true,
+      "tone": "cold",
+      "opacity": "clamp(-Jw_R / 220, 0, 0.95)",
+      "show": "t > 0.002 && Jw_R < -6",
+      "about": "Water streaming out of the right cell."
+    },
+    "waterOutRR": {
+      "type": "particles",
+      "kind": "stream",
+      "from": ["4.2 + rCellR - 0.1", -0.25, 0.14],
+      "to": [5.36, -0.25, 0.14],
+      "width": 0.44,
+      "count": 14,
+      "r": 0.036,
+      "moved": "abs(V_R - V0) * 0.03",
+      "fade": true,
+      "tone": "cold",
+      "opacity": "clamp(-Jw_R / 220, 0, 0.95)",
+      "show": "t > 0.002 && Jw_R < -6",
+      "about": "Water streaming out of the right cell."
+    },
+    "flowArrowL": {
+      "type": "arrow",
+      "at": ["-4.2 - rCellL - 0.12", -0.25, 0.18],
+      "vec": ["clamp(Jw_L, -900, 900)", 0, 0],
+      "len": 0.00042,
+      "r": 0.032,
+      "tone": "cold",
+      "show": "t > 0.002 && abs(Jw_L) > 15 && V_L < Vburst",
+      "legend": "none",
+      "about": "Direction and strength of water flow across the left cell membrane."
+    },
+    "flowArrowR": {
+      "type": "arrow",
+      "at": ["4.2 + rCellR + 0.12", -0.25, 0.18],
+      "vec": ["clamp(-Jw_R, -900, 900)", 0, 0],
+      "len": 0.00042,
+      "r": 0.032,
+      "tone": "cold",
+      "show": "t > 0.002 && abs(Jw_R) > 15 && V_R < Vburst",
+      "legend": "none",
+      "about": "Direction and strength of water flow across the right cell membrane."
+    },
+    "lblL": {
+      "type": "label",
+      "text": "{cLeft:0}",
+      "at": [-4.2, 2.05, 0],
+      "side": "top",
+      "tone": "ink"
+    },
+    "lblM": {
+      "type": "label",
+      "text": "{cMid:0}",
+      "at": [0, 2.05, 0],
+      "side": "top",
+      "tone": "ink"
+    },
+    "lblR": {
+      "type": "label",
+      "text": "{cRight:0}",
+      "at": [4.2, 2.05, 0],
+      "side": "top",
+      "tone": "ink"
+    }
+  },
+  "plots": {
+    "vol": {
+      "title": "Cell volume over time",
+      "yLabel": "Volume",
+      "yUnit": "fL",
+      "range": [40, 180],
+      "future": false,
+      "y": [
+        { "expr": "V_L", "label": "Left cell", "tone": "cold" },
+        { "expr": "V_M", "label": "Middle cell", "tone": "muted" },
+        { "expr": "V_R", "label": "Right cell", "tone": "hot" },
+        { "expr": "Vburst", "label": "Burst limit", "tone": "warn", "dash": true }
+      ]
+    }
+  },
+  "equations": {
+    "boyle": {
+      "tex": "\\sym{V_L_eq} = \\sym{Vb} + (\\sym{V0} - \\sym{Vb})\\frac{\\sym{C0}}{\\sym{cLeft}}",
+      "about": "Boyle-van 't Hoff law: at equilibrium, the water part of the cell scales inversely with outside salt."
+    }
+  },
+  "story": [
+    {
+      "id": "setup",
+      "title": "Three cells, three salt levels",
+      "at": 0,
+      "until": 0,
+      "set": { "cLeft": 150, "cMid": 300, "cUreaM": 0, "cRight": 500, "sigma": 1 },
+      "show": [],
+      "say": "Three red blood cells sit in three beakers of water. The amber dots outside and the green dots inside each cell are dissolved stuff that cannot cross the membrane. Each cell starts at {V0:0} (a femtolitre, a millionth of a billionth of a litre), with {C0:0} dissolved inside."
+    },
+    {
+      "id": "predict",
+      "title": "Water moves to the saltier side",
+      "at": 0,
+      "until": 0.55,
+      "set": { "cLeft": 150, "cMid": 300, "cUreaM": 0, "cRight": 500, "sigma": 1 },
+      "show": ["vol"],
+      "ask": {
+        "question": "In the [left beaker](beakerL), fewer dots sit outside the cell than inside it. What will happen to the [left cell](cellL)?",
+        "options": [
+          {
+            "text": "It shrinks, because salt draws the water out of it",
+            "reply": "There is more dissolved stuff inside the cell than in the beaker. Water moves into the cell, not out of it."
+          },
+          {
+            "text": "It swells, because water moves into it",
+            "right": true,
+            "reply": "Water moves from the less crowded outside into the more crowded cell, swelling it towards a round ball."
+          },
+          {
+            "text": "Nothing changes, because the membrane is closed",
+            "reply": "The membrane blocks the dissolved salt, but water passes right through and swells the cell."
+          }
+        ]
+      },
+      "say": "The [left cell](cellL) swells from {V0:0} to {V_L_eq:0} as its green dots spread out, the [middle cell](cellM) stays at {V0:0}, and the [right cell](cellR) shrinks to {V_R_eq:0} as its dots crowd together."
+    },
+    {
+      "id": "why",
+      "title": "Nothing pulls the water across",
+      "at": 0.03,
+      "until": 0.03,
+      "set": { "cLeft": 150, "cMid": 300, "cUreaM": 0, "cRight": 500, "sigma": 1 },
+      "show": ["boyle"],
+      "say": "Nothing pulls the water across. Where little is dissolved, more of what hits the membrane is water, so more water crosses from that side than comes back. Net flow stops when both sides are equally crowded."
+    },
+    {
+      "id": "burst",
+      "title": "Too little salt bursts the cell",
+      "at": 0,
+      "until": 0.55,
+      "set": { "cLeft": 50, "cMid": 300, "cUreaM": 0, "cRight": 500, "sigma": 1 },
+      "show": ["vol"],
+      "ask": {
+        "question": "The [left beaker](beakerL) now has only {cLeft:0} of salt, far below the {C0:0} inside the cell. What happens to the [left cell](cellL)?",
+        "options": [
+          {
+            "text": "It stops at the same swollen size as before",
+            "reply": "With far less salt outside, water rushes in much faster and pushes the cell past its earlier size."
+          },
+          {
+            "text": "It swells past its limit and bursts",
+            "right": true,
+            "reply": "A red blood cell membrane cannot stretch past {Vburst:0}. Water keeps entering until the cell bursts."
+          },
+          {
+            "text": "It shrinks because there is too little salt outside",
+            "reply": "With little dissolved outside, far more of what hits the outside of the membrane is water, so water rushes in."
+          }
+        ]
+      },
+      "say": "Once volume crosses {Vburst:0}, the [left cell](cellL) bursts (haemolysis). That is why medical drips match the salt level of blood rather than using pure water."
+    },
+    {
+      "id": "try",
+      "title": "Find the safe salt range",
+      "at": 0,
+      "until": 0.55,
+      "set": { "cLeft": 150, "cMid": 300, "cUreaM": 0, "cRight": 500, "sigma": 1 },
+      "show": ["cLeft", "cRight", "vol"],
+      "say": "Use the sliders to change the salt in the left and right beakers. Find the lowest salt level in the left beaker that keeps the cell below the {Vburst:0} burst limit."
+    }
+  ]
+}

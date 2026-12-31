@@ -1,0 +1,711 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "derivative-secant-to-tangent",
+  "title": "From average speed to speed at one moment: the derivative",
+  "about": "One photo cannot show how fast a car is. A speed camera needs two: it divides the distance between them by the time between them. That gives an average over this time, and making the time shorter and shorter leads to the speed at one moment, the derivative. Here the driver brakes hard just as the first photo is taken. The picture runs at half speed.",
+  "topics": [
+    "calculus",
+    "derivatives",
+    "secant and tangent",
+    "velocity"
+  ],
+  "params": {
+    "h": {
+      "label": "Time between the two photos",
+      "value": 1,
+      "min": 0.01,
+      "max": 1.2,
+      "step": 0.01,
+      "unit": "s",
+      "tex": "h"
+    },
+    "v0": {
+      "value": 11.1,
+      "hidden": true,
+      "unit": "m/s",
+      "about": "Speed of the car when it comes to the camera"
+    },
+    "a": {
+      "value": 8,
+      "hidden": true,
+      "unit": "m/s^2",
+      "about": "How fast the car loses speed: a full stop on a dry road"
+    },
+    "t0": {
+      "value": 0.3,
+      "hidden": true,
+      "unit": "s",
+      "about": "Time before the first photo"
+    },
+    "nose": {
+      "value": 2.1,
+      "hidden": true,
+      "unit": "m",
+      "about": "From the middle of the car to its front"
+    },
+    "limit": {
+      "value": 30,
+      "hidden": true,
+      "about": "Allowed speed, in km/h"
+    },
+    "m1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "m",
+      "about": "One metre"
+    },
+    "s1": {
+      "value": 0,
+      "hidden": true,
+      "unit": "m",
+      "about": "Place of the first photo"
+    },
+    "one": {
+      "value": 1,
+      "hidden": true,
+      "unit": "s",
+      "about": "One second"
+    }
+  },
+  "maps": {
+    "road": [
+      "#5b6166",
+      "#5b6166"
+    ],
+    "grass": [
+      "#9dbb7a",
+      "#9dbb7a"
+    ],
+    "paint": [
+      "#f1efe8",
+      "#f1efe8"
+    ],
+    "pole": [
+      "#6d757b",
+      "#6d757b"
+    ],
+    "cam": [
+      "#2b3136",
+      "#2b3136"
+    ],
+    "car": [
+      "#2f7fd0",
+      "#2f7fd0"
+    ],
+    "one": [
+      "#e0632a",
+      "#e0632a"
+    ],
+    "glass": [
+      "#cfe3ee",
+      "#cfe3ee"
+    ],
+    "flash": [
+      "#ffe27a",
+      "#ffe27a"
+    ],
+    "lamp": [
+      "#6d757b",
+      "#fff3b0"
+    ]
+  },
+  "fns": {
+    "pos": {
+      "args": [
+        "q"
+      ],
+      "about": "Place of the front of the car at the time q after the first photo",
+      "expr": "q < 0*q ? v0*q : (q < v0/a ? v0*q - a*q^2/2 : v0^2/(2*a))"
+    }
+  },
+  "vars": {
+    "T": {
+      "expr": "t - t0",
+      "unit": "s",
+      "label": "Time after the first photo"
+    },
+    "mid": {
+      "expr": "1.5"
+    },
+    "wide": {
+      "expr": "18.6"
+    },
+    "s2": {
+      "expr": "pos(h)",
+      "unit": "m",
+      "about": "Front of the car in the second photo"
+    },
+    "far": {
+      "expr": "s2 - s1",
+      "unit": "m",
+      "label": "Distance between the photos",
+      "tex": "\\Delta s"
+    },
+    "mean": {
+      "expr": "far/h",
+      "unit": "m/s",
+      "label": "Distance divided by time"
+    },
+    "kmh": {
+      "expr": "3.6*mean*one/m1",
+      "label": "What the camera shows, in km/h"
+    },
+    "real": {
+      "expr": "3.6*v0*one/m1",
+      "label": "Speed at the first photo, in km/h"
+    },
+    "lit": {
+      "expr": "(T > 0*T ? 1 : 0)*(T < 0.07*one ? 1 : 0) + (T > max(h, 0.12*one) ? 1 : 0)*(T < max(h, 0.12*one) + 0.07*one ? 1 : 0)"
+    }
+  },
+  "states": {
+    "s": {
+      "init": "-v0*t0",
+      "rate": "v",
+      "unit": "m",
+      "label": "Front of the car"
+    },
+    "v": {
+      "init": "v0",
+      "rate": "brake > 0.5 ? -a : 0*a",
+      "unit": "m/s",
+      "label": "Speed of the car"
+    },
+    "brake": {
+      "init": 0,
+      "rate": 0,
+      "about": "1 while the driver brakes"
+    }
+  },
+  "events": [
+    {
+      "about": "First photo, the driver brakes",
+      "when": "T",
+      "dir": "up",
+      "set": {
+        "brake": 1
+      }
+    },
+    {
+      "about": "The car stands",
+      "when": "v",
+      "dir": "down",
+      "set": {
+        "brake": 0,
+        "v": "0*v0"
+      }
+    }
+  ],
+  "time": {
+    "duration": 2.2,
+    "unit": "s",
+    "rate": 0.5,
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "3d",
+    "modes": [
+      "3d"
+    ],
+    "aspect": 1.9,
+    "phone": 1.5,
+    "yaw": 0,
+    "pitch": 15
+  },
+  "nodes": {
+    "grass": {
+      "type": "box",
+      "at": [
+        "mid",
+        -0.16,
+        -2.2
+      ],
+      "size": [
+        "wide",
+        0.1,
+        8
+      ],
+      "round": 0,
+      "about": "Grass beside the road.",
+      "legend": "none",
+      "map": "grass",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "road": {
+      "type": "box",
+      "at": [
+        "mid",
+        -0.06,
+        0
+      ],
+      "size": [
+        "wide",
+        0.12,
+        3.4
+      ],
+      "round": 0,
+      "about": "The road.",
+      "legend": "none",
+      "map": "road",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "metres": {
+      "type": "box",
+      "repeat": {
+        "k": 5
+      },
+      "at": [
+        "2*k",
+        0.005,
+        1.4
+      ],
+      "size": [
+        0.12,
+        0.02,
+        0.5
+      ],
+      "round": 0,
+      "about": "A mark on the road every 2 metres.",
+      "legend": "none",
+      "map": "paint",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "car": {
+      "type": "vehicle",
+      "kind": "car",
+      "at": [
+        "(s - nose)/m1",
+        0,
+        0
+      ],
+      "moved": "s/m1",
+      "about": "The car. Its front is at the first mark when the first photo is taken. In this moment it starts to brake.",
+      "legend": "none",
+      "map": "car",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "first": {
+      "type": "box",
+      "at": [
+        "s1/m1",
+        0.65,
+        0
+      ],
+      "size": [
+        0.05,
+        1.3,
+        2.6
+      ],
+      "round": 0,
+      "opacity": 0.75,
+      "show": "T >= 0*T ? 1 : 0",
+      "about": "Here was the front of the car in the first photo.",
+      "legend": "none",
+      "map": "one",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "second": {
+      "type": "box",
+      "at": [
+        "s2/m1",
+        0.65,
+        0
+      ],
+      "size": [
+        0.05,
+        1.3,
+        2.6
+      ],
+      "round": 0,
+      "opacity": 0.75,
+      "show": "T >= h ? 1 : 0",
+      "about": "Here was the front of the car in the second photo.",
+      "legend": "none",
+      "map": "one",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "pole": {
+      "type": "cylinder",
+      "from": [
+        -1.4,
+        0,
+        -2.6
+      ],
+      "to": [
+        -1.4,
+        3.1,
+        -2.6
+      ],
+      "r": 0.09,
+      "about": "The pole of the camera.",
+      "legend": "none",
+      "map": "pole",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "camera": {
+      "type": "box",
+      "at": [
+        -1.4,
+        3.3,
+        -2.6
+      ],
+      "size": [
+        0.9,
+        0.7,
+        0.7
+      ],
+      "round": 0,
+      "about": "The speed camera. It takes two photos and measures how far the car has moved in between.",
+      "legend": "none",
+      "map": "cam",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "lens": {
+      "type": "cylinder",
+      "from": [
+        -1.2,
+        3.3,
+        -2.25
+      ],
+      "to": [
+        -1.2,
+        3.3,
+        -2.1
+      ],
+      "r": 0.2,
+      "about": "The lens.",
+      "legend": "none",
+      "map": "glass",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "light": {
+      "type": "box",
+      "at": [
+        -1.65,
+        3.3,
+        -2.2
+      ],
+      "size": [
+        0.3,
+        0.45,
+        0.12
+      ],
+      "color": "lit",
+      "map": "lamp",
+      "range": [
+        0,
+        1
+      ],
+      "round": 0,
+      "about": "It flashes for each photo.",
+      "legend": "none"
+    },
+    "glow": {
+      "type": "sphere",
+      "at": [
+        -1.65,
+        3.3,
+        -2.1
+      ],
+      "r": 0.55,
+      "opacity": 0.6,
+      "show": "lit",
+      "about": "The flash.",
+      "legend": "none",
+      "map": "flash",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "board": {
+      "type": "box",
+      "at": [
+        4.4,
+        3.2,
+        -2.7
+      ],
+      "size": [
+        5.8,
+        1.9,
+        0.15
+      ],
+      "round": 0,
+      "about": "The sign shows what the camera has measured.",
+      "legend": "none",
+      "map": "cam",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "legs": {
+      "type": "cylinder",
+      "repeat": {
+        "k": 2
+      },
+      "from": [
+        "3.2 + 2.8*k",
+        0,
+        -2.8
+      ],
+      "to": [
+        "3.2 + 2.8*k",
+        2.4,
+        -2.8
+      ],
+      "r": 0.08,
+      "about": "The posts of the sign.",
+      "legend": "none",
+      "map": "pole",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "way": {
+      "type": "dimension",
+      "from": [
+        "s1/m1",
+        -0.5,
+        1.95
+      ],
+      "to": [
+        "s2/m1",
+        -0.5,
+        1.95
+      ],
+      "label": "{far:2}",
+      "show": "T >= h ? 1 : 0",
+      "about": "The distance between the two photos.",
+      "legend": "none"
+    },
+    "speed": {
+      "type": "label",
+      "at": [
+        4.4,
+        3.2,
+        -2.55
+      ],
+      "text": "{kmh:0} km/h",
+      "side": "center",
+      "tone": "led",
+      "labelSize": 1.6,
+      "show": "T >= h ? 1 : 0"
+    }
+  },
+  "legend": [],
+  "readouts": [
+    "far",
+    "h",
+    "kmh"
+  ],
+  "plots": {
+    "way": {
+      "title": "Distance after the first photo",
+      "future": false,
+      "over": {
+        "q": [
+          "0*one",
+          "1.25*one"
+        ]
+      },
+      "now": "min(max(T, 0*one), 1.25*one)",
+      "y": [
+        {
+          "expr": "pos(q)",
+          "label": "Car",
+          "unit": "m",
+          "tone": "velocity"
+        },
+        {
+          "expr": "mean*q",
+          "label": "Line through both photos",
+          "tone": "accent",
+          "dash": true,
+          "mark": false
+        }
+      ],
+      "points": {
+        "p1": {
+          "x": "0*one",
+          "y": "s1",
+          "label": " "
+        },
+        "p2": {
+          "x": "h",
+          "y": "far",
+          "label": " "
+        }
+      },
+      "yUnit": "m",
+      "xLabel": "Time",
+      "range": [
+        0,
+        14
+      ]
+    }
+  },
+  "equations": {
+    "d": {
+      "tex": "\\text{speed at one moment} = \\lim_{h \\to 0} \\frac{\\Delta s}{h}",
+      "about": "The time between the photos goes to nothing and so does the distance. Their ratio does not."
+    }
+  },
+  "checks": [
+    {
+      "about": "The car follows its equation of motion: the place from the solver is the place from the formula.",
+      "expr": "s + 30*m1",
+      "equals": "pos(T) + 30*m1",
+      "tol": 1e-05
+    },
+    {
+      "about": "With almost no time between the photos the camera shows the speed at the first photo.",
+      "expr": "kmh",
+      "equals": "real",
+      "with": {
+        "h": 0.01
+      },
+      "tol": 0.004
+    },
+    {
+      "about": "While the car brakes, the camera shows the speed in the middle of the time between the photos.",
+      "expr": "T > h/2 ? mean + v0 : v0 - a*h/2 + v0",
+      "equals": "v0 - a*h/2 + v0",
+      "tol": 1e-06
+    },
+    {
+      "about": "In the middle of the time between the photos the car really has the speed that the camera shows.",
+      "expr": "abs(T - h/2) < 0.004*one ? v + v0 : mean + v0",
+      "equals": "mean + v0",
+      "tol": 0.003
+    }
+  ],
+  "story": [
+    {
+      "id": "far",
+      "title": "One second is long enough to fool it",
+      "at": 0,
+      "until": 2,
+      "set": {
+        "h": 1
+      },
+      "show": [],
+      "ask": {
+        "question": "Only {limit:0} km/h are allowed at this school, but the [car](car) comes at {real:0}. At the first photo the driver brakes hard. The second photo follows {h:1} later. What will the [sign](board) show?",
+        "options": [
+          {
+            "text": "{real:0} km/h, the speed at the first photo",
+            "reply": "The camera knows only two places and two times. What the car did in between it cannot see."
+          },
+          {
+            "text": "Less than {limit:0} km/h, so no fine",
+            "right": true,
+            "reply": "The camera can only divide distance by time. The braking in between makes the distance shorter."
+          },
+          {
+            "text": "0 km/h, the car stands by then",
+            "reply": "It is still rolling at the second photo. And it has moved a good distance in that second."
+          }
+        ]
+      },
+      "say": "In {h:1} the car moved {far:2}. That makes {kmh:0} km/h, and the driver gets away with it. The camera has found an average over the whole second, not the speed at one moment."
+    },
+    {
+      "id": "near",
+      "title": "Two numbers vanish, their ratio stays",
+      "at": 0,
+      "until": 2,
+      "set": {
+        "h": 0.01
+      },
+      "show": [
+        "way"
+      ],
+      "ask": {
+        "question": "Now the second photo comes only {h:2} after the first. The car has hardly moved in between. What does the sign show?",
+        "set": {
+          "h": 0.01
+        },
+        "options": [
+          {
+            "text": "Almost 0 km/h, because the car has hardly moved",
+            "reply": "The distance is tiny, but so is the time. What counts is one divided by the other."
+          },
+          {
+            "text": "Nothing useful, the distance is too short to tell",
+            "reply": "A good camera can measure it. And the ratio is not small at all."
+          },
+          {
+            "text": "Almost {real:0} km/h",
+            "right": true,
+            "reply": "In such a short time the brakes have hardly slowed the car."
+          }
+        ]
+      },
+      "say": "The car moved only {far:2}, but it took only {h:2}. That makes {kmh:0} km/h. The shorter the time, the closer the camera comes to the speed at the first photo itself. This limit is called the derivative."
+    },
+    {
+      "id": "own",
+      "title": "Move the second photo",
+      "at": 0,
+      "until": 2,
+      "set": {
+        "h": 0.4
+      },
+      "show": [
+        "h",
+        "way"
+      ],
+      "say": "The dashed line through both photos is a secant. Its slope is {mean:2}. Shorten the interval. The secant approaches the tangent at the first photo, whose slope is {v0:2}."
+    }
+  ],
+  "tones": {
+    "led": {
+      "light": "#a35400",
+      "dark": "#ffb52e",
+      "about": "The figures on the sign"
+    }
+  }
+}

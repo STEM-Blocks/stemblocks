@@ -184,20 +184,20 @@
     { "about": "The wave is small enough for this theory: the Ursell number stays below 26", "expr": "2*A*L^2/H^3 < 26" },
     { "about": "The wave is lower than one that would break (Miche), also in shallow water", "expr": "2*A/(0.142*L*tanh(kH)) < 0.9 && 2*A/H < 0.78" },
     {
-      "about": "Airy linear wave dispersion relation holds",
-      "expr": "w^2",
-      "equals": "g*k*tanh(k*H)"
+      "about": "Water at the surface speeds up as the slope of the wave pushes it",
+      "expr": "w^2*aSurfX",
+      "equals": "g*k*A"
     },
     {
-      "about": "Vertical orbit radius at the surface equals the wave amplitude",
-      "expr": "A*sinh(k*H)/sinh(k*H)",
-      "equals": "A"
+      "about": "The orbits at the surface and halfway down are ellipses with the same distance between their foci, and that is the sway at the bed",
+      "expr": "sqrt(aSurfX^2 - aSurfY^2) + sqrt(aMidX^2 - aMidY^2)",
+      "equals": "2*aBedX"
     },
     {
-      "about": "Vertical motion vanishes at the impermeable seabed",
-      "expr": "aBedY",
-      "equals": 0,
-      "scale": "A"
+      "about": "The boat leans as the water below it",
+      "expr": "tan(-boatHeel)",
+      "equals": "(A*cos(k*(boatX + 0.001*A) - w*t) - A*cos(k*(boatX - 0.001*A) - w*t))/(0.002*A)",
+      "scale": "A*k"
     },
     {
       "about": "Horizontal orbit radius is never smaller than vertical radius",

@@ -13,6 +13,8 @@ An MCP server that writes, checks, draws and edits StemBlocks documents. It spea
   --root <folder>    Documents may be read below this folder. May be given more than once.
                      Without it, that is the folder the server is started in
   --write            Lets stem_patch write files below these folders, when it is asked to
+  --workspace        For a plugin: the folder is the one that the app names with each call.
+                     Codex does that. Until then no file can be read
   --http <port>      Streamable HTTP at http://127.0.0.1:<port>/mcp instead of stdio
   --timeout <s>      The most seconds for one document, 20 by default
   --version, --help`;
@@ -23,16 +25,16 @@ const fail = (s: string): never => {
   process.exit(1);
 };
 try {
-  const { values: o } = parseArgs({ options: { root: { type: "string", multiple: true }, write: { type: "boolean" }, http: { type: "string" }, timeout: { type: "string" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" } } });
+  const { values: o } = parseArgs({ options: { root: { type: "string", multiple: true }, write: { type: "boolean" }, workspace: { type: "boolean" }, http: { type: "string" }, timeout: { type: "string" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" } } });
   if (o.help || o.version) {
     console.log(o.help ? HELP : VERSION);
     process.exit(0);
   }
   const seconds = +(o.timeout ?? 20);
   if (!(seconds > 0 && seconds <= 600)) fail("--timeout wants seconds, from 1 to 600");
-  const roots = rootsOf(o.root ?? []);
+  const roots = o.workspace && !o.root ? [] : rootsOf(o.root ?? []);
   const pool = new Pool({ seconds });
-  const make = () => createServer({ roots, pool, write: o.write });
+  const make = () => createServer({ roots, pool, write: o.write, workspace: o.workspace });
   const files = roots.length ? `Files below ${roots.map((r) => r.given).join(", ")}, ${o.write ? "read and write" : "read only"}` : "No files. Give a folder with --root";
   let close: () => Promise<void>;
   if (o.http !== undefined) {

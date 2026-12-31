@@ -1,0 +1,1167 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "epidemic-herd-immunity",
+  "title": "How an epidemic grows, turns and dies out",
+  "about": "An ill person passes an infection on to people they meet, but only to those who are not immune. So the wave depends on how many can still catch it. The town has 150 people. Each figure is one of them, and its colour shows how they are. The infection is invented.",
+  "topics": [
+    "public health",
+    "epidemiology",
+    "SIR model",
+    "herd immunity",
+    "vaccination"
+  ],
+  "maps": {
+    "health": [
+      "#2f6fd0",
+      "#d9381e",
+      "#8f949c",
+      "#1f9d8a"
+    ],
+    "caught": [
+      "#8f949c",
+      "#d9381e"
+    ]
+  },
+  "params": {
+    "v": {
+      "value": 0,
+      "min": 0,
+      "max": 90,
+      "step": 5,
+      "unit": "%",
+      "label": "Vaccinated before",
+      "tex": "v",
+      "about": "Share of the town that is vaccinated before the first person falls ill. Here the vaccine always works"
+    },
+    "R0": {
+      "value": 3,
+      "min": 1,
+      "max": 6,
+      "step": 0.5,
+      "label": "Infected by one, at the start",
+      "tex": "R_0",
+      "about": "How many others one ill person infects while nobody is immune yet"
+    },
+    "D": {
+      "value": 5,
+      "min": 3,
+      "max": 8,
+      "step": 1,
+      "unit": "d",
+      "label": "Days ill",
+      "tex": "D",
+      "about": "How long an ill person can pass the infection on, on average"
+    },
+    "N": {
+      "value": 150,
+      "hidden": true,
+      "label": "People in the town",
+      "tex": "N"
+    },
+    "first": {
+      "value": 2,
+      "hidden": true,
+      "label": "Ill on the first day"
+    },
+    "chain": {
+      "value": 1,
+      "min": 0,
+      "max": 1,
+      "hidden": true,
+      "about": "Shows what one ill person does"
+    }
+  },
+  "lists": {
+    "lot": {
+      "count": 150,
+      "expr": "hash01(i, 7)",
+      "about": "A lot for each person"
+    },
+    "seat": {
+      "count": 150,
+      "expr": "sum(j, 0, 149, lot[j] < lot[i] ? 1 : 0)",
+      "about": "Where person i lives. Mixed, because anybody can meet anybody"
+    }
+  },
+  "fns": {
+    "px_": {
+      "args": [
+        "k"
+      ],
+      "expr": "(seat[k]%15 - 7.25 + 0.5*(floor(seat[k]/15)%2))*1.02 + 0.2*(hash01(k, 1) - 0.5) + 0.15*sin(0.6*t + 6.28*hash01(k, 3))",
+      "about": "Place of person k, across"
+    },
+    "pz_": {
+      "args": [
+        "k"
+      ],
+      "expr": "(floor(seat[k]/15) - 4.5)*1.02 + 0.2*(hash01(k, 2) - 0.5) + 0.15*cos(0.6*t + 6.28*hash01(k, 3))",
+      "about": "Place of person k, in depth"
+    },
+    "kind_": {
+      "args": [
+        "k"
+      ],
+      "expr": "k >= N - V ? 3 : k + 0.5 < Rec ? 2 : k + 0.5 < C ? 1 : 0",
+      "about": "0 can catch it, 1 ill, 2 recovered, 3 vaccinated"
+    },
+    "recWhen": {
+      "args": [
+        "k"
+      ],
+      "expr": "N/R0*ln((N - V - first)/max(0.5, N - V - k - 0.5))",
+      "about": "How many had recovered when person k fell ill"
+    },
+    "source": {
+      "args": [
+        "k"
+      ],
+      "expr": "floor(mix(recWhen(k) + 0.5, k - 0.5, hash01(k, 5)) + 0.5)",
+      "about": "The ill person who infected person k"
+    },
+    "next_": {
+      "args": [
+        "x",
+        "q",
+        "r"
+      ],
+      "expr": "q*exp(-r*(1 - x))"
+    },
+    "few": {
+      "args": [
+        "x",
+        "q",
+        "r"
+      ],
+      "expr": "next_(next_(next_(next_(x, q, r), q, r), q, r), q, r)"
+    },
+    "spared": {
+      "args": [
+        "q",
+        "r"
+      ],
+      "expr": "few(few(few(few(0, q, r), q, r), q, r), q, r)"
+    }
+  },
+  "states": {
+    "S": {
+      "init": "N - V - first",
+      "rate": "-catch",
+      "label": "Can still catch it",
+      "tex": "S"
+    },
+    "I": {
+      "init": "first",
+      "rate": "catch - I/D",
+      "label": "Ill",
+      "tex": "I"
+    },
+    "Rec": {
+      "init": 0,
+      "rate": "I/D",
+      "label": "Recovered",
+      "tex": "R"
+    },
+    "tTop": {
+      "init": 0,
+      "rate": 0,
+      "unit": "d",
+      "label": "Day of the turn"
+    },
+    "sTop": {
+      "init": 0,
+      "rate": 0,
+      "label": "Not yet infected at the turn"
+    },
+    "iTop": {
+      "init": 0,
+      "rate": 0,
+      "label": "Ill at the turn"
+    }
+  },
+  "events": [
+    {
+      "when": "R0*S - N",
+      "dir": "down",
+      "set": {
+        "tTop": "t",
+        "sTop": "S",
+        "iTop": "I"
+      },
+      "label": "The wave turns",
+      "about": "Each ill person infects less than one other from here on."
+    }
+  ],
+  "vars": {
+    "V": {
+      "expr": "N*v/100",
+      "label": "Vaccinated"
+    },
+    "C": {
+      "expr": "N - V - S",
+      "label": "Infected so far"
+    },
+    "catch": {
+      "expr": "R0/D*I*S/N",
+      "unit": "1/d",
+      "label": "New ill people a day"
+    },
+    "Re": {
+      "expr": "R0*S/N",
+      "label": "Infected by one, now",
+      "tex": "R_e"
+    },
+    "nC": {
+      "expr": "floor(C + 0.5)"
+    },
+    "nR": {
+      "expr": "floor(Rec + 0.5)",
+      "label": "Recovered"
+    },
+    "nI": {
+      "expr": "nC - nR",
+      "label": "Ill"
+    },
+    "nS": {
+      "expr": "N - V - nC",
+      "label": "Can still catch it"
+    },
+    "need": {
+      "expr": "100*(1 - 1/R0)",
+      "unit": "%",
+      "label": "Immune share that turns the wave",
+      "tex": "p_c"
+    },
+    "hit": {
+      "expr": "100*C/(N - V)",
+      "unit": "%",
+      "label": "Infected, of those not vaccinated"
+    }
+  },
+  "time": {
+    "duration": 100,
+    "rate": 4,
+    "unit": "d",
+    "label": "Days since the first two fell ill"
+  },
+  "view": {
+    "mode": "3d",
+    "modes": [
+      "3d"
+    ],
+    "aspect": 1.75,
+    "phone": 1.25,
+    "yaw": 0,
+    "pitch": 38
+  },
+  "nodes": {
+    "ground": {
+      "type": "box",
+      "at": [
+        0,
+        -0.06,
+        0
+      ],
+      "size": [
+        16.4,
+        0.08,
+        11.2
+      ],
+      "round": 0.04,
+      "tone": "muted",
+      "opacity": 0.2,
+      "about": "The town square. Anybody can meet anybody."
+    },
+    "houses": {
+      "type": "box",
+      "at": [
+        "-7.2 + 1.9*h",
+        0.6,
+        -7.1
+      ],
+      "size": [
+        1.35,
+        1.2,
+        1.1
+      ],
+      "round": 0.03,
+      "repeat": {
+        "h": 4
+      },
+      "material": "white",
+      "about": "Houses of the town."
+    },
+    "roofs": {
+      "type": "extrude",
+      "at": [
+        "-7.2 + 1.9*h",
+        1.2,
+        -7.1
+      ],
+      "points": [
+        [
+          -0.85,
+          0
+        ],
+        [
+          0.85,
+          0
+        ],
+        [
+          0,
+          0.7
+        ]
+      ],
+      "depth": 1.3,
+      "repeat": {
+        "h": 4
+      },
+      "material": "concrete",
+      "about": "Houses of the town."
+    },
+    "body": {
+      "type": "lathe",
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0.24,
+          0
+        ],
+        [
+          0.28,
+          0.35
+        ],
+        [
+          0.23,
+          0.62
+        ],
+        [
+          0.1,
+          0.74
+        ],
+        [
+          0,
+          0.74
+        ]
+      ],
+      "repeat": {
+        "k": 150
+      },
+      "let": {
+        "c": "kind_(k)"
+      },
+      "at": [
+        "px_(k)",
+        0,
+        "pz_(k)"
+      ],
+      "scale": "c > 0.5 && c < 1.5 ? 1.25 : 1",
+      "color": "c",
+      "map": "health",
+      "range": [
+        0,
+        3
+      ],
+      "legend": "none",
+      "about": "One person of the town. The colour shows whether they can catch it, are ill, or are immune."
+    },
+    "head": {
+      "type": "sphere",
+      "r": 0.18,
+      "repeat": {
+        "k": 150
+      },
+      "let": {
+        "c": "kind_(k)"
+      },
+      "at": [
+        "px_(k)",
+        "c > 0.5 && c < 1.5 ? 1.12 : 0.9",
+        "pz_(k)"
+      ],
+      "scale": "c > 0.5 && c < 1.5 ? 1.25 : 1",
+      "color": "c",
+      "map": "health",
+      "range": [
+        0,
+        3
+      ],
+      "legend": "none",
+      "about": "One person of the town."
+    },
+    "pass": {
+      "type": "line",
+      "repeat": {
+        "m": 12
+      },
+      "let": {
+        "k": "max(first, nC - 1 - m)",
+        "j": "source(k)",
+        "age": "(C - k - 0.5)/max(0.4, catch)"
+      },
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            1,
+            16
+          ]
+        },
+        "at": [
+          "mix(px_(j), px_(k), s)",
+          "1 + 5*s*(1 - s)",
+          "mix(pz_(j), pz_(k), s)"
+        ]
+      },
+      "show": "nC - 1 - m >= first && age < 1 ? 1 - age : 0",
+      "tone": "hot",
+      "width": 2.5,
+      "about": "The infection goes from an ill person to somebody they meet."
+    },
+    "keyS": {
+      "type": "group",
+      "at": [
+        -7.1,
+        0,
+        6.7
+      ],
+      "scale": 1.5
+    },
+    "keySbody": {
+      "type": "lathe",
+      "in": "keyS",
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0.24,
+          0
+        ],
+        [
+          0.28,
+          0.35
+        ],
+        [
+          0.23,
+          0.62
+        ],
+        [
+          0.1,
+          0.74
+        ],
+        [
+          0,
+          0.74
+        ]
+      ],
+      "color": 0,
+      "map": "health",
+      "range": [
+        0,
+        3
+      ],
+      "legend": "none"
+    },
+    "keyShead": {
+      "type": "sphere",
+      "in": "keyS",
+      "r": 0.18,
+      "at": [
+        0,
+        0.9,
+        0
+      ],
+      "color": 0,
+      "map": "health",
+      "range": [
+        0,
+        3
+      ],
+      "legend": "none"
+    },
+    "keySname": {
+      "type": "label",
+      "at": [
+        -7.1,
+        0,
+        7.1
+      ],
+      "side": "bottom",
+      "text": "At risk: {nS:0}",
+      "tone": "ink",
+      "labelSize": 0.86
+    },
+    "keyI": {
+      "type": "group",
+      "at": [
+        -2.9,
+        0,
+        6.7
+      ],
+      "scale": 1.5
+    },
+    "keyIbody": {
+      "type": "lathe",
+      "in": "keyI",
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0.24,
+          0
+        ],
+        [
+          0.28,
+          0.35
+        ],
+        [
+          0.23,
+          0.62
+        ],
+        [
+          0.1,
+          0.74
+        ],
+        [
+          0,
+          0.74
+        ]
+      ],
+      "color": 1,
+      "map": "health",
+      "range": [
+        0,
+        3
+      ],
+      "legend": "none"
+    },
+    "keyIhead": {
+      "type": "sphere",
+      "in": "keyI",
+      "r": 0.18,
+      "at": [
+        0,
+        0.9,
+        0
+      ],
+      "color": 1,
+      "map": "health",
+      "range": [
+        0,
+        3
+      ],
+      "legend": "none"
+    },
+    "keyIname": {
+      "type": "label",
+      "at": [
+        -2.9,
+        0,
+        7.1
+      ],
+      "side": "bottom",
+      "text": "Ill: {nI:0}",
+      "tone": "ink",
+      "labelSize": 0.86
+    },
+    "keyR": {
+      "type": "group",
+      "at": [
+        1.3,
+        0,
+        6.7
+      ],
+      "scale": 1.5
+    },
+    "keyRbody": {
+      "type": "lathe",
+      "in": "keyR",
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0.24,
+          0
+        ],
+        [
+          0.28,
+          0.35
+        ],
+        [
+          0.23,
+          0.62
+        ],
+        [
+          0.1,
+          0.74
+        ],
+        [
+          0,
+          0.74
+        ]
+      ],
+      "color": 2,
+      "map": "health",
+      "range": [
+        0,
+        3
+      ],
+      "legend": "none"
+    },
+    "keyRhead": {
+      "type": "sphere",
+      "in": "keyR",
+      "r": 0.18,
+      "at": [
+        0,
+        0.9,
+        0
+      ],
+      "color": 2,
+      "map": "health",
+      "range": [
+        0,
+        3
+      ],
+      "legend": "none"
+    },
+    "keyRname": {
+      "type": "label",
+      "at": [
+        1.3,
+        0,
+        7.1
+      ],
+      "side": "bottom",
+      "text": "Recovered: {nR:0}",
+      "tone": "ink",
+      "labelSize": 0.86
+    },
+    "keyV": {
+      "type": "group",
+      "at": [
+        6.6,
+        0,
+        6.7
+      ],
+      "scale": 1.5,
+      "show": "v > 0 ? 1 : 0"
+    },
+    "keyVbody": {
+      "type": "lathe",
+      "in": "keyV",
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0.24,
+          0
+        ],
+        [
+          0.28,
+          0.35
+        ],
+        [
+          0.23,
+          0.62
+        ],
+        [
+          0.1,
+          0.74
+        ],
+        [
+          0,
+          0.74
+        ]
+      ],
+      "color": 3,
+      "map": "health",
+      "range": [
+        0,
+        3
+      ],
+      "legend": "none"
+    },
+    "keyVhead": {
+      "type": "sphere",
+      "in": "keyV",
+      "r": 0.18,
+      "at": [
+        0,
+        0.9,
+        0
+      ],
+      "color": 3,
+      "map": "health",
+      "range": [
+        0,
+        3
+      ],
+      "legend": "none"
+    },
+    "keyVname": {
+      "type": "label",
+      "at": [
+        6.6,
+        0,
+        7.1
+      ],
+      "side": "bottom",
+      "text": "Vaccinated: {V:0}",
+      "tone": "ink",
+      "labelSize": 0.86,
+      "show": "v > 0 ? 1 : 0"
+    },
+    "one": {
+      "type": "group",
+      "at": [
+        1.2,
+        0,
+        -7.1
+      ],
+      "scale": 1.9,
+      "show": "chain"
+    },
+    "onebody": {
+      "type": "lathe",
+      "in": "one",
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0.24,
+          0
+        ],
+        [
+          0.28,
+          0.35
+        ],
+        [
+          0.23,
+          0.62
+        ],
+        [
+          0.1,
+          0.74
+        ],
+        [
+          0,
+          0.74
+        ]
+      ],
+      "color": 1,
+      "map": "health",
+      "range": [
+        0,
+        3
+      ],
+      "legend": "none",
+      "about": "One ill person."
+    },
+    "onehead": {
+      "type": "sphere",
+      "in": "one",
+      "r": 0.18,
+      "at": [
+        0,
+        0.9,
+        0
+      ],
+      "color": 1,
+      "map": "health",
+      "range": [
+        0,
+        3
+      ],
+      "legend": "none"
+    },
+    "oneto": {
+      "type": "arrow",
+      "at": [
+        1.9,
+        0.8,
+        -7.1
+      ],
+      "vec": [
+        1,
+        0,
+        0
+      ],
+      "len": 0.85,
+      "r": 0.05,
+      "tone": "ink",
+      "show": "chain",
+      "legend": "none"
+    },
+    "metbody": {
+      "type": "lathe",
+      "repeat": {
+        "q": 6
+      },
+      "at": [
+        "3.6 + 0.95*q",
+        0,
+        -7.1
+      ],
+      "scale": 1.55,
+      "profile": [
+        [
+          0,
+          0
+        ],
+        [
+          0.24,
+          0
+        ],
+        [
+          0.28,
+          0.35
+        ],
+        [
+          0.23,
+          0.62
+        ],
+        [
+          0.1,
+          0.74
+        ],
+        [
+          0,
+          0.74
+        ]
+      ],
+      "show": "chain*clamp(R0 - q, 0, 1)",
+      "color": "clamp(Re - q, 0, 1)",
+      "map": "caught",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none",
+      "about": "People whom this one would have infected at the start. Red ones still catch it. Grey ones are immune by now."
+    },
+    "methead": {
+      "type": "sphere",
+      "r": 0.18,
+      "repeat": {
+        "q": 6
+      },
+      "at": [
+        "3.6 + 0.95*q",
+        1.4,
+        -7.1
+      ],
+      "scale": 1.55,
+      "show": "chain*clamp(R0 - q, 0, 1)",
+      "color": "clamp(Re - q, 0, 1)",
+      "map": "caught",
+      "range": [
+        0,
+        1
+      ],
+      "legend": "none"
+    },
+    "onename": {
+      "type": "label",
+      "at": [
+        4,
+        2.9,
+        -7.1
+      ],
+      "text": "One ill person infects {Re:2}",
+      "tone": "ink",
+      "labelSize": 1.1,
+      "show": "chain"
+    }
+  },
+  "legend": [],
+  "plots": {
+    "wave": {
+      "title": "People who are ill",
+      "future": false,
+      "high": 190,
+      "range": [
+        0,
+        90
+      ],
+      "y": [
+        {
+          "expr": "I",
+          "label": "Ill",
+          "tone": "hot",
+          "fill": true
+        }
+      ]
+    },
+    "all": {
+      "title": "The whole town",
+      "future": false,
+      "high": 190,
+      "range": [
+        0,
+        150
+      ],
+      "y": [
+        {
+          "expr": "S",
+          "label": "At risk",
+          "tone": "cold"
+        },
+        {
+          "expr": "Rec + V",
+          "label": "Immune",
+          "tone": "muted"
+        },
+        {
+          "expr": "N/R0",
+          "label": "Turning line",
+          "tone": "ink",
+          "dash": true,
+          "mark": false
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "Re",
+    "hit"
+  ],
+  "equations": {
+    "re": {
+      "tex": "\\sym{Re} = \\sym{R0}\\,\\frac{\\sym{S}}{\\sym{N}}",
+      "about": "Of the people that one ill person meets, only the share that can still catch it counts."
+    },
+    "crit": {
+      "tex": "\\sym{need} = 1 - \\frac{1}{\\sym{R0}}",
+      "about": "When this share is immune, one ill person infects just one other."
+    }
+  },
+  "story": [
+    {
+      "id": "town",
+      "title": "One hundred and fifty people",
+      "say": "Each figure is one person. [Blue](keySbody) is at risk: they can catch the infection. [Red](keyIbody) is ill and can pass it on for about {D:1}. [Grey](keyRbody) has recovered and cannot catch it again. An arc shows it going from one person to another. By now {nI:0} people are ill.",
+      "set": {
+        "v": 0,
+        "R0": 3,
+        "D": 5,
+        "chain": 0
+      },
+      "at": 0,
+      "until": 6,
+      "play": true,
+      "show": [
+        "wave"
+      ]
+    },
+    {
+      "id": "turn",
+      "title": "The wave turns early",
+      "ask": {
+        "question": "The number of ill people is rising fast. At first each ill person infects three others. When will the number start to fall?",
+        "set": {
+          "v": 0,
+          "R0": 3,
+          "D": 5,
+          "chain": 0
+        },
+        "options": [
+          {
+            "text": "When nearly everybody has caught it",
+            "reply": "The wave does not need to reach everybody. Count the blue figures that are left."
+          },
+          {
+            "text": "While many people have still not caught it",
+            "right": true,
+            "reply": "Look at the blue figures. They are still there when the red ones start to go down."
+          },
+          {
+            "text": "When the infection has become weaker",
+            "reply": "The infection stays the same here. Only the people around each ill person change."
+          }
+        ]
+      },
+      "say": "The number of ill people reached its top after {tTop:2}, with {iTop:2} people ill. At that moment {sTop:2} of the {N:3} had never caught it. Nothing about the infection changed, and nobody stayed at home.",
+      "set": {
+        "v": 0,
+        "R0": 3,
+        "D": 5,
+        "chain": 0
+      },
+      "at": 6,
+      "until": 13,
+      "play": true,
+      "show": [
+        "wave"
+      ]
+    },
+    {
+      "id": "why",
+      "title": "Too few left to infect",
+      "say": "Look at the [row at the back](metbody). Somebody who falls ill on the first day infects {R0:1} others. Later many of the people they meet are immune, shown in grey. When one ill person infects only one other, each just replaces themselves. That is the turn: $R_e = 1$, so $S = N/R_0$, here {N/R0:2} people.",
+      "set": {
+        "v": 0,
+        "R0": 3,
+        "D": 5,
+        "chain": 1
+      },
+      "at": 0,
+      "until": 13,
+      "play": true,
+      "show": [
+        "Re",
+        "re"
+      ]
+    },
+    {
+      "id": "over",
+      "title": "The turn is not the end",
+      "say": "At the turn {need:2} of the town had caught it. This share is called the herd immunity threshold. But {iTop:2} people are ill at that moment, and they go on infecting others. So the wave runs past the threshold. After {t:2} only {nS:0} people have never caught it.",
+      "set": {
+        "v": 0,
+        "R0": 3,
+        "D": 5,
+        "chain": 1
+      },
+      "at": 13,
+      "until": 45,
+      "play": true,
+      "show": [
+        "all",
+        "crit"
+      ]
+    },
+    {
+      "id": "half",
+      "title": "Protected by the others",
+      "ask": {
+        "question": "Now half of the town is vaccinated before the first people fall ill. What happens to those who are not vaccinated?",
+        "set": {
+          "v": 50,
+          "R0": 3,
+          "D": 5,
+          "chain": 0
+        },
+        "options": [
+          {
+            "text": "Each of them is as likely to fall ill as before",
+            "reply": "Nobody gave them a vaccine, so this sounds fair. But they now meet fewer ill people."
+          },
+          {
+            "text": "A smaller share of them falls ill",
+            "right": true,
+            "reply": "Vaccinated people do not pass it on, so fewer ill people come near the others."
+          },
+          {
+            "text": "A larger share of them falls ill",
+            "reply": "The infection does not look for them. It reaches them only through ill people, and there are fewer."
+          }
+        ]
+      },
+      "say": "Of the people without a vaccine, {hit:2} have caught it by now. With no vaccine in town it was {100*(1 - spared((N - first)/N, R0)):2|%}. At the start one ill person infected only {R0*(1 - v/100):2} others, because half of the people they met were [vaccinated](keyVbody).",
+      "set": {
+        "v": 50,
+        "R0": 3,
+        "D": 5,
+        "chain": 1
+      },
+      "at": 0,
+      "until": 95,
+      "play": true,
+      "show": [
+        "wave",
+        "hit"
+      ]
+    },
+    {
+      "id": "own",
+      "title": "Find the smallest share",
+      "say": "Raise the share of vaccinated people until no wave starts. Then set the number infected by one to 4, and find the share again. Does $p_c$ agree? The model takes a perfect vaccine and lets everybody meet everybody. In a real town, groups that meet mostly each other can still have a wave.",
+      "set": {
+        "v": 60,
+        "R0": 3,
+        "D": 5,
+        "chain": 1
+      },
+      "at": 0,
+      "until": 95,
+      "play": true,
+      "show": [
+        "v",
+        "R0",
+        "wave",
+        "crit"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "about": "Nobody is lost: the four groups together are the town.",
+      "expr": "S + I + Rec + V",
+      "equals": "N",
+      "tol": 0.000001
+    },
+    {
+      "about": "The colours are counted figure by figure, and give the numbers of the labels.",
+      "expr": "sum(k, 0, 149, kind_(k) == 1 ? 1 : 0)",
+      "equals": "nI",
+      "tol": 0.000001,
+      "scale": 1
+    },
+    {
+      "about": "The top of the wave from the path of I against S, without time.",
+      "with": {
+        "v": 0
+      },
+      "expr": "R0 > 1.6 ? iTop : 1",
+      "equals": "R0 > 1.6 ? N - N/R0*(1 + ln(R0*(N - first)/N)) : 1",
+      "at": 100,
+      "tol": 0.001
+    },
+    {
+      "about": "The wave leaves as many people untouched as the final size equation says.",
+      "with": {
+        "v": 0,
+        "R0": 3,
+        "D": 5
+      },
+      "expr": "S/N",
+      "equals": "spared((N - first)/N, R0)",
+      "at": 100,
+      "tol": 0.001
+    },
+    {
+      "about": "Above the threshold no wave starts: the number of ill people only falls.",
+      "with": {
+        "v": 70,
+        "R0": 3
+      },
+      "expr": "I <= first + 0.000001"
+    },
+    {
+      "about": "Whoever infects somebody is ill at that moment: already infected, and not yet recovered.",
+      "with": {
+        "v": 0,
+        "R0": 3
+      },
+      "expr": "sum(m, 0, 11, nC - 1 - m >= first && (source(nC - 1 - m) >= nC - 1 - m || source(nC - 1 - m) + 0.5 < recWhen(nC - 1 - m) - 0.000001) ? 1 : 0)",
+      "equals": 0,
+      "tol": 0.000001,
+      "scale": 1
+    }
+  ]
+}

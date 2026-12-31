@@ -1,0 +1,258 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "contours",
+  "title": "How to read a contour map",
+  "about": "A contour line joins places of the same height. Where the lines lie close together, the height changes within a short distance, so the ground is steep. Here rain falls on a hill beside a hollow, with one line for every metre. Each drop runs down the steepest way and so crosses every line at a right angle. The heights are drawn twice as tall as they are.",
+  "topics": [ "geomatics", "contour maps", "gradient" ],
+  "time": { "duration": 150, "rate": 13, "tol": 0.0003, "unit": "s" },
+  "view": { "mode": "3d", "modes": [ "3d" ], "pitch": 48, "yaw": 0, "width": 12.4, "aspect": 1.35, "phone": 1 },
+  "params": {
+    "mark": {
+      "value": -14.5,
+      "min": -24,
+      "max": 0,
+      "step": 0.5,
+      "unit": "m",
+      "label": "Where the two drops land",
+      "about": "East of the middle. The gold drop lands 2 m further east than the red one."
+    },
+    "rain": { "value": 50, "min": 10, "max": 80, "step": 10, "unit": "mm", "label": "Rain" },
+    "ditch": { "value": 0, "label": "The hollow", "options": [ { "value": 0, "label": "Closed" }, { "value": 1, "label": "With a ditch" } ] },
+    "sec": { "value": 1, "unit": "s", "hidden": true },
+    "met": { "value": 1, "unit": "m", "hidden": true }
+  },
+  "fns": {
+    "raw": {
+      "args": [ "a", "b" ],
+      "expr": "10 + 9*exp(-((a + 1.6)^2/3.4 + (b - 0.9)^2/3)) + 4.5*exp(-((a - 4.6)^2/1.6 + (b - 0.6)^2/6)) + 3*exp(-((a - 2)^2/4 + (b - 3.3)^2/1.2)) - 5.5*exp(-((a - 2)^2 + (b + 0.1)^2)/1.5) + 0.8*b + 0.2*a",
+      "about": "The ground before digging, in metres. One step on the map is 10 m."
+    },
+    "trench": { "args": [ "a", "b" ], "expr": "4.5 + 1.2*(b + 0.1) + 6*max(0, b + 0.1)^2 + 7*(a - 2)^2", "about": "The ditch." },
+    "H": {
+      "args": [ "a", "b" ],
+      "expr": "ditch > 0.5 ? mix(raw(a, b), trench(a, b), dug(a, b)) - dug(a, b)*(1 - dug(a, b)) : raw(a, b)",
+      "about": "Height of the ground."
+    },
+    "onMap": {
+      "args": [ "a", "b" ],
+      "expr": "1 - smooth(0, 0.4, max(abs(a) - 5, abs(b) - 3.5))",
+      "about": "Past the edge of the map we stop following a drop."
+    },
+    "off": { "args": [ "a", "b" ], "expr": "abs(a) > 5.3 || abs(b) > 3.8", "about": "The drop has left the map, and there is nothing left to work out." },
+    "dug": {
+      "args": [ "a", "b" ],
+      "expr": "ditch > 0.5 ? clamp((1 + raw(a, b) - trench(a, b))/2, 0, 1) : 0",
+      "about": "1 in the ditch, 0 outside, with rounded edges between."
+    },
+    "east": {
+      "args": [ "a", "b" ],
+      "expr": "mix(0.2 - 18*(a + 1.6)/3.4*exp(-((a + 1.6)^2/3.4 + (b - 0.9)^2/3)) - 9*(a - 4.6)/1.6*exp(-((a - 4.6)^2/1.6 + (b - 0.6)^2/6)) - 1.5*(a - 2)*exp(-((a - 2)^2/4 + (b - 3.3)^2/1.2)) + 11*(a - 2)/1.5*exp(-((a - 2)^2 + (b + 0.1)^2)/1.5), 14*(a - 2), dug(a, b))",
+      "about": "Climb towards the east, in metres for one step on the map."
+    },
+    "north": {
+      "args": [ "a", "b" ],
+      "expr": "mix(0.8 - 6*(b - 0.9)*exp(-((a + 1.6)^2/3.4 + (b - 0.9)^2/3)) - 1.5*(b - 0.6)*exp(-((a - 4.6)^2/1.6 + (b - 0.6)^2/6)) - 5*(b - 3.3)*exp(-((a - 2)^2/4 + (b - 3.3)^2/1.2)) + 11*(b + 0.1)/1.5*exp(-((a - 2)^2 + (b + 0.1)^2)/1.5), 1.2 + 12*max(0, b + 0.1), dug(a, b))",
+      "about": "Climb towards the north."
+    }
+  },
+  "lists": {
+    "x0": { "count": 42, "expr": "i < 2 ? (mark/met + 2*i)/10 : -4.65 + 1.32*wrap(i - 2, 8) + 0.7*(rand(i, 1) - 0.5)", "about": "Where the drops land." },
+    "y0": { "count": 42, "expr": "i < 2 ? 0.9 : -2.95 + 1.45*floor((i - 2)/8) + 0.7*(rand(i, 2) - 0.5)" },
+    "bed": {
+      "count": 400,
+      "expr": "raw(0.5 + 0.15*(wrap(i, 20) + 0.5), -2 + 0.18*(floor(i/20) + 0.5))",
+      "about": "Ground of the hollow, square by square."
+    },
+    "hold": {
+      "count": 17,
+      "expr": "sum(k, 0, 399, max(0, lowest + 0.22*i - bed[k]))*2.7000",
+      "about": "Water in the hollow for each level, in cubic metres."
+    }
+  },
+  "states": {
+    "x": {
+      "count": 42,
+      "init": "x0[i]",
+      "rate": "off(x[i], y[i]) ? 0/sec : -0.02*east(x[i], y[i])*onMap(x[i], y[i])/sec",
+      "unit": "1",
+      "label": "Place of the drops, east"
+    },
+    "y": {
+      "count": 42,
+      "init": "y0[i]",
+      "rate": "off(x[i], y[i]) ? 0/sec : -0.02*north(x[i], y[i])*onMap(x[i], y[i])/sec",
+      "unit": "1",
+      "label": "Place of the drops, north"
+    },
+    "got": {
+      "count": 42,
+      "init": 0,
+      "rate": "ditch < 0.5 && abs(x[i] - 2) < 1.5 && abs(y[i] + 0.2) < 1.8 ? smooth(0, 1, level - H(x[i], y[i]))*(1 - got[i])/(2*sec) : 0/sec",
+      "unit": "1",
+      "label": "In the pond"
+    }
+  },
+  "vars": {
+    "lowest": { "expr": "raw(1.99, -0.13)", "about": "Bottom of the hollow." },
+    "each": { "expr": "rain/(1000*met)*175.000", "about": "Cubic metres for one drop." },
+    "vol": { "expr": "0.6 + each*sum(j, 0, 41, got[j])", "about": "Water in the pond. A small puddle is there from the start." },
+    "level": { "expr": "lowest + 0.22*sum(j, 0, 15, clamp((vol - hold[j])/(hold[j + 1] - hold[j]), 0, 1))", "about": "Level of the pond." },
+    "water": { "expr": "vol*met^3", "unit": "m^3", "label": "Water in the pond" },
+    "deep": { "expr": "(level - lowest)*met", "unit": "m", "label": "Depth of the pond" },
+    "steep": { "expr": "hypot(east(x[0], y[0]), north(x[0], y[0]))/10", "label": "Slope under the red drop" }
+  },
+  "nodes": {
+    "land": { "type": "group", "rot": [ "-pi/2", 0, 0 ] },
+    "ground": {
+      "type": "fieldmap",
+      "in": "land",
+      "x": [ -5, 5 ],
+      "y": [ -3.5, 3.5 ],
+      "value": "H(px, py)",
+      "unit": "m",
+      "label": "Height",
+      "height": "0.2",
+      "map": "earth",
+      "range": [ 0, 20 ],
+      "levels": [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 ],
+      "values": false,
+      "about": "The ground. Each line joins places of the same height."
+    },
+    "pond": {
+      "type": "surface",
+      "in": "land",
+      "over": { "u": [ 0.5, 3.5, 2 ], "v": [ -2, 1.6, 2 ] },
+      "point": [ "u", "v", "0.2*level" ],
+      "tone": "blue",
+      "show": "ditch < 0.5",
+      "about": "The pond. Its level follows from the water that has arrived."
+    },
+    "rainLand": {
+      "type": "sphere",
+      "repeat": { "i": 42 },
+      "at": [ "x[i]", "y[i]", "0.2*H(x[i], y[i]) + 0.06" ],
+      "r": "(i < 2 ? 0.15 : 0.075)*(1 - 0.9*got[i])",
+      "show": "abs(x[i]) < 5 && abs(y[i]) < 3.5 && got[i] < 0.95",
+      "color": "i < 1 ? 0 : i < 2 ? 1 : 2",
+      "map": "dye",
+      "range": [ 0, 2 ],
+      "in": "land",
+      "about": "The drops. The ground alone decides where they go."
+    },
+    "redLand": {
+      "type": "trail",
+      "in": "land",
+      "at": [ "clamp(x[0], -5, 5)", "clamp(y[0], -3.5, 3.5)", "0.2*H(clamp(x[0], -5, 5), clamp(y[0], -3.5, 3.5)) + 0.04" ],
+      "width": 4,
+      "tone": "red"
+    },
+    "yellowLand": {
+      "type": "trail",
+      "in": "land",
+      "at": [ "clamp(x[1], -5, 5)", "clamp(y[1], -3.5, 3.5)", "0.2*H(clamp(x[1], -5, 5), clamp(y[1], -3.5, 3.5)) + 0.04" ],
+      "width": 4,
+      "tone": "yellow"
+    },
+    "nameH": { "type": "label", "in": "land", "at": [ -1.6, 1.55, "0.2*H(-1.6, 1.0) + 0.15" ], "text": "Hill, {H(-1.6, 1.0)*met:2|m}", "side": "center" },
+    "nameP": {
+      "type": "label",
+      "in": "land",
+      "at": [ 2, -0.1, "0.2*level + 0.1" ],
+      "text": "Pond, {deep:2}",
+      "side": "center",
+      "show": "ditch < 0.5 && deep > 1*met"
+    }
+  },
+  "tones": { "red": "#c92a2a", "yellow": "#b8860b", "blue": "#2f7fc4" },
+  "maps": { "earth": [ "#5f8f6b", "#a9c08a", "#e6dcae", "#c99f6b", "#8d6243" ], "dye": [ "#c92a2a", "#b8860b", "#2f7fc4" ] },
+  "readouts": [ "deep", "water", "steep" ],
+  "story": [
+    {
+      "id": "pair",
+      "title": "A step apart",
+      "at": 0,
+      "until": 150,
+      "set": { "mark": -14.5, "rain": 50, "ditch": 0 },
+      "ask": {
+        "question": "The red and the gold drop land 2 m apart, near the top of the hill. Where do they end?",
+        "options": [
+          { "text": "Together in the hollow", "reply": "The red one starts on the other side of the ridge." },
+          {
+            "text": "One in the hollow, the other off the map",
+            "right": true,
+            "reply": "A line runs along the ridge. On either side of it, water goes to a different place."
+          },
+          { "text": "Together at the foot of the hill", "reply": "The gold one starts just on the side of the hollow." }
+        ]
+      },
+      "show": [],
+      "say": "The gold drop is in the pond and the red one has left the map. Between them runs a watershed: a line on the ground that no water crosses. All rain on one side feeds the hollow, now {deep:2} deep."
+    },
+    {
+      "id": "across",
+      "title": "Straight across every line",
+      "at": 0,
+      "until": 60,
+      "set": { "mark": -14.5, "rain": 50, "ditch": 0 },
+      "show": [ "steep" ],
+      "view": { "pitch": 89, "width": 15 },
+      "say": "From straight above, the ground is a map. Along a contour line the ground is level, so nothing pulls the water that way. It goes straight across, the shortest way to the next line down. Where the lines lie close, the ground is steep and the drops are fast."
+    },
+    {
+      "id": "ditch",
+      "title": "Two sets of rings",
+      "at": 0,
+      "until": 150,
+      "set": { "mark": -14.5, "rain": 50, "ditch": 1 },
+      "show": [ "ditch", "mark", "rain" ],
+      "view": { "pitch": 89, "width": 15 },
+      "say": "On a map, the rings of a hill and of a hollow look alike. The water tells them apart: it leaves the one and gathers in the other. Now somebody has dug a ditch through the rim of the hollow. The water runs out through it, so the rings are open and the pond is gone. Close the ditch again and send more rain."
+    }
+  ],
+  "checks": [
+    {
+      "about": "One step sideways from the way of the water, the height is the same",
+      "expr": "(H(x[1] - 0.01*north(x[1], y[1])/hypot(east(x[1], y[1]), north(x[1], y[1])), y[1] + 0.01*east(x[1], y[1])/hypot(east(x[1], y[1]), north(x[1], y[1]))) - H(x[1], y[1]))/0.01",
+      "equals": 0,
+      "scale": "10*steep + 1",
+      "tol": 0.02,
+      "at": 20
+    },
+    {
+      "about": "The climb used for the drops is the climb of the ground",
+      "expr": "(H(x[4] + 0.001, y[4]) - H(x[4] - 0.001, y[4]))/0.002",
+      "equals": "east(x[4], y[4])",
+      "scale": "1",
+      "tol": 0.01,
+      "at": 20
+    },
+    {
+      "about": "And towards the north",
+      "expr": "(H(x[4], y[4] + 0.001) - H(x[4], y[4] - 0.001))/0.002",
+      "equals": "north(x[4], y[4])",
+      "scale": "1",
+      "tol": 0.01,
+      "at": 20
+    },
+    { "about": "Water never climbs", "expr": "sum(j, 0, 41, H(x[j], y[j]) > H(x0[j], y0[j]) + 0.001 ? 1 : 0)", "equals": 0 },
+    {
+      "about": "The ground under the surface of the pond holds just the water that arrived",
+      "expr": "sum(p, 0, 24, sum(q, 0, 23, max(0, level - raw(0.5 + 0.12*(p + 0.5), -2 + 0.15*(q + 0.5)))))*1.8",
+      "equals": "vol",
+      "tol": 0.03,
+      "at": 150,
+      "with": { "ditch": 0 }
+    },
+    {
+      "about": "The gold drop ends in the pond",
+      "expr": "got[1]",
+      "equals": 1,
+      "tol": 0.02,
+      "at": 150,
+      "with": { "mark": -14.5, "ditch": 0, "rain": 50 }
+    },
+    { "about": "The red one leaves the map", "expr": "abs(x[0]) >= 5 || abs(y[0]) >= 3.5", "equals": 1, "at": 150, "with": { "mark": -14.5 } },
+    { "about": "The pond never runs over its rim", "expr": "level < raw(2, -2.3)", "equals": 1, "at": 150 }
+  ]
+}

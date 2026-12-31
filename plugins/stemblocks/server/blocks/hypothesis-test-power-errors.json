@@ -1,0 +1,596 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "hypothesis-test-power-errors",
+  "title": "False alarms and missed faults: setting an alarm limit",
+  "about": "Even a good machine does not fill all bottles equally, so its daily average goes up and down. An alarm limit can therefore make two mistakes: stop a good machine, or miss a faulty one. The upper machine is set right, the lower one overfills. Each day n bottles are weighed, and their average drops as a ball. Past the copper line the alarm lamp lights up.",
+  "topics": [
+    "probability and statistics",
+    "hypothesis test",
+    "statistical power",
+    "quality control"
+  ],
+  "params": {
+    "cut": {
+      "value": 503.25,
+      "min": 500.25,
+      "max": 507.75,
+      "step": 0.5,
+      "unit": "mL",
+      "label": "Alarm above",
+      "tex": "c"
+    },
+    "n": {
+      "value": 4,
+      "min": 1,
+      "max": 16,
+      "step": 1,
+      "label": "Bottles weighed each day",
+      "tex": "n"
+    },
+    "d": {
+      "value": 3,
+      "min": 1,
+      "max": 6,
+      "step": 0.5,
+      "unit": "mL",
+      "label": "Overfill of the faulty machine",
+      "tex": "\\delta"
+    },
+    "sigma": {
+      "value": 4,
+      "unit": "mL",
+      "hidden": true,
+      "label": "Spread of single bottles",
+      "tex": "\\sigma"
+    },
+    "mu": {
+      "value": 500,
+      "unit": "mL",
+      "hidden": true,
+      "label": "Target fill"
+    },
+    "sweep": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 slides the alarm line higher after the 100 days to compare stricter limits."
+    },
+    "strict": {
+      "value": 504.75,
+      "unit": "mL",
+      "hidden": true,
+      "about": "Stricter alarm limit reached at the end of Beat 2 (about 1 % false alarms at n = 4)."
+    },
+    "pc": {
+      "value": 1,
+      "unit": "%",
+      "hidden": true
+    },
+    "one": {
+      "value": 1,
+      "unit": "mL",
+      "hidden": true
+    },
+    "sec": {
+      "value": 1,
+      "unit": "s",
+      "hidden": true
+    }
+  },
+  "tones": {
+    "liquid": {
+      "light": "#0f7a72",
+      "dark": "#3cc9bc"
+    },
+    "alarm": {
+      "light": "#c4491b",
+      "dark": "#ff8c5a"
+    }
+  },
+  "fns": {
+    "bottleG": {
+      "args": ["day", "j"],
+      "expr": "mu + sigma*rnorm(17*day + j, 503)",
+      "about": "Single bottle fill on the good machine for day and bottle index j."
+    },
+    "bottleB": {
+      "args": ["day", "j"],
+      "expr": "mu + d + sigma*rnorm(17*day + j, 811)",
+      "about": "Single bottle fill on the faulty machine for day and bottle index j."
+    },
+    "xOf": {
+      "args": ["v"],
+      "expr": "-1.45 + 6*(v - 495*one)/(14*one)",
+      "about": "Horizontal scene coordinate across the 495 to 509 mL piles."
+    },
+    "pdfG": {
+      "args": ["x"],
+      "expr": "exp(-0.5*((x - mu/one)/(se/one))^2)/((se/one)*sqrt(2*pi))",
+      "about": "Long-run normal distribution of daily means from the good machine."
+    },
+    "pdfB": {
+      "args": ["x"],
+      "expr": "exp(-0.5*((x - (mu + d)/one)/(se/one))^2)/((se/one)*sqrt(2*pi))",
+      "about": "Long-run normal distribution of daily means from the faulty machine."
+    }
+  },
+  "lists": {
+    "born": {
+      "count": 100,
+      "unit": "s",
+      "expr": "(i < 4 ? 0.25 + 1.1*i : 4.6 + (i - 4)*0.085)*sec",
+      "about": "Arrival time of each day. The first four drop slowly so each weighing is easy to follow."
+    },
+    "meanG": {
+      "count": 100,
+      "expr": "sum(j, 0, n - 1, bottleG(i, j)/one)/n",
+      "about": "Daily mean fill (mL) of the good machine across n bottles."
+    },
+    "meanB": {
+      "count": 100,
+      "expr": "sum(j, 0, n - 1, bottleB(i, j)/one)/n",
+      "about": "Daily mean fill (mL) of the faulty machine across n bottles."
+    }
+  },
+  "vars": {
+    "gate": {
+      "expr": "cut + (sweep > 0.5 ? smooth(14.3, 17.3, t/sec) : 0)*(strict - cut)",
+      "unit": "mL",
+      "label": "Alarm above"
+    },
+    "se": {
+      "expr": "sigma/sqrt(n)",
+      "unit": "mL",
+      "label": "Spread of a day's mean",
+      "tex": "\\sigma/\\sqrt{n}"
+    },
+    "days": {
+      "expr": "sum(k, 0, 99, t >= born[k] ? 1 : 0)",
+      "label": "Days weighed"
+    },
+    "today": {
+      "expr": "max(0, days - 1)"
+    },
+    "fresh": {
+      "expr": "days < 1 ? 0 : today > 3 ? 1 : smooth(0, 0.38, (t - born[today])/sec)"
+    },
+    "wrongG": {
+      "expr": "pileG_above()",
+      "label": "False alarms (out of 100)"
+    },
+    "wrongB": {
+      "expr": "pileB_below()",
+      "label": "Missed faults (out of 100)"
+    },
+    "endGate": {
+      "expr": "sweep > 0.5 ? strict : cut",
+      "unit": "mL"
+    },
+    "wrongGEnd": {
+      "expr": "sum(i, 0, 99, meanG[i]*one > endGate ? 1 : 0)"
+    },
+    "wrongBEnd": {
+      "expr": "sum(i, 0, 99, meanB[i]*one <= endGate ? 1 : 0)"
+    },
+    "falseP": {
+      "expr": "100*pc*(1 - norm_cdf((gate - mu)/se))",
+      "unit": "%",
+      "label": "False alarms in the long run",
+      "tex": "\\alpha"
+    },
+    "missP": {
+      "expr": "100*pc*norm_cdf((gate - mu - d)/se)",
+      "unit": "%",
+      "label": "Missed faults in the long run",
+      "tex": "\\beta"
+    },
+    "powerP": {
+      "expr": "100*pc - missP",
+      "unit": "%",
+      "label": "Faults caught (power)"
+    },
+    "gx": {
+      "expr": "xOf(gate)"
+    },
+    "pitch": {
+      "expr": "min(0.54, 2.32/n)"
+    },
+    "hw": {
+      "expr": "min(0.17, 0.38*pitch)"
+    },
+    "lampGOn": {
+      "expr": "days > 0 && meanG[today]*one > gate ? 1 : 0"
+    },
+    "lampBOn": {
+      "expr": "days > 0 && meanB[today]*one > gate ? 1 : 0"
+    }
+  },
+  "time": {
+    "duration": "sweep > 0.5 ? 18*sec : 14*sec",
+    "rate": 1,
+    "unit": "s",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 1.24,
+    "phone": 0.96
+  },
+  "nodes": {
+    "alarmZone": {
+      "type": "box",
+      "at": ["(gx + 4.55)/2", 0.02, -0.22],
+      "size": ["max(0.02, 4.55 - gx)", 5.88, 0.02],
+      "round": 0,
+      "tone": "alarm",
+      "opacity": 0.09,
+      "about": "Alarm zone: any day's average landing here lights the alarm lamp."
+    },
+    "trayG": {
+      "type": "box",
+      "at": [-3.35, 0.70, -0.02],
+      "size": [2.52, 0.10, 0.06],
+      "round": 0,
+      "material": "steel",
+      "about": "Weighing tray holding today's n bottles from the good machine."
+    },
+    "targetLineG": {
+      "type": "line",
+      "points": [[-4.58, 1.32, -0.06], [-2.12, 1.32, -0.06]],
+      "width": 1.1,
+      "dash": true,
+      "tone": "muted",
+      "opacity": 0.55
+    },
+    "liqG": {
+      "type": "box",
+      "repeat": { "j": "n" },
+      "let": {
+        "bx": "-3.35 + (j - (n - 1)/2)*pitch",
+        "h": "fresh*clamp(0.56 + 0.048*(bottleG(today, j) - mu)/one, 0.08, 1.00)"
+      },
+      "at": ["bx", "0.76 + h/2", 0.02],
+      "size": ["1.88*hw", "max(0.01, h)", 0.04],
+      "round": 0,
+      "tone": "liquid",
+      "opacity": 0.86,
+      "show": "fresh > 0.02 ? 1 : 0",
+      "about": "Liquid inside today's bottles from the good machine (level differences enlarged)."
+    },
+    "glassG": {
+      "type": "line",
+      "repeat": { "j": "n" },
+      "let": {
+        "bx": "-3.35 + (j - (n - 1)/2)*pitch",
+        "nw": "0.45*hw"
+      },
+      "points": [
+        ["bx - hw", 0.76, 0.06],
+        ["bx - hw", 1.82, 0.06],
+        ["bx - nw", 1.96, 0.06],
+        ["bx - nw", 2.12, 0.06],
+        ["bx + nw", 2.12, 0.06],
+        ["bx + nw", 1.96, 0.06],
+        ["bx + hw", 1.82, 0.06],
+        ["bx + hw", 0.76, 0.06],
+        ["bx - hw", 0.76, 0.06]
+      ],
+      "width": 1.4,
+      "tone": "ink",
+      "opacity": 0.80,
+      "about": "Glass bottles weighed today from the good machine."
+    },
+    "lampG": {
+      "type": "bulb",
+      "at": [-3.35, 2.52, 0.05],
+      "r": 0.17,
+      "socket": "down",
+      "tone": "alarm",
+      "power": "lampGOn > 0.5 ? 1.15 : 0",
+      "about": "Alarm lamp for the good machine. Glows on a false alarm day."
+    },
+    "pileG": {
+      "type": "pile",
+      "at": [1.55, 1.78, 0.02],
+      "size": [6.0, 2.04],
+      "values": "meanG[i]",
+      "count": 100,
+      "shown": "days",
+      "range": [495, 509],
+      "step": 0.5,
+      "cut": "gate/one",
+      "mark": "mu/one",
+      "fulcrum": true,
+      "tone": "muted",
+      "aboveTone": "alarm",
+      "cutTone": "accent",
+      "markTone": "muted",
+      "density": "days >= 90 ? pdfG(px) : none",
+      "about": "100 daily averages from the good machine. Copper balls past the gate are false alarms."
+    },
+    "nameG": {
+      "type": "label",
+      "at": [-4.55, 3.16, 0.15],
+      "side": "right",
+      "text": "Good machine ({mu:3})",
+      "tone": "ink",
+      "labelSize": 0.94
+    },
+    "countG": {
+      "type": "label",
+      "at": [-4.55, 0.28, 0.15],
+      "side": "right",
+      "text": "False alarms: {wrongG:0}",
+      "tone": "alarm",
+      "labelSize": 0.94
+    },
+
+    "trayB": {
+      "type": "box",
+      "at": [-3.35, -2.90, -0.02],
+      "size": [2.52, 0.10, 0.06],
+      "round": 0,
+      "material": "steel",
+      "about": "Weighing tray holding today's n bottles from the faulty machine."
+    },
+    "targetLineB": {
+      "type": "line",
+      "points": [[-4.58, -2.28, -0.06], [-2.12, -2.28, -0.06]],
+      "width": 1.1,
+      "dash": true,
+      "tone": "muted",
+      "opacity": 0.55
+    },
+    "liqB": {
+      "type": "box",
+      "repeat": { "j": "n" },
+      "let": {
+        "bx": "-3.35 + (j - (n - 1)/2)*pitch",
+        "h": "fresh*clamp(0.56 + 0.048*(bottleB(today, j) - mu)/one, 0.08, 1.00)"
+      },
+      "at": ["bx", "-2.84 + h/2", 0.02],
+      "size": ["1.88*hw", "max(0.01, h)", 0.04],
+      "round": 0,
+      "tone": "velocity",
+      "opacity": 0.86,
+      "show": "fresh > 0.02 ? 1 : 0",
+      "about": "Liquid inside today's bottles from the faulty machine (overfilling by d mL)."
+    },
+    "glassB": {
+      "type": "line",
+      "repeat": { "j": "n" },
+      "let": {
+        "bx": "-3.35 + (j - (n - 1)/2)*pitch",
+        "nw": "0.45*hw"
+      },
+      "points": [
+        ["bx - hw", -2.84, 0.06],
+        ["bx - hw", -1.78, 0.06],
+        ["bx - nw", -1.64, 0.06],
+        ["bx - nw", -1.48, 0.06],
+        ["bx + nw", -1.48, 0.06],
+        ["bx + nw", -1.64, 0.06],
+        ["bx + hw", -1.78, 0.06],
+        ["bx + hw", -2.84, 0.06],
+        ["bx - hw", -2.84, 0.06]
+      ],
+      "width": 1.4,
+      "tone": "ink",
+      "opacity": 0.80,
+      "about": "Glass bottles weighed today from the faulty machine."
+    },
+    "lampB": {
+      "type": "bulb",
+      "at": [-3.35, -1.08, 0.05],
+      "r": 0.17,
+      "socket": "down",
+      "tone": "alarm",
+      "power": "lampBOn > 0.5 ? 1.15 : 0",
+      "about": "Alarm lamp for the faulty machine. Stays dark on a missed-fault day."
+    },
+    "pileB": {
+      "type": "pile",
+      "at": [1.55, -1.82, 0.02],
+      "size": [6.0, 2.04],
+      "values": "meanB[i]",
+      "count": 100,
+      "shown": "days",
+      "range": [495, 509],
+      "step": 0.5,
+      "cut": "gate/one",
+      "mark": "(mu + d)/one",
+      "fulcrum": true,
+      "tone": "velocity",
+      "aboveTone": "muted",
+      "cutTone": "accent",
+      "markTone": "muted",
+      "density": "days >= 90 ? pdfB(px) : none",
+      "about": "100 daily averages from the faulty machine. Blue balls left of the gate are missed faults."
+    },
+    "nameB": {
+      "type": "label",
+      "at": [-4.55, -0.44, 0.15],
+      "side": "right",
+      "text": "Overfills +{d:2}",
+      "tone": "velocity",
+      "labelSize": 0.94
+    },
+    "countB": {
+      "type": "label",
+      "at": [-4.55, -3.32, 0.15],
+      "side": "right",
+      "text": "Missed: {wrongB:0}",
+      "tone": "velocity",
+      "labelSize": 0.94
+    },
+
+    "gateLine": {
+      "type": "line",
+      "points": [["gx", -2.92, 0.14], ["gx", 3.32, 0.14]],
+      "width": 2.8,
+      "tone": "accent"
+    },
+    "grip": {
+      "type": "sphere",
+      "at": ["gx", 3.38, 0.18],
+      "r": 0.16,
+      "tone": "accent",
+      "drag": {
+        "param": "cut",
+        "along": "x",
+        "gain": 2.333333
+      },
+      "about": "Alarm limit handle. Drag left or right."
+    },
+    "gateName": {
+      "type": "label",
+      "at": ["gx", 3.62, 0.18],
+      "side": "top",
+      "text": "Alarm > {gate:5}",
+      "tone": "accent",
+      "labelSize": 0.96
+    }
+  },
+  "plots": {
+    "trade": {
+      "title": "What each alarm limit costs in the long run",
+      "over": { "c": [500, 508] },
+      "now": "gate",
+      "xLabel": "Alarm above",
+      "xUnit": "mL",
+      "yUnit": "%",
+      "range": [0, 100],
+      "y": [
+        {
+          "expr": "100*pc*(1 - norm_cdf((c*one - mu)/se))",
+          "label": "False alarms",
+          "unit": "%",
+          "tone": "accent"
+        },
+        {
+          "expr": "100*pc*norm_cdf((c*one - mu - d)/se)",
+          "label": "Missed faults",
+          "unit": "%",
+          "tone": "velocity"
+        }
+      ]
+    }
+  },
+  "readouts": ["falseP", "missP", "se"],
+  "equations": {
+    "power": {
+      "tex": "\\alpha = P(\\bar x > c \\mid \\mu_0), \\qquad \\beta = P(\\bar x \\leq c \\mid \\mu_0 + \\delta), \\qquad \\text{power} = 1 - \\beta",
+      "about": "Type I error, type II error and power. The power is the share of faulty days that the alarm catches."
+    },
+    "se": {
+      "tex": "\\sym{se} = \\frac{\\sym{sigma}}{\\sqrt{\\sym{n}}}",
+      "about": "The spread (standard error) of a day's mean shrinks with the square root of the number of bottles weighed. Four times as many bottles halve it."
+    }
+  },
+  "story": [
+    {
+      "id": "days",
+      "title": "A hundred days, two overlapping piles",
+      "at": 0,
+      "until": 14,
+      "set": { "cut": 503.25, "n": 4, "d": 3, "sweep": 0 },
+      "show": [],
+      "say": "Each day {n:0} glass bottles are weighed on the tray and their average drops onto the pile. Over 100 days, the good machine trips the copper alarm on {wrongGEnd:0} days (false alarms), while the faulty machine slips under the limit on {wrongBEnd:0} days (blue missed faults). The dashed curves show the shapes that the piles would take in the long run."
+    },
+    {
+      "id": "strict",
+      "title": "Raising the limit trades false alarms for missed faults",
+      "at": 14,
+      "until": 18,
+      "ask": {
+        "question": "The copper false alarms on the good machine are a nuisance. Suppose we slide the copper alarm line right until false alarms almost stop. What happens to the blue missed-fault days on the faulty machine below?",
+        "set": { "cut": 503.25, "n": 4, "d": 3, "sweep": 0 },
+        "options": [
+          {
+            "text": "Fewer missed faults, because the alarm is stricter",
+            "reply": "A higher threshold is stricter about ringing, which means it lets more overfilled days pass in silence."
+          },
+          {
+            "text": "The same, because the faulty machine did not change",
+            "reply": "The faulty machine stayed put, yet moving the alarm line right leaves more of its pile on the quiet blue side."
+          },
+          {
+            "text": "More missed faults",
+            "right": true,
+            "reply": "Sliding the gate right clears the copper false alarms, but cuts deeper into the faulty machine's pile."
+          }
+        ]
+      },
+      "set": { "cut": 503.25, "n": 4, "d": 3, "sweep": 1 },
+      "show": ["trade"],
+      "say": "At the higher limit of {strict:5}, false alarms fall to {wrongGEnd:0} while missed faults climb to {wrongBEnd:0} of 100 days. While the two piles overlap, moving the limit lowers one error and raises the other. The false alarm is called a type I error, the missed fault a type II error."
+    },
+    {
+      "id": "more",
+      "title": "Weighing more bottles narrows both piles",
+      "at": 0,
+      "until": 14,
+      "set": { "cut": 501.75, "n": 16, "d": 3, "sweep": 0 },
+      "show": ["se"],
+      "say": "Now {n:0} bottles are weighed each day. Random bottle variation averages down, cutting the spread of each day's mean to {se:2}. Both piles narrow around the same two centres and overlap far less. So the limit can come down to {cut:5}, which leaves {wrongGEnd:0} false alarms and {wrongBEnd:0} missed faults in this 100-day run."
+    },
+    {
+      "id": "try",
+      "title": "Balance the two mistakes yourself",
+      "at": 14,
+      "until": 14,
+      "set": { "cut": 501.25, "n": 4, "d": 3, "sweep": 0 },
+      "show": ["cut", "n", "d", "trade", "power"],
+      "say": "[Drag the copper handle](grip) left and right, or change the bottles per day and overfill size. Which mistake costs more, stopping a healthy line or shipping overfilled bottles, decides where the limit belongs."
+    }
+  ],
+  "checks": [
+    {
+      "about": "Exact normal tail: 1.64485 standard errors above the mean leave 5 % false alarms",
+      "expr": "1 - norm_cdf(1.64485)",
+      "equals": 0.05,
+      "tol": 0.0005
+    },
+    {
+      "about": "Empirical false alarms on 100 seeded days agree with the theoretical normal tail",
+      "at": 14,
+      "expr": "abs(wrongG - falseP/pc) < 4*sqrt(100*max(0.02, falseP/(100*pc))) + 2"
+    },
+    {
+      "about": "Empirical missed faults on 100 seeded days agree with the theoretical normal tail",
+      "at": 14,
+      "expr": "abs(wrongB - missP/pc) < 22"
+    },
+    {
+      "about": "Sample spread of the 100 good-machine daily means matches sigma over square root of n",
+      "at": 14,
+      "expr": "pileG_sd()*one",
+      "equals": "se",
+      "tol": 0.25
+    },
+    {
+      "about": "Raising the alarm limit from 503.25 to 504.75 mL increases missed faults while cutting false alarms",
+      "with": { "cut": 503.25, "n": 4, "d": 3, "sweep": 1 },
+      "at": 18,
+      "expr": "wrongB > 60 && wrongG <= 3"
+    },
+    {
+      "about": "Weighing 16 bottles per day halves standard error and cuts both error rates below 12 % at 501.75 mL",
+      "with": { "cut": 501.75, "n": 16, "d": 3, "sweep": 0 },
+      "at": 14,
+      "expr": "abs(se/one - 1) < 0.0001 && falseP/pc < 5 && missP/pc < 12"
+    },
+    {
+      "about": "Every day is counted once: alarms and quiet days of each machine are 100, and the words count what the piles show.",
+      "at": 14,
+      "with": {
+        "sweep": 0
+      },
+      "expr": "pileG_above() + pileG_below() + 1000*(pileB_above() + wrongBEnd)",
+      "equals": 100100,
+      "tol": 1e-06
+    }
+  ]
+}

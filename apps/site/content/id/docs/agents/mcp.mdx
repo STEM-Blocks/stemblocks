@@ -7,6 +7,35 @@ group: AI agents
 
 `@sulur/stemblocks-mcp` adalah server untuk [Model Context Protocol](https://modelcontextprotocol.io). Asisten mendapat alat untuk menulis dokumen, memeriksa fisikanya, melihat hasilnya, dan mengubahnya.
 
+## Plugin: skill dan alat dalam satu paket
+
+Untuk Claude Code dan Codex, cara tercepat adalah memasang plugin dari GitHub. Isinya server ini, skill beserta panduannya, dan semua blok. Kamu tidak perlu mengklon repositori, memakai npm, atau mengatur path folder. Yang dibutuhkan hanya Node 22.18 atau lebih baru.
+
+<TabGroup label="Asisten">
+<Tab name="Claude Code">
+
+```sh
+claude plugin marketplace add sulurdotdev/stemblocks
+claude plugin install stemblocks@stemblocks
+```
+
+</Tab>
+<Tab name="Codex">
+
+```sh
+codex plugin marketplace add sulurdotdev/stemblocks
+codex plugin add stemblocks@stemblocks
+```
+
+</Tab>
+</TabGroup>
+
+Setelah itu, buka asisten di folder tempat blokmu disimpan, lalu minta dibuatkan blok. Server hanya bisa mengakses file `.json` di folder tersebut.
+
+## Server saja
+
+Untuk asisten lain yang mendukung MCP, atau jika kamu hanya ingin alatnya tanpa skill.
+
 <BeforeNpm>
 
 Versi pertamanya sudah ada di repositori. Paketnya **belum tersedia di npm**, jadi jalankan dari hasil klon. Kamu memerlukan Node 22.18 atau lebih baru serta pnpm.
@@ -109,8 +138,9 @@ Aplikasi lain tercantum di [README paket ini](https://github.com/sulurdotdev/ste
 | --- | --- |
 | `stem_guide` | Menjelaskan format dokumen: suatu bagian, tipe node, rumus, dan panduan dari skill |
 | `stem_blocks` | Mencari blok bawaan menurut topik, lalu membaca seluruh atau sebagian isinya |
+| `stem_read` | Membaca file milikmu, seluruhnya atau sebagian |
 | `stem_data` | Mencari konstanta dan sifat material, serta mengonversi satuan. Lihat [Paket data](/docs/reference/data) |
-| `stem_check` | Memeriksa nama, satuan, fisika, dan tata letak |
+| `stem_check` | Memeriksa nama, satuan, fisika, dan tata letak, lalu menyebutkan rumus yang [belum dijaga pemeriksaan apa pun](/docs/concepts/checks#find-a-law-that-proves-something) |
 | `stem_render` | Menggambar satu momen, satu beat, seluruh cerita, atau beberapa momen |
 | `stem_describe` | Menjelaskan isi dokumen dalam kata-kata |
 | `stem_compute` | Menghitung rumus untuk waktu dan parameter apa pun |
@@ -127,6 +157,7 @@ Tersedia dua prompt, yaitu `explain_phenomenon` dan `review_block`. Resource yan
 | --- | --- |
 | `--root <folder>` | Server boleh membaca dokumen di dalam folder ini. Kamu bisa memberikannya lebih dari sekali. Tanpa opsi ini, yang dipakai adalah folder tempat server dijalankan |
 | `--write` | Mengizinkan `stem_patch` menulis file di dalam folder tersebut bila diminta oleh panggilan |
+| `--workspace` | Mengambil folder dari asisten pada setiap panggilan, sebagai ganti `--root`. Plugin untuk Codex memakainya |
 | `--http <port>` | Menjalankan Streamable HTTP di `http://127.0.0.1:<port>/mcp` alih-alih stdio |
 | `--timeout <s>` | Batas waktu maksimum per dokumen dalam detik, default-nya 20 |
 

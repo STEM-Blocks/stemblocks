@@ -568,10 +568,11 @@ function drawMembrane(p: Props, raw: Props, kit: CompKit): void {
     if (Math.abs(rate) > 1e-4) {
       const span = poreH * 1.95;
       const pr = thick * 0.125;
-      const emit = (dirS: number, tone: Tone, xOff: number) => {
+      // `moved` falls while the pump runs backwards, so it already holds the direction
+      const emit = (way: number, tone: Tone, xOff: number) => {
         const col = theme.tones[tone];
         for (let k = 0; k < 3; k++) {
-          let s = (k / 3 + moved * 0.55 * dirS) % 1;
+          let s = (k / 3 + moved * 0.55 * way) % 1;
           if (s < 0) s += 1;
           const py = (s - 0.5) * span;
           const edge = clamp(Math.min(s, 1 - s) * 6, 0, 1);
@@ -581,8 +582,8 @@ function drawMembrane(p: Props, raw: Props, kit: CompKit): void {
           if (solid > 0.004) kit.put(G.ball(sides(8, 14)), mul(T, scaled(at([cx + xOff, py, 0]), dP, dP, dP)), solid, 0, painted, col);
         }
       };
-      emit(Math.sign(rate), outTone, inTone ? -hw * 0.14 : 0);
-      if (inTone) emit(-Math.sign(rate), inTone, hw * 0.14);
+      emit(1, outTone, inTone ? -hw * 0.14 : 0);
+      if (inTone) emit(-1, inTone, hw * 0.14);
     }
     if (pmRaw[idx]?.label) {
       const s = (chList.length + idx) % 2 === 0 ? 1 : -1;

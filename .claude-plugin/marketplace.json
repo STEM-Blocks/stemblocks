@@ -1,0 +1,13 @@
+{
+  "name": "stemblocks",
+  "owner": { "name": "Sulur", "url": "https://github.com/sulurdotdev" },
+  "metadata": { "description": "Interactive models for science and engineering" },
+  "plugins": [
+    {
+      "name": "stemblocks",
+      "source": "./plugins/stemblocks",
+      "description": "Write, check, look at and edit interactive science models",
+      "category": "education"
+    }
+  ]
+}

@@ -181,14 +181,14 @@
   "states": {
     "L": {
       "init": "L0",
-      "rate": "-kd*L",
+      "rate": "-rDecay",
       "unit": "mg/L",
       "tex": "L",
       "label": "Remaining waste (BOD)"
     },
     "D": {
       "init": "D0",
-      "rate": "kd*L - kr*D",
+      "rate": "rDecay - rAir",
       "unit": "mg/L",
       "tex": "D",
       "label": "Oxygen deficit"
@@ -241,14 +241,40 @@
       "unit": "1",
       "about": "Argument of the logarithm in the critical travel time formula"
     },
+    "empty": {
+      "expr": "sag(tc, L0, D0) > DOsat ? 1 : 0",
+      "unit": "1",
+      "about": "1 when the load is so large that the river runs out of oxygen"
+    },
+    "tA": {
+      "expr": "empty > 0.5 ? nearer(nearer(nearer(nearer(nearer(nearer(nearer(nearer(0*d1)))))))) : tc",
+      "unit": "d",
+      "about": "When the oxygen is gone. Newton's method from the outfall"
+    },
+    "LA": {
+      "expr": "L0*exp(-kd*tA)",
+      "unit": "mg/L",
+      "about": "Waste that is left when the oxygen is gone"
+    },
+    "tB": {
+      "expr": "empty > 0.5 ? tA + max(0*d1, (LA - kr*DOsat/kd)/(kr*DOsat)) : tc",
+      "unit": "d",
+      "about": "When oxygen comes back. Until then the bacteria use all that the air gives"
+    },
+    "LB": {
+      "expr": "empty > 0.5 ? kr*DOsat/kd : LA",
+      "unit": "mg/L",
+      "about": "Waste that is left when oxygen comes back"
+    },
     "tc": {
       "expr": "kd*L0 <= kr*D0 ? 0*d1 : (abs(kr - kd)*d1 < 0.001 ? max(0*d1, (1 - D0/L0)/kr) : max(0*d1, ln(max(1e-6, tcArg))/(kr - kd)))",
       "unit": "d",
       "tex": "t_c",
-      "label": "Time to lowest oxygen"
+      "label": "Time to lowest oxygen",
+      "about": "As long as the river does not run out of oxygen"
     },
     "xc": {
-      "expr": "86.4*v*tc",
+      "expr": "86.4*v*(empty > 0.5 ? tA : tc)",
       "unit": "km",
       "tex": "x_c",
       "label": "Distance to lowest oxygen"
@@ -266,7 +292,7 @@
       "label": "Lowest oxygen"
     },
     "rDecay": {
-      "expr": "kd*L",
+      "expr": "D >= DOsat ? min(kd*L, kr*DOsat) : kd*L",
       "unit": "mg/(L*d)",
       "tex": "k_d L",
       "label": "Oxygen used by bacteria"
@@ -284,7 +310,7 @@
       "label": "Net rate of oxygen loss"
     },
     "kdTc": {
-      "expr": "kd*L0*exp(-kd*tc)",
+      "expr": "useT(empty > 0.5 ? tA : tc)",
       "unit": "mg/(L*d)",
       "label": "Balanced rate at critical point"
     },
@@ -297,13 +323,28 @@
   "fns": {
     "LofT": {
       "args": ["tau"],
-      "expr": "L0*exp(-kd*tau)",
+      "expr": "tau <= tA ? L0*exp(-kd*tau) : tau < tB ? LA - kr*DOsat*(tau - tA) : LB*exp(-kd*(tau - tB))",
       "about": "Analytical remaining BOD at travel time tau"
+    },
+    "sag": {
+      "args": ["tau", "l", "d"],
+      "expr": "abs(kr - kd)*d1 < 0.001 ? (kd*l*tau + d)*exp(-kr*tau) : (kd*l/(kr - kd))*(exp(-kd*tau) - exp(-kr*tau)) + d*exp(-kr*tau)",
+      "about": "Streeter-Phelps oxygen deficit a time tau after the waste was l and the deficit d"
+    },
+    "nearer": {
+      "args": ["tau"],
+      "expr": "clamp(tau + (DOsat - sag(tau, L0, D0))/max(1e-6*DO1/d1, kd*L0*exp(-kd*tau) - kr*sag(tau, L0, D0)), 0*d1, tc)",
+      "about": "One step of Newton's method towards the time when the oxygen is gone"
     },
     "DofT": {
       "args": ["tau"],
-      "expr": "abs(kr - kd)*d1 < 0.001 ? (kd*L0*tau + D0)*exp(-kr*tau) : (kd*L0/(kr - kd))*(exp(-kd*tau) - exp(-kr*tau)) + D0*exp(-kr*tau)",
-      "about": "Analytical Streeter-Phelps oxygen deficit at travel time tau"
+      "expr": "tau <= tA ? sag(tau, L0, D0) : empty > 0.5 ? (tau < tB ? DOsat : sag(tau - tB, LB, DOsat)) : sag(tau, L0, D0)",
+      "about": "Analytical oxygen deficit at travel time tau: Streeter-Phelps, and no oxygen at all in between when the load is too large"
+    },
+    "useT": {
+      "args": ["tau"],
+      "expr": "empty > 0.5 && tau >= tA && tau < tB ? kr*DOsat : kd*LofT(tau)",
+      "about": "Oxygen that bacteria use at travel time tau"
     },
     "DOofT": {
       "args": ["tau"],
@@ -346,8 +387,18 @@
       "expr": "kdTc",
       "equals": "krTc",
       "scale": "kd*L0",
-      "tol": 0.002,
-      "with": { "L0": 22, "T": 20, "kr20": 0.45, "v": 0.2 }
+      "tol": 0.002
+    },
+    {
+      "about": "No river holds less than no oxygen",
+      "expr": "DofT(t) <= DOsat*1.0001 && D <= DOsat*1.005"
+    },
+    {
+      "about": "All waste that goes is paid with oxygen: from the water, or from the air",
+      "expr": "D - D0",
+      "equals": "(L0 - LofT(t)) - integral(s, 0*d1, t, kr*DofT(s))",
+      "scale": "DOsat",
+      "tol": 0.01
     },
     {
       "about": "Lowest oxygen occurs downstream of the outfall and is strictly lower than at the pipe",
@@ -675,7 +726,7 @@
       "now": "xNow/km1",
       "y": [
         {
-          "expr": "kd*Lof(s*km1)",
+          "expr": "useT(s*km1/(86.4*v))",
           "label": "Used by bacteria ($k_d L$)",
           "tone": "waste",
           "unit": "mg/(L*d)"
@@ -707,7 +758,7 @@
           "label": "Used by bacteria",
           "unit": "mg/(L*d)",
           "nodes": ["decayOut"],
-          "series": ["rates.kd*Lof(s*km1)"]
+          "series": ["rates.useT(s*km1/(86.4*v))"]
         },
         "air": {
           "expr": "-rAir",

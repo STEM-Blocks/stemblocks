@@ -1,0 +1,864 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "harvest-collapse",
+  "title": "How fishing empties a bay slowly, then suddenly",
+  "about": "A bay gains new fish every year, and the boats take some away. When they take more than the bay gains, the stock shrinks. Each fish in the picture stands for ten tonnes. The two piles on the quay show one year: the catch, and the new fish. The bay is invented.",
+  "topics": [
+    "ecology",
+    "fisheries",
+    "resource economics",
+    "logistic growth",
+    "maximum sustainable yield"
+  ],
+  "tones": {
+    "fish": {
+      "light": "#c96a0a",
+      "dark": "#f0a04b"
+    },
+    "caught": {
+      "light": "#b3322a",
+      "dark": "#e8695c"
+    },
+    "born": {
+      "light": "#1f8a7a",
+      "dark": "#45bfa9"
+    }
+  },
+  "params": {
+    "Q": {
+      "value": 105,
+      "min": 0,
+      "max": 130,
+      "step": 5,
+      "unit": "t/yr",
+      "label": "Catch allowed",
+      "tex": "Q",
+      "about": "With a fixed quota this much is caught every year. With fixed days at sea, it is what those days bring from a half-full bay"
+    },
+    "rule": {
+      "value": 0,
+      "min": 0,
+      "max": 1,
+      "options": [
+        {
+          "value": 0,
+          "label": "Fixed quota"
+        },
+        {
+          "value": 1,
+          "label": "Fixed days at sea"
+        }
+      ],
+      "label": "The rule"
+    },
+    "s": {
+      "value": 0,
+      "min": 0,
+      "max": 60,
+      "step": 10,
+      "unit": "%",
+      "label": "Fish lost in the bad year",
+      "tex": "s",
+      "about": "Share of the fish that die in year 20, for example in very warm water"
+    },
+    "r": {
+      "value": 0.4,
+      "hidden": true,
+      "unit": "1/yr",
+      "label": "Growth rate",
+      "tex": "r",
+      "about": "How fast a small stock grows"
+    },
+    "K": {
+      "value": 1000,
+      "hidden": true,
+      "unit": "t",
+      "label": "Stock of a full bay",
+      "tex": "K",
+      "about": "As many fish as the food in the bay can feed"
+    },
+    "N0": {
+      "value": 1000,
+      "hidden": true,
+      "min": 10,
+      "max": 1000,
+      "unit": "t",
+      "label": "Stock at the start",
+      "tex": "N_0"
+    },
+    "crate": {
+      "value": 10,
+      "hidden": true,
+      "unit": "t/yr",
+      "label": "One crate in a pile"
+    },
+    "tb": {
+      "value": 20,
+      "hidden": true,
+      "unit": "yr",
+      "label": "The bad year"
+    },
+    "u1": {
+      "value": 1,
+      "hidden": true,
+      "about": "One, to write a value without its unit",
+      "unit": "t/yr"
+    },
+    "y1": {
+      "value": 1,
+      "hidden": true,
+      "about": "One year",
+      "unit": "yr"
+    }
+  },
+  "fns": {
+    "grow": {
+      "args": [
+        "n"
+      ],
+      "expr": "r*n*(1 - n/K)",
+      "about": "New fish a year, for the stock n"
+    },
+    "take": {
+      "args": [
+        "n"
+      ],
+      "expr": "rule > 0.5 ? Q*n/(K/2) : Q",
+      "about": "Catch a year, for the stock n"
+    },
+    "a_": {
+      "args": [
+        "i"
+      ],
+      "expr": "(0.35 + 0.25*hash01(i, 4))*t/y1 + 6.283*hash01(i, 5)",
+      "about": "Where fish i is on its round"
+    }
+  },
+  "states": {
+    "N": {
+      "init": "N0",
+      "rate": "gone > 0.5 ? 0*G : G - H",
+      "unit": "t",
+      "label": "Fish in the bay",
+      "tex": "N"
+    },
+    "gone": {
+      "init": 0,
+      "rate": 0,
+      "label": "The bay is empty"
+    },
+    "tGone": {
+      "init": 0,
+      "rate": 0,
+      "unit": "yr",
+      "label": "Year in which the last fish is caught"
+    }
+  },
+  "events": [
+    {
+      "when": "s > 0 ? t - tb : 0*t - tb",
+      "dir": "up",
+      "set": {
+        "N": "N*(1 - s/100)"
+      },
+      "label": "Bad year",
+      "about": "Part of the fish die."
+    },
+    {
+      "when": "N - K/1000",
+      "dir": "down",
+      "set": {
+        "N": 0,
+        "gone": 1,
+        "tGone": "t"
+      },
+      "label": "The bay is empty"
+    }
+  ],
+  "vars": {
+    "G": {
+      "expr": "grow(N)",
+      "unit": "t/yr",
+      "label": "New fish a year",
+      "tex": "G",
+      "about": "Young fish that grow up, less the fish that die by themselves"
+    },
+    "H": {
+      "expr": "gone > 0.5 ? 0*Q : take(N)",
+      "unit": "t/yr",
+      "label": "Catch a year",
+      "tex": "H"
+    },
+    "top": {
+      "expr": "r*K/4",
+      "unit": "t/yr",
+      "label": "Most new fish in a year",
+      "tex": "G_{\\max}"
+    },
+    "low": {
+      "expr": "Q <= top ? K/2*(1 - sqrt(max(0, 1 - Q/top))) : none",
+      "unit": "t",
+      "label": "Tipping point of the quota"
+    },
+    "high": {
+      "expr": "Q <= top ? K/2*(1 + sqrt(max(0, 1 - Q/top))) : none",
+      "unit": "t",
+      "label": "Where the quota settles"
+    },
+    "way": {
+      "expr": "0.45*t/y1",
+      "about": "The boat goes to and fro"
+    },
+    "boatX": {
+      "expr": "-2.2 + 4*sin(way)"
+    },
+    "netX": {
+      "expr": "boatX - 2.3*cos(way)"
+    }
+  },
+  "time": {
+    "duration": 80,
+    "rate": 3,
+    "unit": "yr",
+    "label": "Time"
+  },
+  "view": {
+    "mode": "3d",
+    "modes": [
+      "3d"
+    ],
+    "aspect": 1.7,
+    "phone": 1.25,
+    "yaw": -6,
+    "pitch": 9
+  },
+  "nodes": {
+    "sand": {
+      "type": "stratum",
+      "kind": "sand",
+      "at": [
+        -2,
+        0,
+        0
+      ],
+      "width": 14,
+      "depth": 5,
+      "top": -6.2,
+      "thick": 0.6
+    },
+    "sea": {
+      "type": "box",
+      "at": [
+        -2,
+        -3.1,
+        0
+      ],
+      "size": [
+        14,
+        6.2,
+        5
+      ],
+      "round": 0.02,
+      "tone": "cold",
+      "opacity": 0.16,
+      "about": "The bay. No fish swim in or out."
+    },
+    "quay": {
+      "type": "box",
+      "at": [
+        9,
+        -3.3,
+        0
+      ],
+      "size": [
+        7.8,
+        7,
+        5
+      ],
+      "round": 0.04,
+      "material": "concrete",
+      "about": "The quay."
+    },
+    "fish": {
+      "type": "extrude",
+      "repeat": {
+        "i": 100
+      },
+      "let": {
+        "a": "a_(i)"
+      },
+      "points": [
+        [
+          0.42,
+          0
+        ],
+        [
+          0.3,
+          0.12
+        ],
+        [
+          0.08,
+          0.19
+        ],
+        [
+          -0.14,
+          0.14
+        ],
+        [
+          -0.3,
+          0.04
+        ],
+        [
+          -0.5,
+          0.17
+        ],
+        [
+          -0.45,
+          0
+        ],
+        [
+          -0.5,
+          -0.17
+        ],
+        [
+          -0.3,
+          -0.04
+        ],
+        [
+          -0.14,
+          -0.14
+        ],
+        [
+          0.08,
+          -0.19
+        ],
+        [
+          0.3,
+          -0.12
+        ]
+      ],
+      "depth": 0.1,
+      "at": [
+        "-2 + 10.4*(hash01(i, 1) - 0.5) + 1.2*cos(a)",
+        "-5.5 + 4.7*hash01(i, 2) + 0.12*sin(2*a)",
+        "3*(hash01(i, 3) - 0.5) + 0.7*sin(a)"
+      ],
+      "rot": [
+        0,
+        "atan2(-0.7*cos(a), -1.2*sin(a))",
+        0
+      ],
+      "scale": 1.15,
+      "show": "clamp(100*N/K - i, 0, 1)",
+      "tone": "fish",
+      "legend": "none",
+      "about": "The shoal. Each fish stands for one hundredth of a full bay."
+    },
+    "boat": {
+      "type": "group",
+      "at": [
+        "boatX",
+        "0.05*sin(3*t/y1)",
+        0
+      ],
+      "rot": [
+        0,
+        0,
+        "0.02*sin(2*t/y1)"
+      ]
+    },
+    "hull": {
+      "type": "extrude",
+      "in": "boat",
+      "points": [
+        [
+          -1.6,
+          0.55
+        ],
+        [
+          -1.2,
+          -0.3
+        ],
+        [
+          1.2,
+          -0.3
+        ],
+        [
+          1.6,
+          0.55
+        ]
+      ],
+      "depth": 1.1,
+      "material": "white",
+      "about": "The boat."
+    },
+    "cabin": {
+      "type": "box",
+      "in": "boat",
+      "at": [
+        0,
+        0.95,
+        0
+      ],
+      "size": [
+        0.9,
+        0.8,
+        0.8
+      ],
+      "round": 0.05,
+      "material": "steel"
+    },
+    "mast": {
+      "type": "cylinder",
+      "in": "boat",
+      "from": [
+        0,
+        1.3,
+        0
+      ],
+      "to": [
+        0,
+        2.2,
+        0
+      ],
+      "r": 0.05,
+      "material": "steel"
+    },
+    "net": {
+      "type": "lathe",
+      "axis": "x",
+      "at": [
+        "netX",
+        -2.6,
+        0
+      ],
+      "profile": [
+        [
+          0.95,
+          -0.7
+        ],
+        [
+          0.75,
+          0.1
+        ],
+        [
+          0.25,
+          0.9
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "scale": [
+        "-sin(way + pi/2) < 0 ? -1 : 1",
+        "0.4 + 0.6*sqrt(H/(100*crate/10))",
+        "0.4 + 0.6*sqrt(H/(100*crate/10))"
+      ],
+      "tone": "ink",
+      "opacity": 0.28,
+      "show": "H > 0.5*crate/10 ? 1 : 0",
+      "about": "The net. It opens wider when the catch is larger."
+    },
+    "rope": {
+      "type": "line",
+      "points": [
+        [
+          "boatX",
+          0,
+          0
+        ],
+        [
+          "netX",
+          -2,
+          0
+        ]
+      ],
+      "width": 1.5,
+      "tone": "ink",
+      "show": "H > 0.5*crate/10 ? 1 : 0"
+    },
+    "caught": {
+      "type": "box",
+      "repeat": {
+        "c": 26
+      },
+      "at": [
+        7,
+        "0.4 + 0.33*c",
+        0.6
+      ],
+      "size": [
+        2.1,
+        "0.27*clamp(H/crate - c, 0.02, 1)",
+        1.5
+      ],
+      "round": 0.04,
+      "show": "H/crate - c > 0.02 ? 1 : 0",
+      "tone": "caught",
+      "legend": "none",
+      "about": "Caught this year. One crate is ten tonnes."
+    },
+    "born": {
+      "type": "box",
+      "repeat": {
+        "c": 26
+      },
+      "at": [
+        10.9,
+        "0.4 + 0.33*c",
+        0.6
+      ],
+      "size": [
+        2.1,
+        "0.27*clamp(G/crate - c, 0.02, 1)",
+        1.5
+      ],
+      "round": 0.04,
+      "show": "G/crate - c > 0.02 ? 1 : 0",
+      "tone": "born",
+      "legend": "none",
+      "about": "New fish this year: young fish that grow up, less the fish that die by themselves."
+    },
+    "caughtName": {
+      "type": "label",
+      "at": [
+        7,
+        -0.35,
+        2.5
+      ],
+      "side": "bottom",
+      "text": "Caught {H/u1:0} t",
+      "tone": "ink",
+      "labelSize": 0.95
+    },
+    "bornName": {
+      "type": "label",
+      "at": [
+        9.9,
+        -1.5,
+        2.5
+      ],
+      "side": "bottom",
+      "text": "New fish {G/u1:0} t",
+      "tone": "ink",
+      "labelSize": 0.95
+    },
+    "stockName": {
+      "type": "label",
+      "at": [
+        -8.6,
+        3.3,
+        0
+      ],
+      "side": "right",
+      "text": "In the bay: {N:0}",
+      "tone": "ink",
+      "labelSize": 1.1
+    }
+  },
+  "legend": [],
+  "plots": {
+    "stock": {
+      "title": "Fish in the bay",
+      "future": false,
+      "high": 190,
+      "range": [
+        0,
+        "K"
+      ],
+      "yUnit": "t",
+      "y": [
+        {
+          "expr": "N",
+          "label": "Stock",
+          "tone": "fish",
+          "fill": true
+        }
+      ]
+    },
+    "curve": {
+      "title": "One year, for each size of the stock",
+      "high": 190,
+      "over": {
+        "n": [
+          0,
+          "K"
+        ]
+      },
+      "now": "N",
+      "xLabel": "Fish in the bay",
+      "xUnit": "t",
+      "yUnit": "t/yr",
+      "range": [
+        0,
+        "1.5*top"
+      ],
+      "y": [
+        {
+          "expr": "grow(n)",
+          "label": "New fish",
+          "tone": "born"
+        },
+        {
+          "expr": "take(n)",
+          "label": "Catch",
+          "tone": "caught"
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "N",
+    "G",
+    "H"
+  ],
+  "equations": {
+    "change": {
+      "tex": "\\frac{dN}{dt} = \\sym{r}\\,\\sym{N}\\left(1 - \\frac{\\sym{N}}{\\sym{K}}\\right) - \\sym{H}",
+      "about": "The stock changes by the new fish of a year less the catch."
+    },
+    "most": {
+      "tex": "\\sym{top} = \\frac{\\sym{r}\\,\\sym{K}}{4}",
+      "about": "The most new fish in a year. The bay gives them when it is half full."
+    }
+  },
+  "story": [
+    {
+      "id": "bay",
+      "title": "New fish need parents and room",
+      "say": "Nobody fishes yet, and the bay starts almost empty. The [teal pile](born) is one year of new fish, less those that die by themselves. With few parents it is small. It is highest in a half-full bay: {top:3}. In a full bay the food is short, and it shrinks to almost nothing.",
+      "set": {
+        "Q": 0,
+        "rule": 0,
+        "s": 0,
+        "N0": 100
+      },
+      "at": 0,
+      "until": 16,
+      "play": true,
+      "show": [
+        "stock",
+        "G"
+      ]
+    },
+    {
+      "id": "quota",
+      "title": "Slowly, then suddenly",
+      "ask": {
+        "question": "The bay is full. At best it can gain 100 t of fish in a year. A fixed quota now lets the boats catch 105 t every year. What happens to the stock?",
+        "set": {
+          "Q": 105,
+          "rule": 0,
+          "s": 0,
+          "N0": 1000
+        },
+        "options": [
+          {
+            "text": "It falls a little and settles, because 105 is almost 100",
+            "reply": "To settle, the bay would have to gain 105 t in some year. It never does."
+          },
+          {
+            "text": "It shrinks evenly, by the same amount every year",
+            "reply": "The catch is the same every year, but the new fish are not."
+          },
+          {
+            "text": "It shrinks slowly for decades, then vanishes within about ten years",
+            "right": true,
+            "reply": "Near half full the loss is only 5 t a year. Later it feeds itself."
+          }
+        ]
+      },
+      "say": "For decades the bay looked safe, with about half of its fish. Then it emptied within about ten years. The last fish was caught in year {tGone/y1:2}. The quota was only {Q - top:1|t/yr} above the most that the bay can gain.",
+      "set": {
+        "Q": 105,
+        "rule": 0,
+        "s": 0,
+        "N0": 1000
+      },
+      "at": 0,
+      "until": 64,
+      "play": true,
+      "show": [
+        "stock"
+      ]
+    },
+    {
+      "id": "why",
+      "title": "Fewer parents, fewer new fish",
+      "say": "Compare the [red pile](caught) with the [teal pile](born). Near half full they are almost alike, so little changes. Below that, each lost fish is also a lost parent. The teal pile shrinks, the red one does not, and the gap grows by itself. In the chart, the catch line lies above the whole curve.",
+      "set": {
+        "Q": 105,
+        "rule": 0,
+        "s": 0,
+        "N0": 1000
+      },
+      "at": 25,
+      "until": 56,
+      "play": true,
+      "show": [
+        "curve",
+        "change"
+      ]
+    },
+    {
+      "id": "bad",
+      "title": "A quota does not forgive a bad year",
+      "ask": {
+        "question": "The quota is now 95 t, less than the 100 t that the bay can gain. The stock is almost steady at about 600 t. In year 20, very warm water kills half of the fish. After that, all years are normal again. What happens?",
+        "set": {
+          "Q": 95,
+          "rule": 0,
+          "s": 50,
+          "N0": 600
+        },
+        "options": [
+          {
+            "text": "The stock recovers, because 95 is less than 100",
+            "reply": "The bay gains 100 t only when it is about half full. After the bad year it holds less."
+          },
+          {
+            "text": "The stock stays at its new, lower level",
+            "reply": "To stay there, the new fish would have to equal the catch. They are fewer."
+          },
+          {
+            "text": "The stock goes on falling until the bay is empty",
+            "right": true,
+            "reply": "Too few parents are left to replace what the boats take."
+          }
+        ]
+      },
+      "say": "Without the bad year, the stock would settle at {high:3}. The two lines in the chart also cross at {low:3}. Above that point the stock comes back, and below it the new fish cannot replace the catch. The bad year pushed the stock below this tipping point.",
+      "set": {
+        "Q": 95,
+        "rule": 0,
+        "s": 50,
+        "N0": 600
+      },
+      "at": 0,
+      "until": 36,
+      "play": true,
+      "show": [
+        "stock",
+        "curve"
+      ]
+    },
+    {
+      "id": "days",
+      "title": "Fixed days at sea do forgive it",
+      "say": "Now the boats go out for a fixed number of days instead. With fewer fish in the water, the same days bring a smaller catch. So after the same bad year the [red pile](caught) shrinks too, and the stock recovers towards {K*(1 - Q/(2*top)):3|t}. The dashed line is the fixed quota.",
+      "set": {
+        "Q": 95,
+        "rule": 1,
+        "s": 50,
+        "N0": 600
+      },
+      "at": 0,
+      "until": 60,
+      "play": true,
+      "show": [
+        "stock",
+        "curve"
+      ],
+      "pin": {
+        "set": {
+          "rule": 0
+        },
+        "label": "Fixed quota",
+        "scene": false
+      }
+    },
+    {
+      "id": "own",
+      "title": "Set a quota that survives",
+      "say": "Which is the largest fixed quota that survives the loss of half the fish? Try it, then change the rule and compare. The most that the bay can gain, $rK/4$, is called the maximum sustainable yield. It leaves no margin. In a real bay, nobody knows $r$ and $K$ exactly.",
+      "set": {
+        "Q": 80,
+        "rule": 0,
+        "s": 50,
+        "N0": 600
+      },
+      "at": 0,
+      "until": 75,
+      "play": true,
+      "show": [
+        "Q",
+        "rule",
+        "s",
+        "stock",
+        "most"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "about": "Without fishing, the stock follows the closed solution of logistic growth.",
+      "with": {
+        "Q": 0,
+        "s": 0,
+        "rule": 0,
+        "N0": 100
+      },
+      "expr": "N",
+      "equals": "K/(1 + (K/N0 - 1)*exp(-r*t))",
+      "tol": 0.0005
+    },
+    {
+      "about": "The time until the bay is empty agrees with the integral of dN/(G - Q), solved by hand.",
+      "with": {
+        "Q": 105,
+        "s": 0,
+        "rule": 0,
+        "N0": 1000
+      },
+      "expr": "tGone",
+      "equals": "(atan((N0 - K/2)/sqrt(K/r*(Q - top))) - atan((K/1000 - K/2)/sqrt(K/r*(Q - top))))/sqrt(r/K*(Q - top))",
+      "at": 80,
+      "tol": 0.001
+    },
+    {
+      "about": "A quota below the largest growth settles at the upper crossing.",
+      "with": {
+        "Q": 80,
+        "s": 0,
+        "rule": 0,
+        "N0": 1000
+      },
+      "expr": "N",
+      "equals": "high",
+      "at": 80,
+      "tol": 0.005
+    },
+    {
+      "about": "With fixed days at sea, the stock comes back after the loss of half the fish.",
+      "with": {
+        "Q": 95,
+        "s": 50,
+        "rule": 1,
+        "N0": 1000
+      },
+      "expr": "N",
+      "equals": "K*(1 - Q/(2*top))",
+      "at": 80,
+      "tol": 0.005
+    },
+    {
+      "about": "With the quota of 95 t, the same loss empties the bay.",
+      "with": {
+        "Q": 95,
+        "s": 50,
+        "rule": 0,
+        "N0": 1000
+      },
+      "expr": "gone",
+      "equals": 1,
+      "at": 80,
+      "tol": 0.001
+    },
+    {
+      "about": "The new fish never exceed rK/4.",
+      "expr": "G <= top*1.000001"
+    }
+  ]
+}

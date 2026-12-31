@@ -179,12 +179,45 @@ function hitCircleArc(
 }
 
 /** Fresnel reflectance for s and p polarizations. */
+/** Amplitudes [rs, rp] of the wave that comes back, where p lies in the plane of the picture. */
 function fresnelReflect(n1: number, n2: number, cosI: number, cosT: number): [number, number] {
   const rsDen = n1 * cosI + n2 * cosT;
   const rpDen = n2 * cosI + n1 * cosT;
   const rs = rsDen > 1e-12 ? (n1 * cosI - n2 * cosT) / rsDen : 1;
   const rp = rpDen > 1e-12 ? (n2 * cosI - n1 * cosT) / rpDen : 1;
-  return [rs * rs, rp * rp];
+  return [rs, rp];
+}
+
+/** Light after an interface: power left, state along p and s, and the share that is not polarized. */
+const after = { power: 0, p0r: 1, p0i: 0, p1r: 0, p1i: 0, up: 1 };
+/**
+ * Takes light through an element that multiplies the p part by a and the s part by b (complex).
+ * Partly polarized light is a share `up` without any order, and the rest in the state p0, p1. As a
+ * matrix of coherence that is up/2 on the diagonal, and (1 - up) p p*. What comes out is taken apart
+ * again in the same way, along the stronger of its two directions.
+ */
+function through(p0r: number, p0i: number, p1r: number, p1i: number, up: number, ar: number, ai: number, br: number, bi: number): typeof after {
+  const on = 1 - up;
+  const xx = (ar * ar + ai * ai) * (up / 2 + on * (p0r * p0r + p0i * p0i));
+  const yy = (br * br + bi * bi) * (up / 2 + on * (p1r * p1r + p1i * p1i));
+  // x y* = (a p0)(b p1)*
+  const [xr, xi] = [ar * p0r - ai * p0i, ar * p0i + ai * p0r];
+  const [yr, yi] = [br * p1r - bi * p1i, br * p1i + bi * p1r];
+  const cr = on * (xr * yr + xi * yi);
+  const ci = on * (xi * yr - xr * yi);
+  const all = xx + yy;
+  after.power = all;
+  if (!(all > 1e-15)) return after;
+  const half = Math.hypot((xx - yy) / 2, cr, ci);
+  after.up = clamp(1 - (2 * half) / all, 0, 1);
+  if (after.up < 1e-9) after.up = 0;
+  // The vector of the larger root, from the row that is not close to 0
+  let [ur, ui, vr, vi] = xx >= yy ? [half + (xx - yy) / 2, 0, cr, -ci] : [cr, ci, half + (yy - xx) / 2, 0];
+  const n = Math.hypot(ur, ui, vr, vi);
+  if (n > 1e-15) [ur, ui, vr, vi] = [ur / n, ui / n, vr / n, vi / n];
+  else [ur, ui, vr, vi] = [1, 0, 0, 0];
+  [after.p0r, after.p0i, after.p1r, after.p1i] = [ur, ui, vr, vi];
+  return after;
 }
 
 // ------------------------------------------------------------------ compiled optical system
@@ -1332,26 +1365,18 @@ function traceRayNode(run: OpticsRun, rayEl: EvalNode, res: RayResult, e: Env, d
     if (el.type === "polarizer") {
       const ca = cos(el.vaxis), sa = sin(el.vaxis);
       if (el.kind === "linear") {
-        if (up > 0.5) {
-          // Unpolarized -> 50% linearly polarized along axis
-          pushRay(hx + dx * 1e-4, hy + dy * 1e-4, dx, dy, power * 0.5, wl, nCur, depth + 1, ca, 0, sa, 0, 0, rIdx, flags);
-        } else {
-          // Malus's law via exact Jones projection
-          const dr = p0r * ca + p1r * sa;
-          const di = p0i * ca + p1i * sa;
-          const frac = dr * dr + di * di;
-          const newP = power * frac;
-          if (newP > 0.004) {
-            const norm = 1 / sqrt(frac);
-            pushRay(hx + dx * 1e-4, hy + dy * 1e-4, dx, dy, newP, wl, nCur, depth + 1, dr * norm * ca, di * norm * ca, dr * norm * sa, di * norm * sa, 0, rIdx, flags);
-          } else {
-            recordTerminal(false);
-            if (isChief) res.power = 0;
-          }
+        // Half of what is not polarized, and Malus's law for the rest
+        const dr = p0r * ca + p1r * sa;
+        const di = p0i * ca + p1i * sa;
+        const newP = power * (up / 2 + (1 - up) * (dr * dr + di * di));
+        if (newP > 0.004) pushRay(hx + dx * 1e-4, hy + dy * 1e-4, dx, dy, newP, wl, nCur, depth + 1, ca, 0, sa, 0, 0, rIdx, flags);
+        else {
+          recordTerminal(false);
+          if (isChief) res.power = 0;
         }
       } else {
         // Wave plate (quarter / half / custom retarder): phase shift slow axis by vretard
-        if (up > 0.5) {
+        if (up >= 1) {
           pushRay(hx + dx * 1e-4, hy + dy * 1e-4, dx, dy, power, wl, nCur, depth + 1, p0r, p0i, p1r, p1i, 1, rIdx, flags);
         } else {
           const fr = p0r * ca + p1r * sa, fi = p0i * ca + p1i * sa;
@@ -1360,7 +1385,7 @@ function traceRayNode(run: OpticsRun, rayEl: EvalNode, res: RayResult, e: Env, d
           const sr2 = sr * cd - si * sd, si2 = sr * sd + si * cd;
           const n0r = fr * ca - sr2 * sa, n0i = fi * ca - si2 * sa;
           const n1r = fr * sa + sr2 * ca, n1i = fi * sa + si2 * ca;
-          pushRay(hx + dx * 1e-4, hy + dy * 1e-4, dx, dy, power, wl, nCur, depth + 1, n0r, n0i, n1r, n1i, 0, rIdx, flags);
+          pushRay(hx + dx * 1e-4, hy + dy * 1e-4, dx, dy, power, wl, nCur, depth + 1, n0r, n0i, n1r, n1i, up, rIdx, flags);
         }
       }
       firstBounceDone = true;
@@ -1403,6 +1428,8 @@ function traceRayNode(run: OpticsRun, rayEl: EvalNode, res: RayResult, e: Env, d
     const sin2T = eta * eta * max(0, 1 - cosI * cosI);
     const rdx = dx + 2 * cosI * inx;
     const rdy = dy + 2 * cosI * iny;
+    // Polarizers measure the in-plane direction from one fixed side. It turns over for a ray that goes back
+    const back = 2 * cosI * cosI > 1 ? -1 : 1;
 
     if (sin2T >= 1 - 1e-12) {
       // Total internal reflection!
@@ -1412,7 +1439,18 @@ function traceRayNode(run: OpticsRun, rayEl: EvalNode, res: RayResult, e: Env, d
       }
       // Mark segment as TIR bounce
       if (res.segCount > 0) res.segs[(res.segCount - 1) * SEG_STRIDE + 10] = 1;
-      pushRay(hx + rdx * 1e-4, hy + rdy * 1e-4, rdx, rdy, power, wl, n1, depth + 1, p0r, p0i, p1r, p1i, up, rIdx, flags);
+      if (rayEl.fresnel && up < 1) {
+        // All comes back, but p and s with different delays, as in the rhomb of Fresnel
+        const kappa = sqrt(max(0, sin2T - 1));
+        const turn = (n: number, m: number): [number, number] => {
+          const d = n * n * cosI * cosI + m * m * kappa * kappa;
+          return d > 1e-15 ? [(n * n * cosI * cosI - m * m * kappa * kappa) / d, (-2 * n * m * cosI * kappa) / d] : [1, 0];
+        };
+        const [sr, si] = turn(n1, n2);
+        const [pr, pi] = turn(n2, n1);
+        const o = through(p0r, p0i, p1r, p1i, up, back * pr, back * pi, sr, si);
+        pushRay(hx + rdx * 1e-4, hy + rdy * 1e-4, rdx, rdy, power, wl, n1, depth + 1, o.p0r, o.p0i, o.p1r, o.p1i, o.up, rIdx, flags);
+      } else pushRay(hx + rdx * 1e-4, hy + rdy * 1e-4, rdx, rdy, power, wl, n1, depth + 1, p0r, p0i, p1r, p1i, up, rIdx, flags);
     } else {
       const cosT = sqrt(max(0, 1 - sin2T));
       const k = eta * cosI - cosT;
@@ -1422,20 +1460,13 @@ function traceRayNode(run: OpticsRun, rayEl: EvalNode, res: RayResult, e: Env, d
         res.refract = acos(clamp(cosT, 0, 1));
         firstBounceDone = true;
       }
-      let R = 0;
       if (rayEl.fresnel) {
-        const [Rs, Rp] = fresnelReflect(n1, n2, cosI, cosT);
-        if (up > 0.5) R = 0.5 * (Rs + Rp);
-        else {
-          const iP = p0r * p0r + p0i * p0i;
-          const iS = p1r * p1r + p1i * p1i;
-          const tot = iP + iS || 1;
-          R = (iP * Rp + iS * Rs) / tot;
-        }
-      }
-      const T = 1 - R;
-      if (T > 0.004) pushRay(hx + tdx * 1e-4, hy + tdy * 1e-4, tdx, tdy, power * T, wl, n2, depth + 1, p0r, p0i, p1r, p1i, up, rIdx, flags);
-      if (R > 0.004) pushRay(hx + rdx * 1e-4, hy + rdy * 1e-4, rdx, rdy, power * R, wl, n1, depth + 1, p0r, p0i, p1r, p1i, up, rIdx, flags | 2);
+        const [rs, rp] = fresnelReflect(n1, n2, cosI, cosT);
+        const o = through(p0r, p0i, p1r, p1i, up, sqrt(max(0, 1 - rp * rp)), 0, sqrt(max(0, 1 - rs * rs)), 0);
+        if (o.power > 0.004) pushRay(hx + tdx * 1e-4, hy + tdy * 1e-4, tdx, tdy, power * o.power, wl, n2, depth + 1, o.p0r, o.p0i, o.p1r, o.p1i, o.up, rIdx, flags);
+        through(p0r, p0i, p1r, p1i, up, back * rp, 0, rs, 0);
+        if (o.power > 0.004) pushRay(hx + rdx * 1e-4, hy + rdy * 1e-4, rdx, rdy, power * o.power, wl, n1, depth + 1, o.p0r, o.p0i, o.p1r, o.p1i, o.up, rIdx, flags | 2);
+      } else pushRay(hx + tdx * 1e-4, hy + tdy * 1e-4, tdx, tdy, power, wl, n2, depth + 1, p0r, p0i, p1r, p1i, up, rIdx, flags);
     }
   }
 

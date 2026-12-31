@@ -1,0 +1,603 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "mohr-circle",
+  "title": "How to read stress in any direction: Mohr's circle",
+  "about": "Imagine a cut through a loaded stick. Its two halves pull on each other, and they try to slide along each other: that is shear. How much there is of each depends on the direction of the cut. Mohr's circle shows all cuts at once, one point for each. The load grows until the circle touches the limit of the material: chalk cracks from pull, clay slips from shear.",
+  "topics": [ "mechanics of materials", "stress transformation", "Mohr's circle", "principal stress" ],
+  "time": { "duration": "held > 0.5 ? 14*sec : tb + 4*sec", "rate": 1, "unit": "s" },
+  "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.2, "phone": 1 },
+  "params": {
+    "mat": { "value": 0, "label": "The stick", "options": [ { "value": 0, "label": "Chalk" }, { "value": 1, "label": "Clay" } ] },
+    "blend": { "value": 90, "min": 0, "max": 90, "step": 15, "unit": "deg", "label": "From pull (0°) to twist (90°)" },
+    "held": { "value": 0, "hidden": true, "about": "1 keeps the load just under the limit and turns a cut." },
+    "elem": { "value": 0, "hidden": true, "about": "1 shows a small square cut out of the front, with the stresses on its sides." },
+    "chalk": { "value": 2, "unit": "MPa", "hidden": true, "label": "Pull that cracks chalk" },
+    "clay": { "value": 0.1, "unit": "MPa", "hidden": true, "label": "Shear that slips clay" },
+    "rr": { "value": 0.85, "hidden": true, "about": "Radius of the stick in the picture." },
+    "sec": { "value": 1, "unit": "s", "hidden": true },
+    "dg": { "value": 1, "unit": "deg", "hidden": true }
+  },
+  "fns": {
+    "edge": { "args": [ "y" ], "expr": "-y*tan(thf)", "about": "Where the break runs across the front." },
+    "pullOn": { "args": [ "a" ], "expr": "(sig*cos(a) + ts*sin(a))*cos(a) + ts*cos(a)*sin(a)", "about": "Pull on a cut, from the forces on a small wedge." },
+    "shearOn": { "args": [ "a" ], "expr": "ts*cos(a)*cos(a) - (sig*cos(a) + ts*sin(a))*sin(a)", "about": "Shear on a cut, from the same wedge." }
+  },
+  "states": {
+    "open": {
+      "init": 0,
+      "rate": "broken && open < (mat < 0.5 ? 0.5 : 0.5 + 0.9*sin(be)) ? 0.35/sec : 0/sec",
+      "unit": "1",
+      "label": "How far the halves have moved"
+    }
+  },
+  "vars": {
+    "sigM": {
+      "expr": "sig*strength",
+      "unit": "MPa",
+      "label": "Pull on the straight cut",
+      "tex": "\\sigma"
+    },
+    "tauM": {
+      "expr": "ts*strength",
+      "unit": "MPa",
+      "label": "Shear on the straight cut",
+      "tex": "\\tau"
+    },
+    "be": { "expr": "blend*pi/(180*dg)" },
+    "C1": { "expr": "cos(be)/2", "about": "Centre for a load of 1." },
+    "R1": { "expr": "sqrt((cos(be)/2)^2 + sin(be)^2)", "about": "Radius for a load of 1." },
+    "nb": { "expr": "mat < 0.5 ? 1/(C1 + R1) : 1/R1", "about": "Load at which it breaks, as a share of the strength." },
+    "tb": { "expr": "6*sec*nb", "unit": "s", "label": "Breaks at" },
+    "broken": { "expr": "held < 0.5 && t >= tb ? 1 : 0" },
+    "n": { "expr": "min(t/(6*sec), held > 0.5 ? 0.9*nb : nb)", "about": "Load up to the break. The circle stays as it was then." },
+    "now": { "expr": "broken ? max(0, 1 - (t - tb)/(0.15*sec)) : 1", "about": "The load goes when the stick breaks." },
+    "strength": { "expr": "mat < 0.5 ? chalk : clay", "unit": "MPa", "label": "Limit of the stick" },
+    "sig": { "expr": "n*cos(be)", "about": "Pull along the stick, as a share of the limit." },
+    "ts": { "expr": "n*sin(be)", "about": "Shear from the twist, as a share of the limit." },
+    "C": { "expr": "sig/2" },
+    "R": { "expr": "sqrt((sig/2)^2 + ts^2)" },
+    "th1": { "expr": "atan2(sin(be), cos(be)/2)/2", "about": "Cut with the largest pull." },
+    "thf": { "expr": "mat < 0.5 ? th1 : th1 - pi/4", "about": "Cut that fails." },
+    "th": { "expr": "held > 0.5 ? clamp((t - 6*sec)/(8*sec), 0, 1)*pi/2 : thf*(broken ? 1 : 0)", "about": "Cut that is shown." },
+    "tilt": { "expr": "abs(th)*180*dg/pi", "unit": "deg", "label": "The cut is tilted by" },
+    "twice": { "expr": "2*tilt", "unit": "deg", "label": "The point has turned by" },
+    "s1": { "expr": "(C + R)*strength", "unit": "MPa", "label": "Largest pull on any cut", "tex": "\\sigma_1" },
+    "tm": { "expr": "R*strength", "unit": "MPa", "label": "Largest shear on any cut", "tex": "\\tau_{max}" },
+    "dotx": { "expr": "-0.75 + 1.5*pullOn(th)" },
+    "doty": { "expr": "-1.05 - 1.5*shearOn(th)" },
+    "cx": { "expr": "-0.75 + 1.5*C" },
+    "turn": { "expr": "0.11*ts*now", "about": "Twist of the drawn stick, much larger than real." },
+    "slip": { "expr": "mat < 0.5 ? 0 : open*sin(be)*1.1", "about": "The clay half that turns on." },
+    "dx": { "expr": "mat < 0.5 ? open*cos(thf)/2 : min(open, 0.5)*cos(be)*sin(-thf)/1.4" },
+    "dy": { "expr": "mat < 0.5 ? open*sin(thf)/2 : min(open, 0.5)*cos(be)*cos(thf)/1.4" }
+  },
+  "nodes": {
+    "square": {
+      "type": "line",
+      "points": [
+        [
+          "1*0.33*cos(th) - 1*0.33*sin(th)",
+          "2.45 + 1*0.33*sin(th) + 1*0.33*cos(th)",
+          0.5
+        ],
+        [
+          "-1*0.33*cos(th) - 1*0.33*sin(th)",
+          "2.45 + -1*0.33*sin(th) + 1*0.33*cos(th)",
+          0.5
+        ],
+        [
+          "-1*0.33*cos(th) - -1*0.33*sin(th)",
+          "2.45 + -1*0.33*sin(th) + -1*0.33*cos(th)",
+          0.5
+        ],
+        [
+          "1*0.33*cos(th) - -1*0.33*sin(th)",
+          "2.45 + 1*0.33*sin(th) + -1*0.33*cos(th)",
+          0.5
+        ]
+      ],
+      "closed": true,
+      "show": "elem > 0.5",
+      "tone": "accent",
+      "width": 3.5,
+      "about": "A small square of the front. It turns with the cut that we look at."
+    },
+    "sidePull": {
+      "type": "arrow",
+      "repeat": {
+        "k": 4
+      },
+      "let": {
+        "q": "th + k*pi/2"
+      },
+      "at": [
+        "0.5*cos(q)",
+        "2.45 + 0.5*sin(q)",
+        0.6
+      ],
+      "vec": [
+        "0.5*pullOn(q)*cos(q)",
+        "0.5*pullOn(q)*sin(q)",
+        0
+      ],
+      "r": 0.035,
+      "tone": "force",
+      "show": "elem > 0.5 && abs(pullOn(q)) > 0.02",
+      "legend": "none",
+      "about": "Pull on this side of the square. An arrow that points inwards is a push."
+    },
+    "sideShear": {
+      "type": "arrow",
+      "repeat": {
+        "k": 4
+      },
+      "let": {
+        "q": "th + k*pi/2"
+      },
+      "at": [
+        "0.4*cos(q) + 0.25*shearOn(q)*sin(q)",
+        "2.45 + 0.4*sin(q) - 0.25*shearOn(q)*cos(q)",
+        0.6
+      ],
+      "vec": [
+        "-0.5*shearOn(q)*sin(q)",
+        "0.5*shearOn(q)*cos(q)",
+        0
+      ],
+      "r": 0.035,
+      "tone": "moment",
+      "show": "elem > 0.5 && abs(shearOn(q)) > 0.02",
+      "legend": "none",
+      "about": "Shear along this side of the square."
+    },
+    "left": {
+      "type": "box",
+      "repeat": { "i": 44 },
+      "let": { "y": "rr*(2*(i + 0.5)/44 - 1)", "e": "edge(y) + (mat < 0.5 ? 0.07 : 0.02)*(rand(i, 3) - 0.5)" },
+      "at": [ "(-3 + e)/2 + -dx", "2.45 + y + -dy", 0 ],
+      "size": [ "e - -3", "2.1*rr/44", 0.3 ],
+      "round": 0.0005,
+      "color": "(mat < 0.5 ? 0 : 2) + sqrt(1 - (y/rr)^2)",
+      "map": "skin",
+      "range": [ 0, 3 ],
+      "about": "The stick. The surface of a real one curves away at the top and the bottom."
+    },
+    "right": {
+      "type": "box",
+      "repeat": { "i": 44 },
+      "let": { "y": "rr*(2*(i + 0.5)/44 - 1)", "e": "edge(y) + (mat < 0.5 ? 0.07 : 0.02)*(rand(i, 3) - 0.5)" },
+      "at": [ "(e + 3)/2 + dx", "2.45 + y + dy", 0 ],
+      "size": [ "3 - e", "2.1*rr/44", 0.3 ],
+      "round": 0.0005,
+      "color": "(mat < 0.5 ? 0 : 2) + sqrt(1 - (y/rr)^2)",
+      "map": "skin",
+      "range": [ 0, 3 ]
+    },
+    "lineL": {
+      "type": "line",
+      "repeat": { "i": 10 },
+      "let": { "f": "(i + 0.5)*2*pi/10" },
+      "curve": {
+        "over": { "u": [ 0, 1, 14 ] },
+        "at": [ "mix(-3, edge(rr*sin(f)), u) - dx", "2.45 - dy + rr*sin(f + turn*mix(-3, edge(rr*sin(f)), u))", 0.3 ]
+      },
+      "show": "cos(f) > 0.05",
+      "tone": "muted",
+      "width": 1.6,
+      "about": "Lines drawn along the stick. A twist makes them slant."
+    },
+    "lineR": {
+      "type": "line",
+      "repeat": { "i": 10 },
+      "let": { "f": "(i + 0.5)*2*pi/10" },
+      "curve": {
+        "over": { "u": [ 0, 1, 14 ] },
+        "at": [ "mix(edge(rr*sin(f)), 3, u) + dx", "2.45 + dy + rr*sin(f + slip + turn*mix(edge(rr*sin(f)), 3, u))", 0.3 ]
+      },
+      "show": "cos(f + slip) > 0.05",
+      "tone": "muted",
+      "width": 1.6
+    },
+    "gripL": {
+      "type": "box",
+      "at": [ "-3.2 - dx", "2.45 - dy", 0.1 ],
+      "size": [ 0.5, 2, 0.6 ],
+      "round": 0.06,
+      "material": "steel",
+      "about": "The grip that holds still."
+    },
+    "gripR": {
+      "type": "box",
+      "at": [ "3.2 + dx", "2.45 + dy", 0.1 ],
+      "size": [ 0.5, 2, 0.6 ],
+      "round": 0.06,
+      "material": "steel",
+      "about": "The grip that pulls and turns."
+    },
+    "knurl": {
+      "type": "line",
+      "repeat": { "i": 12 },
+      "let": { "f": "i*2*pi/12 + slip + 3*turn" },
+      "points": [ [ "2.97 + dx", "2.45 + dy + 0.97*sin(f)", 0.45 ], [ "3.43 + dx", "2.45 + dy + 0.97*sin(f)", 0.45 ] ],
+      "show": "cos(f) > 0",
+      "tone": "ink",
+      "width": 1.6
+    },
+    "pullR": {
+      "type": "arrow",
+      "at": [ "3.55 + dx", "2.45 + dy", 0.3 ],
+      "vec": [ "0.75*sig*now", 0 ],
+      "r": 0.07,
+      "tone": "force",
+      "about": "The pull on the stick."
+    },
+    "pullL": { "type": "arrow", "at": [ "-3.55 - dx", "2.45 - dy", 0.3 ], "vec": [ "-0.75*sig*now", 0 ], "r": 0.07, "tone": "force" },
+    "twistR": {
+      "type": "arrow",
+      "at": [ "3.2 + dx", "2.45 + dy - 0.5*ts*now", 0.6 ],
+      "vec": [ 0, "1.0*ts*now" ],
+      "r": 0.07,
+      "tone": "moment",
+      "about": "The grip turns: its front goes up."
+    },
+    "twistL": { "type": "arrow", "at": [ "-3.2 - dx", "2.45 - dy + 0.5*ts*now", 0.6 ], "vec": [ 0, "-1.0*ts*now" ], "r": 0.07, "tone": "moment" },
+    "cut": {
+      "type": "line",
+      "points": [ [ "1.25*rr*tan(th)", "2.45 - 1.25*rr", 0.5 ], [ "-1.25*rr*tan(th)", "2.45 + 1.25*rr", 0.5 ] ],
+      "show": "held > 0.5 && elem < 0.5 && t > 6*sec && th < 0.86",
+      "tone": "accent",
+      "width": 4,
+      "about": "The cut we look at."
+    },
+    "cutFlat": {
+      "type": "line",
+      "points": [ [ "-1.5*sin(th)", "2.45 + 1.5*cos(th)", 0.5 ], [ "1.5*sin(th)", "2.45 - 1.5*cos(th)", 0.5 ] ],
+      "show": "held > 0.5 && elem < 0.5 && th >= 0.86",
+      "tone": "accent",
+      "width": 4
+    },
+    "seam": {
+      "type": "line",
+      "points": [ [ "1*rr*tan(thf)", "2.45 - 1*rr", 0.4 ], [ "-1*rr*tan(thf)", "2.45 + 1*rr", 0.4 ] ],
+      "show": "mat > 0.5 && broken",
+      "tone": "ink",
+      "width": 3,
+      "about": "Where the clay slips."
+    },
+    "upright": {
+      "type": "line",
+      "points": [ [ 0, "2.45 - 1.05", 0.45 ], [ 0, "2.45 + 1.2", 0.45 ] ],
+      "show": "tilt > 3*dg",
+      "dash": true,
+      "tone": "ink",
+      "width": 1.6
+    },
+    "tiltArc": { "type": "angle", "at": [ 0, 2.45, 0.5 ], "from": "pi/2", "to": "pi/2 + th", "r": 1.08, "tone": "accent", "width": 2.5, "show": "tilt > 3*dg" },
+    "tiltName": {
+      "type": "label",
+      "at": [ "-1.3*sin(th/2) - (th < 0 ? -0.1 : 0.1)", "2.45 + 1.28*cos(th/2)", 0.6 ],
+      "side": "top",
+      "text": "{tilt:2}",
+      "tone": "accent",
+      "show": "tilt > 3*dg"
+    },
+    "axP": {
+      "type": "arrow",
+      "at": [ -2.5, -1.05, 0 ],
+      "vec": [ 5.1, 0 ],
+      "r": 0.014,
+      "tone": "muted",
+      "about": "Pull on a cut. Left of the upright line it is a push."
+    },
+    "axS": {
+      "type": "line",
+      "points": [ [ -0.75, -2.8, 0 ], [ -0.75, 0.7, 0 ] ],
+      "width": 1.6,
+      "tone": "muted",
+      "about": "Shear on a cut. Points above and below slide opposite ways."
+    },
+    "nameP": { "type": "label", "at": [ 2.65, -1.1300000000000001, 0 ], "side": "bottom", "text": "Pull $\\sigma$", "tone": "muted" },
+    "nameS": { "type": "label", "at": [ -0.75, -2.83, 0 ], "side": "bottom", "text": "Shear $\\tau$", "tone": "muted" },
+    "limC": {
+      "type": "line",
+      "points": [ [ 0.75, -2.8, 0.1 ], [ 0.75, 0.7, 0.1 ] ],
+      "show": "mat < 0.5",
+      "tone": "warn",
+      "width": 3,
+      "about": "A cut with this much pull on it cracks."
+    },
+    "limY": {
+      "type": "line",
+      "repeat": { "i": 2 },
+      "points": [ [ -2.5, "-1.05 + (i ? 1 : -1)*1.5", 0.1 ], [ 2.55, "-1.05 + (i ? 1 : -1)*1.5", 0.1 ] ],
+      "show": "mat > 0.5",
+      "tone": "warn",
+      "width": 3,
+      "about": "A cut with this much shear on it slips."
+    },
+    "nameC": { "type": "label", "at": [ 0.87, 0.3999999999999999, 0.1 ], "side": "right", "text": "Chalk cracks here", "tone": "warn", "show": "mat < 0.5" },
+    "nameY": { "type": "label", "at": [ -2.5, 0.49999999999999994, 0.1 ], "side": "top", "text": "Clay slips here", "tone": "warn", "show": "mat > 0.5" },
+    "disc": {
+      "type": "line",
+      "curve": { "over": { "a": [ 0, "tau", 90 ] }, "at": [ "cx + 1.5*R*cos(a)", "-1.05 + 1.5*R*sin(a)", 0.15 ] },
+      "closed": true,
+      "tone": "ink",
+      "width": 3,
+      "about": "All cuts through the stick, one point for each. It grows with the load."
+    },
+    "first": {
+      "type": "line",
+      "points": [ [ "cx", -1.05, 0.2 ], [ "-0.75 + 1.5*pullOn(0)", "-1.05 - 1.5*shearOn(0)", 0.2 ] ],
+      "show": "tilt > 3*dg",
+      "dash": true,
+      "tone": "ink",
+      "width": 1.6,
+      "about": "To the point of the cut straight across."
+    },
+    "spoke": {
+      "type": "line",
+      "points": [ [ "cx", -1.05, 0.2 ], [ "dotx", "doty", 0.2 ] ],
+      "show": "held > 0.5 && t > 6*sec || broken",
+      "tone": "accent",
+      "width": 2.5
+    },
+    "far": {
+      "type": "angle",
+      "at": [ "cx", -1.05, 0.2 ],
+      "from": "atan2(-ts, sig/2)",
+      "to": "atan2(-ts, sig/2) + 2*th",
+      "r": 0.42,
+      "tone": "accent",
+      "width": 2.5,
+      "show": "tilt > 3*dg"
+    },
+    "farName": { "type": "label", "at": [ "cx - 0.1", -0.9700000000000001, 0.3 ], "side": "top", "text": "{twice:2}", "tone": "accent", "show": "tilt > 3*dg" },
+    "dot": {
+      "type": "sphere",
+      "at": [ "dotx", "doty", 0.4 ],
+      "r": 0.11,
+      "tone": "accent",
+      "show": "held > 0.5 && t > 6*sec || broken",
+      "about": "The cut marked in the stick."
+    }
+  },
+  "maps": { "skin": [ [ 0, "#a9a69c" ], [ 0.334, "#fbf9f1" ], [ 0.5, "#fbf9f1" ], [ 0.55, "#6e3420" ], [ 0.6666, "#6e3420" ], [ 1, "#cf7a4f" ] ] },
+  "readouts": [ "sigM", "tauM", "s1", "tm", "tb" ],
+  "equations": {
+    "onCut": {
+      "tex": "\\sigma_\\theta = \\term{half}{\\frac{\\sigma}{2}} + \\term{turned}{\\frac{\\sigma}{2}\\cos 2\\theta} + \\term{fromShear}{\\tau\\sin 2\\theta}",
+      "sum": "pullOn(th)*strength",
+      "terms": {
+        "half": {
+          "expr": "sigM/2",
+          "label": "Centre of the circle",
+          "unit": "MPa"
+        },
+        "turned": {
+          "expr": "sigM/2*cos(2*th)",
+          "label": "From the pull",
+          "unit": "MPa"
+        },
+        "fromShear": {
+          "expr": "tauM*sin(2*th)",
+          "label": "From the shear",
+          "unit": "MPa"
+        }
+      },
+      "about": "The pull on a cut that is tilted by θ. The double angle is why the point runs twice as far round the circle."
+    },
+    "angle": {
+      "tex": "\\tan 2\\theta_p = \\frac{2\\tau}{\\sigma}",
+      "about": "The tilt of the cut with the largest pull. There is no shear on it."
+    },
+    "tresca": {
+      "tex": "\\frac{\\sigma_1 - \\sigma_3}{2} = \\tau_y",
+      "about": "Tresca's rule. The radius of the circle reaches the shear at which the material slips."
+    },
+    "circle": {
+      "tex": "\\sigma_1 = \\term{mean}{\\frac{\\sigma}{2}} + \\term{radius}{\\sqrt{\\left(\\frac{\\sigma}{2}\\right)^2 + \\tau^2}}",
+      "sum": "s1",
+      "terms": {
+        "mean": { "expr": "C*strength", "label": "Half the pull", "unit": "MPa", "nodes": ["pullR", "pullL"] },
+        "radius": { "expr": "R*strength", "label": "Radius (shear)", "unit": "MPa", "nodes": ["spoke", "twistR", "twistL"] }
+      },
+      "about": "The right end of the circle: half the pull along the stick, plus the radius."
+    }
+  },
+  "story": [
+    {
+      "id": "twist",
+      "title": "Twist it until it breaks",
+      "at": 0,
+      "until": 8.6,
+      "set": {
+        "mat": 0,
+        "blend": 90,
+        "held": 0,
+        "elem": 0
+      },
+      "ask": {
+        "question": "Two grips twist a stick of chalk. Nothing pulls on it. How will it break?",
+        "options": [
+          {
+            "text": "Straight across",
+            "reply": "That is how it breaks when you pull or bend it."
+          },
+          {
+            "text": "On a slant",
+            "right": true,
+            "reply": "Twisting stretches the chalk along a slanted line, and chalk cracks across a stretch."
+          },
+          {
+            "text": "It splits along its length",
+            "reply": "That cut only feels shear, and chalk can take that better than a pull."
+          }
+        ]
+      },
+      "show": [],
+      "say": "It cracks at {abs(thf)*180*dg/pi:2|deg}. Nobody pulled, and still the cut on that slant feels a pull of {chalk:2}. The circle grew with the twist until it touched the line where chalk cracks. The touching point is this very cut."
+    },
+    {
+      "id": "cuts",
+      "title": "Every cut is one point",
+      "at": 0,
+      "until": 14,
+      "set": {
+        "mat": 0,
+        "blend": 90,
+        "held": 1,
+        "elem": 0
+      },
+      "show": [
+        "s1",
+        "onCut"
+      ],
+      "say": "Now the twist stops just short of breaking, and we try one cut after another. The cut straight across has shear only. As it tilts, its point runs round the circle, always by twice the angle. At 45° it is at the right end: all pull, no shear."
+    },
+    {
+      "id": "number",
+      "title": "The largest pull is more than the pull you apply",
+      "at": 6,
+      "until": 9.28,
+      "set": {
+        "mat": 0,
+        "blend": 60,
+        "held": 1,
+        "elem": 1
+      },
+      "ask": {
+        "question": "Now the chalk is pulled and twisted at once. The cut straight across carries a pull $\\sigma$ = {sigM:2} and a shear $\\tau$ = {tauM:2}. How large is the largest pull $\\sigma_1$ on any cut?",
+        "options": [
+          {
+            "text": "{sigM:2}, the pull that is applied",
+            "reply": "That is the pull on the straight cut only. The shear adds to the pull on a cut that is tilted."
+          },
+          {
+            "text": "{s1:2}",
+            "right": true,
+            "reply": "The centre lies at $\\sigma/2$, and the radius is $\\sqrt{(\\sigma/2)^2 + \\tau^2}$. Their sum is the right end of the circle."
+          },
+          {
+            "text": "{sigM + tauM:2|MPa}, both together",
+            "reply": "The pull and the shear act in different directions, so they do not simply add up. The radius needs the root of the squares."
+          }
+        ]
+      },
+      "show": [
+        "sigM",
+        "tauM",
+        "circle",
+        "angle"
+      ],
+      "say": "Turn the small [square](square) by {th1*180*dg/pi:2|deg}, and the shear arrows on its sides vanish. What is left are the principal stresses: a pull of {s1:3} on one pair of sides and a push of {(R - C)*strength:3|MPa} on the other."
+    },
+    {
+      "id": "clay",
+      "title": "Pull clay, and it slides",
+      "at": 0,
+      "until": 15.5,
+      "set": {
+        "mat": 1,
+        "blend": 0,
+        "held": 0,
+        "elem": 0
+      },
+      "show": [
+        "sigM",
+        "tm",
+        "tresca"
+      ],
+      "say": "Clay gives way where the shear is largest, at the lowest point of its circle. That point reaches {clay:2} when the pull is {2*clay:2|MPa}, and the stick slides apart on a slant of {abs(thf)*180*dg/pi:2|deg}. This is Tresca's rule, for materials that fail by sliding. Chalk follows the largest pull instead.",
+      "ask": {
+        "question": "This clay slips when the shear on a cut reaches {clay:2}. We only pull it, without any twist. At which pull $\\sigma$ does it give way?",
+        "options": [
+          {
+            "text": "{clay:2}",
+            "reply": "That compares the pull with a limit for shear. On the worst cut the shear is only half of the pull."
+          },
+          {
+            "text": "{2*clay:2|MPa}",
+            "right": true,
+            "reply": "Without a twist the radius of the circle is $\\sigma/2$. It reaches the limit when the pull is twice as large."
+          },
+          {
+            "text": "It never slips, because nothing shears it",
+            "reply": "The straight cut has no shear, but a tilted one has. Look at the lowest point of the circle."
+          }
+        ]
+      }
+    },
+    {
+      "id": "try",
+      "title": "Mix pull and twist",
+      "at": 0,
+      "until": 9,
+      "set": {
+        "mat": 0,
+        "blend": 60,
+        "held": 0,
+        "elem": 0
+      },
+      "show": [
+        "mat",
+        "blend",
+        "circle"
+      ],
+      "say": "With some pull and some twist, chalk cracks at {abs(thf)*180*dg/pi:2|deg}. Move towards pull and the crack turns until it runs straight across. Then twist clay: it breaks straight across, where twisted chalk never does."
+    }
+  ],
+  "checks": [
+    {
+      "about": "The largest pull and the largest shear follow from the two stresses on the straight cut",
+      "expr": "s1",
+      "equals": "sigM/2 + sqrt((sigM/2)^2 + tauM^2)",
+      "at": 7,
+      "with": {
+        "held": 1,
+        "blend": 60
+      }
+    },
+    {
+      "about": "On the square turned to that cut only the principal stresses are left",
+      "expr": "pullOn(th1)*pullOn(th1 + pi/2)",
+      "equals": "-ts^2",
+      "at": 7,
+      "with": {
+        "held": 1,
+        "blend": 60
+      }
+    },
+    {
+      "about": "Clay that is only pulled slips at twice its shear strength",
+      "expr": "sigM",
+      "equals": "2*clay",
+      "at": 13,
+      "with": {
+        "mat": 1,
+        "blend": 0,
+        "held": 0
+      }
+    },
+    {
+      "about": "The wedge on the crack: the pull across it is the strength of chalk",
+      "expr": "pullOn(thf)",
+      "equals": 1,
+      "at": 12.5,
+      "with": { "mat": 0, "held": 0 }
+    },
+    { "about": "And there is no shear on it", "expr": "abs(shearOn(thf)) < 0.000001", "equals": 1, "at": 12.5, "with": { "mat": 0, "held": 0 } },
+    {
+      "about": "Cuts one degree to either side are pulled less",
+      "expr": "pullOn(thf + pi/180) < pullOn(thf) && pullOn(thf - pi/180) < pullOn(thf)",
+      "equals": 1,
+      "at": 5,
+      "with": { "mat": 0 }
+    },
+    { "about": "Clay slips where the shear is its strength", "expr": "abs(shearOn(thf))", "equals": 1, "at": 12.5, "with": { "mat": 1, "held": 0 } },
+    { "about": "Every cut lies on the circle", "expr": "(pullOn(th) - C)^2 + shearOn(th)^2", "equals": "R^2", "with": { "held": 1 } },
+    { "about": "Twisted chalk cracks at 45 degrees", "expr": "thf*180/pi", "equals": 45, "with": { "mat": 0, "blend": 90 } },
+    { "about": "Pulled chalk cracks straight across", "expr": "thf", "equals": 0, "scale": 1, "with": { "mat": 0, "blend": 0 } },
+    { "about": "Held under the limit, it does not break", "expr": "open", "equals": 0, "scale": 1, "at": 14, "with": { "held": 1 } }
+  ]
+}

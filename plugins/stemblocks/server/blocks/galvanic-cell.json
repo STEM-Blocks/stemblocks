@@ -1,0 +1,748 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "galvanic-cell",
+  "title": "How a battery works: the galvanic cell",
+  "about": "Zinc gives electrons away more easily than copper. The electrons run through the wire and the lamp to the copper plate, where copper ions take them up. On the zinc side new ions go into the water. The salt bridge joins the two beakers and lets ions move between them. You can take it out. The round picture shows the atoms at a plate, drawn far too large.",
+  "topics": [
+    "chemistry",
+    "electrochemistry",
+    "galvanic cell",
+    "redox reactions"
+  ],
+  "time": {
+    "duration": 12,
+    "rate": 1.2,
+    "unit": "s"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d",
+      "3d"
+    ],
+    "aspect": 1.15,
+    "phone": 0.9,
+    "yaw": -14,
+    "pitch": 16
+  },
+  "params": {
+    "bridge": {
+      "value": 1,
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "label": "Salt bridge in place",
+      "about": "1: it joins the two beakers. 0: it is taken out."
+    },
+    "used": {
+      "value": 0,
+      "min": 0,
+      "max": 0.95,
+      "step": 0.05,
+      "label": "Copper ions used up",
+      "about": "Share of the copper ions that have become metal. As many zinc ions have come into the other beaker."
+    },
+    "hill": {"value": 0, "hidden": true, "about": "1 shows the two ledges above the cell"},
+    "where": {
+      "value": 0,
+      "label": "Lens at",
+      "options": [
+        {
+          "value": 0,
+          "label": "Zinc"
+        },
+        {
+          "value": 1,
+          "label": "Copper"
+        }
+      ],
+      "about": "The plate that the zoom lens looks at."
+    },
+    "R": {
+      "value": 10,
+      "min": 5,
+      "max": 40,
+      "step": 1,
+      "unit": "ohm",
+      "label": "Resistance of the lamp",
+      "tex": "R"
+    },
+    "Rb": {
+      "value": 0.5,
+      "unit": "ohm",
+      "hidden": true,
+      "about": "Resistance of the salt bridge."
+    },
+    "Cap": {
+      "value": 0.15,
+      "unit": "F",
+      "hidden": true,
+      "about": "How much charge a volt can hold in the beakers. Far larger than in a real beaker, so that the stop can be seen."
+    },
+    "qe": {
+      "value": 0.07,
+      "unit": "C",
+      "hidden": true,
+      "about": "Charge that one drawn electron stands for."
+    },
+    "EZn": {
+      "value": -0.762,
+      "unit": "V",
+      "hidden": true,
+      "about": "Standard electrode potential of zinc."
+    },
+    "ECu": {
+      "value": 0.342,
+      "unit": "V",
+      "hidden": true,
+      "about": "Standard electrode potential of copper."
+    },
+    "Rg": {
+      "value": 8.314462618,
+      "unit": "J/mol/K",
+      "hidden": true,
+      "about": "Gas constant."
+    },
+    "F": {
+      "value": 96485.33212,
+      "unit": "C/mol",
+      "hidden": true,
+      "about": "Faraday constant."
+    },
+    "T": {
+      "value": 298.15,
+      "unit": "K",
+      "hidden": true,
+      "about": "Temperature."
+    },
+    "MZn": {
+      "value": 65.38,
+      "unit": "g/mol",
+      "hidden": true,
+      "about": "Molar mass of zinc."
+    },
+    "unitQ": {
+      "value": 1.602176634e-19,
+      "unit": "C",
+      "hidden": true,
+      "about": "Charge of one electron."
+    },
+    "V1": {
+      "value": 1,
+      "unit": "V",
+      "hidden": true
+    }
+  },
+  "states": {
+    "P": {
+      "init": 0,
+      "rate": "I - Ib",
+      "unit": "C",
+      "label": "Charge piled up"
+    },
+    "q": {
+      "init": 0,
+      "rate": "I",
+      "unit": "C",
+      "label": "Charge through the wire"
+    },
+    "qb": {
+      "init": 0,
+      "rate": "Ib",
+      "unit": "C",
+      "label": "Charge through the bridge"
+    }
+  },
+  "vars": {
+    "E": {
+      "expr": "ECu - EZn - Rg*T/(2*F)*ln((1 + used)/(1 - used))",
+      "unit": "V",
+      "label": "Voltage of the cell",
+      "tex": "E"
+    },
+    "Enet": {
+      "expr": "max(0*V1, E - P/Cap)",
+      "unit": "V",
+      "label": "Remaining height drop"
+    },
+    "yBase": {
+      "expr": "4.75"
+    },
+    "hCell": {
+      "expr": "1.25*(E/(1.104*V1))"
+    },
+    "hPile": {
+      "expr": "1.25*(min(E, P/Cap)/(1.104*V1))"
+    },
+    "yZn": {
+      "expr": "yBase + hCell"
+    },
+    "yCu": {
+      "expr": "yBase + hPile"
+    },
+    "I": {
+      "expr": "(E - P/Cap)/R",
+      "unit": "A",
+      "label": "Current",
+      "tex": "I"
+    },
+    "Ib": {
+      "expr": "bridge*P/(Cap*Rb)",
+      "unit": "A",
+      "label": "Current through the bridge"
+    },
+    "Rall": {
+      "expr": "bridge > 0.5 ? R*Rb/(R + Rb) : R",
+      "unit": "ohm"
+    },
+    "Pend": {
+      "expr": "bridge > 0.5 ? Cap*E*Rb/(R + Rb) : Cap*E",
+      "unit": "C"
+    },
+    "loss": {
+      "expr": "3600*I*MZn/(2*F)",
+      "unit": "g/h",
+      "label": "Zinc lost"
+    },
+    "gone": {
+      "expr": "q/(2*qe)",
+      "label": "Atoms that have left the zinc in the lens",
+      "about": "Two electrons for each atom"
+    },
+    "many": {
+      "expr": "qe/unitQ",
+      "about": "Real atoms for each one that is drawn, the same as for the electrons"
+    }
+  },
+  "nodes": {
+    "cell": {
+      "type": "electrocell",
+      "size": 4,
+      "anode": "Zn",
+      "cathode": "Cu",
+      "meter": "lamp",
+      "glow": "I^2*R/0.2",
+      "moved": "q/qe",
+      "bridge": "bridge",
+      "pile": "10*P/(Cap*1.104)",
+      "wear": "used",
+      "right": "1 - used",
+      "value": "I",
+      "anodeLabel": "Zinc",
+      "cathodeLabel": "Copper",
+      "legend": "none",
+      "about": "Zinc and copper plates, each in a solution of its own ions. The wire and the salt bridge join the two sides."
+    },
+    "names": {
+      "type": "label",
+      "at": [
+        0,
+        1.55,
+        0
+      ],
+      "side": "center",
+      "text": "Salt bridge",
+      "show": "bridge"
+    },
+    "znShelf": {
+      "type": "box",
+      "at": [-2.25, "yZn - 0.09", 0],
+      "size": [1.85, 0.18, 0.14],
+      "round": 0.03,
+      "material": "aluminium",
+      "about": "Zinc stands higher in electron energy than copper, so electrons want to leave it and roll downhill.",
+      "show": "hill > 0.5"
+    },
+    "cuShelf": {
+      "type": "box",
+      "at": [2.25, "yCu - 0.09", 0],
+      "size": [1.85, 0.18, 0.14],
+      "round": 0.03,
+      "material": "copper",
+      "about": "Copper sits lower in electron energy. When the salt bridge is removed, piled-up charge lifts this side until both ledges are level.",
+      "show": "hill > 0.5"
+    },
+    "cuFloor": {
+      "type": "line",
+      "points": [[-1.32, "yBase", 0], [3.18, "yBase", 0]],
+      "width": 1.6,
+      "dash": true,
+      "tone": "muted",
+      "about": "Base copper level when no opposing charge has piled up.",
+      "show": "hill > 0.5"
+    },
+    "znLevel": {
+      "type": "line",
+      "points": [[-1.32, "yZn", 0.02], [1.32, "yZn", 0.02]],
+      "width": 1.6,
+      "dash": true,
+      "tone": "accent",
+      "about": "Level of the zinc ledge carried across so the vertical drop can be read directly.",
+      "show": "hill > 0.5"
+    },
+    "ramp": {
+      "type": "line",
+      "points": [[-1.32, "yZn", 0.04], [1.32, "yCu", 0.04]],
+      "width": 3,
+      "tone": "ink",
+      "about": "Path of electrons falling from the higher zinc ledge down to the lower copper ledge.",
+      "show": "hill > 0.5"
+    },
+    "eRoll": {
+      "type": "sphere",
+      "repeat": { "k": 5 },
+      "let": { "u": "wrap(q/(6*qe) + k/5, 1)" },
+      "at": ["mix(-1.25, 1.25, u)", "mix(yZn, yCu, u) + 0.13", 0.1],
+      "r": 0.09,
+      "tone": "cold",
+      "about": "Electrons rolling downhill from zinc to copper at the pace of the current.",
+      "show": "hill > 0.5"
+    },
+    "dropArrow": {
+      "type": "arrow",
+      "at": [1.05, "yZn", 0.08],
+      "vec": [0, "-(yZn - yCu)", 0],
+      "tip": "both",
+      "r": 0.04,
+      "tone": "accent",
+      "show": "hill > 0.5 && yZn - yCu > 0.08",
+      "legend": "none",
+      "about": "The height drop pushing electrons from zinc to copper: 1.10 V in a fresh cell."
+    },
+    "dropLbl": {
+      "type": "label",
+      "at": [1.3, "max((yZn + yCu)/2, yCu + 0.24)", 0.12],
+      "side": "right",
+      "text": "{bridge > 0.5 ? E : Enet:3|V}",
+      "tone": "accent",
+      "show": "hill > 0.5"
+    },
+    "lens": {
+      "type": "group",
+      "magnify": {
+        "on": [
+          "(2*where - 1)*2.71",
+          -1.18,
+          0
+        ],
+        "r": 0.13,
+        "at": [
+          0,
+          -0.9,
+          0
+        ],
+        "size": 0.98,
+        "label": "Atoms, far too large",
+        "drag": "where"
+      },
+      "about": "A look at the surface of the plate where the ring sits. Atoms leave the zinc and settle on the copper at the pace of the current."
+    },
+    "water": {
+      "type": "box",
+      "in": "lens",
+      "only": "2d",
+      "at": [
+        0,
+        0,
+        -0.8
+      ],
+      "size": [
+        2.2,
+        2.2,
+        0.02
+      ],
+      "tone": "cold",
+      "opacity": 0.16,
+      "about": "Water. It has no free electrons."
+    },
+    "zincSide": {
+      "type": "group",
+      "in": "lens",
+      "show": "where < 0.5"
+    },
+    "copperSide": {
+      "type": "group",
+      "in": "lens",
+      "show": "where > 0.5"
+    },
+    "zinc": {
+      "type": "sphere",
+      "in": "zincSide",
+      "repeat": {
+        "k": 20
+      },
+      "let": {
+        "x": "-0.1 - 0.4*floor(k/5)",
+        "y": "0.4*((2*k + 2) % 5 - 2)",
+        "u": "gone - k"
+      },
+      "at": [
+        "x",
+        "y",
+        0
+      ],
+      "r": 0.195,
+      "material": "aluminium",
+      "show": "u <= 0",
+      "about": "Zinc atoms in the plate."
+    },
+    "left": {
+      "type": "sphere",
+      "in": "zincSide",
+      "repeat": {
+        "k": 20
+      },
+      "let": {
+        "x": "-0.1 - 0.4*floor(k/5)",
+        "y": "0.4*((2*k + 2) % 5 - 2)",
+        "u": "gone - k"
+      },
+      "at": [
+        "x + 0.75*u",
+        "y + 0.06*sin(4*u)",
+        0.1
+      ],
+      "r": "0.195 - 0.05*min(1, 3*u)",
+      "tone": "warn",
+      "show": "u > 0 && u < 3.4",
+      "about": "Zinc ions. Each has left two electrons behind, so it carries the charge +2."
+    },
+    "leftSign": {
+      "type": "label",
+      "in": "zincSide",
+      "repeat": {
+        "k": 20
+      },
+      "let": {
+        "x": "-0.1 - 0.4*floor(k/5)",
+        "y": "0.4*((2*k + 2) % 5 - 2)",
+        "u": "gone - k"
+      },
+      "at": [
+        "x + 0.75*u",
+        "y + 0.06*sin(4*u)",
+        0.3
+      ],
+      "side": "center",
+      "text": "2+",
+      "labelSize": 0.85,
+      "show": "u > 0.25 && x + 0.75*u < 0.8"
+    },
+    "stay": {
+      "type": "sphere",
+      "in": "zincSide",
+      "repeat": {
+        "k": 20,
+        "e": 2
+      },
+      "let": {
+        "x": "-0.1 - 0.4*floor(k/5)",
+        "y": "0.4*((2*k + 2) % 5 - 2)",
+        "u": "gone - k"
+      },
+      "at": [
+        "x + 0.2*(2*e - 1)",
+        "y + 0.6*u + 0.1*e",
+        0.25
+      ],
+      "r": 0.075,
+      "tone": "cold",
+      "show": "u > 0 && u < 4",
+      "about": "Electrons. They stay in the metal and go up to the wire."
+    },
+    "plate": {
+      "type": "sphere",
+      "in": "copperSide",
+      "repeat": {
+        "i": 2,
+        "j": 5
+      },
+      "at": [
+        "0.42 + 0.4*i",
+        "0.4*(j - 2)",
+        0
+      ],
+      "r": 0.195,
+      "material": "copper",
+      "about": "Copper atoms of the plate."
+    },
+    "new": {
+      "type": "sphere",
+      "in": "copperSide",
+      "repeat": {
+        "k": 20
+      },
+      "let": {
+        "x": "0.02 - 0.4*floor(k/5)",
+        "y": "0.4*((2*k + 2) % 5 - 2)",
+        "v": "k + 1 - gone"
+      },
+      "at": [
+        "x",
+        "y",
+        0
+      ],
+      "r": 0.195,
+      "material": "copper",
+      "show": "v <= 0",
+      "about": "Copper atoms that have come out of the water."
+    },
+    "come": {
+      "type": "sphere",
+      "in": "copperSide",
+      "repeat": {
+        "k": 24
+      },
+      "let": {
+        "x": "0.02 - 0.4*floor(k/5)",
+        "y": "0.4*((2*k + 2) % 5 - 2)",
+        "v": "k + 1 - gone"
+      },
+      "at": [
+        "x - 0.75*v",
+        "y + 0.06*sin(4*v)",
+        0.1
+      ],
+      "r": "0.195 - 0.05*min(1, 3*v)",
+      "tone": "warn",
+      "show": "v > 0 && v < 3.4",
+      "about": "Copper ions, with the charge +2. Each takes two electrons at the plate and becomes metal."
+    },
+    "comeSign": {
+      "type": "label",
+      "in": "copperSide",
+      "repeat": {
+        "k": 24
+      },
+      "let": {
+        "x": "0.02 - 0.4*floor(k/5)",
+        "y": "0.4*((2*k + 2) % 5 - 2)",
+        "v": "k + 1 - gone"
+      },
+      "at": [
+        "x - 0.75*v",
+        "y + 0.06*sin(4*v)",
+        0.3
+      ],
+      "side": "center",
+      "text": "2+",
+      "labelSize": 0.85,
+      "show": "v > 0.25 && x - 0.75*v > -0.8"
+    },
+    "take": {
+      "type": "sphere",
+      "in": "copperSide",
+      "repeat": {
+        "k": 24,
+        "e": 2
+      },
+      "let": {
+        "x": "0.02 - 0.4*floor(k/5)",
+        "y": "0.4*((2*k + 2) % 5 - 2)",
+        "v": "k + 1 - gone"
+      },
+      "at": [
+        "x + 0.2 + 0.2*(2*e - 1)",
+        "y + 0.6*v + 0.1*e",
+        0.25
+      ],
+      "r": 0.075,
+      "tone": "cold",
+      "show": "v > 0 && v < 4",
+      "about": "Electrons that come down from the wire."
+    }
+  },
+  "readouts": [
+    {
+      "expr": "E",
+      "digits": 3
+    },
+    {
+      "expr": "I",
+      "digits": 2
+    },
+    {
+      "expr": "loss",
+      "digits": 2
+    },
+    {
+      "expr": "q"
+    },
+    {
+      "expr": "qb"
+    }
+  ],
+  "plots": {
+    "current": {
+      "title": "Current through the lamp",
+      "xLabel": "Time",
+      "xUnit": "s",
+      "yLabel": "Current",
+      "yUnit": "A",
+      "y": [
+        {
+          "expr": "I",
+          "label": "Lamp",
+          "tone": "accent"
+        }
+      ],
+      "range": [
+        0,
+        0.22
+      ]
+    }
+  },
+  "equations": {
+    "zinc": {
+      "tex": "\\mathrm{Zn} \\rightarrow \\mathrm{Zn}^{2+} + 2e^-",
+      "about": "At the zinc plate: a zinc atom leaves two electrons in the metal and goes into the water as an ion."
+    },
+    "copper": {
+      "tex": "\\mathrm{Cu}^{2+} + 2e^- \\rightarrow \\mathrm{Cu}",
+      "about": "At the copper plate: a copper ion takes two electrons and becomes metal."
+    },
+    "nernst": {
+      "tex": "\\sym{E} = \\term{base}{\\sym{ECu} - \\sym{EZn}} \\term{shift}{- \\frac{\\sym{Rg}\\sym{T}}{2\\sym{F}}\\ln\\frac{[\\mathrm{Zn}^{2+}]}{[\\mathrm{Cu}^{2+}]}}",
+      "sum": "E",
+      "terms": {
+        "base": {
+          "expr": "ECu - EZn",
+          "label": "Fresh cell voltage",
+          "unit": "V",
+          "nodes": []
+        },
+        "shift": {
+          "expr": "-Rg*T/(2*F)*ln((1 + used)/(1 - used))",
+          "label": "Drop from ion balance",
+          "unit": "V",
+          "nodes": [],
+          "series": [
+            "current.I"
+          ]
+        }
+      },
+      "about": "The voltage falls a little while copper ions are used up."
+    }
+  },
+  "story": [
+    {
+      "id": "out",
+      "title": "Without the bridge the current stops",
+      "at": 0,
+      "until": 6,
+      "set": {
+        "bridge": 0,
+        "used": 0,
+        "R": 10,
+        "where": 0
+      },
+      "show": [
+        "current"
+      ],
+      "ask": {"set": {"bridge": 1, "used": 0, "R": 10, "where": 0}, "question": "Zinc and copper light a lamp. The [salt bridge](names) joins the two beakers. We take it out and leave the wire and the lamp as they are. What do the electrons in the wire do?", "options": [{"text": "They run on, because the wire is still whole", "reply": "The wire is only half of the way round. Each electron that leaves makes the zinc side more positive, and soon that side holds the next electron back."}, {"text": "They stop almost at once", "right": true, "reply": "Charge piles up on both sides and pushes back. When the push is as strong as the cell, nothing moves."}, {"text": "They cross through the water instead", "reply": "There are no free electrons in water. Look for a minus sign that leaves the copper plate: there is none."}]},
+      "say": "Zinc ions (+) pile up on the left, and negative ions are left over on the right. This charge pushes back against the electrons until nothing moves, and the lamp goes out. Here the stop is slowed down. In a real beaker you cannot see it happen."
+    },
+    {
+      "id": "bridge",
+      "title": "Ions carry the charge back",
+      "at": 0,
+      "until": 6,
+      "set": {
+        "bridge": 1,
+        "used": 0,
+        "R": 10,
+        "where": 0
+      },
+      "show": [
+        "current"
+      ],
+      "say": "Put the bridge back. Its negative ions go left, to the new zinc ions. Its positive ions go right, where copper ions went missing. Only a little charge stays piled up, so the lamp burns on with {I:3}."
+    },
+    {"id": "run", "title": "Why the electrons run", "at": 0, "until": 6, "set": {"bridge": 1, "used": 0, "R": 10, "where": 0, "hill": 1}, "show": ["zinc", "copper", "where"], "say": "Zinc gives its electrons away more easily than copper. The picture above shows it as a slope: the [zinc ledge](znShelf) stands {E:3} higher, and the electrons roll down. In the round picture an atom leaves the zinc as an [ion](left) and leaves two [electrons](stay) behind. Move the ring to the copper: there ions take two electrons and become metal."},
+    {
+      "id": "spent",
+      "title": "The voltage holds until the end",
+      "at": 0,
+      "until": 5,
+      "set": {
+        "bridge": 1,
+        "used": 0.9,
+        "R": 10,
+        "where": 0,
+        "hill": 1
+      },
+      "show": [
+        "used",
+        "E",
+        "nernst"
+      ],
+      "say": "Now {100*used:2|%} of the copper ions are metal. The blue has faded, the zinc plate is thin and the copper plate is thick. The voltage is still {E:3}. A battery feels fresh for a long time and then dies quickly."
+    }
+  ],
+  "checks": [
+    {
+      "about": "No charge is lost: what ran through the wire went over the bridge or is piled up",
+      "expr": "q",
+      "equals": "qb + P",
+      "scale": "Cap*E"
+    },
+    {
+      "about": "The pile grows towards its limit as the exact solution says",
+      "expr": "P",
+      "equals": "Pend*(1 - exp(-t/(Cap*Rall)))",
+      "scale": "Cap*E",
+      "tol": 0.005
+    },
+    {
+      "about": "The voltage agrees with the free energy of the reaction, 212.6 kJ/mol",
+      "expr": "E*2*F/1000",
+      "equals": 212.6,
+      "tol": 0.005,
+      "with": {
+        "used": 0
+      }
+    },
+    {
+      "about": "Without the bridge the lamp goes out",
+      "expr": "I < 0.01",
+      "at": 12,
+      "with": {
+        "bridge": 0,
+        "R": 10
+      }
+    },
+    {
+      "about": "With the bridge the current is that of two resistors in a row",
+      "expr": "I",
+      "equals": "E/(R + Rb)",
+      "at": 12,
+      "with": {
+        "bridge": 1,
+        "R": 10
+      }
+    },
+    {
+      "about": "The cell gives all that the lamp and the bridge turn into heat, and what the pile stores",
+      "expr": "E*I",
+      "equals": "R*I^2 + P/Cap*I"
+    },
+    {
+      "about": "Used copper ions lower the voltage",
+      "expr": "E <= ECu - EZn"
+    },
+    {
+      "about": "Fresh zinc-copper cell height drop equals standard 1.104 V",
+      "expr": "E",
+      "equals": 1.104,
+      "tol": 0.002,
+      "with": { "used": 0 }
+    },
+    {
+      "about": "Two electrons go through the wire for each zinc atom that leaves",
+      "expr": "2*gone*many*unitQ",
+      "equals": "q",
+      "scale": "Cap*E"
+    }
+  ]
+}

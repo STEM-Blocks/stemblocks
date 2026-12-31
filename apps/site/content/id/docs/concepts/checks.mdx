@@ -55,7 +55,15 @@ Pemeriksaan yang sekadar mengulang rumusmu tidak membuktikan apa-apa. Bandingkan
 - **Laju perubahan terhadap integralnya.** Blok engkol peluncur menjumlahkan kecepatannya lalu membandingkan hasilnya dengan posisi.
 - **Keadaan batas.** Setelah waktu yang lama, tegangan kapasitor sama dengan tegangan baterai.
 
-Lalu uji pemeriksaanmu: rusak satu persamaan dengan sengaja. Jika dokumen masih lolos, cari hukum yang lebih kuat.
+Lalu uji pemeriksaanmu:
+
+```sh
+pnpm stem prove blocks/json/coupled-carts.json
+```
+
+Perintah ini memperbesar setiap rumus 10%, satu per satu, lalu menyebutkan rumus yang kesalahannya tidak ketahuan. Cari hukum yang lebih kuat untuk setiap rumus itu. Rumus tanpa `unit` dilewati, jadi tulis `"unit": "1"` untuk bilangan murni yang dilihat pembaca.
+
+`check` sendiri menolak pemeriksaan yang tidak mungkin gagal: rumus yang sama di kedua sisi, atau hanya berisi angka.
 
 ## Apa lagi yang diperiksa
 

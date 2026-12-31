@@ -1,0 +1,990 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "mosfet-pinch-off-saturation",
+  "title": "How a MOSFET controls current",
+  "about": "A MOSFET controls a current with a voltage. A piece of metal, the gate, lies on a thin layer of glass, and its electric field reaches through the glass and pulls on the electrons below. So the gate decides how many electrons can carry current from the source to the drain. You see one cut open, with a battery and an LED that takes 2 V for itself.",
+  "topics": [
+    "electronics",
+    "semiconductors",
+    "MOSFET",
+    "pinch-off",
+    "saturation"
+  ],
+  "params": {
+    "VG": {
+      "value": 3,
+      "min": 0,
+      "max": 4,
+      "step": 0.1,
+      "unit": "V",
+      "label": "Gate voltage",
+      "tex": "V_{GS}"
+    },
+    "lam": {
+      "value": 0.05,
+      "min": 0,
+      "max": 0.1,
+      "step": 0.01,
+      "unit": "1/V",
+      "label": "How fast the gap grows",
+      "tex": "\\lambda",
+      "about": "Large in short transistors. With 0 the current is perfectly flat.",
+      "hidden": true
+    },
+    "Vt": {
+      "value": 1,
+      "hidden": true,
+      "unit": "V",
+      "label": "Threshold",
+      "tex": "V_t",
+      "about": "Below this gate voltage there is no channel."
+    },
+    "kn": {
+      "value": 1,
+      "hidden": true,
+      "unit": "mA/V^2",
+      "label": "Strength of the transistor",
+      "tex": "k_n"
+    },
+    "rule": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 shows where the voltage falls"
+    },
+    "VB": {
+      "value": 4,
+      "min": 2,
+      "max": 8,
+      "step": 0.1,
+      "unit": "V",
+      "label": "Battery",
+      "tex": "V_B"
+    },
+    "VB0": {
+      "value": 4,
+      "hidden": true,
+      "unit": "V",
+      "about": "Battery at the start of the run"
+    },
+    "Vl": {
+      "value": 2,
+      "hidden": true,
+      "unit": "V",
+      "about": "What the light takes for itself"
+    },
+    "rampG": {
+      "value": 0,
+      "hidden": true,
+      "about": "1: the gate gets its voltage during the run"
+    },
+    "rampB": {
+      "value": 0,
+      "hidden": true,
+      "about": "1: the battery gets stronger during the run"
+    },
+    "slow": {
+      "value": 0.16,
+      "hidden": true,
+      "about": "The dots move this much slower than they would, so that the eye can follow"
+    },
+    "m1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "V",
+      "about": "One volt"
+    }
+  },
+  "fns": {
+    "amps": {
+      "args": [
+        "v"
+      ],
+      "expr": "v < VO ? kn*(VO*v - v^2/2) : kn*VO^2/2*(1 + lam*(v - VO))",
+      "about": "Current for a drain voltage"
+    },
+    "layer": {
+      "args": [
+        "s"
+      ],
+      "expr": "sqrt(max(0, VO^2 - s*(VO^2 - (VO - VC)^2)))/Vt",
+      "about": "Electrons per length at the share s of the channel, as gate voltage that is left there"
+    },
+    "vAt": {
+      "args": [
+        "s"
+      ],
+      "expr": "VO - Vt*layer(s)",
+      "about": "Voltage at the share s of the channel"
+    },
+    "where_": {
+      "args": [
+        "q"
+      ],
+      "expr": "q < all ? (1 - max(0, 1 - 1.5*bend*q/(max(VO, 0.001*Vt)/Vt*len))^(2/3))/bend : 1 + (q - all)/max(thin*(1 - len), 0.0001)",
+      "about": "Where the electron is that has the charge q behind it. In the gap they are as far apart as the field there makes them"
+    }
+  },
+  "states": {
+    "gone": {
+      "init": 0,
+      "rate": "slow*(ID/(kn*Vt^2))",
+      "live": true,
+      "label": "Electrons that have passed"
+    }
+  },
+  "vars": {
+    "Vg": {
+      "expr": "rampG > 0.5 ? VG*clamp((t - 1)/3, 0, 1) : VG",
+      "unit": "V",
+      "label": "Gate now"
+    },
+    "Vb": {
+      "expr": "rampB > 0.5 ? mix(VB0/m1, VB/m1, clamp((t - 1)/4, 0, 1))*m1 : VB",
+      "unit": "V",
+      "label": "Battery now"
+    },
+    "Vd": {
+      "expr": "max(Vb - Vl, 0)",
+      "unit": "V",
+      "label": "Voltage across the transistor",
+      "tex": "V_{DS}"
+    },
+    "thin": {
+      "expr": "VO^2*lam/(2*Vt)",
+      "about": "Electrons per length in the gap: just enough to carry the same current in the field there, (VD - VO)/(1 - len). It takes the same mobility as in the channel. In real silicon the speed has a limit, so a few more are there"
+    },
+    "VO": {
+      "expr": "max(Vg - Vt, 0)",
+      "unit": "V",
+      "label": "Gate voltage above the threshold",
+      "tex": "V_{OV}"
+    },
+    "VC": {
+      "expr": "min(Vd, VO)",
+      "unit": "V",
+      "label": "Voltage along the channel"
+    },
+    "on": {
+      "expr": "VO > 0.05 ? 1 : 0"
+    },
+    "ID": {
+      "expr": "amps(Vd)",
+      "unit": "mA",
+      "label": "Current",
+      "tex": "I_D"
+    },
+    "len": {
+      "expr": "1/(1 + lam*max(0, Vd - VO))",
+      "label": "Length of the channel, as a share"
+    },
+    "bend": {
+      "expr": "max(1e-4, 1 - ((VO - VC)/max(VO, 0.001*Vt))^2)"
+    },
+    "all": {
+      "expr": "max(VO, 0.001*Vt)/Vt*len*(1 - (1 - bend)^1.5)/(1.5*bend)",
+      "label": "Charge in the channel"
+    },
+    "dq": {
+      "expr": "0.05"
+    },
+    "gmIdeal": {
+      "expr": "kn*min(VO,Vd)",
+      "label": "Transconductance without channel shortening",
+      "unit": "mA/V"
+    }
+  },
+  "time": {
+    "duration": 8,
+    "rate": 1,
+    "unit": "1",
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.45,
+    "phone": 1.25
+  },
+  "tones": {
+    "insul": {
+      "light": "#a5852b",
+      "dark": "#d8bd6a"
+    },
+    "base": {
+      "light": "#8f8a82",
+      "dark": "#6f6b66"
+    },
+    "rich": {
+      "light": "#6f86a8",
+      "dark": "#5f7896"
+    }
+  },
+  "nodes": {
+    "base": {
+      "type": "extrude",
+      "at": [
+        0,
+        -0.95,
+        -0.5
+      ],
+      "rect": {
+        "w": 9,
+        "h": 2.5,
+        "round": 0.04
+      },
+      "depth": 0.2,
+      "tone": "base",
+      "opacity": 0.4,
+      "about": "Silicon with few free electrons. Without the gate no current gets through."
+    },
+    "src": {
+      "type": "extrude",
+      "at": [
+        -3.25,
+        -0.15,
+        -0.2
+      ],
+      "rect": {
+        "w": 2.5,
+        "h": 0.9,
+        "round": 0.12
+      },
+      "depth": 0.2,
+      "tone": "rich",
+      "about": "Source: silicon with very many free electrons."
+    },
+    "srcMetal": {
+      "type": "box",
+      "at": [
+        -3.25,
+        0.5,
+        0
+      ],
+      "size": [
+        1.5,
+        0.4,
+        0.4
+      ],
+      "material": "steel",
+      "about": "Metal contact of the source."
+    },
+    "drn": {
+      "type": "extrude",
+      "at": [
+        3.25,
+        -0.15,
+        -0.2
+      ],
+      "rect": {
+        "w": 2.5,
+        "h": 0.9,
+        "round": 0.12
+      },
+      "depth": 0.2,
+      "tone": "rich",
+      "about": "Drain: silicon with very many free electrons."
+    },
+    "drnMetal": {
+      "type": "box",
+      "at": [
+        3.25,
+        0.5,
+        0
+      ],
+      "size": [
+        1.5,
+        0.4,
+        0.4
+      ],
+      "material": "steel",
+      "about": "Metal contact of the drain."
+    },
+    "oxide": {
+      "type": "box",
+      "at": [
+        0,
+        0.42,
+        0
+      ],
+      "size": [
+        4.3,
+        0.2,
+        0.4
+      ],
+      "tone": "insul",
+      "about": "Glass, a perfect insulator. No current flows through the gate."
+    },
+    "gate": {
+      "type": "box",
+      "at": [
+        0,
+        0.78,
+        0
+      ],
+      "size": [
+        4.3,
+        0.5,
+        0.4
+      ],
+      "material": "steel",
+      "about": "Gate: a metal plate over the glass. Its voltage pulls electrons up under the glass."
+    },
+    "channel": {
+      "type": "extrude",
+      "at": [
+        0,
+        0.32,
+        -0.05
+      ],
+      "points": [
+        [
+          -2.02,
+          0
+        ],
+        [
+          "-2 + 4*0*len",
+          "-0.02 - 0.42*layer(0)"
+        ],
+        [
+          "-2 + 4*0.0416667*len",
+          "-0.02 - 0.42*layer(0.0416667)"
+        ],
+        [
+          "-2 + 4*0.0833333*len",
+          "-0.02 - 0.42*layer(0.0833333)"
+        ],
+        [
+          "-2 + 4*0.125*len",
+          "-0.02 - 0.42*layer(0.125)"
+        ],
+        [
+          "-2 + 4*0.166667*len",
+          "-0.02 - 0.42*layer(0.166667)"
+        ],
+        [
+          "-2 + 4*0.208333*len",
+          "-0.02 - 0.42*layer(0.208333)"
+        ],
+        [
+          "-2 + 4*0.25*len",
+          "-0.02 - 0.42*layer(0.25)"
+        ],
+        [
+          "-2 + 4*0.291667*len",
+          "-0.02 - 0.42*layer(0.291667)"
+        ],
+        [
+          "-2 + 4*0.333333*len",
+          "-0.02 - 0.42*layer(0.333333)"
+        ],
+        [
+          "-2 + 4*0.375*len",
+          "-0.02 - 0.42*layer(0.375)"
+        ],
+        [
+          "-2 + 4*0.416667*len",
+          "-0.02 - 0.42*layer(0.416667)"
+        ],
+        [
+          "-2 + 4*0.458333*len",
+          "-0.02 - 0.42*layer(0.458333)"
+        ],
+        [
+          "-2 + 4*0.5*len",
+          "-0.02 - 0.42*layer(0.5)"
+        ],
+        [
+          "-2 + 4*0.541667*len",
+          "-0.02 - 0.42*layer(0.541667)"
+        ],
+        [
+          "-2 + 4*0.583333*len",
+          "-0.02 - 0.42*layer(0.583333)"
+        ],
+        [
+          "-2 + 4*0.625*len",
+          "-0.02 - 0.42*layer(0.625)"
+        ],
+        [
+          "-2 + 4*0.666667*len",
+          "-0.02 - 0.42*layer(0.666667)"
+        ],
+        [
+          "-2 + 4*0.708333*len",
+          "-0.02 - 0.42*layer(0.708333)"
+        ],
+        [
+          "-2 + 4*0.75*len",
+          "-0.02 - 0.42*layer(0.75)"
+        ],
+        [
+          "-2 + 4*0.791667*len",
+          "-0.02 - 0.42*layer(0.791667)"
+        ],
+        [
+          "-2 + 4*0.833333*len",
+          "-0.02 - 0.42*layer(0.833333)"
+        ],
+        [
+          "-2 + 4*0.875*len",
+          "-0.02 - 0.42*layer(0.875)"
+        ],
+        [
+          "-2 + 4*0.916667*len",
+          "-0.02 - 0.42*layer(0.916667)"
+        ],
+        [
+          "-2 + 4*0.958333*len",
+          "-0.02 - 0.42*layer(0.958333)"
+        ],
+        [
+          "-2 + 4*1*len",
+          "-0.02 - 0.42*layer(1)"
+        ],
+        [
+          "-2 + 4*len",
+          0
+        ]
+      ],
+      "depth": 0.1,
+      "tone": "field",
+      "opacity": 0.45,
+      "show": "on > 0.5",
+      "about": "Channel: a layer full of free electrons, pulled up by the gate. It is thick where the voltage between gate and silicon is large."
+    },
+    "gap": {
+      "type": "box",
+      "at": [
+        "-2 + 2*(1 + len)",
+        0.02,
+        -0.1
+      ],
+      "size": [
+        "max(0.001, 4*(1 - len))",
+        0.6,
+        0.1
+      ],
+      "tone": "accent",
+      "opacity": 0.35,
+      "show": "on > 0.5 && len < 0.995",
+      "about": "The gap. Hardly any electrons are here at one time, but a strong field pulls each one across."
+    },
+    "el": {
+      "type": "sphere",
+      "repeat": {
+        "i": 60
+      },
+      "let": {
+        "q": "(fract(gone) + i)*dq",
+        "s": "where_(q)",
+        "id": "floor(gone) - i"
+      },
+      "at": [
+        "s <= 1 ? -2 + 4*len*s : -2 + 4*len + 4*(1 - len)*(s - 1)",
+        "0.24 - (s <= 1 ? 0.38*layer(min(s, 1)) : 0.05)*rand(id, 3)",
+        0.15
+      ],
+      "r": 0.062,
+      "tone": "field",
+      "show": "on > 0.5 && s <= 2",
+      "about": "Free electrons on their way from the source to the drain."
+    },
+    "elS": {
+      "type": "sphere",
+      "repeat": {
+        "i": 26
+      },
+      "at": [
+        "-4.35 + 2.2*fract(0.37 + 0.618*i)",
+        "-0.5 + 0.68*rand(i, 7)",
+        0.15
+      ],
+      "r": 0.062,
+      "tone": "field",
+      "about": "Free electrons in the source."
+    },
+    "elD": {
+      "type": "sphere",
+      "repeat": {
+        "i": 26
+      },
+      "at": [
+        "2.15 + 2.2*fract(0.37 + 0.618*i)",
+        "-0.5 + 0.68*rand(i, 8)",
+        0.15
+      ],
+      "r": 0.062,
+      "tone": "field",
+      "about": "Free electrons in the drain."
+    },
+    "dimC": {
+      "type": "dimension",
+      "from": [
+        -2,
+        -0.75,
+        0.1
+      ],
+      "to": [
+        "-2 + 4*len",
+        -0.75,
+        0.1
+      ],
+      "tone": "field",
+      "label": "{min(Vd, VO):2|V}",
+      "show": "rule > 0.5"
+    },
+    "dimG": {
+      "type": "dimension",
+      "from": [
+        "-2 + 4*len",
+        -0.75,
+        0.1
+      ],
+      "to": [
+        2,
+        -0.75,
+        0.1
+      ],
+      "tone": "accent",
+      "label": "{max(Vd - VO, 0):2|V}",
+      "show": "rule > 0.5 && len < 0.995"
+    },
+    "wire": {
+      "type": "line",
+      "tone": "ink",
+      "width": 3,
+      "points": [
+        [
+          -3.25,
+          0.7,
+          -0.1
+        ],
+        [
+          -3.25,
+          3.5,
+          -0.1
+        ],
+        [
+          3.25,
+          3.5,
+          -0.1
+        ],
+        [
+          3.25,
+          0.7,
+          -0.1
+        ]
+      ],
+      "about": "The wire of the circuit."
+    },
+    "gateWire": {
+      "type": "line",
+      "tone": "ink",
+      "width": 3,
+      "points": [
+        [
+          0,
+          1.0,
+          -0.1
+        ],
+        [
+          0,
+          1.75,
+          -0.1
+        ]
+      ],
+      "about": "The wire to the gate."
+    },
+    "cell": {
+      "type": "box",
+      "at": [
+        0,
+        3.5,
+        0
+      ],
+      "size": [
+        "0.42*Vb/m1",
+        0.75,
+        0.4
+      ],
+      "round": 0.08,
+      "tone": "muted",
+      "about": "The battery. The longer it is drawn, the higher its voltage."
+    },
+    "cellTip": {
+      "type": "box",
+      "at": [
+        "0.21*Vb/m1 + 0.07",
+        3.5,
+        0
+      ],
+      "size": [
+        0.14,
+        0.34,
+        0.3
+      ],
+      "round": 0.03,
+      "material": "copper",
+      "about": "The plus end of the battery."
+    },
+    "light": {
+      "type": "bulb",
+      "at": [
+        3.25,
+        2.3,
+        0.2
+      ],
+      "r": 0.42,
+      "socket": "none",
+      "power": "ID/(2.4*kn*Vt^2)",
+      "about": "The light, an LED lamp. The more current, the brighter it is."
+    },
+    "wireEl": {
+      "type": "sphere",
+      "repeat": {
+        "i": 24
+      },
+      "let": {
+        "q": "12.1*fract((i + gone/dq)/24)"
+      },
+      "at": [
+        "q < 2.8 ? 3.25 : q < 9.3 ? 3.25 - (q - 2.8) : -3.25",
+        "q < 2.8 ? 0.7 + q : q < 9.3 ? 3.5 : 3.5 - (q - 9.3)",
+        -0.02
+      ],
+      "r": 0.062,
+      "tone": "field",
+      "about": "Electrons in the wire. They move the other way round than the current is counted."
+    },
+    "cellL": {
+      "type": "label",
+      "at": [
+        0,
+        4.2,
+        0.2
+      ],
+      "side": "center",
+      "text": "Battery {Vb:2}"
+    },
+    "gateL": {
+      "type": "label",
+      "at": [
+        0.2,
+        1.7,
+        0.2
+      ],
+      "side": "right",
+      "text": "Gate {Vg:2}"
+    },
+    "lightL": {
+      "type": "label",
+      "at": [
+        2.3,
+        2.3,
+        0.2
+      ],
+      "side": "left",
+      "text": "{ID:2}",
+      "tone": "accent",
+      "labelSize": 1.25
+    },
+    "pinch": {
+      "type": "label",
+      "at": [
+        1.75,
+        -0.75,
+        0.2
+      ],
+      "side": "center",
+      "text": "gap",
+      "tone": "accent",
+      "show": "on > 0.5 && len < 0.97 && rule < 0.5"
+    }
+  },
+  "plots": {
+    "iv": {
+      "title": "Current for each battery",
+      "over": {
+        "v": [
+          0,
+          6
+        ]
+      },
+      "now": "Vd/m1",
+      "xLabel": "Battery",
+      "xUnit": "V",
+      "yLabel": "Current",
+      "yUnit": "mA",
+      "range": [
+        0,
+        4
+      ],
+      "high": 190,
+      "y": [
+        {
+          "expr": "amps(v*m1)",
+          "label": "Current",
+          "unit": "mA",
+          "tone": "accent"
+        }
+      ],
+      "x": "v*m1 + Vl"
+    }
+  },
+  "readouts": [
+    {
+      "expr": "ID",
+      "digits": 2
+    },
+    {
+      "expr": "max(Vd - VO, 0)",
+      "label": "Voltage across the gap",
+      "unit": "V",
+      "digits": 2
+    },
+    "gmIdeal"
+  ],
+  "equations": {
+    "top": {
+      "tex": "I_D = \\tfrac{1}{2}\\,\\sym{kn}\\,(\\sym{VG} - \\sym{Vt})^2",
+      "about": "Once there is a gap, the voltage of the battery is no longer in the formula."
+    }
+  },
+  "story": [
+    {
+      "id": "gate",
+      "title": "The gate pulls, and nothing flows into it",
+      "at": 0,
+      "until": 6,
+      "set": {
+        "VG": 3,
+        "VB": 4,
+        "VB0": 4,
+        "rampG": 1,
+        "rampB": 0,
+        "rule": 0
+      },
+      "show": [],
+      "ask": {
+        "question": "No current flows, as there are hardly any free electrons between [source](src) and [drain](drn). Now the [gate](gate) gets {VG:2}. It lies on [glass](oxide), and nothing can flow through glass. What does the [light](light) do?",
+        "set": {
+          "VG": 3,
+          "VB": 4,
+          "VB0": 4,
+          "rampG": 1,
+          "rampB": 0,
+          "rule": 0
+        },
+        "options": [
+          {
+            "text": "It stays dark, because of the glass",
+            "reply": "Nothing flows through the glass, that is true. But the pull of the gate reaches through it."
+          },
+          {
+            "text": "It lights up",
+            "right": true,
+            "reply": "The gate pulls electrons up under the glass, and they make a way from source to drain."
+          }
+        ]
+      },
+      "say": "First nothing happens. Above {Vt:2} at the gate, electrons gather under the glass: the [channel](channel). They run from source to drain, and {ID:2} flows through the light. This is a switch without moving parts."
+    },
+    {
+      "id": "twice",
+      "title": "The light hardly changes",
+      "at": 0,
+      "until": 7,
+      "set": {
+        "VG": 3,
+        "VB": 8,
+        "VB0": 4,
+        "rampG": 0,
+        "rampB": 1,
+        "rule": 0
+      },
+      "show": [],
+      "ask": {
+        "question": "The gate stays at {VG:2}. Now the [battery](cell) goes up from {VB0:2} to {VB:2}. What does the current of {amps(VB0 - Vl):2|mA} do?",
+        "set": {
+          "VG": 3,
+          "VB": 8,
+          "VB0": 4,
+          "rampG": 0,
+          "rampB": 1,
+          "rule": 0
+        },
+        "options": [
+          {
+            "text": "It doubles or more",
+            "reply": "In a plain wire it would. But watch the right end of the channel."
+          },
+          {
+            "text": "It grows only a little",
+            "right": true,
+            "reply": "Watch the right end of the channel: a gap opens there."
+          },
+          {
+            "text": "It stops when the channel breaks off",
+            "reply": "The channel does end early. But the electrons are pulled across the gap, very fast."
+          }
+        ]
+      },
+      "say": "The current is {ID:2}. The [channel](channel) now ends before the drain. The gate can no longer hold electrons there, since the drain pulls as well. The [gap](gap) is nearly empty because each electron flies through it so fast."
+    },
+    {
+      "id": "why",
+      "title": "The gap takes all that is added",
+      "at": 7,
+      "until": 7,
+      "set": {
+        "VG": 3,
+        "VB": 8,
+        "VB0": 4,
+        "rampG": 0,
+        "rampB": 0,
+        "rule": 1
+      },
+      "show": [],
+      "say": "The light takes {Vl:2}. Once there is a gap, the channel has {VO:2} from end to end, whatever the battery does, and that sets the current. All the rest, {Vd - VO:2|V}, lies across the [gap](gap). The channel gets a little shorter, so the current still creeps up."
+    },
+    {
+      "id": "try",
+      "title": "The gate decides",
+      "at": 0,
+      "until": 8,
+      "set": {
+        "VG": 3,
+        "VB": 6,
+        "VB0": 4,
+        "rampG": 0,
+        "rampB": 0,
+        "rule": 0
+      },
+      "show": [
+        "VG",
+        "VB",
+        "iv",
+        "gmIdeal"
+      ],
+      "say": "Turn the gate down to 2 V. Only half as much is left above {Vt:2}, and the current falls to about a quarter. Then change the battery: as long as it has more than {Vl + VO:2|V}, hardly anything happens. So a small voltage at the gate steers the light."
+    }
+  ],
+  "checks": [
+    {
+      "about": "An electron leaves the gap when the charge of the gap has passed",
+      "expr": "len < 0.99 && on > 0.5 ? where_(all + thin*(1 - len)) : 2",
+      "equals": 2,
+      "with": {
+        "VG": 3,
+        "lam": 0.05,
+        "rampG": 0,
+        "rampB": 0,
+        "VB": 7
+      }
+    },
+    {
+      "about": "The electrons in the gap, driven by the field there, carry the same current",
+      "expr": "len < 0.999 && on > 0.5 ? kn*thin*Vt*(Vd - VO)/(1 - len) : ID",
+      "equals": "ID",
+      "scale": "kn*Vt^2",
+      "tol": 0.0001
+    },
+    {
+      "about": "The same current passes every place of the channel: electrons there times the field that drives them",
+      "expr": "on < 0.5 ? 0 : kn/len*layer(0.3)*Vt*(vAt(0.301) - vAt(0.299))/0.002",
+      "equals": "on < 0.5 ? 0 : ID",
+      "scale": "kn*Vt^2",
+      "tol": 0.002
+    },
+    {
+      "about": "Adding up the conductance of the channel over the voltage gives the current",
+      "expr": "integral(v, 0, VC/Vt, kn*(VO - v*Vt)*Vt)/len",
+      "equals": "ID",
+      "scale": "kn*Vt^2"
+    },
+    {
+      "about": "No jump at pinch-off",
+      "expr": "amps(VO*1.000001)",
+      "equals": "amps(VO*0.999999)",
+      "scale": "kn*Vt^2",
+      "tol": 1e-05
+    },
+    {
+      "about": "Without a growing gap the curve is level from pinch-off on",
+      "expr": "(amps(VO) - amps(0.999*VO))/(0.001*max(VO, 0.001*Vt))",
+      "equals": 0,
+      "scale": "kn*Vt",
+      "tol": 0.005,
+      "with": {
+        "lam": 0,
+        "rampG": 0,
+        "rampB": 0
+      }
+    },
+    {
+      "about": "Pinched off, the channel holds two thirds of the charge that it has without drain voltage",
+      "expr": "integral(s, 0, 1, layer(s))/(VO/Vt)",
+      "equals": 0.6667,
+      "with": {
+        "VG": 3,
+        "rampG": 0,
+        "rampB": 0,
+        "VB": 6
+      },
+      "tol": 0.002
+    },
+    {
+      "about": "The dots stand where the charge says: the way of an electron and its charge fit",
+      "expr": "on < 0.5 ? 0 : len*integral(s, 0, where_(0.5*all), layer(s))",
+      "equals": "on < 0.5 ? 0 : 0.5*all",
+      "scale": "1"
+    },
+    {
+      "about": "The voltages of channel and gap add up to the drain voltage",
+      "expr": "vAt(1) + max(Vd - VO, 0)",
+      "equals": "on < 0.5 ? max(Vd - VO, 0) : Vd",
+      "scale": "Vt"
+    },
+    {
+      "about": "Half the voltage above the threshold gives a quarter of the current",
+      "expr": "ID",
+      "equals": 0.5,
+      "with": {
+        "VG": 2,
+        "lam": 0,
+        "rampG": 0,
+        "rampB": 0,
+        "VB": 5
+      }
+    },
+    {
+      "about": "The current never falls when the drain voltage rises",
+      "expr": "amps(Vd + 0.05*Vt) >= amps(Vd)"
+    },
+    {
+      "about": "A battery twice as strong gives less than a quarter more current.",
+      "with": {
+        "VG": 3,
+        "VB": 8,
+        "rampB": 0,
+        "rampG": 0
+      },
+      "expr": "ID < 1.25*amps(VB0 - Vl) ? 1 : 0",
+      "equals": 1
+    },
+    {
+      "about": "The voltages of light, channel and gap add up to that of the battery.",
+      "with": {
+        "VG": 3,
+        "VB": 8,
+        "rampB": 0,
+        "rampG": 0
+      },
+      "expr": "Vl + VC + max(Vd - VO, 0)",
+      "equals": "Vb"
+    }
+  ]
+}

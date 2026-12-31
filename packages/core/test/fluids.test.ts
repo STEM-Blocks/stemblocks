@@ -66,3 +66,11 @@ test("outside of what the equations cover there is no value", () => {
   assert.ok(Number.isNaN(f("water_h_px", 100, 1.2)));
   assert.ok(Number.isNaN(f("r134a_Tsat", 9000)));
 });
+
+test("close to the critical point R134a still has an answer", () => {
+  const { r134a_T_ph: T, r134a_h: h } = FLUIDS;
+  for (let t = 372.6; t < 374.4; t += 0.07) for (const P of [4000, 4040, 4055, 4100]) {
+    const v = T.f(P, h.f(P, t));
+    assert.ok(Math.abs(v - t) < 0.4, `${P} kPa, ${t} K: ${v}`);
+  }
+});

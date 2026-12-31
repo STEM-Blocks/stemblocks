@@ -1,0 +1,325 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "blackbody-radiation-wien-stefan",
+  "title": "How hot things glow: blackbody radiation",
+  "about": "Every warm thing sends out energy as waves. The hotter it is, the more it sends out and the shorter the waves get, until some of them are light that you can see. Here a dimmer slowly turns up a light bulb. Each ball that flies away is an equal portion of energy: coloured balls are visible light, grey ones are infrared, which you feel as heat.",
+  "topics": ["heat transfer", "thermal physics", "blackbody radiation", "Stefan-Boltzmann law", "Wien displacement law"],
+  "maps": {
+    "sunny": ["#ffdf8a", "#ffe9ad"],
+    "light": ["#5a2bd0", "#2f5cff", "#12a5c4", "#1fa63a", "#e0c312", "#f07c12", "#d8261c"]
+  },
+  "tones": {
+    "uv": { "light": "#d63aa0", "dark": "#ff7cc8" }
+  },
+  "params": {
+    "power": { "value": 60, "unit": "W", "label": "Power of the bulb", "tex": "P", "min": 10, "max": 120, "step": 10 },
+    "sun": { "value": 0, "label": "What glows", "hidden": true, "options": [{ "value": 0, "label": "Light bulb" }, { "value": 1, "label": "The Sun" }] },
+    "area": { "value": 0.000049, "unit": "m^2", "hidden": true, "about": "Surface of the filament, a tungsten wire" },
+    "eps": {
+      "value": 0.35,
+      "hidden": true,
+      "about": "Tungsten gives off this share of what a perfectly black body would. The model takes it the same for all wavelengths"
+    },
+    "sigma": { "value": 5.670374419e-8, "unit": "W/(m^2*K^4)", "tex": "\\sigma", "hidden": true, "about": "Stefan-Boltzmann constant" },
+    "c2": { "value": 14387769, "unit": "nm*K", "hidden": true, "about": "h*c/k_B, from Planck's law" },
+    "room": { "value": 293, "unit": "K", "hidden": true },
+    "nm": { "value": 1, "unit": "nm", "hidden": true },
+    "watt": { "value": 1, "unit": "W", "hidden": true },
+    "seen": { "value": 1, "hidden": true, "about": "0 hides the share before the question" },
+    "K": { "value": 1, "unit": "K", "hidden": true }
+  },
+  "lists": {
+    "draw": {
+      "count": 900,
+      "expr": "quantile(x, 0.05, 25, x^3/(exp(x) - 1), rand(i, 5))",
+      "about": "Planck's law, drawn at random: c2/(wavelength*T) for portions of equal energy"
+    }
+  },
+  "vars": {
+    "now": { "expr": "power*(sun > 0.5 ? 1 : smooth(0, 9, t))", "unit": "W", "label": "Power now" },
+    "T": {
+      "expr": "sun > 0.5 ? 5772*K : (now/(eps*sigma*area) + room^4)^0.25",
+      "unit": "K",
+      "label": "Temperature",
+      "about": "The filament is so thin that it follows the dimmer at once"
+    },
+    "vis": { "expr": "part(700) - part(400)", "label": "Share that is visible light" },
+    "infra": { "expr": "1 - part(700)", "label": "Share that is infrared" },
+    "lit": { "expr": "now*vis", "unit": "W", "label": "Visible light" },
+    "peak": { "expr": "2897772/(T/K)", "label": "Strongest wavelength, nm" },
+    "sent": { "expr": "sun > 0.5 ? 1 : now/(120*watt)", "about": "Portions on their way, against a bulb of 120 W" }
+  },
+  "fns": {
+    "part": { "args": ["w"], "expr": "below(c2/(w*nm*T))", "about": "Share of the energy at wavelengths shorter than w, in nm" },
+    "full": { "args": ["p"], "expr": "p*(below(c2/(700*nm*hot(p))) - below(c2/(400*nm*hot(p))))", "about": "Visible light at the power p" },
+    "hot": { "args": ["p"], "expr": "(p/(eps*sigma*area) + room^4)^0.25" },
+    "below": { "args": ["x"], "expr": "15/pi^4*sum(n, 1, 20, exp(-n*x)*(x^3/n + 3*x^2/n^2 + 6*x/n^3 + 6/n^4))" },
+    "planck": { "args": ["w"], "expr": "15/pi^4*(z(w)^4/w)/(exp(min(z(w), 200)) - 1)*1000", "about": "Energy at each wavelength, share for each micrometre" },
+    "z": { "args": ["w"], "expr": "c2/(w*nm*T)" }
+  },
+  "time": {
+    "duration": 16,
+    "unit": "1",
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 1.4,
+    "width": 8.5
+  },
+  "nodes": {
+    "room": {
+      "type": "line",
+      "points": [[-4.05, -2.85, 0], [4.05, -2.85, 0], [4.05, 2.85, 0], [-4.05, 2.85, 0]],
+      "closed": true,
+      "width": 3,
+      "tone": "muted",
+      "opacity": "sun > 0.5 ? 0.25 : 1",
+      "about": "Walls of the room. In the end they take up all of the energy."
+    },
+    "glass": {
+      "type": "sphere",
+      "at": [0, 0.1, -0.2],
+      "r": 1.05,
+      "tone": "muted",
+      "opacity": 0.16,
+      "show": "sun < 0.5",
+      "about": "Glass of the bulb, with no air inside."
+    },
+    "neck": { "type": "cylinder", "at": [0, -1.25, -0.2], "r": 0.42, "h": 0.7, "material": "brass", "show": "sun < 0.5", "about": "Screw base." },
+    "leads": {
+      "type": "line",
+      "repeat": { "j": 2 },
+      "points": [["(2*j - 1)*0.2", -0.95, 0], ["(2*j - 1)*0.55", 0, 0]],
+      "width": 3,
+      "tone": "ink",
+      "show": "sun < 0.5",
+      "about": "Wires that hold the filament."
+    },
+    "filament": {
+      "type": "tube",
+      "curve": { "over": { "u": [0, 1, 120] }, "at": ["-0.55 + 1.1*u", "0.12*sin(tau*9*u) + 0.12*sin(pi*u)", "0.1*cos(tau*9*u)"] },
+      "r": 0.035,
+      "color": "T/K",
+      "map": "incandescent",
+      "range": [800, 3000],
+      "finish": "glow",
+      "show": "sun < 0.5",
+      "about": "Filament, a thin tungsten coil. Its colour is that of a body at this temperature."
+    },
+    "star": {
+      "type": "sphere",
+      "at": [0, 0, 0],
+      "r": 0.85,
+      "color": "T/K",
+      "map": "sunny",
+      "range": [800, 6000],
+      "finish": "glow",
+      "show": "sun > 0.5",
+      "about": "The Sun, far smaller than it should be drawn."
+    },
+    "portions": {
+      "type": "sphere",
+      "repeat": { "i": 110 },
+      "let": {
+        "s": "t/3 + rand(i, 1)",
+        "m": "floor(s)",
+        "w": "c2/(T*draw[(i + 110*m)%900])/nm",
+        "way": "0.35 + 0.75*sun + 3.6*(s - m)",
+        "dir": "tau*rand(i + 110*m, 2)"
+      },
+      "at": ["way*cos(dir)", "way*sin(dir)", 0.1],
+      "r": "w > 400 && w < 700 ? 0.1 : 0.065",
+      "color": "w",
+      "map": "light",
+      "range": [400, 700],
+      "show": "(w > 400 && w < 700 && rand(i + 110*m, 3) < sent && abs(way*sin(dir)) < 2.7 && abs(way*cos(dir)) < 3.9) ? min(1, 5*(1 - s + m)) : 0",
+      "about": "Visible light. Each ball is an equal portion of energy, in the colour of its wavelength."
+    },
+    "dark": {
+      "type": "sphere",
+      "repeat": { "i": 110 },
+      "let": {
+        "s": "t/3 + rand(i, 1)",
+        "m": "floor(s)",
+        "w": "c2/(T*draw[(i + 110*m)%900])/nm",
+        "way": "0.35 + 0.75*sun + 3.6*(s - m)",
+        "dir": "tau*rand(i + 110*m, 2)"
+      },
+      "at": ["way*cos(dir)", "way*sin(dir)", 0.05],
+      "r": 0.07,
+      "tone": "muted",
+      "show": "(w >= 700 && rand(i + 110*m, 3) < sent && abs(way*sin(dir)) < 2.7 && abs(way*cos(dir)) < 3.9) ? min(1, 5*(1 - s + m)) : 0",
+      "about": "Infrared. We cannot see it, but we feel it as heat. Each ball is an equal portion of energy."
+    },
+    "ultra": {
+      "type": "sphere",
+      "repeat": { "i": 110 },
+      "let": {
+        "s": "t/3 + rand(i, 1)",
+        "m": "floor(s)",
+        "w": "c2/(T*draw[(i + 110*m)%900])/nm",
+        "way": "0.35 + 0.75*sun + 3.6*(s - m)",
+        "dir": "tau*rand(i + 110*m, 2)"
+      },
+      "at": ["way*cos(dir)", "way*sin(dir)", 0.05],
+      "r": 0.07,
+      "tone": "uv",
+      "show": "(w <= 400 && rand(i + 110*m, 3) < sent && abs(way*sin(dir)) < 2.7 && abs(way*cos(dir)) < 3.9) ? min(1, 5*(1 - s + m)) : 0",
+      "about": "Ultraviolet. We cannot see it either."
+    },
+    "temp": { "type": "label", "at": [-3.85, 2.5, 0.3], "side": "right", "text": "{100*round(T/(100*K)):3|K}", "labelSize": 1.2, "tone": "ink" },
+    "share": { "type": "label", "at": [3.85, 2.5, 0.3], "side": "left", "text": "{100*vis:2|%} visible", "labelSize": 1.2, "tone": "accent", "show": "seen" }
+  },
+  "legend": [],
+  "readouts": ["now", "lit", "T", "peak"],
+  "plots": {
+    "spectrum": {
+      "title": "Energy at each wavelength",
+      "over": { "w": [200, 3000] },
+      "xLabel": "Wavelength",
+      "xUnit": "nm",
+      "yLabel": "Share for each µm",
+      "y": [
+        { "expr": "planck(w)", "label": "All", "tone": "ink" },
+        { "expr": "planck(w)", "to": 0, "between": [400, 700], "label": "Visible", "tone": "accent" }
+      ],
+      "points": { "top": { "x": "peak", "y": "planck(peak)", "label": "Strongest" } }
+    },
+    "bright": {
+      "title": "Visible light against power",
+      "over": { "power": ["10*watt", "120*watt"] },
+      "xLabel": "Power",
+      "xUnit": "W",
+      "yUnit": "W",
+      "y": [{ "expr": "full(power)", "label": "Visible light", "tone": "accent", "unit": "W" }]
+    }
+  },
+  "equations": {
+    "stefan": {
+      "tex": "\\sym{power} = \\varepsilon \\sigma A \\sym{T}^4",
+      "about": "Stefan and Boltzmann. Twice the temperature gives off 16 times the power."
+    },
+    "wien": { "tex": "\\lambda_{max} = \\frac{2.9\\,\\text{mm K}}{\\sym{T}}", "about": "Wien. The hotter the body, the shorter its strongest wavelength." }
+  },
+  "story": [
+    {
+      "id": "on",
+      "title": "Turn up the bulb",
+      "ask": {
+        "question": "A dimmer turns a 60 W bulb up until it shines at full power. How much of that energy leaves as light that we can see?",
+        "set": { "power": 60, "sun": 0, "seen": 0 },
+        "options": [
+          { "text": "Nearly all of it", "reply": "It looks very bright. But our eyes cannot see most of what it gives off." },
+          { "text": "About half", "reply": "It is far less. Look at how many of the balls are grey." },
+          { "text": "Less than a tenth", "right": true, "reply": "A bulb is mostly a heater." }
+        ]
+      },
+      "say": "Every ball is the same amount of energy. The coloured ones are light. The [grey ones](dark) are infrared, which we only feel as heat. At {power:2} only {100*full(power)/power:2|%} of the energy is visible. The rest warms the room.",
+      "set": { "power": 60, "sun": 0, "seen": 1 },
+      "at": 0,
+      "until": 16,
+      "play": true,
+      "show": []
+    },
+    {
+      "id": "spectrum",
+      "title": "The hotter, the shorter the waves",
+      "say": "The filament first sends out only infrared, then it glows red, then yellow-white. As it heats up, the curve moves to shorter waves. But even at {100*round(T/(100*K)):4|K} its top lies at {10*round(peak/10):2} nm, outside the visible band.",
+      "set": { "power": 60, "sun": 0, "seen": 1 },
+      "at": 0,
+      "until": 16,
+      "play": true,
+      "show": ["spectrum", "wien"]
+    },
+    {
+      "id": "dim",
+      "title": "A dimmed bulb wastes even more",
+      "say": "Now the bulb gets a third of the power: {power:2}. It still gets {100*round(hot(power)/(100*K)):4|K} hot. But the visible light drops from {full(60*watt):2|W} to {full(power):2|W}. A wire that is only somewhat cooler loses most of its light. Change the power and compare.",
+      "set": { "power": 20, "sun": 0, "seen": 1 },
+      "at": 0,
+      "until": 16,
+      "play": true,
+      "show": ["bright", "power"]
+    },
+    {
+      "id": "sun",
+      "title": "The Sun is hot enough",
+      "ask": {
+        "set": { "power": 60, "sun": 1, "seen": 0 },
+        "question": "The Sun's surface is at {T:4}, about twice as hot as the 2800 K filament whose peak was near 1000 nm. By Wien's law ($\\lambda_{\\max} T = 2.9\\text{ mm}\\cdot\\text{K}$), where is the Sun's strongest wavelength?",
+        "options": [
+          {
+            "text": "Near {10*round(peak/10):2} nm, inside visible light",
+            "right": true,
+            "reply": "Doubling the temperature halves the peak wavelength, moving it from infrared right into the visible band."
+          },
+          {
+            "text": "Near {20*round(peak/10):2} nm, still in the infrared",
+            "reply": "In Wien's law, $\\lambda_{\\max}$ is inversely proportional to $T$, so a hotter body peaks at a shorter wavelength, not the same one."
+          },
+          {
+            "text": "Near {40*round(peak/10):2} nm, even farther in the infrared",
+            "reply": "Doubling $T$ halves $\\lambda_{\\max}$, rather than doubling it."
+          }
+        ]
+      },
+      "say": "The surface of the Sun has {T:4}. Now the top of the curve lies in the visible band, and {100*vis:2|%} of the energy is light. The small pink balls are ultraviolet. No metal can stand such heat: tungsten melts at 3695 K. LEDs make their light in another way, without a hot body.",
+      "set": { "power": 60, "sun": 1, "seen": 1 },
+      "at": 0,
+      "until": 16,
+      "play": true,
+      "show": ["spectrum", "wien"]
+    }
+  ],
+  "checks": [
+    {
+      "about": "The curve of Planck holds all the energy.",
+      "expr": "integral(w, 100, 3000, planck(w))/1000 + integral(w, 3000, 100000, planck(w))/1000",
+      "equals": 1,
+      "at": 12,
+      "tol": 0.01
+    },
+    {
+      "about": "The area under the visible band is the visible share.",
+      "expr": "integral(w, 400, 700, planck(w))/1000",
+      "equals": "vis",
+      "at": 12,
+      "scale": "0.01",
+      "tol": 0.01
+    },
+    {
+      "about": "A 60 W filament is near 2800 K, as measured.",
+      "expr": "T/K",
+      "equals": 2800,
+      "at": 12,
+      "with": { "power": 60, "sun": 0 },
+      "tol": 0.01
+    },
+    {
+      "about": "The strongest wavelength is the top of the curve.",
+      "expr": "planck(peak) > planck(peak*1.03) && planck(peak) > planck(peak*0.97)",
+      "equals": 1,
+      "at": 12
+    },
+    { "about": "The Sun gives off 37 % of its energy between 400 and 700 nm.", "expr": "vis", "equals": 0.367, "with": { "sun": 1 }, "tol": 0.02 },
+    {
+      "about": "The balls are visible as often as the law says.",
+      "expr": "sum(i, 0, 899, c2/(T*draw[i])/nm > 400 && c2/(T*draw[i])/nm < 700 ? 1 : 0)/900",
+      "equals": "vis",
+      "at": 12,
+      "scale": "0.1",
+      "tol": 0.35
+    },
+    {
+      "about": "Twice the power raises the temperature by the fourth root of two.",
+      "expr": "T/K",
+      "equals": "2800*2^0.25",
+      "at": 12,
+      "with": { "power": 120, "sun": 0 },
+      "tol": 0.01
+    }
+  ]
+}

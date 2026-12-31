@@ -570,9 +570,11 @@ function* solveSteps(p: Program, e: Env, duration: number, tol = 1e-8): Generato
   // during a step, and none of these rows escape the solver.
   const seen: Float64Array[] = [g];
   if (nEv) for (let i = 0; i < LOOKS; i++) seen.push(new Float64Array(nEv));
+  /** The largest size of each guard so far. What is 0 for one is a value for another */
+  const peak = new Float64Array(nEv);
   let quick = 0;
   for (let steps = 0; t < duration * (1 - 1e-12); steps++) {
-    if (!(steps & 63)) yield;
+    if (!(steps & 7)) yield;
     spend(e, 6 * (n + p.rateVars.length + nEv));
     if (steps > MAX_STEPS || !y.every(Number.isFinite)) {
       run.trouble = steps > MAX_STEPS ? `Needs more than ${MAX_STEPS} steps; it stopped at t = ${t.toPrecision(4)}` : `Runs away to infinity at t = ${t.toPrecision(4)}`;
@@ -608,7 +610,10 @@ function* solveSteps(p: Program, e: Env, duration: number, tol = 1e-8): Generato
         if (q < LOOKS) hermite(q / LOOKS, h, y, k[0], next, k[6], mid);
         put(t + (q / LOOKS) * h, q < LOOKS ? mid : next);
         const row = seen[q];
-        for (let i = 0; i < nEv; i++) row[i] = p.events[i].when(e);
+        for (let i = 0; i < nEv; i++) {
+          row[i] = p.events[i].when(e);
+          peak[i] = Math.max(peak[i], Math.abs(row[i]));
+        }
       }
       for (let i = 0; i < nEv; i++) {
         const ev = p.events[i];
@@ -713,7 +718,8 @@ function* solveSteps(p: Program, e: Env, duration: number, tol = 1e-8): Generato
       // Two at the same moment run one after the other: the second is on its line, not past it
       for (let i = 0; i < nEv; i++) {
         const v = p.events[i].when(e);
-        g[i] = i === hit || Math.abs(v) < 1e-9 ? 0 : v;
+        // One that its own change took off its line, as a counter that starts again, is there no more
+        g[i] = Math.abs(v) < 1e-9 * Math.min(1, peak[i]) || (i === hit && Math.abs(v) < 1e-6 * peak[i]) ? 0 : v;
         here[i] = v;
       }
       // A switch goes on through its line, a bounce turns back from it. The same for one that ran
@@ -722,7 +728,7 @@ function* solveSteps(p: Program, e: Env, duration: number, tol = 1e-8): Generato
       for (let i = 0; i < n; i++) mid[i] = y[i] + eps * k[0][i];
       put(t + eps, mid);
       for (let i = 0; i < nEv; i++) {
-        if (i !== hit && (hits[i] !== t || g[i] !== 0)) continue;
+        if (g[i] !== 0 || (i !== hit && hits[i] !== t)) continue;
         const q = p.events[i];
         const side = Math.sign(q.when(e) - here[i]);
         if (side < 0 && q.dir !== "up") g[i] = -Number.MIN_VALUE;
@@ -764,12 +770,26 @@ export function reuseSolutions(from: Program, to: Program) {
   from.fields.forEach((f, i) => copy(f, to.fields[i]));
 }
 
+/** Milliseconds that the last solution took on this device */
+const cost = new WeakMap<object, number>();
 function* recall<T>(of: object, key: string, work: () => Generator<void, T>): Generator<void, T> {
   let m = solved.get(of) as Map<string, T> | undefined;
   if (!m) solved.set(of, (m = new Map()));
   let v = m.get(key);
   if (v === undefined) {
-    v = yield* work();
+    const all = work();
+    let ms = 0;
+    for (;;) {
+      const from = performance.now();
+      const r = all.next();
+      ms += performance.now() - from;
+      if (r.done) {
+        v = r.value;
+        break;
+      }
+      yield;
+    }
+    cost.set(of, ms);
     if (m.size >= 3) m.delete(m.keys().next().value!);
   } else m.delete(key);
   m.set(key, v);
@@ -868,6 +888,10 @@ export class Sim {
       this.shown.set(name, (f = c ? tidy(c, this.p.scope) : () => this.get(name)));
     }
     return f(this.e);
+  }
+  /** Milliseconds that solving it took the last time. */
+  get cost(): number {
+    return this.p.fields.reduce((ms, f) => ms + (cost.get(f) ?? 0), cost.get(this.p) ?? 0);
   }
   /** Solves again if a parameter changed since the last time. */
   ready(): void {

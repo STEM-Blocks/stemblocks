@@ -1,0 +1,1269 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "ac-reactive-power-slosh",
+  "title": "How reactive power flows back and forth in a coil",
+  "about": "A coil on alternating current stores energy in its magnetic field while the current grows, and hands it back when the current falls. This to and fro is called reactive power. A heating wire turns all its energy into heat. Here both draw the same current, and the disc of each meter turns with the energy that goes in. Everything is slowed down 200 times.",
+  "topics": [
+    "electric circuits",
+    "AC power",
+    "reactive power",
+    "energy"
+  ],
+  "params": {
+    "fit": {
+      "label": "Capacitor compensation",
+      "unit": "%",
+      "value": 0,
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "about": "100 % cancels all reactive power of the coil and brings the combined power factor to 1."
+    },
+    "coil": {
+      "value": 1,
+      "hidden": true,
+      "about": "0 shows the heating wire alone"
+    },
+    "Vp": {
+      "value": 325,
+      "unit": "V",
+      "hidden": true,
+      "label": "Highest voltage of 230 V mains"
+    },
+    "R": {
+      "value": 100,
+      "unit": "ohm",
+      "hidden": true,
+      "label": "Resistance of the heating wire"
+    },
+    "T": {
+      "value": 20,
+      "unit": "ms",
+      "hidden": true,
+      "label": "One swing of the mains"
+    },
+    "pct": {
+      "value": 100,
+      "unit": "%",
+      "hidden": true
+    },
+    "kJ": {
+      "value": 1000,
+      "unit": "mJ",
+      "hidden": true
+    },
+    "per": {
+      "value": 1,
+      "unit": "1/(A*ms)",
+      "hidden": true
+    }
+  },
+  "vars": {
+    "w": {
+      "expr": "tau/T",
+      "unit": "1/ms"
+    },
+    "v": {
+      "expr": "Vp*cos(w*t)",
+      "unit": "V",
+      "label": "Voltage of the mains"
+    },
+    "L": {
+      "expr": "R/w",
+      "unit": "mH",
+      "label": "Coil",
+      "about": "Chosen so that the coil draws as much current as the heating wire"
+    },
+    "C": {
+      "expr": "fit/pct/(w^2*L)",
+      "unit": "mF",
+      "label": "Capacitor"
+    },
+    "Ip": {
+      "expr": "Vp/R",
+      "unit": "A",
+      "label": "Highest current of each part"
+    },
+    "iR": {
+      "expr": "v/R",
+      "unit": "A",
+      "label": "Current of the heating wire"
+    },
+    "iC": {
+      "expr": "-C*w*Vp*sin(w*t)",
+      "unit": "A",
+      "label": "Current of the capacitor"
+    },
+    "iS": {
+      "expr": "iL + iC",
+      "unit": "A",
+      "label": "Current from the mains to the coil"
+    },
+    "EL": {
+      "expr": "L*iL^2/2",
+      "unit": "mJ",
+      "label": "Energy in the field of the coil"
+    },
+    "EC": {
+      "expr": "C*v^2/2",
+      "unit": "mJ",
+      "label": "Energy in the capacitor"
+    },
+    "Is": {
+      "expr": "Ip*(1 - fit/pct)",
+      "unit": "A",
+      "label": "Highest current from the mains"
+    },
+    "Vrms": {
+      "expr": "Vp/sqrt(2)",
+      "unit": "V",
+      "label": "Mains RMS voltage",
+      "tex": "V_{\\text{rms}}"
+    },
+    "P": {
+      "expr": "Vrms^2/R",
+      "unit": "W",
+      "label": "Active power",
+      "tex": "P"
+    },
+    "QL": {
+      "expr": "Vrms^2/(w*L)",
+      "unit": "var",
+      "label": "Coil reactive power",
+      "tex": "Q_L"
+    },
+    "QC": {
+      "expr": "w*C*Vrms^2",
+      "unit": "var",
+      "label": "Capacitor reactive power",
+      "tex": "Q_C"
+    },
+    "Q": {
+      "expr": "QL - QC",
+      "unit": "var",
+      "label": "Net reactive power",
+      "tex": "Q"
+    },
+    "S": {
+      "expr": "sqrt(P^2 + Q^2)",
+      "unit": "VA",
+      "label": "Combined apparent power",
+      "tex": "S"
+    },
+    "pf": {
+      "expr": "P/S",
+      "label": "Combined power factor",
+      "tex": "\\cos\\phi"
+    },
+    "I0": {
+      "expr": "sqrt(P^2 + QL^2)/Vrms",
+      "unit": "A",
+      "label": "Combined RMS current before capacitor",
+      "tex": "I_0"
+    },
+    "Iline": {
+      "expr": "S/Vrms",
+      "unit": "A",
+      "label": "Combined RMS current after capacitor",
+      "tex": "I_{\\text{line}}"
+    },
+    "Idrop": {
+      "expr": "pct*(I0 - Iline)/I0",
+      "unit": "%",
+      "label": "Line current reduction"
+    },
+    "C85": {
+      "expr": "(QL - P*tan(acos(0.85)))/(w*Vrms^2)",
+      "unit": "mF",
+      "label": "Capacitor for 0.85 power factor"
+    }
+  },
+  "states": {
+    "iL": {
+      "init": 0,
+      "rate": "v/L",
+      "unit": "A",
+      "label": "Current of the coil"
+    },
+    "qR": {
+      "init": 0,
+      "rate": "iR",
+      "unit": "A*ms"
+    },
+    "qL": {
+      "init": 0,
+      "rate": "iL",
+      "unit": "A*ms"
+    },
+    "qS": {
+      "init": 0,
+      "rate": "iS",
+      "unit": "A*ms"
+    },
+    "ER": {
+      "init": 0,
+      "rate": "v*iR",
+      "unit": "mJ",
+      "label": "Energy into the heating wire"
+    },
+    "ES": {
+      "init": 0,
+      "rate": "v*iS",
+      "unit": "mJ",
+      "label": "Energy into the coil"
+    }
+  },
+  "time": {
+    "duration": 60,
+    "rate": 5,
+    "unit": "ms",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.7,
+    "phone": 1.35,
+    "center": [
+      0,
+      0,
+      0
+    ],
+    "width": 11
+  },
+  "nodes": {
+    "lowR": {
+      "type": "line",
+      "points": [
+        [
+          -2.65,
+          -2.1,
+          0.05
+        ],
+        [
+          -1.2000000000000002,
+          -2.1,
+          0.05
+        ],
+        [
+          -1.2000000000000002,
+          0.5,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "lowLR": {
+      "type": "line",
+      "points": [
+        [
+          -3.5500000000000003,
+          -2.1,
+          0.05
+        ],
+        [
+          -5,
+          -2.1,
+          0.05
+        ],
+        [
+          -5,
+          0.5,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "topR": {
+      "type": "line",
+      "points": [
+        [
+          -1.2000000000000002,
+          0.5,
+          0.05
+        ],
+        [
+          -1.2000000000000002,
+          1.7,
+          0.05
+        ],
+        [
+          -2.3,
+          1.7,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "topLR": {
+      "type": "line",
+      "points": [
+        [
+          -5,
+          0.5,
+          0.05
+        ],
+        [
+          -5,
+          1.7,
+          0.05
+        ],
+        [
+          -3.9000000000000004,
+          1.7,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "srcR": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            60
+          ]
+        },
+        "at": [
+          "-3.1 + 0.45*cos(tau*u)",
+          "-2.1 + 0.45*sin(tau*u)",
+          0.05
+        ]
+      },
+      "tone": "ink",
+      "width": 3,
+      "about": "Mains socket, 230 V. Its voltage changes direction 100 times a second."
+    },
+    "wavR": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            40
+          ]
+        },
+        "at": [
+          "-3.1 - 0.26 + 0.52*u",
+          "-2.1 + 0.16*sin(tau*u)",
+          0.05
+        ]
+      },
+      "tone": "ink",
+      "width": 3
+    },
+    "discR": {
+      "type": "cylinder",
+      "from": [
+        -3.1,
+        -0.75,
+        0.1
+      ],
+      "to": [
+        -3.1,
+        -0.75,
+        0.2
+      ],
+      "r": 0.62,
+      "material": "steel",
+      "about": "Disc of the electricity meter. It turns forwards while energy goes into the part above, and backwards while energy comes back."
+    },
+    "markR": {
+      "type": "group",
+      "at": [
+        -3.1,
+        -0.75,
+        0.3
+      ],
+      "rot": [
+        0,
+        0,
+        "-tau*ER/(4*kJ)"
+      ]
+    },
+    "spotR": {
+      "type": "box",
+      "in": "markR",
+      "at": [
+        0,
+        0.36,
+        0
+      ],
+      "size": [
+        0.16,
+        0.48,
+        0.05
+      ],
+      "tone": "accent"
+    },
+    "countR": {
+      "type": "label",
+      "at": [
+        -3.1,
+        -2.95,
+        0.5
+      ],
+      "text": "Meter: {round(10*ER/kJ)/10:2|J}",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.3
+    },
+    "lowC": {
+      "type": "line",
+      "points": [
+        [
+          3.5500000000000003,
+          -2.1,
+          0.05
+        ],
+        [
+          5,
+          -2.1,
+          0.05
+        ],
+        [
+          5,
+          0.5,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4,
+      "show": "coil"
+    },
+    "lowLC": {
+      "type": "line",
+      "points": [
+        [
+          2.65,
+          -2.1,
+          0.05
+        ],
+        [
+          1.2000000000000002,
+          -2.1,
+          0.05
+        ],
+        [
+          1.2000000000000002,
+          0.5,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4,
+      "show": "coil"
+    },
+    "topC": {
+      "type": "line",
+      "points": [
+        [
+          5,
+          0.5,
+          0.05
+        ],
+        [
+          5,
+          1.7,
+          0.05
+        ],
+        [
+          3.9000000000000004,
+          1.7,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4,
+      "show": "coil"
+    },
+    "topLC": {
+      "type": "line",
+      "points": [
+        [
+          1.2000000000000002,
+          0.5,
+          0.05
+        ],
+        [
+          1.2000000000000002,
+          1.7,
+          0.05
+        ],
+        [
+          2.3,
+          1.7,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4,
+      "show": "coil"
+    },
+    "srcC": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            60
+          ]
+        },
+        "at": [
+          "3.1 + 0.45*cos(tau*u)",
+          "-2.1 + 0.45*sin(tau*u)",
+          0.05
+        ]
+      },
+      "tone": "ink",
+      "width": 3,
+      "show": "coil",
+      "about": "Mains socket, 230 V. Its voltage changes direction 100 times a second."
+    },
+    "wavC": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            40
+          ]
+        },
+        "at": [
+          "3.1 - 0.26 + 0.52*u",
+          "-2.1 + 0.16*sin(tau*u)",
+          0.05
+        ]
+      },
+      "tone": "ink",
+      "width": 3,
+      "show": "coil"
+    },
+    "discC": {
+      "type": "cylinder",
+      "from": [
+        3.1,
+        -0.75,
+        0.1
+      ],
+      "to": [
+        3.1,
+        -0.75,
+        0.2
+      ],
+      "r": 0.62,
+      "material": "steel",
+      "show": "coil",
+      "about": "Disc of the electricity meter. It turns forwards while energy goes into the part above, and backwards while energy comes back."
+    },
+    "markC": {
+      "type": "group",
+      "at": [
+        3.1,
+        -0.75,
+        0.3
+      ],
+      "rot": [
+        0,
+        0,
+        "-tau*ES/(4*kJ)"
+      ],
+      "show": "coil"
+    },
+    "spotC": {
+      "type": "box",
+      "in": "markC",
+      "at": [
+        0,
+        0.36,
+        0
+      ],
+      "size": [
+        0.16,
+        0.48,
+        0.05
+      ],
+      "tone": "accent"
+    },
+    "countC": {
+      "type": "label",
+      "at": [
+        3.1,
+        -2.95,
+        0.5
+      ],
+      "text": "Meter: {round(10*ES/kJ)/10:2|J}",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.3,
+      "show": "coil"
+    },
+    "beadsR": {
+      "type": "flow",
+      "points": [
+        [
+          -5,
+          0.5,
+          0.05
+        ],
+        [
+          -5,
+          -2.1,
+          0.05
+        ],
+        [
+          -1.2000000000000002,
+          -2.1,
+          0.05
+        ],
+        [
+          -1.2000000000000002,
+          0.5,
+          0.05
+        ],
+        [
+          -1.2000000000000002,
+          1.7,
+          0.05
+        ],
+        [
+          -5,
+          1.7,
+          0.05
+        ],
+        [
+          -5,
+          0.5,
+          0.05
+        ]
+      ],
+      "moved": "qR*0.09*per",
+      "gap": 0.5,
+      "r": 0.075,
+      "about": "Charge. It swings to and fro with the mains."
+    },
+    "beadsS": {
+      "type": "flow",
+      "points": [
+        [
+          1.2000000000000002,
+          0.5,
+          0.05
+        ],
+        [
+          1.2000000000000002,
+          -2.1,
+          0.05
+        ],
+        [
+          5,
+          -2.1,
+          0.05
+        ],
+        [
+          5,
+          0.5,
+          0.05
+        ]
+      ],
+      "moved": "qS*0.09*per",
+      "gap": 0.5,
+      "r": 0.075,
+      "show": "coil",
+      "about": "Charge. It swings to and fro with the mains."
+    },
+    "beadsL": {
+      "type": "flow",
+      "points": [
+        [
+          5,
+          0.5,
+          0.05
+        ],
+        [
+          5,
+          1.7,
+          0.05
+        ],
+        [
+          1.2000000000000002,
+          1.7,
+          0.05
+        ],
+        [
+          1.2000000000000002,
+          0.5,
+          0.05
+        ]
+      ],
+      "moved": "qL*0.09*per",
+      "gap": 0.5,
+      "r": 0.075,
+      "show": "coil",
+      "about": "Charge. It swings to and fro with the mains."
+    },
+    "beadsK": {
+      "type": "flow",
+      "points": [
+        [
+          1.2000000000000002,
+          0.5,
+          0.05
+        ],
+        [
+          5,
+          0.5,
+          0.05
+        ]
+      ],
+      "moved": "(qL - qS)*0.09*per",
+      "gap": 0.5,
+      "r": 0.075,
+      "show": "coil && fit > 0*pct",
+      "about": "Charge. It swings to and fro with the mains."
+    },
+    "hot": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            120
+          ]
+        },
+        "at": [
+          "-3.1 - 0.8 + 1.6*u",
+          "1.7 + 0.2*sin(8*tau*u)",
+          0.1
+        ]
+      },
+      "width": 5,
+      "tone": "accent",
+      "opacity": "0.25 + 0.75*(iR/Ip)^2",
+      "about": "Heating wire. It glows with the power that it turns into heat."
+    },
+    "glowR": {
+      "type": "sphere",
+      "at": [
+        -3.1,
+        1.7,
+        -0.3
+      ],
+      "scale": [
+        1.7,
+        0.8,
+        0.2
+      ],
+      "r": 0.75,
+      "tone": "accent",
+      "finish": "glow",
+      "opacity": "0.35*(iR/Ip)^2",
+      "about": "Heat"
+    },
+    "wind": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            160
+          ]
+        },
+        "at": [
+          "3.1 - 0.8 + 1.6*u + 0.1*sin(7*tau*u)",
+          "1.7 + 0.3*sin(7*tau*u + pi/2) - 0.3*(1 - smooth(0, 0.04, u) + smooth(0.96, 1, u))",
+          0.1
+        ]
+      },
+      "tone": "ink",
+      "width": 4,
+      "show": "coil",
+      "about": "Coil of thick copper wire. It hardly gets warm."
+    },
+    "field": {
+      "type": "line",
+      "repeat": {
+        "j": 4
+      },
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            60
+          ]
+        },
+        "at": [
+          "3.1 + (0.95 + 0.16*(j % 2))*cos(tau*u)",
+          "1.7 + (j < 2 ? 1 : -1)*(0.36 + 0.2*(j % 2)) + (0.24 + 0.2*(j % 2))*sin(tau*u)",
+          0
+        ]
+      },
+      "tone": "field",
+      "width": 3,
+      "opacity": "(iL/Ip)^2",
+      "show": "coil",
+      "about": "Magnetic field of the coil. It holds the energy that the coil has taken in."
+    },
+    "p1": {
+      "type": "line",
+      "points": [
+        [
+          1.2000000000000002,
+          0.5,
+          0.05
+        ],
+        [
+          3,
+          0.5,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4,
+      "show": "coil && fit > 0*pct"
+    },
+    "p2": {
+      "type": "line",
+      "points": [
+        [
+          3.2,
+          0.5,
+          0.05
+        ],
+        [
+          5,
+          0.5,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4,
+      "show": "coil && fit > 0*pct"
+    },
+    "plate0": {
+      "type": "box",
+      "at": [
+        2.98,
+        0.5,
+        0.1
+      ],
+      "size": [
+        0.07,
+        "0.1 + 0.5*fit/pct",
+        0.1
+      ],
+      "tone": "ink",
+      "show": "coil && fit > 0*pct",
+      "about": "Capacitor. It takes the energy that the coil gives back, and returns it a moment later."
+    },
+    "plate2": {
+      "type": "box",
+      "at": [
+        3.22,
+        0.5,
+        0.1
+      ],
+      "size": [
+        0.07,
+        "0.1 + 0.5*fit/pct",
+        0.1
+      ],
+      "tone": "ink",
+      "show": "coil && fit > 0*pct",
+      "about": "Capacitor. It takes the energy that the coil gives back, and returns it a moment later."
+    },
+    "nR": {
+      "type": "label",
+      "at": [
+        -3.1,
+        2.95,
+        0.5
+      ],
+      "text": "Heating wire",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.1
+    },
+    "nL": {
+      "type": "label",
+      "at": [
+        3.1,
+        2.95,
+        0.5
+      ],
+      "text": "Coil",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.1,
+      "show": "coil"
+    }
+  },
+  "plots": {
+    "energy": {
+      "future": false,
+      "title": "Energy that went in",
+      "xLabel": "Time",
+      "yUnit": "J",
+      "y": [
+        {
+          "expr": "ER/kJ",
+          "label": "Heating wire",
+          "tone": "accent",
+          "unit": "J"
+        },
+        {
+          "expr": "ES/kJ",
+          "label": "Coil",
+          "tone": "field",
+          "unit": "J"
+        }
+      ]
+    },
+    "pfc": {
+      "title": "Power factor correction",
+      "over": {
+        "fit": [
+          0,
+          100,
+          50
+        ]
+      },
+      "now": "fit",
+      "xLabel": "Capacitor compensation",
+      "xUnit": "%",
+      "yLabel": "Line current",
+      "yUnit": "A",
+      "range": [
+        2,
+        3.5
+      ],
+      "right": {
+        "label": "Power factor",
+        "range": [
+          0.65,
+          1.05
+        ]
+      },
+      "y": [
+        {
+          "expr": "Iline",
+          "label": "Combined current",
+          "tone": "accent",
+          "unit": "A"
+        },
+        {
+          "expr": "pf",
+          "label": "Power factor",
+          "tone": "field",
+          "axis": "right"
+        },
+        {
+          "expr": "0.85",
+          "label": "Target 0.85",
+          "tone": "muted",
+          "dash": true,
+          "mark": false,
+          "axis": "right"
+        }
+      ]
+    }
+  },
+  "readouts": [
+    {
+      "expr": "P",
+      "digits": 3
+    },
+    {
+      "expr": "Q",
+      "digits": 3
+    },
+    {
+      "expr": "S",
+      "digits": 3
+    },
+    {
+      "expr": "pf",
+      "digits": 3
+    },
+    {
+      "expr": "I0",
+      "digits": 3
+    },
+    {
+      "expr": "Iline",
+      "digits": 3
+    },
+    {
+      "expr": "C*1000",
+      "label": "Capacitor",
+      "unit": "uF",
+      "digits": 3
+    },
+    {
+      "expr": "Is",
+      "label": "Highest current from the mains to the coil",
+      "digits": 3
+    }
+  ],
+  "equations": {
+    "field": {
+      "tex": "E = \\frac{1}{2} L\\, \\sym{iL}^2",
+      "about": "Energy in the field of the coil. When the current is zero, all of it has been given back."
+    },
+    "complex": {
+      "tex": "\\sym{S} = \\sqrt{\\sym{P}^2 + \\sym{Q}^2}",
+      "about": "Apparent power combines active power and net reactive power at right angles."
+    },
+    "capSize": {
+      "tex": "\\sym{C} = \\frac{\\sym{QL} - \\sym{P}\\tan\\phi_{\\text{target}}}{\\omega\\,\\sym{Vrms}^2}",
+      "about": "Parallel capacitance required to raise the power factor to a target angle."
+    },
+    "lineCurrent": {
+      "tex": "\\sym{Iline} = \\frac{\\sym{S}}{\\sym{Vrms}} = \\frac{\\sym{P}}{\\sym{Vrms}\\,\\sym{pf}}",
+      "about": "Raising the power factor lowers the combined line current for the same active power."
+    }
+  },
+  "story": [
+    {
+      "id": "heat",
+      "title": "The meter of a heater runs only forwards",
+      "say": "The current through the [heating wire](hot) swings to and fro. It heats in both directions, so the wire glows twice in each swing. The [disc](discR) of the meter turns only forwards.",
+      "set": {
+        "coil": 0,
+        "fit": 0
+      },
+      "at": 0,
+      "until": 60,
+      "view": {
+        "center": [
+          -3.1,
+          0,
+          0
+        ]
+      },
+      "show": []
+    },
+    {
+      "id": "coil",
+      "title": "The coil gives everything back",
+      "say": "While its current grows, the [coil](wind) builds up a [magnetic field](field) and the [disc](discC) turns forwards. When the current falls, the field vanishes, its energy goes back to the mains and the disc turns back. In the end nothing is used.",
+      "set": {
+        "coil": 1,
+        "fit": 0
+      },
+      "at": 0,
+      "until": 60,
+      "show": [
+        "energy"
+      ],
+      "ask": {
+        "question": "Beside it we join a coil to the mains. It draws just as much current. What will its meter do?",
+        "options": [
+          {
+            "text": "Run just as fast. The current is the same",
+            "reply": "The current is, but watch which way the energy goes."
+          },
+          {
+            "text": "Turn forwards and back again",
+            "right": true,
+            "reply": "Yes. Watch the field of the coil as well."
+          },
+          {
+            "text": "Stand still. No energy goes into a coil",
+            "reply": "In the end none is used. But watch the disc in between."
+          }
+        ]
+      }
+    },
+    {
+      "id": "combined",
+      "title": "Combined loads add power at right angles",
+      "say": "The coil current peaks a quarter of a swing after the current of the wire. So the two add up like the short sides of a right triangle, and so do the active power {P:3} and the reactive power {Q:3}. The long side is the apparent power, $S = \\sqrt{P^2 + Q^2} = {S:3}$. The active share of it is the power factor, $\\cos\\phi = P/S = {pf:3}$. The mains carries $I_0 = {I0:3}$.",
+      "set": {
+        "coil": 1,
+        "fit": 0
+      },
+      "at": 0,
+      "until": 60,
+      "show": [
+        "complex",
+        "P",
+        "Q",
+        "S",
+        "pf",
+        "I0"
+      ],
+      "ask": {
+        "question": "The [heating wire](hot) uses up energy all the time. Its power is called active power, $P = 528\\text{ W}$. The [coil](wind) only swings energy to and fro. That is reactive power, $Q_L = 528\\text{ var}$. Each draws $2.30\\text{ A}$ RMS from the $230\\text{ V}$ mains. What is the RMS current in the mains line that feeds both?",
+        "options": [
+          {
+            "text": "$3.25\\text{ A}$, because resistive and inductive currents are $90^\\circ$ out of phase",
+            "right": true,
+            "reply": "Adding the two branch currents in quadrature gives $\\sqrt{2.30^2 + 2.30^2} = 3.25\\text{ A}$."
+          },
+          {
+            "text": "$4.60\\text{ A}$, by adding the two $2.30\\text{ A}$ currents directly",
+            "reply": "That would hold only if both currents peaked at the same instant, which they do not."
+          },
+          {
+            "text": "$2.30\\text{ A}$, because the coil uses no average power",
+            "reply": "Zero average power does not mean zero current: the coil still draws $2.30\\text{ A}$ RMS from the mains."
+          }
+        ]
+      }
+    },
+    {
+      "id": "pf85",
+      "title": "Sizing a capacitor to raise the power factor above 0.85",
+      "say": "The capacitor and the coil now pass a part of the energy to and fro between them, so less of it runs through the mains. Reactive power drops to {Q:3}, and the power factor rises to {pf:3}. The line current falls from {I0:3} to {Iline:3}, which is {Idrop:2} less, while the active power stays {P:3}. For exactly $\\cos\\phi = 0.85$ you need $C = {C85*1000:3|uF}$. Here it is {C*1000:3|uF}.",
+      "set": {
+        "coil": 1,
+        "fit": 40
+      },
+      "at": 0,
+      "until": 60,
+      "show": [
+        "pfc",
+        "capSize",
+        "lineCurrent",
+        "pf",
+        "Iline"
+      ],
+      "ask": {
+        "question": "A capacitor stores energy too, but it gives it out just when the coil takes it in. To raise the power factor above $0.85$ at $230\\text{ V}$, $50\\text{ Hz}$, you join one of $12.7\\,\\mu\\text{F}$ in parallel. It covers 40% of the coil's reactive power. What happens to the active power $P$ and the line current $I_{\\text{line}}$?",
+        "set": {
+          "coil": 1,
+          "fit": 0
+        },
+        "options": [
+          {
+            "text": "$P$ stays at $528\\text{ W}$, while $I_{\\text{line}}$ drops from $3.25\\text{ A}$ to $2.68\\text{ A}$",
+            "right": true,
+            "reply": "The capacitor supplies reactive power locally, trimming line current without changing the power delivered to the heater."
+          },
+          {
+            "text": "Both $P$ and $I_{\\text{line}}$ drop by about 18%",
+            "reply": "The mains voltage across the heater is unchanged, so its active power $P = V_{\\text{rms}}^2/R$ does not change."
+          },
+          {
+            "text": "$P$ rises because the capacitor adds extra real power",
+            "reply": "An ideal capacitor only exchanges reactive power and delivers zero average power."
+          }
+        ]
+      }
+    },
+    {
+      "id": "near",
+      "title": "Full compensation brings unity power factor",
+      "say": "At 100% compensation ($C = {C*1000:3|uF}$), the [capacitor](plate0) cancels all reactive power ($Q = {Q:2}$), power factor reaches {pf:3}, and combined line current falls to its minimum {Iline:3} ({Idrop:2} below {I0:3}). Adjust the capacitor to compare before and after.",
+      "set": {
+        "coil": 1,
+        "fit": 100
+      },
+      "at": 0,
+      "until": 60,
+      "show": [
+        "fit",
+        "pfc",
+        "Iline",
+        "pf"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "about": "What went into the coil and the capacitor is in their fields",
+      "expr": "ES",
+      "equals": "EL + EC - C*Vp^2/2",
+      "scale": "kJ",
+      "tol": 0.002
+    },
+    {
+      "about": "After whole swings the coil has used nothing",
+      "at": 60,
+      "expr": "ES",
+      "equals": 0,
+      "scale": "kJ",
+      "tol": 0.003
+    },
+    {
+      "about": "The heating wire takes its mean power all the time",
+      "at": 60,
+      "expr": "ER",
+      "equals": "Vp^2/(2*R)*3*T",
+      "tol": 0.001
+    },
+    {
+      "about": "The coil draws the same highest current as the wire",
+      "at": 5,
+      "expr": "iL",
+      "equals": "Ip",
+      "tol": 0.001
+    },
+    {
+      "about": "With the fitting capacitor the mains sends nothing",
+      "with": {
+        "fit": 100
+      },
+      "expr": "iS",
+      "equals": 0,
+      "scale": "Ip",
+      "tol": 0.002
+    },
+    {
+      "about": "The current from the mains has the calculated height",
+      "at": 5,
+      "expr": "abs(iS)",
+      "equals": "Is",
+      "scale": "Ip",
+      "tol": 0.002
+    },
+    {
+      "about": "Apparent power satisfies the power triangle S^2 = P^2 + Q^2",
+      "expr": "S^2",
+      "equals": "P^2 + Q^2",
+      "tol": 0.0001
+    },
+    {
+      "about": "Before compensation, combined power factor is 1/sqrt(2) and line current is Ip",
+      "with": {
+        "fit": 0
+      },
+      "expr": "pf",
+      "equals": "1/sqrt(2)",
+      "tol": 0.001
+    },
+    {
+      "about": "At 40% compensation, power factor exceeds 0.85 and line current drops below I0",
+      "with": {
+        "fit": 40
+      },
+      "expr": "pf > 0.85 && Iline < I0"
+    },
+    {
+      "about": "At 100% compensation, power factor is 1 and line current equals P/Vrms",
+      "with": {
+        "fit": 100
+      },
+      "expr": "Iline",
+      "equals": "P/Vrms",
+      "tol": 0.001
+    }
+  ]
+}

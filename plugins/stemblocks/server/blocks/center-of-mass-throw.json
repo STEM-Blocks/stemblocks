@@ -1,0 +1,1307 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "center-of-mass-throw",
+  "title": "How the centre of mass moves in a high jump",
+  "about": "The centre of mass is the mean place of all the mass of a body. Once a high jumper has left the ground, only gravity pulls, so this point flies in a curve like a thrown stone. The jumper can still change the shape of the body around it. The cross marks the centre of mass. The jump runs eight times slower than it is.",
+  "topics": [
+    "mechanics",
+    "dynamics",
+    "centre of mass",
+    "rotation",
+    "projectile motion"
+  ],
+  "params": {
+    "arc": {
+      "label": "Bend of the body",
+      "value": 1,
+      "min": 0,
+      "max": 1,
+      "step": 0.05
+    },
+    "bar": {
+      "label": "Height of the bar, in metres",
+      "value": 2,
+      "min": 1.7,
+      "max": 2.1,
+      "step": 0.01
+    },
+    "see": {
+      "value": 1,
+      "hidden": true,
+      "about": "1 shows the way of the centre of mass"
+    },
+    "top": {
+      "value": 1.95,
+      "hidden": true,
+      "about": "Highest point of the centre of mass, in metres"
+    },
+    "start": {
+      "value": 1.22,
+      "hidden": true,
+      "about": "Its height when the feet leave the ground, in metres"
+    },
+    "speed": {
+      "value": 2.6,
+      "hidden": true,
+      "about": "Speed along the ground, in metres a second"
+    },
+    "lean": {
+      "value": 2.031,
+      "hidden": true,
+      "about": "Angle of the body at the start, in radians"
+    },
+    "spin": {
+      "value": -4.206,
+      "hidden": true,
+      "about": "Turning at the start, in radians a second"
+    },
+    "shift": {
+      "value": 0.009,
+      "hidden": true,
+      "about": "Top of the way, behind the bar, in metres"
+    },
+    "flat": {
+      "value": 0.157701,
+      "hidden": true,
+      "about": "How hard the straight body is to turn, for each kilogram"
+    },
+    "s1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "s",
+      "about": "One second"
+    }
+  },
+  "maps": {
+    "track": [
+      "#b4654a",
+      "#b4654a"
+    ],
+    "mat": [
+      "#3f6f9c",
+      "#3f6f9c"
+    ],
+    "skin": [
+      "#c98f68",
+      "#c98f68"
+    ],
+    "shirt": [
+      "#f2b134",
+      "#f2b134"
+    ],
+    "short": [
+      "#2d3a45",
+      "#2d3a45"
+    ],
+    "shoe": [
+      "#e9edf0",
+      "#e9edf0"
+    ]
+  },
+  "vars": {
+    "s": {
+      "expr": "t/s1",
+      "about": "Time in seconds"
+    },
+    "gx": {
+      "expr": "speed*(s - rise/9.81) + shift",
+      "about": "Centre of mass along the ground, from the bar"
+    },
+    "gy": {
+      "expr": "start + rise*s - 9.81*s^2/2",
+      "about": "Height of the centre of mass"
+    },
+    "rise": {
+      "expr": "sqrt(2*9.81*(top - start))",
+      "about": "Speed upwards at the start"
+    },
+    "au": {
+      "expr": "bend(-1.05, 0.291, s)",
+      "about": "Angle of the chest against the pelvis"
+    },
+    "wu": {
+      "expr": "bent(-1.05, 0.291, s)",
+      "about": "How fast the chest turns against the pelvis"
+    },
+    "cu": {
+      "expr": "cos(au)"
+    },
+    "zu": {
+      "expr": "sin(au)"
+    },
+    "as": {
+      "expr": "bend(-1.2, 0.208, s)",
+      "about": "Angle of the head against the pelvis"
+    },
+    "ws": {
+      "expr": "bent(-1.2, 0.208, s)",
+      "about": "How fast the head turns against the pelvis"
+    },
+    "cs": {
+      "expr": "cos(as)"
+    },
+    "zs": {
+      "expr": "sin(as)"
+    },
+    "at": {
+      "expr": "pi + bend(0.9, -0.976, s)",
+      "about": "Angle of the thigh against the pelvis"
+    },
+    "wt": {
+      "expr": "bent(0.9, -0.976, s)",
+      "about": "How fast the thigh turns against the pelvis"
+    },
+    "ct": {
+      "expr": "cos(at)"
+    },
+    "zt": {
+      "expr": "sin(at)"
+    },
+    "ap": {
+      "expr": "pi + bend(2.0, -0.963, s)",
+      "about": "Angle of the shin against the pelvis"
+    },
+    "wp": {
+      "expr": "bent(2.0, -0.963, s)",
+      "about": "How fast the shin turns against the pelvis"
+    },
+    "cp": {
+      "expr": "cos(ap)"
+    },
+    "zp": {
+      "expr": "sin(ap)"
+    },
+    "mx": {
+      "expr": "0.28*(0 + 0.130*1) + 0.31*(0.26*1 + 0.150*cu) + 0.08*(0.26*1 + 0.3*cu + 0.120*cs) + 0.21*(0 + 0.215*ct) + 0.12*(0.43*ct + 0.235*cp)",
+      "about": "Centre of mass, seen from the hip, along the pelvis"
+    },
+    "my": {
+      "expr": "0.28*(0 + 0.130*0) + 0.31*(0.26*0 + 0.150*zu) + 0.08*(0.26*0 + 0.3*zu + 0.120*zs) + 0.21*(0 + 0.215*zt) + 0.12*(0.43*zt + 0.235*zp)",
+      "about": "The same across the pelvis"
+    },
+    "rx0": {
+      "expr": "(0 + 0.130*1) - mx"
+    },
+    "ry0": {
+      "expr": "(0 + 0.130*0) - my"
+    },
+    "rx1": {
+      "expr": "(0.26*1 + 0.150*cu) - mx"
+    },
+    "ry1": {
+      "expr": "(0.26*0 + 0.150*zu) - my"
+    },
+    "rx2": {
+      "expr": "(0.26*1 + 0.3*cu + 0.120*cs) - mx"
+    },
+    "ry2": {
+      "expr": "(0.26*0 + 0.3*zu + 0.120*zs) - my"
+    },
+    "rx3": {
+      "expr": "(0 + 0.215*ct) - mx"
+    },
+    "ry3": {
+      "expr": "(0 + 0.215*zt) - my"
+    },
+    "rx4": {
+      "expr": "(0.43*ct + 0.235*cp) - mx"
+    },
+    "ry4": {
+      "expr": "(0.43*zt + 0.235*zp) - my"
+    },
+    "bulk": {
+      "expr": "0.28*(rx0^2 + ry0^2 + 0.00563) + 0.31*(rx1^2 + ry1^2 + 0.00750) + 0.08*(rx2^2 + ry2^2 + 0.00480) + 0.21*(rx3^2 + ry3^2 + 0.01541) + 0.12*(rx4^2 + ry4^2 + 0.01841)",
+      "about": "How hard the body is to turn now, for each kilogram"
+    },
+    "limb": {
+      "expr": "0.31*(rx1*0.150*cu*wu - ry1*0.150*(-zu)*wu + 0.00750*wu) + 0.08*(rx2*(0.3*cu*wu + 0.120*cs*ws) - ry2*(0.3*(-zu)*wu + 0.120*(-zs)*ws) + 0.00480*ws) + 0.21*(rx3*0.215*ct*wt - ry3*0.215*(-zt)*wt + 0.01541*wt) + 0.12*(rx4*(0.43*ct*wt + 0.235*cp*wp) - ry4*(0.43*(-zt)*wt + 0.235*(-zp)*wp) + 0.01841*wp)",
+      "about": "Spin that the moving limbs carry now, for each kilogram"
+    },
+    "co": {
+      "expr": "cos(turn)"
+    },
+    "si": {
+      "expr": "sin(turn)"
+    },
+    "hipX": {
+      "expr": "gx + co*(0 - mx) - si*(0 - my)"
+    },
+    "hipY": {
+      "expr": "gy + si*(0 - mx) + co*(0 - my)"
+    },
+    "waistX": {
+      "expr": "gx + co*(0.26*1 - mx) - si*(0.26*0 - my)"
+    },
+    "waistY": {
+      "expr": "gy + si*(0.26*1 - mx) + co*(0.26*0 - my)"
+    },
+    "neckX": {
+      "expr": "gx + co*(0.26*1 + 0.3*cu - mx) - si*(0.26*0 + 0.3*zu - my)"
+    },
+    "neckY": {
+      "expr": "gy + si*(0.26*1 + 0.3*cu - mx) + co*(0.26*0 + 0.3*zu - my)"
+    },
+    "topX": {
+      "expr": "gx + co*(0.26*1 + 0.3*cu + 0.13*cs - mx) - si*(0.26*0 + 0.3*zu + 0.13*zs - my)"
+    },
+    "topY": {
+      "expr": "gy + si*(0.26*1 + 0.3*cu + 0.13*cs - mx) + co*(0.26*0 + 0.3*zu + 0.13*zs - my)"
+    },
+    "kneeX": {
+      "expr": "gx + co*(0.43*ct - mx) - si*(0.43*zt - my)"
+    },
+    "kneeY": {
+      "expr": "gy + si*(0.43*ct - mx) + co*(0.43*zt - my)"
+    },
+    "ankleX": {
+      "expr": "gx + co*(0.43*ct + 0.47*cp - mx) - si*(0.43*zt + 0.47*zp - my)"
+    },
+    "ankleY": {
+      "expr": "gy + si*(0.43*ct + 0.47*cp - mx) + co*(0.43*zt + 0.47*zp - my)"
+    },
+    "toeX": {
+      "expr": "gx + co*(0.43*ct + 0.47*cp + 0.13*cos(ap + 1.0) - mx) - si*(0.43*zt + 0.47*zp + 0.13*sin(ap + 1.0) - my)"
+    },
+    "toeY": {
+      "expr": "gy + si*(0.43*ct + 0.47*cp + 0.13*cos(ap + 1.0) - mx) + co*(0.43*zt + 0.47*zp + 0.13*sin(ap + 1.0) - my)"
+    },
+    "handX": {
+      "expr": "gx + co*(-0.02 - mx) - si*(-0.02 - my)"
+    },
+    "handY": {
+      "expr": "gy + si*(-0.02 - mx) + co*(-0.02 - my)"
+    },
+    "room": {
+      "expr": "min(min(min(min(near(ankleX, ankleY, kneeX, kneeY, 0.045, 0.06), near(kneeX, kneeY, hipX, hipY, 0.06, 0.078)), near(hipX, hipY, waistX, waistY, 0.078, 0.075)), near(waistX, waistY, neckX, neckY, 0.075, 0.065)), near(neckX, neckY, topX, topY, 0.065, 0.085))",
+      "about": "Room between the body and the bar, in metres"
+    },
+    "barY": {
+      "expr": "max(0.7, bar - (hit < 0 ? 0 : 9.81*(s - hit)^2/2))",
+      "about": "Height of the bar"
+    },
+    "over": {
+      "expr": "hit < 0 && ankleX > 0.1 ? 1 : 0",
+      "about": "1 when the whole body is over"
+    },
+    "under": {
+      "expr": "100*(bar - top)",
+      "about": "How far the centre of mass stays below the bar, in cm"
+    }
+  },
+  "fns": {
+    "ease": {
+      "args": [
+        "a",
+        "b",
+        "x"
+      ],
+      "expr": "clamp((x - a)/(b - a), 0, 1)^2*(3 - 2*clamp((x - a)/(b - a), 0, 1))"
+    },
+    "push": {
+      "args": [
+        "a",
+        "b",
+        "x"
+      ],
+      "expr": "6*clamp((x - a)/(b - a), 0, 1)*(1 - clamp((x - a)/(b - a), 0, 1))/(b - a)"
+    },
+    "bend": {
+      "args": [
+        "down",
+        "up",
+        "x"
+      ],
+      "expr": "arc*(down*ease(0.272, 0.369, x) + (up - down)*ease(0.412, 0.627, x))",
+      "about": "Angle of a joint: it opens over the bar, and closes after it"
+    },
+    "bent": {
+      "args": [
+        "down",
+        "up",
+        "x"
+      ],
+      "expr": "arc*(down*push(0.272, 0.369, x) + (up - down)*push(0.412, 0.627, x))",
+      "about": "How fast a joint turns"
+    },
+    "achest": {
+      "args": [
+        "x"
+      ],
+      "expr": "bend(-1.05, 0.291, x)"
+    },
+    "ahead": {
+      "args": [
+        "x"
+      ],
+      "expr": "bend(-1.2, 0.208, x)"
+    },
+    "athigh": {
+      "args": [
+        "x"
+      ],
+      "expr": "pi + bend(0.9, -0.976, x)"
+    },
+    "ashin": {
+      "args": [
+        "x"
+      ],
+      "expr": "pi + bend(2.0, -0.963, x)"
+    },
+    "cgx": {
+      "args": [
+        "x"
+      ],
+      "expr": "0.28*(0 + 0.130*cos(0)) + 0.31*(0.26*cos(0) + 0.150*cos(achest(x))) + 0.08*(0.26*cos(0) + 0.3*cos(achest(x)) + 0.120*cos(ahead(x))) + 0.21*(0 + 0.215*cos(athigh(x))) + 0.12*(0.43*cos(athigh(x)) + 0.235*cos(ashin(x)))",
+      "about": "Centre of mass, seen from the hip, along the pelvis"
+    },
+    "cgy": {
+      "args": [
+        "x"
+      ],
+      "expr": "0.28*(0 + 0.130*sin(0)) + 0.31*(0.26*sin(0) + 0.150*sin(achest(x))) + 0.08*(0.26*sin(0) + 0.3*sin(achest(x)) + 0.120*sin(ahead(x))) + 0.21*(0 + 0.215*sin(athigh(x))) + 0.12*(0.43*sin(athigh(x)) + 0.235*sin(ashin(x)))",
+      "about": "The same across the pelvis"
+    },
+    "xPelvis": {
+      "args": [
+        "x"
+      ],
+      "expr": "(0 + 0.130*cos(0)) - cgx(x)"
+    },
+    "yPelvis": {
+      "args": [
+        "x"
+      ],
+      "expr": "(0 + 0.130*sin(0)) - cgy(x)",
+      "about": "Where the middle of this part is, seen from the centre of mass"
+    },
+    "xChest": {
+      "args": [
+        "x"
+      ],
+      "expr": "(0.26*cos(0) + 0.150*cos(achest(x))) - cgx(x)"
+    },
+    "yChest": {
+      "args": [
+        "x"
+      ],
+      "expr": "(0.26*sin(0) + 0.150*sin(achest(x))) - cgy(x)",
+      "about": "Where the middle of this part is, seen from the centre of mass"
+    },
+    "xHead": {
+      "args": [
+        "x"
+      ],
+      "expr": "(0.26*cos(0) + 0.3*cos(achest(x)) + 0.120*cos(ahead(x))) - cgx(x)"
+    },
+    "yHead": {
+      "args": [
+        "x"
+      ],
+      "expr": "(0.26*sin(0) + 0.3*sin(achest(x)) + 0.120*sin(ahead(x))) - cgy(x)",
+      "about": "Where the middle of this part is, seen from the centre of mass"
+    },
+    "xThigh": {
+      "args": [
+        "x"
+      ],
+      "expr": "(0 + 0.215*cos(athigh(x))) - cgx(x)"
+    },
+    "yThigh": {
+      "args": [
+        "x"
+      ],
+      "expr": "(0 + 0.215*sin(athigh(x))) - cgy(x)",
+      "about": "Where the middle of this part is, seen from the centre of mass"
+    },
+    "xShin": {
+      "args": [
+        "x"
+      ],
+      "expr": "(0.43*cos(athigh(x)) + 0.235*cos(ashin(x))) - cgx(x)"
+    },
+    "yShin": {
+      "args": [
+        "x"
+      ],
+      "expr": "(0.43*sin(athigh(x)) + 0.235*sin(ashin(x))) - cgy(x)",
+      "about": "Where the middle of this part is, seen from the centre of mass"
+    },
+    "inert": {
+      "args": [
+        "x"
+      ],
+      "expr": "0.28*(xPelvis(x)^2 + yPelvis(x)^2 + 0.00563) + 0.31*(xChest(x)^2 + yChest(x)^2 + 0.00750) + 0.08*(xHead(x)^2 + yHead(x)^2 + 0.00480) + 0.21*(xThigh(x)^2 + yThigh(x)^2 + 0.01541) + 0.12*(xShin(x)^2 + yShin(x)^2 + 0.01841)",
+      "about": "How hard the body is to turn, for each kilogram"
+    },
+    "near": {
+      "args": [
+        "x",
+        "y",
+        "p",
+        "q",
+        "a",
+        "b"
+      ],
+      "expr": "hypot(mix(x, p, clamp((x*(x - p) + (y - bar)*(y - q))/((x - p)^2 + (y - q)^2), 0, 1)), mix(y, q, clamp((x*(x - p) + (y - bar)*(y - q))/((x - p)^2 + (y - q)^2), 0, 1)) - bar) - mix(a, b, clamp((x*(x - p) + (y - bar)*(y - q))/((x - p)^2 + (y - q)^2), 0, 1)) - 0.015",
+      "about": "Room between the bar and a part of the body"
+    },
+    "whirl": {
+      "args": [
+        "x"
+      ],
+      "expr": "0.28*(xPelvis(x)*(yPelvis(x + .0001) - yPelvis(x - .0001)) - yPelvis(x)*(xPelvis(x + .0001) - xPelvis(x - .0001)))/0.0002 + 0.001577*(0 - 0)/0.0002 + 0.31*(xChest(x)*(yChest(x + .0001) - yChest(x - .0001)) - yChest(x)*(xChest(x + .0001) - xChest(x - .0001)))/0.0002 + 0.002325*(achest(x + .0001) - achest(x - .0001))/0.0002 + 0.08*(xHead(x)*(yHead(x + .0001) - yHead(x - .0001)) - yHead(x)*(xHead(x + .0001) - xHead(x - .0001)))/0.0002 + 0.000384*(ahead(x + .0001) - ahead(x - .0001))/0.0002 + 0.21*(xThigh(x)*(yThigh(x + .0001) - yThigh(x - .0001)) - yThigh(x)*(xThigh(x + .0001) - xThigh(x - .0001)))/0.0002 + 0.003236*(athigh(x + .0001) - athigh(x - .0001))/0.0002 + 0.12*(xShin(x)*(yShin(x + .0001) - yShin(x - .0001)) - yShin(x)*(xShin(x + .0001) - xShin(x - .0001)))/0.0002 + 0.002209*(ashin(x + .0001) - ashin(x - .0001))/0.0002"
+    }
+  },
+  "states": {
+    "turn": {
+      "init": "lean",
+      "rate": "(spin*flat - limb)/bulk/s1",
+      "label": "Angle of the hips"
+    },
+    "hit": {
+      "init": -1,
+      "rate": "0/s1",
+      "about": "Moment when the bar is touched, or -1"
+    }
+  },
+  "events": [
+    {
+      "when": "room",
+      "dir": "down",
+      "set": {
+        "hit": "hit < 0 ? t/s1 : hit"
+      },
+      "label": "Touch",
+      "slow": false
+    }
+  ],
+  "time": {
+    "duration": 0.74,
+    "unit": "s",
+    "rate": 0.125,
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "3d",
+    "modes": [
+      "3d"
+    ],
+    "aspect": 1.5,
+    "phone": 1.15,
+    "yaw": 20,
+    "pitch": 5
+  },
+  "nodes": {
+    "ground": {
+      "type": "box",
+      "at": [
+        0.75,
+        -0.05,
+        0
+      ],
+      "size": [
+        4.6,
+        0.1,
+        3.2
+      ],
+      "round": 0,
+      "legend": "none",
+      "about": "The ground.",
+      "map": "track",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "mat": {
+      "type": "box",
+      "at": [
+        1.55,
+        0.3,
+        0
+      ],
+      "size": [
+        2.5,
+        0.6,
+        2.6
+      ],
+      "round": 0.08,
+      "legend": "none",
+      "about": "The soft mat.",
+      "map": "mat",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "post0": {
+      "type": "cylinder",
+      "from": [
+        0,
+        0,
+        -1.3
+      ],
+      "to": [
+        0,
+        2.25,
+        -1.3
+      ],
+      "r": 0.035,
+      "material": "steel",
+      "legend": "none",
+      "about": "A post."
+    },
+    "post1": {
+      "type": "cylinder",
+      "from": [
+        0,
+        0,
+        1.3
+      ],
+      "to": [
+        0,
+        2.25,
+        1.3
+      ],
+      "r": 0.035,
+      "material": "steel",
+      "legend": "none",
+      "about": "A post."
+    },
+    "rod": {
+      "type": "cylinder",
+      "from": [
+        0,
+        "barY",
+        -1.28
+      ],
+      "to": [
+        0,
+        "barY",
+        1.28
+      ],
+      "r": 0.015,
+      "tone": "hot",
+      "legend": "none",
+      "about": "The bar. It lies loose on the posts."
+    },
+    "thighb": {
+      "type": "cylinder",
+      "from": [
+        "hipX",
+        "hipY",
+        -0.09
+      ],
+      "to": [
+        "kneeX",
+        "kneeY",
+        -0.09
+      ],
+      "r": 0.066,
+      "legend": "none",
+      "about": "A leg.",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "shinb": {
+      "type": "cylinder",
+      "from": [
+        "kneeX",
+        "kneeY",
+        -0.09
+      ],
+      "to": [
+        "ankleX",
+        "ankleY",
+        -0.09
+      ],
+      "r": 0.048,
+      "legend": "none",
+      "about": "A leg.",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "kneeBb": {
+      "type": "sphere",
+      "at": [
+        "kneeX",
+        "kneeY",
+        -0.09
+      ],
+      "r": 0.06,
+      "legend": "none",
+      "about": "A knee.",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "footb": {
+      "type": "cylinder",
+      "from": [
+        "ankleX",
+        "ankleY",
+        -0.09
+      ],
+      "to": [
+        "toeX",
+        "toeY",
+        -0.09
+      ],
+      "r": 0.042,
+      "legend": "none",
+      "about": "A foot.",
+      "map": "shoe",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "heelb": {
+      "type": "sphere",
+      "at": [
+        "ankleX",
+        "ankleY",
+        -0.09
+      ],
+      "r": 0.047,
+      "legend": "none",
+      "about": "A foot.",
+      "map": "shoe",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "toesb": {
+      "type": "sphere",
+      "at": [
+        "toeX",
+        "toeY",
+        -0.09
+      ],
+      "r": 0.042,
+      "legend": "none",
+      "about": "A foot.",
+      "map": "shoe",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "hipsb": {
+      "type": "sphere",
+      "at": [
+        "hipX",
+        "hipY",
+        -0.09
+      ],
+      "r": 0.08,
+      "legend": "none",
+      "about": "The hips.",
+      "map": "short",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "bellyb": {
+      "type": "cylinder",
+      "from": [
+        "hipX",
+        "hipY",
+        -0.09
+      ],
+      "to": [
+        "waistX",
+        "waistY",
+        -0.09
+      ],
+      "r": 0.077,
+      "legend": "none",
+      "about": "The body.",
+      "map": "shirt",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "waistBb": {
+      "type": "sphere",
+      "at": [
+        "waistX",
+        "waistY",
+        -0.09
+      ],
+      "r": 0.077,
+      "legend": "none",
+      "about": "The body.",
+      "map": "shirt",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "chestb": {
+      "type": "cylinder",
+      "from": [
+        "waistX",
+        "waistY",
+        -0.09
+      ],
+      "to": [
+        "neckX",
+        "neckY",
+        -0.09
+      ],
+      "r": 0.076,
+      "legend": "none",
+      "about": "The body.",
+      "map": "shirt",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "shouldb": {
+      "type": "sphere",
+      "at": [
+        "neckX",
+        "neckY",
+        -0.09
+      ],
+      "r": 0.076,
+      "legend": "none",
+      "about": "A shoulder.",
+      "map": "shirt",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "armb": {
+      "type": "cylinder",
+      "from": [
+        "neckX",
+        "neckY",
+        -0.18449999999999997
+      ],
+      "to": [
+        "hipX",
+        "hipY",
+        -0.18449999999999997
+      ],
+      "r": 0.03,
+      "legend": "none",
+      "about": "An arm, held at the side.",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "thigha": {
+      "type": "cylinder",
+      "from": [
+        "hipX",
+        "hipY",
+        0.09
+      ],
+      "to": [
+        "kneeX",
+        "kneeY",
+        0.09
+      ],
+      "r": 0.066,
+      "legend": "none",
+      "about": "A leg.",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "shina": {
+      "type": "cylinder",
+      "from": [
+        "kneeX",
+        "kneeY",
+        0.09
+      ],
+      "to": [
+        "ankleX",
+        "ankleY",
+        0.09
+      ],
+      "r": 0.048,
+      "legend": "none",
+      "about": "A leg.",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "kneeBa": {
+      "type": "sphere",
+      "at": [
+        "kneeX",
+        "kneeY",
+        0.09
+      ],
+      "r": 0.06,
+      "legend": "none",
+      "about": "A knee.",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "foota": {
+      "type": "cylinder",
+      "from": [
+        "ankleX",
+        "ankleY",
+        0.09
+      ],
+      "to": [
+        "toeX",
+        "toeY",
+        0.09
+      ],
+      "r": 0.042,
+      "legend": "none",
+      "about": "A foot.",
+      "map": "shoe",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "heela": {
+      "type": "sphere",
+      "at": [
+        "ankleX",
+        "ankleY",
+        0.09
+      ],
+      "r": 0.047,
+      "legend": "none",
+      "about": "A foot.",
+      "map": "shoe",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "toesa": {
+      "type": "sphere",
+      "at": [
+        "toeX",
+        "toeY",
+        0.09
+      ],
+      "r": 0.042,
+      "legend": "none",
+      "about": "A foot.",
+      "map": "shoe",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "hipsa": {
+      "type": "sphere",
+      "at": [
+        "hipX",
+        "hipY",
+        0.09
+      ],
+      "r": 0.08,
+      "legend": "none",
+      "about": "The hips.",
+      "map": "short",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "bellya": {
+      "type": "cylinder",
+      "from": [
+        "hipX",
+        "hipY",
+        0.09
+      ],
+      "to": [
+        "waistX",
+        "waistY",
+        0.09
+      ],
+      "r": 0.077,
+      "legend": "none",
+      "about": "The body.",
+      "map": "shirt",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "waistBa": {
+      "type": "sphere",
+      "at": [
+        "waistX",
+        "waistY",
+        0.09
+      ],
+      "r": 0.077,
+      "legend": "none",
+      "about": "The body.",
+      "map": "shirt",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "chesta": {
+      "type": "cylinder",
+      "from": [
+        "waistX",
+        "waistY",
+        0.09
+      ],
+      "to": [
+        "neckX",
+        "neckY",
+        0.09
+      ],
+      "r": 0.076,
+      "legend": "none",
+      "about": "The body.",
+      "map": "shirt",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "shoulda": {
+      "type": "sphere",
+      "at": [
+        "neckX",
+        "neckY",
+        0.09
+      ],
+      "r": 0.076,
+      "legend": "none",
+      "about": "A shoulder.",
+      "map": "shirt",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "arma": {
+      "type": "cylinder",
+      "from": [
+        "neckX",
+        "neckY",
+        0.18449999999999997
+      ],
+      "to": [
+        "hipX",
+        "hipY",
+        0.18449999999999997
+      ],
+      "r": 0.03,
+      "legend": "none",
+      "about": "An arm, held at the side.",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "skull": {
+      "type": "sphere",
+      "at": [
+        "topX",
+        "topY",
+        0
+      ],
+      "r": 0.1,
+      "legend": "none",
+      "about": "The head.",
+      "map": "skin",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "path": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "q": [
+            0,
+            0.74,
+            60
+          ]
+        },
+        "at": [
+          "speed*(q - rise/9.81) + shift",
+          "start + rise*q - 9.81*q^2/2",
+          0.3
+        ]
+      },
+      "dash": true,
+      "width": 2,
+      "tone": "accent",
+      "show": "see",
+      "legend": "none",
+      "about": "The way of the centre of mass. It is fixed when the feet leave the ground."
+    },
+    "com": {
+      "type": "mark",
+      "kind": "com",
+      "at": [
+        "gx",
+        "gy",
+        0.3
+      ],
+      "size": 0.075,
+      "tone": "accent",
+      "about": "The centre of mass of the whole body."
+    },
+    "barName": {
+      "type": "label",
+      "at": [
+        0,
+        2.27,
+        1.3
+      ],
+      "side": "top",
+      "text": "Bar {bar:3} m"
+    },
+    "topName": {
+      "type": "label",
+      "at": [
+        "speed*(0.12 - rise/9.81)",
+        "start + rise*0.12 - 0.07",
+        0.3
+      ],
+      "side": "left",
+      "text": "At most {top:3} m",
+      "tone": "accent",
+      "show": "see > 0.5 && s > 0.12 ? 1 : 0"
+    },
+    "ok": {
+      "type": "label",
+      "at": [
+        1.5,
+        0.3,
+        1.35
+      ],
+      "side": "center",
+      "text": "Over!",
+      "tone": "ok",
+      "show": "over"
+    },
+    "no": {
+      "type": "label",
+      "at": [
+        1.5,
+        0.3,
+        1.35
+      ],
+      "side": "center",
+      "text": "The bar falls",
+      "tone": "warn",
+      "show": "hit < 0 ? 0 : 1"
+    }
+  },
+  "legend": [],
+  "plots": {
+    "heights": {
+      "title": "Height above the ground",
+      "future": false,
+      "y": [
+        {
+          "expr": "gy",
+          "label": "Centre of mass"
+        },
+        {
+          "expr": "hipY",
+          "label": "Hips"
+        },
+        {
+          "expr": "topY",
+          "label": "Head"
+        }
+      ],
+      "yLabel": "Metres"
+    }
+  },
+  "checks": [
+    {
+      "about": "The five parts of the body, weighed together, fly like a thrown stone.",
+      "expr": "0.28*(hipY + waistY)/2 + 0.31*(waistY + neckY)/2 + 0.08*(neckY + (topY - neckY)*0.92308) + 0.21*(hipY + kneeY)/2 + 0.12*(kneeY + ankleY)/2",
+      "equals": "1.22 + sqrt(2*9.81*0.73)*t/s1 - 9.81*(t/s1)^2/2",
+      "tol": 0.002
+    },
+    {
+      "about": "The same along the ground.",
+      "expr": "0.28*(hipX + waistX)/2 + 0.31*(waistX + neckX)/2 + 0.08*(neckX + (topX - neckX)*0.92308) + 0.21*(hipX + kneeX)/2 + 0.12*(kneeX + ankleX)/2 + 3",
+      "equals": "2.6*t/s1 - 2.6*sqrt(2*0.73/9.81) + 3.009",
+      "tol": 0.002
+    },
+    {
+      "about": "The spin of the whole body stays the same, measured from two pictures close in time.",
+      "expr": "inert(s)*(spin*flat - limb)/bulk + whirl(s)",
+      "equals": "spin*inert(0)",
+      "tol": 0.01
+    },
+    {
+      "about": "A bent body passes over a bar that a stiff one with the same jump knocks down.",
+      "expr": "t > 0.7*s1 ? (hit < 0 ? 1 : 0) : arc",
+      "equals": "arc",
+      "with": {
+        "bar": 2,
+        "arc": 1
+      }
+    },
+    {
+      "about": "The stiff body touches it.",
+      "expr": "t > 0.7*s1 ? (hit < 0 ? 1 : 0) : 0",
+      "equals": 0,
+      "with": {
+        "bar": 2,
+        "arc": 0
+      }
+    }
+  ],
+  "story": [
+    {
+      "id": "over",
+      "title": "The body goes over, its centre of mass goes under",
+      "at": 0,
+      "until": 0.74,
+      "set": {
+        "arc": 1,
+        "bar": 2,
+        "see": 1
+      },
+      "show": [
+        "heights"
+      ],
+      "ask": {
+        "set": {
+          "see": 0
+        },
+        "question": "The feet have just left the ground. From this start the [centre of mass](com) of the jumper can rise to {top:3} m, no higher. The [bar](rod) lies at {bar:3} m. Can the jumper get over it without touching it?",
+        "options": [
+          {
+            "text": "No, then the centre of mass has to be above the bar",
+            "reply": "Each part of the body has to be above the bar when it passes. But they need not all be there at the same time."
+          },
+          {
+            "text": "Yes, with a body that bends around the bar",
+            "right": true,
+            "reply": "Only the part that is just passing has to be high. The rest hangs down on both sides."
+          },
+          {
+            "text": "Yes, if the legs kick and lift the centre of mass in the air",
+            "reply": "In the air nothing can lift it. A kick only moves one part up and another part down."
+          }
+        ]
+      },
+      "say": "Look at the [cross](com). It passes {under:1} cm below the bar, outside of the bent body. High jumpers have gone over backwards like this since 1968."
+    },
+    {
+      "id": "stiff",
+      "title": "The same jump, but a stiff body",
+      "at": 0,
+      "until": 0.74,
+      "set": {
+        "arc": 0,
+        "bar": 2,
+        "see": 1
+      },
+      "show": [],
+      "ask": {
+        "set": {
+          "arc": 0
+        },
+        "question": "Now the jumper stays straight as a board. The start is exactly the same: same speed, same spin. What happens to the [way of the centre of mass](path)?",
+        "options": [
+          {
+            "text": "It gets lower, because the body does not bend",
+            "reply": "Bending does not change it. Only the push from the ground does, and that is over."
+          },
+          {
+            "text": "It stays exactly the same, and still the bar falls",
+            "right": true,
+            "reply": "Same way, other shape. The stiff body has no room to pass."
+          },
+          {
+            "text": "It gets higher, because all the force goes up",
+            "reply": "There is no force upwards in the air. Only the weight acts, the same as before."
+          }
+        ]
+      },
+      "say": "After the start only the weight acts on the jumper. So the centre of mass flies like a thrown stone, whatever the arms and legs do. What the jumper can still choose is the shape around it."
+    },
+    {
+      "id": "limit",
+      "title": "How much height does the bend give?",
+      "at": 0,
+      "until": 0.74,
+      "set": {
+        "arc": 0.5,
+        "bar": 1.9,
+        "see": 1
+      },
+      "show": [
+        "arc",
+        "bar"
+      ],
+      "say": "Find the highest bar for a stiff body, and then for a fully bent one. The bend is worth almost 20 cm, without a stronger jump."
+    }
+  ]
+}

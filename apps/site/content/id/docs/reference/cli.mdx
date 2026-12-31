@@ -17,6 +17,7 @@ Di proyek yang sudah memasang [`@sulur/stemblocks`](/docs/installation#add-it-to
 | --- | --- |
 | [`data`](#data) | Mencari konstanta dan sifat material, serta mengonversi satuan |
 | [`check`](#check) | Menguji nama, satuan, fisika, dan tata letak |
+| [`prove`](#prove) | Menyebutkan rumus yang belum dijaga pemeriksaan apa pun |
 | [`render`](#render) | Menggambar scene dan grafik |
 | [`describe`](#describe) | Menjelaskan isi dokumen dalam kata-kata |
 | [`compute`](#compute) | Menghitung rumus |
@@ -69,6 +70,19 @@ FAIL new.json
 [Pemeriksaan](/docs/concepts/checks) menjelaskan apa saja yang diuji.
 
 Semua kesalahan ditampilkan sekaligus, termasuk yang tadinya tertutup oleh kesalahan pertama.
+
+## prove
+
+```sh
+pnpm stem prove blocks/json/coupled-carts.json
+```
+
+```txt
+13 of 14 formulas behind numbers that a reader sees are covered: a check fails when they are 10 % off.
+not covered: vars.Tb.expr = tau/(w2 - w1)
+```
+
+Perintah ini memperbesar setiap rumus 10%, satu per satu, lalu menjalankan pemeriksaan. Jika tidak ada yang gagal, rumus itu bisa saja salah tanpa ada yang tahu.
 
 ## render
 
