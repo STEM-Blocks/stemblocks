@@ -167,6 +167,32 @@ export function* unseen(b: Block, others: readonly Settings[], out: Issue[]): Ge
     if (!moves) out.push({ level: "warning", path: "time", message: "Play changes nothing you can see: the scene looks the same at every moment that was tried", hint: "Leave `time` out if nothing happens in time. If something does, let that part of the scene follow `t` or a state" });
   }
 
+  // Without states time only adds a show. The reader who does not press play has to see the result all the same,
+  // unless a story leads through the run
+  if (doc.time && !doc.story?.some((beat) => beat.until !== undefined || beat.at !== undefined) && !doc.states && !doc.fields && !b.program.events?.length) {
+    const other = new Eye(b);
+    yield* eye.put(base);
+    const drawn = (q: number) => {
+      eye.sim.at(q * eye.sim.duration);
+      return new Set(eye.scene(modes[0], false).names);
+    };
+    const early = drawn(0);
+    const late = [...drawn(1)].filter((n) => b.scene.byId.has(n) && !early.has(n));
+    if (late.length) out.push({ level: "warning", path: `nodes.${late[0]}`, message: `Before play is pressed ${late.slice(0, 3).map((n) => `"${n}"`).join(", ")} cannot be seen`, hint: "Draw the whole result at every moment, also at t = 0. Leave `time` out, or let it move only something extra" });
+    for (const [name, p] of Object.entries(doc.params ?? {})) {
+      if (p.hidden || p.options || p.min === undefined || p.max === undefined) continue;
+      yield* eye.put(base);
+      yield* other.put({ ...base, [name]: p.value === p.max ? p.min : p.max });
+      const alike = (q: number) => {
+        eye.sim.at(q * eye.sim.duration);
+        other.sim.at(q * other.sim.duration);
+        return modes.every((m) => same(eye.scene(m, false), other.scene(m, false)));
+      };
+      yield;
+      if (alike(0) && !alike(1)) out.push({ level: "warning", path: `params.${name}`, message: "Before play is pressed this control changes nothing in the scene: the picture at t = 0 is not the result yet", hint: "Draw the whole result at every moment, also at t = 0. Leave `time` out, or let it move only something extra" });
+    }
+  }
+
   // Where a control stands: beside the opening scene, and in the beats that show it
   const free = Object.entries(doc.params ?? {}).flatMap(([n, p]) => (p.hidden ? [] : [n]));
   const all: Shown = { params: free, plots: b.plots.map((c) => c.id), equations: b.equations.map((q) => q.id), readouts: b.readouts.map((r) => r.id) };

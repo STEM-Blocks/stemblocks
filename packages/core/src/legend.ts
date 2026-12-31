@@ -219,16 +219,24 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
       (ball ? balls : out).push({ node: node.id, sign: ball ? "dot" : raw.dash ? "dash" : "line", tone, label: cap(name), digits: 3, f: () => NaN, bare: true, on: shows(node), needs: needs(node) });
     }
     // Words in the scene in the same colour name it already
-    const written = new Set(scene.nodes.filter((n) => n.type === "label").map((n) => n.raw.tone));
-    const open = families(out.filter((r) => !written.has(r.tone)));
+    const signs = scene.nodes.filter((n) => n.type === "label");
+    // A caption is only the name of a curve when both share a word: "Thin lines: harmonics" says nothing of a wave in the same grey
+    const parts = (t: unknown) => new Set((typeof t === "string" ? t : Object.values((t ?? {}) as Record<string, string>).join(" ")).toLowerCase().match(/\p{L}{3,}/gu) ?? []);
+    const named = (r: CLegend) => signs.some((n) => {
+      if (n.raw.tone !== r.tone) return false;
+      const words = parts(n.raw.text);
+      return words.size < 2 || [...parts(r.label)].some((w) => words.has(w));
+    });
+    const written = new Set(signs.map((n) => n.raw.tone));
+    const open = families(out.filter((r) => !named(r)));
     if (!open.length) return [];
     const tones = new Set([...rows, ...out].map((r) => r.tone));
     // On a drawing of curves two dots or more are readings, and each says what it reads
     const read = onlyFlat(doc) && balls.length > 1;
     const all = [...open, ...balls.filter((r) => (read || !tones.has(r.tone)) && !written.has(r.tone))];
-    // Two names behind the same mark would tell nothing
     // A path without a row is still seen beside the others
     const silent = scene.nodes.some((n) => n.type === "trail" && n.raw.legend === "none" && n.raw.label === undefined);
+    // Two names behind the same mark would tell nothing
     const clear = all.filter((r) => !all.some((o) => o !== r && o.sign === r.sign && o.tone === r.tone && JSON.stringify(o.label) !== JSON.stringify(r.label)));
     return new Set(clear.map((r) => JSON.stringify(r.label))).size > 1 || (clear.length && silent) ? clear : [];
   }

@@ -4,7 +4,7 @@
  */
 import type { Block } from "./block.ts";
 import { cameraOf, poseOf, type Camera } from "./camera.ts";
-import { boxOf, framesOf, PAGE, type Box } from "./frame.ts";
+import { boxOf, each, framesOf, PAGE, type Box } from "./frame.ts";
 import { aspectOf } from "./layout.ts";
 import { light } from "./look.ts";
 import { len, unit } from "./math.ts";
@@ -49,6 +49,9 @@ export class Fit {
   private readonly idle = new Map<string, { long: number; with: string }>();
   /** The bodies that a path or an arrow hangs on, with their size in the picture */
   private readonly bodies = new Map<string, number>();
+  /** What stands for the ground, and a body that goes on below it, with the moment */
+  private readonly floors: string[];
+  private readonly sunk = new Map<string, { floor: string; t: number }>();
   private first = true;
   constructor(b: Block) {
     this.b = b;
@@ -58,6 +61,7 @@ export class Fit {
     this.width = frame.width;
     this.cam = cameraOf(poseOf(view, this.mode, frame), aspectOf(b.doc, false));
     this.fixed = !!view.center && !!view.width;
+    this.floors = b.scene.nodes.filter((n) => ["ground", "box", "plate", "line"].includes(n.type) && /\b(ground|floor|table)\b/i.test(`${n.id} ${n.type} ${pick(n.raw.about ?? "").split(/[.,:;]/)[0]}`)).map((n) => n.id);
   }
   /** Looks through the run that `sim` holds. The first one has the values the block opens with. */
   *look(sim: Sim, run: SceneRunner, setting: string): Generator<void, void> {
@@ -76,6 +80,7 @@ export class Fit {
           const box = boxOf(items.filter((i) => i.node === id && i.t === "mesh"), this.cam);
           if (Number.isFinite(box[0] + box[2])) this.bodies.set(id, Math.max(was, (box[2] - box[0]) * PAGE[0]));
         }
+        if (this.floors.length) this.sinks(items, q * T);
       }
       for (const { id, d } of run.vectors()) {
         const length = len(d);
@@ -104,6 +109,21 @@ export class Fit {
         if (first) this.home.set(id, was ? join(was, box) : box);
         // What runs out of the picture from the start, such as the ground, does so on purpose or was told already
         else if (over(box) > SLACK && !(was && over(was) > SLACK) && over(box) > (this.gone.get(id)?.by ?? 0)) this.gone.set(id, { by: over(box), with: setting });
+      }
+    }
+  }
+  /** Bodies that have gone through the ground at this moment. */
+  private sinks(items: readonly Item[], t: number): void {
+    const tall = (id: string) => {
+      let [low, high] = [Infinity, -Infinity];
+      for (const i of items) if (i.node === id && i.t !== "label") each(i, (_x, y) => { low = Math.min(low, y); high = Math.max(high, y); });
+      return { low, high };
+    };
+    for (const floor of this.floors) {
+      const top = tall(floor).high;
+      for (const id of this.bodies.keys()) if (!this.sunk.has(id)) {
+        const { low, high } = tall(id);
+        if (Number.isFinite(low) && high < top - (high - low) / 2) this.sunk.set(id, { floor, t });
       }
     }
   }
@@ -147,6 +167,11 @@ export class Fit {
     const { b, width } = this;
     const { nodes } = b.flat;
     this.paths(out);
+    for (const [id, { floor, t }] of this.sunk) {
+      const { at } = nodes[id] as { at?: unknown };
+      const y = Array.isArray(at) ? String(at[1]) : "y";
+      out.push({ level: "warning", path: `nodes.${id}.at`, message: `This body falls through "${floor}": at t = ${+t.toPrecision(3)} it is below it, and the picture shrinks to hold its way down`, hint: `Its numbers may go on, but stop drawing it there. Make a \`var\` such as "shownY": "${y} < 0 ? none : ${y}" (with the height of the ground for 0) and use it in \`at\` of the body and of its arrows. What is at \`none\` is not drawn, and its path ends there. Do the same for a second body` });
+    }
     if (this.vertical) out.push({ level: "warning", path: `nodes.${this.vertical}`, message: "This vertical arrow points along z. The picture has y up", hint: "Map every position and vector from z up to [x, z, -y], including gravity" });
     const pixel = width / PAGE[0];
     for (const [id, all] of this.seen) {

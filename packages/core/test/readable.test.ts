@@ -164,3 +164,16 @@ test("paths that are compared have names and start at the same point", () => {
   assert.equal(told(["t", "t + W"], {}, {}).filter((s) => s.includes("own radius")).length, 0);
   assert.deepEqual(names({ ball: { type: "sphere", at: ["t", 0], r: 1 }, way: { type: "trail", at: "ball", legend: "none" }, free }, { time }), ["Path in a vacuum"]);
 });
+test("a body that falls through the ground is told to stop there", () => {
+  const ground = { type: "ground", from: [-5, 0], to: [50, 0], about: "Level ground" };
+  const told = (y: string) => said(doc({ ground, ball: { type: "sphere", at: ["5*t", y], r: 1, about: "Ball" }, way: { type: "trail", at: "ball", about: "Path" } }, { time })).filter((s) => s.includes("falls through"));
+  assert.equal(told("1 - 4*t").length, 1);
+  assert.equal(told("1 - 4*t < 0 ? none : 1 - 4*t").length, 0);
+});
+test("without states the picture is complete before play", () => {
+  const n = { n: { value: 3, min: 1, max: 9, step: 1 } };
+  const told = (y: string, more: object = {}) => said(doc({ sum: { type: "line", curve: { over: { x: [0, 6, 60] }, at: ["x", y] } }, dot: { type: "sphere", r: 0.2, at: ["t", 0] }, ...more }, { params: n, time })).filter((s) => s.includes("Before play"));
+  assert.equal(told("sin(n*x)").length, 0);
+  assert.equal(told("sin((1 + (n - 1)*clamp(t, 0, 1))*x)").length, 1);
+  assert.equal(told("sin(n*x)", { late: { type: "sphere", r: 0.3, at: [2, 2], show: "t > 0.5" } }).length, 1);
+});
