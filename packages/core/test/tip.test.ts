@@ -93,7 +93,7 @@ test("the arrow keys turn and stretch", () => {
 });
 
 test("with two angles the keys have one angle each, and are never stuck between the limits", () => {
-  const s = new Stem(JSON.parse(readFileSync(new URL("../../../blocks/json/vector-dot-projection-3d.json", import.meta.url), "utf8")), { calm: true });
+  const s = new Stem(JSON.parse(readFileSync(new URL("./blocks/vector-dot-projection-3d.json", import.meta.url), "utf8")), { calm: true });
   const [tip] = tipsOf(s.block);
   const [side, up] = ["side", "up"].map((n) => tip.grips.findIndex((g) => g.name === n));
   for (const u of [10, 40, 70]) for (const v of [30, 60, 100]) {
@@ -138,8 +138,8 @@ test("the checker says why an arrow cannot be dragged", () => {
 });
 
 test("in the blocks that use it, the arrow comes back to where it was held", () => {
-  for (const id of ["projectile-independence", "vector-dot-projection-3d", "least-squares-orthogonal-projection"]) {
-    const b = compileBlock(JSON.parse(readFileSync(new URL(`../../../blocks/json/${id}.json`, import.meta.url), "utf8")));
+  for (const id of ["../../../blocks/json/projectile-independence", "./blocks/vector-dot-projection-3d", "../../../blocks/json/least-squares-orthogonal-projection"]) {
+    const b = compileBlock(JSON.parse(readFileSync(new URL(`${id}.json`, import.meta.url), "utf8")));
     const s = new Stem(b.doc, { calm: true });
     s.seek(0);
     s.sim.at(0);

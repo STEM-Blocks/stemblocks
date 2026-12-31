@@ -2,1113 +2,722 @@
   "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "forced-resonance-phase",
-  "title": "How a heavy ball calms a swaying tower",
-  "about": "When the wind pushes a tower in the tower's own rhythm, each push adds to the swing: this is resonance. A heavy ball that hangs in the top and swings in the same rhythm can pull against it, and oil brakes turn the swing into heat. Here two equal towers, 500 m tall, sway in the same wind. The sway is drawn 40 times too large.",
+  "title": "Forced resonance of a mass on a spring",
+  "about": "A harmonic force drives a mass attached to a spring and a damper in steady-state oscillation. Near the natural frequency, the amplitude grows sharply and the displacement lags behind the force. The top shows the mass, spring, damper and driving force, and the strip below compares the force and displacement waves over time.",
   "topics": [
     "vibrations",
-    "resonance"
+    "resonance",
+    "forced oscillations",
+    "phase lag"
   ],
   "params": {
+    "r": {
+      "label": "Frequency ratio",
+      "tex": "r",
+      "value": 1,
+      "min": 0.2,
+      "max": 2.4,
+      "step": 0.05
+    },
+    "zeta": {
+      "label": "Damping ratio",
+      "tex": "\\zeta",
+      "value": 0.15,
+      "min": 0.1,
+      "max": 0.8,
+      "step": 0.05
+    },
+    "wn": {
+      "value": 2,
+      "hidden": true,
+      "unit": "rad/s",
+      "tex": "\\omega_n",
+      "about": "Natural angular frequency of the mass and spring"
+    },
     "m": {
-      "label": "Mass of the ball",
-      "value": 660,
-      "min": 400,
-      "max": 1500,
-      "step": 20,
-      "unit": "t"
-    },
-    "Tb": {
-      "label": "Time for one swing of the ball",
-      "value": 6.8,
-      "min": 4.5,
-      "max": 8,
-      "step": 0.1,
-      "unit": "s"
-    },
-    "force": {
-      "value": 0,
-      "hidden": true,
-      "about": "1 shows the pull of the ball"
-    },
-    "T1": {
-      "value": 6.8,
-      "hidden": true,
-      "unit": "s",
-      "about": "Time for one sway of the tower, and from gust to gust"
-    },
-    "M": {
-      "value": 82500,
-      "hidden": true,
-      "unit": "t",
-      "about": "Mass of the part of the tower that sways"
-    },
-    "dT": {
-      "value": 0.01,
-      "hidden": true,
-      "about": "Damping of the tower alone"
-    },
-    "dB": {
-      "value": 0.085,
-      "hidden": true,
-      "about": "Damping of the ball by its oil brakes"
-    },
-    "X0": {
-      "value": 0.3,
-      "hidden": true,
-      "unit": "m",
-      "about": "Sway of the tower with the ball tied fast"
-    },
-    "g": {
-      "value": 9.81,
-      "hidden": true,
-      "unit": "m/s^2",
-      "about": "Gravity"
-    },
-    "big": {
-      "value": 0.33,
-      "hidden": true,
-      "unit": "1/m",
-      "about": "Scale of the sway in the picture"
-    },
-    "long": {
-      "value": 68,
-      "hidden": true,
-      "unit": "s",
-      "about": "Length of the run"
-    },
-    "m1": {
       "value": 1,
       "hidden": true,
-      "unit": "m",
-      "about": "One metre"
-    }
-  },
-  "maps": {
-    "earth": [
-      "#8c9a78",
-      "#8c9a78"
-    ],
-    "town": [
-      "#a9adb3",
-      "#a9adb3"
-    ],
-    "wall": [
-      "#cdd6dd",
-      "#cdd6dd"
-    ],
-    "glass": [
-      "#4b7f98",
-      "#4b7f98"
-    ],
-    "room": [
-      "#33424d",
-      "#33424d"
-    ],
-    "gilt": [
-      "#e8b02e",
-      "#e8b02e"
-    ],
-    "wind": [
-      "#7aa7c7",
-      "#7aa7c7"
-    ]
-  },
-  "vars": {
-    "w": {
-      "expr": "2*pi/T1",
-      "unit": "rad/s",
-      "about": "Rhythm of the tower and of the wind"
+      "unit": "kg",
+      "tex": "m",
+      "about": "Mass of the block"
     },
-    "wb": {
-      "expr": "2*pi/Tb",
-      "unit": "rad/s",
-      "about": "Rhythm of the ball"
-    },
-    "mu": {
-      "expr": "m/M",
-      "label": "Ball, as a share of the swaying tower"
-    },
-    "a0": {
-      "expr": "2*dT*w^2*X0",
-      "unit": "m/s^2",
-      "about": "Push of the wind, for each kilogram of the tower"
-    },
-    "push": {
-      "expr": "cos(w*t)",
-      "about": "The wind now, from -1 to 1"
-    },
-    "z": {
-      "expr": "yb - xa",
-      "unit": "m",
-      "label": "Ball, seen from the tower"
-    },
-    "back": {
-      "expr": "mu*(wb^2*z + 2*dB*wb*(ub - va))",
-      "unit": "m/s^2",
-      "about": "Pull of the ball on the tower, for each kilogram of the tower"
-    },
-    "swB": {
-      "expr": "sqrt(xb^2 + (vb/w)^2)",
-      "unit": "m",
-      "label": "Sway with the tied ball"
-    },
-    "swA": {
-      "expr": "sqrt(xa^2 + (va/w)^2)",
-      "unit": "m",
-      "label": "Sway with the free ball"
-    },
-    "cable": {
-      "expr": "0.58*(Tb/T1)^2",
-      "about": "Length of the cables in the picture. A longer pendulum swings more slowly"
-    },
-    "real": {
-      "expr": "g/wb^2",
-      "unit": "m",
-      "label": "Length of the cables"
-    },
-    "lean": {
-      "expr": "a0/w^2",
-      "unit": "m",
-      "label": "Lean in a steady wind",
-      "about": "How far a steady wind of the same strength bends the tower"
-    }
-  },
-  "states": {
-    "xa": {
-      "init": 0,
-      "rate": "va",
-      "unit": "m",
-      "label": "Tower with the free ball"
-    },
-    "va": {
-      "init": "X0*w",
-      "rate": "(a0*push - w^2*xa - 2*dT*w*va + back)/(1 - mu)",
-      "unit": "m/s"
-    },
-    "xb": {
-      "init": 0,
-      "rate": "vb",
-      "unit": "m",
-      "label": "Tower with the tied ball"
-    },
-    "vb": {
-      "init": "X0*w",
-      "rate": "a0*push - w^2*xb - 2*dT*w*vb",
-      "unit": "m/s"
-    },
-    "yb": {
-      "init": 0,
-      "rate": "ub",
-      "unit": "m",
-      "label": "Ball"
-    },
-    "ub": {
-      "init": "X0*w",
-      "rate": "-back/mu",
-      "unit": "m/s"
-    },
-    "bal": {
-      "init": "(X0*w)^2/2",
-      "rate": "a0*push*va - 2*dT*w*va^2 - mu*2*dB*wb*(ub - va)^2",
-      "unit": "m^2/s^2",
-      "about": "Energy that the wind has brought, less what the brakes have taken, for each kilogram"
+    "F0": {
+      "value": 1,
+      "hidden": true,
+      "unit": "N",
+      "tex": "F_0",
+      "about": "Amplitude of the driving force"
     }
   },
   "fns": {
-    "low": {
-      "args": [
-        "b"
-      ],
-      "expr": "(b^2 - w^2)^2 + (2*dB*b*w)^2"
-    },
-    "end": {
-      "args": [
-        "b"
-      ],
-      "expr": "a0/sqrt((mu*w^4*(b^2 - w^2)/low(b))^2 + (2*dT*w^2 + mu*w^4*2*dB*b*w/low(b))^2)",
-      "about": "Sway in the long run with a ball that swings in the rhythm b"
-    },
-    "gain": {
+    "mag": {
       "args": [
         "s",
-        "c"
+        "z"
       ],
-      "expr": "1/sqrt((1 - s^2)^2 + (2*c*s)^2)",
-      "about": "Sway against the lean in a steady wind. s is the frequency of the wind against that of the tower, c the damping ratio"
+      "expr": "1/sqrt((1 - s^2)^2 + (2*z*s)^2)",
+      "about": "Steady-state magnification factor X/(F0/k) at frequency ratio s and damping ratio z"
     },
-    "lag": {
+    "phase": {
       "args": [
         "s",
-        "c"
+        "z"
       ],
-      "expr": "atan2(2*c*s, 1 - s^2)*180/pi",
-      "about": "How far the tower is behind the wind, in degrees"
+      "expr": "atan2(2*z*s, 1 - s^2)",
+      "about": "Phase lag of displacement behind the driving force, in radians"
+    }
+  },
+  "vars": {
+    "k": {
+      "expr": "m*wn^2",
+      "unit": "N/m",
+      "tex": "k",
+      "about": "Spring stiffness"
+    },
+    "c": {
+      "expr": "2*zeta*m*wn",
+      "unit": "N*s/m",
+      "tex": "c",
+      "about": "Viscous damping coefficient"
+    },
+    "w": {
+      "expr": "r*wn",
+      "unit": "rad/s",
+      "tex": "\\omega",
+      "about": "Driving angular frequency"
+    },
+    "xst": {
+      "expr": "F0/k",
+      "unit": "m",
+      "tex": "x_{\\text{st}}",
+      "about": "Static deflection under a steady force F0"
+    },
+    "M": {
+      "expr": "mag(r, zeta)",
+      "label": "Magnification factor",
+      "tex": "M"
+    },
+    "phi": {
+      "expr": "phase(r, zeta)",
+      "unit": "rad",
+      "tex": "\\varphi"
+    },
+    "phiDeg": {
+      "expr": "phi*180/pi",
+      "unit": "deg",
+      "label": "Phase lag",
+      "tex": "\\varphi"
+    },
+    "rPeak": {
+      "expr": "zeta < sqrt(0.5) ? sqrt(1 - 2*zeta^2) : 0",
+      "label": "Peak frequency ratio",
+      "tex": "r_{\\text{peak}}"
+    },
+    "x": {
+      "expr": "xst*M*cos(w*t - phi)",
+      "unit": "m",
+      "label": "Displacement",
+      "tex": "x"
+    },
+    "F": {
+      "expr": "F0*cos(w*t)",
+      "unit": "N",
+      "label": "Driving force",
+      "tex": "F"
+    },
+    "xDraw": {
+      "expr": "0.2 + (x/xst)*0.26",
+      "about": "Horizontal position of the mass centre in scene units"
+    },
+    "fNorm": {
+      "expr": "cos(w*t)",
+      "about": "Normalised driving force, from -1 to 1"
+    }
+  },
+  "states": {
+    "xOde": {
+      "init": "xst*M*cos(-phi)",
+      "rate": "vOde",
+      "unit": "m",
+      "about": "Displacement obtained by integrating the equation of motion"
+    },
+    "vOde": {
+      "init": "xst*M*w*sin(phi)",
+      "rate": "(F0*cos(w*t) - c*vOde - k*xOde)/m",
+      "unit": "m/s",
+      "about": "Velocity obtained by integrating the equation of motion"
     }
   },
   "time": {
-    "duration": "long",
+    "duration": 12,
     "unit": "s",
-    "rate": 4,
-    "loop": false,
+    "rate": 1,
+    "loop": true,
     "label": "Time"
   },
   "view": {
-    "mode": "3d",
+    "mode": "2d",
     "modes": [
-      "3d"
+      "2d"
     ],
-    "aspect": 1.15,
-    "phone": 1,
-    "yaw": 0,
-    "pitch": 3
+    "aspect": 1.5,
+    "phone": 1.15,
+    "center": [
+      0.05,
+      -0.08,
+      0
+    ],
+    "width": 7.6
   },
   "nodes": {
-    "ground": {
+    "wall": {
       "type": "box",
       "at": [
-        0,
-        -0.08,
+        -2.7,
+        1.15,
         0
       ],
       "size": [
-        5.6,
-        0.16,
-        1.2
+        0.22,
+        1.4,
+        0.3
       ],
-      "round": 0.02,
+      "material": "iron",
       "legend": "none",
-      "about": "The ground.",
-      "map": "earth",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
+      "about": "Fixed wall holding the spring and damper."
     },
-    "town": {
-      "type": "box",
-      "repeat": {
-        "k": 14
-      },
-      "at": [
-        "-2.6 + 0.4*k",
-        ".07 + 0.12*rand(k, 3)",
-        "0.1 + 0.3*rand(k, 5)"
-      ],
-      "size": [
-        0.26,
-        "0.14 + 0.24*rand(k, 3)",
-        0.2
-      ],
-      "round": 0,
-      "show": "abs(abs(-2.6 + 0.4*k) - 1.25) > 0.6 ? 1 : 0",
-      "legend": "none",
-      "about": "Houses.",
-      "map": "town",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "midL": {
+    "floor": {
       "type": "line",
       "points": [
         [
-          -1.25,
-          0,
-          -0.4
+          -2.81,
+          0.45,
+          0
         ],
         [
-          -1.25,
-          4.55,
-          -0.4
+          3.0,
+          0.45,
+          0
         ]
       ],
-      "dash": true,
-      "width": 1.5,
       "tone": "muted",
+      "width": 1.5,
       "legend": "none",
-      "about": "Where the tower stands without wind."
+      "about": "Frictionless horizontal guide."
     },
-    "floorsL": {
-      "type": "box",
-      "repeat": {
-        "k": 22
-      },
-      "at": [
-        "-1.25 + big*xa*(((k + 0.5)/22))^1.6 + 0*0",
-        "4.2*((k + 0.5)/22)",
-        0
-      ],
-      "size": [
-        "(1.25 - 0.2*((k + 0.5)/22))",
-        0.15272727272727274,
-        0.6
-      ],
-      "round": 0,
-      "show": "((k + 0.5)/22) < 0.64 || ((k + 0.5)/22) > 0.93 ? 1 : 0",
-      "legend": "none",
-      "about": "The tower with the ball free. Its sway is drawn far too large.",
-      "map": "wall",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "coreL": {
-      "type": "box",
-      "repeat": {
-        "k": 22
-      },
-      "at": [
-        "-1.25 + big*xa*(((k + 0.5)/22))^1.6 + 0*0",
-        "4.2*((k + 0.5)/22)",
-        -0.05
-      ],
-      "size": [
-        "(1.25 - 0.2*((k + 0.5)/22)) - 0.06",
-        0.19472727272727275,
-        0.5
-      ],
-      "round": 0,
-      "show": "((k + 0.5)/22) < 0.64 || ((k + 0.5)/22) > 0.93 ? 1 : 0",
-      "legend": "none",
-      "about": "The tower.",
-      "map": "glass",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "backL": {
-      "type": "box",
-      "repeat": {
-        "k": 22
-      },
-      "at": [
-        "-1.25 + big*xa*(((k + 0.5)/22))^1.6 + 0*0",
-        "4.2*((k + 0.5)/22)",
-        -0.27
-      ],
-      "size": [
-        "(1.25 - 0.2*((k + 0.5)/22))",
-        0.19472727272727275,
-        0.06
-      ],
-      "round": 0,
-      "show": "((k + 0.5)/22) >= 0.64 && ((k + 0.5)/22) <= 0.93 ? 1 : 0",
-      "legend": "none",
-      "about": "The hall for the ball, opened so that we see inside.",
-      "map": "room",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "sidelL": {
-      "type": "box",
-      "repeat": {
-        "k": 22
-      },
-      "at": [
-        "-1.25 + big*xa*(((k + 0.5)/22))^1.6 + -1*((1.25 - 0.2*((k + 0.5)/22))/2 - 0.02)",
-        "4.2*((k + 0.5)/22)",
-        0
-      ],
-      "size": [
-        0.04,
-        0.19472727272727275,
-        0.6
-      ],
-      "round": 0,
-      "show": "((k + 0.5)/22) >= 0.64 && ((k + 0.5)/22) <= 0.93 ? 1 : 0",
-      "legend": "none",
-      "about": "The tower.",
-      "map": "wall",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "siderL": {
-      "type": "box",
-      "repeat": {
-        "k": 22
-      },
-      "at": [
-        "-1.25 + big*xa*(((k + 0.5)/22))^1.6 + 1*((1.25 - 0.2*((k + 0.5)/22))/2 - 0.02)",
-        "4.2*((k + 0.5)/22)",
-        0
-      ],
-      "size": [
-        0.04,
-        0.19472727272727275,
-        0.6
-      ],
-      "round": 0,
-      "show": "((k + 0.5)/22) >= 0.64 && ((k + 0.5)/22) <= 0.93 ? 1 : 0",
-      "legend": "none",
-      "about": "The tower.",
-      "map": "wall",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "mastL": {
-      "type": "cylinder",
-      "from": [
-        "-1.25 + big*xa*(1)^1.6 + 0*0",
-        4.2,
-        0
-      ],
-      "to": [
-        "-1.25 + big*xa*(1.09)^1.6 + 0*0",
-        4.578,
-        0
-      ],
-      "r": 0.025,
-      "material": "steel",
-      "legend": "none",
-      "about": "The tower."
-    },
-    "ropeL": {
-      "type": "cylinder",
-      "from": [
-        "-1.25 + big*xa*(0.93)^1.6 + 0*0",
-        3.9060000000000006,
-        0.1
-      ],
-      "to": [
-        "-1.25 + big*xa*(0.93)^1.6 + big*z",
-        "3.9060000000000006 - sqrt(cable^2 - (big*z)^2)",
-        0.1
-      ],
-      "r": 0.014,
-      "material": "steel",
-      "legend": "none",
-      "about": "The cables that carry the ball."
-    },
-    "ballL": {
-      "type": "sphere",
-      "at": [
-        "-1.25 + big*xa*(0.93)^1.6 + big*z",
-        "3.9060000000000006 - sqrt(cable^2 - (big*z)^2)",
-        0.1
-      ],
-      "r": "0.11*(m/660)^(1/3)",
-      "legend": "none",
-      "about": "A steel ball. It is free to swing.",
-      "map": "gilt",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "windL": {
-      "type": "arrow",
-      "repeat": {
-        "j": 3
-      },
-      "at": [
-        "-1.25 - (push > 0 ? 1 : -1)*(push > 0 ? 1.1 : 1)",
-        "4.2*(0.45 + 0.24*j)",
-        0.2
-      ],
-      "vec": [
-        "0.36*push",
-        0,
-        0
-      ],
-      "legend": "none",
-      "show": "abs(push) > 0.08 ? 1 : 0",
-      "about": "The wind. It pushes to and fro in the rhythm of the tower.",
-      "map": "wind",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "sayL": {
-      "type": "label",
-      "at": [
-        -1.25,
-        -0.2,
-        0.6
-      ],
-      "side": "bottom",
-      "text": "Sways ±{100*swA/m1:0} cm",
-      "tone": "accent"
-    },
-    "nameL": {
-      "type": "label",
-      "at": [
-        -1.25,
-        4.620000000000001,
-        0
-      ],
-      "side": "top",
-      "text": "Ball free to swing"
-    },
-    "midR": {
+    "eqLine": {
       "type": "line",
       "points": [
         [
-          1.25,
-          0,
-          -0.4
+          0.2,
+          0.35,
+          0
         ],
         [
-          1.25,
-          4.55,
-          -0.4
+          0.2,
+          1.95,
+          0
         ]
       ],
+      "tone": "muted",
       "dash": true,
       "width": 1.5,
-      "tone": "muted",
       "legend": "none",
-      "about": "Where the tower stands without wind."
+      "about": "Equilibrium position x = 0."
     },
-    "floorsR": {
-      "type": "box",
-      "repeat": {
-        "k": 22
-      },
-      "at": [
-        "1.25 + big*xb*(((k + 0.5)/22))^1.6 + 0*0",
-        "4.2*((k + 0.5)/22)",
-        0
-      ],
-      "size": [
-        "(1.25 - 0.2*((k + 0.5)/22))",
-        0.15272727272727274,
-        0.6
-      ],
-      "round": 0,
-      "show": "((k + 0.5)/22) < 0.64 || ((k + 0.5)/22) > 0.93 ? 1 : 0",
-      "legend": "none",
-      "about": "The tower with the ball tied to the building. Its sway is drawn far too large.",
-      "map": "wall",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "coreR": {
-      "type": "box",
-      "repeat": {
-        "k": 22
-      },
-      "at": [
-        "1.25 + big*xb*(((k + 0.5)/22))^1.6 + 0*0",
-        "4.2*((k + 0.5)/22)",
-        -0.05
-      ],
-      "size": [
-        "(1.25 - 0.2*((k + 0.5)/22)) - 0.06",
-        0.19472727272727275,
-        0.5
-      ],
-      "round": 0,
-      "show": "((k + 0.5)/22) < 0.64 || ((k + 0.5)/22) > 0.93 ? 1 : 0",
-      "legend": "none",
-      "about": "The tower.",
-      "map": "glass",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "backR": {
-      "type": "box",
-      "repeat": {
-        "k": 22
-      },
-      "at": [
-        "1.25 + big*xb*(((k + 0.5)/22))^1.6 + 0*0",
-        "4.2*((k + 0.5)/22)",
-        -0.27
-      ],
-      "size": [
-        "(1.25 - 0.2*((k + 0.5)/22))",
-        0.19472727272727275,
-        0.06
-      ],
-      "round": 0,
-      "show": "((k + 0.5)/22) >= 0.64 && ((k + 0.5)/22) <= 0.93 ? 1 : 0",
-      "legend": "none",
-      "about": "The hall for the ball, opened so that we see inside.",
-      "map": "room",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "sidelR": {
-      "type": "box",
-      "repeat": {
-        "k": 22
-      },
-      "at": [
-        "1.25 + big*xb*(((k + 0.5)/22))^1.6 + -1*((1.25 - 0.2*((k + 0.5)/22))/2 - 0.02)",
-        "4.2*((k + 0.5)/22)",
-        0
-      ],
-      "size": [
-        0.04,
-        0.19472727272727275,
-        0.6
-      ],
-      "round": 0,
-      "show": "((k + 0.5)/22) >= 0.64 && ((k + 0.5)/22) <= 0.93 ? 1 : 0",
-      "legend": "none",
-      "about": "The tower.",
-      "map": "wall",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "siderR": {
-      "type": "box",
-      "repeat": {
-        "k": 22
-      },
-      "at": [
-        "1.25 + big*xb*(((k + 0.5)/22))^1.6 + 1*((1.25 - 0.2*((k + 0.5)/22))/2 - 0.02)",
-        "4.2*((k + 0.5)/22)",
-        0
-      ],
-      "size": [
-        0.04,
-        0.19472727272727275,
-        0.6
-      ],
-      "round": 0,
-      "show": "((k + 0.5)/22) >= 0.64 && ((k + 0.5)/22) <= 0.93 ? 1 : 0",
-      "legend": "none",
-      "about": "The tower.",
-      "map": "wall",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "mastR": {
-      "type": "cylinder",
-      "from": [
-        "1.25 + big*xb*(1)^1.6 + 0*0",
-        4.2,
-        0
-      ],
-      "to": [
-        "1.25 + big*xb*(1.09)^1.6 + 0*0",
-        4.578,
-        0
-      ],
-      "r": 0.025,
-      "material": "steel",
-      "legend": "none",
-      "about": "The tower."
-    },
-    "ropeR": {
-      "type": "cylinder",
-      "from": [
-        "1.25 + big*xb*(0.93)^1.6 + 0*0",
-        3.9060000000000006,
-        0.1
-      ],
-      "to": [
-        "1.25 + big*xb*(0.93)^1.6 + 0*0",
-        "3.9060000000000006 - cable",
-        0.1
-      ],
-      "r": 0.014,
-      "material": "steel",
-      "legend": "none",
-      "about": "The cables that carry the ball."
-    },
-    "ballR": {
-      "type": "sphere",
-      "at": [
-        "1.25 + big*xb*(0.93)^1.6 + 0*0",
-        "3.9060000000000006 - cable",
-        0.1
-      ],
-      "r": "0.11*(m/660)^(1/3)",
-      "legend": "none",
-      "about": "A steel ball. It is tied to the building and moves with it.",
-      "map": "gilt",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "tie": {
-      "type": "box",
-      "at": [
-        "1.25 + big*xb*(0.93)^1.6 + 0*0",
-        "3.9060000000000006 - cable",
-        0.1
-      ],
-      "size": [
-        0.98,
-        0.04,
-        0.04
-      ],
-      "round": 0,
-      "material": "steel",
-      "legend": "none",
-      "about": "Bars that tie the ball to the building."
-    },
-    "windR": {
-      "type": "arrow",
-      "repeat": {
-        "j": 3
-      },
-      "at": [
-        "1.25 - (push > 0 ? 1 : -1)*(push > 0 ? 1.1 : 1)",
-        "4.2*(0.45 + 0.24*j)",
-        0.2
-      ],
-      "vec": [
-        "0.36*push",
-        0,
-        0
-      ],
-      "legend": "none",
-      "show": "abs(push) > 0.08 ? 1 : 0",
-      "about": "The wind. It pushes to and fro in the rhythm of the tower.",
-      "map": "wind",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "sayR": {
+    "eqLabel": {
       "type": "label",
       "at": [
-        1.25,
-        -0.2,
-        0.6
+        0.2,
+        0.24,
+        0
       ],
       "side": "bottom",
-      "text": "Sways ±{100*swB/m1:0} cm",
+      "text": "$x = 0$",
+      "tone": "muted"
+    },
+    "spring": {
+      "type": "spring",
+      "from": [
+        -2.59,
+        1.4,
+        0
+      ],
+      "to": [
+        "xDraw - 0.42",
+        1.4,
+        0
+      ],
+      "r": 0.14,
+      "turns": 7,
+      "tone": "ink",
+      "legend": "none",
+      "about": "Spring of stiffness k."
+    },
+    "kLabel": {
+      "type": "label",
+      "at": [
+        "(-2.59 + xDraw - 0.42)/2",
+        1.7,
+        0
+      ],
+      "text": "$k$",
       "tone": "ink"
     },
-    "nameR": {
+    "damper": {
+      "type": "damper",
+      "from": [
+        -2.59,
+        0.88,
+        0
+      ],
+      "to": [
+        "xDraw - 0.42",
+        0.88,
+        0
+      ],
+      "r": 0.11,
+      "tone": "ink",
+      "legend": "none",
+      "about": "Viscous damper of coefficient c."
+    },
+    "cLabel": {
       "type": "label",
       "at": [
-        1.25,
-        4.620000000000001,
+        "(-2.59 + xDraw - 0.42)/2",
+        0.58,
         0
       ],
-      "side": "top",
-      "text": "Ball tied fast"
+      "text": "$c$",
+      "tone": "ink"
     },
-    "pull": {
+    "mass": {
+      "type": "box",
+      "at": [
+        "xDraw",
+        1.15,
+        0
+      ],
+      "size": [
+        0.84,
+        0.92,
+        0.3
+      ],
+      "round": 0.04,
+      "material": "aluminium",
+      "legend": "none",
+      "about": "Mass m oscillating under the harmonic force."
+    },
+    "mLabel": {
+      "type": "label",
+      "at": [
+        "xDraw",
+        1.15,
+        0.05
+      ],
+      "text": "$m$",
+      "tone": "ink"
+    },
+    "dispArrow": {
       "type": "arrow",
       "at": [
-        "-1.25 + big*xa + (z > 0 ? 0.42 : -0.42)",
-        4.074,
-        0.45
+        0.2,
+        1.8,
+        0.04
       ],
       "vec": [
-        "1.2*big*z",
+        "xDraw - 0.2",
         0,
         0
       ],
-      "tone": "force",
-      "show": "force",
+      "r": 0.03,
+      "tone": "velocity",
+      "show": "abs(xDraw - 0.2) > 0.05 ? 1 : 0",
       "legend": "none",
-      "about": "The pull of the ball on the tower."
+      "about": "Displacement of the mass from equilibrium."
+    },
+    "dispLabel": {
+      "type": "label",
+      "at": [
+        "(0.2 + xDraw)/2",
+        2.02,
+        0
+      ],
+      "text": "$x(t)$",
+      "tone": "velocity",
+      "show": "abs(xDraw - 0.2) > 0.18 ? 1 : 0"
+    },
+    "forceArrow": {
+      "type": "arrow",
+      "at": [
+        "fNorm >= 0 ? xDraw + 0.45 : xDraw + 0.45 - 0.95*fNorm",
+        1.15,
+        0.05
+      ],
+      "vec": [
+        "0.95*fNorm",
+        0,
+        0
+      ],
+      "r": 0.045,
+      "tone": "force",
+      "show": "abs(fNorm) > 0.06 ? 1 : 0",
+      "legend": "none",
+      "about": "Harmonic driving force F0 cos(w t)."
+    },
+    "forceLabel": {
+      "type": "label",
+      "at": [
+        "xDraw + 0.55 + 0.5*abs(0.95*fNorm)",
+        1.46,
+        0
+      ],
+      "text": "$F(t)$",
+      "tone": "force",
+      "show": "abs(fNorm) > 0.2 ? 1 : 0"
+    },
+    "traceAxis": {
+      "type": "line",
+      "points": [
+        [
+          -2.7,
+          -1.25,
+          0
+        ],
+        [
+          2.8,
+          -1.25,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "width": 1.2,
+      "legend": "none",
+      "about": "Zero line for the force and displacement traces."
+    },
+    "nowLine": {
+      "type": "line",
+      "points": [
+        [
+          2.8,
+          -2.0,
+          0
+        ],
+        [
+          2.8,
+          -0.5,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "dash": true,
+      "width": 1.2,
+      "legend": "none",
+      "about": "Present time."
+    },
+    "traceF": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            -1,
+            0,
+            120
+          ]
+        },
+        "at": [
+          "-2.7 + (s + 1)*5.5",
+          "-1.25 + 0.32*cos(w*t + s*2*tau)",
+          0.02
+        ]
+      },
+      "tone": "force",
+      "width": 2,
+      "legend": "none",
+      "about": "Recent history of the driving force F(t)."
+    },
+    "traceX": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            -1,
+            0,
+            120
+          ]
+        },
+        "at": [
+          "-2.7 + (s + 1)*5.5",
+          "-1.25 + 0.13*M*cos(w*t + s*2*tau - phi)",
+          0.03
+        ]
+      },
+      "tone": "velocity",
+      "width": 3,
+      "legend": "none",
+      "about": "Recent history of the displacement x(t)."
+    },
+    "dotF": {
+      "type": "sphere",
+      "at": [
+        2.8,
+        "-1.25 + 0.32*fNorm",
+        0.04
+      ],
+      "r": 0.065,
+      "tone": "force",
+      "legend": "none",
+      "about": "Present driving force."
+    },
+    "dotX": {
+      "type": "sphere",
+      "at": [
+        2.8,
+        "-1.25 + 0.13*M*cos(w*t - phi)",
+        0.05
+      ],
+      "r": 0.075,
+      "tone": "velocity",
+      "legend": "none",
+      "about": "Present displacement."
+    },
+    "traceLabelF": {
+      "type": "label",
+      "at": [
+        -2.7,
+        -0.35,
+        0
+      ],
+      "side": "right",
+      "text": "Force $F(t)$",
+      "tone": "force"
+    },
+    "traceLabelX": {
+      "type": "label",
+      "at": [
+        -2.7,
+        -2.1,
+        0
+      ],
+      "side": "right",
+      "text": "Displacement $x(t)$",
+      "tone": "velocity"
+    },
+    "lagLabel": {
+      "type": "label",
+      "at": [
+        2.8,
+        -0.35,
+        0
+      ],
+      "side": "left",
+      "text": "Lag $\\varphi = {phiDeg:0}$",
+      "tone": "ink"
     }
   },
-  "legend": [],
   "plots": {
-    "sway": {
-      "future": false,
-      "title": "Top of both towers",
-      "y": [
-        "xa",
-        "xb"
-      ]
-    },
-    "tune": {
-      "title": "Sway in the long run",
-      "over": {
-        "Tb": [
-          4.5,
-          8,
-          120
-        ]
-      },
-      "range": [
-        0,
-        0.35
-      ],
-      "y": [
-        {
-          "expr": "end(2*pi/Tb)",
-          "label": "Ball free",
-          "unit": "m"
-        },
-        {
-          "expr": "X0",
-          "label": "Ball tied",
-          "unit": "m",
-          "dash": true
-        }
-      ]
-    },
-    "gain": {
-      "title": "Sway against the lean in a steady wind",
+    "curve": {
+      "title": "Resonance curve",
       "over": {
         "s": [
           0,
-          2,
+          2.4,
           240
         ]
       },
-      "now": 1,
-      "log": "y",
-      "y": [
-        {
-          "expr": "gain(s, dT)",
-          "label": "Damping 1 %, the tower alone",
-          "tone": "accent"
-        },
-        {
-          "expr": "gain(s, 0.1)",
-          "label": "Damping 10 %",
-          "tone": "ink",
-          "dash": true
-        }
-      ]
-    },
-    "lag": {
-      "title": "How far the tower is behind the wind, in degrees",
-      "over": {
-        "s": [
-          0,
-          2,
-          240
-        ]
-      },
-      "now": 1,
-      "under": "gain",
+      "now": "r",
+      "xLabel": "Frequency ratio $r = \\omega/\\omega_n$",
       "range": [
         0,
-        180
+        5.5
       ],
-      "xLabel": "Frequency of the wind / own frequency",
       "y": [
         {
-          "expr": "lag(s, dT)",
-          "label": "Damping 1 %",
-          "tone": "accent"
-        },
-        {
-          "expr": "lag(s, 0.1)",
-          "label": "Damping 10 %",
-          "tone": "ink",
-          "dash": true
+          "expr": "mag(s, zeta)",
+          "label": "Magnification $M$",
+          "tone": "velocity"
         }
-      ]
+      ],
+      "points": {
+        "peak": {
+          "x": "rPeak",
+          "y": "zeta < 0.7 ? mag(rPeak, zeta) : none",
+          "label": "Peak $r = {rPeak:2}$"
+        }
+      }
     }
   },
   "readouts": [
-    "real",
-    "mu"
+    "M",
+    "phiDeg"
   ],
   "equations": {
-    "ball": {
-      "tex": "T = 2\\pi\\sqrt{\\dfrac{L}{g}}",
-      "about": "The time for one swing depends only on the length of the cables. The engineers choose the length so that the ball swings in the rhythm of the tower."
+    "mag": {
+      "tex": "M = \\frac{X}{F_0/k} = \\frac{1}{\\sqrt{(1 - \\sym{r}^2)^2 + (2\\sym{zeta}\\sym{r})^2}}",
+      "about": "Steady-state magnification factor as a function of frequency ratio $r = \\omega/\\omega_n$ and damping ratio $\\zeta$."
     },
-    "magnify": {
-      "tex": "\\frac{X}{X_{steady}} = \\frac{1}{\\sqrt{(1 - s^2)^2 + (2\\zeta s)^2}} \\qquad \\tan\\varphi = \\frac{2\\zeta s}{1 - s^2}",
-      "about": "$s$ is the frequency of the wind divided by that of the tower, and $\\zeta$ the damping ratio. At $s = 1$ the first bracket is zero, so only the damping holds the tower back."
+    "phase": {
+      "tex": "\\tan\\varphi = \\frac{2\\sym{zeta}\\sym{r}}{1 - \\sym{r}^2}",
+      "about": "Phase lag $\\varphi$ of the displacement behind the driving force, taken between $0^\\circ$ and $180^\\circ$."
     }
   },
   "checks": [
     {
-      "about": "Energy of tower and ball is what the wind brought, less what the brakes took.",
-      "expr": "(1 - mu)*va^2/2 + w^2*xa^2/2 + mu*(ub^2/2 + wb^2*z^2/2)",
-      "equals": "bal",
-      "tol": 0.002
+      "about": "Analytical steady state matches the integrated equation of motion at resonance",
+      "expr": "x",
+      "equals": "xOde",
+      "scale": "xst*M",
+      "tol": 0.001
     },
     {
-      "about": "In the long run the sway is the one of the formula.",
-      "expr": "t > 0.85*long ? swA/end(wb) : 1",
-      "equals": 1,
-      "tol": 0.06,
+      "about": "Analytical steady state matches the integrated equation of motion below resonance",
       "with": {
-        "long": 300
-      }
+        "r": 0.4,
+        "zeta": 0.25
+      },
+      "expr": "x",
+      "equals": "xOde",
+      "scale": "xst*M",
+      "tol": 0.001
     },
     {
-      "about": "The tower with the tied ball sways a quarter behind the wind.",
-      "expr": "xb + 2*X0",
-      "equals": "2*X0 + X0*sin(w*t)",
-      "tol": 0.002
-    },
-    {
-      "about": "The free ball hangs far out on one side when the tower rushes through the middle, against its motion.",
-      "expr": "t > 0.85*long ? z : 0",
-      "equals": "t > 0.85*long ? -va/(2*dB*w) : 0",
-      "tol": 0.02,
+      "about": "Analytical steady state matches the integrated equation of motion above resonance",
       "with": {
-        "long": 300,
-        "Tb": 6.8
-      }
+        "r": 1.8,
+        "zeta": 0.2
+      },
+      "expr": "x",
+      "equals": "xOde",
+      "scale": "xst*M",
+      "tol": 0.001
     },
     {
-      "about": "In its own rhythm the tied tower sways 1/(2ζ) times as far as in a steady wind",
-      "at": 20.4,
-      "expr": "swB/lean",
-      "equals": "gain(1, dT)",
-      "tol": 0.002
+      "about": "At r = 1, magnification equals 1/(2*zeta) and phase lag is 90 degrees",
+      "with": {
+        "r": 1,
+        "zeta": 0.2
+      },
+      "expr": "abs(M - 1/(2*zeta)) + abs(phi - pi/2)",
+      "equals": 0,
+      "tol": 1e-06
+    },
+    {
+      "about": "For light damping, the resonance peak lies at r = sqrt(1 - 2*zeta^2)",
+      "with": {
+        "zeta": 0.35
+      },
+      "expr": "mag(rPeak, zeta)",
+      "equals": "1/(2*zeta*sqrt(1 - zeta^2))",
+      "tol": 1e-06
+    },
+    {
+      "about": "The peak at r = sqrt(1 - 2*zeta^2) is a local maximum of the resonance curve",
+      "with": {
+        "zeta": 0.35
+      },
+      "expr": "mag(rPeak, zeta) > mag(rPeak - 0.02, zeta) && mag(rPeak, zeta) > mag(rPeak + 0.02, zeta)"
+    },
+    {
+      "about": "Above r = 1, the phase lag lies in the second quadrant (90 to 180 degrees)",
+      "with": {
+        "r": 1.8,
+        "zeta": 0.15
+      },
+      "expr": "phi > pi/2 && phi < pi"
     }
   ],
   "story": [
     {
-      "id": "free",
-      "title": "The small ball calms the huge tower",
+      "id": "slow",
+      "title": "Slow driving stays in step",
       "at": 0,
-      "until": 68,
+      "until": 5.2,
       "set": {
-        "m": 660,
-        "Tb": 6.8,
-        "force": 0
+        "r": 0.3,
+        "zeta": 0.15
       },
       "show": [
-        "sway"
+        "r",
+        "M",
+        "phiDeg"
       ],
-      "ask": {
-        "question": "The wind has made both towers sway. In the top of each hangs a steel ball of 660 t. That sounds like much, but it is less than a hundredth of the swaying tower. On the right the [ball](ballR) is tied fast. On the left we now untie [it](ballL), and it can swing. What happens to the left tower?",
-        "options": [
-          {
-            "text": "It sways more, because a heavy ball now swings about in it",
-            "reply": "The ball does swing wildly. But look which way it goes: the tower grows calm."
-          },
-          {
-            "text": "Nearly nothing, the ball is far too light",
-            "reply": "It is light, but it moves much further than the tower, and always at the right moment."
-          },
-          {
-            "text": "It sways much less",
-            "right": true,
-            "reply": "After a minute only about a third of the sway is left."
-          }
-        ]
-      },
-      "say": "The left tower still sways {100*swA/m1:0} cm, the right one {100*swB/m1:0} cm. The wind pushes both equally hard. The ball takes over the swinging, and its oil brakes turn the swing into heat."
+      "say": "When the driving force is much slower than the natural frequency ($r = {r:2}$), the spring stiffness dominates. The [mass](mass) follows the [driving force](forceArrow) almost immediately, with magnification $M = {M:2}$ and a small phase lag of {phiDeg:0}. Watch the two waves below: their peaks nearly line up."
     },
     {
-      "id": "late",
-      "title": "The ball is always a quarter of a swing late",
+      "id": "peak",
+      "title": "Resonance near the natural frequency",
       "at": 0,
-      "until": 61.2,
+      "until": 4,
       "set": {
-        "m": 660,
-        "Tb": 6.8,
-        "force": 1
+        "r": 1,
+        "zeta": 0.15
       },
-      "show": [],
       "ask": {
         "set": {
-          "force": 0
+          "r": 0.3,
+          "zeta": 0.15
         },
-        "question": "After a while the left tower and its ball swing evenly. Take the moment when the tower rushes through the middle, to the right. Where is the [ball](ballL) then?",
+        "question": "Keep the force amplitude $F_0$ fixed and raise the driving frequency $\\omega$. At which frequency ratio $r = \\omega/\\omega_n$ does the [mass](mass) swing furthest?",
         "options": [
           {
-            "text": "In the middle too, it hangs straight down",
-            "reply": "The ball always comes late. When the tower is in the middle, the ball is not there yet."
+            "text": "At the lowest frequency, because each push lasts longer",
+            "reply": "A very slow push gives only the static deflection, $M \\approx 1$. Pushing in rhythm with the spring can build a much larger swing."
           },
           {
-            "text": "Far to the right, ahead of the tower",
-            "reply": "Then it would pull the tower on, and the sway would grow. It does the opposite."
-          },
-          {
-            "text": "Far to the left, behind the tower",
+            "text": "Near $r = 1$, when the driving matches the natural frequency",
             "right": true,
-            "reply": "It is late by a quarter of a swing. So it pulls to the left just when the tower goes to the right."
+            "reply": "Near the natural frequency, each push arrives in step with the motion of the mass and feeds energy into the oscillation."
+          },
+          {
+            "text": "At the highest frequency, because the mass is pushed more often",
+            "reply": "When the force reverses much faster than the mass can respond, inertia keeps the swing small."
           }
         ]
       },
-      "say": "The [arrow](pull) is the pull of the ball. It always points against the motion of the tower, so it works as a brake. Whatever is pushed in its own rhythm moves a quarter of a swing late. The tower itself follows the [wind](windL) in the same way."
+      "say": "At $r = {r:2}$, the amplitude grows to $M = {M:2}$ times the static deflection $F_0/k$. The resonance curve peaks near $r = 1$, where the $1 - r^2$ term vanishes and only damping limits the swing.",
+      "show": [
+        "curve",
+        "mag"
+      ]
     },
     {
-      "id": "gain",
-      "title": "In its own rhythm a small push counts fifty times",
+      "id": "lag",
+      "title": "Phase lag grows from 90 to 180 degrees",
       "at": 0,
-      "until": 20.4,
+      "until": 3.49,
       "set": {
-        "m": 660,
-        "Tb": 6.8,
-        "force": 0
+        "r": 1.8,
+        "zeta": 0.15
       },
       "show": [
-        "gain",
-        "lag",
-        "magnify"
+        "r",
+        "phase",
+        "phiDeg"
       ],
-      "say": "A steady wind of the same strength would lean the [right tower](floorsR) by only {100*lean/m1:1} cm. When it blows in the tower's own rhythm, the tower sways {gain(1, dT):2} times as far. This factor is $1/(2\\zeta)$, where $\\zeta$ is the damping ratio. The sway lags behind the wind by $\\varphi$ = {lag(1, dT):2}°. More damping lowers the peak. Far from the peak the mass and the stiffness decide, and damping hardly counts."
+      "say": "At resonance ($r = 1$), the displacement lags the driving force by {phase(1, zeta)*180/pi:0|deg}: the force peaks just as the mass crosses equilibrium. Above resonance, at $r = {r:2}$, inertia dominates and the lag rises to {phiDeg:0}. The [driving force](forceArrow) now pushes nearly opposite to the displacement, and the two waves are almost inverted. Slide $r$ across $1$ to watch the shift."
     },
     {
-      "id": "tune",
-      "title": "With the wrong rhythm it is only dead weight",
+      "id": "damping",
+      "title": "Damping lowers and shifts the peak",
       "at": 0,
-      "until": 68,
+      "until": 4.5,
       "set": {
-        "m": 660,
-        "Tb": 4.6,
-        "force": 0
+        "r": 0.7,
+        "zeta": 0.5
       },
-      "show": [
-        "sway",
-        "Tb",
-        "m"
-      ],
-      "ask": {
+      "pin": {
         "set": {
-          "Tb": 6.8
+          "r": 0.7,
+          "zeta": 0.15
         },
-        "question": "Somebody hangs the ball on shorter cables. It now needs 4.6 s for one swing, and the tower still needs 6.8 s. Does the ball help as before?",
-        "options": [
-          {
-            "text": "Yes, only its weight counts",
-            "reply": "The weight is the same, and still the tower sways on. The pushes of the ball come at the wrong moments."
-          },
-          {
-            "text": "Even better, because it swings faster",
-            "reply": "It could swing faster by itself. But the tower does not move it in that rhythm, so it hardly swings at all."
-          },
-          {
-            "text": "No, it hardly helps",
-            "right": true,
-            "reply": "It is no longer in rhythm with the tower. It hangs there and goes along."
-          }
-        ]
+        "label": "Light damping"
       },
-      "say": "The left tower still sways {100*swA/m1:0} cm. The ball works only if its own rhythm is that of the tower. With 6.8 s the cables are {g*(T1/(2*pi))^2/m1:0} m long. Move the time for one swing and find the calmest tower."
+      "show": [
+        "zeta",
+        "curve",
+        "mag"
+      ],
+      "say": "Raising the damping ratio to $\\zeta = {zeta:2}$ cuts the peak down to $M = {mag(rPeak, zeta):2}$ and shifts it left to $r = \\sqrt{1 - 2\\zeta^2} = {rPeak:2}$. Compare the solid curve with the dashed light-damping curve. Far below or far above resonance, damping barely changes the amplitude."
     }
   ]
 }

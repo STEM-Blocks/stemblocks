@@ -34,8 +34,6 @@
           "xD": {
             "hidden": true
           },
-          "showChart": null,
-          "growTrays": null,
           "old": {
             "value": 14,
             "hidden": true,
@@ -157,13 +155,11 @@
           "xDceil": null,
           "traysDes": null,
           "nFixed": null,
-          "runSlot": null,
           "xD24": null,
           "xB24": null,
           "xD40": null,
           "xB40": null,
           "xPinch": null,
-          "cupFill": null,
           "needed": null,
           "trays": {
             "expr": "min(79, 1 + sum(k, 0, 78, X[k] > toPot(R) ? 1 : 0))",
@@ -207,17 +203,6 @@
           "rate": 4
         },
         "nodes": {
-          "vapArrow": null,
-          "liqArrow": null,
-          "topPipe": null,
-          "topCup": null,
-          "botPipe": null,
-          "botCup": null,
-          "lblReturn": null,
-          "lblTrays": null,
-          "lblHeat": null,
-          "lblTopCup": null,
-          "lblBotCup": null,
           "stuck": null,
           "goal": null,
           "goalL": null,
@@ -225,33 +210,21 @@
             "color": "X[round((1 - px)*(nRun - 1))]",
             "about": "Column with the real trays that the goal needs. The colour of each tray is the liquid of its step."
           },
-          "vapourUp": {
-            "color": "Y[round((1 - px)*(nRun - 1))]"
-          },
-          "liquidDown": {
-            "color": "X[round(px*(nRun - 1))]"
-          },
           "topL": {
-            "text": "Top {100*xD:2|%}",
-            "tone": "ink",
-            "show": null
+            "text": "Distillate $x_D = {xD:2}$",
+            "tone": "ink"
           },
           "botL": {
             "text": "{trays:0} trays + pot",
-            "tone": "ink",
-            "show": null
+            "tone": "ink"
           },
           "here": {
             "show": "t > 0 && t < last"
           },
-          "chart": {
-            "show": null
-          },
-          "plane": {
-            "show": null
+          "trayGlow": {
+            "show": "t > 0 && t < last"
           },
           "stairs": {
-            "show": null,
             "width": 2.2,
             "about": "Each step is one real tray. It turns at the dashed curve, short of equilibrium."
           },
@@ -277,26 +250,6 @@
             "dash": true,
             "legend": "none",
             "about": "What real trays reach: the share $E$ of the way from the blue line to the black curve."
-          },
-          "pinch": {
-            "type": "line",
-            "in": "plane",
-            "points": [
-              [
-                "5*zF",
-                "5*zF",
-                0
-              ],
-              [
-                "5*zF",
-                "5*boil(zF)",
-                0
-              ]
-            ],
-            "dash": true,
-            "tone": "muted",
-            "legend": "none",
-            "about": "The feed. Here blue line and curve come closest."
           }
         },
         "plots": {

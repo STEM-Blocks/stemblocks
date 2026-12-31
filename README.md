@@ -196,14 +196,14 @@ There are more than a hundred. They use ready-made parts for structures, circuit
 | [How a moving truck bends a bridge: influence lines](blocks/json/influence-line-moving-load.json) | structural analysis, influence lines |
 | [How a slender column buckles](blocks/json/euler-column-buckling.json) | mechanics of materials, stability |
 | [How energy moves between two coupled carts](blocks/json/coupled-carts.json) | mechanical vibration, two degrees of freedom |
-| [How a spring swings, and weighs without gravity](blocks/json/simple-harmonic-phase.json) | oscillations, simple harmonic motion, mass and weight |
+| [Simple harmonic motion of a mass on a spring](blocks/json/simple-harmonic-phase.json) | oscillations, simple harmonic motion, spring |
 | [Harmonics of a guitar string: the Fourier series](blocks/json/guitar-string-touch.json) | Fourier series, waves |
-| [How a heavy ball calms a swaying tower](blocks/json/forced-resonance-phase.json) | vibrations, resonance |
+| [Forced resonance of a mass on a spring](blocks/json/forced-resonance-phase.json) | vibrations, resonance |
 | [How a double integral adds up a volume](blocks/json/double-integral.json) | multivariable calculus, double integrals |
 | [Riemann sums and signed area under a curve](blocks/json/riemann-sum-signed-area.json) | calculus, Riemann sum |
 | [From secant to tangent: the derivative](blocks/json/derivative-secant-to-tangent.json) | calculus, derivatives |
-| [The volume of a turned bowl](blocks/json/solid-of-revolution-washer.json) | calculus, solid of revolution |
-| [How momentum passes from ball to ball](blocks/json/collision.json) | dynamics, impact |
+| [Volume of a solid of revolution: the washer method](blocks/json/solid-of-revolution-washer.json) | calculus, solid of revolution |
+| [Momentum in a head-on collision](blocks/json/collision.json) | dynamics, impact |
 | [How a thrown ball falls: projectile motion](blocks/json/projectile-independence.json) | kinematics, projectile motion |
 | [How shape decides a rolling race](blocks/json/rolling-vs-sliding-ramp.json) | rotation, energy |
 | [How a capacitor charges](blocks/json/rc-circuit.json) | electric circuits, capacitor |
@@ -214,21 +214,21 @@ There are more than a hundred. They use ready-made parts for structures, circuit
 | [How to read stress in any direction: Mohr's circle](blocks/json/mohr-circle.json) | mechanics of materials, stress transformation |
 | [How three fixed coils make a turning field](blocks/json/rotating-field.json) | electric machines, three-phase |
 | [How the unit circle draws sine and cosine waves](blocks/json/unit-circle-trig-waves.json) | trigonometry, unit circle |
-| [How convolution works, with a leaking bucket](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |
+| [Convolution as the area of overlap](blocks/json/lti-convolution-overlap.json) | signals and systems, convolution |
 | [How sampling can fool you: aliasing](blocks/json/nyquist-sampling-aliasing.json) | signals and systems, sampling |
 | [How a lens makes an image](blocks/json/thin-lens-image.json) | optics, lenses, ray optics |
 | [How light stays inside an optical fibre](blocks/json/total-internal-reflection-fibre.json) | optics, total internal reflection, optical fibre |
 | [How single electrons build an interference pattern](blocks/json/double-slit.json) | modern physics, wave-particle duality |
 | [How a crank moves a piston](blocks/json/slider-crank.json) | kinematics, machine dynamics |
-| [How a slanted pull moves a cart: the dot product](blocks/json/vector-dot-projection-3d.json) | linear algebra, vectors |
+| [How the dot product measures vector projection](blocks/json/vector-dot-projection-3d.json) | linear algebra, vectors |
 | [How least squares finds the best line](blocks/json/least-squares-orthogonal-projection.json) | linear algebra, least squares |
 | [Divergence: how a flow spreads out](blocks/json/divergence.json) | vector calculus, divergence |
 | [Curl: how a flow turns a small wheel](blocks/json/curl.json) | vector calculus, curl |
-| [How a petrol engine makes work: the Otto cycle](blocks/json/otto-cycle.json) | heat engines, thermodynamics |
+| [Work and efficiency in the Otto cycle](blocks/json/otto-cycle.json) | heat engines, thermodynamics |
 | [Squeezing a gas slowly and quickly](blocks/json/isothermal-vs-adiabatic.json) | thermodynamics, ideal gas |
 | [How diffusion works: Fick's law](blocks/json/diffusion.json) | chemistry, diffusion |
 | [Archimedes' principle: buoyant force and depth](blocks/json/archimedes-buoyancy-depth.json) | fluid statics, Archimedes' principle |
-| [How warmth speeds up a reaction](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
+| [How temperature changes molecular energies](blocks/json/maxwell-arrhenius-tail.json) | chemistry, chemical kinetics |
 | [How a chemical equilibrium shifts: Le Chatelier's principle](blocks/json/equilibrium-q-vs-k.json) | chemistry, chemical equilibrium |
 | [Stirred tank and tube: two kinds of reactor](blocks/json/cstr-vs-pfr-decay.json) | chemical engineering, reactors |
 | [How a distillation column separates two liquids](blocks/json/mccabe-thiele-distillation-stages.json) | chemical engineering, distillation |
@@ -245,7 +245,7 @@ There are more than a hundred. They use ready-made parts for structures, circuit
 | [How computers find their speed on a shared network](blocks/json/tcp-congestion.json) | computer networks, TCP |
 | [Two ways to sort a line of children](blocks/json/sorting-work.json) | informatics, sorting, algorithms |
 | [How a queue grows at a busy desk](blocks/json/mm1-queue-utilization-explosion.json) | industrial engineering, queueing theory |
-| [How to find the best mix: linear programming](blocks/json/linear-programming-feasible-corner.json) | operations research, industrial engineering |
+| [Maximising a linear function with a sliding line](blocks/json/linear-programming-feasible-corner.json) | operations research, industrial engineering |
 | [How the heart pumps: pressure and valves](blocks/json/cardiac-cycle-pressure-valves.json) | biology, heart |
 | [How a PID controller holds a water level](blocks/json/pid-terms-windup-tradeoff.json) | control, PID |
 | [How a medicine builds up with every dose](blocks/json/pharmacokinetics-two-compartment-dosing.json) | pharmacology, pharmacokinetics |
@@ -258,7 +258,7 @@ There are more than a hundred. They use ready-made parts for structures, circuit
 | [How a MOSFET controls current](blocks/json/mosfet-pinch-off-saturation.json) | electronics, semiconductors |
 | [How water moves under a wave](blocks/json/wave-orbits.json) | ocean engineering, waves |
 | [How electron pairs shape a molecule](blocks/json/vsepr-lone-pair-squeeze.json) | chemistry, VSEPR |
-| [How a 95 % confidence interval works](blocks/json/confidence-intervals.json) | statistics, confidence intervals |
+| [How confidence intervals behave over repeated samples](blocks/json/confidence-intervals.json) | statistics, confidence intervals |
 | [How standing waves form on a rope](blocks/json/standing-wave-harmonics.json) | standing waves, waves |
 | [Euler's formula for the complex exponential](blocks/json/complex-exponential.json) | complex numbers, Euler's formula |
 | [How a matrix moves the plane: columns and determinant](blocks/json/matrix-2d-transformation-det.json) | linear algebra, matrices |

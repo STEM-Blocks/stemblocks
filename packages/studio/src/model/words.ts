@@ -3,7 +3,6 @@ const WORDS: [blocks: string, words: string][] = [
   ["simple-harmonic-phase", "free vibration getaran bebas natural frequency frekuensi alami spring pegas"],
   ["forced-resonance-phase", "forced vibration and resonance getaran paksa resonansi"],
   ["coupled-carts", "two degrees of freedom getaran dua derajat kebebasan modes modus"],
-  ["forced-resonance-phase", "vibration absorbers peredam dinamik tuned mass damper"],
   ["standing-wave-harmonics guitar-string-touch", "vibration of strings and beams getaran sistem kontinu dawai batang standing waves gelombang stasioner berdiri"],
   ["vector-dot-projection-3d", "forces and vectors gaya vektor"],
   ["static-friction", "friction gesekan gesek"],

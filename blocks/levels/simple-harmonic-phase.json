@@ -1,285 +1,6 @@
 {
   "own": "sma",
   "levels": {
-    "smp": {
-      "courses": [
-        "Science, grade 8: vibrations"
-      ],
-      "patch": {
-        "title": "Counting swings: period and frequency",
-        "about": "A spring always pulls or pushes the chair back towards the middle. The chair arrives there with speed, shoots past, and the spring turns it round again. So it swings to and fro, over and over. The counters show how many full swings each chair has made.",
-        "params": {
-          "m": {
-            "value": 50,
-            "hidden": true
-          },
-          "k": {
-            "label": "Stiffness of the blue spring",
-            "min": 300,
-            "max": 2400,
-            "step": 300
-          },
-          "pull": {
-            "label": "Pull on the blue chair",
-            "min": 0.1,
-            "max": 0.4,
-            "step": 0.1
-          },
-          "chair": {
-            "tex": null
-          },
-          "secret": null,
-          "kB": {
-            "value": 600,
-            "unit": "N/m",
-            "hidden": true,
-            "about": "Stiffness of the red spring"
-          }
-        },
-        "time": {
-          "duration": 10
-        },
-        "vars": {
-          "FB": {
-            "expr": "-kB*xB"
-          },
-          "TB": {
-            "expr": "2*pi*sqrt((mB + chair)/kB)",
-            "label": "Period of the red chair",
-            "tex": "T"
-          },
-          "TA": {
-            "label": "Period of the blue chair",
-            "tex": null
-          },
-          "read": null,
-          "nA": {
-            "expr": "floor(t/TA + 0.000001)",
-            "label": "Full swings of the blue chair"
-          },
-          "nB": {
-            "expr": "floor(t/TB + 0.000001)",
-            "label": "Full swings of the red chair",
-            "tex": "n"
-          },
-          "fA": {
-            "expr": "1/TA",
-            "unit": "Hz",
-            "label": "Frequency of the blue chair"
-          },
-          "fB": {
-            "expr": "1/TB",
-            "unit": "Hz",
-            "label": "Frequency of the red chair"
-          }
-        },
-        "readouts": [
-          "TA",
-          "fA"
-        ],
-        "equations": {
-          "period": {
-            "tex": "\\sym{TB} = \\dfrac{t}{\\sym{nB}}",
-            "about": "Period: the time divided by the number of full swings."
-          }
-        },
-        "maps": {
-          "apple": null
-        },
-        "nodes": {
-          "scales": null,
-          "plate": null,
-          "dial": null,
-          "zero": null,
-          "apple": null,
-          "fruit": null,
-          "stem1": null,
-          "nameA": null,
-          "nameB": null,
-          "springA": {
-            "wire": "0.019*(k/kB)^0.25",
-            "about": "The blue spring. A thicker wire makes it stiffer."
-          },
-          "timeA": {
-            "at": [
-              -1.55,
-              2.05,
-              0.2
-            ],
-            "text": "Full swings: {nA:1}",
-            "show": null
-          },
-          "timeB": {
-            "at": [
-              -1.55,
-              0.62,
-              0.2
-            ],
-            "text": "Full swings: {nB:1}",
-            "show": null
-          },
-          "midName": {
-            "type": "label",
-            "at": [
-              0,
-              -0.5,
-              -0.3
-            ],
-            "side": "bottom",
-            "text": "Middle"
-          }
-        },
-        "checks": [
-          {
-            "about": "After one period the blue chair is back where it started",
-            "expr": "t > 5.5*s1 ? lapA : TA",
-            "equals": "TA",
-            "tol": 0.002
-          },
-          {
-            "about": "The same for the red chair",
-            "expr": "t > 5.5*s1 ? lapB : TB",
-            "equals": "TB",
-            "tol": 0.002
-          },
-          {
-            "about": "No energy is lost",
-            "expr": "(m + chair)*vA^2/2 + k*xA^2/2",
-            "equals": "k*pull^2/2",
-            "tol": 0.002
-          },
-          {
-            "about": "A spring four times as stiff halves the period",
-            "expr": "TB/TA",
-            "equals": 2,
-            "with": {
-              "k": 2400,
-              "m": 50
-            }
-          }
-        ],
-        "story": [
-          {
-            "id": "one",
-            "title": "One full swing: there and back",
-            "at": 0,
-            "until": 2,
-            "set": {
-              "m": 50,
-              "mB": 50,
-              "k": 600,
-              "pull": 0.3,
-              "pullB": 0.3
-            },
-            "show": [],
-            "ask": {
-              "question": "Both chairs start on the right side of the dashed line. When has a chair made one full swing?",
-              "options": [
-                {
-                  "text": "When it reaches the left side",
-                  "reply": "That is half a swing. The chair still has to come back."
-                },
-                {
-                  "text": "When it is back on the right side",
-                  "right": true,
-                  "reply": "It has gone to the left and back, so the movement can start again."
-                },
-                {
-                  "text": "When it passes the dashed line",
-                  "reply": "The chair crosses this line twice in each swing. The first time only a quarter is done."
-                }
-              ]
-            },
-            "say": "To the left and back again: now the counter shows {nB:1}. The time for one full swing is the period."
-          },
-          {
-            "id": "count",
-            "title": "Count many swings to find the time of one",
-            "at": 0,
-            "until": 10,
-            "set": {
-              "m": 50,
-              "mB": 50,
-              "k": 600,
-              "pull": 0.3,
-              "pullB": 0.3
-            },
-            "show": [
-              "period"
-            ],
-            "ask": {
-              "question": "The red chair makes 5 full swings in 10 seconds. What is its period?",
-              "options": [
-                {
-                  "text": "0.5 seconds",
-                  "reply": "5 divided by 10 gives the swings in one second. That is the frequency."
-                },
-                {
-                  "text": "2 seconds",
-                  "right": true,
-                  "reply": "10 seconds shared by 5 swings."
-                },
-                {
-                  "text": "50 seconds",
-                  "reply": "Then not even one swing would be done after 10 seconds."
-                }
-              ]
-            },
-            "say": "The period is {TB:2}. Every second the chair does half a swing, so its frequency is {fB:1}."
-          },
-          {
-            "id": "stiff",
-            "title": "A stiffer spring swings more often",
-            "at": 0,
-            "until": 10,
-            "set": {
-              "m": 50,
-              "mB": 50,
-              "k": 2400,
-              "pull": 0.3,
-              "pullB": 0.3
-            },
-            "show": [
-              "fA",
-              "k",
-              "pull"
-            ],
-            "ask": {
-              "set": {
-                "k": 600
-              },
-              "question": "The blue chair gets a spring that is four times as stiff. How many swings does it make while the red chair makes 5?",
-              "options": [
-                {
-                  "text": "5",
-                  "reply": "The stiffer spring pulls harder, so the chair turns around sooner."
-                },
-                {
-                  "text": "10",
-                  "right": true,
-                  "reply": "Four times the force on the same person makes it twice as fast."
-                },
-                {
-                  "text": "20",
-                  "reply": "The force is four times as large. But the time for a swing is only halved."
-                }
-              ]
-            },
-            "say": "Blue has made {nA:1} swings, red {nB:1}. Now change the pull on the blue chair. Does the number of swings change?"
-          }
-        ]
-      },
-      "try": {
-        "say": "Pull the blue chair less far, and count its swings in ten seconds again.",
-        "patch": {
-          "params": {
-            "pull": {
-              "value": 0.1
-            }
-          }
-        }
-      }
-    },
     "sma": {
       "courses": [
         "Physics, grade 11: simple harmonic motion"
@@ -287,558 +8,157 @@
     },
     "s1": {
       "courses": [
-        "Physics 1: simple harmonic motion",
-        "Mechanical Vibrations: free vibration without damping"
+        "Physics 1: simple harmonic motion"
       ],
       "patch": {
-        "title": "Amplitude and phase from the starting state",
-        "about": "A swing on a spring is the shadow of a point that goes round a circle evenly. The radius of the circle is the amplitude, and the angle of the point is the phase. Where the chair starts, and how fast, decide the radius and the first angle. The point on the circle below always stands under the marked place of the chair, which here starts off the middle and with a push.",
-        "params": {
-          "m": {
-            "label": "Mass of the person",
-            "value": 80
-          },
-          "k": {
-            "label": "Stiffness of the spring"
-          },
-          "mB": null,
-          "pullB": null,
-          "secret": null,
-          "pull": {
-            "label": "Position at the start",
-            "tex": "x_0",
-            "min": -0.3,
-            "max": 0.3,
-            "step": 0.05
-          },
-          "v0": {
-            "value": 0.8,
-            "min": -0.8,
-            "max": 0.8,
-            "step": 0.1,
-            "unit": "m/s",
-            "label": "Velocity at the start",
-            "tex": "v_0"
-          }
-        },
+        "title": "Simple harmonic motion: displacement, velocity, acceleration and phase",
+        "about": "Differentiating $x(t) = A\\sin(\\omega t)$ shifts velocity ahead by $\\pi/2$ and reverses the sign of acceleration, a phase shift of $\\pi$. The scene shows the mass on its spring beside $x(t)$, and the plot compares the normalised curves of $x$, $v$ and $a$.",
         "vars": {
-          "gB": null,
-          "FB": null,
-          "TB": null,
-          "read": null,
-          "TA": {
-            "label": "Period"
+          "xn": {
+            "expr": "x/A",
+            "label": "Normalised displacement",
+            "tex": "x/A"
           },
-          "FA": {
-            "label": "Force of the spring"
+          "vn": {
+            "expr": "v/vmax",
+            "label": "Normalised velocity",
+            "tex": "v/(\\omega A)"
           },
-          "w": {
-            "expr": "sqrt(k/(m + chair))",
-            "unit": "rad/s",
-            "label": "Angular frequency",
-            "tex": "\\omega"
-          },
-          "amp": {
-            "expr": "sqrt(pull^2 + (v0/w)^2)",
-            "unit": "m",
-            "label": "Amplitude",
-            "tex": "A"
-          },
-          "phi": {
-            "expr": "atan2(-v0/w, pull)",
-            "unit": "rad",
-            "label": "Phase constant",
-            "tex": "\\varphi"
-          },
-          "pV": {
-            "expr": "-vA/w",
-            "unit": "m",
-            "about": "Height of the point on the circle"
+          "an": {
+            "expr": "a/amax",
+            "label": "Normalised acceleration",
+            "tex": "a/(\\omega^2 A)"
           }
         },
-        "states": {
-          "xA": {
-            "label": "Position",
-            "tex": "x"
-          },
-          "vA": {
-            "init": "v0",
-            "label": "Velocity",
-            "tex": "v"
-          },
-          "xB": null,
-          "vB": null,
-          "lastB": null,
-          "lapB": null
-        },
-        "events": [
-          {
-            "when": "xA",
-            "dir": "down",
-            "set": {
-              "lapA": "lastA < 0*s1 ? 0*s1 : t - lastA",
-              "lastA": "t"
-            },
-            "label": "",
-            "slow": false
-          }
-        ],
-        "time": {
-          "duration": 6,
-          "rate": 0.6
-        },
-        "maps": {
-          "apple": null,
-          "night": null,
-          "earth": null,
-          "red": null
-        },
-        "nodes": {
-          "whoB": null,
-          "thighaB": null,
-          "kneeaB": null,
-          "shinaB": null,
-          "footaB": null,
-          "heelaB": null,
-          "toeaB": null,
-          "hipaB": null,
-          "bodyaB": null,
-          "shouldaB": null,
-          "armaB": null,
-          "elbowaB": null,
-          "foreaB": null,
-          "handaB": null,
-          "capaB": null,
-          "thighbB": null,
-          "kneebB": null,
-          "shinbB": null,
-          "footbB": null,
-          "heelbB": null,
-          "toebB": null,
-          "hipbB": null,
-          "bodybB": null,
-          "shouldbB": null,
-          "armbB": null,
-          "elbowbB": null,
-          "forebB": null,
-          "handbB": null,
-          "capbB": null,
-          "headB": null,
-          "hairB": null,
-          "gripB": null,
-          "postB": null,
-          "seatB": null,
-          "restB": null,
-          "shoeB": null,
-          "footB": null,
-          "railB": null,
-          "springB": null,
-          "nameB": null,
-          "timeB": null,
-          "nameA": {
-            "show": null
-          },
-          "scales": null,
-          "plate": null,
-          "dial": null,
-          "zero": null,
-          "apple": null,
-          "fruit": null,
-          "stem1": null,
-          "night": null,
-          "earth": null,
-          "rim": null,
-          "timeA": null,
-          "whoA": {
-            "about": "The person, strapped to a chair on a spring."
-          },
-          "rest0": {
-            "points": [
-              [
-                0,
-                -0.6,
-                0
-              ],
-              [
-                0,
-                2.22,
-                0
-              ]
-            ],
-            "about": "The middle: the spring is at rest here."
-          },
-          "circle": {
-            "type": "line",
-            "curve": {
-              "over": {
-                "q": [
-                  0,
-                  "2*pi",
-                  72
-                ]
-              },
-              "at": [
-                "amp/m0*cos(q)",
-                "0.2 + amp/m0*sin(q)",
-                0
-              ]
-            },
-            "width": 2,
-            "tone": "ink",
-            "about": "The circle of the phase. Its radius is the amplitude."
-          },
-          "xline": {
-            "type": "line",
-            "points": [
-              [
-                -0.7,
-                0.2,
-                0
-              ],
-              [
-                0.7,
-                0.2,
-                0
-              ]
-            ],
-            "width": 1.2,
-            "tone": "ink",
-            "opacity": 0.5
-          },
-          "legX": {
-            "type": "line",
-            "points": [
-              [
-                0,
-                0.2,
-                0.01
-              ],
-              [
-                "pull/m0",
-                0.2,
-                0.01
-              ]
-            ],
-            "width": 4,
-            "tone": "velocity",
-            "about": "The position at the start."
-          },
-          "legV": {
-            "type": "line",
-            "points": [
-              [
-                "pull/m0",
-                0.2,
-                0.01
-              ],
-              [
-                "pull/m0",
-                "0.2 - v0/w/m0",
-                0.01
-              ]
-            ],
-            "width": 4,
-            "tone": "force",
-            "about": "The velocity at the start, divided by the angular frequency. A velocity to the right points down here."
-          },
-          "start": {
-            "type": "sphere",
-            "at": [
-              "pull/m0",
-              "0.2 - v0/w/m0",
-              0.01
-            ],
-            "r": 0.03,
-            "tone": "ink",
-            "about": "The point at the start. Its angle is the phase constant."
-          },
-          "radius": {
-            "type": "line",
-            "points": [
-              [
-                0,
-                0.2,
-                0.02
-              ],
-              [
-                "xA/m0",
-                "0.2 + pV/m0",
-                0.02
-              ]
-            ],
-            "width": 3,
-            "tone": "accent"
-          },
-          "now": {
-            "type": "sphere",
-            "at": [
-              "xA/m0",
-              "0.2 + pV/m0",
-              0.03
-            ],
-            "r": 0.045,
-            "tone": "accent",
-            "about": "The point that goes round."
-          },
-          "up": {
-            "type": "line",
-            "points": [
-              [
-                "xA/m0",
-                "0.2 + pV/m0",
-                0
-              ],
-              [
-                "xA/m0",
-                1.15,
-                0
-              ]
-            ],
-            "dash": true,
-            "width": 1.5,
-            "tone": "accent"
-          },
-          "ends": {
-            "type": "line",
-            "repeat": {
-              "i": 2
-            },
-            "points": [
-              [
-                "(2*i - 1)*amp/m0",
-                1.05,
-                0.05
-              ],
-              [
-                "(2*i - 1)*amp/m0",
-                1.25,
-                0.05
-              ]
-            ],
-            "width": 3,
-            "tone": "ink",
-            "about": "The turning points."
-          },
-          "push": {
-            "type": "arrow",
-            "at": [
-              "xA/m0",
-              2.3,
-              0
-            ],
-            "vec": [
-              "0.6*vA*s1/m0",
-              0,
-              0
-            ],
-            "tone": "velocity",
-            "label": "$v$",
-            "show": "abs(vA) > 0.05*m0/s1",
-            "about": "The velocity of the chair."
-          }
-        },
-        "readouts": [
-          "w",
-          "amp",
-          {
-            "expr": "phi*180/pi",
-            "label": "Phase constant in degrees",
-            "tex": "\\varphi",
-            "unit": "deg"
-          }
-        ],
         "plots": {
-          "swing": {
-            "title": "Position of the chair",
+          "phase": {
+            "title": "Normalised displacement, velocity and acceleration",
             "y": [
               {
-                "expr": "xA",
-                "label": "Position",
+                "expr": "xn",
+                "label": "$x/A$",
                 "tone": "accent"
               },
               {
-                "expr": "amp",
-                "label": "Amplitude",
-                "dash": true,
-                "mark": false,
-                "tone": "muted"
+                "expr": "vn",
+                "label": "$v/(\\omega A)$",
+                "tone": "velocity"
+              },
+              {
+                "expr": "an",
+                "label": "$a/(\\omega^2 A)$",
+                "tone": "force"
               }
             ]
           }
         },
         "equations": {
-          "period": null,
-          "sol": {
-            "tex": "\\sym{xA}(t) = \\sym{amp}\\cos(\\sym{w} t + \\sym{phi}),\\qquad \\sym{w} = \\sqrt{\\dfrac{\\sym{k}}{\\sym{m} + \\sym{chair}}}",
-            "about": "The motion for any start. The start decides only the amplitude and the phase constant."
-          },
-          "amp": {
-            "tex": "\\sym{amp} = \\sqrt{\\sym{pull}^2 + (\\sym{v0}/\\sym{w})^2}",
-            "about": "The two legs of the triangle in the circle: position and velocity at the start."
-          },
-          "phase": {
-            "tex": "\\cos\\sym{phi} = \\dfrac{\\sym{pull}}{\\sym{amp}},\\qquad \\sin\\sym{phi} = -\\dfrac{\\sym{v0}}{\\sym{w}\\,\\sym{amp}}",
-            "about": "Both signs are needed to find the quadrant. The tangent alone leaves two answers."
+          "kinematics": {
+            "tex": "x = A\\sin(\\omega t),\\quad v = \\omega A\\sin\\!\\left(\\omega t + \\tfrac{\\pi}{2}\\right),\\quad a = -\\omega^2 x = \\omega^2 A\\sin(\\omega t + \\pi)",
+            "about": "Velocity leads displacement by a quarter cycle; acceleration is opposite in phase to displacement"
           }
         },
-        "checks": [
-          {
-            "about": "The run follows A cos(wt + phi) for any start",
-            "expr": "xA",
-            "equals": "amp*cos(w*t + phi)",
-            "scale": "amp",
-            "tol": 0.002
-          },
-          {
-            "about": "The energy of the start is kept",
-            "expr": "(m + chair)*vA^2/2 + k*xA^2/2",
-            "equals": "k*amp^2/2",
-            "tol": 0.002
-          },
-          {
-            "about": "The period does not depend on the start",
-            "expr": "t > 5.6*s1 ? lapA : TA",
-            "equals": "TA",
-            "tol": 0.002,
-            "with": {
-              "m": 80,
-              "k": 600,
-              "pull": 0.3,
-              "v0": 0.8
-            }
-          },
-          {
-            "about": "The amplitude of the first question",
-            "expr": "amp",
-            "equals": 0.431,
-            "tol": 0.002,
-            "with": {
-              "m": 80,
-              "k": 600,
-              "pull": 0.3,
-              "v0": 0.8
-            }
-          },
-          {
-            "about": "The phase constant of the second question, in degrees",
-            "expr": "phi*180/pi",
-            "equals": -134,
-            "tol": 0.002,
-            "with": {
-              "m": 80,
-              "k": 600,
-              "pull": -0.3,
-              "v0": 0.8
-            }
-          }
-        ],
         "story": [
           {
-            "id": "push",
-            "title": "Position and velocity add like the sides of a triangle",
+            "id": "sine",
+            "title": "The solution of the oscillator equation",
             "at": 0,
-            "until": 2.6,
+            "until": 3.14,
             "set": {
-              "m": 80,
-              "k": 600,
-              "pull": 0.3,
-              "v0": 0.8
+              "m": 1,
+              "k": 16,
+              "A": 0.4,
+              "showArrows": 0
             },
             "show": [
-              "amp",
-              "sol"
+              "hooke"
             ],
-            "ask": {
-              "set": {
-                "v0": 0,
-                "pull": 0.3
-              },
-              "question": "Let go at rest from 30 cm, the chair swings 30 cm to each side. Now it starts at 30 cm and gets a push of 0.8 m/s outwards. With $\\omega$ = {sqrt(k/(m + chair)):3|rad/s}, how far does it swing?",
-              "options": [
-                {
-                  "text": "30 cm",
-                  "reply": "Only a chair that starts at rest has its turning point at the start. This one still moves outwards."
-                },
-                {
-                  "text": "43 cm",
-                  "right": true,
-                  "reply": "The energies add, so the squares add: $x_0^2 + (v_0/\\omega)^2 = A^2$."
-                },
-                {
-                  "text": "61 cm",
-                  "reply": "That adds 30 cm and $v_0/\\omega$ = 31 cm directly. But the spring already slows the chair from the start."
-                }
-              ]
-            },
-            "say": "The amplitude is {amp:2}. In the [circle](circle), one leg of the triangle is the [position](legX) at the start, the other the [velocity](legV) divided by $\\omega$. The radius is the amplitude."
+            "say": "Newton's second law with Hooke's law gives $\\ddot{x} + (k/m)x = 0$. Starting from $x = 0$ with upward speed $\\omega A$, the [mass](mass) traces $x(t) = A\\sin(\\omega t)$ with $\\omega = \\sqrt{k/m} = {w:3}$."
           },
           {
-            "id": "quadrant",
-            "title": "The tangent alone does not know the quadrant",
+            "id": "phase",
+            "title": "Phase differences between x, v and a",
             "at": 0,
-            "until": 0,
+            "until": 2.36,
             "set": {
-              "m": 80,
-              "k": 600,
-              "pull": -0.3,
-              "v0": 0.8
+              "m": 1,
+              "k": 16,
+              "A": 0.4,
+              "showArrows": 1
+            },
+            "ask": {
+              "set": {
+                "m": 1,
+                "k": 16,
+                "A": 0.4,
+                "showArrows": 1
+              },
+              "question": "At the instant the mass reaches its highest point $x = +A$, what are its velocity $v$ and acceleration $a$?",
+              "options": [
+                {
+                  "text": "Both $v$ and $a$ are zero",
+                  "reply": "Velocity is zero at the turning point, yet the spring is most compressed there, so the restoring force and acceleration are largest."
+                },
+                {
+                  "text": "$v = 0$ and $a = -\\omega^2 A$ (downwards)",
+                  "right": true,
+                  "reply": "The mass stops for an instant at $+A$ while the restoring force pulls it downwards at maximum magnitude."
+                },
+                {
+                  "text": "$v$ is maximum and $a = 0$",
+                  "reply": "That happens at equilibrium $x = 0$, a quarter cycle earlier and later."
+                }
+              ]
             },
             "show": [
               "phase",
-              "phi*180/pi"
+              "kinematics"
             ],
-            "ask": {
-              "set": {
-                "pull": 0,
-                "v0": 0
-              },
-              "question": "Now the chair starts 30 cm left of the middle, again with 0.8 m/s to the right. A calculator gives $\\arctan(-v_0/(\\omega x_0))$ = 46°. What is the phase constant $\\varphi$ in $x = A\\cos(\\omega t + \\varphi)$?",
-              "options": [
-                {
-                  "text": "46°",
-                  "reply": "The cosine of 46° is positive, so the chair would start on the right."
-                },
-                {
-                  "text": "134°",
-                  "reply": "That puts the chair on the left. But the sine is positive, so it would move further to the left."
-                },
-                {
-                  "text": "−134°",
-                  "right": true,
-                  "reply": "Cosine and sine are both negative: left of the middle, and moving to the right."
-                }
-              ]
-            },
-            "say": "The [starting point](start) lies at the lower left of the circle, at {phi*180/pi:3|°}. The tangent has the same value at 46° and at −134°. The signs of $x_0$ and $v_0$ decide."
+            "say": "On the plot, [velocity](vArrow) reaches its peak a quarter cycle ($\\pi/2$) before [displacement](trace), while [acceleration](fArrow) is always opposite in sign to displacement, a shift of $\\pi$."
           },
           {
-            "id": "mass",
-            "title": "The start leaves the period alone",
+            "id": "period",
+            "title": "Natural frequency and period",
             "at": 0,
-            "until": 6,
+            "until": 4.2,
             "set": {
-              "m": 80,
-              "k": 600,
-              "pull": -0.3,
-              "v0": 0.8
+              "m": 4,
+              "k": 16,
+              "A": 0.4,
+              "showArrows": 1
             },
             "show": [
-              "swing",
-              "pull",
-              "v0",
               "m",
-              "k"
+              "k",
+              "period"
             ],
-            "say": "The circle turns once in {TA:3}. Change the start: the radius and the starting angle change, but not the time for a turn. Only mass and stiffness set that. So such a chair can weigh people in orbit, however they push off."
+            "say": "Because the equation is linear, $\\omega = \\sqrt{k/m}$ depends only on $m$ and $k$, not on $A$. Quadrupling $m$ to {m:1} halves $\\omega$ to {w:3} and doubles the period to {T:3}."
+          },
+          {
+            "id": "amplitude",
+            "title": "Amplitude scales the curves without shifting phase",
+            "at": 0,
+            "until": 3.14,
+            "set": {
+              "m": 1,
+              "k": 16,
+              "A": 0.6,
+              "showArrows": 1
+            },
+            "show": [
+              "A",
+              "phase"
+            ],
+            "say": "Changing the amplitude to $A = {A:2}$ scales $x$, $v_{\\max} = \\omega A$ and $a_{\\max} = \\omega^2 A$ by the same factor. The period {T:3} and the phase shifts $\\pi/2$ and $\\pi$ remain unchanged."
           }
         ]
       },
       "try": {
-        "say": "Start in the middle with a push only. Where on the circle does the motion begin?",
+        "say": "Double the spring stiffness to 32 N/m and check how the angular frequency and period change while the phase shifts stay fixed.",
         "patch": {
           "params": {
-            "pull": {
-              "value": 0
+            "k": {
+              "value": 32
             }
           }
         }
