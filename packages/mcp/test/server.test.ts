@@ -405,3 +405,7 @@ test("stem_guide aliases common names, stem_blocks avoids substring traps, and s
   assert.match(words(rev), /5 pictures of fall/);
   refused(await call(reads, "stem_render", { path: "fall.json", review: true, t: 0.5 }), /one moment/);
 });
+test("a document with a visible fault is not called finished", async () => {
+  const r = await call(reads, "stem_check", { document: { stem: 1, id: "faulty", title: "How a ball stands", about: "The blue arrow is its weight", params: { a: { value: 1, min: 1, max: 2, label: "Size" } }, nodes: { b: { type: "sphere", at: [0, 0, 0], r: "a" }, w: { type: "arrow", at: [0, 0, 0], vec: [0, -3, 0], tone: "force", label: "W" } }, checks: [{ about: "The size is what is set", expr: "a^2", equals: "a*a + 0*t" }] } });
+  assert.match(String(r.structuredContent!.next), /NOT FINISHED/);
+});

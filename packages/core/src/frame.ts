@@ -29,6 +29,8 @@ export const floorsOf = (scene: Block["scene"]): string[] =>
   scene.nodes.filter((n) => ["ground", "box", "plate", "line"].includes(n.type) && /\b(ground|floor|table)\b/i.test(`${n.id} ${n.type} ${pick(n.raw.about ?? "").split(/[.,:;]/)[0]}`)).map((n) => n.id);
 /** How far a ground may reach past the rest, as a share of the width of the rest. */
 const PAST = 0.25;
+/** The picture may get this much wider to show a ground whole. */
+const WHOLE = 1.25;
 
 /** Goes through points that together reach as far as what is drawn. */
 export function each(it: Item, f: (x: number, y: number, z: number) => void): void {
@@ -220,7 +222,10 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
   let hulls: Hull[] = [];
   /** What stands on the ground, and the ground by itself. Only a flat drawing cuts the ground off */
   const floors = new Set((from as readonly string[]).includes("2d") ? floorsOf(b.scene) : []);
-  const floored = floorsOf(b.scene).length > 0;
+  const under = floorsOf(b.scene);
+  const floored = under.length > 0;
+  /** A slab that somebody drew catches the shadows by itself. A floor that nobody sees would show them beside it, in the air */
+  const slab = under.some((id) => b.scene.byId.get(id)?.type === "ground");
   let bare: Hull | undefined;
   /** The lowest solid at each moment, lowest and highest of them. Only what stays as low all the time stands on something */
   let lows = [Infinity, -Infinity];
@@ -242,12 +247,12 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
       hulls[flat].add(items, s);
       if (flat === 0) {
         let low = Infinity;
-        const under = new Map<string, number>();
+        const lowest = new Map<string, number>();
         for (const it of items) if (it.t === "mesh" && !it.arrow && !it.mark && !it.glass && !it.pale && it.geo.solid && it.n > 0) each(it, (_, y) => {
           if (y < low) low = y;
-          if (y < (under.get(it.node) ?? Infinity)) under.set(it.node, y);
+          if (y < (lowest.get(it.node) ?? Infinity)) lowest.set(it.node, y);
         });
-        above = Math.max(above, ...[...under.values()].map((y) => y - low));
+        above = Math.max(above, ...[...lowest.values()].map((y) => y - low));
         lows = [Math.min(lows[0], low), Math.max(lows[1], low)];
       }
       if (flat === looks.length - 1) bare?.add(items.filter((i) => !floors.has(i.node) && i.t !== "label"), s);
@@ -255,12 +260,19 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
     }
   };
   const fit = (first: Pose, flat: boolean): Frame => {
+    const cut = fitted(first, flat, true);
+    if (!flat || !bare) return cut;
+    // One that is only a little longer than its place is shown whole: an end that is cut off looks like a fault
+    const whole = fitted(first, flat, false);
+    return whole.width <= cut.width * WHOLE ? whole : cut;
+  };
+  const fitted = (first: Pose, flat: boolean, trim: boolean): Frame => {
     const look = flat ? hulls.length - 1 : 0;
     const { lo, hi, points: all } = hulls[look];
     if (!Number.isFinite(lo[0])) return NOWHERE;
     // A long ground would make everything on it small
     const points = all.slice();
-    if (flat && bare && bare.hi[0] - bare.lo[0] > 0) {
+    if (trim && flat && bare && bare.hi[0] - bare.lo[0] > 0) {
       const past = (bare.hi[0] - bare.lo[0]) * PAST;
       for (let i = 0; i < points.length; i += 3) points[i] = Math.min(bare.hi[0] + past, Math.max(bare.lo[0] - past, points[i]));
     }
@@ -284,7 +296,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
     }
     const across = 2 * Math.max(box[2] - 0.5, 0.5 - box[0]);
     const round = 2 * Math.hypot(...[0, 2].map((i) => Math.max(hi[i] - pose.center[i], pose.center[i] - lo[i])));
-    return { center: pose.center, width: pose.width, span: Math.min(1, flat ? across : Math.max(across, round / pose.width)), ...(!flat && Number.isFinite(lows[1]) && lows[1] - lows[0] < 0.01 * pose.width && (above < 0.18 * pose.width || floored) && { base: lows[0] }) };
+    return { center: pose.center, width: pose.width, span: Math.min(1, flat ? across : Math.max(across, round / pose.width)), ...(!flat && Number.isFinite(lows[1]) && lows[1] - lows[0] < 0.01 * pose.width && !slab && (above < 0.18 * pose.width || floored) && { base: lows[0] }) };
   };
   start();
   look(0);

@@ -71,6 +71,27 @@ const tallIn = (items: readonly Item[]) => (id: string) => {
   return { low, high };
 };
 
+/** Colours as people name them, and the tones that look like that. */
+const HUES: Record<string, readonly Tone[]> = {
+  red: ["force", "acceleration"], crimson: ["force", "acceleration"], orange: ["accent", "hot", "current"], blue: ["velocity", "field", "cold"], green: ["reaction", "ok"], teal: ["reaction"],
+  brown: ["moment", "warn", "current"], yellow: ["moment", "warn", "current"], purple: ["acceleration"], pink: ["acceleration"], grey: ["muted"], gray: ["muted"], black: ["ink"],
+};
+const HUED = new RegExp(`\\b(${Object.keys(HUES).join("|")}) (?:dashed |solid |thin |thick )?(curve|line|arrow|path|dot|bar)s?\\b`, "gi");
+/** Less than these shares of its axes makes a graph small. */
+const NARROW = [0.55, 0.5] as const;
+/** So far may a path run out below its axes, as a share of their height. */
+const PAST = 0.15;
+
+/** The direction of an arrow alone, written out so that it can be copied. */
+function unitVec(vec: unknown): string {
+  if (!Array.isArray(vec)) return "divide `vec` by its size";
+  const all = vec.map(String);
+  const own = all.filter((v) => +v !== 0);
+  const size = own.length === 1 ? `abs(${own[0]})` : `sqrt(${own.map((v) => `(${v})^2`).join(" + ")})`;
+  if (all.join("").length > 90) return "divide each part of `vec` by the length of the whole `vec`";
+  return `\`"vec": ${JSON.stringify(all.map((v) => (+v === 0 ? 0 : `(${v})/max(${size}, 1e-9)`)))}\``;
+}
+
 export class Fit {
   private readonly b: Block;
   private readonly mode: Mode;
@@ -107,6 +128,8 @@ export class Fit {
   private readonly bigBody = new Map<string, { share: number; with: string }>();
   private readonly bigArrow = new Map<string, { share: number; with: string }>();
   private first = true;
+  private frameOfAxes?: Box;
+  private drawnOnAxes?: Box;
   constructor(b: Block) {
     this.b = b;
     const view = b.doc.view ?? {};
@@ -158,6 +181,7 @@ export class Fit {
       sim.at(q * T);
       const items = run.items({ theme: light, coarse: true, width: this.width, flat: +(this.mode === "2d") });
       if (first) {
+        this.spread(items);
         this.arrows(run, items);
         if (this.riders.size) this.rides(sim, run, items, q);
         for (const [id, was] of this.bodies) {
@@ -271,12 +295,77 @@ export class Fit {
       const { label, text } = n.raw as { label?: Text; text?: Text };
       return pick(label ?? text ?? "").replace(ACCENT, "").replace(/[{}$\s]/g, "");
     };
-    const arrows = new Set(scene.nodes.filter((n) => n.type === "arrow").map(nameOf));
+    const arrows = new Set(scene.nodes.filter((n) => n.type === "arrow" && n.raw.tip !== "none").map(nameOf));
     const names = found.slice(1);
     if (!names.some((n) => arrows.has(n))) return;
     for (const n of names) if (!arrows.has(n)) {
       const word = scene.nodes.find((q) => q.type !== "arrow" && nameOf(q) === n);
       out.push({ level: "warning", path: word ? `nodes.${word.id}` : "nodes", message: `"${n}" is a vector of ${found[0]}, and the scene has no arrow with that name`, hint: `Draw it as an \`arrow\` with \`"label": "$${n}$"\` and a tone of its own, also when it runs along a solid part` });
+    }
+  }
+  /** Axes that reach for the largest setting of a slider, so that what is drawn on them is small at all others. */
+  private spread(items: readonly Item[]): void {
+    const [axes, ...more] = this.b.scene.nodes.filter((n) => n.type === "axes");
+    if (!axes || more.length || this.mode !== "2d" || axes.raw.system !== undefined && axes.raw.system !== "cartesian") return;
+    const raw = axes.raw as { x?: unknown; y?: unknown };
+    const typed = (v: unknown) => Array.isArray(v) && v.every((q) => typeof q === "number");
+    if (!typed(raw.x) || !typed(raw.y)) return;
+    const kinds = new Set(["line", "trail", "sphere", "point"]);
+    for (const it of items) {
+      const own = it.node === axes.id;
+      if (it.t === "label" || !(own || kinds.has(this.b.scene.byId.get(it.node)?.type ?? ""))) continue;
+      const box = boxOf([it], this.cam);
+      if (!Number.isFinite(box[0] + box[1] + box[2] + box[3])) continue;
+      if (own) this.frameOfAxes = this.frameOfAxes ? join(this.frameOfAxes, box) : box;
+      else this.drawnOnAxes = this.drawnOnAxes ? join(this.drawnOnAxes, box) : box;
+    }
+  }
+  private lost(out: Issue[]): void {
+    const [a, d] = [this.frameOfAxes, this.drawnOnAxes];
+    if (!a || !d) return;
+    const [w, h] = [(d[2] - d[0]) / (a[2] - a[0]), (d[3] - d[1]) / (a[3] - a[1])];
+    // Down in the picture is up in its numbers
+    const below = (d[3] - a[3]) / (a[3] - a[1]);
+    const path = this.b.scene.nodes.find((n) => n.type === "trail" && Array.isArray(n.raw.at));
+    if (below > PAST && path) {
+      const y = String((path.raw.at as unknown[])[1] ?? "y");
+      out.push({ level: "warning", path: `nodes.${path.id}.at`, message: `This path goes on below the axes, by ${pct(below)} of their height, and the picture shrinks to hold it`, hint: `Its numbers may go on, but stop drawing it there: a \`var\` such as "shownY": "${y} < 0 ? none : ${y}", used in \`at\` of the path, the body and its arrows` });
+      return;
+    }
+    if (!(w < NARROW[0] && h < NARROW[1])) return;
+    const axes = this.b.scene.nodes.find((n) => n.type === "axes")!;
+    out.push({ level: "warning", path: `nodes.${axes.id}`, message: `What is drawn takes up only ${pct(w)} of the width and ${pct(h)} of the height of these axes at the values the block opens with, so a reader sees a small drawing in an empty grid`, hint: 'Let both ends follow the parameters, not the largest setting of the sliders: a formula works, as in "x": [0, "1.1*<how far it reaches>"], and the same for y. The picture then fits each setting' });
+  }
+  /** A colour in the text that nothing on the page has. */
+  private colours(out: Issue[]): void {
+    const { doc, scene, legend } = this.b;
+    if (scene.nodes.some((n) => n.raw.color !== undefined)) return;
+    const has = new Set<unknown>([...legend.map((r) => r.tone), ...scene.nodes.flatMap((n) => [n.raw.tone, n.quiet, ...(n.type === "arrow" && !n.raw.tone ? ["force"] : [])]), "ink", "muted"]);
+    JSON.stringify(doc.plots ?? {}, (k, v: unknown) => { if (k === "tone") has.add(v); return v; });
+    for (const [said, hue] of pick(doc.about ?? "").matchAll(HUED)) {
+      const mine = HUES[hue.toLowerCase()].filter((t) => has.has(t));
+      if (mine.length) continue;
+      out.push({ level: "warning", path: "about", message: `The text speaks of the "${said}", and nothing in the scene has that colour`, hint: "Name the thing itself, as its label or legend does, such as \"the partial sum\". Colours change with the theme" });
+      return;
+    }
+  }
+  /** A body that flies, and whose path stands only in a small chart beside the scene. */
+  private onlyCharted(out: Issue[]): void {
+    const { doc, scene } = this.b;
+    if (scene.nodes.some((n) => n.type === "trail" || (n.type === "line" && n.raw.curve !== undefined))) return;
+    const names = (v: unknown) => new Set(String(v ?? "").match(/[A-Za-z_]\w*/g) ?? []);
+    const ways = Object.entries(doc.plots ?? {}).flatMap(([id, p]) => {
+      const { x, y } = p as { x?: unknown; y?: unknown };
+      return (Array.isArray(y) ? y : [y]).map((q: unknown) => { const o = (typeof q === "object" && q ? q : { expr: q }) as { expr?: unknown; x?: unknown }; return { id, x: names(o.x ?? x), y: names(o.expr) }; });
+    });
+    for (const n of scene.nodes) {
+      const at = n.raw.at;
+      if (n.type !== "sphere" || !Array.isArray(at) || typeof at[0] !== "string" || typeof at[1] !== "string") continue;
+      const [a, b] = [names(at[0]), names(at[1])];
+      const way = ways.find((w) => [...a].some((v) => v !== "t" && w.x.has(v)) && [...b].some((v) => v !== "t" && !a.has(v) && w.y.has(v)));
+      if (!way) continue;
+      out.push({ level: "warning", path: `nodes.${n.id}`, message: `The path of this body stands only in the small chart "${way.id}", and the scene, the largest part of the page, shows it as a lone ball`, hint: `Draw the path in the scene: { "type": "trail", "at": "${n.id}", "future": true }, and the same for each body that it is compared with. The chart can go then` });
+      return;
     }
   }
   /** Two paths are there to be compared: both need a name, and both start at the same point. */
@@ -345,6 +434,9 @@ export class Fit {
       out.push({ level: "warning", path: `nodes.${strays[0]}.show`, message: `${rest.length ? `${rest.reverse().map((a) => `"${a}"`).join(", ")} and ` : ""}"${last}" ${rest.length ? "are" : "is"} still drawn when "${body}" is gone, at t = ${+t.toPrecision(3)}, and the picture gets smaller to hold ${rest.length ? "them" : "it"}`, hint: `Give each of them the \`show\` of "${body}"` });
     }
     this.rods(out);
+    this.lost(out);
+    this.colours(out);
+    this.onlyCharted(out);
     this.axesUp(out);
     if (this.vertical) out.push({ level: "warning", path: `nodes.${this.vertical}`, message: "This vertical arrow points along z. The picture has y up", hint: 'Set "view": { "up": "z" } and write every position, vector and axes as [x, y, z]' });
     const pixel = width / PAGE[0];
@@ -370,7 +462,7 @@ export class Fit {
       // When the arrow itself is long enough and only buried inside a solid body, report that instead of suggesting a fixed length
       const buried = !!body && long >= LOST * pixel;
       if (!buried && (range.max / range.min > 15 || k * range.max > width)) {
-        out.push({ level: "warning", path: `nodes.${id}`, message: "One arrow scale cannot show this range clearly", hint: `Keep the arrow and fix its length: divide \`vec\` by its size, give it \`"len": ${+(long - free + 1.5 * CLEAR * pixel).toPrecision(2)}\`, and \`"show"\` it only while its size is above 0. Its number stands in the legend: \`"legend": "<the quantity>"\`` });
+        out.push({ level: "warning", path: `nodes.${id}`, message: "One arrow scale cannot show this range clearly", hint: `Keep the arrow and fix its length: ${unitVec((nodes[id] as { vec?: unknown }).vec)}, give it \`"len": ${+(long - free + 1.5 * CLEAR * pixel).toPrecision(2)}\`, and \`"show"\` it only while its size is above 0. Its number stands in the legend: \`"legend": "<the quantity>"\`` });
         continue;
       }
       const { len: scale = 1 } = nodes[id] as SceneNode & { len?: number | string };

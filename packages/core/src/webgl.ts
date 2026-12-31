@@ -119,6 +119,8 @@ void main() {
   vec3 base = vK.rgb;
   vec3 N = normalize(back ? -vN : vN); vec3 V = normalize(uEye - vP); vec3 L = uSun; vec3 H = normalize(L + V);
   float rough = uLook.x, metal = uLook.y, glow = uLook.z;
+  // On a thin rod the surface turns a lot within one pixel. A sharp gleam would fall between the pixels there and look like dashes
+  vec3 nx = dFdx(vN), ny = dFdy(vN); rough = sqrt(sqrt(min(1., rough * rough * rough * rough + min(1.5 * (dot(nx, nx) + dot(ny, ny)), .3))));
   float nv = max(dot(N, V), .001), nl = max(dot(N, L), 0.), nh = max(dot(N, H), 0.), vh = max(dot(V, H), 0.);
   float sh = nl > 0. ? lit(vP, N) : 0.;
   vec3 f0 = mix(vec3(.04), base, metal);

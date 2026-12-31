@@ -562,3 +562,30 @@ test("an arrow that is no longer than its body is named", () => {
   const said = (r: number) => check(doc({ b: { type: "sphere", at: [0, 0, 0], r }, w: { type: "arrow", at: [0, 0, 0], vec: [0, -1, 0], tone: "force", label: "W", about: "Weight" }, g: { type: "box", at: [0, -3, 0], size: [6, 0.2, 1] } }, { view: { mode: "3d" } })).issues.some((i) => /only a stub/.test(i.message));
   assert.deepEqual([said(0.9), said(0.25)], [true, false]);
 });
+test("faults that make a page look unfinished are named, with what to write", () => {
+  const said = (nodes: Record<string, unknown>, o: Record<string, unknown> = {}) => check(doc(nodes, o)).issues.map((i) => i.message).join("\n");
+  const line = { type: "line", curve: { over: { s: [0, 1, 20] }, at: ["10*s", "3*s", 0] }, tone: "force", about: "Way" };
+  const axes = (x: unknown, y: unknown) => ({ a: { type: "axes", x, y, names: ["x", "y"] }, l: line });
+  assert.match(said(axes([0, 100], [0, 40])), /empty grid/);
+  assert.doesNotMatch(said(axes([0, 11], [0, 4])), /empty grid/);
+  const time = { time: { duration: 4 } };
+  const fall = (y: string) => ({ a: { type: "axes", x: [0, 5], y: [0, 2], names: ["x", "y"] }, p: { type: "trail", at: ["t", y, 0], about: "Way" } });
+  assert.match(said(fall("2*t - t^2"), time), /goes on below the axes/);
+  assert.doesNotMatch(said(fall("2*t - t^2 < 0 ? none : 2*t - t^2"), time), /goes on below the axes/);
+  assert.match(said(axes([0, 11], [0, 4]), { about: "The blue curve is the way" }), /nothing in the scene has that colour/);
+  assert.doesNotMatch(said(axes([0, 11], [0, 4]), { about: "The red curve is the way" }), /nothing in the scene has that colour/);
+  const ball = { b: { type: "sphere", at: ["2*t", "3*t - t^2 + 2", 0], r: 0.3, about: "Ball" } };
+  const vars = { px: { expr: "2*t", unit: "m" }, py: { expr: "3*t - t^2 + 2", unit: "m" } };
+  const flown = { ...time, vars, plots: { way: { over: { t: [0, 4] }, y: [{ expr: "py", x: "px", label: "Way" }], now: "t" } } };
+  const named = { b: { ...ball.b, at: ["px", "py", 0] } };
+  assert.match(said(named, flown), /lone ball/);
+  assert.doesNotMatch(said({ ...named, p: { type: "trail", at: "b", about: "Way" } }, flown), /lone ball/);
+});
+test("a drawn slab takes the shadows, and a ground that is a little longer is shown whole", () => {
+  const ball = { type: "sphere", at: [0, 0.5, 0], r: 0.5 };
+  const base = (nodes: Record<string, unknown>) => { const s = new Stem(doc(nodes, { view: { mode: "3d" } }), { calm: true }); void s.items(true); return s.ground; };
+  assert.equal(typeof base({ b: ball }), "number");
+  assert.equal(base({ b: ball, g: { type: "ground", from: [-2, 0, 0], to: [2, 0, 0] } }), undefined);
+  const wide = (to: number) => new Stem(doc({ a: { ...ball, at: [0, 3, 0] }, b: { ...ball, at: [5, 0.5, 0] }, ground: { type: "box", at: [to / 2, -0.1, 0], size: [to, 0.2, 1], about: "Ground" } }, { view: { mode: "2d" } }), { calm: true }).camera().width;
+  assert.ok(wide(7.5) > 7.5 && wide(40) < 12, `${wide(7.5)} ${wide(40)}`);
+});

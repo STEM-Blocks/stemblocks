@@ -86,6 +86,11 @@
     /* A crisp casing, as names have on a map: readable on metal and on the page */
     -webkit-text-stroke: var(--casing, 4px) var(--stem-page); paint-order: stroke fill; stroke-linejoin: round;
   }
+  /* In a formula each letter would paint its casing over the one before it, so there it goes round all of them at once */
+  [data-slot="stem-label"]:has([data-slot="stem-math"]) {
+    --edge: calc(var(--casing, 4px) * 0.35); -webkit-text-stroke: 0;
+    filter: drop-shadow(var(--edge) 0 0 var(--stem-page)) drop-shadow(calc(-1 * var(--edge)) 0 0 var(--stem-page)) drop-shadow(0 var(--edge) 0 var(--stem-page)) drop-shadow(0 calc(-1 * var(--edge)) 0 var(--stem-page));
+  }
   /* On a dark page, over a light map or a white plate */
   [data-slot="stem-label"][data-ground="light"] {
     --stem-page: #fbfbf9; --stem-day: initial; --stem-night: ;

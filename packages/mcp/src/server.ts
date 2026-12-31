@@ -122,8 +122,15 @@ const plainReport = (full: { ok: boolean; issues: Issue[]; laws: { about: string
   laws: r.laws.map((l) => ({ about: l.about, settings: l.settings, worst: Number.isFinite(l.worst) ? l.worst : null })),
   };
 };
+/** What is still wrong for a reader, first of all that is said. "It passes" alone is read as "it is finished". */
+const unfinished = (r: ReturnType<typeof plainReport>): string | undefined => {
+  const n = r.issues.filter((i) => i.level === "warning").length + (r.more ?? 0);
+  return r.ok && n ? `NOT FINISHED: a reader sees ${n === 1 ? "the fault" : `the ${n} faults`} below. Each hint says what to write. Send ${n === 1 ? "it" : "them all"} with stem_patch before you build or report. Leave one only when its hint cannot apply here` : undefined;
+};
+const todo = (r: ReturnType<typeof plainReport>) => { const next = unfinished(r); return next ? { next } : {}; };
 const inWords = (r: ReturnType<typeof plainReport>) => {
-  const out = [...r.issues.map((i) => line(i)), ...(r.more ? [`and ${r.more} more`] : [])];
+  const left = unfinished(r);
+  const out = [...(left ? [`${left}:`] : []), ...r.issues.map((i) => line(i)), ...(r.more ? [`and ${r.more} more`] : [])];
   if (r.ok && r.laws.length === 1) {
     const l = r.laws[0];
     out.push(`tested: ${l.about} (${l.settings} settings, largest error ${l.worst === null ? "not a number" : +l.worst.toPrecision(2)})`);
@@ -351,11 +358,12 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
         // Nobody asked for it, so the report still counts
         if (prove || ctx.mcpReq.signal.aborted) throw e;
       }
+      const left = unfinished(r);
       const next = !r.ok ? "Fix the errors, then check again. stem_guide gives the fields of a section or node type"
         : !r.laws.length ? "No law was tested. Add checks that would fail if the physics were wrong"
         : bare ? "The model holds. Now add nodes, and look at them with stem_render (review: true)"
         : !r.issues.length && !proof?.open.length && !proof?.left ? "Checks pass. Before finishing: (1) call stem_render with review: true (and beats: true if there is a story) to inspect start, middle, end and the ends of the controls; (2) check the task's list: every requested item and every member of a set is drawn, every control matches the task's name/range/start, and every visible mark/dot/line is explained in a label or legend."
-        : `${proof?.open.length ? "Add checks for the formulas that none covers. " : proof?.left ? "Check once with prove: true to try all formulas. " : ""}Inspect with stem_render (review: true, and beats: true if there is a story), and check every item the task asked for`;
+        : `${proof?.open.length ? "Add checks for the formulas that none covers. " : proof?.left ? "Check once with prove: true to try all formulas. " : ""}Inspect with stem_render (review: true, and beats: true if there is a story), and check every item the task asked for${left ? `. ${left}` : ""}`;
       return { content: [text([r.ok ? "It passes." : "It does not pass.", ...inWords(r), ...(proof ? [proofInWords(proof)] : []), next].join("\n"))], structuredContent: { ...r, ...(proof ? { proof } : {}), next } };
     } catch (e) {
       return failed(e);
@@ -488,10 +496,10 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
         return { content };
       }
       if (save_to !== undefined) {
-        return { content: [text([`Saved to ${save_to}.`, ...inWords(r), ...(!r.issues.length && r.laws.length ? ["Inspect with stem_render (review: true) and verify the task's list before finishing."] : [])].join("\n"))], structuredContent: { ...r, saved: save_to } };
+        return { content: [text([`Saved to ${save_to}.`, ...inWords(r), ...(!r.issues.length && r.laws.length ? ["Inspect with stem_render (review: true) and verify the task's list before finishing."] : [])].join("\n"))], structuredContent: { ...todo(r), ...r, saved: save_to } };
       }
       if (!echo) {
-        return { content: [text(["It passes, but nothing was saved because save_to was omitted. Pass save_to to write the file.", ...inWords(r)].join("\n"))], structuredContent: { ...r } };
+        return { content: [text(["It passes, but nothing was saved because save_to was omitted. Pass save_to to write the file.", ...inWords(r)].join("\n"))], structuredContent: { ...todo(r), ...r } };
       }
       // The document last and alone, so that it can be copied
       return { content: [text(["It passes. The new document follows. No file was written.", ...inWords(r)].join("\n")), { type: "text", text: print(doc) }], structuredContent: { ...r, document: doc as unknown as Record<string, unknown> } };
