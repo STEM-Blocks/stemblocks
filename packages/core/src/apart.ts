@@ -44,9 +44,13 @@ const ARTICLE = /^[aAI]$/;
  * the symbol that stands after it says the rest. A name that would lose all its words stays as it is.
  */
 export function beside(t: Text, tex: string): Text {
-  const mark = same(texText(tex));
+  // Maths that cannot be read has its own message elsewhere, and is only no symbol here
+  const plain = (q: string): string => {
+    try { return same(texText(q)); } catch { return ""; }
+  };
+  const mark = plain(tex);
   const one = (s: string): string => {
-    const is = (q: string) => q.trim() !== "" && same(texText(q)) === mark;
+    const is = (q: string) => q.trim() !== "" && plain(q) === mark;
     let out = s.replace(/\s*\$([^$]+)\$/g, (all, q: string) => (is(q.split("=")[0]) ? "" : all));
     if (out === s && !s.includes("$")) {
       const words = s.split(" ");

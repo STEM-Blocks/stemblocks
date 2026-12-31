@@ -88,6 +88,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `patch.ts`, `format.ts` | Merge patches and parts of a document; the format in short, for agents |
 | `shots.ts`, `render.ts` | Pictures of moments and beats, for every host; the same as PNG files |
 | `figurecheck.ts` | Significant figures of all numbers that a reader sees: counts with decimals, typed values, other figures in another place, larger units. `fmt` in `text.ts` writes them |
+| `pagecheck.ts` | What stands beside the scene: ranges of charts that cut something off, arrows whose unit does not fit their name, controls that are only a letter |
 | `saycheck.ts` | Numbers in the story that are named as an end while they still move |
 | `agent.ts` | What an assistant can read and do |
 
