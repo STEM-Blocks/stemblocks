@@ -132,3 +132,25 @@ test("one fixed view gets one repair", () => {
   assert.equal(s.length, 1);
   assert.match(s[0], /Leave out view.center and view.width$/);
 });
+
+test("an arrow of fixed length that stays while its quantity is 0 is named, and one that shrinks or hides is not", () => {
+  const own = { F: { value: 2, min: 0, max: 4, unit: "N" } };
+  const told = (more: object) => said(doc({ a: { type: "arrow", at: [0, 0], len: 0.5, about: "Push", ...more } }, { params: own })).filter((s) => s.includes("still drawn"));
+  assert.equal(told({ vec: [1, 0], label: "{F}" }).length, 1);
+  assert.equal(told({ vec: [1, 0], legend: "F" }).length, 1);
+  assert.equal(told({ vec: ["F", 0], label: "{F}" }).length, 0);
+  assert.equal(told({ vec: [1, 0], label: "{F}", show: "F > 1e-6" }).length, 0);
+});
+test("a body on a path that is only a dot is named with the size that would do", () => {
+  const told = (r: number) => said(doc({ ball: { type: "sphere", at: ["100*t", 0], r, about: "Ball" }, way: { type: "trail", at: "ball", about: "Path" } }, { time })).filter((s) => s.includes("pixels wide"));
+  assert.equal(told(0.1).length, 1);
+  assert.equal(told(3).length, 0);
+});
+test("a scene of words beside charts is told to draw the graph", () => {
+  const plots = { p: { over: { x: [0, 6] }, x: "x", y: [{ expr: "sin(x)", label: "Sine" }] } };
+  const word = { type: "label", at: [0, 0], text: "A formula" };
+  const told = (nodes: object) => said(doc(nodes, { plots })).filter((s) => s.includes("draw the graph itself"));
+  assert.equal(told({ word }).length, 1);
+  assert.equal(told({}).length, 1);
+  assert.equal(told({ word, wave: { type: "line", curve: { over: { x: [0, 6, 60] }, at: ["x", "sin(x)"] } } }).length, 0);
+});

@@ -19,8 +19,13 @@ const LOST = 8;
 const CLEAR = 30;
 /** Parts may reach this far over the edge, as a share of the picture. */
 const SLACK = 0.03;
+/** A body with a path or arrows of its own is what the reader follows. Smaller than this, in pixels, it is only a dot. */
+const DOT = 7;
 /** The way of a run that fills less than this of a fixed view is lost in it. */
 const FULL = 0.6;
+
+/** What to do about a scene without a picture */
+export const GRAPH = 'For a graph draw the graph itself, large: `axes`, and a `line` for each curve, such as { "type": "line", "curve": { "over": { "s": [0, "L", 200] }, "at": ["s", "f(s)"] } }';
 
 const join = (a: Box, b: Box): Box => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
 const over = (b: Box) => Math.max(-b[0], -b[1], b[2] - 1, b[3] - 1);
@@ -39,6 +44,11 @@ export class Fit {
   private readonly seen = new Map<string, { free: number; long: number; body?: string }[]>();
   private readonly range = new Map<string, { min: number; max: number }>();
   private vertical?: string;
+  /** Arrows and the largest value each stands for, and those that keep their length while it is 0 */
+  private readonly worth = new Map<string, number>();
+  private readonly idle = new Map<string, { long: number; with: string }>();
+  /** The bodies that a path or an arrow hangs on, with their size in the picture */
+  private readonly bodies = new Map<string, number>();
   private first = true;
   constructor(b: Block) {
     this.b = b;
@@ -53,13 +63,20 @@ export class Fit {
   *look(sim: Sim, run: SceneRunner, setting: string): Generator<void, void> {
     const { first } = this;
     this.first = false;
+    if (first) for (const n of this.b.scene.nodes) if (n.type === "trail" && typeof n.raw.at === "string") this.bodies.set(n.raw.at, 0);
     if (!first && !this.fixed && !this.seen.size) return;
     const T = sim.duration;
     for (const q of !T ? [0] : first ? [0, 0.1, 0.25, 0.5, 0.75, 1] : [0, 0.4, 1]) {
       yield;
       sim.at(q * T);
       const items = run.items({ theme: light, coarse: true, width: this.width, flat: +(this.mode === "2d") });
-      if (first) this.arrows(run, items);
+      if (first) {
+        this.arrows(run, items);
+        for (const [id, was] of this.bodies) {
+          const box = boxOf(items.filter((i) => i.node === id && i.t === "mesh"), this.cam);
+          if (Number.isFinite(box[0] + box[2])) this.bodies.set(id, Math.max(was, (box[2] - box[0]) * PAGE[0]));
+        }
+      }
       for (const { id, d } of run.vectors()) {
         const length = len(d);
         if (!(length > 1e-12)) continue;
@@ -67,6 +84,11 @@ export class Fit {
         range.min = Math.min(range.min, length);
         range.max = Math.max(range.max, length);
         this.range.set(id, range);
+        const value = this.value(sim, id);
+        if (value !== undefined) {
+          this.worth.set(id, Math.max(this.worth.get(id) ?? 0, value));
+          if (value < 1e-9 && length > (this.idle.get(id)?.long ?? 0)) this.idle.set(id, { long: length, with: `${setting}${T ? `, t = ${+(q * T).toPrecision(3)}` : ""}` });
+        }
         if (first && q === 0 && Math.abs(d[2]) > length * 0.99) {
           const raw = this.b.scene.byId.get(id)?.raw;
           if (/^(weight|gravity|up)\b/i.test(pick(raw?.about ?? "").trim()) || /^(weight|gravity|up)$/i.test(id)) this.vertical = id;
@@ -84,6 +106,14 @@ export class Fit {
         else if (over(box) > SLACK && !(was && over(was) > SLACK) && over(box) > (this.gone.get(id)?.by ?? 0)) this.gone.set(id, { by: over(box), with: setting });
       }
     }
+  }
+  /** How large the quantity is that an arrow stands for: that of its row in the legend, or the first name in its label. */
+  private value(sim: Sim, id: string): number | undefined {
+    const row = this.b.legend.find((r) => r.node === id && !r.bare);
+    if (row) return Math.abs(row.f(sim.e));
+    const { label } = this.b.scene.byId.get(id)!.raw as { label?: Text };
+    const name = /\{([a-zA-Z_]\w*)(:\d+)?\}/.exec(label === undefined ? "" : pick(label))?.[1];
+    return name && this.b.program.scope.find(name) !== undefined ? Math.abs(sim.read(name)) : undefined;
   }
   private arrows(run: SceneRunner, items: readonly Item[]): void {
     for (const { id, from, d } of run.vectors()) {
@@ -121,6 +151,14 @@ export class Fit {
       const longer = Number.isFinite(+scale) ? `\`len\` ${+(+scale * k).toPrecision(2)} would do` : `Make its \`len\` ${+k.toPrecision(2)} times as large`;
       out.push({ level: "warning", path: `nodes.${id}`, message: body ? `This arrow is mostly hidden in "${body}" at the values the block opens with` : `This arrow is only about ${Math.max(1, Math.round(long / pixel))} pixels long at the values the block opens with, too short to see`, hint: `${longer}. Arrows that a reader compares need the same \`len\`, so change them all, or say in \`about\` that this one has its own scale` });
     }
+    for (const [id, { long, with: when }] of this.idle) {
+      const { min, max } = this.range.get(id)!;
+      // Its length does not follow the value, so it has to go by itself
+      if (!(this.worth.get(id)! > 1e-6) || long < LOST * pixel || max > min * 1.02) continue;
+      out.push({ level: "warning", path: `nodes.${id}`, message: `This arrow is still drawn when what it stands for is 0, with ${when}`, hint: "Hide it there with `show`, such as \"abs(F) > 1e-6\", or let its `vec` be the quantity itself" });
+    }
+    for (const [id, px] of this.bodies) if (px > 0 && px < DOT) out.push({ level: "warning", path: `nodes.${id}`, message: `The reader follows this body, but it is only ${Math.max(1, Math.round(px))} pixels wide`, hint: `Make its size ${+(14 / px).toPrecision(2)} times as large, and say in \`about\` that it is not to scale` });
+    this.words(out);
     const [worst] = [...this.gone].sort((x, y) => y[1].by - x[1].by);
     if (worst) {
       const more = this.gone.size - 1;
@@ -129,6 +167,14 @@ export class Fit {
     // A view that holds many runs, or a pinned one, is wide for them
     if (!worst && this.fixed && !b.doc.ensemble && !b.doc.pin) this.wide(out);
     this.alike(out);
+  }
+  /** Text and a lone dot are no picture, and charts beside the scene are small. */
+  private words(out: Issue[]): void {
+    const { doc, scene } = this.b;
+    const words = scene.nodes.filter((n) => n.type === "label").length;
+    const rest = scene.nodes.filter((n) => n.type !== "label" && n.type !== "group");
+    if (!Object.keys(doc.plots ?? {}).length || !words || rest.length > 1 || rest.some((n) => n.type !== "sphere")) return;
+    out.push({ level: "warning", path: "nodes", message: "The scene is only words, and it is the largest part of the page", hint: `${GRAPH}. Move formulas to \`equations\`` });
   }
   private wide(out: Issue[]): void {
     const ground = [...this.home].filter(([, q]) => over(q) > SLACK).map(([id]) => id);

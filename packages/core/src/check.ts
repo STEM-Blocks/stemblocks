@@ -16,7 +16,7 @@ import { samplePlot } from "./plot.ts";
 import { Figures, typedIssues } from "./figurecheck.ts";
 import { boxOf, framesOf, frameSteps, wordBox } from "./frame.ts";
 import { pick as pointed, SceneRunner, type Item, type LabelItem, type MeshItem } from "./scene.ts";
-import { Fit } from "./fitcheck.ts";
+import { Fit, GRAPH } from "./fitcheck.ts";
 import { emptyChecks, errorOf, lawsOf, momentsOf, wrongConstants, type Kept } from "./proof.ts";
 import { sayIssues } from "./saycheck.ts";
 import { unseen } from "./sight.ts";
@@ -542,7 +542,7 @@ function letters(v: unknown, path: string, out: Issue[]): void {
 }
 function drawing(doc: StemDoc, out: Issue[]) {
   const nodes = Object.entries(doc.nodes);
-  if (!nodes.length) out.push({ level: "warning", path: "nodes", message: "The scene is empty, so only the physics was checked", hint: doc.plots?.length ? "Draw what the block is about. For a graph that is the graph itself, large: `axes` with curves. `stemblocks format` lists the types" : "Add nodes. `stemblocks format` lists the types" });
+  if (!nodes.length) out.push({ level: "warning", path: "nodes", message: "The scene is empty, so only the physics was checked", hint: Object.keys(doc.plots ?? {}).length ? `Draw what the block is about. ${GRAPH}` : "Add nodes. `stemblocks format` lists the types" });
   const numbers = nodes.filter(([, n]) => n.type === "label" && typeof n.text === "string" && /^[-−]?\d+([.,]\d+)?$/.test(n.text.trim()));
   // A scale stands in one line. Values that are spread over a machine are something else
   const rows = new Map<string, number>();
