@@ -556,7 +556,7 @@ test("with z up, x goes to the right and z to the top, and a path ends at the gr
   fall.sim.at(8);
   const path = fall.items(true).find((i) => i.t === "line" && i.node === "p") as { p: Float32Array };
   assert.ok(Math.min(...path.p.filter((_, i) => i % 3 === 1)) > -0.02);
-  assert.ok(fall.frame().width < 12, `${fall.frame().width}`);
+  assert.ok(fall.camera().width < 12, `${fall.camera().width}`);
 });
 test("an arrow that is no longer than its body is named", () => {
   const said = (r: number) => check(doc({ b: { type: "sphere", at: [0, 0, 0], r }, w: { type: "arrow", at: [0, 0, 0], vec: [0, -1, 0], tone: "force", label: "W", about: "Weight" }, g: { type: "box", at: [0, -3, 0], size: [6, 0.2, 1] } }, { view: { mode: "3d" } })).issues.some((i) => /only a stub/.test(i.message));
