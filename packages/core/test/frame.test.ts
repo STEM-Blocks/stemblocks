@@ -105,3 +105,16 @@ for (const f of readdirSync(dir)) test(`${f}: a tall picture comes closer and st
     }
   }
 });
+
+test("the camera follows a setting to the end, also when nobody touches the block again", async () => {
+  const s = new Stem({ stem: 1, id: "x", title: "A test", about: "Only here for a test of the camera.", params: { L: { value: 1, min: 1, max: 9 } }, time: { duration: 10, autoplay: false },
+    // Enough parts that the view is measured over several steps, and the last of them has nothing else to do
+    nodes: Object.fromEntries(Array.from({ length: 80 }, (_, i) => [`ball${i}`, { type: "sphere", r: 0.2, at: [`L*cos(t + ${i})`, `L*sin(t + ${i})`, 0] }])) } as unknown as StemDoc);
+  s.show(true);
+  while (s.step(0.05));
+  s.set({ L: 9 });
+  // The page only goes on while a step says that there is more to do
+  for (const end = Date.now() + 5000; s.step(0.05) && Date.now() < end;) await new Promise((ok) => setTimeout(ok, 5));
+  const { "3d": now } = framesOf(s.block, false, { L: 9 });
+  assert.ok(Math.abs(s.pose.width - now.width) < 1e-6, `${s.pose.width} instead of ${now.width}`);
+});

@@ -1365,7 +1365,8 @@ export class Stem {
       this.sim.at(this.t);
       this.frames.forEach((f) => f(this.t));
     }
-    return busy || works || waits || frames;
+    // The camera may have been sent on its way in this very step
+    return busy || works || waits || frames || this.tweens.size > 0;
   }
   private settle(dt: number): boolean {
     const active = this.linked;
