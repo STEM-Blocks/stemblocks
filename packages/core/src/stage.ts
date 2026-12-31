@@ -113,20 +113,18 @@ export function settle(el: Pick<Element, "getAnimations">): void {
 
 /** Milliseconds without a new picture before a scene is at rest */
 const REST = 250;
-const SIDE: Record<string, string> = {
-  left: "translate(calc(-100% - 9px), -50%)",
-  right: "translate(9px, -50%)",
-  top: "translate(-50%, calc(-100% - 6px))",
-  bottom: "translate(-50%, 7px)",
-  "top-right": "translate(7px, calc(-100% - 5px))",
-  "top-left": "translate(calc(-100% - 7px), calc(-100% - 5px))",
-  "bottom-right": "translate(7px, 6px)",
-  "bottom-left": "translate(calc(-100% - 7px), 6px)",
-  center: "translate(-50%, -50%)",
+/** Where a name stands beside its point, as a property of its own that can move without the point */
+const GOES: Record<string, readonly [string, string]> = {
+  left: ["-100% - 9px", "-50%"],
+  right: ["9px", "-50%"],
+  top: ["-50%", "-100% - 6px"],
+  bottom: ["-50%", "7px"],
+  "top-right": ["7px", "-100% - 5px"],
+  "top-left": ["-100% - 7px", "-100% - 5px"],
+  "bottom-right": ["7px", "6px"],
+  "bottom-left": ["-100% - 7px", "6px"],
+  center: ["-50%", "-50%"],
 };
-
-/** The same as a property of its own, which can move without the place */
-const GOES: Record<string, string> = Object.fromEntries(Object.entries(SIDE).map(([k, v]) => [k, v.slice(10, -1).replace(/, (?=[^,]*$)/, " ").replace(/^(calc\(.*?\)|[^ ]+) /, "$1 ")]));
 
 /** Puts a block into an element. Returns what takes it away again. */
 export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}): () => void {
@@ -332,13 +330,15 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       }
       q.el.style.opacity = p && a > 0.2 ? String(Math.round(a * 100) / 100) : "0";
       if (p) {
-        const side = SIDE[l.side] ?? SIDE.right;
-        q.el.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px)${l.free ? "" : ` ${side}`}`;
         // A name that steps aside goes there, and does not jump
-        if (l.free && q.side !== l.side) {
-          q.el.style.translate = GOES[l.side] ?? GOES.right;
-          if (q.side) q.el.dataset.steps = "";
-          q.side = l.side;
+        const [sx, sy] = l.step ?? [0, 0];
+        q.el.style.transform = `translate(${(p[0] - sx).toFixed(1)}px, ${(p[1] - sy).toFixed(1)}px)`;
+        const goes = `${l.side} ${sx.toFixed(0)} ${sy.toFixed(0)}`;
+        if (q.side !== goes) {
+          const [a, b] = GOES[l.side] ?? GOES.right;
+          q.el.style.translate = `calc(${a} + ${sx.toFixed(1)}px) calc(${b} + ${sy.toFixed(1)}px)`;
+          if (q.side && (l.free || l.shaft || l.autoSide)) q.el.dataset.steps = "";
+          q.side = goes;
         }
       }
     }

@@ -6,6 +6,7 @@
 import type { Camera } from "./camera.ts";
 import { HALF, rate } from "./cut.ts";
 import type { Geo } from "./geo.ts";
+import { INNER, shines, toward } from "./inner.ts";
 import type { Theme } from "./look.ts";
 import { SUN, turned } from "./flat.ts";
 import { mul, unit, type M4, type V3 } from "./math.ts";
@@ -234,6 +235,8 @@ type GL = WebGL2RenderingContext;
 type Prog = { p: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
 type Buffers = { vao: WebGLVertexArrayObject; own: (WebGLBuffer | null)[]; geo: Geo; count: number; seen: number };
 const STRIDE = 21;
+/** An arrow inside a body gets no light and no shadow, only its colour */
+const PLAIN = { rough: 1, metal: 0, glow: 1, paper: 1 };
 const SHADOW = 2048;
 /** The bit in the stencil where a sheet that lets light through was painted. */
 const SHEET = 128;
@@ -299,6 +302,8 @@ export class Painter {
   private strokeData = new Float32Array(0);
   private readonly allMeshes: MeshItem[] = [];
   private readonly opaqueMeshes: MeshItem[] = [];
+  /** Arrows that are seen through what covers them */
+  private readonly innerMeshes: MeshItem[] = [];
   private readonly sheetMeshes: MeshItem[] = [];
   private readonly glassMeshes: MeshItem[] = [];
   private readonly paleMeshes: MeshItem[] = [];
@@ -577,12 +582,14 @@ export class Painter {
     }
     const fade = (n: string) => f.fade?.(n) ?? 1;
     // Single-pass partition of all frame items into render buckets
-    const { allMeshes: all, opaqueMeshes: opaque, sheetMeshes: sheets, glassMeshes: glasses, paleMeshes: pales, shadowCasters, linesNormal, linesBehind, linesOver } = this;
-    all.length = opaque.length = sheets.length = glasses.length = pales.length = shadowCasters.length = linesNormal.length = linesBehind.length = linesOver.length = 0;
+    const { allMeshes: all, opaqueMeshes: opaque, innerMeshes: inner, sheetMeshes: sheets, glassMeshes: glasses, paleMeshes: pales, shadowCasters, linesNormal, linesBehind, linesOver } = this;
+    all.length = opaque.length = inner.length = sheets.length = glasses.length = pales.length = shadowCasters.length = linesNormal.length = linesBehind.length = linesOver.length = 0;
     let total = 0;
-    for (const it of f.items) {
+    for (const one of f.items) {
+      const it = one.t === "mesh" ? toward(one, f.cam.eye) : one;
       if (it.t === "mesh") {
         if (it.n <= 0) continue;
+        if (shines(it)) inner.push(it);
         all.push(it);
         total += it.n;
         const a = it.c[3] * fade(it.node);
@@ -693,9 +700,38 @@ export class Painter {
     gl.uniform3f(this.mesh.u.uEye, ...f.cam.eye);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.disable(gl.BLEND);
-    for (const it of opaque) {
-      this.hide(it);
-      paint(it, 1);
+    const solid = (arrows: boolean) => {
+      for (const it of opaque) {
+        if (shines(it) !== arrows) continue;
+        this.hide(it);
+        paint(it, 1);
+      }
+    };
+    solid(false);
+    if (inner.length) {
+      // Only bodies are in the depth now. What is behind them is painted pale, once in each pixel
+      if (opaque.some((it) => !shines(it))) {
+        gl.uniform4f(this.mesh.u.uMark, 0, 0, 0, 0);
+        gl.enable(gl.BLEND);
+        gl.depthMask(false);
+        gl.depthFunc(gl.GREATER);
+        gl.enable(gl.POLYGON_OFFSET_FILL);
+        gl.polygonOffset(-1, -2);
+        gl.enable(gl.STENCIL_TEST);
+        gl.clear(gl.STENCIL_BUFFER_BIT);
+        gl.stencilFunc(gl.EQUAL, 0, 255);
+        gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
+        for (const it of inner) {
+          this.hide(it);
+          this.draw(it, starts.get(it)!, this.mesh, fade(it.node) * INNER, PLAIN);
+        }
+        gl.disable(gl.STENCIL_TEST);
+        gl.disable(gl.POLYGON_OFFSET_FILL);
+        gl.depthFunc(gl.LESS);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+      }
+      solid(true);
     }
     gl.disable(gl.CULL_FACE);
 
@@ -790,7 +826,7 @@ export class Painter {
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.BACK);
   }
-  private draw(it: MeshItem, first: number, q: Prog, fade?: number) {
+  private draw(it: MeshItem, first: number, q: Prog, fade?: number, look = it.look) {
     const { gl } = this;
     const b = this.buffers(it.geo);
     gl.bindVertexArray(b.vao);
@@ -806,8 +842,8 @@ export class Painter {
     if (cut) gl.uniform4f(q.u.uCut, ...cut.a);
     if (cut?.b) gl.uniform4f(q.u.uCut2, ...cut.b);
     if (fade !== undefined) {
-      if (q.u.uLook) gl.uniform3f(q.u.uLook, it.look.rough, it.look.metal, it.look.glow);
-      if (q.u.uPaper) gl.uniform1f(q.u.uPaper, it.look.paper ?? 0);
+      if (q.u.uLook) gl.uniform3f(q.u.uLook, look.rough, look.metal, look.glow);
+      if (q.u.uPaper) gl.uniform1f(q.u.uPaper, look.paper ?? 0);
       gl.uniform1f(q.u.uFade, fade);
       gl.uniform1f(q.u.uGlass, it.glass ? (it.look.halo ? 2 : 1) : 0);
     }

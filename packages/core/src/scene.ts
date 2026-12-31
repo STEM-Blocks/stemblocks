@@ -35,12 +35,14 @@ export type { CNode } from "./vocab.ts";
 
 /** Of a node whose solid look fades into its drawing: which of the two it belongs to, how flat the scene is, and by how much its opacity was multiplied for that */
 export type Turn = { drawn: boolean; flat: number; by: number };
-export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: Cut; glass: boolean; turn?: Turn; /** Of a pinned setting: it is behind what is there now, and no hand takes it */ pale?: boolean };
+export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: Cut; glass: boolean; turn?: Turn; /** Of a pinned setting: it is behind what is there now, and no hand takes it */ pale?: boolean; /** Part of an arrow: it is seen through what covers it */ arrow?: boolean; /** So much nearer to the eye it is drawn, at the same place in the picture */ fore?: number };
 export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; /** A number makes the dashes longer */ dash: boolean | number; /** Not one line but many pieces: each two points belong together */ pieces?: boolean; turn?: Turn; pale?: boolean; /** Drawn only where something is in front of it */ behind?: boolean; /** Drawn in front of solids (for reader measuring tools) */ over?: boolean };
 export type LabelItem = { t: "label"; size?: number; node: string; key: string; at: V3; text: Part[]; tone: Tone; side: string; alpha: number; values: Env | null;
   /** It belongs to a zoom lens: its place in there, or none when it is the name of the lens. `wordAt` tells where that is in the scene */ inside?: { of: LoupeItem; at?: V3 };
   /** The side it has by itself, when neither the author nor an arrow says where it stands */ autoSide?: string;
   /** It may go to another side: the one it has by itself, and the arrow it belongs to */ free?: { side: string; from: V3; to: V3 };
+  /** It names an arrow, and the author chose the side. It only leaves that when it would lie on an arrow or on words */ shaft?: { from: V3; to: V3 };
+  /** How far it stepped to a free place, in pixels. `at` has moved with it */ step?: readonly [number, number];
   /** It stands in this line, which is broken there: the pieces before and after it, and where the marks at the ends reach to, on the side where there is room */ split?: { from: V3; to: V3; middle: V3; aside: V3; first: Float32Array[]; second: Float32Array[] } };
 export type Item = MeshItem | LineItem | LabelItem | LoupeItem;
 
@@ -699,7 +701,7 @@ export class SceneRunner {
       // Copies keep the values of their own loop
       const own_ = (node.scope.slots.size || node.parent) && valuesOf(parts).length ? showLike(copyEnv(e), e) : null;
       const said = name ? undefined : node.side ? node.side(e) : (raw.side as string | undefined);
-      out.push({ t: "label", size: big ? (size ?? 1) * big : size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? toneNow() ?? (vector ? "force" : "ink"), side: said ?? side, autoSide: said || node.type === "label" ? undefined : side, free: shaft && !said ? { side, from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, alpha: Math.min(1, p.opacity && alpha >= 0.15 ? Math.max(alpha, 0.85) : alpha), values: own_ });
+      out.push({ t: "label", size: big ? (size ?? 1) * big : size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? toneNow() ?? (vector ? "force" : "ink"), side: said ?? side, autoSide: said || node.type === "label" ? undefined : side, free: shaft && !said ? { side, from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, shaft: shaft && said ? { from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, alpha: Math.min(1, p.opacity && alpha >= 0.15 ? Math.max(alpha, 0.85) : alpha), values: own_ });
     };
     const curve = (c: Curve, dim: number, few = 24, many = 72): number[][] => {
       const r = c.over[0];
@@ -1170,7 +1172,7 @@ export class SceneRunner {
     const cut = batches.length ? cutOf(node, e, o) : undefined;
     for (let i = 0; i < batches.length; i++) {
       const b = batches[i];
-      out.push({ t: "mesh", node: node.id, geo: b.geo, n: b.n, m: b.m, c: b.c, b: b.b, look: b.look, cut: cut?.(b.c), glass: b.glass });
+      out.push({ t: "mesh", node: node.id, geo: b.geo, n: b.n, m: b.m, c: b.c, b: b.b, look: b.look, cut: cut?.(b.c), glass: b.glass, arrow: type === "arrow" || undefined });
     }
     // Shapes that a vocabulary puts out without the kit become a drawing too
     if (flat && node.vocab) for (const i of out) if (i.t === "mesh" && i.look.glow < 1) i.look = paper(i.look);

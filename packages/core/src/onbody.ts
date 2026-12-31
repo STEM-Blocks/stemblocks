@@ -135,7 +135,7 @@ export function stepOf(bodies: readonly Body[], way: V3): number {
 
 /**
  * Brings arrows out of the bodies that they start in: to the surface, and in a flat drawing to the
- * front. `eye` is the direction to the reader, `spans` gives the copies of an arrow in their order, or
+ * front. Of two along one line the later one becomes a core on the other. `eye` is the direction to the reader, `spans` gives the copies of an arrow in their order, or
  * nothing when it keeps its place. Writes to `steps` how far each one went.
  */
 export function onBodies(items: Item[], arrows: ReadonlySet<string>, flat: number, eye: V3, spans: (id: string) => readonly Span[], steps: Map<string, V3>): void {
@@ -191,20 +191,76 @@ export function onBodies(items: Item[], arrows: ReadonlySet<string>, flat: numbe
     lifts.set(node, lifts.get(node)! + over);
     over += wide;
   }
+  const lines = alongOne(items, arrows, flat, eye, moves, lifts);
   const said = new Map<string, number>();
   items.forEach((it, i) => {
     if (it.t !== "mesh" && it.t !== "label") return;
     const by = moves.get(it.node);
     const lift = it.t === "mesh" ? (lifts.get(it.node) ?? 0) * flat : 0;
     const wide = sleeves.get(it.node);
-    if (!by && !lift && !wide) return;
-    if (it.t === "mesh") items[i] = raised(it, by, eye.map((v) => v * lift) as V3, wide);
+    const line = it.t === "mesh" ? lines.get(it.node) : undefined;
+    if (!by && !lift && !wide && !line) return;
+    if (it.t === "mesh") {
+      const thick = line ? Array.from({ length: it.n }, (_, k) => (wide?.[k] ?? 1) * line.thick) : wide;
+      const up = raised(it, by, eye.map((v) => v * lift) as V3, thick);
+      items[i] = line?.fore ? { ...up, fore: line.fore } : up;
+    }
     else if (by) {
       const k = said.get(it.node) ?? 0;
       said.set(it.node, k + 1);
       items[i] = beside(it, by[Math.min(k, by.length - 1)]);
     }
   });
+}
+/** Of two arrows along one line the later one is this many times as thick, and the other one grows by this. */
+const CORE = 0.5;
+const SHELL = 1.3;
+/**
+ * Two arrows along one line, such as a vector that has only one component, and that component. One would
+ * cover the other, so the later one becomes a thin core that is seen on the first one. It comes bit by
+ * bit as the two turn towards each other, and it does not matter which one is longer.
+ */
+function alongOne(items: readonly Item[], arrows: ReadonlySet<string>, flat: number, eye: V3, moves: ReadonlyMap<string, readonly V3[]>, lifts: ReadonlyMap<string, number>): Map<string, { thick: number; fore: number }> {
+  const out = new Map<string, { thick: number; fore: number }>();
+  const all = new Map<string, { tail: V3; tip: V3; r: number; lift: number }>();
+  for (const it of items) {
+    if (it.t !== "mesh" || it.n !== 1 || !arrows.has(it.node) || it.c[3] < 0.1) continue;
+    const { m } = it;
+    const { mid, half } = boxOf(it.geo);
+    const end = (s: number) => apply(Float64Array.from(m.subarray(0, 16)) as M4, mid[0], mid[1] + s * half[1], mid[2]);
+    const r = half[0] * Math.hypot(m[0], m[1], m[2]);
+    const was = all.get(it.node);
+    const by = moves.get(it.node)?.[0] ?? [0, 0, 0];
+    // The shaft comes first and the head at its end after it
+    if (was) all.set(it.node, { ...was, tip: add(end(1), by), r: Math.max(was.r, r) });
+    else all.set(it.node, { tail: add(end(-1), by), tip: add(end(1), by), r, lift: (lifts.get(it.node) ?? 0) * flat });
+  }
+  if (all.size < 2 || all.size > CROWD) return out;
+  const of = (id: string) => out.get(id) ?? { thick: 1, fore: 0 };
+  // On paper the depth does not count
+  const seen = (v: V3): V3 => { const d = dot(v, eye) * flat; return v.map((x, i) => x - d * eye[i]) as V3; };
+  const list = [...all];
+  list.forEach(([a, A], i) => {
+    let shell = 1;
+    for (const [b, B] of list.slice(i + 1)) {
+      const d = seen(sub(A.tip, A.tail));
+      const L = len(d);
+      const [p, q] = [seen(sub(B.tail, A.tail)), seen(sub(B.tip, A.tail))];
+      const M = len(sub(q, p));
+      if (!(L > 1e-9) || !(M > 1e-9)) continue;
+      const u = unit(d);
+      const [s, t] = [dot(p, u), dot(q, u)];
+      const off = Math.max(len(p.map((x, k) => x - s * u[k]) as V3), len(q.map((x, k) => x - t * u[k]) as V3));
+      const share = (Math.min(L, Math.max(s, t)) - Math.max(0, Math.min(s, t))) / Math.min(L, M);
+      const k = (1 - smooth(off / Math.max(A.r, B.r), 0.4, 1.4)) * smooth(share, 0.2, 0.5);
+      if (!k) continue;
+      shell = Math.max(shell, 1 + (SHELL - 1) * k);
+      const was = of(b);
+      out.set(b, { thick: was.thick * (1 - (1 - CORE) * k), fore: Math.max(was.fore, of(a).fore + k * (A.r * SHELL + B.r) + Math.max(0, A.lift - B.lift)) });
+    }
+    if (shell > 1) out.set(a, { ...of(a), thick: of(a).thick * shell });
+  });
+  return out;
 }
 /** An arrow along a rod is a sleeve around it, this many times as thick. One that would have to grow too much stays as it is. */
 const ROOM = 1.2;
@@ -238,12 +294,12 @@ function raised(it: MeshItem, by: readonly V3[] | undefined, lift: V3, wide?: re
   for (let k = 0; k < it.n; k++) {
     for (let i = 0; i < 3; i++) m[k * 16 + 12 + i] += lift[i] + (by?.[k]?.[i] ?? 0);
     const f = wide?.[k] ?? 1;
-    if (f > 1) for (const i of [0, 1, 2, 8, 9, 10]) m[k * 16 + i] *= f;
+    if (f !== 1) for (const i of [0, 1, 2, 8, 9, 10]) m[k * 16 + i] *= f;
   }
   return { ...it, m };
 }
 /** The name of an arrow goes with it. */
-const beside = (l: LabelItem, by: V3): LabelItem => ({ ...l, at: add(l.at, by), free: l.free && { ...l.free, from: add(l.free.from, by), to: add(l.free.to, by) } });
+const beside = (l: LabelItem, by: V3): LabelItem => ({ ...l, at: add(l.at, by), free: l.free && { ...l.free, from: add(l.free.from, by), to: add(l.free.to, by) }, shaft: l.shaft && { from: add(l.shaft.from, by), to: add(l.shaft.to, by) } });
 
 const ends = (n: CNode, e: Env): Span => {
   const m = matrixOf(n, e);

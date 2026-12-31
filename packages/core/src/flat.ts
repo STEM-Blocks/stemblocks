@@ -6,6 +6,7 @@ import { project, type Camera } from "./camera.ts";
 import { capsOf, facesOf, gone, leaves } from "./cut.ts";
 import type { Surface, Theme } from "./look.ts";
 import { clamp, dot, mix, sub, unit, type V3 } from "./math.ts";
+import { shines, toward } from "./inner.ts";
 import type { Item, MeshItem } from "./scene.ts";
 
 export const SUN: V3 = unit([-0.46, 1, 0.56]);
@@ -86,6 +87,8 @@ export type Flat = {
   /** Of a pinned setting, and drawn only where something covers it */
   pale?: boolean;
   behind?: boolean;
+  /** Of an arrow, which is seen through what covers it */
+  shines?: boolean;
   /** Lines on a face, which must not get thicker */
   thin?: boolean;
 };
@@ -105,7 +108,8 @@ export function flatten(items: readonly Item[], cam: Camera, W: number, H: numbe
     for (let i = 1; i < q.length; i++) d += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]);
     return d;
   };
-  for (const it of items) {
+  for (const one of items) {
+    const it = one.t === "mesh" ? toward(one, cam.eye) : one;
     const fade = o.fade?.(it.node) ?? 1;
     const from = out.length;
     if (it.t === "line") {
@@ -121,6 +125,7 @@ export function flatten(items: readonly Item[], cam: Camera, W: number, H: numbe
         acc += line(it.node, pts, (it.col ? [...it.col.subarray(i * 3, i * 3 + 3)] : it.c.slice(0, 3)) as C3, it.c[3] * fade, it.width, it.dash, acc);
       }
     } else if (it.t === "mesh") for (let k = 0; k < it.n; k++) mesh(it, k, fade);
+    if (it.t === "mesh" && shines(it)) for (let k = from; k < out.length; k++) out[k].shines = true;
     if (it.t !== "label" && it.t !== "loupe" && it.pale) for (let k = from; k < out.length; k++) {
       out[k].pale = true;
       if (it.t === "line") out[k].behind = it.behind;

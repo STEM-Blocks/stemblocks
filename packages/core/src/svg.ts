@@ -8,6 +8,7 @@ import type { Camera } from "./camera.ts";
 import { arrange } from "./dodge.ts";
 import type { Env } from "./expr.ts";
 import { cover, flatten, neutral, shade, type Flat } from "./flat.ts";
+import { INNER } from "./inner.ts";
 import { FAINT, fadeOf, groundOf, inkOf, LEAD, leadsOf, RIM, roundOf, within } from "./loupe.ts";
 import { hex, light, type Theme } from "./look.ts";
 import { unit } from "./math.ts";
@@ -46,7 +47,12 @@ export function toSvg(items: readonly Item[], cam: Camera, o: SvgOptions): strin
     }
     return `<path d="${s.p.map((l) => path(l) + "z").join("")}" fill="${c}"${s.p.length > 1 ? ' fill-rule="evenodd"' : ""}${s.alpha > 0.985 && !s.thin ? ` stroke="${c}" stroke-width=".7"` : op(s.alpha)}/>`;
   };
-  const shapes = order(flatten(items, cam, W, H, { theme, fade: o.fade, wires: true }), W, H).map(write).join("");
+  const draw = (all: Flat[], w: number, h: number, skin: number): string => {
+    const { inside, front } = covered(all, w, h, skin);
+    const pale = [...inside].map(([alpha, l]) => `<g opacity="${Math.round(alpha * INNER * 100) / 100}">${l.map((s) => write({ ...s, alpha: 1 })).join("")}</g>`).join("");
+    return order(all, w, h).map(write).join("") + pale + front.map(write).join("");
+  };
+  const shapes = draw(flatten(items, cam, W, H, { theme, fade: o.fade, wires: true }), W, H, cam.width * 1e-3);
  const round = items.map((it) => {
     if (it.t !== "loupe") return "";
     const alpha = fadeOf(it, o.fade);
@@ -59,7 +65,7 @@ export function toSvg(items: readonly Item[], cam: Camera, o: SvgOptions): strin
     const ring = (cx: number, cy: number, cr: number, stroke: string, wide: number, fill = "none") => `<circle cx="${n1(cx)}" cy="${n1(cy)}" r="${n1(cr)}" fill="${fill}" stroke="${stroke}" stroke-width="${wide}"/>`;
     const [u, v, s] = [q.on.x * W, q.on.y * W, q.on.r * W];
     const lead = q.ahead ? `<path d="${leadsOf(q).map((l) => `M${n1(l[0] * W)} ${n1(l[1] * W)}L${n1(l[2] * W)} ${n1(l[3] * W)}`).join("")}" stroke="${ink}" stroke-width="${LEAD}" opacity="${FAINT}"/>${ring(u, v, s, page, RIM + 2.5)}${ring(u, v, s, ink, RIM)}` : "";
-    const inside = order(flatten(it.items, within(cam), side, side, { theme, fade: o.fade, wires: true }), side, side).map(write).join("");
+    const inside = draw(flatten(it.items, within(cam), side, side, { theme, fade: o.fade, wires: true }), side, side, within(cam).width * 1e-3);
     return `<g${op(alpha)}>${lead}${ring(x, y, r, "none", 0, page)}<g transform="translate(${n1(x - side / 2)} ${n1(y - side / 2)})" clip-path="url(#${id})">${inside}</g>${ring(x, y, r, ink, RIM)}</g>`;
   }).join("");
   if (o.labels !== false) arrange(items, cam, { env: o.env, w: W, h: H, letter: 8.4, locale: o.locale });
@@ -91,6 +97,38 @@ const SIDES: Record<string, readonly [number, string, number]> = {
 };
 const op = (a: number) => (a < 0.985 ? ` opacity="${Math.max(0, Math.round(a * 100) / 100)}"` : "");
 
+/**
+ * The faces of arrows that a body covers, far ones first and by how opaque they are, and those that nothing
+ * covers. The pale ones are painted over the picture. On the arrow itself they change nothing, and the
+ * faces that are wholly in front come once more after them.
+ */
+function covered(all: readonly Flat[], W: number, H: number, skin: number): { inside: Map<number, Flat[]>; front: Flat[] } {
+  const inside = new Map<number, Flat[]>();
+  const arrows = all.filter((s) => s.shines);
+  if (!arrows.length) return { inside, front: [] };
+  const cell = Math.max(1, W / 420);
+  const [w, h] = [Math.ceil(W / cell), Math.ceil(H / cell)];
+  const near = new Float64Array(w * h);
+  const first = new Float64Array(w * h);
+  for (const s of all) if (s.k !== "line" && !s.glass && s.alpha > 0.5) cover(s, w, h, cell, (i, iw) => {
+    if (!s.shines && iw > near[i]) near[i] = iw;
+    if (iw > first[i]) first[i] = iw;
+  });
+  const hit = new Set<string>();
+  const front: Flat[] = [];
+  for (const s of arrows) {
+    let [under, ahead] = [false, true];
+    cover(s, w, h, cell, (i, iw) => {
+      if (iw + iw * iw * skin < near[i]) under = true;
+      if (iw < first[i] * (1 - 1e-5)) ahead = false;
+    });
+    if (under) hit.add(s.node);
+    if (ahead) front.push(s);
+  }
+  for (const s of arrows) if (hit.has(s.node)) inside.set(s.alpha, [...(inside.get(s.alpha) ?? []), s]);
+  for (const l of inside.values()) l.sort((a, b) => b.z - a.z);
+  return { inside, front: hit.size ? front.filter((s) => s.alpha > 0.985).sort((a, b) => b.z - a.z) : [] };
+}
 /**
  * Drops what is hidden and sorts the rest. A coarse picture tells, for each cell, who is in
  * front of whom; those pairs are the order in which things must be drawn.

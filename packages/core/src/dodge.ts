@@ -28,6 +28,8 @@ const CLEAR = 4;
 /** Between words and the skin of a rod beside them */
 const BREATH = 3;
 const HANDLE_CLEAR = 6;
+/** Air between a name and the edge of the picture */
+const AIR = 7;
 const ALL_SIDES = ["top", "bottom", "right", "left", "top-right", "top-left", "bottom-right", "bottom-left"] as const;
 const NEXT: Record<string, readonly string[]> = {
   right: ["top", "bottom", "top-right", "bottom-right", "left", "top-left", "bottom-left"],
@@ -47,11 +49,19 @@ const STEPS = [18, 25, 32, 40] as const;
 /** Pieces of lines that are looked at. A longer line is taken in larger steps */
 const MOST = 480;
 const segs = new Float64Array(MOST * 4);
+/** How much each is seen: words may stand on a faint grid */
+const segWeight = new Float64Array(MOST);
 /** Centerlines of solid rods, shafts and cones */
 const MOST_MESH_SEGS = 256;
 const meshSegs = new Float64Array(MOST_MESH_SEGS * 4);
 /** Half as thick as each looks from here */
 const meshSegHalf = new Float64Array(MOST_MESH_SEGS);
+/** Whether it is part of an arrow */
+const meshSegArrow = new Uint8Array(MOST_MESH_SEGS);
+/** The tips of arrows on the screen */
+const MOST_TIPS = 32;
+const tips = new Float64Array(MOST_TIPS * 2);
+const tipNodes: string[] = Array.from({ length: MOST_TIPS }, () => "");
 const meshSegNodes: string[] = Array.from({ length: MOST_MESH_SEGS }, () => "");
 /** Screen-space boxes of compact solid bodies (balls, blocks): [x0, y0, x1, y1] */
 const MOST_SOLIDS = 128;
@@ -189,6 +199,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
           i.at = s.at;
           i.side = s.side;
           i.alpha = s.alpha;
+          i.step = undefined;
         } else origins.set(i, { at: [i.at[0], i.at[1], i.at[2]], side: i.side, alpha: i.alpha });
       }
       labelCount++;
@@ -226,6 +237,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     for (let k = Math.min(jump, last); k > 0; k = k === last ? 0 : Math.min(last, k + jump)) {
       see(p[k * 3], p[k * 3 + 1], p[k * 3 + 2]);
       if (n < MOST && az > 0 && deep > 0) {
+        segWeight[n] = Math.min(1, l.c[3] / 0.6);
         const i = n++ * 4;
         segs[i] = ax;
         segs[i + 1] = ay;
@@ -241,6 +253,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
   // Collect solid bodies (balls, blocks) and solid shafts (arrows, rods, cones) from MeshItems
   let nm = 0;
   let ns = 0;
+  let nt = 0;
   const [cr0, cr1, cr2] = cam.right;
   const [cu0, cu1, cu2] = cam.up;
   const maxBodyW = w * 0.55;
@@ -305,19 +318,30 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
           const [x0, y0, d0] = [px, py, deep];
           see(wx + dx, wy + dy, wz + dz);
           if (d0 > 0 && deep > 0) {
-            const j = nm * 4;
-            meshSegs[j] = x0;
-            meshSegs[j + 1] = y0;
-            meshSegs[j + 2] = px;
-            meshSegs[j + 3] = py;
-            // The cone of an arrow ends in a point: half of its foot is as thick as it is on average
+            const [x1, y1] = [px, py];
             const half = thinY ? Math.min(lx, lz) : thinX ? Math.min(ly, lz) : Math.min(lx, ly);
             see(wx, wy, wz);
             const [mx, my] = [px, py];
             see(wx + cr0 * half, wy + cr1 * half, wz + cr2 * half);
-            meshSegHalf[nm] = Math.hypot(px - mx, py - my) * (isCone ? 0.5 : 1);
-            meshSegNodes[nm] = it.node;
-            nm++;
+            const wide = Math.hypot(px - mx, py - my);
+            // The head of an arrow ends in a point, so its first half is thicker than the second
+            for (let q = 0; q < (isCone ? 2 : 1) && nm < MOST_MESH_SEGS; q++) {
+              const [s, e] = isCone ? [q / 2, (q + 1) / 2] : [0, 1];
+              const j = nm * 4;
+              meshSegs[j] = x0 + (x1 - x0) * s;
+              meshSegs[j + 1] = y0 + (y1 - y0) * s;
+              meshSegs[j + 2] = x0 + (x1 - x0) * e;
+              meshSegs[j + 3] = y0 + (y1 - y0) * e;
+              meshSegHalf[nm] = wide * (isCone ? 0.85 - 0.5 * q : 1);
+              meshSegNodes[nm] = it.node;
+              meshSegArrow[nm] = it.arrow ? 1 : 0;
+              nm++;
+            }
+            if (it.arrow && isCone && nt < MOST_TIPS) {
+              tips[nt * 2] = x1;
+              tips[nt * 2 + 1] = y1;
+              tipNodes[nt++] = it.node;
+            }
           }
         }
         continue;
@@ -386,6 +410,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       l.side = l.free.side;
       const [a, b] = [at(l.free.from), at(l.free.to)];
       if (n < MOST && a[2] > 0 && b[2] > 0) {
+        segWeight[n] = 1;
         const i = n++ * 4;
         segs[i] = a[0];
         segs[i + 1] = a[1];
@@ -447,45 +472,76 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       return p;
     };
 
+    const own = l.free ?? l.shaft;
     const rodPenalty = (b: Box): number => {
-      if (fixedSide) return 0;
+      if (fixedSide && !own) return 0;
       let p = 0;
       for (let i = 0; i < nm; i++) {
+        // Where the author has put a name it only leaves arrows
+        if (fixedSide && !meshSegArrow[i]) continue;
         const j = i * 4;
-        // Up to the skin of the rod, and not only to its middle. An arrow keeps its own name at its tip
-        const r = l.free && meshSegNodes[i] === l.node ? 0 : meshSegHalf[i] + BREATH;
+        // Up to the skin of the rod, and not only to its middle. An arrow keeps its own name close to its tip
+        const r = own && meshSegNodes[i] === l.node ? Math.max(0, meshSegHalf[i] - BREATH) : meshSegHalf[i] + BREATH;
         p += crossing(b[0] - 3 - r, b[1] + high * 0.15 - r, b[2] + 3 + r, b[3] - high * 0.05 + r, meshSegs[j], meshSegs[j + 1], meshSegs[j + 2], meshSegs[j + 3]) * 2.5;
       }
       return p;
     };
 
+    // Next to the tip of another arrow a name would be read as the name of that one
+    const mine = own && nt > 1 ? at(own.to) : null;
+    const strangePenalty = (b: Box): number => {
+      if (!mine) return 0;
+      const away = (x: number, y: number) => Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - y, 0, y - b[3]));
+      const near = away(mine[0], mine[1]);
+      let p = 0;
+      for (let i = 0; i < nt; i++) {
+        // Two tips at one place have their names on two sides of it
+        if (tipNodes[i] === l.node || Math.hypot(tips[i * 2] - mine[0], tips[i * 2 + 1] - mine[1]) < 4) continue;
+        p = Math.max(p, near + 3 - away(tips[i * 2], tips[i * 2 + 1]));
+      }
+      return p * 0.8;
+    };
+
     const hardCost = (b: Box): number => handlePenalty(b) + solidPenalty(b) + labelPenalty(b);
 
+    /** How far it slides to be whole inside the picture, as long as what it names is there. So it moves along the edge and does not hop */
+    const [outX, outY] = [Math.min(Math.max(x, 0), w) - x, Math.min(Math.max(y, 0), h) - y];
+    const slide = (b: Box): [number, number] => [
+      long + 2 * AIR < w ? Math.max(0, AIR - b[0] - outX) - Math.max(0, b[2] + outX - w + AIR) : 0,
+      high + 2 * AIR < h ? Math.max(0, AIR - b[1] - outY) - Math.max(0, b[3] + outY - h + AIR) : 0,
+    ];
     /** How badly the words stand there. */
     const cost = (side: string, cx: number, cy: number, most: number): number => {
       boxOf(l, side, cx, cy, long, high, box);
-      // Out of the picture nobody can read it
-      let c = 8 * (Math.max(0, 2 - box[0]) + Math.max(0, box[2] - w + 2) + Math.max(0, 2 - box[1]) + Math.max(0, box[3] - h + 2));
+      // It is judged where it would end up, and a side where it need not slide is better
+      const [sx, sy] = slide(box);
+      box[0] += sx;
+      box[2] += sx;
+      box[1] += sy;
+      box[3] += sy;
+      let c = 3 * (Math.abs(sx) + Math.abs(sy)) + 8 * (Math.max(0, 2 - box[0]) + Math.max(0, box[2] - w + 2) + Math.max(0, 2 - box[1]) + Math.max(0, box[3] - h + 2));
       c += hardCost(box);
       if (c >= most) return c;
       for (const tk of ticks) c += coverPad(box, tk.box[0], tk.box[1], tk.box[2], tk.box[3], 1) * 0.35;
       if (c >= most) return c;
       const [x0, y0, x1, y1] = [box[0] - 3, box[1] + high * 0.15, box[2] + 3, box[3] - high * 0.05];
-      if (fixedSide) return c;
+      if (own) c += strangePenalty(box);
       c += rodPenalty(box);
-      for (let i = 0; i < n * 4 && c < most; i += 4) c += crossing(x0, y0, x1, y1, segs[i], segs[i + 1], segs[i + 2], segs[i + 3]);
+      if (fixedSide) return c;
+      for (let i = 0; i < n * 4 && c < most; i += 4) c += segWeight[i / 4] * crossing(x0, y0, x1, y1, segs[i], segs[i + 1], segs[i + 2], segs[i + 3]);
       return c;
     };
 
-    const first = l.free?.side ?? l.autoSide ?? l.side;
+    const first: string = l.free?.side ?? l.autoSide ?? l.side;
     const was = memory?.get(l.key);
     let side = was && was.first === first ? was.side : first;
     let c = cost(side, x, y, Infinity);
-    const threshold = fixedSide ? 0.5 : high * 0.3;
+    const threshold = fixedSide && !own ? 0.5 : high * 0.3;
     if (c > threshold) {
       const order = side === first ? NEXT[first] : [first, ...NEXT[first]];
       for (const s of order) {
-        const limit = fixedSide ? c * 0.5 : c * 0.35;
+        // Clearly better, or so much better that it does not matter how full it is everywhere
+        const limit = fixedSide ? c * 0.5 : Math.max(c * 0.35, c - high * 4);
         const dCost = cost(s, x, y, limit);
         if (dCost < limit) [side, c] = [s, dCost];
       }
@@ -497,7 +553,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     let bestDy = 0;
     let stepped = false;
     const step = was && was.first === first ? was.step : undefined;
-    const crowded = rodPenalty(box) > 1;
+    const crowded = rodPenalty(box) > 1 || (!!own && strangePenalty(box) > high * 0.3);
     // A step that still helps stays, so that a name beside something that moves does not hop
     if (crowded && step && cost(side, x + step[0], y + step[1], c) < c * 0.35) {
       [bestDx, bestDy] = step;
@@ -590,6 +646,12 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
         stepped = crowded;
       } else bestDx = bestDy = 0;
     }
+    boxOf(l, side, x + bestDx, y + bestDy, long, high, box);
+    const [slideX, slideY] = slide(box);
+    if (stepped) l.step = [bestDx, bestDy];
+    const kept: [number, number] = [bestDx, bestDy];
+    bestDx += slideX;
+    bestDy += slideY;
     if (bestDx !== 0 || bestDy !== 0) {
       const du = rxClip ? (bestDx * d) / rxClip : 0;
       const dv = uyClip ? (bestDy * d) / uyClip : 0;
@@ -597,7 +659,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     }
 
     if (memory && side === first && !stepped) memory.delete(l.key);
-    else memory?.set(l.key, stepped ? { side, first, step: [bestDx, bestDy] } : { side, first });
+    else memory?.set(l.key, stepped ? { side, first, step: kept } : { side, first });
     l.side = side;
     taken.push(boxOf(l, side, x + bestDx, y + bestDy, long, high, [0, 0, 0, 0]));
   }
