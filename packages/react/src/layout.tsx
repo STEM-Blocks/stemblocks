@@ -149,7 +149,7 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
     return () => observer.disconnect();
   }, []);
   // Keep the scene the same width when a reader folds the plots or enters a beat.
-  const many = useMemo(() => stacks(stem.block.plots).length >= 4, [stem.block]);
+  const many = useMemo(() => stacks(stem.block.plots).length >= 3, [stem.block]);
   const playback = useMemo(() => hasPlayback(stem.block), [stem.block]);
   const at = Object.fromEntries(UI.map((p) => [p, hide.includes(p) || (p === "player" && !playback) ? { place: "none" as const, free: false } : uiOf(doc, p, ui, room && beat === null)])) as Record<UiPart, ReturnType<typeof uiOf>>;
   const parts = (place: UiPlace) => UI.filter((p) => at[p].place === place).sort((a, b) => (at[a].order ?? 0) - (at[b].order ?? 0));

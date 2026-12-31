@@ -5,7 +5,7 @@ import { shutIn } from "../src/guess.ts";
 import { bars, edges, layout, open, seen, stretches, type Sheet } from "../src/chart.ts";
 import { copyEnv } from "../src/expr.ts";
 import { through } from "../src/math.ts";
-import { samplePlot, stacks, ticksAcross } from "../src/plot.ts";
+import { markerOf, samplePlot, stacks, ticksAcross } from "../src/plot.ts";
 import { Stem } from "../src/stem.ts";
 import { compileBlock, type Block } from "../src/block.ts";
 import { Sim } from "../src/model.ts";
@@ -229,4 +229,18 @@ test("compact charts keep heights chosen by the author and equal scales", () => 
   assert.ok(small[0].h < charts[0].h);
   assert.equal(small[1].h, charts[1].h);
   assert.equal(small[2].h, charts[2].h);
+});
+
+test("paused readings use one shared parameter on a local axis without moving the scan", () => {
+  const plot = { over: { x: [0, 5] }, now: "t", y: ["x", "2*x"] };
+  const points = { a: { x: "n", y: "n" }, b: { x: "n", y: "2*n" } };
+  const { s } = make({ scan: { ...plot, points }, mixed: { ...plot, points: { ...points, c: { x: 2, y: 4 } } } });
+  const [scan, mixed] = s.block.plots;
+  const read = (paused: boolean) => markerOf(scan, s.sim, copyEnv(s.sim.at(1)), paused);
+  s.seek(1);
+  assert.deepEqual(read(true)?.y, [3, 6]);
+  assert.deepEqual(read(false)?.y, [1, 2]);
+  assert.equal(mixed.probe, undefined);
+  s.set({ n: 9 });
+  assert.equal(read(true)?.x, 1);
 });

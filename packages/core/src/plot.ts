@@ -46,6 +46,8 @@ export type CPlot = {
   /** The plot it stands below */
   under?: string;
   points: CPoint[];
+  /** A shared, adjustable position at which to read the curves while paused. */
+  probe?: Fn;
   /** Has to be worked out again while time runs */
   lively: boolean;
   /** The formulas of the model that its curves read and that change along its axis, in order */
@@ -153,6 +155,12 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
       right: second && { unit: raw.right?.unit ?? second.unit, range: raw.right?.range && [c(raw.right.range[0], "right.range.0"), c(raw.right.range[1], "right.range.1")], log: !!raw.right?.log },
       polar: raw.polar ? { zero: round.zero === "top" ? Math.PI / 2 : 0, turn: round.clockwise ? -1 : 1, angles: round.angles ?? "degrees" } : undefined,
     };
+    const pins = Object.values(raw.points ?? {});
+    const probe = pins[0]?.x;
+    if (kind === "local" && out.now && raw.x === undefined && !out.polar && !y.some((s) => s.x) &&
+        typeof probe === "string" && doc.params?.[probe] && probe !== name && pins.every((q) => q.x === probe)) {
+      out.probe = out.points[0].x;
+    }
     // A curve over time already holds every moment, so time itself does not change it
     const moving = new Set([p.t, ...p.states.map((s) => s.slot), ...p.vars.filter((v) => v.moves).map((v) => v.slot)]);
     const inputs = new Set(p.params.map((s) => s.slot));
@@ -440,7 +448,7 @@ const place = (c: CPlot, q: Env) => {
   return { x, xs: c.y.map((s) => (s.x ? s.x(q) : x)), y: c.y.map((s) => (s.mark && !(s.between && !(q[c.slot] >= s.between[0](q) && q[c.slot] <= s.between[1](q))) ? s.f(q) : NaN)) };
 };
 /** The marker: the state of the model right now, on its own curve. */
-export function markerOf(c: CPlot, sim: Sim, scratch: Env): Curves["now"] {
+export function markerOf(c: CPlot, sim: Sim, scratch: Env, paused = false): Curves["now"] {
   const { e, p } = sim;
   if (c.kind === "local" && !c.now) return null;
   if (c.now && c.solve) {
@@ -452,7 +460,8 @@ export function markerOf(c: CPlot, sim: Sim, scratch: Env): Curves["now"] {
   sim.ready();
   copyInto(scratch, e);
   if (c.now) {
-    scratch[c.slot] = c.now(e);
+    const probe = paused && c.probe ? c.probe(e) : NaN;
+    scratch[c.slot] = Number.isFinite(probe) && probe >= c.from(e) && probe <= c.to(e) ? probe : c.now(e);
     if (c.kind === "time") sim.fill(scratch, scratch[c.slot], c.along);
     else if (c.kind === "param") for (const w of c.along) scratch[w.slot] = w.f(scratch);
   }

@@ -184,7 +184,7 @@ export function layout(all: readonly Sheet[], w: number, o: ChartLook): Chart[] 
     const { raw } = plot;
     const t = PAD.t + (yName || name2 ? 16 : 0);
     const under = last ? PAD.b : 8;
-    const high = o.compact && raw.high === undefined ? 108 : plot.high;
+    const high = o.compact && raw.high === undefined ? 112 : plot.high;
     const h = raw.equal ? Math.min(300, (r - l) * ((curves.y[1] - curves.y[0]) / (x[1] - x[0])) + t + under) : high + t - PAD.t - (PAD.b - under);
     const b = h - under;
     const yr: [number, number] = plot.log.y ? [flat(curves.y[0]), flat(curves.y[1])] : curves.y;

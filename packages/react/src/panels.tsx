@@ -366,12 +366,15 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
         });
       }
       if (!fresh) return;
+      // The animated marker keeps its own position. At rest the legend can
+      // read a shared probe instead, with its coordinate beside the values.
+      const reading = plot.probe && !s.snap.playing ? markerOf(plot, s.sim, scratch, true) ?? m : m;
       if (at.cursor) {
-        const value = told(m.x, 3, { unit: plot.xUnit }, s.env, s.locale, Math.max(Math.abs(c.curves.x[0]), Math.abs(c.curves.x[1])));
-        put(at.cursor, "", covered || !Number.isFinite(m.x) ? "" : `${plot.name} = ${value}`);
+        const value = told(reading.x, 3, { unit: plot.xUnit }, s.env, s.locale, Math.max(Math.abs(c.curves.x[0]), Math.abs(c.curves.x[1])));
+        put(at.cursor, "", covered || !Number.isFinite(reading.x) ? "" : `${plot.name} = ${value}`);
       }
       const top = Math.max(Math.abs(c.curves.y[0]), Math.abs(c.curves.y[1]));
-      m.y.forEach((v, i) => plot.y[i].mark && put(at.vals[i], "", covered ? "" : told(v, plot.whole && !plot.y[i].unit && Number.isInteger(v) ? 1 : 3, plot.y[i], s.env, s.locale, top)));
+      reading.y.forEach((v, i) => plot.y[i].mark && put(at.vals[i], "", covered ? "" : told(v, plot.whole && !plot.y[i].unit && Number.isInteger(v) ? 1 : 3, plot.y[i], s.env, s.locale, top)));
     });
   });
   const shuts = (c: Chart) => shutIn(stem, c.plot);
@@ -645,6 +648,7 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
     };
   }, [stem, plotRoot]);
   const clip = useId();
+  const actions = useId();
   const time = plot.kind === "time";
   const env = stem.env;
   const covered = coveredIn(stem, plot, curves.ys);
@@ -831,7 +835,22 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
   );
   return (
     <div data-slot="stem-plot" data-path={`plots.${plot.id}`} ref={plotRoot}>
-      <div data-slot="stem-plot-head">
+      <div data-slot="stem-plot-head" data-axis={!c.round && (c.yName || c.y2?.name) ? "" : undefined}>
+        {!shut && !asked && (
+          <div data-slot="stem-plot-actions">
+            <Button data-kind="quiet" popoverTarget={actions} aria-label={`${title || plot.id}. ${words.copyCsv}, ${words.downloadSvg}`}>•••</Button>
+            <div id={actions} popover="auto" data-slot="stem-plot-menu" onToggle={(event) => {
+              const menu = event.currentTarget;
+              if (!menu.matches(":popover-open")) return;
+              const button = menu.previousElementSibling!.getBoundingClientRect();
+              menu.style.left = `${Math.max(4, button.right - menu.offsetWidth)}px`;
+              menu.style.top = `${button.bottom + menu.offsetHeight <= window.innerHeight ? button.bottom : button.top - menu.offsetHeight}px`;
+            }}>
+              <Button data-kind="quiet" onClick={onCopyCsv}>{copiedCsv ? words.copied : words.copyCsv}</Button>
+              <Button data-kind="quiet" onClick={onDownloadSvg}>{words.downloadSvg}</Button>
+            </div>
+          </div>
+        )}
         {titleRaw && <span data-slot="stem-plot-title"><Maths text={titleRaw} /></span>}
         {plot.kind !== "time" && (plot.now || plot.kind === "param") && plot.raw.x === undefined && plot.y.some((s) => s.mark && !s.x) && <span data-slot="stem-cursor" ref={(el) => void (at.cursor = el)} />}
         {plot.y.map((s, i) => {
@@ -848,12 +867,6 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
       </div>
       {asked?.guess.kind === "sketch" && asked.guess.plot === plot ? <SketchPad c={c} asked={asked} curve={asked.guess.curve}>{picture}</SketchPad> : picture}
       <div data-slot="stem-plot-foot">
-        {!shut && !asked && (
-          <div data-slot="stem-plot-actions">
-            <Button data-kind="tool" onClick={onCopyCsv}>{copiedCsv ? words.copied : words.copyCsv}</Button>
-            <Button data-kind="tool" onClick={onDownloadSvg}>{words.downloadSvg}</Button>
-          </div>
-        )}
         {c.xName && <span data-slot="stem-plot-x"><Maths text={c.xNameRaw ?? c.xName} /></span>}
       </div>
     </div>
