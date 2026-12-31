@@ -279,7 +279,7 @@ test("stem_scaffold produces valid skeletons for every archetype", async () => {
     assert.equal(report.ok, true, `${archetype}: ${JSON.stringify(report.issues)}`);
     assert.ok(report.laws.length >= 1, `${archetype} should test at least one law`);
     if (archetype !== "granular") {
-      assert.equal(doc.view?.mode, "3d", `${archetype} should open in 3d`);
+      assert.equal(doc.view?.mode, archetype === "graph" ? "2d" : "3d", `${archetype} should open in the view that suits it`);
       assert.ok(doc.view?.modes?.includes("2d"), `${archetype} should offer 2d toggle`);
     }
   }
