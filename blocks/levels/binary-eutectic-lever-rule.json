@@ -20,9 +20,7 @@
             "max": 50,
             "about": "The rest is lead. At most 18.3% can be dissolved in the solid"
           },
-          "real": null,
           "quiz": null,
-          "full": null,
           "fast": {
             "value": 1,
             "label": "Tin in the solid",
@@ -358,8 +356,6 @@
           }
         ],
         "tones": {
-          "solder": null,
-          "board": null,
           "cover": null
         },
         "maps": {
@@ -407,71 +403,22 @@
           },
           "lid": null,
           "lidQ": null,
-          "board": null,
-          "pad": null,
-          "pin": null,
-          "drop": null,
-          "dropL": null,
-          "pinL": null,
-          "ring": null,
-          "zoomL": null,
-          "rMix": null,
-          "rSolid": null,
+          "rAlphaL": null,
           "bar": null,
+          "armL_melt": null,
+          "armL_tin": null,
+          "armR_lead": null,
+          "armR_melt": null,
+          "endDotL_lead": null,
+          "endDotL_melt": null,
+          "endDotR_melt": null,
+          "endDotR_tin": null,
           "foot": null,
-          "wqL": null,
-          "pcL0": null,
-          "wtL0": null,
-          "pcL1": null,
-          "wtL1": null,
-          "pcL2": null,
-          "wtL2": null,
-          "wqR": null,
-          "pcR0": null,
-          "wtR0": null,
-          "pcR1": null,
-          "wtR1": null,
-          "pcR2": null,
-          "wtR2": null,
-          "endL": null,
-          "endR": null,
+          "armPctL_melt": null,
+          "armPctL_tin": null,
+          "armPctR_lead": null,
+          "armPctR_melt": null,
           "dot": null,
-          "chart": {
-            "show": null
-          },
-          "nameX": {
-            "show": null
-          },
-          "nameY": {
-            "show": null
-          },
-          "inMelt": {
-            "show": null
-          },
-          "inLead": {
-            "show": null
-          },
-          "liqA": {
-            "show": null
-          },
-          "liqB": {
-            "show": null
-          },
-          "solA": {
-            "show": null
-          },
-          "solB": {
-            "show": null
-          },
-          "flat": {
-            "show": null
-          },
-          "rMelt": {
-            "show": null
-          },
-          "way": {
-            "show": null
-          },
           "cores": {
             "type": "extrude",
             "in": "mic",

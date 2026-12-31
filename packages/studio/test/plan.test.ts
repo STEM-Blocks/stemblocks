@@ -23,14 +23,14 @@ test("every finished block stands in a category, and the lists name only blocks 
 });
 test("a block can stand in several categories", () => {
   for (const c of ["Mechanics", "Civil and Earth", "Materials"]) assert.ok(of("beam-deflection").includes(c), c);
-  assert.ok(of("laminar-pipe-velocity-shear-profile").includes("Life sciences"));
+  assert.ok(of("diffusion").includes("Life sciences"));
   assert.deepEqual(categoriesOf({ topics: ["structural analysis", "heat transfer"] }), ["Civil and Earth", "Heat and energy"]);
   assert.deepEqual(categoriesOf({ topics: ["knots"] }), ["Other"]);
 });
 test("a block is found by the Indonesian name of its topic", () => {
   assert.ok(find(blocks, "getaran").length > 4);
   assert.equal(find(blocks, "lentur")[0].id, "beam-deflection");
-  assert.ok(find(blocks, "penukar kalor").some((b) => b.id === "heat-exchanger"));
+  assert.ok(find(blocks, "titrasi").some((b) => b.id === "acid-base-buffer-curve"));
 });
 
 const pages = (n: number, size: number) => Array.from({ length: n }, (_, i) => `[Page ${i + 1}]\n${"x".repeat(size)} end${i + 1}`).join("\n\n");

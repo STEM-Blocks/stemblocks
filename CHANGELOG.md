@@ -10,13 +10,17 @@ What is new in StemBlocks, month by month. The site and the Studio on it change 
 
 ### Breaking
 
+- **Site, Blocks:** The library now has 74 blocks in place of 125. Each one that stays teaches a chapter of a school or university course that needs a moving picture, and each topic has one block. 51 side topics, doubles and topics that a still picture explains as well are gone, and so is the page for economics and society. If you use one of those, copy its file from the history on GitHub into your own project. The blocks about matrices, eigenvectors, standing waves and Euler's formula are new, and show the picture that textbooks use. (31 Dec)
+- **Site, Blocks:** Sixteen blocks now show the picture that textbooks use, without a story around it. In mathematics these are the unit circle, the derivative, the Riemann sum, the solid of revolution, the double integral, the dot product, linear programming and confidence intervals. In science and engineering they are simple harmonic motion, forced resonance, collisions, reaction rates, convolution, the Otto cycle, McCabe-Thiele stages and the eutectic phase diagram. Many parameters have new names, so saved links may lose their settings. Some blocks have fewer school levels. (31 Dec)
 - **Format:** A check that cannot fail is an error now: the same formula on both sides, only numbers, or a law that no run ever tests. Write one that compares two ways to the same value. (30 Dec)
 - **Desktop app:** The desktop app updates itself. A newer version is downloaded in the background, its signature is checked, and "Restart to update" waits for a click. A beta from before this, 0.1.0-beta.1, needs one download by hand. (28 Dec, [#20](https://github.com/sulurdotdev/stemblocks/pull/20))
 - **Site, Studio, Desktop app:** The site lives at [stemblocks.org](https://stemblocks.org). The old address still works, and so do links that were shared before. But a browser keeps projects and lessons for each address apart, so save what you made at the old one as a file, and open it at the new one. (28 Dec, [#26](https://github.com/sulurdotdev/stemblocks/pull/26))
 
 ### New
 
+- **Site:** Each block page now shows its authors and reviewers or invites teachers to review the model, and a new Contributors page lists everyone credited across the library. (31 Dec)
 - **Site, Studio:** Embed any library model or custom Studio block on external web pages such as Moodle, Google Sites, Notion, or WordPress with the new chromeless `/embed` and `/id/embed` routes and one-click `<iframe>` copy controls on block pages and in Studio Share. (31 Dec)
+- **Site:** You can now install stemblocks.org as a web app on Android, iOS and desktop. Visited simulations and pages stay cached so you can reopen and run them offline. (31 Dec)
 - **Studio:** Share in the Studio now includes a "Submit to the library" section. You can download your block as `<id>.json`, open a pre-filled GitHub submission form or copy a Markdown summary without installing Git or Node. (31 Dec)
 - **Agents:** A plugin for Claude Code and Codex brings the skill, the tools and all blocks at once. Two commands install it from GitHub, without a clone and without npm. The [page about the MCP server](https://stemblocks.org/docs/agents/mcp) has them. (30 Dec)
 - **Format, Agents, Studio:** `pnpm stem prove` makes each formula 10 % wrong and names those that no check notices. The MCP server and the assistant of the Studio do it with every full check. (30 Dec)

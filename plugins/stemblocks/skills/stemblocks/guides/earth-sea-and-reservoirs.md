@@ -19,4 +19,4 @@ Geological cross-sections, wells, waves, hulls and groundwater flow attach to na
 - To draw a liquid in a tube of any other kind, stand two cylinders on the same axis: the tube with `inner` and `"material": "glass"`, and the liquid with the inner radius, `from` the bottom `to` the level. An opaque tube hides the liquid. `glassware`, `tank`, `well` and `piezometer` do this by themselves.
 - Attach a `hull` with `on` to ride a `water` surface. Give `cg` and `cb` as heights above the keel or `[x, y]` pairs in hull coordinates. Ports: `cg`, `cb`, `keel`, `deck`, `waterline`.
 - `orbit` and `seepage` attach to a `layer` by name and bind local `x`, `y` and `d` (depth below top). Put `side: "left"` or `"right"` on strata when a central well crosses the middle so names stay clear of the borehole.
-- `blocks/json/wave-orbits.json`, `confined-artesian-theis.json` and `slope-stability-slices.json` are whole examples.
+- `blocks/json/wave-orbits.json` is a whole example.

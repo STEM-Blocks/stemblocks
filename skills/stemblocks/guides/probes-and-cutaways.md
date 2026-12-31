@@ -25,4 +25,4 @@ A `probe` is an instrument that the reader puts somewhere to see what is there. 
 - A cut on a `group` goes through all solids in it at one plane. `"cut": "none"` keeps one of them whole, as drawings do with shafts, bolts and balls. Lines, arrows and labels always stay.
 - Only a solid has a face. The `profile` of a lathe has to end where it starts, or on the axis at both ends. An open one is a thin shell.
 - The face is copper with lines. `"face": "part"` uses the colour of each part, with lines that turn from part to part: good for many parts that touch. `"local": true` lets the cut turn with a moving part.
-- `blocks/json/pipe-flow-probe.json` and `blocks/json/heat-exchanger.json` are whole examples.
+- `blocks/json/slider-crank.json` and `blocks/json/faraday-lenz-induction.json` are whole examples.

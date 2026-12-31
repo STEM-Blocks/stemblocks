@@ -19,4 +19,4 @@ Pressure around a body, temperature in a plate, the potential of charges, the he
 - Show one thing at a time: streamlines or arrows, not both. `opacity` with a hidden parameter lets a beat change between them.
 - A solid body in a hole goes a little below the map (negative z), or it covers a probe at its edge.
 - `where` that uses `t` cuts the map again in every frame. It works, but costs about twice the time.
-- `blocks/json/cylinder-flow.json` is a whole example.
+- `blocks/json/contours.json` is a whole example.

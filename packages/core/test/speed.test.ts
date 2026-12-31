@@ -160,7 +160,7 @@ test("what nobody can see gets no triangles", () => {
   assert.deepEqual([size(100, box), size(20, box), size(3, box)], [12, 108, 588]);
 });
 test("a run that is still worked out does not count as something that moves", () => {
-  const s = new Stem(JSON.parse(readFileSync(new URL("../../../blocks/json/angle-of-repose.json", import.meta.url), "utf8")) as StemDoc, { calm: true });
+  const s = new Stem(JSON.parse(readFileSync(new URL("./blocks/angle-of-repose.json", import.meta.url), "utf8")) as StemDoc, { calm: true });
   s.onFrame(() => {});
   s.show(true);
   for (let k = 0; k < 60 && !s.solving; k++) s.step(0.016);
@@ -171,7 +171,7 @@ test("a run that is still worked out does not count as something that moves", ()
 });
 
 test("two heaps settle one after the other before either runs, and the same picture is not drawn again until then", () => {
-  const doc = JSON.parse(readFileSync(new URL("../../../blocks/json/angle-of-repose.json", import.meta.url), "utf8")) as StemDoc;
+  const doc = JSON.parse(readFileSync(new URL("./blocks/angle-of-repose.json", import.meta.url), "utf8")) as StemDoc;
   // As in a browser, where a run is solved between the pictures
   const page = globalThis as { requestAnimationFrame?: unknown };
   page.requestAnimationFrame = () => 1;

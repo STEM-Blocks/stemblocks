@@ -43,7 +43,7 @@ test("a zoom lens under a hand leaves the lists of the block alone", () => {
 });
 
 test("a curve over a setting follows the time while the model runs", () => {
-  const doc = JSON.parse(readFileSync(new URL("../../../blocks/json/gauss-shell-field.json", import.meta.url), "utf8")) as StemDoc;
+  const doc = JSON.parse(readFileSync(new URL("./blocks/gauss-shell-field.json", import.meta.url), "utf8")) as StemDoc;
   const s = new Stem(doc, { calm: true });
   const [plot] = s.block.plots;
   // Inside the ball the value at the slider stays 0, so that value alone cannot tell

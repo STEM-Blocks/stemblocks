@@ -8,6 +8,10 @@ declare module "virtual:blocks" {
   const list: import("../build/content.ts").BlockMeta[];
   export default list;
 }
+declare module "virtual:credits" {
+  const map: import("./credits.ts").CreditsMap;
+  export default map;
+}
 declare module "virtual:docs" {
   const list: import("../build/content.ts").DocMeta[];
   export default list;

@@ -29,7 +29,7 @@ test("a name knows whether something light lies behind it", () => {
 });
 
 test("on a dark page a name over a light map has the ink of a light page", () => {
-  const doc = JSON.parse(readFileSync(new URL("../../../blocks/json/cylinder-flow.json", import.meta.url), "utf8")) as StemDoc;
+  const doc = JSON.parse(readFileSync(new URL("./blocks/cylinder-flow.json", import.meta.url), "utf8")) as StemDoc;
   const s = new Stem(doc, { calm: true });
   aim(s, { beat: doc.story!.at(-1)!.id, dark: true });
   s.sim.at(s.t);

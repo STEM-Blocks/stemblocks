@@ -2,664 +2,577 @@
   "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "unit-circle-trig-waves",
-  "title": "How a turning wheel draws a sine wave",
-  "about": "A big wheel turns evenly, but your height does not change evenly. At the side of the wheel the cabin moves almost straight up or down, at the top and the bottom almost sideways. Draw your height over time and you get a sine wave. You get in at the bottom, and above the roof of the flats you can see the sea. One second here is one minute of the ride.",
+  "title": "How the unit circle draws sine and cosine waves",
+  "about": "A point turns evenly around a circle, and its vertical coordinate draws a sine wave against the angle. Its horizontal coordinate draws a cosine wave. Watch the point on the circle on the left and the wave it traces on the right.",
   "topics": [
     "trigonometry",
     "unit circle",
     "sine wave",
-    "circular motion"
+    "cosine wave"
   ],
   "params": {
-    "roof": {
-      "label": "Height of the roof",
-      "tex": "h",
-      "value": 49,
-      "min": 10,
-      "max": 61,
-      "step": 1,
-      "unit": "m"
+    "A": {
+      "label": "Amplitude",
+      "tex": "A",
+      "value": 1,
+      "min": 0.5,
+      "max": 1.5,
+      "step": 0.25
+    },
+    "phi": {
+      "label": "Starting phase",
+      "tex": "\\varphi",
+      "value": 0,
+      "min": 0,
+      "max": 90,
+      "step": 15,
+      "unit": "deg"
     },
     "T": {
-      "label": "Time of one turn",
-      "tex": "T",
-      "value": 12,
-      "min": 4,
-      "max": 12,
-      "step": 1,
-      "unit": "min"
-    },
-    "R": {
-      "value": 30,
+      "value": 4,
+      "unit": "s",
       "hidden": true,
-      "unit": "m",
-      "about": "Radius of the wheel",
-      "tex": "R"
+      "about": "Time for the graph to sweep 360 degrees"
     },
-    "hub": {
-      "value": 34,
-      "hidden": true,
-      "unit": "m",
-      "about": "Height of the axle",
-      "tex": "h_0"
-    },
-    "s10": {
-      "value": 10,
-      "hidden": true,
-      "unit": "m",
-      "about": "Metres for one unit of the scene"
-    },
-    "lit": {
+    "showTri": {
       "value": 1,
       "hidden": true,
-      "about": "1 paints the cabins gold that see the sea"
+      "about": "Set to 1 to show the sine and cosine sides of the triangle"
     },
-    "marks": {
+    "showWave": {
       "value": 1,
       "hidden": true,
-      "about": "1 shows the mast with the marks"
+      "about": "Set to 1 to draw the sine wave on the graph"
+    },
+    "showCos": {
+      "value": 0,
+      "hidden": true,
+      "about": "Set to 1 to draw the cosine wave on the graph"
     }
   },
-  "maps": {
-    "house": [
-      "#c9b9a6",
-      "#c9b9a6"
-    ],
-    "glass": [
-      "#54636e",
-      "#54636e"
-    ],
-    "roofc": [
-      "#8c5a48",
-      "#8c5a48"
-    ],
-    "sea": [
-      "#3f8fb8",
-      "#3f8fb8"
-    ],
-    "lawn": [
-      "#8fae74",
-      "#8fae74"
-    ],
-    "iron": [
-      "#e6e9ea",
-      "#e6e9ea"
-    ],
-    "you": [
-      "#d1382c",
-      "#d1382c"
-    ],
-    "leg": [
-      "#7d8a92",
-      "#7d8a92"
-    ],
-    "mastc": [
-      "#5d6870",
-      "#5d6870"
-    ],
-    "cabin": [
-      "#5f7f9b",
-      "#f6b526"
-    ]
-  },
   "vars": {
-    "x": {
-      "expr": "R*sin(turn)",
-      "unit": "m",
-      "about": "Your place across"
+    "theta": {
+      "expr": "2*pi*t/T",
+      "unit": "rad",
+      "label": "Angle",
+      "tex": "\\theta"
     },
-    "y": {
-      "expr": "hub - R*cos(turn)",
-      "unit": "m",
-      "label": "Your height"
+    "thetaDeg": {
+      "expr": "360*t/T",
+      "unit": "deg",
+      "label": "Angle",
+      "tex": "\\theta"
     },
-    "share": {
-      "expr": "acos(clamp((roof - hub)/R, -1, 1))/pi",
-      "label": "Share of the ride with the sea in view"
+    "xP": {
+      "expr": "A*cos(dir)",
+      "label": "Horizontal coordinate",
+      "tex": "x"
     },
-    "part": {
-      "expr": "clamp((hub + R - roof)/(2*R), 0, 1)",
-      "label": "Share of the height above the roof"
+    "yP": {
+      "expr": "A*sin(dir)",
+      "label": "Vertical coordinate",
+      "tex": "y"
     },
-    "free": {
-      "expr": "max(hub + R - roof, 0*R)",
-      "unit": "m",
-      "about": "How much of the wheel stands above the roof"
-    },
-    "most": {
-      "expr": "2*pi*R/T",
-      "unit": "m/min",
-      "label": "Speed of climbing at the height of the axle"
+    "dir": {
+      "expr": "theta + phi*pi/180",
+      "unit": "rad",
+      "about": "Direction of the radius, from the positive x axis"
     }
   },
   "states": {
-    "turn": {
-      "init": 0,
-      "rate": "2*pi/T",
-      "label": "Angle from the bottom"
+    "sinNum": {
+      "init": "sin(phi*pi/180)",
+      "rate": "(2*pi/T)*cosNum",
+      "about": "Sine integrated from its rate of change"
     },
-    "seen": {
-      "init": 0,
-      "rate": "y > roof ? 1 : 0",
-      "unit": "min",
-      "label": "Time with the sea in view"
+    "cosNum": {
+      "init": "cos(phi*pi/180)",
+      "rate": "-(2*pi/T)*sinNum",
+      "about": "Cosine integrated from its rate of change"
     }
   },
   "time": {
-    "duration": "T",
-    "unit": "min",
-    "rate": 1,
-    "loop": false,
+    "duration": 4,
+    "unit": "s",
+    "rate": 0.6,
+    "loop": true,
     "label": "Time"
   },
   "view": {
-    "mode": "3d",
+    "mode": "2d",
     "modes": [
-      "3d"
+      "2d"
     ],
-    "aspect": 1.4,
-    "phone": 1.15,
-    "yaw": -14,
-    "pitch": 9
+    "aspect": 1.65,
+    "phone": 1.35,
+    "center": [
+      0.3,
+      0,
+      0
+    ],
+    "width": 10.2
   },
   "nodes": {
-    "lawn": {
-      "type": "box",
+    "circleAxes": {
+      "type": "axes",
       "at": [
-        0.4,
-        -0.06,
-        -0.3
-      ],
-      "size": [
-        10.4,
-        0.12,
-        3.6
-      ],
-      "round": 0,
-      "about": "The park.",
-      "legend": "none",
-      "map": "lawn",
-      "color": 0,
-      "range": [
+        -2.45,
         0,
-        1
-      ]
+        0
+      ],
+      "system": "cartesian",
+      "x": [
+        -1.6,
+        1.6
+      ],
+      "y": [
+        -1.6,
+        1.6
+      ],
+      "step": 1,
+      "names": [
+        "$x$",
+        "$y$"
+      ],
+      "heads": "end",
+      "tone": "muted"
     },
-    "sea": {
-      "type": "box",
-      "at": [
-        0.4,
-        -0.07,
-        -4.6
-      ],
-      "size": [
-        10.4,
-        0.1,
-        5
-      ],
-      "round": 0,
-      "about": "The sea, behind the flats.",
-      "legend": "none",
-      "map": "sea",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "flats": {
-      "type": "box",
-      "at": [
-        0,
-        "roof/s10/2",
-        -1.35
-      ],
-      "size": [
-        8,
-        "roof/s10",
-        0.8
-      ],
-      "round": 0,
-      "about": "A block of flats between the wheel and the sea.",
-      "legend": "none",
-      "map": "house",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "floors": {
-      "type": "box",
-      "repeat": {
-        "k": 21
-      },
-      "at": [
-        0,
-        ".3*k + .17",
-        -0.945
-      ],
-      "size": [
-        7.6,
-        0.13,
-        0.03
-      ],
-      "round": 0,
-      "show": ".3*k + .28 < roof/s10 ? 1 : 0",
-      "about": "Windows of the flats, one row for each floor of 3 m.",
-      "legend": "none",
-      "map": "glass",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "edge": {
-      "type": "box",
-      "at": [
-        0,
-        "roof/s10 + .03",
-        -1.35
-      ],
-      "size": [
-        8.16,
-        0.08,
-        0.96
-      ],
-      "round": 0,
-      "about": "The roof. From above it you see the sea.",
-      "legend": "none",
-      "map": "roofc",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "legs": {
-      "type": "cylinder",
-      "repeat": {
-        "k": 2
-      },
-      "from": [
-        "1.35*(2*k - 1)",
-        0,
-        -0.25
-      ],
-      "to": [
-        0,
-        "hub/s10",
-        -0.25
-      ],
-      "r": 0.07,
-      "about": "The stand of the wheel.",
-      "legend": "none",
-      "map": "leg",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "axle": {
-      "type": "cylinder",
-      "from": [
-        0,
-        "hub/s10",
-        -0.3
-      ],
-      "to": [
-        0,
-        "hub/s10",
-        0.2
-      ],
-      "r": 0.16,
-      "about": "The axle.",
-      "legend": "none",
-      "map": "leg",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "rim": {
-      "type": "tube",
+    "circle": {
+      "type": "line",
       "curve": {
         "over": {
-          "u": [
+          "s": [
             0,
             "2*pi",
-            72
+            96
           ]
         },
         "at": [
-          "R/s10*sin(u)",
-          "hub/s10 - R/s10*cos(u)",
+          "-2.45 + A*cos(s)",
+          "A*sin(s)",
           0
         ]
       },
-      "r": 0.05,
-      "about": "The rim of the wheel.",
-      "legend": "none",
-      "map": "iron",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
+      "tone": "muted",
+      "width": 1.8,
+      "about": "Circle of radius $A$."
     },
-    "spokes": {
+    "start": {
       "type": "line",
-      "repeat": {
-        "i": 24
-      },
       "points": [
         [
+          -2.45,
           0,
-          "hub/s10",
-          0
+          0.01
         ],
         [
-          "R/s10*sin(turn + i*pi/12)",
-          "hub/s10 - R/s10*cos(turn + i*pi/12)",
-          0
+          "-2.45 + A*cos(phi*pi/180)",
+          "A*sin(phi*pi/180)",
+          0.01
         ]
       ],
-      "width": 1.2,
-      "about": "The spokes.",
-      "legend": "none",
-      "map": "iron",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
+      "tone": "muted",
+      "dash": true,
+      "width": 1.4,
+      "show": "phi > 1",
+      "about": "Where the radius starts, at the starting phase $\\varphi$."
     },
-    "cabins": {
-      "type": "box",
-      "repeat": {
-        "i": 23
-      },
-      "at": [
-        "R/s10*sin(turn + (i + 1)*pi/12)",
-        "hub/s10 - R/s10*cos(turn + (i + 1)*pi/12) - .08",
-        0.08
-      ],
-      "size": [
-        0.34,
-        0.32,
-        0.3
-      ],
-      "round": 0.05,
-      "color": "lit > 0.5 && t > 0*T && hub - R*cos(turn + (i + 1)*pi/12) > roof ? 1 : 0",
-      "map": "cabin",
-      "range": [
-        0,
-        1
-      ],
-      "about": "The other cabins, at equal distances on the rim. Those that see the sea are gold.",
-      "legend": "none"
-    },
-    "you": {
-      "type": "box",
-      "at": [
-        "x/s10",
-        "y/s10 - .08",
-        0.1
-      ],
-      "size": [
-        0.46,
-        0.44,
-        0.4
-      ],
-      "round": 0.07,
-      "about": "Your cabin.",
-      "legend": "none",
-      "map": "you",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "youName": {
-      "type": "label",
-      "at": [
-        "x/s10 + (x < 0 ? -.3 : .3)",
-        "y/s10 + .1",
-        0.3
-      ],
-      "side": "x < 0 ? left : right",
-      "text": "You"
-    },
-    "view": {
-      "type": "label",
-      "at": [
-        0,
-        1.75,
-        0.3
-      ],
-      "side": "center",
-      "text": "Sea in view: {seen:2}",
-      "tone": "accent",
-      "show": "seen > 0*T ? 1 : 0"
-    },
-    "mast": {
-      "type": "cylinder",
-      "from": [
-        4.7,
-        0,
-        0
-      ],
-      "to": [
-        4.7,
-        "(hub + R)/s10 + .2",
-        0
-      ],
-      "r": 0.05,
-      "show": "marks",
-      "about": "A mast beside the wheel.",
-      "legend": "none",
-      "map": "mastc",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "level": {
+    "radius": {
       "type": "line",
       "points": [
         [
-          "x/s10",
-          "y/s10",
-          0.1
+          -2.45,
+          0,
+          0.02
         ],
         [
-          4.7,
-          "y/s10",
-          0.1
+          "-2.45 + xP",
+          "yP",
+          0.02
+        ]
+      ],
+      "tone": "ink",
+      "width": 2.2,
+      "about": "Radius from the origin to point $P$."
+    },
+    "angleArc": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            "phi*pi/180",
+            "max(dir, phi*pi/180 + 0.0001)",
+            60
+          ]
+        },
+        "at": [
+          "-2.45 + 0.28*A*cos(s)",
+          "0.28*A*sin(s)",
+          0.02
+        ]
+      },
+      "tone": "ink",
+      "width": 1.8,
+      "show": "theta > 0.04",
+      "about": "Angle $\\theta$ that the radius has turned since the start."
+    },
+    "angleLabel": {
+      "type": "label",
+      "at": [
+        "-2.45 + 0.42*A*cos(phi*pi/180 + theta/2)",
+        "0.42*A*sin(phi*pi/180 + theta/2)",
+        0.04
+      ],
+      "text": "$\\theta$",
+      "tone": "ink",
+      "show": "theta > 0.35 && theta < 5.9"
+    },
+    "cosSide": {
+      "type": "line",
+      "points": [
+        [
+          -2.45,
+          0,
+          0.03
+        ],
+        [
+          "-2.45 + xP",
+          0,
+          0.03
+        ]
+      ],
+      "tone": "velocity",
+      "width": 4,
+      "show": "showTri",
+      "about": "Horizontal side of the triangle: $A\\cos\\theta$."
+    },
+    "sinSide": {
+      "type": "line",
+      "points": [
+        [
+          "-2.45 + xP",
+          0,
+          0.03
+        ],
+        [
+          "-2.45 + xP",
+          "yP",
+          0.03
+        ]
+      ],
+      "tone": "accent",
+      "width": 4,
+      "show": "showTri",
+      "about": "Vertical side of the triangle: $A\\sin\\theta$."
+    },
+    "pointP": {
+      "type": "sphere",
+      "at": [
+        "-2.45 + xP",
+        "yP",
+        0.05
+      ],
+      "r": 0.08,
+      "tone": "ink",
+      "legend": "none",
+      "about": "Point $P$ moving evenly around the circle."
+    },
+    "labelP": {
+      "type": "label",
+      "at": [
+        "-2.45 + (A + 0.26)*cos(dir)",
+        "(A + 0.26)*sin(dir) + (abs(sin(dir)) < 0.25 ? 0.26 : 0)",
+        0.06
+      ],
+      "text": "$P$",
+      "tone": "ink"
+    },
+    "graphAxes": {
+      "type": "axes",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "system": "cartesian",
+      "x": [
+        0,
+        360
+      ],
+      "y": [
+        -1.6,
+        1.6
+      ],
+      "size": [
+        3.6,
+        3.2
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "step": [
+        90,
+        1
+      ],
+      "names": [
+        "$\\theta$ [°]",
+        "$y$"
+      ],
+      "heads": "end",
+      "tone": "muted"
+    },
+    "projLine": {
+      "type": "line",
+      "points": [
+        [
+          "-2.45 + xP",
+          "yP",
+          0.02
+        ],
+        [
+          "3.6*t/T",
+          "yP",
+          0.02
         ]
       ],
       "dash": true,
-      "width": 1.5,
+      "width": 1.4,
       "tone": "accent",
-      "show": "marks",
-      "about": "The height of your cabin, carried over to the mast.",
-      "legend": "none"
+      "opacity": 0.8,
+      "show": "showWave",
+      "about": "Horizontal dashed line joining $P$ to the pen on the sine curve."
     },
-    "stripes": {
-      "type": "cylinder",
-      "repeat": {
-        "k": 13
-      },
-      "at": [
-        4.7,
-        "(hub - R*cos(k*pi/12))/s10",
-        0
-      ],
-      "h": 0.07,
-      "r": 0.17,
-      "show": "marks > 0.5 && t >= k*T/24 - 0.001*T && t > 0*T ? 1 : 0",
-      "about": "Your height, marked at equal steps of time on the way up.",
-      "legend": "none",
-      "map": "you",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    }
-  },
-  "legend": [],
-  "plots": {
-    "height": {
-      "title": "Your height during the ride",
-      "future": false,
-      "y": [
-        {
-          "expr": "y",
-          "label": "You"
+    "sineCurve": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            "max(t/T, 0.0001)",
+            180
+          ]
         },
-        {
-          "expr": "roof",
-          "label": "Roof",
-          "dash": true
-        }
+        "at": [
+          "3.6*s",
+          "A*sin(2*pi*s + phi*pi/180)",
+          0.03
+        ]
+      },
+      "tone": "accent",
+      "width": 3,
+      "show": "showWave",
+      "about": "Sine curve drawn by the height of $P$."
+    },
+    "sinePen": {
+      "type": "sphere",
+      "at": [
+        "3.6*t/T",
+        "yP",
+        0.05
       ],
-      "yLabel": "Height"
+      "r": 0.075,
+      "tone": "accent",
+      "legend": "none",
+      "show": "showWave",
+      "about": "Pen tracing the sine curve."
+    },
+    "sineTag": {
+      "type": "label",
+      "at": [
+        "3.6*max((90 - phi)/360, 0.06)",
+        "A + 0.25",
+        0.06
+      ],
+      "text": "$\\sin$",
+      "tone": "accent",
+      "show": "showWave && t/T > (90 - phi)/360 + 0.08"
+    },
+    "cosCurve": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            "max(t/T, 0.0001)",
+            180
+          ]
+        },
+        "at": [
+          "3.6*s",
+          "A*cos(2*pi*s + phi*pi/180)",
+          0.02
+        ]
+      },
+      "tone": "velocity",
+      "width": 2.5,
+      "show": "showCos",
+      "about": "Cosine curve drawn by the horizontal coordinate of $P$."
+    },
+    "cosPen": {
+      "type": "sphere",
+      "at": [
+        "3.6*t/T",
+        "xP",
+        0.05
+      ],
+      "r": 0.065,
+      "tone": "velocity",
+      "legend": "none",
+      "show": "showCos",
+      "about": "Pen tracing the cosine curve."
+    },
+    "cosTag": {
+      "type": "label",
+      "at": [
+        "3.6*(180 - phi)/360",
+        "-A - 0.28",
+        0.06
+      ],
+      "text": "$\\cos$",
+      "tone": "velocity",
+      "show": "showCos && t/T > (180 - phi)/360 + 0.02"
     }
   },
   "readouts": [
-    "share",
-    "part"
+    "thetaDeg",
+    "yP",
+    "xP"
   ],
   "equations": {
-    "share": {
-      "tex": "\\cos(\\pi \\cdot \\text{share}) = \\frac{\\sym{roof} - \\sym{hub}}{\\sym{R}}",
-      "about": "The cosine turns a height into an angle. The angle is the time, because the wheel turns evenly."
+    "trig": {
+      "tex": "y = \\sym{A}\\sin(\\theta + \\sym{phi}), \\quad x = \\sym{A}\\cos(\\theta + \\sym{phi})",
+      "about": "The vertical and horizontal coordinates of point $P$ on a circle of radius $A$."
+    },
+    "shift": {
+      "tex": "\\cos\\theta = \\sin(\\theta + 90^\\circ)",
+      "about": "Cosine reaches every value a quarter turn before sine."
     }
   },
   "checks": [
     {
-      "about": "The time with the sea in view, counted during the ride, is what the angle on the circle says.",
-      "expr": "t > 0.9999*T ? seen : T*share",
-      "equals": "T*share",
-      "tol": 0.004
+      "about": "Sine integrated from its rate of change matches the height of P",
+      "expr": "A*sinNum",
+      "equals": "yP",
+      "scale": 1,
+      "tol": 0.001
     },
     {
-      "about": "The cabin moves up and down as a cosine of time.",
-      "expr": "y",
-      "equals": "hub - R*cos(2*pi*t/T)",
+      "about": "Cosine integrated from its rate of change matches the horizontal coordinate of P",
+      "expr": "A*cosNum",
+      "equals": "xP",
+      "scale": 1,
+      "tol": 0.001
+    },
+    {
+      "about": "The two sides of the right triangle satisfy x^2 + y^2 = A^2",
+      "expr": "xP^2 + yP^2",
+      "equals": "A^2",
       "tol": 0.0001
     },
     {
-      "about": "The share of cabins above the roof is the share of the time, to within one cabin.",
-      "expr": "abs(sum(i, 0, 23, hub - R*cos(turn + i*pi/12) > roof ? 1 : 0)/24 - share) < 1.01/24 ? 1 : 0",
-      "equals": 1
-    },
-    {
-      "about": "With only the top quarter of the height free, the sea is in view for a third of the ride.",
-      "expr": "t > 0.9999*T ? seen/T : 1/3",
-      "equals": "1/3",
-      "tol": 0.004,
+      "about": "A starting phase of 90 degrees turns the sine wave into a cosine wave",
+      "expr": "yP",
+      "equals": "A*cos(2*pi*t/T)",
       "with": {
-        "roof": 49
-      }
+        "phi": 90
+      },
+      "scale": 1,
+      "tol": 0.0001
     }
   ],
   "story": [
     {
-      "id": "third",
-      "title": "The top quarter takes a third",
+      "id": "trace",
+      "title": "The height of P draws a sine wave",
       "at": 0,
-      "until": 12,
+      "until": 4,
       "set": {
-        "T": 12,
-        "lit": 1,
-        "roof": 49,
-        "marks": 0
+        "A": 1,
+        "phi": 0,
+        "showTri": 1,
+        "showWave": 1,
+        "showCos": 0
       },
       "show": [
-        "height"
+        "trig"
       ],
+      "say": "As [point P](pointP) turns evenly around the [circle](circle), the [dashed line](projLine) carries its height onto the graph. The [orange vertical side](sinSide) of the triangle is $y = A\\sin\\theta$. One full turn of $360^\\circ$ draws one complete [sine wave](sineCurve)."
+    },
+    {
+      "id": "steep",
+      "title": "Where the height changes fastest",
+      "at": 0,
+      "until": 2,
+      "set": {
+        "A": 1,
+        "phi": 0,
+        "showTri": 1,
+        "showWave": 1,
+        "showCos": 0
+      },
       "ask": {
         "set": {
-          "lit": 0
+          "showWave": 0,
+          "showCos": 0
         },
-        "question": "The [wheel](rim) is 60 m high from the lowest [cabin](you) to the highest. Only the top 15 m, a quarter, stand above the [roof](edge). One turn takes {T:2}. For how long do you see the sea?",
+        "question": "[Point P](pointP) moves around the [circle](circle) at a steady speed. As it turns from $0^\\circ$ to $180^\\circ$, where does its height change fastest?",
         "options": [
           {
-            "text": "3 minutes, a quarter of the ride",
-            "reply": "That would be right for a lift that climbs evenly. A cabin does not: near the top it moves mostly sideways."
+            "text": "At $90^\\circ$, at the top of the circle",
+            "reply": "At $90^\\circ$ the height is largest, not changing fastest. There the point moves sideways, so the curve is flat at the peak."
           },
           {
-            "text": "4 minutes, a third of the ride",
+            "text": "At $0^\\circ$ and $180^\\circ$, where the height crosses zero",
             "right": true,
-            "reply": "Near the top a cabin moves mostly sideways, so it stays high for longer."
+            "reply": "At $0^\\circ$ and $180^\\circ$ the circle runs straight up or down, so all of the motion goes into changing the height. The wave is steepest there."
           },
           {
-            "text": "2 minutes, because the top goes by quickly",
-            "reply": "The cabin moves on evenly along the rim, but near the top it hardly changes its height. So it stays longer."
+            "text": "Everywhere equally, because $P$ turns at a steady speed",
+            "reply": "The speed along the rim is steady, but its direction turns. Near the top it points sideways, so the height barely changes."
           }
         ]
       },
-      "say": "Count the [golden cabins](cabins): about 8 of the 24 are above the roof at any moment. A third of the rim lies in the top quarter of the height."
+      "show": [
+        "trig"
+      ],
+      "say": "When [point P](pointP) passes $0^\\circ$ and $180^\\circ$, the [sine curve](sineCurve) is steepest. At $90^\\circ$, the curve reaches its peak of {A:2} and turns flat."
     },
     {
-      "id": "climb",
-      "title": "Fastest where the axle is",
+      "id": "cosine",
+      "title": "Cosine leads by a quarter turn",
       "at": 0,
-      "until": 6,
+      "until": 4,
       "set": {
-        "T": 12,
-        "lit": 1,
-        "roof": 49,
-        "marks": 1
+        "A": 1,
+        "phi": 0,
+        "showTri": 1,
+        "showWave": 1,
+        "showCos": 1
       },
       "show": [
-        "height"
+        "shift"
       ],
-      "ask": {
-        "question": "On the way up, your height is marked on the [mast](mast) every half minute. The wheel turns evenly. Where will the marks lie furthest apart?",
-        "options": [
-          {
-            "text": "Nowhere, they are all equally far apart",
-            "reply": "The steps along the rim are equal. The steps in height are not."
-          },
-          {
-            "text": "Near the top and the bottom",
-            "reply": "There the cabin moves sideways, so the marks crowd together."
-          },
-          {
-            "text": "Half way up",
-            "right": true,
-            "reply": "There the rim goes straight up, so the whole motion is climbing."
-          }
-        ]
-      },
-      "say": "Beside the [axle](axle) you climb {most:2}. At the top and the bottom you do not climb at all. Drawn over time, this makes a wave: steep in the middle and flat at its ends."
+      "say": "The [blue horizontal side](cosSide) of the triangle is $x = A\\cos\\theta$. Drawn on the same axes, the [cosine curve](cosCurve) has the same shape as the [sine curve](sineCurve), shifted $90^\\circ$ to the left. Where sine starts at zero and rises, cosine is already at its peak."
     },
     {
-      "id": "own",
-      "title": "Build higher, or turn faster",
+      "id": "explore",
+      "title": "Change the radius and the start",
       "at": 0,
-      "until": 12,
+      "until": 0.9,
       "set": {
-        "roof": 19,
-        "T": 12,
-        "lit": 1,
-        "marks": 1
+        "A": 1.25,
+        "phi": 45,
+        "showTri": 1,
+        "showWave": 1,
+        "showCos": 0
       },
       "show": [
-        "roof",
-        "T",
-        "share",
-        "part"
+        "A",
+        "phi",
+        "trig"
       ],
-      "say": "Now three quarters of the height are free, but only two thirds of the time. Look for the roof where both shares are the same. Then let the wheel turn faster: the minutes change, the share does not."
+      "say": "The radius is now $A = {A:3}$, so the [wave](sineCurve) reaches higher. The point starts at $\\varphi = {phi:2}$, so its height does not begin at zero and the peak comes earlier. Set $\\varphi$ to $90^\\circ$ and the sine wave becomes a cosine wave."
     }
   ]
 }

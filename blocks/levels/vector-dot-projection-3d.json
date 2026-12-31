@@ -3,251 +3,89 @@
   "levels": {
     "sma": {
       "courses": [
-        "Mathematics, grade 11: 3D vectors, dot product and projection"
+        "Mathematics, grade 11: vectors, dot product and projection"
       ]
     },
     "s1": {
       "courses": [
-        "Multivariable Calculus and Linear Algebra: orthogonal projection and work"
+        "Physics 1 and Linear Algebra: work and orthogonal projection"
       ],
       "patch": {
-        "title": "Projection of a force in three dimensions",
-        "about": "Any force can be split into a part along the track and a part at right angles to it. Only the part along the track does work on a cart that is held by rails. The dot product with the direction of the track gives exactly this part. Two drones pull two carts with equal force, one straight along the track, the other in 3D.",
-        "params": {
-          "F": {
-            "hidden": false
-          }
-        },
-        "vars": {
-          "Fperp": {
-            "expr": "F*hypot(ay, az)",
-            "unit": "N",
-            "label": "Perpendicular component",
-            "tex": "F_\\perp"
-          },
-          "theta3d": {
-            "expr": "acos(clamp(ax, -1, 1))*deg",
-            "unit": "deg",
-            "label": "3D angle to the track",
-            "tex": "\\theta"
-          },
-          "KE": {
-            "expr": "0.5*m*v^2",
-            "unit": "J",
-            "label": "Kinetic energy",
-            "tex": "K"
-          }
-        },
-        "nodes": {
-          "drop": null,
-          "shadow": {
-            "label": "{Fx:0}"
-          },
-          "perpVec": {
-            "type": "arrow",
-            "at": [
-              "X + rope*ax",
-              0.85,
-              0.8
-            ],
-            "vec": [
-              0,
-              "rope*ay",
-              "rope*az"
-            ],
-            "r": 0.045,
-            "tone": "velocity",
-            "label": "{Fperp:0}",
-            "legend": "none",
-            "show": "split > 0.5 && Fperp > 0.02*F ? 1 : 0",
-            "about": "Perpendicular component of the pull, balanced by the rails and weight."
-          }
-        },
-        "readouts": [
-          "Fx",
-          "Fperp",
-          "theta3d",
-          "work",
-          "KE"
-        ],
-        "equations": {
-          "dot": {
-            "tex": "\\sym{work} = \\vec{F}\\cdot\\vec{d} = F_x\\,\\Delta x = |\\vec{F}|\\,|\\vec{d}|\\cos\\theta",
-            "about": "Work is the dot product of the force and the displacement along the rail."
-          },
-          "decomp": {
-            "tex": "\\vec{F} = \\vec{F}_\\parallel + \\vec{F}_\\perp, \\quad \\vec{F}_\\parallel = (\\vec{F}\\cdot\\hat{e}_x)\\,\\hat{e}_x",
-            "about": "Orthogonal decomposition onto the track direction: the parallel and perpendicular parts satisfy $\\vec{F}_\\parallel\\cdot\\vec{F}_\\perp = 0$."
-          },
-          "ke": {
-            "tex": "\\sym{work} = \\tfrac{1}{2} m v^2 = \\sym{KE}",
-            "about": "With no friction, the work of the parallel component equals the kinetic energy gained."
-          }
-        },
-        "checks": [
-          {
-            "about": "The work of the pull is the energy of the cart",
-            "at": 2,
-            "expr": "work",
-            "equals": "m*v^2/2",
-            "scale": 100,
-            "tol": 0.001
-          },
-          {
-            "about": "At 60° the cart gets half as far",
-            "with": {
-              "side": 60,
-              "up": 0
-            },
-            "at": 2.4,
-            "expr": "x",
-            "equals": "x0/2",
-            "tol": 0.001
-          },
-          {
-            "about": "At a right angle it stays where it is",
-            "with": {
-              "side": 90,
-              "up": 30
-            },
-            "at": 2.4,
-            "expr": "x",
-            "equals": 0,
-            "scale": 1,
-            "tol": 0.0001
-          },
-          {
-            "about": "The straight cart follows F t² / 2m",
-            "at": 2.4,
-            "expr": "x0",
-            "equals": "F*t^2/(2*m)",
-            "tol": 0.001
-          },
-          {
-            "about": "The rope keeps its length in every direction",
-            "expr": "hypot(ax, ay, az)",
-            "equals": 1
-          },
-          {
-            "about": "Orthogonal decomposition satisfies Pythagoras",
-            "expr": "Fx^2 + Fperp^2",
-            "equals": "F^2",
-            "tol": 0.001
-          },
-          {
-            "about": "45° sideways and 45° upward gives a 60° 3D angle",
-            "with": {
-              "side": 45,
-              "up": 45
-            },
-            "expr": "theta3d",
-            "equals": "60*deg*pi/180",
-            "tol": 0.001
-          }
-        ],
+        "title": "Work and orthogonal projection via the dot product",
+        "about": "The dot product connects geometry to physics: work $W = \\vec{F}\\cdot\\vec{s}$ keeps only the component of force along the displacement. In linear algebra, it decomposes any vector into parts parallel and orthogonal to a direction. Here, the blue vector rotates while its orthogonal projection onto the black vector and the dot product update.",
         "story": [
           {
-            "id": "angle3d",
-            "title": "Two 45° turns make a 60° 3D angle, not 90°",
+            "id": "work",
+            "title": "Only the parallel component does work",
             "at": 0,
-            "until": 2.4,
+            "until": 2,
             "set": {
-              "side": 45,
-              "up": 45,
-              "F": 200,
-              "goal": 1,
-              "split": 1
+              "a": 3,
+              "b": 4,
+              "showProj": 1
             },
+            "say": "Read the [blue arrow](vecA) as a force $\\vec{F}$ and the [black arrow](vecB) as a displacement $\\vec{s}$. Only the [parallel projection](projSeg) $|\\vec{a}|\\cos\\theta$ contributes to $W = \\vec{F}\\cdot\\vec{s}$; the [orthogonal residual](drop) satisfies $(\\vec{a} - \\vec{a}_\\parallel)\\cdot\\vec{b} = 0$ and does zero work.",
             "show": [
-              "decomp",
-              "Fx",
-              "Fperp",
-              "theta3d"
-            ],
-            "ask": {
-              "set": {
-                "split": 0
-              },
-              "question": "The drone pulls with $|\\vec{F}| = {F:0}$, turned $45^\\circ$ sideways and $45^\\circ$ upward. What is the scalar projection $F_\\parallel = \\vec{F}\\cdot\\hat{e}_x$ along the track?",
-              "options": [
-                {
-                  "text": "$0\\text{ N}$, because $45^\\circ + 45^\\circ = 90^\\circ$",
-                  "reply": "Angles in orthogonal planes do not add. The x-component multiplies two cosines: $\\cos 45^\\circ\\cos 45^\\circ = 0.5$, giving $100\\text{ N}$."
-                },
-                {
-                  "text": "$100\\text{ N}$, giving a 3D angle of $60^\\circ$",
-                  "right": true,
-                  "reply": "$F_\\parallel = F\\cos 45^\\circ\\cos 45^\\circ = 100\\text{ N}$, so $\\theta = \\arccos(0.5) = 60^\\circ$."
-                },
-                {
-                  "text": "$141\\text{ N}$, equal to $F\\cos 45^\\circ$",
-                  "reply": "That counts only one turn. Tilting upward shortens the horizontal projection by another factor of $\\cos 45^\\circ$."
-                }
-              ]
-            },
-            "say": "The force splits orthogonally into the [parallel arrow](shadow) ($F_\\parallel = {Fx:0}$) along the track and the [perpendicular arrow](perpVec) ($F_\\perp = {Fperp:0}$). Check Pythagoras: $F_\\parallel^2 + F_\\perp^2 = F^2$."
+              "geo",
+              "dot"
+            ]
           },
           {
-            "id": "work",
-            "title": "Work scales as the square of the projection",
-            "at": 0,
-            "until": 2.4,
+            "id": "zero",
+            "title": "Zero work at right angles",
+            "at": 1,
+            "until": 3,
             "set": {
-              "side": 60,
-              "up": 0,
-              "F": 200,
-              "goal": 1,
-              "split": 1
+              "a": 4,
+              "b": 4,
+              "showProj": 1
             },
-            "show": [
-              "dot",
-              "ke",
-              "work",
-              "KE"
-            ],
             "ask": {
               "set": {
-                "split": 0
+                "a": 4,
+                "b": 4,
+                "showProj": 0
               },
-              "question": "At $60^\\circ$ sideways, $F_\\parallel = 100\\text{ N}$ moves your cart half as far as the straight cart in the same time. How does the work $W = \\vec{F}\\cdot\\vec{d}$ compare to the straight cart's work $W_0$?",
+              "question": "A steady force [blue arrow](vecA) ($\\vec{F}$) acts during a displacement [black arrow](vecB) ($\\vec{s}$). At which angle $\\theta$ is the work $W = \\vec{F}\\cdot\\vec{s}$ zero?",
               "options": [
                 {
-                  "text": "Half of $W_0$, because $F_\\parallel$ is half as large",
-                  "reply": "Both $F_\\parallel$ and the displacement $\\Delta x$ are halved in the same time, so work scales as $(1/2)(1/2) W_0 = W_0/4$."
-                },
-                {
-                  "text": "One quarter of $W_0$, because both $F_\\parallel$ and $\\Delta x$ are halved",
+                  "text": "At $90^\\circ$, when the force is orthogonal to the displacement",
                   "right": true,
-                  "reply": "$W = F_\\parallel \\Delta x$ takes half the force over half the distance, giving one quarter of $W_0$."
+                  "reply": "When $\\vec{F} \\perp \\vec{s}$, the parallel component is zero, so $W = |\\vec{F}||\\vec{s}|\\cos 90^\\circ = 0$."
                 },
                 {
-                  "text": "Equal to $W_0$, because both drones pull with $200\\text{ N}$",
-                  "reply": "The perpendicular component $\\vec{F}_\\perp$ is balanced by the rails and does zero work because $\\vec{F}_\\perp\\cdot\\vec{d} = 0$."
+                  "text": "At $180^\\circ$, when the force opposes the motion",
+                  "reply": "At $180^\\circ$ the force does negative work ($W = -|\\vec{F}||\\vec{s}|$), removing kinetic energy rather than doing zero work."
+                },
+                {
+                  "text": "Never, as long as both $|\\vec{F}|$ and $|\\vec{s}|$ are non-zero",
+                  "reply": "A non-zero force can do zero work if it acts purely perpendicular to the motion, as a centripetal force does."
                 }
               ]
             },
-            "say": "At $t = 2.4\\text{ s}$, the dot product gives $W = {work:3}$, matching the kinetic energy $K = {KE:3}$. The [perpendicular component](perpVec) ($F_\\perp = {Fperp:0}$) does zero work."
+            "say": "At $\\theta = 90^\\circ$, the [parallel component](projSeg) vanishes and $\\vec{a}\\cdot\\vec{b} = 0$. Any force perpendicular to the displacement changes direction without changing kinetic energy.",
+            "show": [
+              "dotCurve",
+              "geo"
+            ]
           },
           {
             "id": "sign",
-            "title": "Negative projection, positive work",
-            "at": 0,
-            "until": 2.4,
+            "title": "Negative work and the inner product in coordinates",
+            "at": 3,
+            "until": 4.5,
             "set": {
-              "side": 110,
-              "up": 20,
-              "F": 200,
-              "goal": 0,
-              "split": 1
+              "a": 3,
+              "b": 4,
+              "showProj": 1
             },
+            "say": "Past $90^\\circ$, the [projection](projSeg) reverses sign so $\\vec{a}\\cdot\\vec{b} = {dot:2} < 0$, which means the force opposes the motion. In Cartesian coordinates, $a_1 b_1 + a_2 b_2 = {dotComp:2}$ computes the same inner product directly.",
             "show": [
-              "side",
-              "up",
-              "F",
-              "part",
-              "Fx"
-            ],
-            "say": "Past $90^\\circ$, the scalar projection is negative: $F_\\parallel = {Fx:0}$. The cart accelerates in $-x$, yet the work $W = {work:3}$ stays positive because $\\vec{F}_\\parallel$ and $\\vec{d}$ both point backward. Vary the angles and $F$."
+              "dotCurve",
+              "comp",
+              "a",
+              "b"
+            ]
           }
         ]
       }

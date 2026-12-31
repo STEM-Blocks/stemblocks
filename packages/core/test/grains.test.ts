@@ -147,7 +147,7 @@ test("grains that lie in the same room are packed once, and settle as if they we
   }
 });
 test("a slider for the friction does not pack the grains again, and one for their number does", () => {
-  const doc = JSON.parse(readFileSync(new URL("../../../blocks/json/angle-of-repose.json", import.meta.url), "utf8")) as StemDoc;
+  const doc = JSON.parse(readFileSync(new URL("./blocks/angle-of-repose.json", import.meta.url), "utf8")) as StemDoc;
   const sim = new Sim((compileBlock(doc) as Block).program, 1);
   const beds = () => [...sim.p.runs.values()].map((r) => (r as Sand).trace(sim.e).packed);
   const before = beds();

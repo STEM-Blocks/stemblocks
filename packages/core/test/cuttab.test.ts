@@ -72,8 +72,8 @@ test("the checker says why a cut cannot be pulled", () => {
 });
 
 test("the blocks that use it can be pulled from closed to open", () => {
-  for (const [id, n] of [["heat-exchanger", 2], ["slider-crank", 1]] as const) {
-    const s = new Stem(JSON.parse(readFileSync(new URL(`../../../blocks/json/${id}.json`, import.meta.url), "utf8")), { calm: true });
+  for (const [id, n] of [["apps/site/src/front/models/heat-exchanger", 2], ["blocks/json/slider-crank", 1]] as const) {
+    const s = new Stem(JSON.parse(readFileSync(new URL(`../../../${id}.json`, import.meta.url), "utf8")), { calm: true });
     assert.equal(tabsOf(s.block).length, n);
     for (const tab of tabsOf(s.block)) {
       const open = openOf(tab, s.sim);

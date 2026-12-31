@@ -8,6 +8,7 @@ import { atLevel, levelsIn, type Level, type LevelFile } from "../../../packages
 import { wholeSkill } from "../../../packages/studio/src/ai/guides.ts";
 import { translate } from "../../../packages/core/src/translate.ts";
 import { GROUPS } from "../src/elements/groups.ts";
+import { validateCredits, type CreditsMap } from "../src/credits.ts";
 import { inLang, langs, type Lang } from "../src/i18n/langs.ts";
 import { SUBJECTS } from "../src/subjects.ts";
 import { BASE, ORIGIN, REPO, ROOT } from "./site.ts";
@@ -24,6 +25,15 @@ export type Entry = { kind: "Page" | "Docs" | "Section" | "Block" | "Element"; t
 const read = (u: URL) => readFileSync(u, "utf8");
 const DOCS = new URL("content/docs/", ROOT);
 const BLOCKS = new URL("blocks/json/", REPO);
+const CREDITS = new URL("blocks/credits.json", REPO);
+export const credits = (): CreditsMap => {
+  if (!existsSync(CREDITS)) return {};
+  const parsed: unknown = JSON.parse(read(CREDITS));
+  const validIds = existsSync(BLOCKS) ? readdirSync(BLOCKS).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)) : [];
+  const errors = validateCredits(parsed, validIds);
+  if (errors.length) throw new Error(errors.join("\n"));
+  return parsed as CreditsMap;
+};
 const levelFile = (id: string): LevelFile | undefined => { const u = new URL(`blocks/levels/${id}.json`, REPO); return existsSync(u) ? JSON.parse(read(u)) : undefined; };
 /** The pages of the docs in this language. They have the names of the English ones. */
 const docsIn = (lang: Lang) => (lang === "en" ? DOCS : new URL(`content/${lang}/docs/`, ROOT));
@@ -132,7 +142,7 @@ export const skill = () => {
 
 export const PAGES: [string, string, string][] = [
   ["/students", "For students", "Understand a formula, check an answer, collect data"], ["/teachers", "For teachers", "Questions, lessons and models for the lecture hall"], ["/developers", "For developers", "Models in your own app"], ["/docs", "Docs", "Install, write and publish a block"], ["/blocks", "Models", "Models that are ready to use"], ["/elements", "Elements", "Every part a scene can hold"],
-  ["/studio", "Studio", "Edit a block in the browser"], ["/download", "Get the app", "For Windows, macOS, Linux and Android"], ["/skills", "Agent skill", "Teach a coding agent to write blocks"], ["/changelog", "Changelog", "What changed, month by month"],
+  ["/studio", "Studio", "Edit a block in the browser"], ["/download", "Get the app", "For Windows, macOS, Linux and Android"], ["/skills", "Agent skill", "Teach a coding agent to write blocks"], ["/changelog", "Changelog", "What changed, month by month"], ["/contributors", "Contributors", "People who review, adapt, translate and build models"],
 ];
 export function search(lang: Lang = "en"): Entry[] {
   const words = siteWords(lang);
@@ -157,7 +167,7 @@ const counts = () => {
 /** Each address of the site. All of them become files. */
 export const paths = (): string[] => langs.flatMap((l) => own().filter((p) => l === "en" || p !== "/404").map((p) => inLang(p, l)));
 const own = (): string[] => [
-  "/", "/students", "/teachers", "/developers", "/blocks", "/embed", "/elements", "/studio", "/download", "/changelog", "/skills", "/404",
+  "/", "/students", "/teachers", "/developers", "/blocks", "/embed", "/elements", "/studio", "/download", "/changelog", "/skills", "/contributors", "/404",
   ...docs().map((d) => `/docs${d.path ? `/${d.path}` : ""}`),
   ...blocks().map((b) => `/blocks/${b.id}`),
   ...elements().map((e) => `/elements/${e.type}`),
@@ -165,7 +175,7 @@ const own = (): string[] => [
 ];
 
 const MODULES: Record<string, () => unknown> = {
-  "virtual:blocks": blocks, "virtual:levels": levelTitles, "virtual:docs": docs, "virtual:elements": elements, "virtual:search": search, "virtual:changelog": changelog, "virtual:skill": skill,
+  "virtual:blocks": blocks, "virtual:credits": credits, "virtual:levels": levelTitles, "virtual:docs": docs, "virtual:elements": elements, "virtual:search": search, "virtual:changelog": changelog, "virtual:skill": skill,
   ...Object.fromEntries(langs.filter((l) => l !== "en").flatMap((l) => [
     [`virtual:docs.${l}`, () => docs(l)],
     [`virtual:search.${l}`, () => search(l)],
@@ -185,7 +195,7 @@ export const content = (): Plugin => ({
     return make ? `export default ${JSON.stringify(make())}` : null;
   },
   configureServer(server) {
-    const watched = [DOCS, BLOCKS, new URL("blocks/levels/", REPO), ...langs.filter((l) => l !== "en").flatMap((l) => [docsIn(l), new URL(`blocks/${l}/`, REPO), new URL(`src/i18n/${l}`, ROOT)]), new URL("src/i18n/names.json", ROOT), new URL("CHANGELOG.md", REPO), new URL("skills/", REPO)].map((u) => fileURLToPath(u));
+    const watched = [DOCS, BLOCKS, CREDITS, new URL("blocks/levels/", REPO), ...langs.filter((l) => l !== "en").flatMap((l) => [docsIn(l), new URL(`blocks/${l}/`, REPO), new URL(`src/i18n/${l}`, ROOT)]), new URL("src/i18n/names.json", ROOT), new URL("CHANGELOG.md", REPO), new URL("skills/", REPO)].map((u) => fileURLToPath(u));
     server.watcher.add(watched.filter((f) => existsSync(f) && (statSync(f), true)));
     const again = (file: string) => {
       if (!watched.some((w) => file.startsWith(w))) return;

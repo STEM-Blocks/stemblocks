@@ -723,11 +723,6 @@
       }
     },
     {
-      "about": "The cell gives all that the lamp and the bridge turn into heat, and what the pile stores",
-      "expr": "E*I",
-      "equals": "R*I^2 + P/Cap*I"
-    },
-    {
       "about": "Used copper ions lower the voltage",
       "expr": "E <= ECu - EZn"
     },

@@ -12,8 +12,8 @@ body:
     id: block
     attributes:
       label: Block id / ID blok
-      description: The name at the end of the block's URL, such as `heat-exchanger` or `rc-circuit`.
-      placeholder: heat-exchanger
+      description: The name at the end of the block's URL, such as `slider-crank` or `rc-circuit`.
+      placeholder: slider-crank
     validations:
       required: true
   - type: dropdown

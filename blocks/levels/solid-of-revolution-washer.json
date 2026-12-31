@@ -1,354 +1,107 @@
 {
-  "own": "sma",
+  "own": "s1",
   "levels": {
-    "sma": {
-      "courses": [
-        "Mathematics, grade 12: solids of revolution and the washer method"
-      ]
-    },
     "s1": {
       "courses": [
-        "Calculus I: washer integrals, shifted axes and Pappus's theorem"
+        "Calculus I: solids of revolution and the washer method"
+      ]
+    },
+    "sma": {
+      "courses": [
+        "Mathematics, grade 12: solids of revolution"
       ],
       "patch": {
-        "title": "The washer method about a shifted axis",
-        "about": "A thin slice of a hollow body is a washer: a full disc with a hole in it. Its area is that of the outer circle minus that of the inner one, and the integral adds up all slices. A clay printer builds the bowl between the curves √(Hy) and y in this way. The wall can also be moved outward by c from the axis.",
+        "title": "Volume of a hollow solid of revolution",
+        "about": "Revolving the region between two curves about the $x$-axis forms a hollow solid. Its volume is the integral of the outer radius squared minus the inner radius squared, times $\\pi$. Here the region between $y = \\sqrt{x}$ and $y = x$ turns about the $x$-axis.",
         "params": {
-          "c": {
-            "hidden": false,
-            "label": "Axis shift"
-          },
           "n": {
-            "hidden": false
-          },
-          "x": {
-            "hidden": false,
-            "label": "Slice height",
-            "tex": "y"
-          },
-          "open": {
-            "value": 1,
-            "hidden": false
-          }
-        },
-        "vars": {
-          "Awall": {
-            "expr": "integral(y, 0*cm, H, R(y) - r(y))",
-            "unit": "cm^2",
-            "label": "Wall cross-section area",
-            "tex": "A_{\\text{wall}}"
-          },
-          "rAt": {
-            "expr": "r(x)",
-            "unit": "cm",
-            "label": "Inner radius",
-            "tex": "r(y)"
-          },
-          "RAt": {
-            "expr": "R(x)",
-            "unit": "cm",
-            "label": "Outer radius",
-            "tex": "R(y)"
+            "hidden": true
           }
         },
         "nodes": {
-          "right": null,
-          "rightplate": null,
-          "rightwall": null,
-          "righttip": null,
-          "righthose": null,
-          "rightglass": null,
-          "rightstock": null,
-          "rightpiston": null,
-          "rname": null,
-          "empty": null,
-          "ring": null,
-          "disc": null,
-          "same": null,
-          "ringname": null,
-          "discname": null,
-          "lname": {
-            "text": "V = {exact:4}",
-            "show": "(1 - roll)*(t > 0.1*mn)"
-          },
-          "rotAxis": {
-            "type": "line",
-            "points": [
-              [
-                -2,
-                -0.1,
-                0
-              ],
-              [
-                -2,
-                1.45,
-                0
-              ]
-            ],
-            "dash": true,
-            "width": 2.5,
-            "tone": "ink",
-            "legend": "none",
-            "about": "The vertical axis of revolution."
-          },
-          "rOuter": {
-            "type": "arrow",
-            "at": [
-              -2,
-              "sc*x",
-              0
-            ],
-            "vec": [
-              "sc*R(x)",
-              0,
-              0
-            ],
-            "r": 0.032,
-            "tone": "accent",
-            "label": "R={RAt:2}",
-            "legend": "none",
-            "show": "open",
-            "about": "Outer radius R(y) + c from the rotation axis."
-          },
-          "rInner": {
-            "type": "arrow",
-            "at": [
-              -2,
-              "sc*x",
-              0
-            ],
-            "vec": [
-              0,
-              0,
-              "sc*r(x)"
-            ],
-            "r": 0.032,
-            "tone": "disc",
-            "label": "r={rAt:2}",
-            "legend": "none",
-            "show": "open",
-            "about": "Inner radius r(y) + c from the rotation axis."
-          }
-        },
-        "plots": {
-          "area": {
-            "title": "Washer cross-section area",
-            "over": {
-              "y": [
-                0,
-                "H"
-              ]
-            },
-            "xLabel": "Height y",
-            "xUnit": "cm",
-            "yLabel": "Area",
-            "yUnit": "cm^2",
-            "y": [
-              {
-                "expr": "ringArea(y)",
-                "label": "Area of one washer",
-                "tone": "clay",
-                "fill": true
-              }
-            ]
-          },
-          "volC": {
-            "title": "Volume versus axis shift c",
-            "over": {
-              "s": [
-                0,
-                3
-              ]
-            },
-            "now": "c/cm",
-            "xLabel": "Axis shift c",
-            "xUnit": "cm",
-            "yLabel": "Volume",
-            "yUnit": "cm^3",
-            "y": [
-              {
-                "expr": "pi/6*H^3 + 2*pi*s*cm*Awall",
-                "label": "Exact V(c)",
-                "tone": "clay",
-                "unit": "cm^3"
-              }
-            ]
-          }
+          "stack": null,
+          "stack2d": null
         },
         "readouts": [
-          "exact",
-          "need",
-          "Awall",
-          "rAt",
-          "RAt"
-        ],
-        "equations": {
-          "vol": {
-            "tex": "\\sym{exact} = \\pi\\int_0^{10} \\left(R(y)^2 - r(y)^2\\right) dy",
-            "about": "Washer integral: integrate the outer disc minus the inner hole along the axis."
-          },
-          "roll": null,
-          "shifted": {
-            "tex": "V(\\sym{c}) = V(0) + 2\\pi\\,\\sym{c}\\,\\sym{Awall}",
-            "about": "Expanding $(R + c)^2 - (r + c)^2$ cancels $c^2$, leaving a linear Pappus shift in $c$."
-          }
-        },
-        "checks": [
-          {
-            "about": "The smooth bowl holds π/6 of a cube of 10 cm.",
-            "expr": "exact",
-            "equals": "pi/6*H^3",
-            "with": {
-              "c": 0
-            },
-            "tol": 0.0001
-          },
-          {
-            "about": "Pappus: the area of the wall times the way of its centre.",
-            "expr": "exact",
-            "equals": "2*pi*(c + 0.5*H)*H^2/6",
-            "with": {
-              "c": 2
-            },
-            "tol": 0.001
-          },
-          {
-            "about": "Wall cross-section area equals H^2/6 independent of c.",
-            "expr": "Awall",
-            "equals": "H^2/6",
-            "with": {
-              "c": 3
-            },
-            "tol": 0.001
-          },
-          {
-            "about": "Shifting by c adds 2*pi*c*Awall linearly.",
-            "expr": "exact - pi/6*H^3",
-            "equals": "2*pi*c*Awall",
-            "with": {
-              "c": 3
-            },
-            "tol": 0.001
-          },
-          {
-            "about": "What lies on the table is what left the tube.",
-            "expr": "below(ka) + pa*ringArea((ka + 0.5)*dz)*dz",
-            "equals": "q*t",
-            "at": 7
-          },
-          {
-            "about": "24 rings are within 0.2 % of the smooth bowl.",
-            "expr": "need",
-            "equals": "exact",
-            "with": {
-              "c": 0,
-              "n": 24
-            },
-            "tol": 0.002
-          }
+          "A",
+          "V"
         ],
         "story": [
           {
-            "id": "setup",
-            "title": "Evaluate the washer integral at c = 0",
+            "id": "turn",
+            "title": "Revolving the region",
             "at": 0,
-            "until": 13.7,
+            "until": 3.6,
             "set": {
-              "c": 0,
-              "n": 20,
-              "open": 1,
-              "roll": 0,
-              "x": 2.5
+              "n": 12,
+              "x": 0.5,
+              "showSolid": 1,
+              "showWasher": 0,
+              "showStack": 0,
+              "showWrong": 0
             },
-            "show": [
-              "vol",
-              "exact",
-              "rAt",
-              "RAt"
-            ],
-            "ask": {
-              "question": "With $H = 10\\text{ cm}$, the wall lies between inner radius $r(y) = y$ and outer radius $R(y) = \\sqrt{Hy}$. Set up $V = \\pi\\int_0^H (R^2 - r^2)\\,dy$. What is the exact volume?",
-              "options": [
-                {
-                  "text": "$\\frac{\\pi}{6}H^3 \\approx 524\\text{ cm}^3$, from $\\int_0^1 (u - u^2)\\,du = 1/6$",
-                  "right": true,
-                  "reply": "Integrating $Hy - y^2$ from $0$ to $H$ gives $\\frac{1}{2}H^3 - \\frac{1}{3}H^3 = \\frac{1}{6}H^3$, so $V = \\frac{\\pi}{6}H^3$."
-                },
-                {
-                  "text": "$\\frac{\\pi}{3}H^3 \\approx 1047\\text{ cm}^3$, using half the outer paraboloid",
-                  "reply": "The outer paraboloid has volume $\\frac{\\pi}{2}H^3$ and the inner cone has $\\frac{\\pi}{3}H^3$. Their difference is $\\frac{\\pi}{6}H^3$."
-                },
-                {
-                  "text": "$\\frac{\\pi}{30}H^3 \\approx 105\\text{ cm}^3$, integrating $\\pi(R - r)^2$",
-                  "reply": "Squaring $(R - r)$ drops the cross-term $2r(R - r)$ in $R^2 - r^2 = (R - r)(R + r)$."
-                }
-              ]
-            },
-            "say": "At height $y = {x:2}$, the cutaway shows the [inner radius](rInner) ($r = {rAt:2}$) and [outer radius](rOuter) ($R = {RAt:2}$). Integrating $\\pi(R^2 - r^2)$ gives $V(0) = {exact:4}$."
+            "say": "The [shaded region](region) lies between $y = \\sqrt{x}$ and $y = x$ from $x = 0$ to $x = 1$. Turning this region about the $x$-axis makes a hollow solid.",
+            "show": []
           },
           {
-            "id": "shift",
-            "title": "Shifting the axis adds volume linearly in c",
-            "at": 0,
-            "until": 21.5,
+            "id": "area-check",
+            "title": "Outer radius squared minus inner radius squared",
+            "at": 3.6,
+            "until": 3.6,
             "set": {
-              "c": 3,
-              "n": 20,
-              "open": 1,
-              "roll": 0,
-              "x": 2.5
+              "n": 12,
+              "x": 0.5,
+              "showSolid": 1,
+              "showWasher": 1,
+              "showStack": 0,
+              "showWrong": 1
             },
-            "show": [
-              "shifted",
-              "volC",
-              "exact",
-              "Awall"
-            ],
             "ask": {
               "set": {
-                "c": 0
+                "n": 12,
+                "x": 0.5,
+                "showSolid": 1,
+                "showWasher": 1,
+                "showStack": 0,
+                "showWrong": 0
               },
-              "question": "Shift the whole wall outward from the [rotation axis](rotAxis) by $c$, so the radii become $R(y) + c$ and $r(y) + c$. How does the volume $V(c)$ depend on $c$?",
+              "question": "At $x = 0.5$, the [slice](washer) is a ring with [outer radius](rOuter) $R = \\sqrt{x}$ and [inner radius](rInner) $r = x$. Which formula gives its area?",
               "options": [
                 {
-                  "text": "Quadratically in $c$, because both radii are squared",
-                  "reply": "Expand $(R + c)^2 - (r + c)^2$: the $c^2$ terms cancel identically, leaving $(R^2 - r^2) + 2c(R - r)$."
+                  "text": "$\\pi(R - r)^2$",
+                  "reply": "That gives only the small grey disc inside the hole. A ring is the outer circle minus the inner hole."
                 },
                 {
-                  "text": "Linearly in $c$, adding $2\\pi c A_{\\text{wall}}$",
+                  "text": "$\\pi(R^2 - r^2)$",
                   "right": true,
-                  "reply": "The $c^2$ terms cancel in $(R + c)^2 - (r + c)^2$, giving $V(c) = V(0) + 2\\pi c A_{\\text{wall}}$, which is Pappus's theorem."
-                },
-                {
-                  "text": "It stays constant, because the wall keeps the same area",
-                  "reply": "The wall area $A_{\\text{wall}}$ stays fixed, but its centroid travels a longer circle $2\\pi(\\bar{r} + c)$ around the axis."
+                  "reply": "Subtract the inner circle $\\pi r^2$ from the outer circle $\\pi R^2$ to get $\\pi(R^2 - r^2)$."
                 }
               ]
             },
-            "say": "Because $c^2$ cancels, $V(c) = V(0) + 2\\pi c A_{\\text{wall}}$. With $A_{\\text{wall}} = {Awall:3}$ and $c = {c:2}$, the volume rises to {exact:4} along a straight line in $c$."
+            "say": "At $x = {x:2}$, the [ring](washer) has area $\\pi(R^2 - r^2) = {A:3}$, much larger than the [small grey disc](wrongDisc) of area {Awrong:3}. Move $x$ to see $R$ and $r$ change.",
+            "show": [
+              "ring",
+              "x"
+            ]
           },
           {
-            "id": "explore",
-            "title": "Compare radii, axis shift and the Riemann sum",
-            "at": 0,
-            "until": 13.7,
+            "id": "integral",
+            "title": "Adding the rings with an integral",
+            "at": 3.6,
+            "until": 3.6,
             "set": {
-              "c": 1.5,
               "n": 12,
-              "open": 1,
-              "roll": 0,
-              "x": 4
+              "x": 0.5,
+              "showSolid": 1,
+              "showWasher": 1,
+              "showStack": 0,
+              "showWrong": 0
             },
+            "say": "Integrating the ring area $\\pi(R^2 - r^2) = \\pi(x - x^2)$ from $0$ to $1$ gives the exact volume $V = \\pi/6 = {V:4}$.",
             "show": [
-              "c",
-              "x",
-              "n",
-              "open",
-              "area",
-              "exact",
-              "need"
-            ],
-            "say": "Move the slice height $y$ to inspect $R(y)$ and $r(y)$ on the cutaway, shift the axis with $c$, or vary $n$ to compare the washer sum ({need:4}) with the exact integral ({exact:4})."
+              "vol",
+              "V"
+            ]
           }
         ]
       }

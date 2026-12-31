@@ -19,7 +19,7 @@ import { atLevel, levelsIn, type LevelFile } from "../../../packages/core/src/le
 import { stillAt } from "../src/levels.ts";
 import { translate } from "../../../packages/core/src/translate.ts";
 import { blockWords, siteWords } from "../build/content.ts";
-import { langs } from "../src/i18n/langs.ts";
+import { langs, type Lang } from "../src/i18n/langs.ts";
 import { REPO, ROOT } from "../build/site.ts";
 
 const out = new URL("public/stills/", ROOT);
@@ -36,6 +36,11 @@ const now: Record<string, string> = {};
 type Shot = { name: string; doc: StemDoc; t?: number; /** The moment as a share of the run */ at?: number; explode?: number; width: number; plain?: boolean; locale?: string };
 const read = (f: string): StemDoc => JSON.parse(readFileSync(new URL(`blocks/json/${f}`, REPO), "utf8"));
 const blocks = readdirSync(new URL("blocks/json/", REPO)).filter((f) => f.endsWith(".json")).map(read);
+/** A model that only the front pages show */
+const model = (id: string, lang: Lang): StemDoc => {
+  const at = (f: string) => JSON.parse(readFileSync(new URL(`src/front/models/${f}.json`, ROOT), "utf8"));
+  return lang === "en" ? at(id) : translate(at(id), at(`${id}.${lang}`));
+};
 /** Each block as its other levels see it */
 const levelled = blocks.flatMap((doc) => {
   const u = new URL(`blocks/levels/${doc.id}.json`, REPO);
@@ -59,7 +64,7 @@ const shots: Shot[] = [
         return doc ? [{ name: `${mark}el-${type}`, doc, at: 0.3, width: 640, ...(locale && { locale }) }] : [];
       }),
       ...Object.entries(FRONT).map(([name, f]) => {
-        const doc = f.make(own.find((b) => b.id === f.of)!);
+        const doc = f.make(own.find((b) => b.id === f.of) ?? model(f.of, lang));
         return { name: mark + name, doc: words ? translate(doc, words) : doc, width: 960, ...(locale && { locale }) };
       }),
     ];

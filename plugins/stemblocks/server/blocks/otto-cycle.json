@@ -2,310 +2,795 @@
   "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "otto-cycle",
-  "title": "How a petrol engine makes work: the Otto cycle",
-  "about": "A petrol engine squeezes gas, burns fuel in it, and lets the hot gas push the piston back out. The push gives more work than the squeezing took, and what is left over turns the wheel. Two engines burn the same fuel and lift equal weights, but one squeezes its gas to a quarter of its room, the other to a tenth. Friction and heat lost to the walls are left out.",
-  "topics": [ "heat engines", "thermodynamics", "Otto cycle" ],
-  "time": { "duration": "2.4*sec", "rate": 0.2, "unit": "s" },
-  "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.55, "phone": 1.2 },
+  "title": "Work and efficiency in the Otto cycle",
+  "about": "At each volume, air pressure is higher during expansion than during compression. Follow the piston and the point directly below it on the pressure–volume diagram. The air is an ideal gas with constant specific heats in a closed system. The model omits intake and exhaust strokes.",
+  "topics": [
+    "heat engines",
+    "thermodynamics",
+    "Otto cycle"
+  ],
+  "time": {
+    "duration": "12*sec",
+    "unit": "s"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "center": [
+      3.9,
+      3.45,
+      0
+    ],
+    "width": 12,
+    "aspect": 1.28,
+    "phone": 1.23
+  },
   "params": {
-    "rA": { "value": 4, "min": 3, "max": 12, "step": 1, "label": "Left engine squeezes", "tex": "r" },
-    "rB": { "value": 10, "hidden": true, "label": "Right engine squeezes" },
-    "Q": { "value": 575, "min": 450, "max": 850, "step": 25, "unit": "J", "label": "Heat from the fuel in each turn", "tex": "Q" },
-    "load": { "value": 335, "min": 285, "max": 385, "step": 10, "unit": "J", "label": "Work for the weight in each turn", "tex": "W_L" },
-    "k": { "value": 1.4, "hidden": true, "label": "Ratio of heat capacities of air", "tex": "\\gamma" },
-    "p1": { "value": 100000, "unit": "Pa", "hidden": true, "label": "Pressure outside" },
-    "T1": { "value": 300, "unit": "K", "hidden": true, "label": "Fresh gas" },
-    "face": { "value": 0.0055, "unit": "m^2", "hidden": true, "label": "Area of the piston" },
-    "high": { "value": 0.1, "unit": "m", "hidden": true, "label": "Height of the gas at the bottom" },
-    "rod": { "value": 0.13, "unit": "m", "hidden": true, "label": "Length of the rod" },
-    "I": { "value": 1.65, "unit": "kg m^2", "hidden": true, "label": "Inertia of the flywheel" },
-    "w0": { "value": 25, "unit": "1/s", "hidden": true, "label": "Speed at the start" },
-    "full": { "value": 9, "hidden": true, "about": "Turns until the weight is at the top. There a brake stops the engine." },
-    "met": { "value": 1, "unit": "m", "hidden": true },
-    "sec": { "value": 1, "unit": "s", "hidden": true },
-    "kel": { "value": 1, "unit": "K", "hidden": true },
-    "pc": { "value": 1, "unit": "%", "hidden": true }
+    "r": {
+      "value": 6,
+      "min": 4,
+      "max": 10,
+      "step": 1,
+      "label": "Compression ratio",
+      "tex": "r"
+    },
+    "qin": {
+      "value": 700,
+      "min": 500,
+      "max": 900,
+      "step": 50,
+      "unit": "J",
+      "label": "Heat added",
+      "tex": "Q_{in}"
+    },
+    "k": {
+      "value": 1.4,
+      "hidden": true
+    },
+    "p1": {
+      "value": 100000,
+      "unit": "Pa",
+      "hidden": true
+    },
+    "T1": {
+      "value": 300,
+      "unit": "K",
+      "hidden": true
+    },
+    "V1": {
+      "value": 0.001,
+      "unit": "m^3",
+      "hidden": true
+    },
+    "sec": {
+      "value": 1,
+      "unit": "s",
+      "hidden": true
+    },
+    "pc": {
+      "value": 1,
+      "unit": "%",
+      "hidden": true
+    }
   },
   "fns": {
-    "arm": { "args": [ "r" ], "expr": "(high - high/r)/2", "about": "Length of the crank." },
-    "gas": {
-      "args": [ "r", "a" ],
-      "expr": "high - arm(r) + rod - arm(r)*cos(a) - sqrt(rod^2 - (arm(r)*sin(a))^2)",
-      "about": "Height of the gas above the piston."
+    "low": {
+      "args": [
+        "u"
+      ],
+      "expr": "p1/u^k"
     },
-    "boost": { "args": [ "r" ], "expr": "Q*(k - 1)/(p1*face*high*r^(k - 1))", "about": "How much the fuel raises the temperature, as a share." },
-    "press": {
-      "args": [ "r", "a" ],
-      "expr": "p1*(high/gas(r, a))^k*(wrap(a, 2*pi) < pi ? 1 + boost(r) : 1)",
-      "about": "Pressure: up without heat, then hotter all the way down."
-    },
-    "twist": {
-      "args": [ "r", "a" ],
-      "expr": "(press(r, a) - p1)*face*(arm(r)*sin(a) + arm(r)^2*sin(a)*cos(a)/sqrt(rod^2 - (arm(r)*sin(a))^2))",
-      "about": "Turning effect of the gas on the crank."
-    },
-    "share": { "args": [ "r" ], "expr": "1 - r^(1 - k)", "about": "Share of the heat that becomes work." }
-  },
-  "states": {
-    "thA": { "init": "pi", "rate": "wA", "unit": "1", "label": "Angle of the crank" },
-    "wA": {
-      "init": "w0",
-      "rate": "turnsA > full || (wA < 0.4/sec && twist(rA, thA) < load/(2*pi)) ? -300*wA/sec : (twist(rA, thA) - load/(2*pi))/I",
-      "unit": "1/s",
-      "label": "Speed of the crank"
-    },
-    "gotA": { "init": "0*load", "rate": "twist(rA, thA)*wA", "unit": "J", "label": "Work of the gas so far" },
-    "thB": { "init": "pi", "rate": "wB", "unit": "1", "label": "Angle of the crank" },
-    "wB": {
-      "init": "w0",
-      "rate": "turnsB > full || (wB < 0.4/sec && twist(rB, thB) < load/(2*pi)) ? -300*wB/sec : (twist(rB, thB) - load/(2*pi))/I",
-      "unit": "1/s",
-      "label": "Speed of the crank"
-    },
-    "gotB": { "init": "0*load", "rate": "twist(rB, thB)*wB", "unit": "J", "label": "Work of the gas so far" }
+    "high": {
+      "args": [
+        "u"
+      ],
+      "expr": "p4/u^k"
+    }
   },
   "vars": {
-    "turnsA": { "expr": "(thA - pi)/(2*pi)", "label": "Turns of the left engine" },
-    "turnsB": { "expr": "(thB - pi)/(2*pi)", "label": "Turns of the right engine" },
-    "liftA": "remap(turnsA, 0, full, -2.75, 2.85)",
-    "liftB": "remap(turnsB, 0, full, -2.75, 2.85)",
-    "TA": { "expr": "T1*press(rA, thA)*gas(rA, thA)/(p1*high)", "unit": "K", "label": "Gas on the left" },
-    "TB": { "expr": "T1*press(rB, thB)*gas(rB, thB)/(p1*high)", "unit": "K", "label": "Gas on the right" },
-    "workA": { "expr": "Q*share(rA)", "unit": "J", "label": "Work from a turn, left" },
-    "workB": { "expr": "Q*share(rB)", "unit": "J", "label": "Work from a turn, right" },
-    "outA": { "expr": "T1*(1 + boost(rA))", "unit": "K", "label": "Exhaust on the left" },
-    "outB": { "expr": "T1*(1 + boost(rB))", "unit": "K", "label": "Exhaust on the right" }
+    "T2": {
+      "expr": "T1*r^(k-1)",
+      "unit": "K"
+    },
+    "p2": {
+      "expr": "p1*r^k",
+      "unit": "Pa"
+    },
+    "heatCap": {
+      "expr": "p1*V1/((k-1)*T1)",
+      "unit": "J/K"
+    },
+    "T3": {
+      "expr": "T2+qin/heatCap",
+      "unit": "K"
+    },
+    "p3": {
+      "expr": "p2*T3/T2",
+      "unit": "Pa"
+    },
+    "T4": {
+      "expr": "T3/r^(k-1)",
+      "unit": "K"
+    },
+    "p4": {
+      "expr": "p3/r^k",
+      "unit": "Pa"
+    },
+    "qout": {
+      "expr": "heatCap*(T4-T1)",
+      "unit": "J",
+      "label": "Heat rejected",
+      "tex": "Q_{out}"
+    },
+    "work": {
+      "expr": "qin-qout",
+      "unit": "J",
+      "label": "Net work",
+      "tex": "W_{net}"
+    },
+    "eta": {
+      "expr": "100*pc*work/qin",
+      "unit": "%",
+      "label": "Thermal efficiency",
+      "tex": "\\eta"
+    },
+    "s": "t/(3*sec)",
+    "v": "s<1 ? r^(-s) : s<2 ? 1/r : s<3 ? r^(s-3) : 1",
+    "p": {
+      "expr": "s<1 ? low(v) : s<2 ? p2+(s-1)*(p3-p2) : s<3 ? high(v) : p4+(s-3)*(p1-p4)",
+      "unit": "Pa",
+      "label": "Pressure",
+      "tex": "p"
+    },
+    "V": {
+      "expr": "V1*v",
+      "unit": "m^3",
+      "label": "Volume",
+      "tex": "V"
+    },
+    "x": "8*v",
+    "scale": "5/(3*tick)",
+    "tick": "ceil((r^k+3.6*r)/3)"
   },
   "nodes": {
-    "engA": {
-      "type": "piston",
-      "at": [ -3.3, "-2.978 + 25*(rod - arm(rA) + high)/met", 0 ],
-      "size": [ 2.1, 2.85, 0.34 ],
-      "dir": "down",
-      "wall": 0.11,
-      "crank": {
-        "r": "25*arm(rA)/met",
-        "rod": "25*rod/met",
-        "angle": "thA",
-        "clearance": "25*(high/rA)/met"
-      },
-      "color": "TA",
-      "map": "heat",
-      "range": [ "300*kel", "2400*kel" ],
-      "key": [ "Gas at 300 K", "2400 K" ],
-      "label": "Squeezes to 1/{rA:1}",
-      "about": "The left cylinder, piston, connecting rod and crank. The gas colour is its temperature."
-    },
-    "wheelA": {
-      "type": "wheel",
-      "at": "engA.crank",
-      "r": 1.45,
-      "inner": 1.2,
-      "thick": 0.12,
-      "kind": "spokes",
-      "count": 6,
-      "angle": "pi/2 - thA",
-      "hub": 0.22,
-      "material": "graphite",
-      "about": "The flywheel. It keeps the crank turning while the gas is squeezed."
-    },
-    "ropeA": {
+    "axes": {
       "type": "line",
       "points": [
-        [ -3.0999999999999996, -1.8, 0.3 ],
-        [ -0.8999999999999998, 3.75, 0.3 ],
-        [ -0.5499999999999998, 3.75, 0.3 ],
-        [ -0.5499999999999998, "liftA + 0.35", 0.3 ]
+        [
+          0,
+          5.4,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          8.4,
+          0,
+          0
+        ]
       ],
-      "width": 2,
+      "tone": "muted",
+      "width": 2
+    },
+    "pressure": {
+      "type": "label",
+      "at": [
+        -0.68,
+        5.75,
+        0
+      ],
+      "text": "$p$ (bar)",
       "tone": "ink"
     },
-    "pulleyA": { "type": "wheel", "at": [ -0.73, 3.68, 0.2 ], "r": 0.2, "thick": 0.1, "kind": "disc", "angle": "-thA/2", "mark": true, "material": "steel" },
-    "weightA": {
-      "type": "box",
-      "at": [ -0.5499999999999998, "liftA", 0.2 ],
-      "size": [ 0.75, 0.7, 0.4 ],
-      "round": 0.05,
-      "tone": "accent",
-      "about": "The weight. A gear on the shaft winds up its rope, so it rises a little with every turn."
+    "volume": {
+      "type": "label",
+      "at": [
+        9.22,
+        -0.46,
+        0
+      ],
+      "text": "$V$ (L)",
+      "tone": "ink"
     },
-    "stuckA": { "type": "label", "at": [ -3.3, -3.25, 0.5 ], "side": "bottom", "text": "Stuck", "tone": "warn", "show": "wA < 0.5/sec && turnsA < full - 0.1" },
-    "upA": { "type": "label", "at": [ -3.3, -3.25, 0.5 ], "side": "bottom", "text": "Weight is up", "tone": "ok", "show": "turnsA >= full - 0.1" },
-    "engB": {
-      "type": "piston",
-      "at": [ 2.6, "-2.978 + 25*(rod - arm(rB) + high)/met", 0 ],
-      "size": [ 2.1, 2.85, 0.34 ],
-      "dir": "down",
-      "wall": 0.11,
-      "crank": {
-        "r": "25*arm(rB)/met",
-        "rod": "25*rod/met",
-        "angle": "thB",
-        "clearance": "25*(high/rB)/met"
-      },
-      "color": "TB",
-      "map": "heat",
-      "range": [ "300*kel", "2400*kel" ],
-      "label": "Squeezes to 1/{rB:1}",
-      "about": "The right cylinder, piston, connecting rod and crank. The gas colour is its temperature."
+    "zero": {
+      "type": "label",
+      "at": [
+        -0.32,
+        -0.33,
+        0
+      ],
+      "text": "0",
+      "tone": "ink"
     },
-    "wheelB": {
-      "type": "wheel",
-      "at": "engB.crank",
-      "r": 1.45,
-      "inner": 1.2,
-      "thick": 0.12,
-      "kind": "spokes",
-      "count": 6,
-      "angle": "pi/2 - thB",
-      "hub": 0.22,
-      "material": "graphite",
-      "about": "The flywheel. It keeps the crank turning while the gas is squeezed."
-    },
-    "ropeB": {
+    "xt": {
       "type": "line",
-      "points": [ [ 2.8000000000000003, -1.8, 0.3 ], [ 5, 3.75, 0.3 ], [ 5.35, 3.75, 0.3 ], [ 5.35, "liftB + 0.35", 0.3 ] ],
+      "points": [
+        [
+          "2*j",
+          0,
+          0
+        ],
+        [
+          "2*j",
+          -0.13,
+          0
+        ]
+      ],
+      "tone": "ink",
       "width": 2,
-      "tone": "ink"
+      "repeat": {
+        "j": 5
+      }
     },
-    "pulleyB": { "type": "wheel", "at": [ 5.17, 3.68, 0.2 ], "r": 0.2, "thick": 0.1, "kind": "disc", "angle": "-thB/2", "mark": true, "material": "steel" },
-    "weightB": {
-      "type": "box",
-      "at": [ 5.35, "liftB", 0.2 ],
-      "size": [ 0.75, 0.7, 0.4 ],
-      "round": 0.05,
-      "tone": "accent",
-      "about": "The weight. A gear on the shaft winds up its rope, so it rises a little with every turn."
+    "xn": {
+      "type": "label",
+      "at": [
+        "4*(j+1)",
+        -0.46,
+        0
+      ],
+      "text": "{(j+1)/2:1}",
+      "tone": "ink",
+      "repeat": {
+        "j": 2
+      }
     },
-    "stuckB": { "type": "label", "at": [ 2.6, -3.25, 0.5 ], "side": "bottom", "text": "Stuck", "tone": "warn", "show": "wB < 0.5/sec && turnsB < full - 0.1" },
-    "upB": { "type": "label", "at": [ 2.6, -3.25, 0.5 ], "side": "bottom", "text": "Weight is up", "tone": "ok", "show": "turnsB >= full - 0.1" }
-  },
-  "maps": { "heat": [ "#3b78c2", "#9fb4c4", "#f2a03d", "#d9381e" ] },
-  "plots": {
-    "gain": {
-      "title": "Work from the heat of one turn",
-      "over": { "r": [ 2, 12 ] },
-      "now": "rA",
-      "xLabel": "How many times smaller the gas is squeezed",
-      "yUnit": "J",
-      "range": [ 0, "Q" ],
-      "y": [
-        { "expr": "Q*share(r)", "label": "Engine gives", "tone": "accent" },
-        { "expr": "load", "label": "Weight needs", "tone": "ink", "dash": true }
-      ]
-    }
-  },
-  "readouts": [ "workA", "workB", "outA", "outB" ],
-  "equations": {
-    "eta": {
-      "tex": "\\frac{W}{Q} = 1 - \\frac{1}{\\sym{rA}^{\\,\\sym{k} - 1}}",
-      "about": "The share depends on the squeeze alone, not on the amount of fuel."
-    }
-  },
-  "story": [
-    {
-      "id": "race",
-      "title": "Same fuel, same weight",
-      "at": 0,
-      "until": 2.3,
-      "set": { "rA": 4, "Q": 575, "load": 335 },
-      "ask": {
-        "question": "Both engines get the same fuel in every turn and lift equal weights. The right one squeezes its gas much harder first, and that costs work. Which one gets stuck?",
-        "options": [
-          {
-            "text": "The right one, because it wastes work on squeezing",
-            "reply": "It pays more on the way up. But the gas then burns in a smaller space and pushes much harder on the way down."
-          },
-          { "text": "The left one", "right": true, "reply": "Its gas pushes less hard and is still very hot when it leaves." },
-          { "text": "Neither, because the fuel is the same", "reply": "The heat is the same. The work made from it is not." }
+    "yt": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          "5*(j+1)/3",
+          0
+        ],
+        [
+          -0.13,
+          "5*(j+1)/3",
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 2,
+      "repeat": {
+        "j": 3
+      }
+    },
+    "yn": {
+      "type": "label",
+      "at": [
+        -0.7,
+        "5*(j+1)/3",
+        0
+      ],
+      "text": "{tick*(j+1):2}",
+      "tone": "ink",
+      "repeat": {
+        "j": 3
+      }
+    },
+    "area": {
+      "type": "surface",
+      "over": {
+        "u": [
+          "1/r",
+          1,
+          120
+        ],
+        "b": [
+          0,
+          1,
+          1
         ]
       },
-      "show": [],
-      "say": "The left engine gets {workA:3} from each turn, but its weight needs {load:3}. The flywheel pays the rest until it has nothing left. The right one gets {workB:3} from the same fuel and keeps going."
+      "point": [
+        "8*u",
+        "(low(u)+b*(high(u)-low(u)))/p1*scale",
+        -0.04
+      ],
+      "tone": "accent",
+      "opacity": 0.28,
+      "outline": false
     },
-    {
-      "id": "where",
-      "title": "Where the rest went",
-      "at": 0,
-      "until": 2.3,
-      "set": { "rA": 4, "Q": 575, "load": 335 },
-      "show": [ "outA", "outB", "gain" ],
-      "say": "Look at the [gas](engA) at the bottom of each stroke. On the left it leaves at {outA:3}, on the right at {outB:3}. A gas that was squeezed small has further to spread out, and it cools by doing work. What leaves hot is lost."
+    "low": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            "1/r",
+            1,
+            120
+          ]
+        },
+        "at": [
+          "8*u",
+          "low(u)/p1*scale",
+          0
+        ]
+      },
+      "tone": "ink",
+      "width": 2
     },
+    "high": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            "1/r",
+            1,
+            120
+          ]
+        },
+        "at": [
+          "8*u",
+          "high(u)/p1*scale",
+          0
+        ]
+      },
+      "tone": "ink",
+      "width": 2
+    },
+    "heating": {
+      "type": "line",
+      "points": [
+        [
+          "8/r",
+          "p2/p1*scale",
+          0
+        ],
+        [
+          "8/r",
+          "p3/p1*scale",
+          0
+        ]
+      ],
+      "tone": "hot",
+      "width": 2
+    },
+    "cooling": {
+      "type": "line",
+      "points": [
+        [
+          8,
+          "p4/p1*scale",
+          0
+        ],
+        [
+          8,
+          "scale",
+          0
+        ]
+      ],
+      "tone": "cold",
+      "width": 2
+    },
+    "state1": {
+      "type": "sphere",
+      "at": [
+        8,
+        "p1/p1*scale",
+        0
+      ],
+      "r": 0.052,
+      "tone": "ink"
+    },
+    "name1": {
+      "type": "label",
+      "at": [
+        "8+0.42",
+        "p1/p1*scale+0.1",
+        0
+      ],
+      "text": "1",
+      "tone": "ink"
+    },
+    "state2": {
+      "type": "sphere",
+      "at": [
+        "8/r",
+        "p2/p1*scale",
+        0
+      ],
+      "r": 0.052,
+      "tone": "ink"
+    },
+    "name2": {
+      "type": "label",
+      "at": [
+        "8/r+-0.36",
+        "p2/p1*scale+0",
+        0
+      ],
+      "text": "2",
+      "tone": "ink"
+    },
+    "state3": {
+      "type": "sphere",
+      "at": [
+        "8/r",
+        "p3/p1*scale",
+        0
+      ],
+      "r": 0.052,
+      "tone": "ink"
+    },
+    "name3": {
+      "type": "label",
+      "at": [
+        "8/r+0.4",
+        "p3/p1*scale+.12",
+        0
+      ],
+      "text": "3",
+      "tone": "ink"
+    },
+    "state4": {
+      "type": "sphere",
+      "at": [
+        8,
+        "p4/p1*scale",
+        0
+      ],
+      "r": 0.052,
+      "tone": "ink"
+    },
+    "name4": {
+      "type": "label",
+      "at": [
+        "8+0.42",
+        "p4/p1*scale+0.46",
+        0
+      ],
+      "text": "4",
+      "tone": "ink"
+    },
+    "wall": {
+      "type": "line",
+      "points": [
+        [
+          8.35,
+          7.55,
+          0
+        ],
+        [
+          0,
+          7.55,
+          0
+        ],
+        [
+          0,
+          6.1,
+          0
+        ],
+        [
+          8.35,
+          6.1,
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 3
+    },
+    "air": {
+      "type": "box",
+      "at": [
+        "x/2",
+        6.825,
+        0
+      ],
+      "size": [
+        "x",
+        1.45,
+        0.01
+      ],
+      "tone": "muted",
+      "opacity": 0.18,
+      "outline": false
+    },
+    "piston": {
+      "type": "box",
+      "at": [
+        "x+.13",
+        6.825,
+        0
+      ],
+      "size": [
+        0.26,
+        1.43,
+        0.08
+      ],
+      "tone": "accent"
+    },
+    "rod": {
+      "type": "line",
+      "points": [
+        [
+          "x+.26",
+          6.825,
+          0
+        ],
+        [
+          8.8,
+          6.825,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "width": 5
+    },
+    "guide": {
+      "type": "line",
+      "points": [
+        [
+          "x",
+          6.1,
+          0
+        ],
+        [
+          "x",
+          0,
+          0
+        ]
+      ],
+      "tone": "accent",
+      "width": 1,
+      "dash": true
+    },
+    "now": {
+      "type": "sphere",
+      "at": [
+        "x",
+        "p/p1*scale",
+        0.15
+      ],
+      "r": 0.115,
+      "tone": "accent"
+    },
+    "inArrow": {
+      "type": "arrow",
+      "at": [
+        -1.25,
+        6.825,
+        0.2
+      ],
+      "vec": [
+        1.65,
+        0,
+        0
+      ],
+      "r": 0.046,
+      "tone": "hot",
+      "show": "s>=1 && s<2",
+      "legend": "none"
+    },
+    "inName": {
+      "type": "label",
+      "at": [
+        -0.87,
+        7.39,
+        0
+      ],
+      "text": "$Q_{in}$",
+      "tone": "hot",
+      "show": "s>=1 && s<2"
+    },
+    "outArrow": {
+      "type": "arrow",
+      "at": [
+        0.4,
+        6.825,
+        0.2
+      ],
+      "vec": [
+        -1.65,
+        0,
+        0
+      ],
+      "r": 0.046,
+      "tone": "cold",
+      "show": "s>=3 && s<4",
+      "legend": "none"
+    },
+    "outName": {
+      "type": "label",
+      "at": [
+        -0.87,
+        7.39,
+        0
+      ],
+      "text": "$Q_{out}$",
+      "tone": "cold",
+      "show": "s>=3 && s<4"
+    }
+  },
+  "readouts": [
+    "qout",
+    "work",
+    "eta"
+  ],
+  "story": [
     {
-      "id": "share",
-      "title": "The squeeze sets the share of work",
+      "id": "cycle",
+      "title": "Four processes in one cycle",
       "at": 0,
-      "until": 2.3,
+      "until": 12,
       "set": {
-        "rA": 4,
-        "Q": 575,
-        "load": 335
+        "r": 6,
+        "qin": 700
+      },
+      "show": [],
+      "say": "Follow the point clockwise. Compression from $1$ to $2$ is isentropic. Heat enters at constant volume from $2$ to $3$. The air expands isentropically from $3$ to $4$, then rejects heat at constant volume back to $1$. Watch when the piston stops."
+    },
+    {
+      "id": "area",
+      "title": "The shaded area measures net work",
+      "at": 6,
+      "until": 12,
+      "set": {
+        "r": 6,
+        "qin": 700
       },
       "show": [
-        "rA",
-        "gain",
-        "eta"
+        "work",
+        "qout"
       ],
-      "say": "The compression ratio $r$ says how many times smaller the gas gets before it burns: {rA:0} on the left and {rB:0} on the right. It sets the efficiency $\\eta$, the share of the heat that becomes work: {100*share(rA):3|%} on the left and {100*share(rB):3|%} on the right. The formula is $\\eta = 1 - r^{1-\\gamma}$. The number $\\gamma$ = {k:2} belongs to air and says how strongly it heats up when it is squeezed."
+      "say": "At the same volume, pressure is higher during expansion. Subtract the work of compression from the work of expansion. The shaded area gives $W_{net}=\\oint p\\,dV=Q_{in}-Q_{out}$ = {work:3}."
     },
     {
-      "id": "fuel",
-      "title": "Save the left engine",
+      "id": "ratio",
+      "title": "The gain gets smaller",
       "at": 0,
-      "until": 2.3,
-      "set": { "rA": 4, "Q": 800, "load": 335 },
+      "until": 12,
+      "set": {
+        "r": 9,
+        "qin": 700
+      },
       "ask": {
-        "set": { "rA": 4, "Q": 575, "load": 335 },
-        "question": "At compression ratio $r = 4$ ($\\gamma = 1.4$), the efficiency is $\\eta = 1 - r^{1-\\gamma} = {100*share(rA):3|%}$. We raise the fuel heat $Q$ from 575 J to 800 J so the left engine can lift the 335 J weight. What happens to $\\eta$?",
+        "set": {
+          "r": 6,
+          "qin": 700
+        },
+        "question": "You increase the compression ratio but add the same heat each cycle. What happens to thermal efficiency?",
         "options": [
           {
-            "text": "It stays {100*share(rA):3|%}, while net work $W = \\eta Q$ rises to {800*share(rA):3|J}",
+            "text": "It falls",
+            "reply": "Compression takes more work, but expansion gains even more."
+          },
+          {
+            "text": "It stays the same",
+            "reply": "The heat input stays the same. The air rejects less heat."
+          },
+          {
+            "text": "It rises",
             "right": true,
-            "reply": "Ideal Otto efficiency $\\eta = 1 - r^{1-\\gamma}$ depends only on $r$ and $\\gamma$. More fuel gives more work at the same efficiency."
-          },
-          {
-            "text": "It rises, because the engine now produces enough work to turn",
-            "reply": "Work $W$ rises because $Q$ is larger, but the fraction $W/Q$ stays fixed at $1 - r^{1-\\gamma}$."
-          },
-          {
-            "text": "It drops, because more fuel means a hotter exhaust",
-            "reply": "Both work and exhaust heat scale in proportion to $Q$, so their ratio stays unchanged."
+            "reply": "Less heat leaves, so more of the heat input becomes work."
           }
         ]
       },
-      "show": [ "rA", "Q", "load", "gain", "eta" ],
-      "say": "With {Q:3} of heat in each turn the left engine lives, but it burns far more fuel for the same job. Go back to 575 J and let it squeeze harder instead. Real petrol engines stop at 10 to 14, because the mixture would catch fire by itself."
+      "show": [
+        "r",
+        "eta",
+        "qout"
+      ],
+      "say": "Increase $r=V_1/V_2$ in equal steps. Each step raises efficiency by fewer percentage points."
+    },
+    {
+      "id": "heat",
+      "title": "Why efficiency stays constant",
+      "set": {
+        "r": 6,
+        "qin": 700
+      },
+      "at": 3,
+      "until": 9,
+      "show": [
+        "qin",
+        "work",
+        "eta"
+      ],
+      "say": "Change the heat input. Net work rises in proportion to $Q_{in}$, so the ratio stays fixed. For air with constant $k=c_p/c_v$, $\\eta=W_{net}/Q_{in}=1-r^{1-k}$."
     }
   ],
   "checks": [
     {
-      "about": "Work added up over one turn from the pressure is the known share of the heat",
-      "expr": "integral(a, -pi, 0, twist(rA, a)) + integral(a, 0.000001, pi, twist(rA, a))",
-      "equals": "Q*share(rA)",
-      "tol": 0.003
+      "expr": "T2",
+      "equals": "T1*(p2/p1)^((k-1)/k)",
+      "tol": 1e-05,
+      "about": "Isentropic compression temperature"
     },
     {
-      "about": "Energy: what the gas gave is in the flywheel or in the weight",
-      "expr": "gotB",
-      "equals": "I*(wB^2 - w0^2)/2 + load*turnsB",
-      "at": 0.9,
-      "scale": "Q",
-      "tol": 0.01
+      "expr": "p2",
+      "equals": "p1*r*T2/T1",
+      "tol": 1e-05,
+      "about": "Ideal gas pressure after compression"
     },
     {
-      "about": "With less work than the weight needs, the engine gets stuck",
-      "expr": "wA < 1/sec && turnsA < 8",
-      "equals": 1,
-      "at": 2.3,
-      "with": { "rA": 4, "Q": 575, "load": 335 }
+      "expr": "T3",
+      "equals": "T2+qin*(k-1)*T1/(p1*V1)",
+      "tol": 1e-05,
+      "about": "Heat raises internal energy at fixed volume"
     },
-    { "about": "The right engine does not", "expr": "turnsB > 6", "equals": 1, "at": 2.3, "with": { "Q": 575, "load": 335 } },
     {
-      "about": "Heat that did not become work left with the gas",
-      "expr": "p1*face*high/(k - 1)*(outA - T1)/T1",
-      "equals": "Q - workA",
-      "tol": 0.001
+      "expr": "p3",
+      "equals": "p1*r*T3/T1",
+      "tol": 1e-05,
+      "about": "Ideal gas pressure after heating"
+    },
+    {
+      "expr": "T4",
+      "equals": "T3*(p4/p3)^((k-1)/k)",
+      "tol": 1e-05,
+      "about": "Isentropic expansion temperature"
+    },
+    {
+      "expr": "p4",
+      "equals": "p1*T4/T1",
+      "tol": 1e-05,
+      "about": "Ideal gas pressure after expansion"
+    },
+    {
+      "expr": "V1*integral(u,1/r,1,high(u)-low(u))",
+      "equals": "qin-qout",
+      "tol": 1e-05,
+      "about": "Loop area equals net heat input"
+    },
+    {
+      "expr": "eta/(100*pc)",
+      "equals": "1-r^(1-k)",
+      "tol": 1e-05,
+      "about": "Otto efficiency depends on the compression ratio"
+    },
+    {
+      "expr": "p",
+      "equals": "p1",
+      "at": 0,
+      "about": "The cycle reaches p1"
+    },
+    {
+      "expr": "V",
+      "equals": "V1",
+      "at": 0,
+      "about": "The cycle reaches V1"
+    },
+    {
+      "expr": "p",
+      "equals": "p2",
+      "at": 3,
+      "about": "The cycle reaches p2"
+    },
+    {
+      "expr": "V",
+      "equals": "V1/r",
+      "at": 3,
+      "about": "The cycle reaches V1/r"
+    },
+    {
+      "expr": "p",
+      "equals": "p3",
+      "at": 6,
+      "about": "The cycle reaches p3"
+    },
+    {
+      "expr": "V",
+      "equals": "V1/r",
+      "at": 6,
+      "about": "The cycle reaches V1/r"
+    },
+    {
+      "expr": "p",
+      "equals": "p4",
+      "at": 9,
+      "about": "The cycle reaches p4"
+    },
+    {
+      "expr": "V",
+      "equals": "V1",
+      "at": 9,
+      "about": "The cycle reaches V1"
     }
   ]
 }

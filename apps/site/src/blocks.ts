@@ -10,6 +10,9 @@ import { keep } from "./ui/keep.ts";
 import { needs } from "./needs.ts";
 
 const files = new Map(Object.entries(import.meta.glob<StemDoc>("../../../blocks/json/*.json", { import: "default" })));
+/** Models that only the front pages show. They are not blocks of the library, so no list has them. */
+const models = import.meta.glob<StemDoc>(["./front/models/*.json", "!./front/models/*.id.json"], { import: "default" });
+const modelWords = import.meta.glob<Record<string, string>>("./front/models/*.id.json", { import: "default" });
 
 /** The sentences of a block in another language. A block without them stays English. */
 const lists = new Map(Object.entries(import.meta.glob<Record<string, string>>("../../../blocks/id/*.id.json", { import: "default" })));
@@ -37,7 +40,7 @@ export const fields = categoriesIn(entries);
 const NONE = keep(Promise.resolve({} as Record<string, string>));
 const words = new Map<string, Promise<Record<string, string>>>();
 export function wordsOf(id: string, lang: Lang): Promise<Record<string, string>> {
-  const load = lang === "en" ? undefined : lists.get(`../../../blocks/${lang}/${id}.${lang}.json`);
+  const load = lang === "en" ? undefined : (lists.get(`../../../blocks/${lang}/${id}.${lang}.json`) ?? modelWords[`./front/models/${id}.${lang}.json`]);
   if (!load) return NONE;
   const p = words.get(`${lang}/${id}`) ?? load();
   words.set(`${lang}/${id}`, p);
@@ -66,7 +69,7 @@ const got = new Map<string, Promise<StemDoc>>();
 export function docOf(id: string, lang: Lang = "en", asked?: string | null): Promise<StemDoc> {
   const level = levelOf(id, asked);
   const own = level === entryOf(id)?.own;
-  const load = files.get(`../../../blocks/json/${id}.json`);
+  const load = files.get(`../../../blocks/json/${id}.json`) ?? models[`./front/models/${id}.json`];
   const key = `${lang}/${id}${own ? "" : `/${level}`}`;
   const p = got.get(key) ?? (typeof load === "function" ? Promise.all([load(), wordsOf(id, lang), own ? undefined : levelsOf(id)]) : undefined)?.then(([base, w, f]) => { const doc = f ? atLevel(base, f, level) : base; return lang === "en" ? doc : translate(doc, w); }).then((doc) => needs(doc).then(() => doc)) ?? Promise.reject(new Error(`There is no block "${id}"`));
   got.set(key, p);

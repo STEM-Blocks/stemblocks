@@ -19,4 +19,3 @@ Steam engines, refrigerators, heat pumps, gas turbines and cooling circuits are 
 - The chart uses `"now": "passed(t)"`. Its marker rests while the drop is in a pipe, where nothing changes.
 - Take properties from functions: `water_h(P, T)`, `water_h_ps(P, s)`, `r134a_h_px(P, x)`. `pnpm stem format fluids` lists them. Do not type values from a table, except in a check that compares with one.
 - For the chart write functions of the place in the cycle, such as `P(u)` and `S(u)`, and give the curve its own `x`: `{ "expr": "water_T_ps(P(u), S(u))", "x": "S(u)", "inside": true }`. The dome is `{ "expr": "water_dome_T(u/4)", "x": "water_dome_s(u/4)", "mark": false }`. `points` names the states.
-- `blocks/json/rankine-cycle.json` is a whole example.

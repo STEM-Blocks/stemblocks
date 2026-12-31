@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { validateCredits } from "../apps/site/src/credits.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z", "*.md"], { cwd: root, encoding: "utf8" }).split("\0").filter((f) => f && existsSync(join(root, f)));
@@ -27,10 +28,20 @@ for (const file of files) {
 }
 const SCHEMA = "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json";
 const readme = readFileSync(join(root, "README.md"), "utf8");
-for (const f of readdirSync(join(root, "blocks/json")).filter((f) => f.endsWith(".json"))) {
+const blockFiles = readdirSync(join(root, "blocks/json")).filter((f) => f.endsWith(".json"));
+for (const f of blockFiles) {
   const { title, $schema } = JSON.parse(readFileSync(join(root, "blocks/json", f), "utf8"));
   if ($schema?.startsWith("http") && $schema !== SCHEMA) bad.push(`blocks/json/${f}: $schema should be ${SCHEMA}`);
   if (!readme.includes(`[${title}](blocks/json/${f})`)) bad.push(`README.md: the table of blocks needs [${title}](blocks/json/${f}). Run: pnpm sync:blocks`);
+}
+const creditsPath = join(root, "blocks/credits.json");
+if (existsSync(creditsPath)) {
+  try {
+    const parsed = JSON.parse(readFileSync(creditsPath, "utf8"));
+    bad.push(...validateCredits(parsed, blockFiles.map((f) => f.slice(0, -5))));
+  } catch (err) {
+    bad.push(`blocks/credits.json: invalid JSON (${err instanceof Error ? err.message : String(err)})`);
+  }
 }
 for (const b of bad) console.error(b);
 console.log(`${count} links in ${files.length} files, ${bad.length} problems`);

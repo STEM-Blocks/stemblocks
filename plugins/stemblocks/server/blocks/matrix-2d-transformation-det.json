@@ -2,473 +2,628 @@
   "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
   "stem": 1,
   "id": "matrix-2d-transformation-det",
-  "title": "How a matrix turns and stretches a picture",
-  "about": "You can turn a photo without turning any piece of it: slide its rows sideways, then its columns up or down, then its rows again. A matrix is the short rule that says where every point goes. Here the photo lies on {N^2:0} magnetic tiles, which move by whole tiles only, so slanted edges look like small stairs.",
+  "title": "How a matrix moves the plane: columns and determinant",
+  "about": "A $2 \\times 2$ matrix moves every point of the plane at once. Its first column gives where the unit arrow along $x$ lands, and its second column gives where the unit arrow along $y$ lands; the rest of the grid follows. Here the grid moves from its original place to its new one, and the coloured square shows how areas scale: that factor is the determinant.",
   "topics": [
     "linear algebra",
     "matrices",
     "determinant",
-    "2D transformations",
-    "shear and rotation"
+    "2D transformations"
   ],
   "params": {
-    "deg": {
-      "label": "Turn of the photo, in degrees",
-      "tex": "\\theta",
-      "value": 30,
-      "min": 10,
-      "max": 90,
-      "step": 5
+    "a": {
+      "value": 2,
+      "min": -3,
+      "max": 3,
+      "step": 0.5,
+      "label": "First column, x",
+      "tex": "a"
     },
-    "N": {
-      "label": "Tiles in each row",
-      "value": 21,
-      "min": 9,
-      "max": 25,
-      "step": 2
+    "c": {
+      "value": 1,
+      "min": -3,
+      "max": 3,
+      "step": 0.5,
+      "label": "First column, y",
+      "tex": "c"
     },
-    "s1": {
+    "b": {
+      "value": -1,
+      "min": -3,
+      "max": 3,
+      "step": 0.5,
+      "label": "Second column, x",
+      "tex": "b"
+    },
+    "d": {
+      "value": 1,
+      "min": -3,
+      "max": 3,
+      "step": 0.5,
+      "label": "Second column, y",
+      "tex": "d"
+    },
+    "sec": {
       "value": 1,
       "hidden": true,
       "unit": "s",
       "about": "One second"
+    },
+    "area": {
+      "value": 1,
+      "hidden": true,
+      "about": "1 shows the area label below the matrix"
+    },
+    "tint": {
+      "value": 1,
+      "hidden": true
     }
   },
-  "maps": {
-    "board": [
-      "#d3dadd",
-      "#d3dadd"
-    ],
-    "edge": [
-      "#8b979d",
-      "#8b979d"
-    ],
-    "paint": [
-      "#8cc4e6",
-      "#f7c531",
-      "#b8452f",
-      "#f1e3c6",
-      "#6b4a33",
-      "#3d6f94",
-      "#6fa049",
-      "#7a3527"
-    ]
-  },
   "vars": {
-    "th": {
-      "expr": "deg*pi/180",
-      "about": "The turn in radians"
+    "p": {
+      "expr": "clamp(t/sec/2.5, 0, 1)^2*(3 - 2*clamp(t/sec/2.5, 0, 1))",
+      "about": "How much of the move is done, from 0 to 1"
     },
-    "co": {
-      "expr": "cos(th)"
+    "l1": {
+      "expr": "1 + (hypot(a, c) - 1)*p"
     },
-    "si": {
-      "expr": "sin(th)"
+    "l2": {
+      "expr": "1 + (hypot(b, d) - 1)*p"
     },
-    "lean": {
-      "expr": "-tan(th/2)",
-      "label": "Slide of a row for each row further up"
+    "g1": {
+      "expr": "p*near(atan2(c, a))"
     },
-    "tile": {
-      "expr": "3/N",
-      "about": "Size of a tile in the scene"
+    "g2": {
+      "expr": "pi/2 + p*near(atan2(d, b) - pi/2)"
     },
-    "half": {
-      "expr": "(N - 1)/2"
+    "m11": {
+      "expr": "l1*cos(g1)"
     },
-    "wide": {
-      "expr": "5.4 + 2.2*max(0, tan(th/2) - 0.42)",
-      "about": "Width of the board"
+    "m21": {
+      "expr": "l1*sin(g1)"
     },
-    "p1": {
-      "expr": "step(t/s1/3)",
-      "about": "How far the first slide is, from 0 to 1"
+    "m12": {
+      "expr": "l2*cos(g2)"
     },
-    "p2": {
-      "expr": "step((t/s1 - 3.5)/3)",
-      "about": "The second slide"
+    "m22": {
+      "expr": "l2*sin(g2)"
     },
-    "p3": {
-      "expr": "step((t/s1 - 7)/3)",
-      "about": "The third slide"
+    "now": {
+      "expr": "m11*m22 - m12*m21",
+      "label": "Signed area of the square now"
     },
-    "off": {
-      "expr": "max(0, sum(k, 0, N^2 - 1, wrong(k%N - half, floor(k/N) - half))/N^2)",
-      "label": "Mean distance from the true place, in tiles"
+    "det": {
+      "expr": "a*d - b*c",
+      "label": "Determinant",
+      "tex": "\\det M"
     }
   },
   "fns": {
-    "step": {
+    "near": {
       "args": [
         "x"
       ],
-      "expr": "clamp(x, 0, 1)^2*(3 - 2*clamp(x, 0, 1))",
-      "about": "A smooth way from 0 to 1"
-    },
-    "slip": {
-      "args": [
-        "y"
-      ],
-      "expr": "floor(lean*y + 0.5 + 1e-9)",
-      "about": "Tiles that a row slides sideways: more, the higher it is"
-    },
-    "lift": {
-      "args": [
-        "x"
-      ],
-      "expr": "floor(si*x + 0.5 + 1e-9)",
-      "about": "Tiles that a column slides up: more, the further right it is"
-    },
-    "endY": {
-      "args": [
-        "x",
-        "y"
-      ],
-      "expr": "y + lift(x + slip(y))",
-      "about": "Where a tile ends, in tiles"
-    },
-    "endX": {
-      "args": [
-        "x",
-        "y"
-      ],
-      "expr": "x + slip(y) + slip(endY(x, y))"
-    },
-    "wrong": {
-      "args": [
-        "x",
-        "y"
-      ],
-      "expr": "hypot(endX(x, y) - co*x + si*y, endY(x, y) - si*x - co*y)",
-      "about": "Distance from the place after a true turn, in tiles"
-    },
-    "pic": {
-      "args": [
-        "u",
-        "v"
-      ],
-      "expr": "v < -0.55 ? 6 : abs(u + 0.1) < 0.55 && v < 0.08 ? (abs(u + 0.35) < 0.13 && v < -0.12 ? 4 : abs(u - 0.17) < 0.14 && abs(v + 0.23) < 0.14 ? 5 : 3) : v < 0.66 && v >= 0.08 && abs(u + 0.1) < 0.76 - 1.1*(v - 0.08) ? 2 : abs(u - 0.2) < 0.13 && v > 0 && v < 0.75 ? 7 : hypot(u - 0.72, v - 0.7) < 0.22 ? 1 : 0",
-      "about": "The photo: sky, sun, roof, wall, door, window, grass and chimney"
-    },
-    "back": {
-      "args": [
-        "x",
-        "y",
-        "k"
-      ],
-      "expr": "abs(x - slip(y) - slip(y - lift(x - slip(y))) - k%N + half) + abs(y - lift(x - slip(y)) - floor(k/N) + half)",
-      "about": "How far a tile is from its old place when it is slid back"
+      "expr": "x - tau*ceil((x - pi)/tau - 1e-9)",
+      "about": "The same angle, by the short way round"
     }
   },
   "time": {
-    "duration": 11,
+    "duration": 4,
     "unit": "s",
     "rate": 1,
     "loop": false,
     "label": "Time"
   },
   "view": {
-    "mode": "3d",
+    "mode": "2d",
     "modes": [
-      "3d"
+      "2d"
     ],
-    "aspect": 1.35,
-    "phone": 1.15,
-    "yaw": -12,
-    "pitch": 8
+    "aspect": 1.6,
+    "phone": 1.35,
+    "center": [
+      -1.7,
+      0.1,
+      0
+    ],
+    "width": 13.6
   },
   "nodes": {
-    "board": {
-      "type": "box",
+    "mat_a": {
+      "type": "label",
       "at": [
-        0,
-        0,
-        -0.12
-      ],
-      "size": [
-        "wide",
-        4.7,
-        0.08
-      ],
-      "round": 0.03,
-      "about": "A steel board.",
-      "legend": "none",
-      "map": "board",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "frame": {
-      "type": "tube",
-      "points": [
-        [
-          "-wide/2",
-          -2.35,
-          -0.09
-        ],
-        [
-          "wide/2",
-          -2.35,
-          -0.09
-        ],
-        [
-          "wide/2",
-          2.35,
-          -0.09
-        ],
-        [
-          "-wide/2",
-          2.35,
-          -0.09
-        ],
-        [
-          "-wide/2",
-          -2.35,
-          -0.09
-        ]
-      ],
-      "r": 0.055,
-      "about": "The frame of the board.",
-      "legend": "none",
-      "map": "edge",
-      "color": 0,
-      "range": [
-        0,
-        1
-      ]
-    },
-    "tiles": {
-      "type": "box",
-      "repeat": {
-        "i": 25,
-        "j": 25
-      },
-      "let": {
-        "x0": "j - half",
-        "y0": "i - half",
-        "a": "slip(y0)",
-        "b": "lift(x0 + a)",
-        "c": "slip(y0 + b)"
-      },
-      "at": [
-        "tile*(x0 + a*p1 + c*p3)",
-        "tile*(y0 + b*p2)",
+        -6.9,
+        0.55,
         0
       ],
-      "size": [
-        "0.95*tile",
-        "0.95*tile",
-        0.1
-      ],
-      "round": 0,
-      "show": "i < N && j < N ? 1 : 0",
-      "color": "pic(x0/half, y0/half)",
-      "map": "paint",
-      "range": [
-        0,
-        7
-      ],
-      "about": "The photo, on small magnetic tiles.",
-      "legend": "none"
+      "text": "{a:2}",
+      "tone": "tint > 0.5 ? force : ink",
+      "labelSize": 1.5
     },
-    "aim": {
+    "mat_c": {
+      "type": "label",
+      "at": [
+        -6.9,
+        -0.55,
+        0
+      ],
+      "text": "{c:2}",
+      "tone": "tint > 0.5 ? force : ink",
+      "labelSize": 1.5
+    },
+    "mat_b": {
+      "type": "label",
+      "at": [
+        -5.2,
+        0.55,
+        0
+      ],
+      "text": "{b:2}",
+      "tone": "tint > 0.5 ? velocity : ink",
+      "labelSize": 1.5
+    },
+    "mat_d": {
+      "type": "label",
+      "at": [
+        -5.2,
+        -0.55,
+        0
+      ],
+      "text": "{d:2}",
+      "tone": "tint > 0.5 ? velocity : ink",
+      "labelSize": 1.5
+    },
+    "mat_lside": {
       "type": "line",
       "points": [
         [
-          "1.53*(co + si)",
-          "1.53*(si - co)",
-          0.1
+          -7.57,
+          1.1,
+          0
         ],
         [
-          "1.53*(co - si)",
-          "1.53*(si + co)",
-          0.1
+          -7.75,
+          1.1,
+          0
         ],
         [
-          "1.53*(-co - si)",
-          "1.53*(co - si)",
-          0.1
+          -7.75,
+          -1.1,
+          0
         ],
         [
-          "1.53*(si - co)",
-          "1.53*(-si - co)",
-          0.1
+          -7.57,
+          -1.1,
+          0
         ]
       ],
-      "closed": true,
-      "dash": true,
-      "width": 2,
+      "tone": "ink",
+      "width": 2
+    },
+    "mat_rside": {
+      "type": "line",
+      "points": [
+        [
+          -4.529999999999999,
+          1.1,
+          0
+        ],
+        [
+          -4.35,
+          1.1,
+          0
+        ],
+        [
+          -4.35,
+          -1.1,
+          0
+        ],
+        [
+          -4.529999999999999,
+          -1.1,
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 2
+    },
+    "plane": {
+      "type": "axes",
+      "x": [
+        -4,
+        4
+      ],
+      "y": [
+        -3,
+        3
+      ],
+      "size": 8,
+      "step": 1,
+      "grid": true,
+      "tone": "muted",
+      "about": "The original grid. It stays fixed."
+    },
+    "gridV": {
+      "type": "line",
+      "repeat": {
+        "i": 17
+      },
+      "let": {
+        "k": "i - 8",
+        "gx": "m11*k",
+        "gy": "m21*k",
+        "dx": "abs(m12) < 1e-6 ? 1e-6 : m12",
+        "dy": "abs(m22) < 1e-6 ? 1e-6 : m22",
+        "s0": "max(min((-4 - gx)/dx, (4 - gx)/dx), min((-3 - gy)/dy, (3 - gy)/dy))",
+        "s1": "min(max((-4 - gx)/dx, (4 - gx)/dx), max((-3 - gy)/dy, (3 - gy)/dy))",
+        "s2": "max(s0, s1)"
+      },
+      "points": [
+        [
+          "gx + s0*dx",
+          "gy + s0*dy",
+          0
+        ],
+        [
+          "gx + s2*dx",
+          "gy + s2*dy",
+          0
+        ]
+      ],
+      "show": "s1 > s0 && abs(gx) < 1e3",
+      "tone": "cold",
+      "width": 1.4,
+      "opacity": 0.75,
+      "about": "Grid lines that started vertical"
+    },
+    "gridH": {
+      "type": "line",
+      "repeat": {
+        "i": 17
+      },
+      "let": {
+        "k": "i - 8",
+        "gx": "m12*k",
+        "gy": "m22*k",
+        "dx": "abs(m11) < 1e-6 ? 1e-6 : m11",
+        "dy": "abs(m21) < 1e-6 ? 1e-6 : m21",
+        "s0": "max(min((-4 - gx)/dx, (4 - gx)/dx), min((-3 - gy)/dy, (3 - gy)/dy))",
+        "s1": "min(max((-4 - gx)/dx, (4 - gx)/dx), max((-3 - gy)/dy, (3 - gy)/dy))",
+        "s2": "max(s0, s1)"
+      },
+      "points": [
+        [
+          "gx + s0*dx",
+          "gy + s0*dy",
+          0
+        ],
+        [
+          "gx + s2*dx",
+          "gy + s2*dy",
+          0
+        ]
+      ],
+      "show": "s1 > s0 && abs(gx) < 1e3",
+      "tone": "cold",
+      "width": 1.4,
+      "opacity": 0.75,
+      "about": "Grid lines that started horizontal"
+    },
+    "square": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0,
+          1,
+          1
+        ],
+        "v": [
+          0,
+          1,
+          1
+        ]
+      },
+      "point": [
+        "m11*(u) + m12*(v)",
+        "m21*(u) + m22*(v)",
+        0
+      ],
       "tone": "accent",
-      "show": "p3 >= 1 ? 1 : 0",
-      "about": "The edge of a photo that is truly turned.",
-      "legend": "none"
+      "opacity": 0.4,
+      "about": "The unit square. Before the move its area is 1."
     },
-    "step1": {
+    "flag": {
+      "type": "line",
+      "points": [
+        [
+          "m11*(0.3) + m12*(0.15)",
+          "m21*(0.3) + m22*(0.15)",
+          0
+        ],
+        [
+          "m11*(0.3) + m12*(0.85)",
+          "m21*(0.3) + m22*(0.85)",
+          0
+        ],
+        [
+          "m11*(0.75) + m12*(0.85)",
+          "m21*(0.75) + m22*(0.85)",
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 3,
+      "about": "The letter F. It shows whether the plane has flipped over."
+    },
+    "flag2": {
+      "type": "line",
+      "points": [
+        [
+          "m11*(0.3) + m12*(0.52)",
+          "m21*(0.3) + m22*(0.52)",
+          0
+        ],
+        [
+          "m11*(0.62) + m12*(0.52)",
+          "m21*(0.62) + m22*(0.52)",
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 3
+    },
+    "e1": {
+      "type": "arrow",
+      "at": [
+        0,
+        0,
+        0.02
+      ],
+      "vec": [
+        "m11",
+        "m21",
+        0
+      ],
+      "r": 0.045,
+      "tone": "force",
+      "legend": "none",
+      "label": "$\\vec{e}_1$",
+      "about": "Where the unit arrow along x lands: the first column"
+    },
+    "e2": {
+      "type": "arrow",
+      "at": [
+        0,
+        0,
+        0.02
+      ],
+      "vec": [
+        "m12",
+        "m22",
+        0
+      ],
+      "r": 0.045,
+      "tone": "velocity",
+      "legend": "none",
+      "label": "$\\vec{e}_2$",
+      "about": "Where the unit arrow along y lands: the second column"
+    },
+    "size": {
       "type": "label",
       "at": [
-        "0.15 - wide/2",
-        2.08,
-        0.05
+        -6.05,
+        -1.8,
+        0.03
       ],
-      "side": "right",
-      "text": "1. Rows slide",
-      "show": "p1 > 0 && p2 <= 0 ? 1 : 0"
-    },
-    "step2": {
-      "type": "label",
-      "at": [
-        "0.15 - wide/2",
-        2.08,
-        0.05
-      ],
-      "side": "right",
-      "text": "2. Columns slide",
-      "show": "p2 > 0 && p3 <= 0 ? 1 : 0"
-    },
-    "step3": {
-      "type": "label",
-      "at": [
-        "0.15 - wide/2",
-        2.08,
-        0.05
-      ],
-      "side": "right",
-      "text": "3. Rows slide again",
-      "show": "p3 > 0 && p3 < 1 ? 1 : 0"
-    },
-    "step4": {
-      "type": "label",
-      "at": [
-        "0.15 - wide/2",
-        2.08,
-        0.05
-      ],
-      "side": "right",
-      "text": "Turned by {deg}°",
-      "show": "p3 >= 1 ? 1 : 0",
-      "tone": "accent"
+      "text": "Area {abs(now):2}",
+      "side": "center",
+      "tone": "accent",
+      "labelSize": 1.2,
+      "show": "area"
     }
   },
-  "legend": [],
   "readouts": [
-    "off"
+    "det"
   ],
   "equations": {
-    "first": {
-      "tex": "x' = x - \\tan\\frac{\\theta}{2}\\,y, \\quad y' = y",
-      "about": "The first slide: a tile moves sideways, the further the higher it is. The numbers of its matrix are 1 and minus the tangent in the first row, 0 and 1 in the second. The determinant is 1 times 1, minus 0."
+    "map": {
+      "tex": "(x',\\,y') = x\\,(\\sym{a},\\,\\sym{c}) + y\\,(\\sym{b},\\,\\sym{d})",
+      "about": "$x$ times the first column plus $y$ times the second column"
     },
-    "all": {
-      "tex": "X = x\\cos\\theta - y\\sin\\theta, \\quad Y = x\\sin\\theta + y\\cos\\theta",
-      "about": "Where a tile is after all three slides. The three matrices, multiplied, are the matrix of a turn."
+    "det": {
+      "tex": "\\det M = \\term{ad}{\\sym{a}\\sym{d}} \\term{bc}{- \\sym{b}\\sym{c}}",
+      "about": "The area scaling factor. A minus sign means the plane has flipped over.",
+      "sum": "det",
+      "terms": {
+        "ad": {
+          "expr": "a*d",
+          "label": "First diagonal"
+        },
+        "bc": {
+          "expr": "-b*c",
+          "label": "Second diagonal"
+        }
+      }
     }
   },
   "checks": [
     {
-      "about": "After the three slides every tile is within one and a half tiles of the place where a true turn brings it.",
-      "expr": "1 + sum(k, 0, N^2 - 1, wrong(k%N - half, floor(k/N) - half) > 1.5 ? 1 : 0)",
-      "equals": 1
+      "about": "The first column is the image of (1, 0)",
+      "expr": "hypot(m11 - a, m21 - c)",
+      "equals": 0,
+      "scale": 1,
+      "at": 4
     },
     {
-      "about": "No tile is lost and none is covered: slid back, each one finds its old place.",
-      "expr": "1 + sum(k, 0, N^2 - 1, back(endX(k%N - half, floor(k/N) - half), endY(k%N - half, floor(k/N) - half), k))",
-      "equals": 1
+      "about": "The second column is the image of (0, 1)",
+      "expr": "hypot(m12 - b, m22 - d)",
+      "equals": 0,
+      "scale": 1,
+      "at": 4
     },
     {
-      "about": "The three slides multiplied give the matrix of a turn.",
-      "expr": "2 + 1 + lean*si",
-      "equals": "2 + co",
-      "tol": 1e-09
-    },
-    {
-      "about": "The same for the corner at the top right of the matrix.",
-      "expr": "2 + lean + (1 + lean*si)*lean",
-      "equals": "2 - si",
-      "tol": 1e-09
+      "about": "The area of the moved square, corner by corner, is the determinant",
+      "expr": "0.5*(m11*(m21 + m22) - (m11 + m12)*m21 + (m11 + m12)*m22 - m12*(m21 + m22))",
+      "equals": "det",
+      "scale": 1,
+      "at": 4
     }
   ],
   "story": [
     {
-      "id": "lean",
-      "title": "It leans, but it covers the same area",
+      "id": "columns",
+      "title": "The columns say where the two arrows land",
       "at": 0,
       "until": 3,
       "set": {
-        "deg": 30,
-        "N": 21
+        "a": 2,
+        "b": -1,
+        "c": 1,
+        "d": 1,
+        "area": 0,
+        "tint": 1
       },
-      "show": [
-        "first"
-      ],
       "ask": {
-        "question": "Every row of the [photo](tiles) slides a little further than the row below it. The photo will lean, and its left and right sides will get longer. What happens to its area?",
+        "question": "The matrix stands on the left. The [arrow](e1) along the $x$-axis starts at $(1, 0)$. Where does it land?",
         "options": [
           {
-            "text": "It gets larger, because two sides get longer",
-            "reply": "The sides get longer, but they also come closer together. Count the tiles."
-          },
-          {
-            "text": "It gets smaller, because it is squeezed askew",
-            "reply": "No row gets shorter or thinner. Count the tiles."
-          },
-          {
-            "text": "It stays the same",
+            "text": "At $(2, 1)$, the first column",
             "right": true,
-            "reply": "There are still {N^2:0} tiles, and none covers another."
+            "reply": "Put $x = 1$ and $y = 0$ into the matrix. The second column drops out, leaving $(2, 1)$, the first column."
+          },
+          {
+            "text": "At $(2, -1)$, the first row",
+            "reply": "Reading across the top row is a common habit. With $x = 1$ and $y = 0$, the top row gives $2$ and the bottom row gives $1$. Those two numbers form the first column."
           }
-        ]
+        ],
+        "set": {
+          "a": 2,
+          "b": -1,
+          "c": 1,
+          "d": 1,
+          "area": 0,
+          "tint": 0
+        }
       },
-      "say": "A slide moves the tiles, but it cannot change how many there are, so the area stays the same. Every matrix has a number that says how many times larger it makes an area: the determinant. For a slide it is always 1."
+      "say": "The [red arrow](e1) lands at $(2, 1)$, the first column. The [blue arrow](e2) lands at $(-1, 1)$, the second column. You can read any $2 \\times 2$ matrix as where these two unit arrows land.",
+      "show": [
+        "map"
+      ]
+    },
+    {
+      "id": "grid",
+      "title": "The grid follows the two arrows",
+      "at": 0,
+      "until": 3,
+      "set": {
+        "a": 1,
+        "b": 1,
+        "c": 0,
+        "d": 1,
+        "area": 0,
+        "tint": 1
+      },
+      "say": "Every other point follows the two arrows. The point $(2, 1)$ sits two steps along the [first arrow](e1) and one along the [second](e2), both before and after the move. That is why the [grid lines](gridV) stay straight, parallel and evenly spaced. Here the plane slides sideways: a shear.",
+      "show": [
+        "map"
+      ]
     },
     {
       "id": "turn",
-      "title": "Three slides make one turn",
-      "at": 3.4,
-      "until": 11,
+      "title": "A quarter turn",
+      "at": 0,
+      "until": 3,
       "set": {
-        "deg": 30,
-        "N": 21
+        "a": 0,
+        "b": -1,
+        "c": 1,
+        "d": 0,
+        "area": 0,
+        "tint": 1
       },
+      "say": "Turn both arrows $90^\\circ$ anticlockwise. The [red arrow](e1) from $x$ lands at $(0, 1)$, and the [blue arrow](e2) from $y$ lands at $(-1, 0)$. Put those two coordinates as the columns to build the quarter-turn matrix without memorising a formula.",
       "show": [
-        "all"
-      ],
+        "map"
+      ]
+    },
+    {
+      "id": "area",
+      "title": "The determinant scales every area",
+      "at": 0,
+      "until": 3,
+      "set": {
+        "a": 2,
+        "b": 1,
+        "c": 1,
+        "d": 2,
+        "area": 1,
+        "tint": 1
+      },
       "ask": {
-        "question": "The [photo](tiles) leans now. Only two more slides are allowed: first the columns, then the rows. Can it get straight corners again, but turned by {deg}°?",
+        "set": {
+          "a": 2,
+          "b": 1,
+          "c": 1,
+          "d": 2,
+          "area": 0
+        },
+        "question": "The shaded [unit square](square) starts with an area of $1$. With this matrix on the left, what is its area after the move?",
         "options": [
           {
-            "text": "No, slides can only make it lean more",
-            "reply": "One slide makes it lean. The next ones can take that away again, and leave the turn."
+            "text": "4, because $2 \\times 2 = 4$",
+            "reply": "That would hold if the two arrows stayed at right angles. Because they lean towards each other, the parallelogram loses $1 \\times 1 = 1$ unit of area."
           },
           {
-            "text": "Yes, but some tiles must be lost on the way",
-            "reply": "A row that slides by whole tiles loses none of them. The same goes for the columns."
-          },
-          {
-            "text": "Yes, and every tile is still there",
+            "text": "3",
             "right": true,
-            "reply": "Each slide only moves whole rows or whole columns."
+            "reply": "The slanted parallelogram has area $2 \\times 2 - 1 \\times 1 = 3$."
+          },
+          {
+            "text": "6, the sum of all four entries",
+            "reply": "Adding the entries does not give an area. Area depends on the lengths of the two arrows and the angle between them."
           }
         ]
       },
-      "say": "The dashed line is the edge of a photo that is truly turned. Computers have turned pictures like this since the 1980s: they only had to move rows and columns, and no pixel was lost."
+      "say": "The new area is $ad - bc = {det}$, called the determinant. Every shape in the plane scales by this same factor, because any shape can be packed with tiny squares.",
+      "show": [
+        "det"
+      ]
     },
     {
-      "id": "own",
-      "title": "Turn it further, or use finer tiles",
-      "at": 11,
-      "until": 11,
+      "id": "flip",
+      "title": "A negative determinant flips the plane",
+      "at": 0,
+      "until": 3,
       "set": {
-        "deg": 45,
-        "N": 21
+        "a": 0,
+        "b": 1,
+        "c": 1,
+        "d": 0,
+        "area": 1,
+        "tint": 1
       },
+      "say": "This matrix swaps $x$ and $y$, so the [letter F](flag) becomes its mirror image. No rotation in the plane can turn it back. The determinant is {det}: the area stays $1$, and the minus sign shows that the plane has flipped over.",
       "show": [
-        "deg",
-        "N",
-        "off"
-      ],
-      "say": "The tiles themselves never turn, so the edges look like small stairs. With more tiles the stairs get finer. Play it again at 90 degrees: the photo leans a lot on the way, and still ends up as a square. All its tiles are still there, so the determinant of a turn is 1 too."
+        "det"
+      ]
+    },
+    {
+      "id": "flat",
+      "title": "At zero, the plane collapses onto a line",
+      "at": 0,
+      "until": 3,
+      "set": {
+        "a": 2,
+        "b": 1,
+        "c": 1,
+        "d": 0.5,
+        "area": 1,
+        "tint": 1
+      },
+      "say": "Both [red](e1) and [blue](e2) arrows now lie on one line, so the [square](square) flattens to zero area and the determinant is {det}. Different points land on the same spot. Because you cannot trace each point back, this matrix has no inverse.",
+      "show": [
+        "det"
+      ]
     }
   ]
 }
