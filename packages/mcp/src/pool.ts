@@ -19,6 +19,9 @@ export class Pool {
     this.#ms = (o.seconds ?? 20) * 1000;
     this.#size = o.size ?? 2;
   }
+  get seconds(): number {
+    return this.#ms / 1000;
+  }
   run<K extends keyof Jobs>(name: K, ask: Jobs[K]["ask"], signal?: AbortSignal): Promise<Jobs[K]["answer"]> {
     return new Promise((done, fail) => {
       if (this.#closed) return fail(new Error("The server is closing"));

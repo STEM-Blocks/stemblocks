@@ -1,0 +1,167 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "pid-terms-windup-tradeoff",
+  "title": "How a PID controller holds a water level",
+  "about": "A controller measures how far something is from its goal and acts on that gap, again and again. Its P part reacts to the gap as it is now. Its I part adds up the gap over time, so it grows as long as a gap remains. Here the controller opens a valve to hold the water in a tank at 60 cm while water runs out below.",
+  "topics": ["control", "PID", "feedback", "integral windup"],
+
+  "params": {
+    "Kp": { "value": 5, "min": 1, "max": 30, "step": 0.5, "label": "P gain", "tex": "K_p", "unit": "1/cm", "about": "Percent of valve opening for each centimetre of gap." },
+    "Ki": { "value": 3, "min": 0, "max": 5, "step": 0.1, "label": "I gain", "tex": "K_i", "unit": "1/(cm*min)", "about": "Percent of valve opening that is added in each minute for each centimetre of gap." },
+    "guard": { "value": 0, "min": 0, "max": 1, "step": 1, "label": "Guard: stop adding at the limit", "about": "1 stops the I part from adding while the valve is at its limit." },
+    "start": { "value": 0, "hidden": true, "unit": "cm", "about": "Level at the beginning" },
+    "other": { "value": 0, "hidden": true, "about": "1 shows a second tank without the guard" },
+    "want": { "value": 60, "hidden": true, "unit": "cm", "label": "Wanted level" },
+    "rim": { "value": 80, "hidden": true, "unit": "cm", "label": "Height of the rim" },
+    "area": { "value": 2, "hidden": true, "unit": "L/cm", "about": "Litres for each centimetre of level" },
+    "unitQ": { "value": 1, "hidden": true, "unit": "L/min" },
+    "unitA": { "value": 1, "hidden": true, "unit": "L" },
+    "qmax": { "value": 60, "hidden": true, "unit": "L/min", "about": "Flow through the open valve" },
+    "qout": { "value": 36, "hidden": true, "unit": "L/min", "about": "Flow out of the tank at a level of 60 cm" },
+    "weir": { "value": 180, "hidden": true, "unit": "L/(min*cm)", "about": "Flow over the rim for each centimetre above it" },
+    "tv": { "value": 0.2, "hidden": true, "unit": "min", "about": "Time that the valve needs" },
+    "tf": { "value": 0.13, "hidden": true, "unit": "min", "about": "Lag of the float" }
+  },
+
+  "fns": {
+    "hold": { "args": ["r", "g"], "expr": "g > 0 ? 1 - smooth(100, 103, r) : 1 - smooth(0, -3, r)", "about": "0 while the valve is at its limit and the gap pushes further" }
+  },
+
+  "vars": {
+    "e": { "expr": "want - hm", "unit": "cm", "label": "Gap" },
+    "PP": { "expr": "Kp*e", "label": "P part" },
+    "raw": { "expr": "PP + I", "label": "Opening asked for" },
+    "u": "clamp(raw, 0, 100)",
+    "flowOut": { "expr": "qout*sqrt(max(0, h/want))", "unit": "L/min", "label": "Water that runs out" },
+    "spill": { "expr": "weir*max(0, h - rim)", "unit": "L/min", "label": "Water over the rim" },
+    "e2": { "expr": "want - hm2", "unit": "cm" },
+    "raw2": "Kp*e2 + I2"
+  },
+
+  "states": {
+    "h": { "init": "start", "rate": "(qmax*pos/100 - flowOut - spill)/area", "unit": "cm", "label": "Level" },
+    "pos": { "init": "start > 0*start ? clamp(Kp*(want - start), 0, 100) : 0", "rate": "(u - pos)/tv", "label": "Opening of the valve, in percent" },
+    "hm": { "init": "start", "rate": "(h - hm)/tf", "unit": "cm" },
+    "I": { "init": 0, "rate": "Ki*e*(guard > 0.5 ? hold(raw, e) : 1)", "label": "I part" },
+    "h2": { "init": 0, "rate": "(qmax*pos2/100 - qout*sqrt(max(0, h2/want)) - weir*max(0, h2 - rim))/area", "unit": "cm" },
+    "pos2": { "init": 0, "rate": "(clamp(raw2, 0, 100) - pos2)/tv" },
+    "hm2": { "init": 0, "rate": "(h2 - hm2)/tf", "unit": "cm" },
+    "I2": { "init": 0, "rate": "Ki*e2" },
+    "came": { "init": 0, "rate": "qmax*pos/100/unitA" },
+    "left": { "init": 0, "rate": "flowOut/unitA" },
+    "wasted": { "init": 0, "rate": "spill", "unit": "L", "label": "Water spilled" }
+  },
+  "time": { "duration": 10, "rate": 0.6, "unit": "min" },
+  "view": { "mode": "2d", "modes": ["2d"], "aspect": 1.55, "phone": 1.4 },
+
+  "tones": {
+    "board": { "light": "#85888d", "dark": "#777c84" },
+    "tP": { "light": "#2456a6", "dark": "#7fb0ff" },
+    "tI": { "light": "#a8430c", "dark": "#ff9a5c" },
+    "wet": { "light": "#3486c4", "dark": "#4d9fdc" }
+  },
+
+  "nodes": {
+    "panel": { "type": "extrude", "at": [-3.35, 0, -0.4], "rect": { "w": 3.7, "h": 5.1, "round": 0.15 }, "depth": 0.05, "tone": "board", "about": "The controller. It reads the float and decides how far the valve opens." },
+    "band": { "type": "box", "at": [-3.35, -0.7249999999999999, -0.3], "size": [3.4, 1.4500000000000002, 0.05], "round": 0.01, "tone": "ok", "opacity": 0.25, "about": "What the valve can do: from shut (0 %) to fully open (100 %)." },
+    "full": { "type": "label", "at": [-1.42, 2.220446049250313e-16, 0.2], "side": "right", "text": "100 %", "tone": "muted" },
+    "pipe": { "type": "box", "at": [0.75, 2.55, -0.1], "size": [2.3, 0.44, 0.1], "round": 0.02, "material": "steel", "about": "Supply pipe." },
+    "pipeW": { "type": "box", "at": [0.75, 2.55, 0], "size": [2.3, 0.28, 0.1], "round": 0.01, "tone": "wet" },
+    "spout": { "type": "box", "at": [1.95, 2.4, -0.1], "size": [0.44, 0.62, 0.1], "round": 0.02, "material": "steel" },
+    "gate": { "type": "box", "at": [0.2, "2.55 + 0.3*pos/100", 0.1], "size": [0.13, 0.36, 0.16], "round": 0.02, "tone": "force", "about": "The gate of the valve. It slides up to let water through." },
+    "stem": { "type": "line", "points": [[0.2, "2.7 + 0.3*pos/100", 0.1], [0.2, 3.3, 0.1]], "tone": "force", "width": 3 },
+    "water": { "type": "bucket", "at": [2.725, -0.03, -0.1], "tone": "wet", "size": [2.87, 3.66, 0.2], "level": "(0.06 + 0.045*h)/3.66", "wave": "0.03*smooth(0, 4, h)*pos/100*sin(27*px - 40*t)", "wall": 7, "spout": "right", "spoutAt": 0.05, "about": "The tank, 80 cm deep. Water runs out at the bottom all the time, and faster when the level is high." },
+    "fall": { "type": "jet", "r": "0.13*sqrt(clamp(pos/100, 0, 1))", "tone": "wet", "legend": "none", "from": [1.95, 2.1, 0.02], "floor": "-1.8 + 0.045*h", "vy": -6, "g": 60, "about": "Water that falls into the tank. A thicker stream is a larger flow." },
+    "jet": { "type": "jet", "r": "0.075*smooth(0, 8, h)", "tone": "wet", "legend": "none", "from": "water.spout", "floor": -2.62, "vx": "0.45*sqrt(max(0, h))", "g": 60, "splash": false, "about": "Water that runs out to the user." },
+    "over": { "type": "jet", "repeat": { "i": 2 }, "from": ["2.725 + (2*i - 1)*1.52", 1.82, 0.12], "floor": -2.75, "vx": "(2*i - 1)*0.6", "g": 60, "r": "0.09*smooth(0.02, 0.6, spill/unitQ)", "splash": false, "tone": "wet", "legend": "none", "show": "spill > 0.01*unitQ", "about": "Water that runs over the rim." },
+    "ghost": { "type": "line", "points": [[1.35, "-1.8 + 0.045*h2", 0.2], [4.1, "-1.8 + 0.045*h2", 0.2]], "tone": "warn", "width": 2.5, "dash": true, "show": "other", "about": "Level of a second tank that has the same controller without the guard." },
+    "mark": { "type": "line", "points": [[1.15, 0.8999999999999997, 0.3], [4.45, 0.8999999999999997, 0.3]], "dash": true, "tone": "ink", "width": 2, "about": "The level that we want: 60 cm." },
+    "markL": { "type": "label", "at": [4.5, 0.8999999999999997, 0.3], "side": "right", "text": "60 cm" },
+    "rod": { "type": "line", "points": [[3.55, "-1.8 + 0.045*hm + 0.16", 0.25], [3.55, 3.45, 0.25], [-3.35, 3.45, 0.25], [-3.35, 2.6, 0.25]], "tone": "muted", "width": 2, "about": "The float reports the level to the controller." },
+    "float": { "type": "sphere", "at": [3.55, "-1.8 + 0.045*hm + 0.1", 0.3], "r": 0.17, "tone": "accent", "about": "A float that measures the level. It follows a few seconds late." },
+    "levelL": { "type": "label", "at": [2.72, -2.65, 0.2], "side": "bottom", "text": "Water {h:3}", "labelSize": 1.05 },
+    "pBar": { "type": "bars", "at": [-4.5, -1.45, 0], "size": [1.15, 1.45], "values": ["clamp(PP, -55, 240)"], "max": 100, "gap": 0.45, "tone": "tP", "legend": "none", "about": "The part from the gap now, times the P gain." },
+    "iBar": { "type": "bars", "at": [-3.35, -1.45, 0], "size": [1.15, 1.45], "values": ["clamp(I, -55, 240)"], "max": 100, "gap": 0.45, "tone": "tI", "legend": "none", "about": "The part from the gap added up over time. It grows as long as a gap is left." },
+    "sBar": { "type": "bars", "at": [-2.2, -1.45, 0], "size": [1.15, 1.45], "values": ["clamp(raw, -55, 240)"], "max": 100, "gap": 0.45, "tone": "ink", "legend": "none", "about": "The sum is the opening that the controller asks for." },
+    "pName": { "type": "label", "at": [-4.5, -2.65, 0.2], "side": "bottom", "text": "P", "tone": "tP" },
+    "iName": { "type": "label", "at": [-3.35, -2.65, 0.2], "side": "bottom", "text": "I", "tone": "tI" },
+    "sName": { "type": "label", "at": [-2.2, -2.65, 0.2], "side": "bottom", "text": "Sum", "tone": "ink" }
+  },
+
+  "plots": {
+    "fill": { "title": "Level of the water", "y": [{ "expr": "h", "label": "Water", "tone": "velocity" }, { "expr": "want", "label": "Wanted", "tone": "ink", "dash": true, "mark": false }], "range": [0, 100], "high": 170 },
+    "level": { "title": "Level of the water", "y": [{ "expr": "h", "label": "Water", "tone": "velocity" }, { "expr": "want", "label": "Wanted", "tone": "ink", "dash": true, "mark": false }, { "expr": "other > 0.5 ? h2 : none", "label": "Without the guard", "tone": "warn" }], "range": [0, 100], "high": 170 }
+  },
+
+  "readouts": [
+    "e",
+    { "expr": "wasted", "digits": 2 }
+  ],
+
+  "equations": {
+    "pi": {
+      "tex": "\\text{valve} = \\term{p}{\\sym{Kp}\\,e} + \\term{i}{\\sym{Ki}\\int e\\,dt}",
+      "sum": "raw",
+      "terms": {
+        "p": { "expr": "PP", "label": "From gap now", "nodes": ["pBar", "pName"] },
+        "i": { "expr": "I", "label": "From past gaps", "nodes": ["iBar", "iName"] }
+      },
+      "about": "$e$ is the gap in centimetres. The valve follows this sum, but it cannot open less than 0 % or more than 100 %."
+    }
+  },
+
+  "story": [
+    { "id": "what", "title": "A controller holds the water at 60 cm", "at": 0, "until": 10, "set": { "Kp": 5, "Ki": 3, "guard": 1, "other": 0, "start": 0 }, "show": [], "say": "Water runs out all the time, and a controller has to hold the level at 60 cm. The [float](float) reports the level, and the [controller](panel) moves the [valve](gate). Its two parts, P and I, show as bars how far each wants to open it. At 100 % the valve is fully open." },
+    {
+      "id": "p",
+      "title": "P alone stops too low",
+      "at": 0.4,
+      "until": 8,
+      "ask": {
+        "question": "Only the P part works now: it opens the valve by {Kp:2|%} for each centimetre of gap to 60 cm. Water runs out below all the time. The tank is nearly empty. Draw how the level goes on.",
+        "sketch": { "plot": "fill", "curve": "h" },
+        "replies": [
+          { "when": "my_max > want + 6", "text": "P closes the valve step by step as the gap gets smaller. So the water slows down long before 60 cm and does not shoot past it." },
+          { "when": "my_end > want - 5", "text": "That is what we want from it. But at 60 cm there is no gap, so P would shut the valve, while water still runs out." },
+          { "when": "my_end < 0.55*want", "text": "Water runs out all the time, so it cannot fill as far as we want. But a large gap opens the valve wide, and more comes in than runs out." },
+          { "right": true, "text": "It rests below 60 cm. The valve must stay open, and P opens it only while a gap is left." }
+        ],
+        "set": { "Kp": 5, "Ki": 0, "guard": 0, "other": 0, "start": 0 }
+      },
+      "set": { "Kp": 5, "Ki": 0, "guard": 0, "other": 0, "start": 0 },
+      "show": [],
+      "say": "The water comes to rest too low. It now stands at {h:3}. The gap of {e:3} opens the valve by {min(100, PP):2|%}, and at rest just as much comes in as runs out."
+    },
+    {
+      "id": "gain",
+      "title": "A stronger P leaves a smaller gap, but still a gap",
+      "at": 0,
+      "until": 8,
+      "ask": {
+        "question": "With 5 % for each centimetre the water came to rest 10.9 cm too low, with the valve 54 % open. Now P is five times as strong: {Kp:2|%} for each centimetre. How large is the gap at rest?",
+        "options": [
+          { "text": "Still about 11 cm", "reply": "Then P would ask for more than 100 %, and far more water would come in than runs out. The level would rise." },
+          { "text": "Between 2 and 3 cm", "right": true, "reply": "A fuller tank loses a little more water, so the valve has to be about 59 % open. Then the gap is $59/25$ centimetres." },
+          { "text": "It is gone", "reply": "Without a gap P would shut the valve, and the water would sink again. P needs a gap to act." }
+        ]
+      },
+      "set": { "Kp": 25, "Ki": 0, "guard": 0, "other": 0, "start": 0 },
+      "show": ["Kp", "e"],
+      "say": "The water now stands at {h:3}, with a gap of {e:2}. At rest the gap is the opening that the outlet needs, divided by the P gain $K_p$. So it shrinks with more gain but never goes to zero. On the way the valve jerks up and down, because the float and the valve are a few seconds late."
+    },
+    { "id": "i", "title": "The I part closes the gap", "at": 0, "until": 10, "set": { "Kp": 5, "Ki": 3, "guard": 0, "other": 0, "start": 49.1 }, "show": ["Ki"], "say": "The water stands at 49 cm, where P alone left it. Now the I part joins. It adds up the gap as time goes on, so it grows while the water is too low. When the gap is gone it keeps its value and holds the valve open by itself: I is now {round(I):2|%} and P {round(PP):1|%}. The water stands at {h:3}." },
+    { "id": "flood", "title": "A sum that grows too long floods the tank", "at": 0, "until": 7.5, "set": { "Kp": 5, "Ki": 3, "guard": 0, "other": 0, "start": 0 }, "show": ["wasted"], "say": "The controller is the same, but this time the tank starts empty. The valve is soon fully open and can do no more. The tank needs minutes to fill, and all this time I goes on adding, far above 100 %. When the water passes 60 cm, the sum is still so large that the valve stays open. So far {wasted:2} have run over the rim. Engineers call this windup." },
+    { "id": "guard", "title": "With a guard the same controller does not flood", "at": 0, "until": 10, "set": { "Kp": 5, "Ki": 3, "guard": 1, "other": 1, "start": 0 }, "show": ["guard", "level"], "say": "The guard has one rule: while the valve is fully open, I does not add. The water stops at the mark and is now at {h:3}. The orange dashed line is the level in a tank without the guard, which ran over. Many real controllers also have a D part, a brake that acts on the speed of the water. It is left out here." }
+  ],
+
+  "checks": [
+    { "about": "No water is lost: what came in is in the tank, ran out or was spilled", "expr": "came*unitA", "equals": "area*(h - start) + left*unitA + wasted", "scale": "100*unitA", "tol": 0.0005 },
+    { "about": "With P alone the level rests where the flow through the valve is the flow of the outlet", "expr": "qmax*Kp*(want - h)/100", "equals": "qout*sqrt(h/want)", "at": 10, "with": { "start": 0, "Kp": 5, "Ki": 0 }, "tol": 0.002 },
+    { "about": "The level at rest is the root of a quadratic equation, worked out by hand", "expr": "h", "equals": "want*((sqrt(0.36 + 36) - 0.6)/6)^2", "at": 10, "with": { "start": 0, "Kp": 5, "Ki": 0 }, "tol": 0.001 },
+    { "about": "With an I part the gap goes away", "expr": "h", "equals": "want", "at": 10, "with": { "start": 0, "Kp": 5, "Ki": 3, "guard": 1 }, "tol": 0.003 },
+    { "about": "Then I alone opens the valve as far as the outlet needs: 36 of 60 litres a minute", "expr": "I", "equals": 60, "at": 10, "with": { "start": 0, "Kp": 5, "Ki": 3, "guard": 1 }, "tol": 0.02 },
+    { "about": "With the guard nothing is spilled", "expr": "wasted", "equals": 0, "scale": "unitA", "with": { "start": 0, "Kp": 5, "Ki": 3, "guard": 1 } },
+    { "about": "Without it more than 5 litres are spilled", "expr": "wasted > 5*unitA", "at": 10, "with": { "start": 0, "Kp": 5, "Ki": 3, "guard": 0 } }
+  ]
+}

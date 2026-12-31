@@ -1,0 +1,126 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "double-slit",
+  "title": "How single electrons build an interference pattern",
+  "about": "Each electron makes one single dot on the screen, and nobody can say where. But a wave decides where a dot is likely. It goes through both slits, and behind them its two parts strengthen each other in some places and cancel in others. So you need many electrons to see it. You can also switch on a detector that records which slit each electron takes.",
+  "topics": ["modern physics", "wave-particle duality", "interference", "de Broglie wavelength"],
+
+  "params": {
+    "E": { "value": 600, "min": 300, "max": 1500, "step": 50, "label": "Energy of the electrons", "tex": "E", "unit": "eV" },
+    "d": { "value": 272, "min": 160, "max": 400, "step": 8, "label": "Distance between the slits", "tex": "d", "unit": "nm" },
+    "watch": { "value": 0, "label": "Detector at the slits", "options": [{ "value": 0, "label": "Off" }, { "value": 1, "label": "On" }] },
+    "showEye": { "value": 0, "hidden": true, "about": "1 shows the detector while the question waits" },
+    "was": { "value": 0, "hidden": true, "about": "1 marks where the stripes are at the energy E0" },
+    "E0": { "value": 600, "hidden": true, "unit": "eV", "about": "Energy of the slower electrons, for the marks" },
+    "h2m": { "value": 1504120, "hidden": true, "unit": "eV*pm^2", "about": "Planck's constant squared over twice the mass of an electron" },
+    "lam0": { "value": 50.07, "hidden": true, "unit": "pm", "about": "Wavelength that is drawn 0.32 long" },
+    "d0": { "value": 272, "hidden": true, "unit": "nm" },
+    "L": { "value": 0.24, "hidden": true, "unit": "m", "about": "From the slits to the screen" },
+    "xp": { "value": -1.5, "hidden": true, "about": "Place of the plate in the scene" },
+    "R": { "value": 4.2, "hidden": true, "about": "From the plate to the screen in the scene" },
+    "a": { "value": 0.28, "hidden": true, "about": "Width of a slit in the scene" },
+    "T": { "value": 24, "hidden": true, "unit": "s", "about": "Length of the run" },
+    "N": { "value": 900, "hidden": true, "about": "Electrons in the whole run" }
+  },
+
+  "vars": {
+    "lam": { "expr": "sqrt(h2m/E)", "unit": "pm", "label": "Wavelength", "tex": "\\lambda" },
+    "gap": { "expr": "lam*L/d", "unit": "mm", "label": "Stripe spacing near the centre", "tex": "\\Delta z" },
+    "ls": { "expr": "0.32*lam/lam0", "about": "Wavelength in the scene. Stretched, or nobody could see it" },
+    "ds": { "expr": "1.25*d/d0", "about": "Distance of the slits in the scene" },
+    "k": { "expr": "tau/ls" },
+    "came": { "expr": "count(t)", "label": "Electrons so far", "about": "Slow at first, then faster" },
+    "one": { "expr": "floor(count(1.4*floor(t/1.4)))", "about": "The electron that is followed for a moment: its slit, its wave and its dot belong together" },
+    "dark": { "expr": "ls/4*sqrt(1 + 4*R^2/(ds^2 - ls^2/4))", "about": "The first dark line in the scene: a hyperbola with the slits as its foci" },
+    "best": { "expr": "chance(0)", "about": "The highest chance, in the middle" },
+    "om": { "expr": "3*E/E0", "about": "How fast the wave swings in the picture. In nature it follows the energy too, E = hf, but it is far too fast to see" }
+  },
+
+  "fns": {
+    "count": { "args": ["q"], "expr": "18*q/T + (N - 18)*(q/T)^2.4", "about": "Electrons that have landed at time q" },
+    "slit": { "args": ["i"], "expr": "rand(i, 7) < 0.5 ? 1 : -1", "about": "The slit where the detector finds electron i" },
+    "r1": { "args": ["x", "z"], "expr": "hypot(x - xp, z - ds/2)" },
+    "r2": { "args": ["x", "z"], "expr": "hypot(x - xp, z + ds/2)" },
+    "beam": { "args": ["r", "b"], "expr": "sinc(pi*a*b/(r + 0.05)/ls)/sqrt(r + 0.25)", "about": "Strength of the wave from one slit, at a distance r and b to the side" },
+    "wave": { "args": ["x", "z"], "expr": "(watch && slit(one) < 0 ? 0 : beam(r1(x, z), z - ds/2)*cos(k*r1(x, z) - om*t)) + (watch && slit(one) > 0 ? 0 : beam(r2(x, z), z + ds/2)*cos(k*r2(x, z) - om*t))" },
+    "chance": { "args": ["z"], "expr": "beam(r1(xp + R, z), z - ds/2)^2 + beam(r2(xp + R, z), z + ds/2)^2 + (watch ? 0 : 2*beam(r1(xp + R, z), z - ds/2)*beam(r2(xp + R, z), z + ds/2)*cos(k*(r1(xp + R, z) - r2(xp + R, z))))", "about": "Chance that an electron lands at z. The last part is the interference" },
+    "via": { "args": ["z", "s"], "expr": "beam(hypot(R, z - s*ds/2), z - s*ds/2)^2", "about": "Chance to land at z after slit s alone" },
+    "land": { "args": ["i"], "expr": "watch ? (slit(i) > 0 ? quantile(z, -2.3, 2.3, via(z, 1), rand(i, 1)) : quantile(z, -2.3, 2.3, via(z, -1), rand(i, 1))) : quantile(z, -2.3, 2.3, chance(z), rand(i, 1))", "about": "Where electron i lands, drawn at random from its own chances" },
+    "high": { "args": ["i"], "expr": "0.06 + 1.2*rand(i, 2)" },
+    "sinc": { "args": ["q"], "expr": "abs(q) < 0.0001 ? 1 : sin(q)/q" }
+  },
+  "time": { "duration": 24, "rate": 2 },
+  "view": { "mode": "3d", "modes": ["2d", "3d"], "aspect": 1.75, "yaw": 50, "pitch": 30, "flat": { "yaw": 0, "pitch": 90 } },
+
+  "nodes": {
+    "table": { "type": "box", "at": [-0.25, -0.07, 0], "size": [7.1, 0.06, 4.9], "round": 0.02, "material": "graphite" },
+    "gun": { "type": "group", "at": [-3.45, 0.55, 0], "about": "Sends out electrons, so slowly that there is never more than one on its way." },
+    "body": { "type": "cylinder", "in": "gun", "axis": "x", "at": [0, 0, 0], "h": 0.5, "r": 0.26, "material": "steel" },
+    "nose": { "type": "cylinder", "in": "gun", "axis": "x", "at": [0.36, 0, 0], "h": 0.22, "r": 0.09, "material": "copper" },
+    "foot": { "type": "box", "in": "gun", "at": [0, -0.4, 0], "size": [0.3, 0.36, 0.3], "round": 0.02, "material": "aluminium" },
+    "middle": { "type": "box", "at": ["xp", 0.6, 0], "size": [0.06, 1.3, "ds - a"], "material": "aluminium", "about": "The part of the plate between the slits." },
+    "sides": { "type": "box", "repeat": { "i": 2 }, "let": { "s": "2*i - 1", "w": "2.35 - ds/2 - a/2" }, "at": ["xp", 0.6, "s*(2.35 - w/2)"], "size": [0.06, 1.3, "w"], "material": "aluminium", "about": "The plate with two slits." },
+    "lintel": { "type": "box", "at": ["xp", 1.33, 0], "size": [0.06, 0.18, 4.7], "material": "aluminium" },
+    "before": { "type": "surface", "over": { "x": ["-3", "xp", 34], "z": [-1, 1, 14] }, "point": ["x", "0.22 + 0.07*cos(k*(x - xp) - om*t)*g0", "z*(0.3 + 0.75*(x + 3)/(xp + 3))"], "let": { "g0": "1" }, "color": "0.75*cos(k*(x - xp) - om*t)", "map": "signed", "range": [-1.2, 1.2], "opacity": 0.85, "about": "The wave on its way to the plate." },
+    "after": { "type": "surface", "over": { "x": ["xp + 0.06", "xp + R - 0.02", 100], "z": [-2.3, 2.3, 96] }, "point": ["x", "0.22 + 0.13*wave(x, z)", "z"], "color": "wave(x, z)", "map": "signed", "range": [-1.2, 1.2], "opacity": 0.92, "about": "Behind the plate a wave starts at each slit. Where two crests meet it is strong, where a crest meets a trough they cancel. It is drawn much longer and much slower than it is." },
+    "waveName": { "type": "label", "at": ["xp + 0.55*R", 0.62, -2.1], "text": "wave", "tone": "ink" },
+    "screen": { "type": "box", "at": ["xp + R + 0.03", 0.66, 0], "size": [0.05, 1.4, 4.7], "round": 0.01, "material": "white", "about": "The screen, seen from behind. It lights up where an electron hits it, and the dot stays." },
+    "dots": { "type": "sphere", "repeat": { "i": "N" }, "at": ["xp + R + 0.06", "high(i)", "land(i)"], "r": "0.024 + 0.06*exp(-0.02*(came - i))", "material": "copper", "show": "i < came", "about": "Where electrons have landed. A dot is always whole." },
+    "curve": { "type": "line", "curve": { "over": { "z": [-2.3, 2.3, 160] }, "at": ["xp + R + 0.2 + 0.75*chance(z)/best", -0.03, "z"] }, "tone": "accent", "width": 2.5, "about": "The chance to land at each place." },
+    "curveName": { "type": "label", "at": ["xp + R + 0.6", -0.03, 2.75], "text": "chance to land", "tone": "accent" },
+    "old": { "type": "box", "repeat": { "i": 3 }, "let": { "n": "i - 1", "l": "0.32*sqrt(h2m/E0)/lam0" }, "at": ["xp + R + 0.03", 1.47, "n*l/2*sqrt(1 + 4*R^2/(ds^2 - (n*l)^2))"], "size": [0.09, 0.2, 0.05], "tone": "ink", "show": "was", "about": "Marks above the stripes that the slower electrons make." },
+    "eye": { "type": "group", "at": ["xp + 0.12", 1.6, 0], "show": "watch || showEye", "about": "The detector. It tells which slit the electron took." },
+    "lens": { "type": "cylinder", "in": "eye", "axis": "x", "at": [0, 0, 0], "h": 0.3, "r": 0.16, "material": "graphite" },
+    "glow": { "type": "sphere", "in": "eye", "at": [0.16, 0, 0], "r": 0.1, "tone": "field" },
+    "seen": { "type": "sphere", "at": ["xp + 0.02", 0.62, "slit(one)*ds/2"], "r": 0.1, "tone": "field", "show": "watch*(0.35 + 0.65*(fract(t/1.4) < 0.4))", "about": "This electron was seen here." },
+    "followed": { "type": "sphere", "at": ["xp + R + 0.08", "high(one)", "land(one)"], "r": 0.085, "tone": "field", "show": "watch && one < came", "about": "The same electron, where it landed." },
+    "halo": { "type": "line", "curve": { "over": { "q": [0, "tau", 40] }, "at": ["xp + R + 0.1", "high(one) + 0.19*cos(q)", "land(one) + 0.19*sin(q)"] }, "tone": "field", "width": 2.5, "show": "watch && one < came" }
+  },
+
+  "legend": [
+    { "value": "lam", "label": "Wavelength", "tex": "\\lambda", "tone": "field", "sign": "line" },
+    { "value": "gap", "label": "Stripe spacing", "tex": "\\Delta z", "tone": "accent", "sign": "dot" }
+  ],
+
+  "plots": {
+    "land": { "title": "Chance to land, relative to the centre", "over": { "z": [-2.3, 2.3] }, "xLabel": "Place on the screen", "y": [{ "expr": "chance(z)/best", "label": "Chance", "tone": "accent", "fill": true }], "range": [0, 1.05] }
+  },
+  "readouts": ["lam", "gap"],
+
+  "equations": {
+    "broglie": {
+      "tex": "\\term{wave}{\\sym{lam}} = \\frac{h}{m v} = \\frac{h}{\\sqrt{2 m\\,\\term{en}{\\sym{E}}}}",
+      "terms": {
+        "wave": { "expr": "lam", "label": "De Broglie wavelength", "unit": "pm" },
+        "en": { "expr": "E", "label": "Electron energy", "unit": "eV" }
+      },
+      "about": "Every electron has a wavelength. Faster electrons have shorter ones."
+    },
+    "stripes": {
+      "tex": "\\term{spacing}{\\sym{gap}} = \\frac{\\sym{lam} L}{\\term{slits}{\\sym{d}}}",
+      "terms": {
+        "spacing": { "expr": "gap", "label": "Stripe spacing", "unit": "mm" },
+        "slits": { "expr": "d", "label": "Slit separation", "unit": "nm" }
+      },
+      "about": "Slits that are closer together spread the stripes further apart."
+    }
+  },
+
+  "story": [
+    { "id": "one", "title": "One dot at a time", "say": "The [gun](gun) sends electrons at a plate with two slits, one after the other. Each electron makes one whole [dot](dots) on the screen. Nobody can say where the next dot will be.", "set": { "E": 600, "d": 272, "watch": 0, "showEye": 0, "was": 0}, "at": 0, "until": 7, "view": { "mode": "3d"}, "focus": ["gun", "body", "nose", "foot", "middle", "sides", "lintel", "table", "screen", "dots"], "show": []},
+    { "id": "many", "title": "Wait, and stripes appear", "say": "With more and more electrons a pattern grows. (We let them come faster and faster, so that you need not wait.) There are stripes where many dots land, and gaps between them where almost none do. The [copper curve](curve) on the table shows the chance to land at each place.", "set": { "E": 600, "d": 272, "watch": 0, "showEye": 0, "was": 0}, "at": 6, "until": 24, "view": { "mode": "3d"}, "focus": ["gun", "body", "nose", "foot", "middle", "sides", "lintel", "table", "screen", "dots", "curve", "curveName"], "show": []},
+    { "id": "wave", "title": "A wave through both slits", "say": "Now look from above: a [wave](after) passes through both slits, with orange crests and blue troughs. Where two crests meet, many electrons land; where a crest meets a trough, they cancel. Every moving electron has a wavelength $\\lambda = h/p$, so faster electrons have a shorter wavelength. Here the real wavelength is only {lam:3} (drawn stretched so you can see it).", "set": { "E": 600, "d": 272, "watch": 0, "showEye": 0, "was": 0}, "at": 12, "until": 24, "view": { "mode": "2d"}, "show": ["broglie"]},
+    { "id": "look", "title": "Now find out which slit", "ask": { "question": "A [detector](eye) at the slits now records which slit each electron takes. We start again with an empty screen. What will many dots look like?", "options": [{ "text": "The same stripes as before", "reply": "Looking changes nothing for a football, so this is a fair guess. But stripes need a wave from both slits. The detector finds the electron at one slit, and then a wave comes from that slit only."}, { "text": "Two stripes, one behind each slit", "reply": "Small balls would do that. But the wave from one slit spreads out over the whole screen, and the two wide patterns lie on top of each other."}, { "text": "One wide band without stripes", "right": true, "reply": "Each electron now has a wave from one slit only. This wave spreads widely, and there is no second one to cancel it."}], "set": { "E": 600, "d": 272, "watch": 0, "showEye": 1, "was": 0}}, "say": "The stripes are gone. The [detector](eye) finds each electron at one slit. Follow the blue one: it was [seen here](seen), its wave comes from this slit only, and it [landed there](followed). There is no second wave to meet, so nothing cancels. Nobody has to read the detector. It is enough that it records the slit.", "set": { "E": 600, "d": 272, "watch": 1, "showEye": 1, "was": 0}, "at": 0, "until": 24, "view": { "mode": "3d"}, "focus": ["gun", "body", "nose", "foot", "middle", "sides", "lintel", "table", "screen", "dots", "eye", "lens", "glow", "seen", "followed", "halo", "after", "before"], "show": []},
+    { "id": "fast", "title": "Faster electrons, finer stripes", "ask": { "question": "The detector is off again. The [marks](old) above the screen show where the stripes are. Now we send faster electrons. What happens to the stripes?", "options": [{ "text": "They move further apart", "reply": "Faster electrons hit harder, so it sounds as if they should spread more. But the wave sets the pattern, and faster electrons have a shorter wave."}, { "text": "They move closer together", "right": true, "reply": "Faster electrons have a shorter wave, and a shorter wave makes finer stripes."}, { "text": "They stay at the marks", "reply": "The slits are the same, so this is a fair guess. But the length of the wave also counts, and it changes with the speed."}], "set": { "E": 600, "d": 272, "watch": 0, "showEye": 0, "was": 1}}, "say": "The new stripes are closer together than the [marks](old) above the screen. Faster electrons have a shorter wave: {lam:3} instead of {sqrt(h2m/E0):3|pm}. Then a short way to the side is enough to go from crest on crest to crest on trough. A flying football has a wave too. But it is so short that its stripes are far too close together to be seen.", "set": { "E": 1400, "d": 272, "watch": 0, "showEye": 0, "was": 1}, "at": 18, "until": 24, "view": { "mode": "3d"}, "focus": ["gun", "body", "nose", "foot", "middle", "sides", "lintel", "table", "screen", "dots", "old", "curve", "after", "before"], "show": ["E"]}
+  ],
+
+  "checks": [
+    { "about": "The dark lines on the screen lie where one wave has gone half a wavelength further", "expr": "abs(r2(xp + R, dark) - r1(xp + R, dark))", "equals": "ls/2" },
+    { "about": "There the chance is lower than on both sides", "expr": "chance(dark) < min(chance(dark - 0.06), chance(dark + 0.06))", "with": { "watch": 0 } },
+    { "about": "The stripes in the scene keep the proportions of the formula", "expr": "2*dark", "equals": "ls*R/ds", "tol": 0.08 },
+    { "about": "With a detector the chances of the two slits just add up", "expr": "chance(0.4)", "equals": "via(0.4, 1) + via(0.4, -1)", "with": { "watch": 1 } },
+    { "about": "The dots land where the chance says", "expr": "sum(i, 0, N - 1, abs(land(i)) < 0.5)/N", "equals": "integral(z, -0.5, 0.5, chance(z))/integral(z, -2.3, 2.3, chance(z))", "scale": 1, "tol": 0.06 },
+    { "about": "The wave swings in step with the energy, and the energy grows with the square of one over the wavelength", "expr": "om*ls^2", "equals": "3*(0.32*sqrt(h2m/E0)/lam0)^2" }
+  ]
+}

@@ -1,0 +1,633 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "simple-harmonic-phase",
+  "title": "Simple harmonic motion of a mass on a spring",
+  "about": "A spring pulls a mass back towards equilibrium with a force proportional to the displacement, so the mass oscillates smoothly up and down. On the left is the mass on its spring with its velocity and restoring force arrows; on the right is the displacement graph $x(t)$ on the same vertical scale.",
+  "topics": [
+    "oscillations",
+    "simple harmonic motion",
+    "spring",
+    "Hooke's law",
+    "period"
+  ],
+  "params": {
+    "m": {
+      "label": "Mass",
+      "tex": "m",
+      "value": 1,
+      "min": 0.25,
+      "max": 4,
+      "step": 0.25,
+      "unit": "kg"
+    },
+    "k": {
+      "label": "Spring stiffness",
+      "tex": "k",
+      "value": 16,
+      "min": 4,
+      "max": 36,
+      "step": 4,
+      "unit": "N/m"
+    },
+    "A": {
+      "label": "Amplitude",
+      "tex": "A",
+      "value": 0.4,
+      "min": 0.1,
+      "max": 0.6,
+      "step": 0.05,
+      "unit": "m"
+    },
+    "m1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "m",
+      "about": "One metre"
+    },
+    "s1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "s",
+      "about": "One second"
+    },
+    "kg1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "kg",
+      "about": "One kilogram"
+    },
+    "N1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "N",
+      "about": "One newton"
+    },
+    "showArrows": {
+      "value": 1,
+      "hidden": true,
+      "about": "Set to 1 to show the velocity and restoring force arrows"
+    }
+  },
+  "vars": {
+    "w": {
+      "expr": "sqrt(k/m)",
+      "unit": "rad/s",
+      "label": "Angular frequency",
+      "tex": "\\omega"
+    },
+    "T": {
+      "expr": "2*pi*sqrt(m/k)",
+      "unit": "s",
+      "label": "Period",
+      "tex": "T"
+    },
+    "F": {
+      "expr": "-k*x",
+      "unit": "N",
+      "label": "Restoring force",
+      "tex": "F"
+    },
+    "a": {
+      "expr": "-k*x/m",
+      "unit": "m/s^2",
+      "label": "Acceleration",
+      "tex": "a"
+    },
+    "vmax": {
+      "expr": "w*A",
+      "unit": "m/s",
+      "label": "Maximum speed",
+      "tex": "v_{\\max}"
+    },
+    "amax": {
+      "expr": "w^2*A",
+      "unit": "m/s^2",
+      "label": "Maximum acceleration",
+      "tex": "a_{\\max}"
+    },
+    "E": {
+      "expr": "0.5*m*v^2 + 0.5*k*x^2",
+      "unit": "J",
+      "label": "Mechanical energy",
+      "tex": "E"
+    }
+  },
+  "states": {
+    "x": {
+      "init": 0,
+      "rate": "v",
+      "unit": "m",
+      "label": "Displacement",
+      "tex": "x"
+    },
+    "v": {
+      "init": "w*A",
+      "rate": "-k*x/m",
+      "unit": "m/s",
+      "label": "Velocity",
+      "tex": "v"
+    },
+    "lastPeak": {
+      "init": -1,
+      "rate": "0",
+      "unit": "s",
+      "about": "Time of the previous upper turning point"
+    },
+    "lap": {
+      "init": 0,
+      "rate": "0",
+      "unit": "s",
+      "about": "Measured period between consecutive peaks"
+    }
+  },
+  "events": [
+    {
+      "when": "v",
+      "dir": "down",
+      "set": {
+        "lap": "lastPeak < 0*s1 ? 0*s1 : t - lastPeak",
+        "lastPeak": "t"
+      },
+      "label": "",
+      "slow": false
+    }
+  ],
+  "time": {
+    "duration": 6.4,
+    "unit": "s",
+    "rate": 0.7,
+    "loop": true,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.6,
+    "phone": 1.25
+  },
+  "nodes": {
+    "ceiling": {
+      "type": "box",
+      "at": [
+        -2.2,
+        2.08,
+        0
+      ],
+      "size": [
+        1.1,
+        0.14,
+        0.2
+      ],
+      "material": "steel",
+      "legend": "none",
+      "about": "Fixed support holding the top of the spring."
+    },
+    "spring": {
+      "type": "spring",
+      "from": [
+        -2.2,
+        2.01,
+        0
+      ],
+      "to": [
+        -2.2,
+        "x/m1*2 + 0.22",
+        0
+      ],
+      "r": 0.14,
+      "wire": 0.024,
+      "turns": 9,
+      "material": "iron",
+      "legend": "none",
+      "about": "The spring pulls the mass back towards equilibrium."
+    },
+    "eqLine": {
+      "type": "line",
+      "points": [
+        [
+          -3.15,
+          0,
+          -0.02
+        ],
+        [
+          -0.6,
+          0,
+          -0.02
+        ]
+      ],
+      "dash": true,
+      "width": 1.4,
+      "tone": "muted",
+      "legend": "none",
+      "about": "Equilibrium position where the net force is zero."
+    },
+    "eqLabel": {
+      "type": "label",
+      "at": [
+        -3.2,
+        0,
+        0
+      ],
+      "text": "$x = 0$",
+      "side": "left",
+      "tone": "muted"
+    },
+    "mass": {
+      "type": "box",
+      "at": [
+        -2.2,
+        "x/m1*2",
+        0
+      ],
+      "size": [
+        "0.44 + 0.07*sqrt(m/kg1)",
+        0.44,
+        0.3
+      ],
+      "round": 0.04,
+      "material": "aluminium",
+      "legend": "none",
+      "about": "The oscillating mass $m$."
+    },
+    "massLabel": {
+      "type": "label",
+      "at": [
+        -2.2,
+        "x/m1*2",
+        0.05
+      ],
+      "text": "$m$",
+      "side": "center",
+      "tone": "ink"
+    },
+    "vArrow": {
+      "type": "arrow",
+      "at": [
+        -2.72,
+        "x/m1*2",
+        0.04
+      ],
+      "vec": [
+        0,
+        "clamp(0.42*v*s1/m1, -1.1, 1.1)",
+        0
+      ],
+      "r": 0.032,
+      "tone": "velocity",
+      "label": "$v$",
+      "side": "left",
+      "labelAt": "middle",
+      "show": "showArrows > 0.5 && abs(v) > 0.08*vmax",
+      "about": "Velocity of the mass."
+    },
+    "fArrow": {
+      "type": "arrow",
+      "at": [
+        -1.68,
+        "x/m1*2",
+        0.04
+      ],
+      "vec": [
+        0,
+        "clamp(0.11*F/N1, -1.1, 1.1)",
+        0
+      ],
+      "r": 0.032,
+      "tone": "force",
+      "label": "$F$",
+      "side": "right",
+      "labelAt": "middle",
+      "show": "showArrows > 0.5 && abs(x) > 0.08*A",
+      "about": "Restoring force exerted by the spring."
+    },
+    "graph": {
+      "type": "axes",
+      "system": "cartesian",
+      "at": [
+        -0.6,
+        0,
+        0
+      ],
+      "x": [
+        0,
+        6.4
+      ],
+      "y": [
+        -0.7,
+        0.7
+      ],
+      "size": [
+        4.8,
+        2.8
+      ],
+      "step": [
+        1,
+        0.5
+      ],
+      "names": [
+        "$t$ [s]",
+        "$x$ [m]"
+      ],
+      "grid": true,
+      "tone": "muted"
+    },
+    "ampTop": {
+      "type": "line",
+      "points": [
+        [
+          -0.6,
+          "A/m1*2",
+          -0.01
+        ],
+        [
+          4.2,
+          "A/m1*2",
+          -0.01
+        ]
+      ],
+      "dash": true,
+      "width": 1,
+      "tone": "muted",
+      "opacity": 0.6,
+      "legend": "none"
+    },
+    "ampBot": {
+      "type": "line",
+      "points": [
+        [
+          -0.6,
+          "-A/m1*2",
+          -0.01
+        ],
+        [
+          4.2,
+          "-A/m1*2",
+          -0.01
+        ]
+      ],
+      "dash": true,
+      "width": 1,
+      "tone": "muted",
+      "opacity": 0.6,
+      "legend": "none"
+    },
+    "ampTopLabel": {
+      "type": "label",
+      "at": [
+        4.12,
+        "A/m1*2",
+        0
+      ],
+      "text": "$+A$",
+      "side": "top",
+      "tone": "muted"
+    },
+    "ampBotLabel": {
+      "type": "label",
+      "at": [
+        4.12,
+        "-A/m1*2",
+        0
+      ],
+      "text": "$-A$",
+      "side": "bottom",
+      "tone": "muted"
+    },
+    "trace": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            1,
+            180
+          ]
+        },
+        "at": [
+          "-0.6 + s*t/s1*0.75",
+          "A*sin(w*s*t)/m1*2",
+          0.02
+        ]
+      },
+      "tone": "accent",
+      "width": 3,
+      "show": "t > 0.02*s1",
+      "about": "Displacement curve $x(t)$ traced by the mass."
+    },
+    "link": {
+      "type": "line",
+      "points": [
+        [
+          -2.2,
+          "x/m1*2",
+          0.01
+        ],
+        [
+          "-0.6 + t/s1*0.75",
+          "x/m1*2",
+          0.01
+        ]
+      ],
+      "dash": true,
+      "width": 1.5,
+      "tone": "accent",
+      "opacity": 0.75,
+      "legend": "none",
+      "about": "Horizontal guide linking the mass to the current point on the graph."
+    },
+    "pen": {
+      "type": "sphere",
+      "at": [
+        "-0.6 + t/s1*0.75",
+        "x/m1*2",
+        0.04
+      ],
+      "r": 0.07,
+      "tone": "accent",
+      "legend": "none",
+      "about": "Current displacement on the graph."
+    }
+  },
+  "readouts": [
+    "T",
+    "v",
+    "F"
+  ],
+  "equations": {
+    "hooke": {
+      "tex": "\\sym{F} = -\\sym{k}\\sym{x},\\qquad \\sym{a} = -\\frac{\\sym{k}}{\\sym{m}}\\sym{x}",
+      "about": "Restoring force and acceleration are proportional to displacement and point towards equilibrium"
+    },
+    "period": {
+      "tex": "\\sym{T} = 2\\pi\\sqrt{\\frac{\\sym{m}}{\\sym{k}}}",
+      "about": "Period of a mass on a spring: set by mass and stiffness, independent of amplitude"
+    }
+  },
+  "checks": [
+    {
+      "about": "Displacement follows x(t) = A sin(wt)",
+      "expr": "x",
+      "equals": "A*sin(w*t)",
+      "scale": "A",
+      "tol": 0.002
+    },
+    {
+      "about": "Velocity follows v(t) = w A cos(wt)",
+      "expr": "v",
+      "equals": "w*A*cos(w*t)",
+      "scale": "vmax",
+      "tol": 0.002
+    },
+    {
+      "about": "Acceleration equals -w^2 x",
+      "expr": "a",
+      "equals": "-w^2*x",
+      "scale": "amax",
+      "tol": 0.001
+    },
+    {
+      "about": "Mechanical energy is conserved",
+      "expr": "E",
+      "equals": "0.5*k*A^2",
+      "tol": 0.002
+    },
+    {
+      "about": "Measured period matches T = 2 pi sqrt(m/k)",
+      "expr": "t > 1.35*T ? lap : T",
+      "equals": "T",
+      "tol": 0.002,
+      "with": {
+        "m": 1,
+        "k": 16,
+        "A": 0.4
+      }
+    },
+    {
+      "about": "Quadrupling the mass doubles the period",
+      "expr": "t > 4.2*s1 ? lap : T",
+      "equals": "pi*s1",
+      "tol": 0.002,
+      "with": {
+        "m": 4,
+        "k": 16,
+        "A": 0.4
+      }
+    },
+    {
+      "about": "Period does not depend on amplitude (small A)",
+      "expr": "t > 2.2*s1 ? lap : T",
+      "equals": "T",
+      "tol": 0.002,
+      "with": {
+        "m": 1,
+        "k": 16,
+        "A": 0.15
+      }
+    },
+    {
+      "about": "Period does not depend on amplitude (large A)",
+      "expr": "t > 2.2*s1 ? lap : T",
+      "equals": "T",
+      "tol": 0.002,
+      "with": {
+        "m": 1,
+        "k": 16,
+        "A": 0.6
+      }
+    }
+  ],
+  "story": [
+    {
+      "id": "sine",
+      "title": "The motion draws a sine curve",
+      "at": 0,
+      "until": 3.14,
+      "set": {
+        "m": 1,
+        "k": 16,
+        "A": 0.4,
+        "showArrows": 0
+      },
+      "show": [],
+      "say": "The [mass](mass) oscillates up and down about the equilibrium line $x = 0$. Follow the [dashed guide](link) across to the graph: as time runs, the [displacement](trace) traces a sine curve $x(t) = A\\sin(\\omega t)$ between $+A$ and $-A$."
+    },
+    {
+      "id": "arrows",
+      "title": "Where speed and acceleration are greatest",
+      "at": 0,
+      "until": 1.75,
+      "set": {
+        "m": 1,
+        "k": 16,
+        "A": 0.4,
+        "showArrows": 1
+      },
+      "show": [
+        "hooke"
+      ],
+      "say": "The [blue arrow](vArrow) shows velocity and the [red arrow](fArrow) shows the restoring force. The restoring force always points towards $x = 0$, so acceleration is greatest at the ends and zero at equilibrium. Speed is greatest at equilibrium and drops to zero at both ends."
+    },
+    {
+      "id": "mass",
+      "title": "Four times the mass doubles the period",
+      "at": 0,
+      "until": 3.14,
+      "set": {
+        "m": 4,
+        "k": 16,
+        "A": 0.4,
+        "showArrows": 1
+      },
+      "ask": {
+        "set": {
+          "m": 1,
+          "k": 16,
+          "A": 0.4,
+          "showArrows": 1
+        },
+        "question": "With $m = 1\\text{ kg}$ and $k = 16\\text{ N/m}$, one full cycle takes {T:3}. What happens to the period if the mass is made four times larger ($m = 4\\text{ kg}$) on the same spring?",
+        "options": [
+          {
+            "text": "It stays the same",
+            "reply": "A heavier mass has more inertia, so the same spring accelerates it less and each cycle takes longer."
+          },
+          {
+            "text": "It doubles",
+            "right": true,
+            "reply": "In $T = 2\\pi\\sqrt{m/k}$, making the mass four times larger multiplies the period by $\\sqrt{4} = 2$."
+          },
+          {
+            "text": "It becomes four times as long",
+            "reply": "The period grows with the square root of the mass, not linearly. Four times the mass gives twice the period."
+          }
+        ]
+      },
+      "show": [
+        "m",
+        "period"
+      ],
+      "say": "With $m = {m:1}$, one full cycle takes {T:3}, twice as long as at $1\\text{ kg}$. The same spring force gives a smaller acceleration, so only one full cycle completes where two fitted before."
+    },
+    {
+      "id": "amplitude",
+      "title": "Amplitude does not change the period",
+      "at": 0,
+      "until": 3.14,
+      "set": {
+        "m": 1,
+        "k": 16,
+        "A": 0.6,
+        "showArrows": 1
+      },
+      "show": [
+        "A",
+        "k",
+        "period"
+      ],
+      "say": "Raising the amplitude to $A = {A:2}$ makes the mass travel further in each cycle, yet the spring also pulls harder at larger displacement. Those two effects cancel, so the period stays {T:3}. Only $m$ and $k$ change $T = 2\\pi\\sqrt{m/k}$."
+    }
+  ]
+}

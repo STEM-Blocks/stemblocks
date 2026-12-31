@@ -340,7 +340,7 @@
             "with": {
               "fast": 1
             },
-            "expr": "t > 3 && t < 4 ? meanOf(CL) < solLead(T) : 1"
+            "expr": "t < 4 && grown > 0.01 ? meanOf(CL) < solLead(T) : 1"
           },
           {
             "about": "Stripes hold the tin of the last melt",

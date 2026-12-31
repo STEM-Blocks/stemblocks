@@ -88,7 +88,7 @@ A block explains one thing that students often get wrong. [The skill](skills/ste
 1. **Answer four questions.** What do students get wrong? Which real object shows it? Which quantity must be visible? Which law would fail if the model were wrong?
 2. **Start from a close example.** Copy a file in `blocks/json`. The file name and the `id` are the same. VS Code completes the fields for you. The `title` names the mechanism in plain words, such as "How a capacitor charges", and is never a question: people come because a mechanism confuses them. The `about` first says how the thing works, then what is on the screen.
 3. **Write the model first:** `params`, `states`, `vars` and `checks`. Run `pnpm stem check blocks/json/my-block.json` until it passes. `pnpm stem format` explains every field.
-4. **Test your checks.** Break an equation on purpose, for example with a wrong sign. If `check` still passes, the check proves nothing. Find a better one.
+4. **Test your checks.** Run `pnpm stem prove <file>`. It makes each formula wrong and names those that no check notices. Find a better law for each.
 5. **Build the scene,** and look at it: `pnpm stem render blocks/json/my-block.json --t 1.2 -o out.png`. Try every view.
 6. **Tell the story** in four to six beats. Let the reader predict something first. Look at all of them: `pnpm stem render blocks/json/my-block.json --beats -o story.png`.
 7. **Put it on the site.** Give it a place in `FIRST` in `packages/studio/src/catalog.ts`, and a change worth trying in `TRY` in `apps/site/src/try.ts`. Without a list in `blocks/id` its page stays English in Indonesian too: see [docs/TRANSLATING.md](docs/TRANSLATING.md).

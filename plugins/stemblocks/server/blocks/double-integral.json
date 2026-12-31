@@ -1,0 +1,626 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "double-integral",
+  "title": "How a double integral adds up a volume",
+  "about": "The inner integral gives the area of a vertical cross-section. The outer integral adds up these areas along the x-axis. Follow the red strip across the triangle $D$ and watch the blue volume grow.",
+  "topics": [
+    "multivariable calculus",
+    "double integrals"
+  ],
+  "params": {
+    "swap": {
+      "value": 0,
+      "hidden": true
+    },
+    "n": {
+      "label": "Number of slices",
+      "value": 8,
+      "min": 2,
+      "max": 20,
+      "step": 1
+    },
+    "sec": {
+      "value": 1,
+      "hidden": true,
+      "unit": "s"
+    }
+  },
+  "fns": {
+    "limit": {
+      "args": [
+        "x"
+      ],
+      "expr": "3*(1-x/4)"
+    },
+    "height": {
+      "args": [
+        "x",
+        "y"
+      ],
+      "expr": "1+x/2+y/3"
+    },
+    "area": {
+      "args": [
+        "x"
+      ],
+      "expr": "integral(y,0,limit(x),height(x,y))"
+    }
+  },
+  "vars": {
+    "p": {
+      "expr": "4*t/(8*sec)",
+      "label": "Slice position x"
+    },
+    "h": {
+      "expr": "limit(p)",
+      "label": "Upper limit of y"
+    },
+    "A": {
+      "expr": "area(p)",
+      "label": "Cross-sectional area"
+    },
+    "V": {
+      "expr": "integral(x,0,p,area(x))",
+      "label": "Volume so far"
+    },
+    "total": {
+      "expr": "integral(x,0,4,area(x))"
+    },
+    "reverse": {
+      "expr": "integral(y,0,3,integral(x,0,4*(1-y/3),height(x,y)))"
+    }
+  },
+  "time": {
+    "duration": 8,
+    "unit": "s",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "3d",
+    "modes": [
+      "3d",
+      "2d"
+    ],
+    "aspect": 1.3,
+    "phone": 1.1,
+    "yaw": -35,
+    "pitch": 32,
+    "flat": {
+      "pitch": 90
+    }
+  },
+  "nodes": {
+    "axes": {
+      "type": "axes",
+      "x": [
+        0,
+        4.5
+      ],
+      "y": [
+        0,
+        3.5
+      ],
+      "z": [
+        0,
+        3.5
+      ],
+      "step": 1,
+      "rot": [
+        "-pi/2",
+        0,
+        0
+      ],
+      "grid": false,
+      "only": "3d"
+    },
+    "plane": {
+      "type": "axes",
+      "x": [
+        0,
+        4.5
+      ],
+      "y": [
+        0,
+        3.5
+      ],
+      "step": 1,
+      "rot": [
+        "-pi/2",
+        0,
+        0
+      ],
+      "grid": false,
+      "only": "2d"
+    },
+    "base": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0,
+          1,
+          2
+        ],
+        "v": [
+          0,
+          1,
+          2
+        ]
+      },
+      "point": [
+        "4*u",
+        0,
+        "-v*limit(4*u)"
+      ],
+      "tone": "muted",
+      "opacity": 0.18
+    },
+    "edge": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          0,
+          -3
+        ],
+        [
+          4,
+          0,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "width": 2
+    },
+    "divisions": {
+      "type": "line",
+      "points": [
+        [
+          "q",
+          0,
+          0
+        ],
+        [
+          "q",
+          0,
+          "-limit(q)"
+        ]
+      ],
+      "tone": "muted",
+      "width": 1,
+      "repeat": {
+        "i": "n-1"
+      },
+      "let": {
+        "q": "4*(i+1)/n"
+      },
+      "opacity": 0.6,
+      "show": "1-swap"
+    },
+    "roof": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0,
+          1,
+          2
+        ],
+        "v": [
+          0,
+          1,
+          2
+        ]
+      },
+      "point": [
+        "4*u",
+        "height(4*u,v*limit(4*u))",
+        "-v*limit(4*u)"
+      ],
+      "tone": "velocity",
+      "opacity": 0.16,
+      "only": "3d"
+    },
+    "rim": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          2,
+          -3
+        ],
+        [
+          4,
+          3,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ]
+      ],
+      "tone": "velocity",
+      "width": 2,
+      "only": "3d"
+    },
+    "top": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0,
+          1,
+          2
+        ],
+        "v": [
+          0,
+          1,
+          2
+        ]
+      },
+      "point": [
+        "p*u",
+        "height(p*u,v*limit(p*u))",
+        "-v*limit(p*u)"
+      ],
+      "tone": "velocity",
+      "opacity": 0.55,
+      "only": "3d"
+    },
+    "front": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0,
+          1,
+          2
+        ],
+        "v": [
+          0,
+          1,
+          2
+        ]
+      },
+      "point": [
+        "p*u",
+        "v*height(p*u,0)",
+        0
+      ],
+      "tone": "velocity",
+      "opacity": 0.45,
+      "only": "3d"
+    },
+    "back": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0,
+          1,
+          2
+        ],
+        "v": [
+          0,
+          1,
+          2
+        ]
+      },
+      "point": [
+        "p*u",
+        "v*height(p*u,limit(p*u))",
+        "-limit(p*u)"
+      ],
+      "tone": "velocity",
+      "opacity": 0.35,
+      "only": "3d"
+    },
+    "left": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0,
+          1,
+          2
+        ],
+        "v": [
+          0,
+          1,
+          2
+        ]
+      },
+      "point": [
+        0,
+        "v*height(0,3*u)",
+        "-3*u"
+      ],
+      "tone": "velocity",
+      "opacity": 0.35,
+      "only": "3d"
+    },
+    "slice": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0,
+          1,
+          2
+        ],
+        "v": [
+          0,
+          1,
+          2
+        ]
+      },
+      "point": [
+        "p",
+        "v*height(p,h*u)",
+        "-h*u"
+      ],
+      "tone": "force",
+      "opacity": 0.9,
+      "only": "3d"
+    },
+    "border": {
+      "type": "line",
+      "points": [
+        [
+          "p",
+          0,
+          0
+        ],
+        [
+          "p",
+          "height(p,0)",
+          0
+        ],
+        [
+          "p",
+          "height(p,h)",
+          "-h"
+        ],
+        [
+          "p",
+          0,
+          "-h"
+        ]
+      ],
+      "tone": "force",
+      "width": 3,
+      "only": "3d"
+    },
+    "strip": {
+      "type": "line",
+      "points": [
+        [
+          "p",
+          0.01,
+          0
+        ],
+        [
+          "p",
+          0.01,
+          "-h"
+        ]
+      ],
+      "tone": "force",
+      "width": 6,
+      "only": "3d"
+    },
+    "name": {
+      "type": "label",
+      "at": [
+        2,
+        2.95,
+        -1.7
+      ],
+      "text": "$z=f(x,y)$",
+      "tone": "velocity",
+      "only": "3d"
+    },
+    "region": {
+      "type": "label",
+      "at": [
+        "p<1 ? 1.65 : 0.55",
+        0,
+        -0.65
+      ],
+      "text": "$D$",
+      "tone": "ink",
+      "only": "2d",
+      "show": "1-swap"
+    },
+    "upper": {
+      "type": "label",
+      "at": [
+        "p+0.55",
+        0,
+        "-h-0.42"
+      ],
+      "text": "$y={h:3}$",
+      "tone": "force",
+      "only": "2d",
+      "show": "1-swap"
+    },
+    "lower": {
+      "type": "label",
+      "at": [
+        "p",
+        0,
+        0.65
+      ],
+      "text": "$y={0:0}$",
+      "tone": "force",
+      "only": "2d",
+      "show": "1-swap"
+    },
+    "planStrip": {
+      "type": "line",
+      "points": [
+        [
+          "p*(1-swap)",
+          0.01,
+          "-h*swap"
+        ],
+        [
+          "p",
+          0.01,
+          "-h"
+        ]
+      ],
+      "tone": "force",
+      "width": 6,
+      "only": "2d"
+    },
+    "horizontal": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          0,
+          "-q"
+        ],
+        [
+          "4*(1-q/3)",
+          0,
+          "-q"
+        ]
+      ],
+      "tone": "muted",
+      "width": 1,
+      "repeat": {
+        "i": "n-1"
+      },
+      "let": {
+        "q": "3*(i+1)/n"
+      },
+      "opacity": 0.6,
+      "show": "swap",
+      "only": "2d"
+    },
+    "startX": {
+      "type": "label",
+      "at": [
+        -0.64,
+        0,
+        "-h"
+      ],
+      "text": "$x={0:0}$",
+      "tone": "force",
+      "show": "swap",
+      "only": "2d"
+    },
+    "endX": {
+      "type": "label",
+      "at": [
+        "p+.62",
+        0,
+        "-h-.32"
+      ],
+      "text": "$x={p:3}$",
+      "tone": "force",
+      "show": "swap",
+      "only": "2d"
+    }
+  },
+  "readouts": [
+    "p",
+    "h",
+    "A",
+    "V"
+  ],
+  "checks": [
+    {
+      "about": "The section is a trapezium.",
+      "expr": "A",
+      "equals": "h*(1+p/2+h/6)",
+      "at": 3
+    },
+    {
+      "about": "The triangle has area six and mean height two.",
+      "expr": "total",
+      "equals": "12"
+    },
+    {
+      "about": "Both orders cover the same triangle.",
+      "expr": "reverse",
+      "equals": "total"
+    },
+    {
+      "about": "The sweep covers the whole volume.",
+      "expr": "V",
+      "equals": "total",
+      "at": 8
+    }
+  ],
+  "story": [
+    {
+      "id": "section",
+      "title": "Area of one slice",
+      "at": 4,
+      "say": "Hold $x$ fixed. The red strip runs from $y=0$ to $y=3(1-x/4)$. Add the heights $f(x,y)=1+x/2+y/3$ along the strip to get the area of the red section $A(x)=\\int_0^{3(1-x/4)} f(x,y)\\,dy$.",
+      "set": {
+        "swap": 0
+      }
+    },
+    {
+      "id": "volume",
+      "title": "From area to volume",
+      "at": 0,
+      "until": 8,
+      "say": "Each strip has width $\\Delta x=4/n$. A thin slice contributes about $A(x)\\,\\Delta x$ to the blue volume. As the strips get narrower, the sum approaches $V=\\int_0^4 A(x)\\,dx={total:0}$.",
+      "set": {
+        "swap": 0
+      }
+    },
+    {
+      "id": "limits",
+      "title": "The moving upper limit",
+      "at": 2,
+      "until": 7,
+      "view": {
+        "mode": "2d"
+      },
+      "ask": {
+        "question": "As the strip moves to the right, what happens to the limits of the inner integral?",
+        "options": [
+          {
+            "text": "The lower limit stays fixed and the upper limit falls.",
+            "right": true,
+            "reply": "The lower end stays on the x-axis. The upper end follows the sloping edge down."
+          },
+          {
+            "text": "Both limits stay fixed.",
+            "reply": "That would give a rectangle. Look at where the strip meets the sloping edge."
+          },
+          {
+            "text": "The lower limit rises and the upper limit stays fixed.",
+            "reply": "Follow the lower end. It slides along the x-axis."
+          }
+        ]
+      },
+      "say": "The strip gets shorter. Its length is the upper limit $3(1-x/4)$ because the lower limit is zero.",
+      "set": {
+        "swap": 0
+      }
+    },
+    {
+      "id": "order",
+      "title": "Integrating in the other order",
+      "at": 4,
+      "set": {
+        "swap": 1
+      },
+      "show": [
+        "n"
+      ],
+      "view": {
+        "mode": "2d"
+      },
+      "say": "Read the same triangle horizontally. For each $y$, $x$ runs from zero to $4(1-y/3)$. The volume stays the same, $\\int_0^3\\int_0^{4(1-y/3)} f(x,y)\\,dx\\,dy={reverse:0}$."
+    }
+  ]
+}

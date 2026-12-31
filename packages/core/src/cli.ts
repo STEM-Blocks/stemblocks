@@ -9,6 +9,7 @@ import { parseArgs } from "node:util";
 import { parentPort, Worker, workerData } from "node:worker_threads";
 import { compute, describe } from "./agent.ts";
 import { check } from "./check.ts";
+import { proofInWords, prove } from "./proof.ts";
 import { formatList, formatOf, noFormat } from "./format.ts";
 import { applyPatch, partOf, print, type Patch } from "./patch.ts";
 import { moreErrors } from "./repair.ts";
@@ -27,6 +28,7 @@ const HELP = `stemblocks <command>
                                    --property mu --as air_mu gives a hidden parameter with its source,
                                    and with --curve T a function air_mu(T). --into file.json adds it, and --write saves
   check <files...>                 Names, units, numbers, physics and layout. Exits with 1 on an error
+  prove <file>                     Makes each formula 10 % wrong and names those that no check notices
   render <file> [-o out.png]       What a reader sees: the scene with its words, and the plots. PNG, or the scene as SVG.
                                    Lists words that cover each other or leave the picture
       --t 2.4  --set k=300,m=2     A moment and settings. --set may come several times
@@ -242,6 +244,14 @@ switch (workerData === CHECKER ? CHECKER : o.help ? "help" : cmd) {
     if (!(await checkAll([file, ...rest]))) process.exitCode = 1;
     break;
   }
+  case "prove":
+    if (!file) fail("prove needs a file");
+    try {
+      say(proofInWords(prove(read(file), 60)));
+    } catch (e) {
+      fail((e as Error).message);
+    }
+    break;
   case "render":
     picture(open());
     break;

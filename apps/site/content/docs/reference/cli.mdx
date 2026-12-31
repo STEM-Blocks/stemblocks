@@ -17,6 +17,7 @@ In a project that has [`@sulur/stemblocks`](/docs/installation#add-it-to-your-pr
 | --- | --- |
 | [`data`](#data) | Finds constants and properties, and converts units |
 | [`check`](#check) | Tests names, units, physics and layout |
+| [`prove`](#prove) | Names the formulas that no check covers |
 | [`render`](#render) | Draws a picture |
 | [`describe`](#describe) | Says in words what is in a document |
 | [`compute`](#compute) | Works out formulas |
@@ -69,6 +70,19 @@ FAIL new.json
 [Checks](/docs/concepts/checks) explains what is tested.
 
 It lists all errors at once, also those that a first error hides.
+
+## prove
+
+```sh
+pnpm stem prove blocks/json/coupled-carts.json
+```
+
+```txt
+13 of 14 formulas behind numbers that a reader sees are covered: a check fails when they are 10 % off.
+not covered: vars.Tb.expr = tau/(w2 - w1)
+```
+
+It makes each formula 10 % too large, one at a time, and runs the checks. When none fails, that formula could be wrong and nobody would know.
 
 ## render
 

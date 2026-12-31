@@ -18,6 +18,7 @@ export type { CutWords } from "./cuthands.ts";
 export type { LoupeWords } from "./loupehands.ts";
 export { type CEnsemble, type Ensemble, spread, strands } from "./ensemble.ts";
 export type { MeasureWords } from "./measurehands.ts";
+export { nearest } from "./expr.ts";
 export { activePlaneOf, defaultPoints, defaultProtractor, hitPlane, measureIssues, measureItems, nearestSnap, planeBasis, projectToPlane, protractorReading, rulerReading, scaleOf, snapPointsOf, type ActivePlane, type MeasurePoints, type SceneScale, type SnapPoint } from "./measure.ts";
 export { alike, wide, type Pin, type Pinned } from "./pin.ts";
 export { describeTrials, formatTrialCell, formatTrialParam, MAX_TRIALS, plotParam, trialCellValue, trialColumns, trialCurveAlike, trialDots, trialLayout, trialTimeCurves, trialUsesTime, withTrialRange, type CLogCol, type Trial, type TrialColumn, type TrialCurve, type TrialDot, type TrialLayout, type TrialPoint } from "./trials.ts";

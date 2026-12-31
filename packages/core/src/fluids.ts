@@ -189,7 +189,8 @@ const r134a: Fluid = {
   Tsat: (P) => meet(press, P, 200, T1),
   one(P, T, wet) {
     const [lo, hi] = T < T1 ? (wet ? [domeOf1(T, true) * 0.999, 1600] : [1e-3, domeOf1(T, false) * 1.001]) : [1e-3, 1600];
-    const rho = meet((r) => cold(T, r).P, P, lo, hi);
+    // Just below the critical point the dome and the equation of state differ in the last digits, and the pressure may lie between them
+    const rho = T >= T1 ? meet((r) => cold(T, r).P, P, lo, hi) : wet ? (cold(T, lo).P >= P ? lo : meet((r) => cold(T, r).P, P, lo, hi)) : cold(T, hi).P <= P ? hi : meet((r) => cold(T, r).P, P, lo, hi);
     const q = cold(T, rho);
     return [q.h, q.s, 1 / rho];
   },

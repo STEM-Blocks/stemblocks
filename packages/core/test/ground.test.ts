@@ -154,7 +154,7 @@ test("stacked cross-section with labels fits cleanly on a phone without overlaps
   const doc: StemDoc = {
     ...base,
     view: { mode: "2d", modes: ["2d", "3d"] },
-    checks: [{ about: "Dummy law", expr: "1 > 0" }],
+    checks: [{ about: "Dummy law", expr: "t >= 0" }],
     nodes: {
       cap: { type: "stratum", kind: "clay", width: 10, top: 2.2, thick: 1.0, side: "left", label: "Clay" },
       oil: { type: "stratum", kind: "oil", under: "cap", thick: 1.4, side: "left", label: "Oil" },

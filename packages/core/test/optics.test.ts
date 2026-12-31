@@ -343,3 +343,29 @@ test("Diffraction grating, beam splitter, eye, camera, wavefront, polarization a
     assert.equal(pix.width, 200);
   }
 });
+
+test("an interface polarizes light: Brewster's angle, and Fresnel's equations for partly polarized light", () => {
+  // The ray meets the face x = 0 of a thick slab. What comes back goes through a polarizer that faces it
+  const back = (angle: number, axis: number, polarization = "unpolarized") => {
+    const [c, s] = [Math.cos(angle), Math.sin(angle)];
+    return runBlock({
+      glass: { type: "slab", at: [20, 0], width: 40, height: 200, n: 1.5 },
+      beam: { type: "ray", at: [-2 * c, -2 * s], angle, fresnel: true, polarization },
+      pol: { type: "polarizer", at: [-1.5 * c, 1.5 * s], angle: Math.PI - angle, height: 0.8, kind: "linear", axis },
+      det: { type: "screen", at: [-3 * c, 3 * s], angle: Math.PI - angle, height: 0.8 },
+    }, { vars: { p: "det_power()" } }).read("p");
+  };
+  const R = (a: number) => {
+    const b = Math.asin(Math.sin(a) / 1.5);
+    return [(Math.sin(a - b) / Math.sin(a + b)) ** 2, (Math.tan(a - b) / Math.tan(a + b)) ** 2];
+  };
+  const brewster = Math.atan(1.5);
+  assert.equal(back(brewster, 0), 0, "nothing in the plane of the picture");
+  assert.ok(Math.abs(back(brewster, Math.PI / 2) - R(brewster)[0] / 2) < 1e-9);
+  // At another angle both parts come back, each with its own share
+  const [Rs, Rp] = R(1.2);
+  assert.ok(Math.abs(back(1.2, 0) - Rp / 2) < 1e-9);
+  assert.ok(Math.abs(back(1.2, Math.PI / 2) - Rs / 2) < 1e-9);
+  assert.ok(Math.abs(back(1.2, Math.PI / 4) - (Rs + Rp) / 4) < 1e-9);
+  assert.ok(Math.abs(back(1.2, 0, "vertical") - Rp) < 1e-9);
+});

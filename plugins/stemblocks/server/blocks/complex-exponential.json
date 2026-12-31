@@ -1,0 +1,531 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "complex-exponential",
+  "title": "Euler's formula for the complex exponential",
+  "about": "Euler's formula expresses a complex exponential in terms of cosine and sine. An arrow represents the complex number. Follow its tip and compare the two coordinates with the curves on the graph.",
+  "topics": [
+    "complex numbers",
+    "Euler's formula",
+    "engineering mathematics",
+    "signals"
+  ],
+  "params": {
+    "w": {
+      "value": 1,
+      "min": 0.5,
+      "max": 3,
+      "step": 0.25,
+      "label": "Angular speed",
+      "tex": "\\omega",
+      "unit": "rad/s"
+    },
+    "g": {
+      "value": 0,
+      "min": -0.3,
+      "max": 0.1,
+      "step": 0.05,
+      "label": "Growth rate",
+      "tex": "\\sigma",
+      "unit": "1/s"
+    },
+    "part": {
+      "value": 1,
+      "hidden": true,
+      "about": "Set to 1 to show both components"
+    },
+    "push": {
+      "value": 0,
+      "hidden": true,
+      "about": "Set to 1 to show the direction of motion of the tip"
+    },
+    "twin": {
+      "value": 0,
+      "hidden": true,
+      "about": "Set to 1 to show the conjugate and the sum"
+    },
+    "way": {
+      "value": 1,
+      "hidden": true,
+      "about": "Set to 1 to trace the tip"
+    }
+  },
+  "vars": {
+    "r": {
+      "expr": "exp(g*t)",
+      "label": "Length of the arrow",
+      "tex": "|z|"
+    },
+    "th": {
+      "expr": "w*t",
+      "label": "Angle",
+      "tex": "\\theta",
+      "unit": "rad"
+    },
+    "re": {
+      "expr": "r*cos(th)",
+      "label": "Real part",
+      "tex": "\\operatorname{Re} z"
+    },
+    "im": {
+      "expr": "r*sin(th)",
+      "label": "Imaginary part",
+      "tex": "\\operatorname{Im} z"
+    }
+  },
+  "states": {
+    "X": {
+      "init": 1,
+      "rate": "g*X - w*Y",
+      "about": "Real part calculated from the differential equation"
+    },
+    "Y": {
+      "init": 0,
+      "rate": "g*Y + w*X",
+      "about": "Imaginary part calculated from the differential equation"
+    }
+  },
+  "time": {
+    "duration": 12.566370614359172,
+    "unit": "s",
+    "rate": 1,
+    "loop": true,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.35,
+    "phone": 1.1,
+    "center": [
+      0,
+      0.1,
+      0
+    ],
+    "width": 7.4
+  },
+  "nodes": {
+    "plane": {
+      "type": "axes",
+      "system": "complex",
+      "r": 2.2,
+      "step": 1,
+      "grid": true,
+      "names": [
+        "Re",
+        "Im"
+      ],
+      "tone": "muted"
+    },
+    "path": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            1,
+            160
+          ]
+        },
+        "at": [
+          "exp(g*s*t)*cos(w*s*t)",
+          "exp(g*s*t)*sin(w*s*t)",
+          0
+        ]
+      },
+      "tone": "accent",
+      "width": 2,
+      "opacity": 0.5,
+      "show": "way",
+      "about": "The path of the tip"
+    },
+    "z": {
+      "type": "phasor",
+      "on": "plane",
+      "at": [
+        "re",
+        "im"
+      ],
+      "r": 0.04,
+      "tone": "accent",
+      "label": "$z$",
+      "legend": "none",
+      "about": "The arrow represents $z$. Its length is the modulus of $z$ and its angle is $\\omega t$."
+    },
+    "arc": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            "th",
+            90
+          ]
+        },
+        "at": [
+          "0.4*cos(s)",
+          "0.4*sin(s)",
+          0.02
+        ]
+      },
+      "tone": "accent",
+      "width": 2,
+      "about": "Angle from the positive real axis"
+    },
+    "arcName": {
+      "type": "label",
+      "at": [
+        "0.6*cos(min(th, tau)/2)",
+        "0.6*sin(min(th, tau)/2)",
+        0.02
+      ],
+      "text": "$\\omega t$",
+      "tone": "accent",
+      "show": "th > 0.5"
+    },
+    "partRe": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          0,
+          0.03
+        ],
+        [
+          "re",
+          0,
+          0.03
+        ]
+      ],
+      "tone": "velocity",
+      "width": 5,
+      "show": "part",
+      "about": "Real part of $z$"
+    },
+    "partIm": {
+      "type": "line",
+      "points": [
+        [
+          "re",
+          0,
+          0.03
+        ],
+        [
+          "re",
+          "im",
+          0.03
+        ]
+      ],
+      "tone": "force",
+      "width": 5,
+      "show": "part",
+      "about": "Imaginary part of $z$"
+    },
+    "step": {
+      "type": "arrow",
+      "at": [
+        "re",
+        "im",
+        0.04
+      ],
+      "vec": [
+        "(g*re - w*im)/w*0.8",
+        "(g*im + w*re)/w*0.8",
+        0
+      ],
+      "r": 0.03,
+      "tone": "ink",
+      "legend": "none",
+      "label": "$\\dot z$",
+      "show": "push",
+      "about": "A tangent showing the direction of motion of the tip"
+    },
+    "mirror": {
+      "type": "phasor",
+      "on": "plane",
+      "at": [
+        "re",
+        "-im"
+      ],
+      "r": 0.04,
+      "tone": "cold",
+      "label": "$\\bar z$",
+      "legend": "none",
+      "show": "twin",
+      "about": "The complex conjugate of $z$"
+    },
+    "both": {
+      "type": "arrow",
+      "at": [
+        0,
+        0,
+        0.05
+      ],
+      "vec": [
+        "2*re",
+        0,
+        0
+      ],
+      "r": 0.05,
+      "tone": "velocity",
+      "legend": "none",
+      "show": "twin",
+      "about": "The sum of $z$ and its conjugate lies on the real axis."
+    },
+    "join1": {
+      "type": "line",
+      "points": [
+        [
+          "re",
+          "im",
+          0
+        ],
+        [
+          "2*re",
+          0,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "dash": true,
+      "show": "twin"
+    },
+    "join2": {
+      "type": "line",
+      "points": [
+        [
+          "re",
+          "-im",
+          0
+        ],
+        [
+          "2*re",
+          0,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "dash": true,
+      "show": "twin"
+    }
+  },
+  "plots": {
+    "parts": {
+      "title": "Real and imaginary parts over time",
+      "y": [
+        {
+          "expr": "re",
+          "label": "Real part",
+          "tone": "velocity"
+        },
+        {
+          "expr": "im",
+          "label": "Imaginary part",
+          "tone": "force"
+        }
+      ]
+    },
+    "size": {
+      "title": "Real part and modulus",
+      "y": [
+        {
+          "expr": "re",
+          "label": "Real part",
+          "tone": "velocity"
+        },
+        {
+          "expr": "r",
+          "label": "Modulus",
+          "tone": "accent"
+        },
+        {
+          "expr": "-r",
+          "mark": false,
+          "dash": true,
+          "tone": "accent",
+          "label": "Negative of the modulus"
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "re",
+    "im"
+  ],
+  "equations": {
+    "euler": {
+      "tex": "e^{i\\sym{th}} = \\cos\\sym{th} + i\\sin\\sym{th}",
+      "about": "Euler's formula"
+    },
+    "rate": {
+      "tex": "\\frac{dz}{dt} = i\\sym{w}z",
+      "about": "The velocity of the tip is perpendicular to $z$ for a purely imaginary exponent"
+    },
+    "cosine": {
+      "tex": "\\cos\\theta = \\frac{e^{i\\theta} + e^{-i\\theta}}{2}",
+      "about": "The average of the two conjugate exponentials gives the cosine"
+    },
+    "damped": {
+      "tex": "z = e^{(\\sym{g} + i\\sym{w})t} = e^{\\sym{g}t}(\\cos\\sym{w}t + i\\sin\\sym{w}t)",
+      "about": "The real part of the exponent determines the modulus and the imaginary part determines the angle"
+    }
+  },
+  "checks": [
+    {
+      "about": "The solution of dz/dt = (g + iw) z has the real part of Euler's formula",
+      "expr": "X",
+      "equals": "re",
+      "scale": 1,
+      "tol": 1e-05
+    },
+    {
+      "about": "It has the imaginary part of Euler's formula",
+      "expr": "Y",
+      "equals": "im",
+      "scale": 1,
+      "tol": 1e-05
+    }
+  ],
+  "story": [
+    {
+      "id": "turn",
+      "title": "Rotation on the unit circle",
+      "at": 0,
+      "until": 5.5,
+      "set": {
+        "w": 1,
+        "g": 0,
+        "part": 0,
+        "push": 0,
+        "twin": 0,
+        "way": 1
+      },
+      "ask": {
+        "question": "At time zero, $z = e^{i\\omega t}$ starts at the same point as $e^{t}$. As time passes, $e^{t}$ grows. What happens to [the arrow for the complex exponential](z)?",
+        "set": {
+          "w": 1,
+          "g": 0,
+          "part": 0,
+          "push": 0,
+          "twin": 0,
+          "way": 1
+        },
+        "options": [
+          {
+            "text": "It gets longer along the real axis",
+            "reply": "That describes $e^{t}$. With $i$ in the exponent, the tip starts by moving upwards, perpendicular to the real axis."
+          },
+          {
+            "text": "It gets longer along the imaginary axis",
+            "reply": "The tip does start moving upwards. As the arrow turns, the direction of motion turns too."
+          },
+          {
+            "text": "It rotates without changing length",
+            "right": true,
+            "reply": "The tip stays the same distance from the origin throughout the turn."
+          }
+        ]
+      },
+      "say": "The tip follows the unit circle. The angle from the positive real axis is $\\theta = \\omega t$. The angular speed tells you how much the angle increases each second.",
+      "show": [
+        "euler"
+      ]
+    },
+    {
+      "id": "why",
+      "title": "Why the length stays constant",
+      "at": 0,
+      "until": 3,
+      "set": {
+        "w": 1,
+        "g": 0,
+        "part": 0,
+        "push": 1,
+        "twin": 0,
+        "way": 1
+      },
+      "say": "Differentiating $e^{i\\omega t}$ gives $i\\omega$ times the original number. Multiplying by $i$ rotates an arrow by a quarter turn anticlockwise. So the [velocity of the tip](step) is perpendicular to the arrow. With no radial component, the velocity changes only the direction of the arrow.",
+      "show": [
+        "rate"
+      ]
+    },
+    {
+      "id": "parts",
+      "title": "Cosine and sine as coordinates",
+      "at": 0,
+      "until": 5.5,
+      "set": {
+        "w": 1,
+        "g": 0,
+        "part": 1,
+        "push": 0,
+        "twin": 0,
+        "way": 1
+      },
+      "say": "On the unit circle, the [horizontal coordinate](partRe) is $\\cos\\omega t$ and the [vertical coordinate](partIm) is $\\sin\\omega t$. These are the real and imaginary parts. Each full turn gives one cycle of each curve on the graph.",
+      "show": [
+        "parts",
+        "euler"
+      ]
+    },
+    {
+      "id": "half",
+      "title": "Half a turn from one to minus one",
+      "at": 3.14,
+      "until": 3.14,
+      "set": {
+        "w": 1,
+        "g": 0,
+        "part": 0,
+        "push": 0,
+        "twin": 0,
+        "way": 1
+      },
+      "say": "The angle shown is close to $\\pi$ radians. At exactly half a turn, the arrow points to $-1$. The cosine is then $-1$ and the sine is zero, so Euler's formula gives $e^{i\\pi} = -1$.",
+      "show": [
+        "euler"
+      ]
+    },
+    {
+      "id": "twin",
+      "title": "A real signal from two rotations",
+      "at": 0,
+      "until": 5.5,
+      "set": {
+        "w": 1,
+        "g": 0,
+        "part": 0,
+        "push": 0,
+        "twin": 1,
+        "way": 0
+      },
+      "say": "The [second arrow](mirror) is the reflection of the first across the real axis. The imaginary parts cancel and the real parts add. The [sum](both) moves along the real axis and equals twice the cosine. Halving the sum gives the cosine signal in the equation.",
+      "show": [
+        "cosine"
+      ]
+    },
+    {
+      "id": "damped",
+      "title": "How the exponent changes the amplitude",
+      "at": 0,
+      "until": 5,
+      "set": {
+        "w": 2,
+        "g": -0.2,
+        "part": 0,
+        "push": 0,
+        "twin": 0,
+        "way": 1
+      },
+      "say": "Now the exponent is $(\\sigma + i\\omega)t$ with $\\sigma = {g}$. A negative growth rate makes the arrow shrink as it turns, so the tip spirals inwards. The blue curve shows the real part oscillating between the two orange curves. With a negative growth rate, the amplitude decays as in a damped spring.",
+      "show": [
+        "size",
+        "damped",
+        "g",
+        "w"
+      ]
+    }
+  ]
+}

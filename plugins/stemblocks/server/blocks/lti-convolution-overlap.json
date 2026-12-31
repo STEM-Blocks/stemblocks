@@ -1,0 +1,508 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "lti-convolution-overlap",
+  "title": "Convolution as the area of overlap",
+  "about": "In a linear time-invariant system, the output is the integral of the input times the time-reversed, shifted impulse response. Watch the shaded area change as the exponential curve slides across the pulse.",
+  "topics": [
+    "signals and systems",
+    "convolution",
+    "LTI systems",
+    "impulse response",
+    "calculus"
+  ],
+  "time": {
+    "duration": 8,
+    "rate": 0.7,
+    "unit": "s"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 2,
+    "phone": 1.65,
+    "width": 12,
+    "center": [
+      3,
+      1.6,
+      0
+    ]
+  },
+  "params": {
+    "W": {
+      "value": 3,
+      "min": 1,
+      "max": 5,
+      "step": 0.5,
+      "unit": "s",
+      "tex": "W",
+      "label": "Pulse width"
+    },
+    "T": {
+      "value": 1,
+      "min": 1,
+      "max": 3,
+      "step": 0.25,
+      "unit": "s",
+      "tex": "T",
+      "label": "Time constant"
+    },
+    "sec": {
+      "value": 1,
+      "unit": "s",
+      "hidden": true
+    }
+  },
+  "fns": {
+    "x": {
+      "args": [
+        "a"
+      ],
+      "expr": "a >= sec && a <= sec + W ? 1 : 0"
+    },
+    "h": {
+      "args": [
+        "a"
+      ],
+      "expr": "a < 0*sec ? 0/sec : exp(-a/T)/T"
+    },
+    "product": {
+      "args": [
+        "a"
+      ],
+      "expr": "x(a)*h(t-a)"
+    }
+  },
+  "vars": {
+    "end": {
+      "expr": "sec+W",
+      "unit": "s"
+    },
+    "span": "max(0*sec,min(t,end)-sec)",
+    "y": "integral(a,sec,sec+span,product(a))"
+  },
+  "nodes": {
+    "axis": {
+      "type": "line",
+      "points": [
+        [
+          -2.5,
+          0,
+          0
+        ],
+        [
+          8.5,
+          0,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "width": 2
+    },
+    "origin": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          -0.12,
+          0
+        ],
+        [
+          0,
+          3.3,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "width": 1
+    },
+    "pulse": {
+      "type": "line",
+      "points": [
+        [
+          -2.5,
+          0,
+          0.1
+        ],
+        [
+          1,
+          0,
+          0.1
+        ],
+        [
+          1,
+          3,
+          0.1
+        ],
+        [
+          "end/sec",
+          3,
+          0.1
+        ],
+        [
+          "end/sec",
+          0,
+          0.1
+        ],
+        [
+          8.5,
+          0,
+          0.1
+        ]
+      ],
+      "tone": "cold",
+      "width": 3
+    },
+    "shade": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0,
+          1,
+          96
+        ],
+        "v": [
+          0,
+          1,
+          2
+        ]
+      },
+      "point": [
+        "1+u*span/sec",
+        "3*v*sec*product(sec+u*span)",
+        0.05
+      ],
+      "tone": "ok",
+      "opacity": 0.55,
+      "show": "span>0*sec"
+    },
+    "response": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            160
+          ]
+        },
+        "at": [
+          "t/sec-u*(t/sec+2.5)",
+          "3*sec*h(u*(t+2.5*sec))",
+          0.2
+        ]
+      },
+      "tone": "hot",
+      "width": 3
+    },
+    "edge": {
+      "type": "line",
+      "points": [
+        [
+          "t/sec",
+          "3*sec/T",
+          0.2
+        ],
+        [
+          "t/sec",
+          0,
+          0.2
+        ],
+        [
+          8.5,
+          0,
+          0.2
+        ]
+      ],
+      "tone": "hot",
+      "width": 2
+    },
+    "inputName": {
+      "type": "label",
+      "at": [
+        -1,
+        4,
+        0.3
+      ],
+      "text": "$x(\\tau)$",
+      "tone": "cold"
+    },
+    "responseName": {
+      "type": "label",
+      "at": [
+        3,
+        4,
+        0.3
+      ],
+      "text": "$h(t-\\tau)$",
+      "tone": "hot"
+    },
+    "areaName": {
+      "type": "label",
+      "at": [
+        6.9,
+        4,
+        0.3
+      ],
+      "text": "$y(t)={y:2}$",
+      "tone": "ok"
+    },
+    "now": {
+      "type": "label",
+      "at": [
+        "min(t/sec,7.7)",
+        -0.95,
+        0.3
+      ],
+      "text": "$t={t:2}$",
+      "tone": "hot"
+    },
+    "tauName": {
+      "type": "label",
+      "at": [
+        8.55,
+        0.5,
+        0.3
+      ],
+      "text": "$\\tau$",
+      "tone": "ink"
+    },
+    "ticks": {
+      "type": "line",
+      "repeat": {
+        "k": 9
+      },
+      "points": [
+        [
+          "k",
+          0,
+          0
+        ],
+        [
+          "k",
+          -0.12,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "width": 1.5
+    },
+    "tickNames": {
+      "type": "label",
+      "repeat": {
+        "k": 5
+      },
+      "at": [
+        "2*k",
+        -0.38,
+        0.3
+      ],
+      "text": "{2*k:1}",
+      "tone": "muted",
+      "labelSize": 0.85
+    },
+    "original": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            80
+          ]
+        },
+        "at": [
+          "6*u",
+          "3*sec*h(6*u*sec)",
+          0.15
+        ]
+      },
+      "dash": true,
+      "width": 2,
+      "tone": "muted",
+      "opacity": "clamp(2-t/sec,0,1)"
+    },
+    "originalName": {
+      "type": "label",
+      "at": [
+        0.12,
+        3.35,
+        0.3
+      ],
+      "side": "top",
+      "text": "$h(\\tau)$",
+      "tone": "muted",
+      "show": "t<1.5*sec"
+    }
+  },
+  "plots": {
+    "output": {
+      "title": "Output",
+      "future": false,
+      "xLabel": "Time",
+      "xUnit": "s",
+      "y": [
+        {
+          "expr": "y",
+          "tex": "y(t)",
+          "tone": "ok"
+        }
+      ],
+      "range": [
+        0,
+        1
+      ]
+    }
+  },
+  "equations": {
+    "imp": {
+      "tex": "h(t)=\\frac{1}{T}e^{-t/T}u(t)"
+    },
+    "conv": {
+      "tex": "y(t)=\\int_{-\\infty}^{\\infty}x(\\tau)h(t-\\tau)\\,d\\tau"
+    }
+  },
+  "story": [
+    {
+      "id": "flip",
+      "title": "Flip and shift",
+      "at": 0,
+      "until": 1,
+      "set": {
+        "W": 3,
+        "T": 1
+      },
+      "say": "The dashed curve is the impulse response $h(\\tau)$, which decays to the right. Flip it about $\\tau=0$ to get the orange curve. Press play to shift it to the right. Its peak follows $\\tau=t$.",
+      "show": [
+        "imp",
+        "output"
+      ]
+    },
+    {
+      "id": "area",
+      "title": "Multiply and integrate",
+      "at": 1,
+      "until": 2.5,
+      "set": {
+        "W": 3,
+        "T": 1
+      },
+      "say": "Multiply the two signals at each $\\tau$. The pulse has unit height, so the product follows the orange curve inside the pulse and vanishes outside. The shaded area gives the output $y(t)={y:2}$.",
+      "show": [
+        "conv",
+        "output"
+      ]
+    },
+    {
+      "id": "peak",
+      "title": "The peak of the output",
+      "at": 2.5,
+      "until": 6,
+      "set": {
+        "W": 3,
+        "T": 1
+      },
+      "say": "At $t={end}$ the exponential first covers the whole pulse. After that, every value inside the pulse decreases, so the area shrinks.",
+      "show": [
+        "output",
+        "W"
+      ],
+      "ask": {
+        "question": "When will the output be largest?",
+        "options": [
+          {
+            "text": "Halfway through the pulse",
+            "reply": "The area is still growing as the peak moves across the pulse."
+          },
+          {
+            "text": "As the pulse ends",
+            "right": true,
+            "reply": "The pulse now contains the highest part of the exponential over its full width."
+          },
+          {
+            "text": "After the pulse ends",
+            "reply": "The peak has already moved beyond the pulse. Only the decaying tail contributes."
+          }
+        ]
+      }
+    },
+    {
+      "id": "slow",
+      "title": "A longer time constant",
+      "at": 0,
+      "until": 8,
+      "set": {
+        "W": 3,
+        "T": 2.5
+      },
+      "say": "Increase $T$. The impulse response spreads out and its peak drops. The output rises and falls more slowly, smoothing the sharp edges of the pulse.",
+      "show": [
+        "T",
+        "output"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "at": 0.5,
+      "expr": "y",
+      "equals": 0,
+      "tol": 0.0001,
+      "scale": 1,
+      "about": "Zero before the pulse"
+    },
+    {
+      "at": 1.75,
+      "expr": "y",
+      "equals": "1-exp(-(t-sec)/T)",
+      "tol": 0.0001,
+      "scale": 1,
+      "about": "Exponential rise during the pulse"
+    },
+    {
+      "at": 4,
+      "expr": "y",
+      "equals": "1-exp(-W/T)",
+      "tol": 0.0001,
+      "scale": 1,
+      "about": "Peak at the trailing edge",
+      "with": {
+        "W": 3
+      }
+    },
+    {
+      "at": 7,
+      "expr": "y",
+      "equals": "(1-exp(-W/T))*exp(-(t-end)/T)",
+      "tol": 0.0001,
+      "scale": 1,
+      "about": "Exponential decay after the pulse"
+    },
+    {
+      "at": 3,
+      "expr": "span/100*sum(j,0,99,product(sec+(j+0.5)*span/100))",
+      "equals": "y",
+      "tol": 0.0001,
+      "scale": 1,
+      "with": {
+        "W": 3.5,
+        "T": 2
+      },
+      "about": "Midpoint area during partial overlap"
+    },
+    {
+      "at": 6,
+      "expr": "span/100*sum(j,0,99,product(sec+(j+0.5)*span/100))",
+      "equals": "y",
+      "tol": 0.0001,
+      "scale": 1,
+      "with": {
+        "W": 3.5,
+        "T": 2
+      },
+      "about": "Midpoint area during full overlap"
+    }
+  ]
+}

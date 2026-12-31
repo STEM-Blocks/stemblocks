@@ -1,0 +1,629 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "matrix-2d-transformation-det",
+  "title": "How a matrix moves the plane: columns and determinant",
+  "about": "A $2 \\times 2$ matrix moves every point of the plane at once. Its first column gives where the unit arrow along $x$ lands, and its second column gives where the unit arrow along $y$ lands; the rest of the grid follows. Here the grid moves from its original place to its new one, and the coloured square shows how areas scale: that factor is the determinant.",
+  "topics": [
+    "linear algebra",
+    "matrices",
+    "determinant",
+    "2D transformations"
+  ],
+  "params": {
+    "a": {
+      "value": 2,
+      "min": -3,
+      "max": 3,
+      "step": 0.5,
+      "label": "First column, x",
+      "tex": "a"
+    },
+    "c": {
+      "value": 1,
+      "min": -3,
+      "max": 3,
+      "step": 0.5,
+      "label": "First column, y",
+      "tex": "c"
+    },
+    "b": {
+      "value": -1,
+      "min": -3,
+      "max": 3,
+      "step": 0.5,
+      "label": "Second column, x",
+      "tex": "b"
+    },
+    "d": {
+      "value": 1,
+      "min": -3,
+      "max": 3,
+      "step": 0.5,
+      "label": "Second column, y",
+      "tex": "d"
+    },
+    "sec": {
+      "value": 1,
+      "hidden": true,
+      "unit": "s",
+      "about": "One second"
+    },
+    "area": {
+      "value": 1,
+      "hidden": true,
+      "about": "1 shows the area label below the matrix"
+    },
+    "tint": {
+      "value": 1,
+      "hidden": true
+    }
+  },
+  "vars": {
+    "p": {
+      "expr": "clamp(t/sec/2.5, 0, 1)^2*(3 - 2*clamp(t/sec/2.5, 0, 1))",
+      "about": "How much of the move is done, from 0 to 1"
+    },
+    "l1": {
+      "expr": "1 + (hypot(a, c) - 1)*p"
+    },
+    "l2": {
+      "expr": "1 + (hypot(b, d) - 1)*p"
+    },
+    "g1": {
+      "expr": "p*near(atan2(c, a))"
+    },
+    "g2": {
+      "expr": "pi/2 + p*near(atan2(d, b) - pi/2)"
+    },
+    "m11": {
+      "expr": "l1*cos(g1)"
+    },
+    "m21": {
+      "expr": "l1*sin(g1)"
+    },
+    "m12": {
+      "expr": "l2*cos(g2)"
+    },
+    "m22": {
+      "expr": "l2*sin(g2)"
+    },
+    "now": {
+      "expr": "m11*m22 - m12*m21",
+      "label": "Signed area of the square now"
+    },
+    "det": {
+      "expr": "a*d - b*c",
+      "label": "Determinant",
+      "tex": "\\det M"
+    }
+  },
+  "fns": {
+    "near": {
+      "args": [
+        "x"
+      ],
+      "expr": "x - tau*ceil((x - pi)/tau - 1e-9)",
+      "about": "The same angle, by the short way round"
+    }
+  },
+  "time": {
+    "duration": 4,
+    "unit": "s",
+    "rate": 1,
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.6,
+    "phone": 1.35,
+    "center": [
+      -1.7,
+      0.1,
+      0
+    ],
+    "width": 13.6
+  },
+  "nodes": {
+    "mat_a": {
+      "type": "label",
+      "at": [
+        -6.9,
+        0.55,
+        0
+      ],
+      "text": "{a:2}",
+      "tone": "tint > 0.5 ? force : ink",
+      "labelSize": 1.5
+    },
+    "mat_c": {
+      "type": "label",
+      "at": [
+        -6.9,
+        -0.55,
+        0
+      ],
+      "text": "{c:2}",
+      "tone": "tint > 0.5 ? force : ink",
+      "labelSize": 1.5
+    },
+    "mat_b": {
+      "type": "label",
+      "at": [
+        -5.2,
+        0.55,
+        0
+      ],
+      "text": "{b:2}",
+      "tone": "tint > 0.5 ? velocity : ink",
+      "labelSize": 1.5
+    },
+    "mat_d": {
+      "type": "label",
+      "at": [
+        -5.2,
+        -0.55,
+        0
+      ],
+      "text": "{d:2}",
+      "tone": "tint > 0.5 ? velocity : ink",
+      "labelSize": 1.5
+    },
+    "mat_lside": {
+      "type": "line",
+      "points": [
+        [
+          -7.57,
+          1.1,
+          0
+        ],
+        [
+          -7.75,
+          1.1,
+          0
+        ],
+        [
+          -7.75,
+          -1.1,
+          0
+        ],
+        [
+          -7.57,
+          -1.1,
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 2
+    },
+    "mat_rside": {
+      "type": "line",
+      "points": [
+        [
+          -4.529999999999999,
+          1.1,
+          0
+        ],
+        [
+          -4.35,
+          1.1,
+          0
+        ],
+        [
+          -4.35,
+          -1.1,
+          0
+        ],
+        [
+          -4.529999999999999,
+          -1.1,
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 2
+    },
+    "plane": {
+      "type": "axes",
+      "x": [
+        -4,
+        4
+      ],
+      "y": [
+        -3,
+        3
+      ],
+      "size": 8,
+      "step": 1,
+      "grid": true,
+      "tone": "muted",
+      "about": "The original grid. It stays fixed."
+    },
+    "gridV": {
+      "type": "line",
+      "repeat": {
+        "i": 17
+      },
+      "let": {
+        "k": "i - 8",
+        "gx": "m11*k",
+        "gy": "m21*k",
+        "dx": "abs(m12) < 1e-6 ? 1e-6 : m12",
+        "dy": "abs(m22) < 1e-6 ? 1e-6 : m22",
+        "s0": "max(min((-4 - gx)/dx, (4 - gx)/dx), min((-3 - gy)/dy, (3 - gy)/dy))",
+        "s1": "min(max((-4 - gx)/dx, (4 - gx)/dx), max((-3 - gy)/dy, (3 - gy)/dy))",
+        "s2": "max(s0, s1)"
+      },
+      "points": [
+        [
+          "gx + s0*dx",
+          "gy + s0*dy",
+          0
+        ],
+        [
+          "gx + s2*dx",
+          "gy + s2*dy",
+          0
+        ]
+      ],
+      "show": "s1 > s0 && abs(gx) < 1e3",
+      "tone": "cold",
+      "width": 1.4,
+      "opacity": 0.75,
+      "about": "Grid lines that started vertical"
+    },
+    "gridH": {
+      "type": "line",
+      "repeat": {
+        "i": 17
+      },
+      "let": {
+        "k": "i - 8",
+        "gx": "m12*k",
+        "gy": "m22*k",
+        "dx": "abs(m11) < 1e-6 ? 1e-6 : m11",
+        "dy": "abs(m21) < 1e-6 ? 1e-6 : m21",
+        "s0": "max(min((-4 - gx)/dx, (4 - gx)/dx), min((-3 - gy)/dy, (3 - gy)/dy))",
+        "s1": "min(max((-4 - gx)/dx, (4 - gx)/dx), max((-3 - gy)/dy, (3 - gy)/dy))",
+        "s2": "max(s0, s1)"
+      },
+      "points": [
+        [
+          "gx + s0*dx",
+          "gy + s0*dy",
+          0
+        ],
+        [
+          "gx + s2*dx",
+          "gy + s2*dy",
+          0
+        ]
+      ],
+      "show": "s1 > s0 && abs(gx) < 1e3",
+      "tone": "cold",
+      "width": 1.4,
+      "opacity": 0.75,
+      "about": "Grid lines that started horizontal"
+    },
+    "square": {
+      "type": "surface",
+      "over": {
+        "u": [
+          0,
+          1,
+          1
+        ],
+        "v": [
+          0,
+          1,
+          1
+        ]
+      },
+      "point": [
+        "m11*(u) + m12*(v)",
+        "m21*(u) + m22*(v)",
+        0
+      ],
+      "tone": "accent",
+      "opacity": 0.4,
+      "about": "The unit square. Before the move its area is 1."
+    },
+    "flag": {
+      "type": "line",
+      "points": [
+        [
+          "m11*(0.3) + m12*(0.15)",
+          "m21*(0.3) + m22*(0.15)",
+          0
+        ],
+        [
+          "m11*(0.3) + m12*(0.85)",
+          "m21*(0.3) + m22*(0.85)",
+          0
+        ],
+        [
+          "m11*(0.75) + m12*(0.85)",
+          "m21*(0.75) + m22*(0.85)",
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 3,
+      "about": "The letter F. It shows whether the plane has flipped over."
+    },
+    "flag2": {
+      "type": "line",
+      "points": [
+        [
+          "m11*(0.3) + m12*(0.52)",
+          "m21*(0.3) + m22*(0.52)",
+          0
+        ],
+        [
+          "m11*(0.62) + m12*(0.52)",
+          "m21*(0.62) + m22*(0.52)",
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 3
+    },
+    "e1": {
+      "type": "arrow",
+      "at": [
+        0,
+        0,
+        0.02
+      ],
+      "vec": [
+        "m11",
+        "m21",
+        0
+      ],
+      "r": 0.045,
+      "tone": "force",
+      "legend": "none",
+      "label": "$\\vec{e}_1$",
+      "about": "Where the unit arrow along x lands: the first column"
+    },
+    "e2": {
+      "type": "arrow",
+      "at": [
+        0,
+        0,
+        0.02
+      ],
+      "vec": [
+        "m12",
+        "m22",
+        0
+      ],
+      "r": 0.045,
+      "tone": "velocity",
+      "legend": "none",
+      "label": "$\\vec{e}_2$",
+      "about": "Where the unit arrow along y lands: the second column"
+    },
+    "size": {
+      "type": "label",
+      "at": [
+        -6.05,
+        -1.8,
+        0.03
+      ],
+      "text": "Area {abs(now):2}",
+      "side": "center",
+      "tone": "accent",
+      "labelSize": 1.2,
+      "show": "area"
+    }
+  },
+  "readouts": [
+    "det"
+  ],
+  "equations": {
+    "map": {
+      "tex": "(x',\\,y') = x\\,(\\sym{a},\\,\\sym{c}) + y\\,(\\sym{b},\\,\\sym{d})",
+      "about": "$x$ times the first column plus $y$ times the second column"
+    },
+    "det": {
+      "tex": "\\det M = \\term{ad}{\\sym{a}\\sym{d}} \\term{bc}{- \\sym{b}\\sym{c}}",
+      "about": "The area scaling factor. A minus sign means the plane has flipped over.",
+      "sum": "det",
+      "terms": {
+        "ad": {
+          "expr": "a*d",
+          "label": "First diagonal"
+        },
+        "bc": {
+          "expr": "-b*c",
+          "label": "Second diagonal"
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "about": "The first column is the image of (1, 0)",
+      "expr": "hypot(m11 - a, m21 - c)",
+      "equals": 0,
+      "scale": 1,
+      "at": 4
+    },
+    {
+      "about": "The second column is the image of (0, 1)",
+      "expr": "hypot(m12 - b, m22 - d)",
+      "equals": 0,
+      "scale": 1,
+      "at": 4
+    },
+    {
+      "about": "The area of the moved square, corner by corner, is the determinant",
+      "expr": "0.5*(m11*(m21 + m22) - (m11 + m12)*m21 + (m11 + m12)*m22 - m12*(m21 + m22))",
+      "equals": "det",
+      "scale": 1,
+      "at": 4
+    }
+  ],
+  "story": [
+    {
+      "id": "columns",
+      "title": "The columns say where the two arrows land",
+      "at": 0,
+      "until": 3,
+      "set": {
+        "a": 2,
+        "b": -1,
+        "c": 1,
+        "d": 1,
+        "area": 0,
+        "tint": 1
+      },
+      "ask": {
+        "question": "The matrix stands on the left. The [arrow](e1) along the $x$-axis starts at $(1, 0)$. Where does it land?",
+        "options": [
+          {
+            "text": "At $(2, 1)$, the first column",
+            "right": true,
+            "reply": "Put $x = 1$ and $y = 0$ into the matrix. The second column drops out, leaving $(2, 1)$, the first column."
+          },
+          {
+            "text": "At $(2, -1)$, the first row",
+            "reply": "Reading across the top row is a common habit. With $x = 1$ and $y = 0$, the top row gives $2$ and the bottom row gives $1$. Those two numbers form the first column."
+          }
+        ],
+        "set": {
+          "a": 2,
+          "b": -1,
+          "c": 1,
+          "d": 1,
+          "area": 0,
+          "tint": 0
+        }
+      },
+      "say": "The [red arrow](e1) lands at $(2, 1)$, the first column. The [blue arrow](e2) lands at $(-1, 1)$, the second column. You can read any $2 \\times 2$ matrix as where these two unit arrows land.",
+      "show": [
+        "map"
+      ]
+    },
+    {
+      "id": "grid",
+      "title": "The grid follows the two arrows",
+      "at": 0,
+      "until": 3,
+      "set": {
+        "a": 1,
+        "b": 1,
+        "c": 0,
+        "d": 1,
+        "area": 0,
+        "tint": 1
+      },
+      "say": "Every other point follows the two arrows. The point $(2, 1)$ sits two steps along the [first arrow](e1) and one along the [second](e2), both before and after the move. That is why the [grid lines](gridV) stay straight, parallel and evenly spaced. Here the plane slides sideways: a shear.",
+      "show": [
+        "map"
+      ]
+    },
+    {
+      "id": "turn",
+      "title": "A quarter turn",
+      "at": 0,
+      "until": 3,
+      "set": {
+        "a": 0,
+        "b": -1,
+        "c": 1,
+        "d": 0,
+        "area": 0,
+        "tint": 1
+      },
+      "say": "Turn both arrows $90^\\circ$ anticlockwise. The [red arrow](e1) from $x$ lands at $(0, 1)$, and the [blue arrow](e2) from $y$ lands at $(-1, 0)$. Put those two coordinates as the columns to build the quarter-turn matrix without memorising a formula.",
+      "show": [
+        "map"
+      ]
+    },
+    {
+      "id": "area",
+      "title": "The determinant scales every area",
+      "at": 0,
+      "until": 3,
+      "set": {
+        "a": 2,
+        "b": 1,
+        "c": 1,
+        "d": 2,
+        "area": 1,
+        "tint": 1
+      },
+      "ask": {
+        "set": {
+          "a": 2,
+          "b": 1,
+          "c": 1,
+          "d": 2,
+          "area": 0
+        },
+        "question": "The shaded [unit square](square) starts with an area of $1$. With this matrix on the left, what is its area after the move?",
+        "options": [
+          {
+            "text": "4, because $2 \\times 2 = 4$",
+            "reply": "That would hold if the two arrows stayed at right angles. Because they lean towards each other, the parallelogram loses $1 \\times 1 = 1$ unit of area."
+          },
+          {
+            "text": "3",
+            "right": true,
+            "reply": "The slanted parallelogram has area $2 \\times 2 - 1 \\times 1 = 3$."
+          },
+          {
+            "text": "6, the sum of all four entries",
+            "reply": "Adding the entries does not give an area. Area depends on the lengths of the two arrows and the angle between them."
+          }
+        ]
+      },
+      "say": "The new area is $ad - bc = {det}$, called the determinant. Every shape in the plane scales by this same factor, because any shape can be packed with tiny squares.",
+      "show": [
+        "det"
+      ]
+    },
+    {
+      "id": "flip",
+      "title": "A negative determinant flips the plane",
+      "at": 0,
+      "until": 3,
+      "set": {
+        "a": 0,
+        "b": 1,
+        "c": 1,
+        "d": 0,
+        "area": 1,
+        "tint": 1
+      },
+      "say": "This matrix swaps $x$ and $y$, so the [letter F](flag) becomes its mirror image. No rotation in the plane can turn it back. The determinant is {det}: the area stays $1$, and the minus sign shows that the plane has flipped over.",
+      "show": [
+        "det"
+      ]
+    },
+    {
+      "id": "flat",
+      "title": "At zero, the plane collapses onto a line",
+      "at": 0,
+      "until": 3,
+      "set": {
+        "a": 2,
+        "b": 1,
+        "c": 1,
+        "d": 0.5,
+        "area": 1,
+        "tint": 1
+      },
+      "say": "Both [red](e1) and [blue](e2) arrows now lie on one line, so the [square](square) flattens to zero area and the determinant is {det}. Different points land on the same spot. Because you cannot trace each point back, this matrix has no inverse.",
+      "show": [
+        "det"
+      ]
+    }
+  ]
+}

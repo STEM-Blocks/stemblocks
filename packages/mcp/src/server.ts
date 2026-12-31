@@ -1,15 +1,17 @@
 /** The tools, resources and prompts. The core does the work, and `Pool` keeps it in bounds. */
-import { conversion, print, type Issue, type Patch, type StemDoc } from "@sulur/stemblocks";
-import { docSchema, formatList, formatOf, noFormat, partOf, tooLarge, type Report } from "@sulur/stemblocks/node";
+import { conversion, nearest, print, type Issue, type Patch, type StemDoc } from "@sulur/stemblocks";
+import { docSchema, formatList, formatOf, noFormat, NODE_TYPES, partOf, proofInWords, SECTIONS, tooLarge, type Proof } from "@sulur/stemblocks/node";
 import { completable, McpServer, ResourceNotFoundError, ResourceTemplate, type CallToolResult } from "@modelcontextprotocol/server";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { fileURLToPath } from "node:url";
 import * as z from "zod/v4";
 import { guide as guideOf, guides, samples, search, skill } from "./assets.ts";
-import { mayWrite, readText, writeText, type Roots } from "./files.ts";
+import { mayWrite, readText, rootsOf, writeText, type Roots } from "./files.ts";
 import type { Pool } from "./pool.ts";
 import { ARCHETYPES, scaffold } from "./scaffold.ts";
 
 export const VERSION = "0.1.0";
-export type Setup = { roots: Roots; pool: Pool; /** Files may be written */ write?: boolean };
+export type Setup = { roots: Roots; pool: Pool; /** Files may be written */ write?: boolean; /** The app says with each call in which folder it works, and that one counts */ workspace?: boolean };
 
 const INSTRUCTIONS = `StemBlocks turns a JSON document into an interactive physics model. These tools write, check, look at and edit such documents.
 
@@ -17,7 +19,7 @@ To write a block:
 1. stem_guide with topics ["skill"] says how to plan and write one. Read it before your first block. stem_blocks finds a bundled block to learn from.
 2. stem_guide lists sections and node types, and gives the fields of those you name. Ask for all you need at once, with "nodes" and "paint", and do not guess a field. The skill names the guides, such as "optics" or "the-story": read those you need.
 3. Start from stem_scaffold (or write params, states, vars and checks first and run stem_check). Then add nodes and look at them with stem_render. Then add the story, and render it with beats: true.
-4. Change a document with stem_patch and send only what changes; pass render in the same call to check, save and look at the result in one step. Fix every error, and every warning that a reader would see.
+4. stem_read reads a file, or parts of it. Change a document with stem_patch and send only what changes; pass render in the same call to check, save and look at the result in one step. Fix every error, and every warning that a reader would see.
 
 If you can write files, keep the document in a .json file and pass its path: that is much shorter than sending the document each time. Take numbers in an answer from stem_compute, not from memory.`;
 
@@ -28,6 +30,8 @@ const failed = (e: unknown): CallToolResult => ({ content: [text((e as Error).me
 const line = (i: Issue) => `${i.level} at ${i.path || "the document"}: ${i.message}${i.hint ? `. ${i.hint}` : ""}`;
 /** The most problems that are told at once. The rest is mostly a result of the first ones. */
 const MANY = 50;
+/** The most blocks that a search gives. */
+const MOST = 8;
 
 // ------------------------------------------------------------------ what goes in and out
 
@@ -35,6 +39,15 @@ const source = {
   path: z.string().max(1000).optional().describe("A .json file with the document, relative to the folder of the server or absolute. Shorter than sending the document"),
   document: z.union([z.record(z.string(), z.unknown()), z.string()]).optional().describe("The whole document inline, as a JSON object"),
   block: z.string().max(100).optional().describe("The id of a bundled block, as stem_blocks lists them"),
+};
+const ONLY = z.array(z.string().max(200)).min(1).max(24).optional().describe('Only these sections or entries, as in ["params", "vars", "nodes.rod"]');
+/** Refused changes that wait for their repair, the newest last. They live as long as the server. */
+const drafts = new Map<string, { doc: StemDoc; path?: string; text?: string }>();
+const keep = (d: { doc: StemDoc; path?: string; text?: string }): string => {
+  const id = `draft-${crypto.randomUUID().slice(0, 8)}`;
+  drafts.set(id, d);
+  if (drafts.size > 8) drafts.delete(drafts.keys().next().value!);
+  return id;
 };
 type Source = { path?: string; document?: Record<string, unknown> | string; block?: string };
 const number = z.number().finite();
@@ -49,11 +62,14 @@ const READS = { readOnlyHint: true, destructiveHint: false, idempotentHint: true
 const shotFields = {
   t: number.optional().describe("The moment, in the time unit of the document"),
   beat: z.string().max(100).optional().describe("Show the end of this story beat"),
-  beats: z.boolean().optional().describe("The whole story on one sheet, each question before its answer. All plots are drawn, also those that a reader does not see while a question waits"),
+  beats: z.boolean().optional().describe("The whole story on one sheet, each question before its answer. Each beat has the plots that it shows, so look at the others with t"),
   times: z.array(number).min(1).max(9).optional().describe("Several moments on one sheet, as in [0, 0.5, 2]"),
   set: settings.describe('Parameters and their values, as in {"k": 300}'),
   pin: settings.describe('Another setting beside it, as when a reader pins one: pale in the scene, dashed in the plots. As in {"k": 150}, over the setting that is drawn without `set`'),
   view: z.enum(["2d", "iso", "3d"]).optional(),
+  from: z.enum(["front", "top", "side"]).optional().describe("Straight from one side"),
+  at: z.string().max(500).optional().describe('A cited moment, as in "stem:collision?t=2.4&k=300"'),
+  plain: z.boolean().optional().describe("The scene alone, without plots and titles"),
   explode: z.number().min(0).max(1).optional().describe("1 takes the model apart"),
   marks: z.boolean().optional().describe("Numbers on the parts in place of the words, with a list of which node each is"),
   dark: z.boolean().optional(),
@@ -88,21 +104,43 @@ const inWords = (r: ReturnType<typeof plainReport>) => [
 
 // ------------------------------------------------------------------ the server
 
-export function createServer({ roots, pool, write = false }: Setup): McpServer {
+/** Codex sends this with a call when a server asks for it: the sandbox of the task, and its folder. */
+const SANDBOX = "codex/sandbox-state-meta";
+function workspaceOf(meta: unknown): Roots | undefined {
+  const at = (meta as Record<string, { sandboxCwd?: unknown } | undefined> | undefined)?.[SANDBOX]?.sandboxCwd;
+  if (typeof at !== "string") return undefined;
+  try {
+    return rootsOf([], at.startsWith("file:") ? fileURLToPath(at) : at);
+  } catch {
+    return undefined;
+  }
+}
+
+export function createServer({ roots, pool, write = false, workspace = false }: Setup): McpServer {
   const server = new McpServer(
     { name: "stemblocks", title: "StemBlocks", version: VERSION, websiteUrl: "https://github.com/sulurdotdev/stemblocks" },
-    { instructions: INSTRUCTIONS, maxToolInputElements: 40_000 },
+    { instructions: INSTRUCTIONS, maxToolInputElements: 40_000, ...(workspace && { capabilities: { experimental: { [SANDBOX]: {} } } }) },
   );
+  // Calls of two tasks may run at the same time, so each one keeps its own folder
+  const call = new AsyncLocalStorage<Roots>();
+  const folders = () => call.getStore() ?? roots;
+  if (workspace) {
+    const add = server.registerTool.bind(server) as (name: string, about: object, run: (...a: any[]) => unknown) => never;
+    server.registerTool = ((name: string, about: object, run: (...a: any[]) => unknown) => add(name, about, (...a) => call.run(workspaceOf(a.at(-1)?.mcpReq?._meta) ?? roots, () => run(...a)))) as typeof server.registerTool;
+  }
   const sample = (id: string) => {
     const s = samples().find((x) => x.id === id);
-    if (!s) throw new Error(`There is no bundled block "${id}". There is ${samples().map((x) => x.id).join(", ")}`);
+    if (!s) {
+      const close = [nearest(id, samples().map((x) => x.id)), ...search(id.replace(/[-_.]/g, " "), true).map((x) => x.id)].filter((x) => x !== undefined);
+      throw new Error(`There is no bundled block "${id}". ${close.length ? `Close to it: ${[...new Set(close)].slice(0, 6).join(", ")}. ` : ""}stem_blocks without query lists all. For a file give "path" to stem_read`);
+    }
     return s;
   };
   const load = async (a: Source): Promise<{ doc: StemDoc; text?: string }> => {
     if ([a.path, a.document, a.block].filter((x) => x !== undefined).length !== 1) throw new Error('Give exactly one of "path", "document" and "block"');
     if (a.block !== undefined) return { doc: sample(a.block).doc };
     if (a.path !== undefined) {
-      const s = await readText(roots, a.path);
+      const s = await readText(folders(), a.path);
       return { doc: parse(s, `"${a.path}"`), text: s };
     }
     return { doc: parse(typeof a.document === "string" ? a.document : JSON.stringify(a.document), "The document") };
@@ -128,7 +166,6 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
     title: "Guide to the document format",
     description: "Explains the StemBlocks document format. Without topics it lists all sections and node types. Topics: \"skill\" (how to plan, write and check a good block: read it first), \"formulas\", \"fluids\" (properties of water, steam and R134a), \"nodes\" (what every node takes), \"paint\" (colour, lines and labels), a guide that the skill names, such as \"optics\" or \"the-story\", any section such as \"params\", \"view\" or \"story\", and any node type such as \"box\", \"arrow\" or \"spring\". Ask for several at once.",
     inputSchema: z.strictObject({ topics: z.array(z.string().max(60)).max(40).optional().describe('As in ["states", "checks", "spring"]'), ...source }),
-    outputSchema: z.object({ guide: z.string() }),
     annotations: READS,
   }, async ({ topics, ...from }) => {
     const parts: string[] = [];
@@ -142,26 +179,32 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
     if (!topics?.length) parts.push(`${formatList(doc)}\n\nAsk again with topics for the fields: a section, a node type, "nodes" for what every node takes, "paint" for colour and labels, "formulas" for the functions, "skill" for how to write a good block.`);
     const missing: string[] = [];
     for (const t of new Set(topics)) {
-      const s = t === "skill" ? skill() : formatOf(t, doc) ?? guideOf(t);
+      // The skill names its guides as files. "formulas" is a guide and a topic of the format as well
+      const file = /^guides\/(.+?)(?:\.md)?$/.exec(t)?.[1];
+      const s = t === "skill" ? skill() : file ? guideOf(file) : formatOf(t, doc) ?? guideOf(t);
       if (s === undefined) missing.push(t);
       else parts.push(s.replace(/See: format (\w+)/g, 'See the topic "$1"'));
     }
     // One wrong name does not cost the others
     if (missing.length) {
-      const note = `${noFormat(missing[0], doc).replace(/^There is no "[^"]*"/, `There is no ${missing.map((t) => JSON.stringify(t)).join(", ")}`)}. Also: skill, and the guides ${guides().join(", ")}`;
+      const all = ["skill", "nodes", "paint", "formulas", "fluids", ...SECTIONS, ...NODE_TYPES, ...guides()];
+      const close = missing.map((t) => nearest(t, all)).filter((t) => t !== undefined);
+      const none = `There is no ${missing.map((t) => JSON.stringify(t)).join(", ")}`;
+      // The whole list costs more than most guides, so it comes only when nothing is close
+      const note = close.length === missing.length ? `${none}. Close to it: ${close.join(", ")}. Without topics you get the list of all` : `${noFormat(missing[0], doc).replace(/^There is no "[^"]*"/, none)}. Also: skill, and the guides ${guides().join(", ")}`;
       if (!parts.length) return failed(new Error(note));
       parts.unshift(note);
     }
-    const guide = cut(parts.join("\n\n"));
-    return { content: [text(guide)], structuredContent: { guide } };
+    // Text only. The same again as structured content would cost twice in clients that show both
+    return { content: [text(parts.join("\n\n"))] };
   });
 
   server.registerTool("stem_blocks", {
     title: "Bundled blocks",
-    description: "Finds and reads the finished blocks that come with StemBlocks. With query it searches by topic, as in \"vibration\" or \"electric circuits\". With id it returns the document (about 6000 tokens, a few up to 25,000), which is the best way to see how a good block is written. With only it returns those sections or entries, which is much shorter. With neither it lists all.",
-    inputSchema: z.strictObject({ query: z.string().max(200).optional().describe("Words of a topic, in English"), id: z.string().max(100).optional().describe("Read this block"), only: z.array(z.string().max(200)).min(1).max(24).optional().describe('With id: only these sections or entries, as in ["params", "vars", "nodes.rod"]') }),
+    description: "Finds and reads the finished blocks that come with StemBlocks. With query it searches by topic, as in \"vibration\" or \"electric circuits\". With id it returns the document (about 6000 tokens, a few up to 25,000), which is the best way to see how a good block is written. With only it returns those sections or entries, which is much shorter. With neither it lists the id and title of all.",
+    inputSchema: z.strictObject({ query: z.string().max(200).optional().describe("Words of a topic, in English"), id: z.string().max(100).optional().describe("Read this block"), only: ONLY }),
     outputSchema: z.object({
-      blocks: z.array(z.object({ id: z.string(), title: z.string(), about: z.string(), topics: z.array(z.string()) })),
+      blocks: z.array(z.object({ id: z.string(), title: z.string(), about: z.string().optional(), topics: z.array(z.string()).optional() })),
       note: z.string().optional(), document: z.record(z.string(), z.unknown()).optional(),
     }),
     annotations: READS,
@@ -177,10 +220,29 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
         return { content: [text(s.text)], structuredContent: { blocks: [short(s)], document: s.doc as unknown as Record<string, unknown> } };
       }
       if (only) throw new Error('"only" needs the "id" of a block');
-      const hits = query ? search(query) : samples();
-      const note = hits.length ? undefined : `No bundled block is about "${query}". These are all of them. One with a similar motion or drawing still helps`;
-      const blocks = (hits.length ? hits : samples()).map(short);
-      return { content: [text([...(note ? [note] : []), ...blocks.map((b) => `${b.id}: ${b.title}. ${b.about} [${b.topics.join(", ")}]`)].join("\n"))], structuredContent: { blocks, ...(note ? { note } : {}) } };
+      const hits = query ? search(query) : [];
+      const best = hits.slice(0, MOST).map(short);
+      if (best.length) {
+        const note = hits.length > MOST ? `${hits.length - MOST} more fit less well. Use other words to find them` : undefined;
+        return { content: [text([...best.map((b) => `${b.id}: ${b.title}. ${b.about} [${b.topics.join(", ")}]`), ...(note ? [note] : [])].join("\n"))], structuredContent: { blocks: best, ...(note ? { note } : {}) } };
+      }
+      const note = query ? `No bundled block is about "${query}". These are all of them. One with a similar motion or drawing still helps` : undefined;
+      const blocks = samples().map(({ id, title }) => ({ id, title }));
+      return { content: [text([...(note ? [note] : []), ...blocks.map((b) => `${b.id}: ${b.title}`)].join("\n"))], structuredContent: { blocks, ...(note ? { note } : {}) } };
+    } catch (e) {
+      return failed(e);
+    }
+  });
+
+  server.registerTool("stem_read", {
+    title: "Read a document, or parts of it",
+    description: "Reads the JSON of a document from a file, whole or only the sections and entries you name. Read what you want to change, then send the change with stem_patch. Give one of path, document and block.",
+    inputSchema: z.strictObject({ ...source, only: ONLY }),
+    annotations: READS,
+  }, async ({ only, ...from }) => {
+    try {
+      const { doc } = await load(from);
+      return { content: [text(print(only ? partOf(doc, only) : doc))] };
     } catch (e) {
       return failed(e);
     }
@@ -188,25 +250,34 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
 
   server.registerTool("stem_check", {
     title: "Check a document",
-    description: "Checks a document: names, units, numbers, its physical laws over many settings, and whether its words can be read. Each issue has the place in the document and mostly a hint. Run it after every change, first without nodes that are not written yet (\"nodes\": {}). Give one of path, document and block.",
-    inputSchema: z.strictObject(source),
-    outputSchema: z.object({ ...report, next: z.string() }),
+    description: "Checks a document: names, units, numbers, its physical laws over many settings, and whether its words can be read. Each issue has the place in the document and mostly a hint. Run it after every change, first without nodes that are not written yet (\"nodes\": {}). When it passes, it also makes each formula 10 % wrong, one at a time, and names those that no check notices: a block is finished when none is left. Give one of path, document and block.",
+    inputSchema: z.strictObject({ ...source, prove: z.boolean().optional().describe("Which formulas behind a number on the screen could be wrong without a check that fails? By default a few seconds are spent on this. true takes the time to try them all, false leaves it out") }),
+    outputSchema: z.object({ ...report, proof: z.object({ tried: z.number(), caught: z.number(), left: z.number(), open: z.array(z.object({ path: z.string(), name: z.string(), formula: z.string() })) }).optional(), next: z.string() }),
     annotations: READS,
-  }, async (a, ctx) => {
+  }, async ({ prove, ...a }, ctx) => {
     try {
       const { doc } = await load(a);
       const r = plainReport(await pool.run("check", { doc }, ctx.mcpReq.signal));
       const bare = !Object.keys(doc.nodes ?? {}).length;
+      let proof: Proof | undefined;
+      if (r.ok && r.laws.length && (prove ?? !bare)) try {
+        proof = await pool.run("prove", { doc, seconds: prove ? pool.seconds * 0.6 : Math.min(3, pool.seconds * 0.3) }, ctx.mcpReq.signal);
+      } catch (e) {
+        // Nobody asked for it, so the report still counts
+        if (prove || ctx.mcpReq.signal.aborted) throw e;
+      }
       const next = !r.ok ? "Fix the errors, then check again. stem_guide gives the fields of a section or node type"
         : !r.laws.length ? "No law was tested. Add checks that would fail if the physics were wrong"
-        : bare ? "The model holds. Now add nodes, and look at them with stem_render" : "Look at it with stem_render, and at the whole story with beats: true";
-      return { content: [text([r.ok ? "It passes." : "It does not pass.", ...inWords(r), next].join("\n"))], structuredContent: { ...r, next } };
+        : bare ? "The model holds. Now add nodes, and look at them with stem_render"
+        : `${proof?.open.length ? "Add checks for the formulas that none covers. " : proof?.left ? "Check once with prove: true to try all formulas. " : ""}Look at it with stem_render, and at the whole story with beats: true`;
+      return { content: [text([r.ok ? "It passes." : "It does not pass.", ...inWords(r), ...(proof ? [proofInWords(proof)] : []), next].join("\n"))], structuredContent: { ...r, ...(proof ? { proof } : {}), next } };
     } catch (e) {
       return failed(e);
     }
   });
 
   const renderDoc = async (doc: StemDoc, shot: ShotArgs, signal?: AbortSignal) => {
+    if (shot.at !== undefined && [shot.t, shot.beat, shot.beats || undefined, shot.times].some((x) => x !== undefined)) throw new Error('"at" is a whole moment. Give it without "t", "beat", "beats" and "times"');
     if ([shot.beat, shot.beats || undefined, shot.times].filter((x) => x !== undefined).length > 1) throw new Error('Give only one of "beat", "beats" and "times"');
     if (shot.t !== undefined && (shot.beats || shot.times)) throw new Error('"t" is one moment. For a sheet give "times" or "beats" without it');
     if (shot.marks && (shot.beats || shot.times)) throw new Error('"marks" works on one picture. Give "t" or "beat" with it');
@@ -244,12 +315,11 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
     title: "Describe a block in words",
     description: "Tells what a document holds, in words: parameters with their ranges, equations, formulas, parts, plots and story. Shorter than the document. Read it before you explain a block or answer a question about it. Give one of path, document and block.",
     inputSchema: z.strictObject(source),
-    outputSchema: z.object({ description: z.string() }),
     annotations: READS,
   }, async (a, ctx) => {
     try {
-      const description = cut(await pool.run("describe", { doc: (await load(a)).doc }, ctx.mcpReq.signal));
-      return { content: [text(description)], structuredContent: { description } };
+      const description = await pool.run("describe", { doc: (await load(a)).doc }, ctx.mcpReq.signal);
+      return { content: [text(description)] };
     } catch (e) {
       return failed(e);
     }
@@ -286,31 +356,45 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
   // it still returns `structuredContent` for backward compatibility.
   server.registerTool("stem_patch", {
     title: "Edit a document",
-    description: `Changes a document with a JSON Merge Patch: send only what changes, null deletes. Story beats go by id ({"story": {"beat-id": {...}}}), other lists by position ({"checks": {"0": {...}}}), and a list sent as a list replaces the old one. The result is checked. When render is given and the patch passes, it renders and returns the PNG image and layout report in the same call. Otherwise it returns the new document, or the errors, and then nothing has changed. ${write ? "save_to writes the result to a file: the same path, or a new file. An empty patch with save_to keeps an inline document." : "This server does not write files, so keep the returned document yourself."} Give one of path, document and block.`,
+    description: `Changes a document with a JSON Merge Patch: send only what changes, null deletes. Story beats go by id ({"story": {"beat-id": {...}}}), other lists by position ({"checks": {"0": {...}}}), and a list sent as a list replaces the old one. The result is checked. When render is given and the patch passes, it renders and returns the PNG image and layout report in the same call. Otherwise it returns the new document. With errors nothing has changed, and the answer has the name of a draft: send that as draft with only the repairs. ${write ? "save_to writes the result to a file: the same path, or a new file. An empty patch with save_to keeps an inline document." : "This server does not write files, so keep the returned document yourself."} Give one of path, document, block and draft.`,
     inputSchema: z.strictObject({
       ...source,
+      draft: z.string().max(40).optional().describe("The refused change that this patch repairs, as the answer named it"),
       patch: z.record(z.string(), z.unknown()).describe('As in {"params": {"k": {"value": 300}}, "nodes": {"damper": null}}'),
       save_to: z.string().max(1000).optional().describe(write ? "The .json file to write if the result passes. Without it nothing is written" : "Not available: the server was started without --write"),
       render: z.strictObject(shotFields).optional().describe("When the patch passes, render it in the same call and return the PNG image and layout report"),
     }),
     annotations: write ? { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false } : READS,
-  }, async ({ path, document, block, patch, save_to, render }, ctx) => {
+  }, async ({ path: file, document, block, draft, patch, save_to, render }, ctx) => {
     try {
+      const kept = draft === undefined ? undefined : drafts.get(draft);
+      if (draft !== undefined && [file, document, block].some((x) => x !== undefined)) throw new Error('Give "draft" without "path", "document" and "block": it holds the whole document');
+      if (draft !== undefined && !kept) throw new Error(`There is no draft "${draft}" any more. Send the whole patch again, on the document itself`);
+      const path = kept ? kept.path : file;
       if (save_to !== undefined) {
         if (!write) throw new Error('This server may not write files. Leave out "save_to" and store the returned document with your own file tools, or ask the user to start the server with --write');
-        await mayWrite(roots, save_to, path);
+        await mayWrite(folders(), save_to, path);
       }
       const big = tooLarge(patch);
       if (big) throw new Error(`The patch: ${big}`);
-      const old = await load({ path, document, block });
+      const old = kept ?? (await load({ path, document, block }));
       const { doc, report: full } = await pool.run("patch", { doc: old.doc, patch: patch as Patch }, ctx.mcpReq.signal);
       const r = plainReport(full);
-      if (!r.ok) return { content: [text(["Nothing changed. Fix these, and send the whole patch again:", ...inWords(r)].join("\n"))], structuredContent: r, isError: true };
-      if (save_to !== undefined) {
-        await writeText(roots, save_to, print(doc), path === undefined ? undefined : { path, text: old.text! });
+      if (!r.ok) {
+        const name = keep({ doc, path, text: old.text });
+        if (draft !== undefined) drafts.delete(draft);
+        return { content: [text([`Nothing changed. Your change is kept as "${name}". Fix these, and send only the repairs, with draft: "${name}" in place of the document:`, ...inWords(r)].join("\n"))], structuredContent: { ...r, draft: name }, isError: true };
       }
-      if (render !== undefined) {
-        const { image, notes } = await renderDoc(doc, render, ctx.mcpReq.signal);
+      // Drawn before anything is written, so that an error always means that nothing has changed
+      const drawn = render === undefined ? undefined : await renderDoc(doc, render, ctx.mcpReq.signal).catch((e: Error) => {
+        throw new Error(`The change passes the check, but it was not saved, because it could not be drawn: ${e.message}. Send it again with another render, or without`);
+      });
+      if (save_to !== undefined) {
+        await writeText(folders(), save_to, print(doc), path === undefined ? undefined : { path, text: old.text! });
+      }
+      if (draft !== undefined) drafts.delete(draft);
+      if (drawn) {
+        const { image, notes } = drawn;
         const head = save_to !== undefined ? `Saved to ${save_to}.` : "It passes. No file was written.";
         const content: CallToolResult["content"] = [image, text([head, ...inWords(r), ...notes].join("\n"))];
         if (save_to === undefined) content.push({ type: "text", text: print(doc) });
@@ -345,11 +429,11 @@ export function createServer({ roots, pool, write = false }: Setup): McpServer {
     try {
       if (save_to !== undefined) {
         if (!write) throw new Error('This server may not write files. Leave out "save_to" and store the returned document with your own file tools, or ask the user to start the server with --write');
-        await mayWrite(roots, save_to);
+        await mayWrite(folders(), save_to);
       }
       const doc = scaffold(archetype, { id, title });
       if (save_to !== undefined) {
-        await writeText(roots, save_to, print(doc));
+        await writeText(folders(), save_to, print(doc));
         return { content: [text(`Scaffolded ${archetype} to ${save_to}. Edit it with stem_patch.`)], structuredContent: { archetype, saved: save_to } };
       }
       return {
@@ -386,7 +470,7 @@ Readers: ${readers || "first-year students of science or engineering"}.
 3. Write the model with its checks and run stem_check until the physics holds.
 4. Add the parts. Look at them with stem_render in each view, and at the first, a middle and the last moment.
 5. Add the story, with one question that asks for a prediction. Render it with beats: true and read it as a student would.
-6. Run stem_check again and fix what is left. ${file ? `Keep the document in ${file}.` : "Give me the finished document."}
+6. Run stem_check with prove: true, which tries every formula. Add checks for the formulas that none covers, and fix what is left. ${file ? `Keep the document in ${file}.` : "Give me the finished document."}
 Then tell me in a few sentences what the block shows and which changes are worth trying, with numbers from stem_compute.`));
   server.registerPrompt("review_block", {
     title: "Review a block", description: "Check a block for its physics, its picture and its text, and propose changes",
@@ -396,7 +480,7 @@ Then tell me in a few sentences what the block shows and which changes are worth
     return ask(`Review the StemBlocks document with ${one}. Change nothing yet.
 
 1. Read it with stem_describe, and stem_guide with topics ["skill"] for what a good block is.
-2. Physics: run stem_check. Do the checks test a law that would fail if the model were wrong? Compare one or two values from stem_compute with a calculation of your own, also at the ends of the ranges.
+2. Physics: run stem_check with prove: true. Do the checks test a law that would fail if the model were wrong? Compare one or two values from stem_compute with a calculation of your own, also at the ends of the ranges.
 3. Picture: use stem_render in each view, at the first, a middle and the last moment, and dark once. What is hidden, crowded or misleading?
 4. Story: render it with beats: true. Does each beat have one idea, and does the scene show what the text says? Does anything give an answer away before the question?
 5. List what you found, the most serious first: where it is, why it matters to a reader, and a patch for stem_patch that repairs it. Say so if a part is good as it is.`);

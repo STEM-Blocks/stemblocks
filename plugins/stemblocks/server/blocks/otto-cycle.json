@@ -1,0 +1,796 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "otto-cycle",
+  "title": "Work and efficiency in the Otto cycle",
+  "about": "At each volume, air pressure is higher during expansion than during compression. Follow the piston and the point directly below it on the pressure–volume diagram. The air is an ideal gas with constant specific heats in a closed system. The model omits intake and exhaust strokes.",
+  "topics": [
+    "heat engines",
+    "thermodynamics",
+    "Otto cycle"
+  ],
+  "time": {
+    "duration": "12*sec",
+    "unit": "s"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "center": [
+      3.9,
+      3.45,
+      0
+    ],
+    "width": 12,
+    "aspect": 1.28,
+    "phone": 1.23
+  },
+  "params": {
+    "r": {
+      "value": 6,
+      "min": 4,
+      "max": 10,
+      "step": 1,
+      "label": "Compression ratio",
+      "tex": "r"
+    },
+    "qin": {
+      "value": 700,
+      "min": 500,
+      "max": 900,
+      "step": 50,
+      "unit": "J",
+      "label": "Heat added",
+      "tex": "Q_{in}"
+    },
+    "k": {
+      "value": 1.4,
+      "hidden": true
+    },
+    "p1": {
+      "value": 100000,
+      "unit": "Pa",
+      "hidden": true
+    },
+    "T1": {
+      "value": 300,
+      "unit": "K",
+      "hidden": true
+    },
+    "V1": {
+      "value": 0.001,
+      "unit": "m^3",
+      "hidden": true
+    },
+    "sec": {
+      "value": 1,
+      "unit": "s",
+      "hidden": true
+    },
+    "pc": {
+      "value": 1,
+      "unit": "%",
+      "hidden": true
+    }
+  },
+  "fns": {
+    "low": {
+      "args": [
+        "u"
+      ],
+      "expr": "p1/u^k"
+    },
+    "high": {
+      "args": [
+        "u"
+      ],
+      "expr": "p4/u^k"
+    }
+  },
+  "vars": {
+    "T2": {
+      "expr": "T1*r^(k-1)",
+      "unit": "K"
+    },
+    "p2": {
+      "expr": "p1*r^k",
+      "unit": "Pa"
+    },
+    "heatCap": {
+      "expr": "p1*V1/((k-1)*T1)",
+      "unit": "J/K"
+    },
+    "T3": {
+      "expr": "T2+qin/heatCap",
+      "unit": "K"
+    },
+    "p3": {
+      "expr": "p2*T3/T2",
+      "unit": "Pa"
+    },
+    "T4": {
+      "expr": "T3/r^(k-1)",
+      "unit": "K"
+    },
+    "p4": {
+      "expr": "p3/r^k",
+      "unit": "Pa"
+    },
+    "qout": {
+      "expr": "heatCap*(T4-T1)",
+      "unit": "J",
+      "label": "Heat rejected",
+      "tex": "Q_{out}"
+    },
+    "work": {
+      "expr": "qin-qout",
+      "unit": "J",
+      "label": "Net work",
+      "tex": "W_{net}"
+    },
+    "eta": {
+      "expr": "100*pc*work/qin",
+      "unit": "%",
+      "label": "Thermal efficiency",
+      "tex": "\\eta"
+    },
+    "s": "t/(3*sec)",
+    "v": "s<1 ? r^(-s) : s<2 ? 1/r : s<3 ? r^(s-3) : 1",
+    "p": {
+      "expr": "s<1 ? low(v) : s<2 ? p2+(s-1)*(p3-p2) : s<3 ? high(v) : p4+(s-3)*(p1-p4)",
+      "unit": "Pa",
+      "label": "Pressure",
+      "tex": "p"
+    },
+    "V": {
+      "expr": "V1*v",
+      "unit": "m^3",
+      "label": "Volume",
+      "tex": "V"
+    },
+    "x": "8*v",
+    "scale": "5/(3*tick)",
+    "tick": "ceil((r^k+3.6*r)/3)"
+  },
+  "nodes": {
+    "axes": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          5.4,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          8.4,
+          0,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "width": 2
+    },
+    "pressure": {
+      "type": "label",
+      "at": [
+        -0.68,
+        5.75,
+        0
+      ],
+      "text": "$p$ (bar)",
+      "tone": "ink"
+    },
+    "volume": {
+      "type": "label",
+      "at": [
+        9.22,
+        -0.46,
+        0
+      ],
+      "text": "$V$ (L)",
+      "tone": "ink"
+    },
+    "zero": {
+      "type": "label",
+      "at": [
+        -0.32,
+        -0.33,
+        0
+      ],
+      "text": "0",
+      "tone": "ink"
+    },
+    "xt": {
+      "type": "line",
+      "points": [
+        [
+          "2*j",
+          0,
+          0
+        ],
+        [
+          "2*j",
+          -0.13,
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 2,
+      "repeat": {
+        "j": 5
+      }
+    },
+    "xn": {
+      "type": "label",
+      "at": [
+        "4*(j+1)",
+        -0.46,
+        0
+      ],
+      "text": "{(j+1)/2:1}",
+      "tone": "ink",
+      "repeat": {
+        "j": 2
+      }
+    },
+    "yt": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          "5*(j+1)/3",
+          0
+        ],
+        [
+          -0.13,
+          "5*(j+1)/3",
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 2,
+      "repeat": {
+        "j": 3
+      }
+    },
+    "yn": {
+      "type": "label",
+      "at": [
+        -0.7,
+        "5*(j+1)/3",
+        0
+      ],
+      "text": "{tick*(j+1):2}",
+      "tone": "ink",
+      "repeat": {
+        "j": 3
+      }
+    },
+    "area": {
+      "type": "surface",
+      "over": {
+        "u": [
+          "1/r",
+          1,
+          120
+        ],
+        "b": [
+          0,
+          1,
+          1
+        ]
+      },
+      "point": [
+        "8*u",
+        "(low(u)+b*(high(u)-low(u)))/p1*scale",
+        -0.04
+      ],
+      "tone": "accent",
+      "opacity": 0.28,
+      "outline": false
+    },
+    "low": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            "1/r",
+            1,
+            120
+          ]
+        },
+        "at": [
+          "8*u",
+          "low(u)/p1*scale",
+          0
+        ]
+      },
+      "tone": "ink",
+      "width": 2
+    },
+    "high": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            "1/r",
+            1,
+            120
+          ]
+        },
+        "at": [
+          "8*u",
+          "high(u)/p1*scale",
+          0
+        ]
+      },
+      "tone": "ink",
+      "width": 2
+    },
+    "heating": {
+      "type": "line",
+      "points": [
+        [
+          "8/r",
+          "p2/p1*scale",
+          0
+        ],
+        [
+          "8/r",
+          "p3/p1*scale",
+          0
+        ]
+      ],
+      "tone": "hot",
+      "width": 2
+    },
+    "cooling": {
+      "type": "line",
+      "points": [
+        [
+          8,
+          "p4/p1*scale",
+          0
+        ],
+        [
+          8,
+          "scale",
+          0
+        ]
+      ],
+      "tone": "cold",
+      "width": 2
+    },
+    "state1": {
+      "type": "sphere",
+      "at": [
+        8,
+        "p1/p1*scale",
+        0
+      ],
+      "r": 0.052,
+      "tone": "ink"
+    },
+    "name1": {
+      "type": "label",
+      "at": [
+        "8+0.42",
+        "p1/p1*scale+0.1",
+        0
+      ],
+      "text": "1",
+      "tone": "ink"
+    },
+    "state2": {
+      "type": "sphere",
+      "at": [
+        "8/r",
+        "p2/p1*scale",
+        0
+      ],
+      "r": 0.052,
+      "tone": "ink"
+    },
+    "name2": {
+      "type": "label",
+      "at": [
+        "8/r+-0.36",
+        "p2/p1*scale+0",
+        0
+      ],
+      "text": "2",
+      "tone": "ink"
+    },
+    "state3": {
+      "type": "sphere",
+      "at": [
+        "8/r",
+        "p3/p1*scale",
+        0
+      ],
+      "r": 0.052,
+      "tone": "ink"
+    },
+    "name3": {
+      "type": "label",
+      "at": [
+        "8/r+0.4",
+        "p3/p1*scale+.12",
+        0
+      ],
+      "text": "3",
+      "tone": "ink"
+    },
+    "state4": {
+      "type": "sphere",
+      "at": [
+        8,
+        "p4/p1*scale",
+        0
+      ],
+      "r": 0.052,
+      "tone": "ink"
+    },
+    "name4": {
+      "type": "label",
+      "at": [
+        "8+0.42",
+        "p4/p1*scale+0.46",
+        0
+      ],
+      "text": "4",
+      "tone": "ink"
+    },
+    "wall": {
+      "type": "line",
+      "points": [
+        [
+          8.35,
+          7.55,
+          0
+        ],
+        [
+          0,
+          7.55,
+          0
+        ],
+        [
+          0,
+          6.1,
+          0
+        ],
+        [
+          8.35,
+          6.1,
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 3
+    },
+    "air": {
+      "type": "box",
+      "at": [
+        "x/2",
+        6.825,
+        0
+      ],
+      "size": [
+        "x",
+        1.45,
+        0.01
+      ],
+      "tone": "muted",
+      "opacity": 0.18,
+      "outline": false
+    },
+    "piston": {
+      "type": "box",
+      "at": [
+        "x+.13",
+        6.825,
+        0
+      ],
+      "size": [
+        0.26,
+        1.43,
+        0.08
+      ],
+      "tone": "accent"
+    },
+    "rod": {
+      "type": "line",
+      "points": [
+        [
+          "x+.26",
+          6.825,
+          0
+        ],
+        [
+          8.8,
+          6.825,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "width": 5
+    },
+    "guide": {
+      "type": "line",
+      "points": [
+        [
+          "x",
+          6.1,
+          0
+        ],
+        [
+          "x",
+          0,
+          0
+        ]
+      ],
+      "tone": "accent",
+      "width": 1,
+      "dash": true
+    },
+    "now": {
+      "type": "sphere",
+      "at": [
+        "x",
+        "p/p1*scale",
+        0.15
+      ],
+      "r": 0.115,
+      "tone": "accent"
+    },
+    "inArrow": {
+      "type": "arrow",
+      "at": [
+        -1.25,
+        6.825,
+        0.2
+      ],
+      "vec": [
+        1.65,
+        0,
+        0
+      ],
+      "r": 0.046,
+      "tone": "hot",
+      "show": "s>=1 && s<2",
+      "legend": "none"
+    },
+    "inName": {
+      "type": "label",
+      "at": [
+        -0.87,
+        7.39,
+        0
+      ],
+      "text": "$Q_{in}$",
+      "tone": "hot",
+      "show": "s>=1 && s<2"
+    },
+    "outArrow": {
+      "type": "arrow",
+      "at": [
+        0.4,
+        6.825,
+        0.2
+      ],
+      "vec": [
+        -1.65,
+        0,
+        0
+      ],
+      "r": 0.046,
+      "tone": "cold",
+      "show": "s>=3 && s<4",
+      "legend": "none"
+    },
+    "outName": {
+      "type": "label",
+      "at": [
+        -0.87,
+        7.39,
+        0
+      ],
+      "text": "$Q_{out}$",
+      "tone": "cold",
+      "show": "s>=3 && s<4"
+    }
+  },
+  "readouts": [
+    "qout",
+    "work",
+    "eta"
+  ],
+  "story": [
+    {
+      "id": "cycle",
+      "title": "Four processes in one cycle",
+      "at": 0,
+      "until": 12,
+      "set": {
+        "r": 6,
+        "qin": 700
+      },
+      "show": [],
+      "say": "Follow the point clockwise. Compression from $1$ to $2$ is isentropic. Heat enters at constant volume from $2$ to $3$. The air expands isentropically from $3$ to $4$, then rejects heat at constant volume back to $1$. Watch when the piston stops."
+    },
+    {
+      "id": "area",
+      "title": "The shaded area measures net work",
+      "at": 6,
+      "until": 12,
+      "set": {
+        "r": 6,
+        "qin": 700
+      },
+      "show": [
+        "work",
+        "qout"
+      ],
+      "say": "At the same volume, pressure is higher during expansion. Subtract the work of compression from the work of expansion. The shaded area gives $W_{net}=\\oint p\\,dV=Q_{in}-Q_{out}$ = {work:3}."
+    },
+    {
+      "id": "ratio",
+      "title": "The gain gets smaller",
+      "at": 0,
+      "until": 12,
+      "set": {
+        "r": 9,
+        "qin": 700
+      },
+      "ask": {
+        "set": {
+          "r": 6,
+          "qin": 700
+        },
+        "question": "You increase the compression ratio but add the same heat each cycle. What happens to thermal efficiency?",
+        "options": [
+          {
+            "text": "It falls",
+            "reply": "Compression takes more work, but expansion gains even more."
+          },
+          {
+            "text": "It stays the same",
+            "reply": "The heat input stays the same. The air rejects less heat."
+          },
+          {
+            "text": "It rises",
+            "right": true,
+            "reply": "Less heat leaves, so more of the heat input becomes work."
+          }
+        ]
+      },
+      "show": [
+        "r",
+        "eta",
+        "qout"
+      ],
+      "say": "Increase $r=V_1/V_2$ in equal steps. Each step raises efficiency by fewer percentage points."
+    },
+    {
+      "id": "heat",
+      "title": "Why efficiency stays constant",
+      "set": {
+        "r": 6,
+        "qin": 700
+      },
+      "at": 3,
+      "until": 9,
+      "show": [
+        "qin",
+        "work",
+        "eta"
+      ],
+      "say": "Change the heat input. Net work rises in proportion to $Q_{in}$, so the ratio stays fixed. For air with constant $k=c_p/c_v$, $\\eta=W_{net}/Q_{in}=1-r^{1-k}$."
+    }
+  ],
+  "checks": [
+    {
+      "expr": "T2",
+      "equals": "T1*(p2/p1)^((k-1)/k)",
+      "tol": 1e-05,
+      "about": "Isentropic compression temperature"
+    },
+    {
+      "expr": "p2",
+      "equals": "p1*r*T2/T1",
+      "tol": 1e-05,
+      "about": "Ideal gas pressure after compression"
+    },
+    {
+      "expr": "T3",
+      "equals": "T2+qin*(k-1)*T1/(p1*V1)",
+      "tol": 1e-05,
+      "about": "Heat raises internal energy at fixed volume"
+    },
+    {
+      "expr": "p3",
+      "equals": "p1*r*T3/T1",
+      "tol": 1e-05,
+      "about": "Ideal gas pressure after heating"
+    },
+    {
+      "expr": "T4",
+      "equals": "T3*(p4/p3)^((k-1)/k)",
+      "tol": 1e-05,
+      "about": "Isentropic expansion temperature"
+    },
+    {
+      "expr": "p4",
+      "equals": "p1*T4/T1",
+      "tol": 1e-05,
+      "about": "Ideal gas pressure after expansion"
+    },
+    {
+      "expr": "V1*integral(u,1/r,1,high(u)-low(u))",
+      "equals": "qin-qout",
+      "tol": 1e-05,
+      "about": "Loop area equals net heat input"
+    },
+    {
+      "expr": "eta/(100*pc)",
+      "equals": "1-r^(1-k)",
+      "tol": 1e-05,
+      "about": "Otto efficiency depends on the compression ratio"
+    },
+    {
+      "expr": "p",
+      "equals": "p1",
+      "at": 0,
+      "about": "The cycle reaches p1"
+    },
+    {
+      "expr": "V",
+      "equals": "V1",
+      "at": 0,
+      "about": "The cycle reaches V1"
+    },
+    {
+      "expr": "p",
+      "equals": "p2",
+      "at": 3,
+      "about": "The cycle reaches p2"
+    },
+    {
+      "expr": "V",
+      "equals": "V1/r",
+      "at": 3,
+      "about": "The cycle reaches V1/r"
+    },
+    {
+      "expr": "p",
+      "equals": "p3",
+      "at": 6,
+      "about": "The cycle reaches p3"
+    },
+    {
+      "expr": "V",
+      "equals": "V1/r",
+      "at": 6,
+      "about": "The cycle reaches V1/r"
+    },
+    {
+      "expr": "p",
+      "equals": "p4",
+      "at": 9,
+      "about": "The cycle reaches p4"
+    },
+    {
+      "expr": "V",
+      "equals": "V1",
+      "at": 9,
+      "about": "The cycle reaches V1"
+    }
+  ]
+}

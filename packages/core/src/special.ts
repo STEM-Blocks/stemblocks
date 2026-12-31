@@ -57,6 +57,8 @@ export function gamma(x: number): number {
     for (let k = 2; k < x; k++) v *= k;
     return v;
   }
+  // Its mirror is too large for a number there, and it is not yet too small for one itself
+  if (x < -170) return x < -185 ? 0 : gamma(x + 1) / x;
   if (x < 0.5) return Math.PI / (Math.sin(Math.PI * x) * gamma(1 - x));
   if (x > 171.7) return Infinity;
   const z = x - 1;
@@ -90,8 +92,10 @@ function bessel(n: 0 | 1, x: number): number {
     if (Math.abs(next) > Math.abs(term) || Math.abs(next) < 1e-17) break;
     term = next;
   }
-  const at = a - (n * Math.PI) / 2 - Math.PI / 4;
-  return flip * Math.sqrt(2 / (Math.PI * a)) * (p * Math.cos(at) - q * Math.sin(at));
+  // cos and sin of a - pi/4 or a - 3 pi/4. The difference itself would be lost in a large number
+  const [c, s] = [Math.cos(a), Math.sin(a)];
+  const [cos, sin] = n ? [s - c, -s - c] : [c + s, s - c];
+  return flip * Math.sqrt(1 / Math.PI / a) * (p * cos - q * sin);
 }
 export const besselJ0 = (x: number): number => bessel(0, x);
 export const besselJ1 = (x: number): number => bessel(1, x);

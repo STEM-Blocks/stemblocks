@@ -4,7 +4,7 @@ import { ownerOf } from "../../../core/src/parts.ts";
 import { aim, draw } from "../../../core/src/shots.ts";
 import { Stem } from "../../../core/src/stem.ts";
 import type { Shot } from "../ai/tools.ts";
-import type { StemDoc } from "./core.ts";
+import { prove, type StemDoc } from "./core.ts";
 import type { Drawing, Job } from "./engine.ts";
 import { picture, reportOf, Snapshot } from "./snapshot.ts";
 
@@ -39,7 +39,8 @@ self_.onmessage = async ({ data: { job, doc, arg } }) => {
       const entry = snapshot.for(doc);
       const b = entry.block;
       if (!compiled(b)) throw new StemError(b.issues);
-      if (job === "look") value = await picture(entry, arg as Shot, () => look(b, arg as Shot));
+      if (job === "prove") value = prove(b.doc, arg as number);
+      else if (job === "look") value = await picture(entry, arg as Shot, () => look(b, arg as Shot));
       else if (job === "compute") value = compute(new Stem(b.doc, { calm: true, block: b }), { t: 0, ...(arg as Parameters<typeof compute>[1]) });
       else value = describe(b);
     }

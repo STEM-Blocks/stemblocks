@@ -1,0 +1,547 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "riemann-sum-signed-area",
+  "title": "Riemann sums and signed area under a curve",
+  "about": "A definite integral is the limit of a sum of thin rectangles between a curve and the horizontal axis. Rectangles above the axis count positive and rectangles below count negative. Press play to double the number of rectangles step by step, and compare the live sum beside the graph with the exact integral.",
+  "topics": [
+    "calculus",
+    "Riemann sum",
+    "definite integral",
+    "signed area"
+  ],
+  "time": {
+    "duration": 8,
+    "unit": "s",
+    "rate": 1,
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.48,
+    "phone": 1.32,
+    "center": [
+      3.3,
+      0.15,
+      0
+    ],
+    "width": 8.8
+  },
+  "params": {
+    "n": {
+      "value": 32,
+      "min": 4,
+      "max": 64,
+      "step": 4,
+      "label": "Number of rectangles",
+      "tex": "n"
+    },
+    "b": {
+      "value": 4,
+      "min": 1,
+      "max": 4,
+      "step": 0.5,
+      "label": "Right limit",
+      "tex": "b"
+    },
+    "pos": {
+      "value": 0,
+      "hidden": true,
+      "label": "Sample point",
+      "options": [
+        {
+          "value": 0,
+          "label": "Left"
+        },
+        {
+          "value": 0.5,
+          "label": "Midpoint"
+        },
+        {
+          "value": 1,
+          "label": "Right"
+        }
+      ]
+    },
+    "sec": {
+      "value": 1,
+      "unit": "s",
+      "hidden": true,
+      "about": "One second"
+    },
+    "mark": {
+      "value": 0,
+      "hidden": true,
+      "about": "Set to 1 to mark the width of the first rectangle"
+    }
+  },
+  "fns": {
+    "f": {
+      "args": [
+        "x"
+      ],
+      "expr": "pi/2*cos(pi*x/4)",
+      "about": "Height of the curve at x"
+    },
+    "R": {
+      "args": [
+        "m",
+        "p"
+      ],
+      "expr": "sum(i, 0, m - 1, f((i + p)*b/m))*b/m",
+      "about": "Riemann sum with m rectangles and sample position p"
+    }
+  },
+  "vars": {
+    "stepIdx": {
+      "expr": "min(3, floor(max(0, t/sec)/2))",
+      "about": "Current refinement step from 0 to 3"
+    },
+    "k": {
+      "expr": "max(2, round(n*2^(stepIdx - 3)))",
+      "label": "Rectangles shown",
+      "tex": "n"
+    },
+    "dx": {
+      "expr": "b/k",
+      "label": "Rectangle width",
+      "tex": "\\Delta x"
+    },
+    "S": {
+      "expr": "R(k, pos)",
+      "label": "Riemann sum",
+      "tex": "S_n"
+    },
+    "exact": {
+      "expr": "2*sin(pi*b/4)",
+      "label": "Exact integral",
+      "tex": "I"
+    },
+    "gap": {
+      "expr": "abs(S - exact)",
+      "label": "Gap from integral",
+      "tex": "|S_n - I|"
+    },
+    "posArea": {
+      "expr": "2*sin(pi*min(b, 2)/4)",
+      "label": "Area above the axis"
+    },
+    "negArea": {
+      "expr": "b > 2 ? 2*(1 - sin(pi*b/4)) : 0",
+      "label": "Area below the axis"
+    },
+    "totalArea": {
+      "expr": "posArea + negArea",
+      "label": "Total area without sign"
+    }
+  },
+  "nodes": {
+    "plane": {
+      "type": "axes",
+      "x": [
+        0,
+        4
+      ],
+      "y": [
+        -2,
+        2
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "step": 1,
+      "grid": true,
+      "names": [
+        "$x$",
+        "$f(x)$"
+      ],
+      "tone": "muted",
+      "about": "Coordinate axes for the curve $f(x)$."
+    },
+    "bars": {
+      "type": "box",
+      "repeat": {
+        "i": 64
+      },
+      "let": {
+        "h": "f((i + pos)*dx)"
+      },
+      "at": [
+        "(i + 0.5)*dx",
+        "h/2",
+        -0.04
+      ],
+      "size": [
+        "dx",
+        "max(0.005, abs(h))",
+        0.02
+      ],
+      "tone": "h >= 0 ? velocity : force",
+      "opacity": 0.45,
+      "show": "i < k && abs(h) > 0.004",
+      "about": "One rectangle: width $\\Delta x$ times height $f(x_i)$. Blue above the axis counts positive and red below counts negative."
+    },
+    "fullCurve": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            4,
+            96
+          ]
+        },
+        "at": [
+          "u",
+          "f(u)",
+          0.02
+        ]
+      },
+      "width": 1.6,
+      "dash": true,
+      "tone": "muted",
+      "opacity": 0.6,
+      "about": "The rest of the curve $f(x)$ beyond $b$."
+    },
+    "curve": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            "b",
+            96
+          ]
+        },
+        "at": [
+          "u",
+          "f(u)",
+          0.04
+        ]
+      },
+      "width": 3.2,
+      "tone": "ink",
+      "about": "The curve $f(x) = \\frac{\\pi}{2}\\cos(\\frac{\\pi x}{4})$ from $0$ to $b$."
+    },
+    "dots": {
+      "type": "sphere",
+      "repeat": {
+        "i": 16
+      },
+      "let": {
+        "xs": "(i + pos)*dx"
+      },
+      "at": [
+        "xs",
+        "f(xs)",
+        0.06
+      ],
+      "r": "k > 10 ? 0.038 : 0.055",
+      "tone": "accent",
+      "show": "i < k && k <= 16",
+      "about": "The point on the curve where each rectangle takes its height."
+    },
+    "limitLine": {
+      "type": "line",
+      "points": [
+        [
+          "b",
+          -1.85,
+          0.03
+        ],
+        [
+          "b",
+          1.85,
+          0.03
+        ]
+      ],
+      "width": 1.8,
+      "dash": true,
+      "tone": "ink",
+      "opacity": 0.55,
+      "about": "The right limit $x = b$."
+    },
+    "limitTag": {
+      "type": "label",
+      "at": [
+        "b",
+        2.18,
+        0.06
+      ],
+      "text": "$b = {b:2}$",
+      "side": "center",
+      "tone": "ink"
+    },
+    "widthMark": {
+      "type": "dimension",
+      "from": [
+        0,
+        -0.38,
+        0.06
+      ],
+      "to": [
+        "dx",
+        -0.38,
+        0.06
+      ],
+      "label": "$\\Delta x$",
+      "tone": "accent",
+      "show": "mark"
+    },
+    "lblN": {
+      "type": "label",
+      "at": [
+        4.95,
+        1.25,
+        0.06
+      ],
+      "side": "right",
+      "text": "$n = {k:0}$",
+      "tone": "muted",
+      "labelSize": 1.0
+    },
+    "lblSum": {
+      "type": "label",
+      "at": [
+        4.95,
+        0.55,
+        0.06
+      ],
+      "side": "right",
+      "text": "Sum {S:3}",
+      "tone": "accent",
+      "labelSize": 1.08
+    },
+    "lblExact": {
+      "type": "label",
+      "at": [
+        4.95,
+        -0.15,
+        0.06
+      ],
+      "side": "right",
+      "text": "Integral {exact:3}",
+      "tone": "ink",
+      "labelSize": 1.08
+    },
+    "lblGap": {
+      "type": "label",
+      "at": [
+        4.95,
+        -0.85,
+        0.06
+      ],
+      "side": "right",
+      "text": "Gap {gap:3}",
+      "tone": "muted",
+      "labelSize": 0.98
+    }
+  },
+  "plots": {
+    "conv": {
+      "title": "Riemann sum against number of rectangles",
+      "over": {
+        "m": [
+          4,
+          64,
+          60
+        ]
+      },
+      "now": "k",
+      "xLabel": "Number of rectangles $n$",
+      "yLabel": "Signed area",
+      "y": [
+        {
+          "expr": "R(m, pos)",
+          "label": "Riemann sum",
+          "tone": "accent"
+        },
+        {
+          "expr": "exact",
+          "label": "Exact integral",
+          "tone": "ink",
+          "dash": true,
+          "mark": false
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "S",
+    "exact",
+    "gap"
+  ],
+  "equations": {
+    "riemann": {
+      "tex": "\\sym{S} = \\sum_{i=1}^{n} f(x_i)\\,\\sym{dx} \\;\\longrightarrow\\; \\int_{0}^{\\sym{b}} f(x)\\,dx = \\sym{exact}",
+      "about": "Each term is the area of one rectangle. As $n$ grows, the sum approaches the definite integral."
+    }
+  },
+  "story": [
+    {
+      "id": "bars",
+      "title": "Rectangles approximate the area",
+      "at": 7,
+      "until": 7,
+      "set": {
+        "n": 4,
+        "b": 2,
+        "pos": 0,
+        "mark": 1
+      },
+      "show": [
+        "S",
+        "exact"
+      ],
+      "say": "Cut the interval from $0$ to $b = {b}$ into {k:0} strips of width $\\Delta x = {dx:2}$. Each [rectangle](bars) has area width times height, $f(x_i)\\,\\Delta x$. Together the {k:0} rectangles give {S:3}, close to the exact area {exact:3}."
+    },
+    {
+      "id": "double",
+      "title": "Doubling the rectangles halves the gap",
+      "at": 2,
+      "until": 4.5,
+      "set": {
+        "n": 32,
+        "b": 2,
+        "pos": 0,
+        "mark": 0
+      },
+      "ask": {
+        "set": {
+          "n": 32,
+          "b": 2,
+          "pos": 0,
+          "mark": 0
+        },
+        "question": "With {k:0} rectangles, the Riemann sum overshoots the exact area by {gap:3}. What happens to this gap when the number of rectangles doubles to $16$?",
+        "options": [
+          {
+            "text": "It stays about the same",
+            "reply": "Each strip becomes half as wide, so the corners sticking out above the curve shrink."
+          },
+          {
+            "text": "It drops by about half",
+            "right": true,
+            "reply": "Each leftover corner is half as wide and half as tall. Twice as many strips leave half the total gap."
+          },
+          {
+            "text": "It drops to zero right away",
+            "reply": "Even with $16$ rectangles, flat tops still overshoot a falling curve. A smaller gap remains."
+          }
+        ]
+      },
+      "show": [
+        "conv",
+        "gap"
+      ],
+      "say": "With {k:0} rectangles, the sum is {S:3} and the gap is {gap:3}. Halving the strip width cuts the error in half."
+    },
+    {
+      "id": "limit",
+      "title": "The limit of the sum is the integral",
+      "at": 0,
+      "until": 7.5,
+      "set": {
+        "n": 32,
+        "b": 2,
+        "pos": 0,
+        "mark": 0
+      },
+      "show": [
+        "conv",
+        "riemann",
+        "n"
+      ],
+      "say": "Watch the staircase close in on the [curve](curve) as $n$ grows to {k:0}. On the graph below, the Riemann sum approaches the dashed line at {exact:3}. The limit as $n$ grows without bound is the definite integral. Move $n$ to shrink the gap further."
+    },
+    {
+      "id": "signed",
+      "title": "Area below the axis counts negative",
+      "at": 0,
+      "until": 7.5,
+      "set": {
+        "n": 32,
+        "b": 4,
+        "pos": 0,
+        "mark": 0
+      },
+      "show": [
+        "b",
+        "n",
+        "riemann"
+      ],
+      "say": "Past $x = 2$, the curve drops below the axis. [Blue rectangles](bars) above count positive and red rectangles below count negative. Up to $b = {b}$, both parts cancel so the exact integral is {exact:3}, while the total area is {totalArea:3}. Move $b$ to test other limits."
+    }
+  ],
+  "checks": [
+    {
+      "about": "The exact integral from 0 to 2 is 2",
+      "expr": "exact",
+      "equals": 2,
+      "with": {
+        "b": 2
+      },
+      "tol": 1e-06
+    },
+    {
+      "about": "The exact integral from 0 to 4 is 0 because positive and negative areas cancel",
+      "expr": "exact",
+      "equals": 0,
+      "scale": 2,
+      "with": {
+        "b": 4
+      },
+      "tol": 1e-06
+    },
+    {
+      "about": "The total geometric area from 0 to 4 is 4",
+      "expr": "totalArea",
+      "equals": 4,
+      "with": {
+        "b": 4
+      },
+      "tol": 1e-06
+    },
+    {
+      "about": "Doubling n from 32 to 64 halves the left Riemann sum error",
+      "expr": "(R(64, 0) - exact)/(R(32, 0) - exact)",
+      "equals": 0.5,
+      "with": {
+        "b": 2
+      },
+      "tol": 0.01
+    },
+    {
+      "about": "Doubling n from 16 to 32 quarters the midpoint error",
+      "expr": "(R(32, 0.5) - exact)/(R(16, 0.5) - exact)",
+      "equals": 0.25,
+      "with": {
+        "b": 2
+      },
+      "tol": 0.01
+    },
+    {
+      "about": "The midpoint sum with 64 rectangles matches the exact integral at b = 3",
+      "expr": "R(64, 0.5)",
+      "equals": "exact",
+      "scale": 2,
+      "with": {
+        "b": 3
+      },
+      "tol": 0.001
+    },
+    {
+      "about": "At the end of the run, the live sum equals R(n, pos)",
+      "expr": "S",
+      "equals": "R(n, pos)",
+      "at": 7,
+      "scale": 2,
+      "tol": 1e-06
+    }
+  ]
+}

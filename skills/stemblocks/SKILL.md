@@ -14,6 +14,7 @@ Answer in one line each:
 2. Best picture: build moving machines; lead with flat schemes for plants/circuits; put relations in `plots` (never hand-draw charts: use `axes` in scenes).
 3. Which quantity must be visible, and where on the object?
 4. Which law would fail if the model were wrong? That becomes a `check`.
+5. Which formulas and values do you need, and where does each come from? Derive a formula from a law, or name its source and range in `about` when it is empirical. Take values from `pnpm stem data`.
 
 ## Work in this order
 
@@ -23,6 +24,7 @@ Answer in one line each:
 4. Read `guides/the-story.md` and `guides/ask-before-you-show.md`. Add `story`, `plots`, `readouts`, `equations`. Render with `--beats` or `--beat <id>`.
 5. Iterate with patches: `pnpm stem patch file.json edit.json --write -o out.png --times 0,1,2` checks, saves and renders in one step.
 6. Re-run `check` (lists all errors at once). Fix every error and warning: `Play changes nothing you can see` (make a scene part follow `t`/state) and `This control changes nothing you can see` (use, hide, or remove the slider).
+7. Run `pnpm stem prove file.json`: it makes each formula 10 % wrong and names those that no check notices. Add a check for each: a balance, a conserved quantity, a known limit, or a published value. A check that repeats the formula proves nothing.
 
 Read only needed sections of examples (`pnpm stem read blocks/json/collision.json params vars nodes checks`): `slider-crank`, `coupled-carts`, `gyroscope`, `collision`, `mohr-circle`, `double-integral`, `rc-circuit`, `isothermal-vs-adiabatic`, `galvanic-cell`.
 
@@ -31,7 +33,7 @@ Read only needed sections of examples (`pnpm stem read blocks/json/collision.jso
 - Compute what the picture shows, never fake threshold shapes with `? :` when a state or balance equation produces them (`blocks/json/euler-column-buckling.json`).
 - `states` integrate ODEs (`init`, `rate`); `events` switch at zero crossings (`label`/`about` marks the time bar). `vars` are formulas (any order); `fns` are functions or tables; `lists` run once per setting; `fields` solve 1D PDEs (`heat`, `wave`, `quantum`).
 - `equations` link scene parts, plot curves and symbols. Wrap composite terms in `\term{id}{...}` and declare `terms` (`expr`, `label`, `unit`, optional `nodes`/`series`) plus `sum` so `check` verifies the identity and enables live "Show numbers" bars (`"look": "eq.term"` highlights in a beat).
-- Give every quantity a `unit`. Angles are radians (`a*pi/180`). Products need `*`; powers use `^`.
+- Give every quantity a `unit`, and `"1"` to a pure number that a reader sees (a ratio, an efficiency, a Reynolds number): without one its formula is not proved. Angles are radians (`a*pi/180`). Products need `*`; powers use `^`.
 - `hidden: true` hides a constant; a beat naming it in `show` reveals its slider (with `min`/`max`). Parameters can drive `"repeat": { "i": "n" }`.
 - For binders (`sum`, `integral`, `quantile`), SVD, special/chance/spacing functions, `fields`, `time.slow`/`time.moments` and fluids, read [Formulas and functions](guides/formulas.md).
 
@@ -65,14 +67,14 @@ Read only the guide(s) your block needs:
 - [Queues and schedules](guides/queues-and-schedules.md): queue, schedule
 - [Chance and statistics](guides/chance-and-statistics.md): springFit, crowd, pile
 - [Compartments, body and reactors](guides/compartments-body-and-reactors.md): compartment, exchange, membrane, vessel, heart, reactor
-- [Process units](guides/process-units.md): tubeReactor, distillation, absorber, flash, mixer, divider, membraneUnit, crystalliser, filter, shares, splitter
+- [Process units](guides/process-units.md): tubeReactor, distillation, absorber, flash, mixer, divider, membraneUnit, crystalliser, filter, shares
 - [Laboratory](guides/laboratory.md): glassware, burette, pipette, burner, balance, liebig, gasSyringe, electrocell
 - [Living cells](guides/living-cells.md): livingCell, ions, neuron, blood
 - [Electronics, logic and control](guides/electronics-logic-and-control.md): wire, diode, led, ammeter, voltmeter, transistor, opamp, transformer, gate, transfer, sum, takeoff, terminal, signal, resistor, capacitor, inductor, source, switch, lamp, ground
 - [Earth, sea and reservoirs](guides/earth-sea-and-reservoirs.md): stratum, water, well, piezometer, slices, hull, orbit, seepage
 - [Sand and soil as grains](guides/sand-and-soil-as-grains.md): grains
 - [Chemistry and materials](guides/chemistry-and-materials.md): atom, bond, molecule, shells, crystal
-- [Optics](guides/optics.md): object, lens, mirror, prism, slab, aperture, screen, polarizer, fibre, eye, camera, ray, wavefront, polarization
+- [Optics](guides/optics.md): object, lens, mirror, prism, slab, aperture, screen, polarizer, splitter, fibre, eye, camera, ray, wavefront, polarization
 - [Maps of fields](guides/maps-of-fields.md): fieldmap, vectors, streamlines
 - [Probes and cutaways](guides/probes-and-cutaways.md): probe
 - [Marks of motion and forces](guides/marks-of-motion-and-forces.md): ghosts, mark, projection, fbd

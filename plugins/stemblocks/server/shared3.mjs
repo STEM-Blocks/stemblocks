@@ -1,0 +1,1 @@
+export{checkEdit}from"./shared2.mjs";

@@ -1,0 +1,954 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "kirchhoff-series-parallel",
+  "title": "Power in series and parallel circuits",
+  "about": "The power of a lamp is its voltage times its current. In series the lamps share the voltage of the battery and carry the same current. In parallel each gets the full voltage and draws a current of its own. That decides how bright they are and how long the battery lasts. Three equal batteries run until they are empty, ten hours in a few seconds.",
+  "topics": [
+    "electric circuits",
+    "Kirchhoff's laws",
+    "series and parallel",
+    "batteries"
+  ],
+  "params": {
+    "out": {
+      "label": "One of the two lamps",
+      "value": 0,
+      "options": [
+        {
+          "value": 0,
+          "label": "Screwed in"
+        },
+        {
+          "value": 1,
+          "label": "Unscrewed"
+        }
+      ]
+    },
+    "R": {
+      "label": "Resistance of each lamp",
+      "unit": "ohm",
+      "value": 6,
+      "min": 4,
+      "max": 12,
+      "step": 1,
+      "hidden": true
+    },
+    "V": {
+      "value": 3,
+      "unit": "V",
+      "hidden": true,
+      "label": "Voltage of a full battery"
+    },
+    "r": {
+      "value": 0.3,
+      "unit": "ohm",
+      "hidden": true,
+      "label": "Resistance inside the battery"
+    },
+    "Q": {
+      "value": 2,
+      "unit": "A*h",
+      "hidden": true,
+      "label": "Charge that a battery can give"
+    },
+    "K": {
+      "value": 0.04,
+      "unit": "V",
+      "hidden": true,
+      "about": "How early the voltage sinks near the end (Shepherd's model of a battery)"
+    },
+    "A1": {
+      "value": 1,
+      "unit": "A",
+      "hidden": true
+    },
+    "per": {
+      "value": 1,
+      "unit": "1/(A*h)",
+      "hidden": true
+    }
+  },
+  "states": {
+    "qa": {
+      "init": 0,
+      "rate": "Ia",
+      "unit": "A*h",
+      "label": "Charge given so far"
+    },
+    "qb": {
+      "init": 0,
+      "rate": "Ib",
+      "unit": "A*h",
+      "label": "Charge given so far"
+    },
+    "qc": {
+      "init": 0,
+      "rate": "Ic",
+      "unit": "A*h",
+      "label": "Charge given so far"
+    },
+    "q1": {
+      "init": 0,
+      "rate": "I1",
+      "unit": "A*h"
+    },
+    "q2": {
+      "init": 0,
+      "rate": "I2",
+      "unit": "A*h"
+    }
+  },
+  "vars": {
+    "Ea": {
+      "expr": "max(0*V, V - K*(qa/Q)/max(1e-3, 1 - qa/Q))",
+      "unit": "V",
+      "about": "Push of the battery. It sinks a little all the time and steeply near the end."
+    },
+    "Eb": {
+      "expr": "max(0*V, V - K*(qb/Q)/max(1e-3, 1 - qb/Q))",
+      "unit": "V",
+      "about": "Push of the battery. It sinks a little all the time and steeply near the end."
+    },
+    "Ec": {
+      "expr": "max(0*V, V - K*(qc/Q)/max(1e-3, 1 - qc/Q))",
+      "unit": "V",
+      "about": "Push of the battery. It sinks a little all the time and steeply near the end."
+    },
+    "Ia": {
+      "expr": "Ea/(R + r)",
+      "unit": "A",
+      "label": "Current of the single lamp"
+    },
+    "Ub2": {
+      "expr": "out ? Eb : Ib*R",
+      "unit": "V",
+      "label": "Voltage across the second lamp, or across the gap"
+    },
+    "Ib": {
+      "expr": "out ? 0*V/R : Eb/(2*R + r)",
+      "unit": "A",
+      "label": "Current of the two in a row"
+    },
+    "Rc": {
+      "expr": "out ? R : R/2",
+      "unit": "ohm",
+      "label": "Both ways side by side, taken as one"
+    },
+    "Ic": {
+      "expr": "Ec/(Rc + r)",
+      "unit": "A",
+      "label": "Current of the battery on the right"
+    },
+    "Uc": {
+      "expr": "Ec - Ic*r",
+      "unit": "V"
+    },
+    "I1": {
+      "expr": "Uc/R",
+      "unit": "A",
+      "label": "Current of the lower lamp"
+    },
+    "I2": {
+      "expr": "out ? 0*V/R : Uc/R",
+      "unit": "A",
+      "label": "Current of the upper lamp"
+    },
+    "Rside": {
+      "expr": "R/2",
+      "unit": "ohm",
+      "label": "Total resistance side by side"
+    },
+    "Iside": {
+      "expr": "V/(R/2 + r)",
+      "unit": "A",
+      "label": "First current side by side"
+    },
+    "Irow": {
+      "expr": "V/(2*R + r)",
+      "unit": "A",
+      "label": "First current in a row"
+    },
+    "tSide": {
+      "expr": "Q/Iside",
+      "unit": "h",
+      "label": "Side by side lasts about"
+    },
+    "tRow": {
+      "expr": "Q/Irow",
+      "unit": "h",
+      "label": "The row lasts about"
+    },
+    "P0": {
+      "expr": "(V/(R + r))^2*R",
+      "unit": "W"
+    },
+    "Pa": {
+      "expr": "Ia^2*R",
+      "unit": "W"
+    },
+    "Pb": {
+      "expr": "Ib^2*R",
+      "unit": "W",
+      "label": "Each lamp in the row"
+    },
+    "P1": {
+      "expr": "I1^2*R",
+      "unit": "W"
+    },
+    "P2": {
+      "expr": "I2^2*R",
+      "unit": "W"
+    }
+  },
+  "time": {
+    "duration": 10,
+    "rate": 0.9,
+    "unit": "h",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.9,
+    "phone": 1.5,
+    "center": [
+      0,
+      0.1,
+      0
+    ],
+    "width": 13.2
+  },
+  "tones": {
+    "good": {
+      "light": "#3d8f5a",
+      "dark": "#6cc58c",
+      "about": "What is left"
+    }
+  },
+  "nodes": {
+    "wirea": {
+      "type": "line",
+      "points": [
+        [
+          -3.3000000000000003,
+          -1.9,
+          0.05
+        ],
+        [
+          -2.8000000000000003,
+          -1.9,
+          0.05
+        ],
+        [
+          -2.8000000000000003,
+          1.3,
+          0.05
+        ],
+        [
+          -5.6,
+          1.3,
+          0.05
+        ],
+        [
+          -5.6,
+          -1.9,
+          0.05
+        ],
+        [
+          -5.1000000000000005,
+          -1.9,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "beadsa": {
+      "type": "flow",
+      "points": [
+        [
+          -2.8000000000000003,
+          -1.9,
+          0.05
+        ],
+        [
+          -2.8000000000000003,
+          1.3,
+          0.05
+        ],
+        [
+          -5.6,
+          1.3,
+          0.05
+        ],
+        [
+          -5.6,
+          -1.9,
+          0.05
+        ]
+      ],
+      "closed": true,
+      "moved": "qa*2.2*per",
+      "gap": 0.5,
+      "r": 0.07,
+      "about": "Charge on its way round. It is fast where the current is large."
+    },
+    "lampa": { "type": "bulb", "at": [-4.2, 1.3, 0.1], "r": 0.36, "socket": "none", "power": "Pa/P0", "about": "Lamp. Its glow and its rays are the power that it turns into light and heat." },
+    "shella": {
+      "type": "line",
+      "points": [
+        [
+          -5.1000000000000005,
+          -2.4,
+          0.1
+        ],
+        [
+          -3.3000000000000003,
+          -2.4,
+          0.1
+        ],
+        [
+          -3.3000000000000003,
+          -1.4,
+          0.1
+        ],
+        [
+          -5.1000000000000005,
+          -1.4,
+          0.1
+        ]
+      ],
+      "closed": true,
+      "tone": "ink",
+      "width": 3,
+      "about": "Battery"
+    },
+    "capa": {
+      "type": "box",
+      "at": [
+        -3.22,
+        -1.9,
+        0.1
+      ],
+      "size": [
+        0.14,
+        0.4,
+        0.1
+      ],
+      "material": "brass"
+    },
+    "lefta": {
+      "type": "box",
+      "at": [
+        "-4.2 - 0.84 + 0.84*max(0.001, 1 - qa/Q)",
+        -1.9,
+        0.02
+      ],
+      "size": [
+        "1.68*max(0.001, 1 - qa/Q)",
+        0.86,
+        0.05
+      ],
+      "tone": "good",
+      "about": "What is left in the battery"
+    },
+    "ampsa": {
+      "type": "label",
+      "at": [
+        -4.2,
+        -2.85,
+        0.5
+      ],
+      "text": "{round(100*Ia/A1)/100*A1:2|A}",
+      "show": "t > 0 ? 1 : 0",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.2
+    },
+    "wireb1": {
+      "type": "line",
+      "points": [
+        [
+          0.9,
+          -1.9,
+          0.05
+        ],
+        [
+          1.4,
+          -1.9,
+          0.05
+        ],
+        [
+          1.4,
+          1.3,
+          0.05
+        ],
+        [
+          1,
+          1.3,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "wireb2": {
+      "type": "line",
+      "points": [
+        [
+          0.4,
+          1.3,
+          0.05
+        ],
+        [
+          -1.4,
+          1.3,
+          0.05
+        ],
+        [
+          -1.4,
+          -1.9,
+          0.05
+        ],
+        [
+          -0.9,
+          -1.9,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "beadsb": {
+      "type": "flow",
+      "points": [
+        [
+          1.4,
+          -1.9,
+          0.05
+        ],
+        [
+          1.4,
+          1.3,
+          0.05
+        ],
+        [
+          -1.4,
+          1.3,
+          0.05
+        ],
+        [
+          -1.4,
+          -1.9,
+          0.05
+        ]
+      ],
+      "closed": true,
+      "moved": "qb*2.2*per",
+      "gap": 0.5,
+      "r": 0.07,
+      "about": "Charge on its way round. It is fast where the current is large.",
+      "size": "out && abs(px - 0.7) < 0.36 && py > 1 ? 0 : 1"
+    },
+    "lampb1": { "type": "bulb", "at": [-0.7, 1.3, 0.1], "r": 0.36, "socket": "none", "power": "Pb/P0", "about": "Lamp. Its glow and its rays are the power that it turns into light and heat." },
+    "lampb2": { "type": "bulb", "at": [0.7, "1.3 + 0.95*out", 0.1], "r": 0.36, "socket": "none", "power": "out ? 0 : Pb/P0", "about": "Lamp. Its glow and its rays are the power that it turns into light and heat." },
+    "shellb": {
+      "type": "line",
+      "points": [
+        [
+          -0.9,
+          -2.4,
+          0.1
+        ],
+        [
+          0.9,
+          -2.4,
+          0.1
+        ],
+        [
+          0.9,
+          -1.4,
+          0.1
+        ],
+        [
+          -0.9,
+          -1.4,
+          0.1
+        ]
+      ],
+      "closed": true,
+      "tone": "ink",
+      "width": 3,
+      "about": "Battery"
+    },
+    "capb": {
+      "type": "box",
+      "at": [
+        0.98,
+        -1.9,
+        0.1
+      ],
+      "size": [
+        0.14,
+        0.4,
+        0.1
+      ],
+      "material": "brass"
+    },
+    "leftb": {
+      "type": "box",
+      "at": [
+        "0 - 0.84 + 0.84*max(0.001, 1 - qb/Q)",
+        -1.9,
+        0.02
+      ],
+      "size": [
+        "1.68*max(0.001, 1 - qb/Q)",
+        0.86,
+        0.05
+      ],
+      "tone": "good",
+      "about": "What is left in the battery"
+    },
+    "ampsb": {
+      "type": "label",
+      "at": [
+        0,
+        -2.85,
+        0.5
+      ],
+      "text": "{round(100*Ib/A1)/100*A1:2|A}",
+      "show": "t > 0 ? 1 : 0",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.2
+    },
+    "wirec1": {
+      "type": "line",
+      "points": [
+        [
+          5.1000000000000005,
+          -1.98,
+          0.05
+        ],
+        [
+          5.51,
+          -1.98,
+          0.05
+        ],
+        [
+          5.51,
+          0.1,
+          0.05
+        ],
+        [
+          2.89,
+          0.1,
+          0.05
+        ],
+        [
+          2.89,
+          -1.98,
+          0.05
+        ],
+        [
+          3.3000000000000003,
+          -1.98,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "wirec2": {
+      "type": "line",
+      "points": [
+        [
+          5.1000000000000005,
+          -1.8,
+          0.05
+        ],
+        [
+          5.69,
+          -1.8,
+          0.05
+        ],
+        [
+          5.69,
+          1.3,
+          0.05
+        ],
+        [
+          4.5,
+          1.3,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "wirec3": {
+      "type": "line",
+      "points": [
+        [
+          3.9000000000000004,
+          1.3,
+          0.05
+        ],
+        [
+          2.71,
+          1.3,
+          0.05
+        ],
+        [
+          2.71,
+          -1.8,
+          0.05
+        ],
+        [
+          3.3000000000000003,
+          -1.8,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "beadsc1": {
+      "type": "flow",
+      "points": [
+        [
+          5.51,
+          -1.98,
+          0.05
+        ],
+        [
+          5.51,
+          0.1,
+          0.05
+        ],
+        [
+          2.89,
+          0.1,
+          0.05
+        ],
+        [
+          2.89,
+          -1.98,
+          0.05
+        ]
+      ],
+      "closed": true,
+      "moved": "q1*2.2*per",
+      "gap": 0.5,
+      "r": 0.07,
+      "about": "Charge on its way round. It is fast where the current is large."
+    },
+    "beadsc2": {
+      "type": "flow",
+      "points": [
+        [
+          5.69,
+          -1.8,
+          0.05
+        ],
+        [
+          5.69,
+          1.3,
+          0.05
+        ],
+        [
+          2.71,
+          1.3,
+          0.05
+        ],
+        [
+          2.71,
+          -1.8,
+          0.05
+        ]
+      ],
+      "closed": true,
+      "moved": "q2*2.2*per",
+      "gap": 0.5,
+      "r": 0.07,
+      "about": "Charge on its way round. It is fast where the current is large.",
+      "size": "out && abs(px - 4.2) < 0.36 && py > 1 ? 0 : 1"
+    },
+    "lampc1": { "type": "bulb", "at": [4.2, 0.1, 0.1], "r": 0.36, "socket": "none", "power": "P1/P0", "about": "Lamp. Its glow and its rays are the power that it turns into light and heat." },
+    "lampc2": { "type": "bulb", "at": [4.2, "1.3 + 0.95*out", 0.1], "r": 0.36, "socket": "none", "power": "out ? 0 : P2/P0", "about": "Lamp. Its glow and its rays are the power that it turns into light and heat." },
+    "shellc": {
+      "type": "line",
+      "points": [
+        [
+          3.3000000000000003,
+          -2.4,
+          0.1
+        ],
+        [
+          5.1000000000000005,
+          -2.4,
+          0.1
+        ],
+        [
+          5.1000000000000005,
+          -1.4,
+          0.1
+        ],
+        [
+          3.3000000000000003,
+          -1.4,
+          0.1
+        ]
+      ],
+      "closed": true,
+      "tone": "ink",
+      "width": 3,
+      "about": "Battery"
+    },
+    "capc": {
+      "type": "box",
+      "at": [
+        5.18,
+        -1.9,
+        0.1
+      ],
+      "size": [
+        0.14,
+        0.4,
+        0.1
+      ],
+      "material": "brass"
+    },
+    "leftc": {
+      "type": "box",
+      "at": [
+        "4.2 - 0.84 + 0.84*max(0.001, 1 - qc/Q)",
+        -1.9,
+        0.02
+      ],
+      "size": [
+        "1.68*max(0.001, 1 - qc/Q)",
+        0.86,
+        0.05
+      ],
+      "tone": "good",
+      "about": "What is left in the battery"
+    },
+    "ampsc": {
+      "type": "label",
+      "at": [
+        4.2,
+        -2.85,
+        0.5
+      ],
+      "text": "{round(100*Ic/A1)/100*A1:2|A}",
+      "show": "t > 0 ? 1 : 0",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.2
+    },
+    "name0": {
+      "type": "label",
+      "at": [
+        -4.2,
+        3,
+        0.5
+      ],
+      "text": "One lamp",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.1
+    },
+    "name1": {
+      "type": "label",
+      "at": [
+        0,
+        3,
+        0.5
+      ],
+      "text": "Two in a row",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.1
+    },
+    "name2": {
+      "type": "label",
+      "at": [
+        4.2,
+        3,
+        0.5
+      ],
+      "text": "Side by side",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.1
+    }
+  },
+  "equations": {
+    "node": {
+      "tex": "\\sym{Ic} = \\term{one}{\\sym{I1}} + \\term{two}{\\sym{I2}}",
+      "sum": "Ic",
+      "terms": {
+        "one": { "expr": "I1", "label": "First lamp", "unit": "A", "nodes": ["lampc1", "beadsc1"] },
+        "two": { "expr": "I2", "label": "Second lamp", "unit": "A", "nodes": ["lampc2", "beadsc2"] }
+      },
+      "about": "Where the ways join, the currents add up. This is Kirchhoff's first law."
+    },
+    "mesh": {
+      "tex": "\\sym{Eb} = \\term{u1}{I R} + \\term{u2}{I R} + \\term{ur}{I r}",
+      "sum": "Eb",
+      "terms": {
+        "u1": { "expr": "Ib*R", "label": "First lamp", "unit": "V", "nodes": ["lampb1"] },
+        "u2": { "expr": "Ub2", "label": "Second lamp", "unit": "V", "nodes": ["lampb2"] },
+        "ur": { "expr": "Ib*r", "label": "Inside the battery", "unit": "V", "nodes": ["shellb"] }
+      },
+      "about": "Once round the row, the voltages add up to that of the battery. A small part is lost inside the battery. This is Kirchhoff's second law."
+    },
+    "life": {
+      "tex": "t \\approx \\dfrac{Q}{I} = \\dfrac{Q (R_{total} + r)}{V}",
+      "about": "The charge of the battery, divided by the current that it gives. In a row the total resistance is 2R, side by side it is R/2."
+    }
+  },
+  "story": [
+    {
+      "id": "light",
+      "title": "In a row they glow weakly",
+      "say": "In the [row](lampb1), so in series, the same charge goes through both lamps. They share the voltage of the battery, so each gets only a quarter of the power. [Side by side](lampc1), so in parallel, each lamp has its own way round, and both are nearly as bright as the single one.",
+      "set": {
+        "out": 0,
+        "R": 6
+      },
+      "at": 0,
+      "until": 1,
+      "show": []
+    },
+    {
+      "id": "race",
+      "title": "Two ways empty it twice as fast",
+      "say": "Side by side the total resistance is only {Rside:2}, so the battery gives nearly {Iside:2}. Its {Q:2} last about {tSide:2}. In a row it gives {Irow:2} and lasts about {tRow:2}.",
+      "set": {
+        "out": 0,
+        "R": 6
+      },
+      "at": 0,
+      "until": 6,
+      "show": [
+        "life"
+      ],
+      "ask": {
+        "question": "All three batteries are full. We let the lamps burn until they go dark. Which battery is empty first?",
+        "options": [
+          {
+            "text": "The one with a single lamp",
+            "reply": "Watch how fast the charge runs out of each battery."
+          },
+          {
+            "text": "The one with two lamps in a row",
+            "reply": "Two lamps, one would think, need twice as much. But watch how fast the charge runs there."
+          },
+          {
+            "text": "The one with two lamps side by side",
+            "right": true,
+            "reply": "Yes. Watch how fast the charge runs out of each battery."
+          }
+        ]
+      }
+    },
+    {
+      "id": "sum",
+      "title": "Currents add up in the battery",
+      "say": "On the right {I1:2} go through one lamp and {I2:2} through the other. The [battery](leftc) has to give both: {Ic:2}. In the row one current of {Ib:2} passes both lamps.",
+      "set": {
+        "out": 0,
+        "R": 6
+      },
+      "at": 0,
+      "until": 1.5,
+      "show": [
+        "node",
+        "mesh"
+      ]
+    },
+    {
+      "id": "out",
+      "title": "Take one lamp out",
+      "say": "In the row the way round is now broken, and the other lamp goes dark as well. Side by side the other lamp burns on. That is why lamps at home are joined side by side.",
+      "set": {
+        "out": 1,
+        "R": 6
+      },
+      "at": 0,
+      "until": 1.5,
+      "show": [
+        "out",
+        "R"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "about": "The currents of both ways add up to that of the battery",
+      "expr": "I1 + I2",
+      "equals": "Ic",
+      "scale": "V/R"
+    },
+    {
+      "about": "In the row the voltages add up to that of the battery",
+      "with": {
+        "out": 0
+      },
+      "expr": "2*Ib*R + Ib*r",
+      "equals": "Eb",
+      "scale": "V"
+    },
+    {
+      "about": "In a row each lamp has about a quarter of the power",
+      "with": {
+        "out": 0,
+        "R": 12
+      },
+      "at": 0,
+      "expr": "Pb/Pa",
+      "equals": 0.25,
+      "tol": 0.03
+    },
+    {
+      "about": "Side by side is empty first, the row last",
+      "with": {
+        "out": 0,
+        "R": 6
+      },
+      "at": 4,
+      "expr": "qc > 0.95*Q && qa > 0.85*Q && qb < 0.55*Q"
+    },
+    {
+      "about": "The time that a battery lasts is its charge divided by the first current",
+      "with": {
+        "out": 0,
+        "R": 6
+      },
+      "at": 4,
+      "expr": "qb/Q",
+      "equals": "t/tRow",
+      "tol": 0.03
+    },
+    {
+      "about": "No battery gives more than it holds",
+      "expr": "max(qa, qb, qc) <= Q"
+    },
+    {
+      "about": "Without the second lamp the right one is like the single one",
+      "with": {
+        "out": 1
+      },
+      "expr": "Ic",
+      "equals": "Ia",
+      "scale": "V/R"
+    }
+  ]
+}

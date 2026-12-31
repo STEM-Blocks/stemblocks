@@ -229,7 +229,7 @@ test("constants agree with each other", async () => {
   close(v.R_inf, v.alpha ** 2 * v.m_e * v.c / 2 / v.h, 1e-9); close(v.Ry, v.R_inf * v.h * v.c, 1e-9); close(v.E_h, 2 * v.Ry, 1e-9);
   close(v.mu_B, v.e * v.hbar / 2 / v.m_e, 1e-9); close(v.lambda_C, v.h / v.m_e / v.c, 1e-9); close(v.r_e, v.alpha ** 2 * v.a_0, 1e-9);
   close(v.V_m_atm, v.R * v.T_0 / v.P_atm, 1e-9); close(v.V_m, v.R * v.T_0 / v.P_std, 1e-9); close(v.n_0, v.N_A / v.V_m_atm, 1e-9);
-  close(v.c_2, v.h * v.c / v.k_B, 1e-9); close(v.c_1L, 2 * pi * v.h * v.c ** 2, 1e-9); close(v.e_m, -v.e / v.m_e, 1e-9);
+  close(v.c_2, v.h * v.c / v.k_B, 1e-9); close(v.c_1, 2 * pi * v.h * v.c ** 2, 1e-9); close(v.c_1L, 2 * v.h * v.c ** 2, 1e-9); close(v.e_m, -v.e / v.m_e, 1e-9);
   close(v.l_P, Math.sqrt(v.hbar * v.G / v.c ** 3), 1e-5); close(v.m_P, Math.sqrt(v.hbar * v.c / v.G), 1e-5);
   // The Earth: its mass and radius give g, before the spin
   close(v.G * v.M_earth / 6378136.6 ** 2, 9.798, 1e-3);

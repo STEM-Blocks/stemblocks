@@ -1,0 +1,865 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "rlc-resonance-voltage-gain",
+  "title": "How resonance raises a voltage",
+  "about": "Push a child on a swing in the right rhythm, and small pushes add up to a large swing. In this circuit a weak source pushes charge to and fro through a coil, onto the plates of a capacitor and off again. When its rhythm fits that of the circuit, this is resonance. A neon lamp shows the voltage at the capacitor, about 170 times slower than in reality.",
+  "topics": [
+    "electric circuits",
+    "AC circuits",
+    "resonance",
+    "RLC circuit"
+  ],
+  "params": {
+    "f": {
+      "label": "Frequency of the source",
+      "unit": "Hz",
+      "value": 159,
+      "min": 80,
+      "max": 300,
+      "step": 1,
+      "hidden": true,
+      "about": "How often each second the source pushes to and fro"
+    },
+    "R": {
+      "label": "Resistance of the loop",
+      "unit": "ohm",
+      "value": 8,
+      "min": 4,
+      "max": 40,
+      "step": 1,
+      "hidden": true,
+      "about": "Resistance of the whole loop"
+    },
+    "L": {
+      "value": 100,
+      "unit": "mH",
+      "hidden": true,
+      "label": "Coil"
+    },
+    "C": {
+      "value": 0.01,
+      "unit": "mF",
+      "hidden": true,
+      "label": "Capacitor"
+    },
+    "Vs": {
+      "value": 10,
+      "unit": "V",
+      "hidden": true,
+      "label": "Highest push of the source"
+    },
+    "Von": {
+      "value": 90,
+      "unit": "V",
+      "hidden": true,
+      "label": "The lamp lights from here on"
+    },
+    "V1": {
+      "value": 1,
+      "unit": "V",
+      "hidden": true
+    },
+    "Hz": {
+      "value": 1,
+      "unit": "Hz",
+      "hidden": true
+    },
+    "ms": {
+      "value": 1,
+      "unit": "ms",
+      "hidden": true
+    },
+    "A1": {
+      "value": 1,
+      "unit": "A",
+      "hidden": true
+    },
+    "k": {
+      "value": 1000,
+      "unit": "Hz*ms",
+      "hidden": true
+    }
+  },
+  "vars": {
+    "XL": {
+      "expr": "w*L",
+      "unit": "ohm",
+      "tex": "X_L",
+      "label": "Reactance of the coil"
+    },
+    "XC": {
+      "expr": "1/(w*C)",
+      "unit": "ohm",
+      "tex": "X_C",
+      "label": "Reactance of the capacitor"
+    },
+    "Z": {
+      "expr": "sqrt(R^2 + X^2)",
+      "unit": "ohm",
+      "tex": "Z",
+      "label": "Impedance of the loop"
+    },
+    "w": {
+      "expr": "tau*f/k",
+      "unit": "1/ms"
+    },
+    "vs": {
+      "expr": "Vs*sin(w*t)",
+      "unit": "V",
+      "label": "Push of the source"
+    },
+    "amp": {
+      "expr": "sqrt(vC^2 + i^2*L/C)",
+      "unit": "V",
+      "label": "Highest voltage of the capacitor in this swing"
+    },
+    "glow": {
+      "expr": "amp > Von ? 0.35 + 0.65*smooth(0.6, 1, abs(vC)/Von) : 0",
+      "about": "Light of the lamp"
+    },
+    "f0": {
+      "expr": "k/(tau*sqrt(L*C))",
+      "unit": "Hz",
+      "label": "Own rhythm of the loop"
+    },
+    "X": {
+      "expr": "w*L - 1/(w*C)",
+      "unit": "ohm"
+    },
+    "Im": {
+      "expr": "Vs/sqrt(R^2 + X^2)",
+      "unit": "A"
+    },
+    "lag": {
+      "expr": "atan2(X, R)"
+    },
+    "Uc": {
+      "expr": "top(f/Hz)",
+      "unit": "V",
+      "label": "Highest voltage of the capacitor when the swing is full"
+    }
+  },
+  "fns": {
+    "top": {
+      "args": [
+        "h"
+      ],
+      "expr": "Vs/(tau*h*Hz/k*C)/sqrt(R^2 + (tau*h*Hz/k*L - 1/(tau*h*Hz/k*C))^2)",
+      "about": "Highest voltage of the capacitor when the source pushes h times a second"
+    }
+  },
+  "states": {
+    "i": {
+      "init": 0,
+      "rate": "(vs - R*i - vC)/L",
+      "unit": "A",
+      "label": "Current"
+    },
+    "vC": {
+      "init": 0,
+      "rate": "i/C",
+      "unit": "V",
+      "label": "Voltage of the capacitor"
+    },
+    "In": {
+      "init": 0,
+      "rate": "vs*i",
+      "unit": "mJ",
+      "label": "Energy from the source"
+    },
+    "Heat": {
+      "init": 0,
+      "rate": "R*i^2",
+      "unit": "mJ",
+      "label": "Heat in the wire"
+    }
+  },
+  "time": {
+    "duration": 78.54,
+    "rate": 6,
+    "unit": "ms",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.75,
+    "phone": 1.5,
+    "center": [
+      0.1,
+      -0.1,
+      0
+    ],
+    "width": 11.4
+  },
+  "maps": {
+    "neon": [
+      "#ff7a2e",
+      "#ff7a2e"
+    ],
+    "neon2": [
+      "#8b8f92",
+      "#ff8a3c"
+    ],
+    "sign": [
+      "#2f78c4",
+      "#c4541b"
+    ]
+  },
+  "nodes": {
+    "w1": {
+      "type": "line",
+      "points": [
+        [
+          -4,
+          -0.5,
+          0.05
+        ],
+        [
+          -4,
+          -2,
+          0.05
+        ],
+        [
+          2,
+          -2,
+          0.05
+        ],
+        [
+          2,
+          -0.55,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "w2": {
+      "type": "line",
+      "points": [
+        [
+          -4,
+          0.5,
+          0.05
+        ],
+        [
+          -4,
+          2,
+          0.05
+        ],
+        [
+          -2.1,
+          2,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "w3": {
+      "type": "line",
+      "points": [
+        [
+          0.1,
+          2,
+          0.05
+        ],
+        [
+          2,
+          2,
+          0.05
+        ],
+        [
+          2,
+          0.55,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "w4": {
+      "type": "line",
+      "points": [
+        [
+          2,
+          1.3,
+          0.05
+        ],
+        [
+          4.3,
+          1.3,
+          0.05
+        ],
+        [
+          4.3,
+          0.55,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "w5": {
+      "type": "line",
+      "points": [
+        [
+          2,
+          -1.3,
+          0.05
+        ],
+        [
+          4.3,
+          -1.3,
+          0.05
+        ],
+        [
+          4.3,
+          -0.55,
+          0.05
+        ]
+      ],
+      "tone": "muted",
+      "width": 4
+    },
+    "src": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            60
+          ]
+        },
+        "at": [
+          "-4 + 0.5*cos(tau*u)",
+          "0.5*sin(tau*u)",
+          0.05
+        ]
+      },
+      "tone": "ink",
+      "width": 3,
+      "about": "Source. It pushes to and fro with 10 V at most."
+    },
+    "wav": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            40
+          ]
+        },
+        "at": [
+          "-4.28 + 0.56*u",
+          "0.17*sin(tau*u)",
+          0.05
+        ]
+      },
+      "tone": "ink",
+      "width": 3
+    },
+    "push": {
+      "type": "arrow",
+      "at": [
+        -4.95,
+        0,
+        0.1
+      ],
+      "vec": [
+        0,
+        "vs",
+        0
+      ],
+      "len": 0.11,
+      "r": 0.07,
+      "tone": "force",
+      "legend": "none",
+      "about": "Push of the source at this moment"
+    },
+    "coil": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            180
+          ]
+        },
+        "at": [
+          "-2.1 + 2.2*u + 0.13*sin(8*tau*u)",
+          "2 + 0.36*sin(8*tau*u + pi/2) - 0.36*(1 - smooth(0, 0.04, u) + smooth(0.96, 1, u))",
+          0.1
+        ]
+      },
+      "tone": "ink",
+      "width": 4,
+      "about": "Coil. It keeps the charge moving, as a mass would. Its long wire also brakes a little."
+    },
+    "field": {
+      "type": "line",
+      "repeat": {
+        "j": 4
+      },
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            60
+          ]
+        },
+        "at": [
+          "-1 + (1.25 + 0.2*(j % 2))*cos(tau*u)",
+          "2 + (j < 2 ? 1 : -1)*(0.42 + 0.16*(j % 2)) + (0.22 + 0.16*(j % 2))*sin(tau*u)",
+          0
+        ]
+      },
+      "tone": "field",
+      "width": 3,
+      "opacity": "min(1, (i/A1)^2)",
+      "about": "Magnetic field of the coil"
+    },
+    "plateT": {
+      "type": "box",
+      "at": [
+        2,
+        0.55,
+        0.1
+      ],
+      "size": [
+        2.5,
+        0.12,
+        0.2
+      ],
+      "tone": "ink",
+      "about": "Plate of the capacitor"
+    },
+    "heapT": {
+      "type": "sphere",
+      "repeat": {
+        "j": 12
+      },
+      "at": [
+        "0.9 + 0.2*j",
+        0.36,
+        0.2
+      ],
+      "r": 0.095,
+      "let": {
+        "fill": "abs(vC)/(10.5*V1) - (j*5) % 12"
+      },
+      "scale": "min(1, max(0.05, fill))",
+      "show": "fill > 0.05",
+      "color": "vC/V1",
+      "map": "sign",
+      "range": [
+        -1,
+        1
+      ],
+      "about": "Charge that waits on the plate. Copper has too much, blue too little."
+    },
+    "plateB": {
+      "type": "box",
+      "at": [
+        2,
+        -0.55,
+        0.1
+      ],
+      "size": [
+        2.5,
+        0.12,
+        0.2
+      ],
+      "tone": "ink",
+      "about": "Plate of the capacitor"
+    },
+    "heapB": {
+      "type": "sphere",
+      "repeat": {
+        "j": 12
+      },
+      "at": [
+        "0.9 + 0.2*j",
+        -0.36,
+        0.2
+      ],
+      "r": 0.095,
+      "let": {
+        "fill": "abs(vC)/(10.5*V1) - (j*5) % 12"
+      },
+      "scale": "min(1, max(0.05, fill))",
+      "show": "fill > 0.05",
+      "color": "-vC/V1",
+      "map": "sign",
+      "range": [
+        -1,
+        1
+      ],
+      "about": "Charge that waits on the plate. Copper has too much, blue too little."
+    },
+    "beads": {
+      "type": "flow",
+      "points": [
+        [
+          2,
+          -0.55,
+          0.05
+        ],
+        [
+          2,
+          -2,
+          0.05
+        ],
+        [
+          -4,
+          -2,
+          0.05
+        ],
+        [
+          -4,
+          2,
+          0.05
+        ],
+        [
+          2,
+          2,
+          0.05
+        ],
+        [
+          2,
+          0.55,
+          0.05
+        ]
+      ],
+      "moved": "vC*0.0085/V1",
+      "gap": 0.4,
+      "r": 0.075,
+      "about": "Charge. It swings to and fro between the plates."
+    },
+    "halo": {
+      "type": "sphere",
+      "at": [
+        4.3,
+        0,
+        -0.3
+      ],
+      "r": "0.75 + 0.35*glow",
+      "color": 1,
+      "map": "neon",
+      "range": [
+        0,
+        1
+      ],
+      "finish": "glow",
+      "opacity": "0.45*glow",
+      "about": "Light"
+    },
+    "bulb": {
+      "type": "sphere",
+      "at": [
+        4.3,
+        0,
+        0.1
+      ],
+      "r": 0.5,
+      "color": "glow",
+      "map": "neon2",
+      "range": [
+        0,
+        1
+      ],
+      "about": "Neon lamp. Its gas lets nothing through below 90 V. Above, it glows."
+    },
+    "nS": {
+      "type": "label",
+      "at": [
+        -1.5,
+        0,
+        0.5
+      ],
+      "text": "Source: 10 V",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.1
+    },
+    "nC": {
+      "type": "label",
+      "at": [
+        2.3,
+        -2.65,
+        0.5
+      ],
+      "text": "Capacitor: up to {round(amp/V1)*V1:1|V}",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.1
+    },
+    "nL": {
+      "type": "label",
+      "at": [
+        3.55,
+        2.45,
+        0.5
+      ],
+      "text": "Lamp: needs {Von:2|V}",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.1
+    }
+  },
+  "plots": {
+    "volts": {
+      "title": "Voltages once the swing is full",
+      "over": {
+        "s": [
+          0,
+          14
+        ]
+      },
+      "xLabel": "Time, ms",
+      "yUnit": "V",
+      "y": [
+        {
+          "expr": "-Im/(w*C)*cos(w*s*ms - lag)",
+          "label": "Capacitor",
+          "tone": "accent",
+          "unit": "V"
+        },
+        {
+          "expr": "Im*w*L*cos(w*s*ms - lag)",
+          "label": "Coil",
+          "tone": "field",
+          "unit": "V"
+        },
+        {
+          "expr": "Vs*sin(w*s*ms)",
+          "label": "Source",
+          "tone": "ink",
+          "unit": "V"
+        }
+      ]
+    },
+    "tune": {
+      "title": "Highest voltage of the capacitor",
+      "over": {
+        "h": [
+          80,
+          300
+        ]
+      },
+      "now": "f/Hz",
+      "xLabel": "Pushes each second",
+      "yUnit": "V",
+      "y": [
+        {
+          "expr": "top(h)",
+          "label": "Capacitor",
+          "tone": "accent",
+          "unit": "V"
+        },
+        {
+          "expr": "Von",
+          "label": "Lamp lights",
+          "tone": "ink",
+          "unit": "V",
+          "dash": true
+        }
+      ]
+    }
+  },
+  "log": [
+    "f",
+    "R",
+    { "expr": "Uc", "label": "Peak voltage", "unit": "V", "digits": 3 }
+  ],
+  "equations": {
+    "z": {
+      "tex": "\\sym{Z} = \\sqrt{\\sym{R}^2 + (\\sym{XL} - \\sym{XC})^2}",
+      "about": "The impedance: what the whole loop puts in the way of the current. Coil and capacitor work against each other."
+    },
+    "own": {
+      "tex": "\\sym{f0} = \\frac{1}{2\\pi\\sqrt{LC}}",
+      "about": "The own rhythm of the loop. A larger coil or capacitor makes it slower."
+    }
+  },
+  "readouts": ["XL", "XC", "Im"],
+  "story": [
+    {
+      "id": "slow",
+      "title": "Pushed too slowly, little happens",
+      "say": "The [source](src) pushes the charge to and fro, {f/Hz:1} times a second. The [plates](plateT) fill a little and empty again. They never even reach twice the {Vs:2} of the source, and the [lamp](bulb) stays dark.",
+      "set": {
+        "f": 80,
+        "R": 8
+      },
+      "at": 0,
+      "until": 40,
+      "show": []
+    },
+    {
+      "id": "right",
+      "title": "Small pushes add up",
+      "say": "Each push now comes just as the charge swings the same way, as with a child on a swing. So each swing is larger than the one before. After about five of them the [capacitor](plateT) passes {Von:2} and the [lamp](bulb) lights.",
+      "set": {
+        "f": 159,
+        "R": 8
+      },
+      "at": 0,
+      "until": 78.54,
+      "show": [],
+      "ask": {
+        "question": "The source keeps its 10 V. We only let it push 159 times a second instead of 80. Can the lamp, which needs 90 V, light up?",
+        "options": [
+          {
+            "text": "No. The source has only 10 V",
+            "reply": "One would think so. Watch the plates."
+          },
+          {
+            "text": "Yes, after some swings",
+            "right": true,
+            "reply": "Yes. Watch the plates."
+          },
+          {
+            "text": "Yes, at the first push",
+            "reply": "One push brings only a little. Watch the plates."
+          }
+        ]
+      }
+    },
+    {
+      "id": "why",
+      "title": "The coil holds the balance",
+      "say": "Where do {round(amp/V1)*V1:1|V} come from? The [coil](coil) has the same voltage as the capacitor, but always the other way round. Together they give almost zero, so around the loop the small push of the source is still all there is. How strongly a coil or a capacitor holds back an alternating current is called its reactance, in ohms. At this rhythm both are equally large.",
+      "set": {
+        "f": 159,
+        "R": 8
+      },
+      "at": 40,
+      "until": 78.54,
+      "show": [
+        "volts"
+      ]
+    },
+    {
+      "id": "size",
+      "title": "Only the resistance is left",
+      "at": 60,
+      "until": 78.54,
+      "set": {
+        "f": 159,
+        "R": 8
+      },
+      "show": [
+        "z",
+        "XL",
+        "XC"
+      ],
+      "ask": {
+        "question": "At 159 Hz the reactance of the [coil](coil) is about 100 Ω, and that of the [capacitor](plateT) too. The wire has {R:1}. The source gives 10 V at most. How large does the current get?",
+        "options": [
+          {
+            "text": "About 0.05 A, because 100 + 100 + 8 is 208 Ω",
+            "reply": "The voltages of coil and capacitor are opposite at every moment, so their reactances are subtracted."
+          },
+          {
+            "text": "About 0.1 A, because the capacitor has 100 Ω",
+            "reply": "That would be the capacitor alone at the source. The coil in the same loop cancels it."
+          },
+          {
+            "text": "About 1.25 A, because only 8 Ω is left",
+            "right": true,
+            "reply": "The two reactances cancel, and $I = V/Z$ with $Z = R$."
+          }
+        ]
+      },
+      "say": "The reactances cancel, so $Z = R$ and the current reaches {Im:3}. The same current runs through the [capacitor](plateT), and its voltage is $I X_C$: {Im:3} times {XC:3} gives {Uc:3}."
+    },
+    {
+      "id": "try",
+      "title": "Find the right rhythm",
+      "say": "At {f:3} the lamp stays dark: the pushes come out of step. Change their rhythm until it lights. Open Trials and save several frequencies around where it lights, then raise the resistance and save a few more: see how the height and sharpness of the voltage peak change.",
+      "set": {
+        "f": 140,
+        "R": 8
+      },
+      "at": 0,
+      "until": 78.54,
+      "show": [
+        "f",
+        "R",
+        "tune"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "about": "In step the impedance is only the resistance",
+      "with": {
+        "f": 159,
+        "R": 8
+      },
+      "expr": "Z",
+      "equals": "R",
+      "tol": 0.002
+    },
+    {
+      "about": "What the source gives is in the coil, in the capacitor or has become heat",
+      "at": 60,
+      "expr": "L*i^2/2 + C*vC^2/2 + Heat",
+      "equals": "In",
+      "scale": "C*Vs^2",
+      "tol": 0.01
+    },
+    {
+      "about": "The full swing is the one of the formula",
+      "with": {
+        "f": 159,
+        "R": 8
+      },
+      "at": 78.5,
+      "expr": "amp",
+      "equals": "top(f/Hz)",
+      "tol": 0.07
+    },
+    {
+      "about": "In step the lamp lights",
+      "with": {
+        "f": 159,
+        "R": 8
+      },
+      "at": 50,
+      "expr": "amp > Von"
+    },
+    {
+      "about": "But not at the first pushes",
+      "with": {
+        "f": 159,
+        "R": 8
+      },
+      "at": 12,
+      "expr": "amp < 0.6*Von"
+    },
+    {
+      "about": "Pushed too slowly, the capacitor stays below three times the source",
+      "with": {
+        "f": 80,
+        "R": 8
+      },
+      "at": 40,
+      "expr": "amp < 3*Vs"
+    },
+    {
+      "about": "At its own rhythm the loop multiplies the source by the ratio of coil to brake",
+      "expr": "top(f0/Hz)/Vs",
+      "equals": "sqrt(L/C)/R"
+    }
+  ]
+}

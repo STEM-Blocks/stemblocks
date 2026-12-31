@@ -1,0 +1,32 @@
+{
+  "name": "stemblocks",
+  "version": "0.1.0",
+  "description": "Interactive models for science and engineering. The assistant writes a model as JSON, checks its physics, looks at the picture, and gives you something that you can move.",
+  "author": {
+    "name": "Sulur",
+    "url": "https://github.com/sulurdotdev"
+  },
+  "homepage": "https://stemblocks.org",
+  "repository": "https://github.com/sulurdotdev/stemblocks",
+  "license": "MIT",
+  "keywords": [
+    "stem",
+    "physics",
+    "chemistry",
+    "biology",
+    "simulation",
+    "teaching",
+    "visualization"
+  ],
+  "mcpServers": {
+    "stemblocks": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/server/cli.mjs",
+        "--root",
+        "${CLAUDE_PROJECT_DIR}",
+        "--write"
+      ]
+    }
+  }
+}

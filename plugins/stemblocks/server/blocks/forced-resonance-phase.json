@@ -1,0 +1,723 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "forced-resonance-phase",
+  "title": "Forced resonance of a mass on a spring",
+  "about": "A harmonic force drives a mass attached to a spring and a damper in steady-state oscillation. Near the natural frequency, the amplitude grows sharply and the displacement lags behind the force. The top shows the mass, spring, damper and driving force, and the strip below compares the force and displacement waves over time.",
+  "topics": [
+    "vibrations",
+    "resonance",
+    "forced oscillations",
+    "phase lag"
+  ],
+  "params": {
+    "r": {
+      "label": "Frequency ratio",
+      "tex": "r",
+      "value": 1,
+      "min": 0.2,
+      "max": 2.4,
+      "step": 0.05
+    },
+    "zeta": {
+      "label": "Damping ratio",
+      "tex": "\\zeta",
+      "value": 0.15,
+      "min": 0.1,
+      "max": 0.8,
+      "step": 0.05
+    },
+    "wn": {
+      "value": 2,
+      "hidden": true,
+      "unit": "rad/s",
+      "tex": "\\omega_n",
+      "about": "Natural angular frequency of the mass and spring"
+    },
+    "m": {
+      "value": 1,
+      "hidden": true,
+      "unit": "kg",
+      "tex": "m",
+      "about": "Mass of the block"
+    },
+    "F0": {
+      "value": 1,
+      "hidden": true,
+      "unit": "N",
+      "tex": "F_0",
+      "about": "Amplitude of the driving force"
+    }
+  },
+  "fns": {
+    "mag": {
+      "args": [
+        "s",
+        "z"
+      ],
+      "expr": "1/sqrt((1 - s^2)^2 + (2*z*s)^2)",
+      "about": "Steady-state magnification factor X/(F0/k) at frequency ratio s and damping ratio z"
+    },
+    "phase": {
+      "args": [
+        "s",
+        "z"
+      ],
+      "expr": "atan2(2*z*s, 1 - s^2)",
+      "about": "Phase lag of displacement behind the driving force, in radians"
+    }
+  },
+  "vars": {
+    "k": {
+      "expr": "m*wn^2",
+      "unit": "N/m",
+      "tex": "k",
+      "about": "Spring stiffness"
+    },
+    "c": {
+      "expr": "2*zeta*m*wn",
+      "unit": "N*s/m",
+      "tex": "c",
+      "about": "Viscous damping coefficient"
+    },
+    "w": {
+      "expr": "r*wn",
+      "unit": "rad/s",
+      "tex": "\\omega",
+      "about": "Driving angular frequency"
+    },
+    "xst": {
+      "expr": "F0/k",
+      "unit": "m",
+      "tex": "x_{\\text{st}}",
+      "about": "Static deflection under a steady force F0"
+    },
+    "M": {
+      "expr": "mag(r, zeta)",
+      "label": "Magnification factor",
+      "tex": "M"
+    },
+    "phi": {
+      "expr": "phase(r, zeta)",
+      "unit": "rad",
+      "tex": "\\varphi"
+    },
+    "phiDeg": {
+      "expr": "phi*180/pi",
+      "unit": "deg",
+      "label": "Phase lag",
+      "tex": "\\varphi"
+    },
+    "rPeak": {
+      "expr": "zeta < sqrt(0.5) ? sqrt(1 - 2*zeta^2) : 0",
+      "label": "Peak frequency ratio",
+      "tex": "r_{\\text{peak}}"
+    },
+    "x": {
+      "expr": "xst*M*cos(w*t - phi)",
+      "unit": "m",
+      "label": "Displacement",
+      "tex": "x"
+    },
+    "F": {
+      "expr": "F0*cos(w*t)",
+      "unit": "N",
+      "label": "Driving force",
+      "tex": "F"
+    },
+    "xDraw": {
+      "expr": "0.2 + (x/xst)*0.26",
+      "about": "Horizontal position of the mass centre in scene units"
+    },
+    "fNorm": {
+      "expr": "cos(w*t)",
+      "about": "Normalised driving force, from -1 to 1"
+    }
+  },
+  "states": {
+    "xOde": {
+      "init": "xst*M*cos(-phi)",
+      "rate": "vOde",
+      "unit": "m",
+      "about": "Displacement obtained by integrating the equation of motion"
+    },
+    "vOde": {
+      "init": "xst*M*w*sin(phi)",
+      "rate": "(F0*cos(w*t) - c*vOde - k*xOde)/m",
+      "unit": "m/s",
+      "about": "Velocity obtained by integrating the equation of motion"
+    }
+  },
+  "time": {
+    "duration": 12,
+    "unit": "s",
+    "rate": 1,
+    "loop": true,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.5,
+    "phone": 1.15,
+    "center": [
+      0.05,
+      -0.08,
+      0
+    ],
+    "width": 7.6
+  },
+  "nodes": {
+    "wall": {
+      "type": "box",
+      "at": [
+        -2.7,
+        1.15,
+        0
+      ],
+      "size": [
+        0.22,
+        1.4,
+        0.3
+      ],
+      "material": "iron",
+      "legend": "none",
+      "about": "Fixed wall holding the spring and damper."
+    },
+    "floor": {
+      "type": "line",
+      "points": [
+        [
+          -2.81,
+          0.45,
+          0
+        ],
+        [
+          3.0,
+          0.45,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "width": 1.5,
+      "legend": "none",
+      "about": "Frictionless horizontal guide."
+    },
+    "eqLine": {
+      "type": "line",
+      "points": [
+        [
+          0.2,
+          0.35,
+          0
+        ],
+        [
+          0.2,
+          1.95,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "dash": true,
+      "width": 1.5,
+      "legend": "none",
+      "about": "Equilibrium position x = 0."
+    },
+    "eqLabel": {
+      "type": "label",
+      "at": [
+        0.2,
+        0.24,
+        0
+      ],
+      "side": "bottom",
+      "text": "$x = 0$",
+      "tone": "muted"
+    },
+    "spring": {
+      "type": "spring",
+      "from": [
+        -2.59,
+        1.4,
+        0
+      ],
+      "to": [
+        "xDraw - 0.42",
+        1.4,
+        0
+      ],
+      "r": 0.14,
+      "turns": 7,
+      "tone": "ink",
+      "legend": "none",
+      "about": "Spring of stiffness k."
+    },
+    "kLabel": {
+      "type": "label",
+      "at": [
+        "(-2.59 + xDraw - 0.42)/2",
+        1.7,
+        0
+      ],
+      "text": "$k$",
+      "tone": "ink"
+    },
+    "damper": {
+      "type": "damper",
+      "from": [
+        -2.59,
+        0.88,
+        0
+      ],
+      "to": [
+        "xDraw - 0.42",
+        0.88,
+        0
+      ],
+      "r": 0.11,
+      "tone": "ink",
+      "legend": "none",
+      "about": "Viscous damper of coefficient c."
+    },
+    "cLabel": {
+      "type": "label",
+      "at": [
+        "(-2.59 + xDraw - 0.42)/2",
+        0.58,
+        0
+      ],
+      "text": "$c$",
+      "tone": "ink"
+    },
+    "mass": {
+      "type": "box",
+      "at": [
+        "xDraw",
+        1.15,
+        0
+      ],
+      "size": [
+        0.84,
+        0.92,
+        0.3
+      ],
+      "round": 0.04,
+      "material": "aluminium",
+      "legend": "none",
+      "about": "Mass m oscillating under the harmonic force."
+    },
+    "mLabel": {
+      "type": "label",
+      "at": [
+        "xDraw",
+        1.15,
+        0.05
+      ],
+      "text": "$m$",
+      "tone": "ink"
+    },
+    "dispArrow": {
+      "type": "arrow",
+      "at": [
+        0.2,
+        1.8,
+        0.04
+      ],
+      "vec": [
+        "xDraw - 0.2",
+        0,
+        0
+      ],
+      "r": 0.03,
+      "tone": "velocity",
+      "show": "abs(xDraw - 0.2) > 0.05 ? 1 : 0",
+      "legend": "none",
+      "about": "Displacement of the mass from equilibrium."
+    },
+    "dispLabel": {
+      "type": "label",
+      "at": [
+        "(0.2 + xDraw)/2",
+        2.02,
+        0
+      ],
+      "text": "$x(t)$",
+      "tone": "velocity",
+      "show": "abs(xDraw - 0.2) > 0.18 ? 1 : 0"
+    },
+    "forceArrow": {
+      "type": "arrow",
+      "at": [
+        "fNorm >= 0 ? xDraw + 0.45 : xDraw + 0.45 - 0.95*fNorm",
+        1.15,
+        0.05
+      ],
+      "vec": [
+        "0.95*fNorm",
+        0,
+        0
+      ],
+      "r": 0.045,
+      "tone": "force",
+      "show": "abs(fNorm) > 0.06 ? 1 : 0",
+      "legend": "none",
+      "about": "Harmonic driving force F0 cos(w t)."
+    },
+    "forceLabel": {
+      "type": "label",
+      "at": [
+        "xDraw + 0.55 + 0.5*abs(0.95*fNorm)",
+        1.46,
+        0
+      ],
+      "text": "$F(t)$",
+      "tone": "force",
+      "show": "abs(fNorm) > 0.2 ? 1 : 0"
+    },
+    "traceAxis": {
+      "type": "line",
+      "points": [
+        [
+          -2.7,
+          -1.25,
+          0
+        ],
+        [
+          2.8,
+          -1.25,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "width": 1.2,
+      "legend": "none",
+      "about": "Zero line for the force and displacement traces."
+    },
+    "nowLine": {
+      "type": "line",
+      "points": [
+        [
+          2.8,
+          -2.0,
+          0
+        ],
+        [
+          2.8,
+          -0.5,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "dash": true,
+      "width": 1.2,
+      "legend": "none",
+      "about": "Present time."
+    },
+    "traceF": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            -1,
+            0,
+            120
+          ]
+        },
+        "at": [
+          "-2.7 + (s + 1)*5.5",
+          "-1.25 + 0.32*cos(w*t + s*2*tau)",
+          0.02
+        ]
+      },
+      "tone": "force",
+      "width": 2,
+      "legend": "none",
+      "about": "Recent history of the driving force F(t)."
+    },
+    "traceX": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            -1,
+            0,
+            120
+          ]
+        },
+        "at": [
+          "-2.7 + (s + 1)*5.5",
+          "-1.25 + 0.13*M*cos(w*t + s*2*tau - phi)",
+          0.03
+        ]
+      },
+      "tone": "velocity",
+      "width": 3,
+      "legend": "none",
+      "about": "Recent history of the displacement x(t)."
+    },
+    "dotF": {
+      "type": "sphere",
+      "at": [
+        2.8,
+        "-1.25 + 0.32*fNorm",
+        0.04
+      ],
+      "r": 0.065,
+      "tone": "force",
+      "legend": "none",
+      "about": "Present driving force."
+    },
+    "dotX": {
+      "type": "sphere",
+      "at": [
+        2.8,
+        "-1.25 + 0.13*M*cos(w*t - phi)",
+        0.05
+      ],
+      "r": 0.075,
+      "tone": "velocity",
+      "legend": "none",
+      "about": "Present displacement."
+    },
+    "traceLabelF": {
+      "type": "label",
+      "at": [
+        -2.7,
+        -0.35,
+        0
+      ],
+      "side": "right",
+      "text": "Force $F(t)$",
+      "tone": "force"
+    },
+    "traceLabelX": {
+      "type": "label",
+      "at": [
+        -2.7,
+        -2.1,
+        0
+      ],
+      "side": "right",
+      "text": "Displacement $x(t)$",
+      "tone": "velocity"
+    },
+    "lagLabel": {
+      "type": "label",
+      "at": [
+        2.8,
+        -0.35,
+        0
+      ],
+      "side": "left",
+      "text": "Lag $\\varphi = {phiDeg:0}$",
+      "tone": "ink"
+    }
+  },
+  "plots": {
+    "curve": {
+      "title": "Resonance curve",
+      "over": {
+        "s": [
+          0,
+          2.4,
+          240
+        ]
+      },
+      "now": "r",
+      "xLabel": "Frequency ratio $r = \\omega/\\omega_n$",
+      "range": [
+        0,
+        5.5
+      ],
+      "y": [
+        {
+          "expr": "mag(s, zeta)",
+          "label": "Magnification $M$",
+          "tone": "velocity"
+        }
+      ],
+      "points": {
+        "peak": {
+          "x": "rPeak",
+          "y": "zeta < 0.7 ? mag(rPeak, zeta) : none",
+          "label": "Peak $r = {rPeak:2}$"
+        }
+      }
+    }
+  },
+  "readouts": [
+    "M",
+    "phiDeg"
+  ],
+  "equations": {
+    "mag": {
+      "tex": "M = \\frac{X}{F_0/k} = \\frac{1}{\\sqrt{(1 - \\sym{r}^2)^2 + (2\\sym{zeta}\\sym{r})^2}}",
+      "about": "Steady-state magnification factor as a function of frequency ratio $r = \\omega/\\omega_n$ and damping ratio $\\zeta$."
+    },
+    "phase": {
+      "tex": "\\tan\\varphi = \\frac{2\\sym{zeta}\\sym{r}}{1 - \\sym{r}^2}",
+      "about": "Phase lag $\\varphi$ of the displacement behind the driving force, taken between $0^\\circ$ and $180^\\circ$."
+    }
+  },
+  "checks": [
+    {
+      "about": "Analytical steady state matches the integrated equation of motion at resonance",
+      "expr": "x",
+      "equals": "xOde",
+      "scale": "xst*M",
+      "tol": 0.001
+    },
+    {
+      "about": "Analytical steady state matches the integrated equation of motion below resonance",
+      "with": {
+        "r": 0.4,
+        "zeta": 0.25
+      },
+      "expr": "x",
+      "equals": "xOde",
+      "scale": "xst*M",
+      "tol": 0.001
+    },
+    {
+      "about": "Analytical steady state matches the integrated equation of motion above resonance",
+      "with": {
+        "r": 1.8,
+        "zeta": 0.2
+      },
+      "expr": "x",
+      "equals": "xOde",
+      "scale": "xst*M",
+      "tol": 0.001
+    },
+    {
+      "about": "At r = 1, magnification equals 1/(2*zeta) and phase lag is 90 degrees",
+      "with": {
+        "r": 1,
+        "zeta": 0.2
+      },
+      "expr": "abs(M - 1/(2*zeta)) + abs(phi - pi/2)",
+      "equals": 0,
+      "tol": 1e-06
+    },
+    {
+      "about": "For light damping, the resonance peak lies at r = sqrt(1 - 2*zeta^2)",
+      "with": {
+        "zeta": 0.35
+      },
+      "expr": "mag(rPeak, zeta)",
+      "equals": "1/(2*zeta*sqrt(1 - zeta^2))",
+      "tol": 1e-06
+    },
+    {
+      "about": "The peak at r = sqrt(1 - 2*zeta^2) is a local maximum of the resonance curve",
+      "with": {
+        "zeta": 0.35
+      },
+      "expr": "mag(rPeak, zeta) > mag(rPeak - 0.02, zeta) && mag(rPeak, zeta) > mag(rPeak + 0.02, zeta)"
+    },
+    {
+      "about": "Above r = 1, the phase lag lies in the second quadrant (90 to 180 degrees)",
+      "with": {
+        "r": 1.8,
+        "zeta": 0.15
+      },
+      "expr": "phi > pi/2 && phi < pi"
+    }
+  ],
+  "story": [
+    {
+      "id": "slow",
+      "title": "Slow driving stays in step",
+      "at": 0,
+      "until": 5.2,
+      "set": {
+        "r": 0.3,
+        "zeta": 0.15
+      },
+      "show": [
+        "r",
+        "M",
+        "phiDeg"
+      ],
+      "say": "When the driving force is much slower than the natural frequency ($r = {r:2}$), the spring stiffness dominates. The [mass](mass) follows the [driving force](forceArrow) almost immediately, with magnification $M = {M:2}$ and a small phase lag of {phiDeg:0}. Watch the two waves below: their peaks nearly line up."
+    },
+    {
+      "id": "peak",
+      "title": "Resonance near the natural frequency",
+      "at": 0,
+      "until": 4,
+      "set": {
+        "r": 1,
+        "zeta": 0.15
+      },
+      "ask": {
+        "set": {
+          "r": 0.3,
+          "zeta": 0.15
+        },
+        "question": "Keep the force amplitude $F_0$ fixed and raise the driving frequency $\\omega$. At which frequency ratio $r = \\omega/\\omega_n$ does the [mass](mass) swing furthest?",
+        "options": [
+          {
+            "text": "At the lowest frequency, because each push lasts longer",
+            "reply": "A very slow push gives only the static deflection, $M \\approx 1$. Pushing in rhythm with the spring can build a much larger swing."
+          },
+          {
+            "text": "Near $r = 1$, when the driving matches the natural frequency",
+            "right": true,
+            "reply": "Near the natural frequency, each push arrives in step with the motion of the mass and feeds energy into the oscillation."
+          },
+          {
+            "text": "At the highest frequency, because the mass is pushed more often",
+            "reply": "When the force reverses much faster than the mass can respond, inertia keeps the swing small."
+          }
+        ]
+      },
+      "say": "At $r = {r:2}$, the amplitude grows to $M = {M:2}$ times the static deflection $F_0/k$. The resonance curve peaks near $r = 1$, where the $1 - r^2$ term vanishes and only damping limits the swing.",
+      "show": [
+        "curve",
+        "mag"
+      ]
+    },
+    {
+      "id": "lag",
+      "title": "Phase lag grows from 90 to 180 degrees",
+      "at": 0,
+      "until": 3.49,
+      "set": {
+        "r": 1.8,
+        "zeta": 0.15
+      },
+      "show": [
+        "r",
+        "phase",
+        "phiDeg"
+      ],
+      "say": "At resonance ($r = 1$), the displacement lags the driving force by {phase(1, zeta)*180/pi:0|deg}: the force peaks just as the mass crosses equilibrium. Above resonance, at $r = {r:2}$, inertia dominates and the lag rises to {phiDeg:0}. The [driving force](forceArrow) now pushes nearly opposite to the displacement, and the two waves are almost inverted. Slide $r$ across $1$ to watch the shift."
+    },
+    {
+      "id": "damping",
+      "title": "Damping lowers and shifts the peak",
+      "at": 0,
+      "until": 4.5,
+      "set": {
+        "r": 0.7,
+        "zeta": 0.5
+      },
+      "pin": {
+        "set": {
+          "r": 0.7,
+          "zeta": 0.15
+        },
+        "label": "Light damping"
+      },
+      "show": [
+        "zeta",
+        "curve",
+        "mag"
+      ],
+      "say": "Raising the damping ratio to $\\zeta = {zeta:2}$ cuts the peak down to $M = {mag(rPeak, zeta):2}$ and shifts it left to $r = \\sqrt{1 - 2\\zeta^2} = {rPeak:2}$. Compare the solid curve with the dashed light-damping curve. Far below or far above resonance, damping barely changes the amplitude."
+    }
+  ]
+}

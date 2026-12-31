@@ -1,0 +1,567 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "solid-of-revolution-washer",
+  "title": "Volume of a solid of revolution: the washer method",
+  "about": "Revolving the region between two curves about an axis sweeps out a hollow solid whose cross-sections are rings. Each thin slice is a washer of area $\\pi(R^2 - r^2)$, and summing thinner washers approaches the exact integral. Here the region between $y = \\sqrt{x}$ and $y = x$ turns about the $x$-axis to form the solid and highlight one washer.",
+  "topics": [
+    "calculus",
+    "solid of revolution",
+    "washer method",
+    "integrals"
+  ],
+  "params": {
+    "n": {
+      "value": 12,
+      "min": 4,
+      "max": 24,
+      "step": 2,
+      "label": "Number of washers",
+      "tex": "n"
+    },
+    "x": {
+      "value": 0.5,
+      "min": 0.1,
+      "max": 0.9,
+      "step": 0.05,
+      "label": "Washer position",
+      "tex": "x"
+    },
+    "sec": {
+      "value": 1,
+      "unit": "s",
+      "hidden": true,
+      "about": "One second"
+    },
+    "showSolid": {
+      "value": 1,
+      "hidden": true,
+      "about": "1 shows the transparent swept solid"
+    },
+    "showWasher": {
+      "value": 1,
+      "hidden": true,
+      "about": "1 shows the marked washer and radii R and r"
+    },
+    "showStack": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 shows the n washers along the x-axis"
+    },
+    "showWrong": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 shows the small disc of radius R - r inside the hole"
+    }
+  },
+  "fns": {
+    "Rof": {
+      "args": ["u"],
+      "expr": "sqrt(max(u, 0))",
+      "about": "Outer radius y = sqrt(x)"
+    },
+    "rof": {
+      "args": ["u"],
+      "expr": "max(u, 0)",
+      "about": "Inner radius y = x"
+    },
+    "ringArea": {
+      "args": ["u"],
+      "expr": "pi*(Rof(u)^2 - rof(u)^2)",
+      "about": "Cross-section area of the washer at u"
+    },
+    "wrongArea": {
+      "args": ["u"],
+      "expr": "pi*(Rof(u) - rof(u))^2",
+      "about": "Area of a disc whose radius is R - r"
+    }
+  },
+  "vars": {
+    "ns": {
+      "expr": "round(n)"
+    },
+    "dx": {
+      "expr": "1/ns",
+      "label": "Washer thickness",
+      "tex": "\\Delta x"
+    },
+    "phi": {
+      "expr": "tau*smooth(0.15*sec, 3.35*sec, t)",
+      "unit": "rad",
+      "label": "Turn angle",
+      "tex": "\\phi"
+    },
+    "R": {
+      "expr": "Rof(x)",
+      "label": "Outer radius",
+      "tex": "R"
+    },
+    "r": {
+      "expr": "rof(x)",
+      "label": "Inner radius",
+      "tex": "r"
+    },
+    "A": {
+      "expr": "ringArea(x)",
+      "label": "Ring area",
+      "tex": "A(x)"
+    },
+    "Awrong": {
+      "expr": "wrongArea(x)",
+      "label": "Small disc area",
+      "tex": "\\pi(R - r)^2"
+    },
+    "Vn": {
+      "expr": "sum(i, 0, ns - 1, ringArea((i + 0.5)*dx)*dx)",
+      "label": "Sum of washers",
+      "tex": "V_n"
+    },
+    "V": {
+      "expr": "integral(u, 0, 1, ringArea(u))",
+      "label": "Exact volume",
+      "tex": "V"
+    }
+  },
+  "time": {
+    "duration": 4,
+    "unit": "s",
+    "rate": 1,
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "3d",
+    "modes": ["3d", "2d"],
+    "aspect": 1.55,
+    "phone": 1.15,
+    "yaw": 30,
+    "pitch": 18
+  },
+  "nodes": {
+    "plane": {
+      "type": "axes",
+      "system": "cartesian",
+      "x": [-0.1, 1.25],
+      "y": [-1.1, 1.15],
+      "step": 0.5,
+      "grid": true,
+      "names": ["$x$", "$y$"],
+      "tone": "muted",
+      "about": "The x-y coordinate plane. The x-axis is the axis of revolution."
+    },
+    "region": {
+      "type": "surface",
+      "over": {
+        "u": [0, 1, 32],
+        "v": [0, 1, 2]
+      },
+      "point": [
+        "u",
+        "u + v*(sqrt(u) - u)",
+        0
+      ],
+      "tone": "accent",
+      "opacity": 0.34,
+      "about": "The flat region between y = sqrt(x) and y = x on 0 to 1."
+    },
+    "regionSweep": {
+      "type": "surface",
+      "only": "3d",
+      "over": {
+        "u": [0, 1, 28],
+        "v": [0, 1, 2]
+      },
+      "point": [
+        "u",
+        "(u + v*(sqrt(u) - u))*cos(phi)",
+        "(u + v*(sqrt(u) - u))*sin(phi)"
+      ],
+      "tone": "accent",
+      "opacity": 0.55,
+      "show": "showSolid*(phi > 0.03)*(phi < tau - 0.03)",
+      "about": "The rotating region as it sweeps about the x-axis."
+    },
+    "solidOuter": {
+      "type": "surface",
+      "only": "3d",
+      "over": {
+        "u": [0, 1, 28],
+        "th": [0, "max(0.02, phi)", 48]
+      },
+      "point": [
+        "u",
+        "sqrt(u)*cos(th)",
+        "sqrt(u)*sin(th)"
+      ],
+      "tone": "force",
+      "opacity": 0.14,
+      "show": "showSolid*(phi > 0.03)",
+      "about": "Outer shell swept by y = sqrt(x)."
+    },
+    "solidInner": {
+      "type": "surface",
+      "only": "3d",
+      "over": {
+        "u": [0, 1, 20],
+        "th": [0, "max(0.02, phi)", 48]
+      },
+      "point": [
+        "u",
+        "u*cos(th)",
+        "u*sin(th)"
+      ],
+      "tone": "velocity",
+      "opacity": 0.2,
+      "show": "showSolid*(phi > 0.03)",
+      "about": "Inner cone swept by y = x, leaving a hollow hole."
+    },
+    "outerCurve": {
+      "type": "line",
+      "curve": {
+        "over": { "u": [0, 1, 60] },
+        "at": ["u", "sqrt(u)", 0.006]
+      },
+      "tone": "force",
+      "width": 3,
+      "about": "Outer curve y = sqrt(x)."
+    },
+    "innerCurve": {
+      "type": "line",
+      "curve": {
+        "over": { "u": [0, 1, 24] },
+        "at": ["u", "u", 0.006]
+      },
+      "tone": "velocity",
+      "width": 3,
+      "about": "Inner curve y = x."
+    },
+    "outerMirror": {
+      "type": "line",
+      "only": "2d",
+      "curve": {
+        "over": { "u": [0, 1, 48] },
+        "at": ["u", "-sqrt(u)", 0.004]
+      },
+      "tone": "force",
+      "dash": true,
+      "width": 1.6,
+      "opacity": 0.45,
+      "about": "Reflection of y = sqrt(x) across the x-axis."
+    },
+    "innerMirror": {
+      "type": "line",
+      "only": "2d",
+      "curve": {
+        "over": { "u": [0, 1, 20] },
+        "at": ["u", "-u", 0.004]
+      },
+      "tone": "velocity",
+      "dash": true,
+      "width": 1.6,
+      "opacity": 0.45,
+      "about": "Reflection of y = x across the x-axis."
+    },
+    "outerLabel": {
+      "type": "label",
+      "at": [0.34, 0.88, 0.01],
+      "side": "top",
+      "text": "$y = \\sqrt{x}$",
+      "tone": "force"
+    },
+    "innerLabel": {
+      "type": "label",
+      "at": [0.84, 0.66, 0.01],
+      "side": "right",
+      "text": "$y = x$",
+      "tone": "velocity"
+    },
+    "stack": {
+      "type": "cylinder",
+      "only": "3d",
+      "repeat": { "i": "ns" },
+      "let": { "xi": "(i + 0.5)*dx" },
+      "axis": "x",
+      "at": ["xi", 0, 0],
+      "h": "dx*0.92",
+      "r": "Rof(xi)",
+      "inner": "rof(xi)",
+      "tone": "accent",
+      "opacity": 0.24,
+      "show": "showStack",
+      "about": "The n washers that approximate the solid."
+    },
+    "stack2d": {
+      "type": "surface",
+      "only": "2d",
+      "repeat": { "i": "ns" },
+      "let": { "xi": "(i + 0.5)*dx" },
+      "over": {
+        "u": [-0.46, 0.46, 1],
+        "v": [0, 1, 1]
+      },
+      "point": [
+        "xi + u*dx",
+        "rof(xi) + v*(Rof(xi) - rof(xi))",
+        0.003
+      ],
+      "tone": "accent",
+      "opacity": 0.24,
+      "show": "showStack",
+      "about": "The n vertical strips corresponding to the n washers."
+    },
+    "washer": {
+      "type": "cylinder",
+      "only": "3d",
+      "axis": "x",
+      "at": ["x", 0, 0],
+      "h": "dx",
+      "r": "R",
+      "inner": "r",
+      "tone": "accent",
+      "opacity": 0.82,
+      "show": "showWasher",
+      "about": "One washer at position x, with outer radius R = sqrt(x) and inner radius r = x."
+    },
+    "strip2d": {
+      "type": "surface",
+      "only": "2d",
+      "over": {
+        "u": [-0.5, 0.5, 1],
+        "v": [0, 1, 1]
+      },
+      "point": [
+        "x + u*dx",
+        "r + v*(R - r)",
+        0.008
+      ],
+      "tone": "accent",
+      "opacity": 0.85,
+      "show": "showWasher",
+      "about": "The thin vertical strip at position x that sweeps out the washer."
+    },
+    "wrongDisc": {
+      "type": "cylinder",
+      "only": "3d",
+      "axis": "x",
+      "at": ["x", 0, 0],
+      "h": "dx*1.06",
+      "r": "R - r",
+      "tone": "muted",
+      "opacity": 0.9,
+      "show": "showWrong",
+      "about": "A small disc of radius R - r placed inside the hole. Its area pi(R - r)^2 is much smaller than the ring."
+    },
+    "wrongStrip2d": {
+      "type": "surface",
+      "only": "2d",
+      "over": {
+        "u": [-0.5, 0.5, 1],
+        "v": [0, 1, 1]
+      },
+      "point": [
+        "x + u*dx",
+        "v*(R - r)",
+        0.01
+      ],
+      "tone": "muted",
+      "opacity": 0.8,
+      "show": "showWrong",
+      "about": "A strip of height R - r resting on the x-axis, which would sweep out the small disc."
+    },
+    "rOuter": {
+      "type": "arrow",
+      "at": ["x - 0.018", 0, 0.015],
+      "vec": [0, "R", 0],
+      "r": 0.014,
+      "tone": "force",
+      "label": "$R$",
+      "labelAt": "tip",
+      "side": "left",
+      "legend": "none",
+      "show": "showWasher",
+      "about": "Outer radius R = sqrt(x) from the x-axis to the outer curve."
+    },
+    "rInner": {
+      "type": "arrow",
+      "at": ["x + 0.018", 0, 0.015],
+      "vec": [0, "r", 0],
+      "r": 0.014,
+      "tone": "velocity",
+      "label": "$r$",
+      "labelAt": "middle",
+      "side": "right",
+      "legend": "none",
+      "show": "showWasher",
+      "about": "Inner radius r = x from the x-axis to the inner curve."
+    }
+  },
+  "legend": [],
+  "readouts": ["A", "Vn", "V"],
+  "plots": {
+    "area": {
+      "title": "Cross-section area along the x-axis",
+      "over": { "u": [0, 1] },
+      "now": "x",
+      "xLabel": "Position $x$",
+      "yLabel": "Area",
+      "y": [
+        {
+          "expr": "ringArea(u)",
+          "label": "Ring $\\pi(R^2 - r^2)$",
+          "tone": "accent",
+          "fill": true
+        },
+        {
+          "expr": "wrongArea(u)",
+          "label": "Small disc $\\pi(R - r)^2$",
+          "tone": "muted",
+          "dash": true
+        }
+      ]
+    }
+  },
+  "equations": {
+    "ring": {
+      "tex": "\\sym{A} = \\term{outer}{\\pi \\sym{R}^2} \\term{inner}{- \\pi \\sym{r}^2}",
+      "about": "Area of one washer: full outer disc minus inner hole.",
+      "sum": "A",
+      "terms": {
+        "outer": {
+          "expr": "pi*R^2",
+          "label": "Outer disc",
+          "nodes": ["rOuter", "outerCurve"]
+        },
+        "inner": {
+          "expr": "-pi*r^2",
+          "label": "Inner hole",
+          "nodes": ["rInner", "innerCurve"]
+        }
+      }
+    },
+    "vol": {
+      "tex": "\\sym{V} = \\pi\\int_0^1 \\left(\\sym{R}^2 - \\sym{r}^2\\right) dx = \\frac{\\pi}{6}",
+      "about": "Summing thinner washers from $x = 0$ to $x = 1$ approaches the exact integral."
+    }
+  },
+  "story": [
+    {
+      "id": "turn",
+      "title": "Revolving the region",
+      "at": 0,
+      "until": 3.6,
+      "set": {
+        "n": 12,
+        "x": 0.5,
+        "showSolid": 1,
+        "showWasher": 0,
+        "showStack": 0,
+        "showWrong": 0
+      },
+      "say": "The [shaded region](region) lies between the [outer curve](outerCurve) $y = \\sqrt{x}$ and the [inner curve](innerCurve) $y = x$. Revolving this region a full turn about the $x$-axis sweeps out a hollow solid with a cone-shaped hole inside.",
+      "show": []
+    },
+    {
+      "id": "slice",
+      "title": "One washer across the axis",
+      "at": 3.6,
+      "until": 3.6,
+      "set": {
+        "n": 12,
+        "x": 0.5,
+        "showSolid": 1,
+        "showWasher": 1,
+        "showStack": 0,
+        "showWrong": 0
+      },
+      "say": "Cut the solid perpendicular to the $x$-axis at $x = {x:2}$. The [thin slice](washer) is a ring whose [outer radius](rOuter) is $R = {R:3}$ and [inner radius](rInner) is $r = {r:3}$. Its area is the outer disc minus the inner hole, $A(x) = {A:3}$. Move $x$ to see how the ring changes.",
+      "show": ["ring", "x"]
+    },
+    {
+      "id": "area-check",
+      "title": "Subtract the squares",
+      "at": 3.6,
+      "until": 3.6,
+      "set": {
+        "n": 12,
+        "x": 0.5,
+        "showSolid": 1,
+        "showWasher": 1,
+        "showStack": 0,
+        "showWrong": 1
+      },
+      "ask": {
+        "set": {
+          "n": 12,
+          "x": 0.5,
+          "showSolid": 1,
+          "showWasher": 1,
+          "showStack": 0,
+          "showWrong": 0
+        },
+        "question": "At $x = 0.5$, the [ring](washer) has [outer radius](rOuter) $R = \\sqrt{x}$ and [inner radius](rInner) $r = x$. Which formula gives the area of this ring?",
+        "options": [
+          {
+            "text": "$\\pi(R - r)^2$",
+            "reply": "A disc of radius $R - r$ is the small grey disc inside the hole. It ignores how wide the ring wraps around the axis, so its area is far smaller than the ring."
+          },
+          {
+            "text": "$\\pi(R^2 - r^2)$",
+            "right": true,
+            "reply": "Start with the full outer disc $\\pi R^2$ and remove the inner hole $\\pi r^2$. The difference is $\\pi(R^2 - r^2)$."
+          }
+        ]
+      },
+      "say": "At $x = {x:2}$, the [ring](washer) has area $\\pi(R^2 - r^2) = {A:3}$, whereas the [small grey disc](wrongDisc) of radius $R - r$ fits loosely inside the hole with area only {Awrong:3}. The plot compares both areas along the $x$-axis.",
+      "show": ["area", "ring"]
+    },
+    {
+      "id": "sum",
+      "title": "More washers approach the integral",
+      "at": 3.6,
+      "until": 3.6,
+      "set": {
+        "n": 6,
+        "x": 0.5,
+        "showSolid": 1,
+        "showWasher": 0,
+        "showStack": 1,
+        "showWrong": 0
+      },
+      "say": "Here {n:0} [washers](stack) of thickness $\\Delta x = {dx:3}$ approximate the solid, giving $V_n = {Vn:4}$. Increase $n$ to make the washers thinner: their sum approaches the exact volume $V = \\pi/6 = {V:4}$.",
+      "show": ["vol", "n", "Vn", "V"]
+    }
+  ],
+  "checks": [
+    {
+      "about": "Exact volume equals pi/6",
+      "expr": "V",
+      "equals": "pi/6",
+      "tol": 0.0001
+    },
+    {
+      "about": "Washer sum with 24 washers is within 0.2% of pi/6",
+      "expr": "Vn",
+      "equals": "pi/6",
+      "with": { "n": 24 },
+      "tol": 0.002
+    },
+    {
+      "about": "Washer sum converges: error at n = 24 is less than a tenth of the error at n = 4",
+      "expr": "abs(sum(i, 0, 23, ringArea((i + 0.5)/24)/24) - pi/6) < 0.1*abs(sum(i, 0, 3, ringArea((i + 0.5)/4)/4) - pi/6)",
+      "equals": 1
+    },
+    {
+      "about": "Ring area at x = 0.25 equals 3*pi/16",
+      "expr": "A",
+      "equals": "3*pi/16",
+      "with": { "x": 0.25 },
+      "tol": 1e-6
+    },
+    {
+      "about": "Wrong disc formula integrates to pi/30, one fifth of the true volume",
+      "expr": "integral(u, 0, 1, wrongArea(u))",
+      "equals": "pi/30",
+      "tol": 0.0001
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "binary-eutectic-lever-rule",
+  "title": "How an alloy freezes: the eutectic phase diagram",
+  "about": "When a binary alloy cools, the phases that form depend on temperature and composition. In a two-phase region, a horizontal tie line gives each phase's composition, and the lever rule gives its mass fraction. On the left is the lead-tin phase diagram; on the right is the microstructure at the current point.",
+  "topics": ["materials science", "phase diagram", "eutectic", "lever rule"],
+  "params": {
+    "C0": { "value": 40, "min": 22, "max": 84, "step": 1, "unit": "%", "label": "Tin in the alloy", "tex": "C_0", "about": "Mass percentage of tin; the rest is lead." },
+    "CE": { "value": 61.9, "unit": "%", "hidden": true, "label": "Eutectic composition", "tex": "C_E", "about": "Callister, lead and tin" },
+    "TE": { "value": 183, "unit": "degC", "hidden": true, "label": "Eutectic temperature", "tex": "T_E" },
+    "quiz": { "value": 0, "hidden": true, "about": "Set to 1 to hide phase amounts during a question" }
+  },
+  "fns": {
+    "liqLead": { "args": ["T"], "table": { "x": [183, 214, 238, 257, 279, 302, 313, 327], "y": [61.9, 50, 40, 30, 20, 10, 5, 0], "input": "degC", "output": "%" }, "about": "Tin in the melt beside lead-rich grains" },
+    "solLead": { "args": ["T"], "table": { "x": [50, 100, 150, 183, 226, 270, 305, 327], "y": [2.5, 5, 11, 18.3, 15, 10, 5, 0], "input": "degC", "output": "%" }, "about": "Tin in lead-rich solid" },
+    "liqTin": { "args": ["T"], "table": { "x": [183, 232], "y": [61.9, 100], "input": "degC", "output": "%" }, "about": "Tin in the melt beside tin-rich grains" },
+    "solTin": { "args": ["T"], "table": { "x": [50, 100, 150, 183, 232], "y": [99.7, 99.2, 98, 97.8, 100], "input": "degC", "output": "%" }, "about": "Tin in tin-rich solid" },
+    "meltAt": { "args": ["c"], "table": { "x": [0, 5, 10, 20, 30, 40, 50, 61.9, 100], "y": [327, 313, 302, 279, 257, 238, 214, 183, 232], "input": "%", "output": "degC" }, "about": "Temperature at which an alloy starts to freeze" },
+    "coolT": { "args": ["u"], "table": { "x": [0, 4, 6, 8], "y": [320, 183, 183, 103], "input": "1", "output": "degC" }, "about": "The furnace" },
+    "share": { "args": ["T"], "expr": "C0 < CE ? clamp((liqLead(clamp(T, 183, 327)) - C0)/(liqLead(clamp(T, 183, 327)) - solLead(clamp(T, 183, 327))), 0, 1) : clamp((C0 - liqTin(clamp(T, 183, 232)))/(solTin(clamp(T, 183, 232)) - liqTin(clamp(T, 183, 232))), 0, 1)", "about": "Share of the first grains, by the lever rule" },
+    "slope": { "args": ["s", "T"], "expr": "s > 0.5 ? (solLead(max(T - 0.05, 183)) - solLead(max(T - 0.05, 183) + 0.1))/0.1 : (liqLead(max(T - 0.05, 183)) - liqLead(max(T - 0.05, 183) + 0.1))/0.1", "about": "How fast the tin of the grains (1) and of the melt (0) grows for each degree of cooling" }
+  },
+  "states": {
+    "ws": { "init": 0, "rate": "t < 4 && C0 < CE && T < meltAt(C0) ? (ws*slope(1, T) + (1 - ws)*slope(0, T))*34.25/(liqLead(T) - solLead(T)) : 0", "label": "Solid, added up step by step" }
+  },
+  "vars": {
+    "T": { "expr": "coolT(t)", "unit": "degC", "label": "Temperature", "tex": "T" },
+    "grown": { "expr": "share(max(T, TE))", "label": "Share of the first grains" },
+    "frozen": { "expr": "clamp((t - 4)/2, 0, 1)", "label": "Share of the last melt that is frozen" },
+    "see": { "expr": "(t <= 4 ? grown > 0.004 && grown < 0.9999 : t > 6.1) ? 1 : 0" },
+    "after": { "expr": "t > 6.1 ? 1 : 0" },
+    "cl": { "expr": "after > 0.5 || C0 < CE ? solLead(clamp(T, 50, 327)) : liqTin(clamp(T, 183, 232))", "unit": "%", "label": "Tin at the left end", "tex": "C_1" },
+    "cr": { "expr": "after > 0.5 || C0 >= CE ? solTin(clamp(T, 50, 232)) : liqLead(clamp(T, 183, 327))", "unit": "%", "label": "Tin at the right end", "tex": "C_2" },
+    "wl": { "expr": "clamp((cr - C0)/(cr - cl), 0, 1)", "label": "Left-phase mass fraction", "tex": "W_1" },
+    "leadIn": { "expr": "(solTin(TE) - CE)/(solTin(TE) - solLead(TE))", "label": "Lead-rich share of the stripes" },
+    "sq": { "expr": "2 + 4*grown" },
+    "big": { "expr": "sqrt(grown/(4*gamma_fn(1 + 1/sq)^2/gamma_fn(1 + 2/sq)))", "about": "Half the width of a grain. 16 of them cover the share `grown` of the picture" },
+    "Tliq": { "expr": "meltAt(C0)", "unit": "degC", "label": "Liquidus temperature", "tex": "T_L" }
+  },
+  "time": {
+    "duration": 8,
+    "rate": 0.8,
+    "unit": "1",
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 1.9,
+    "phone": 0.8
+  },
+  "tones": {
+    "lead": { "light": "#4a6fa5", "dark": "#86a9dc" },
+    "tin": { "light": "#3f9c7c", "dark": "#5fb898" },
+    "melt": { "light": "#ba7f0e", "dark": "#e0ae48" },
+    "cover": { "light": "#8c8c90", "dark": "#77777c" }
+  },
+  "nodes": {
+    "both": { "type": "group", "layout": "row", "wrap": true, "gap": 0.7 },
+    "map": { "type": "group", "in": "both" },
+    "mic": { "type": "group", "in": "both" },
+    "chart": { "type": "axes", "in": "map", "x": [0, 100], "y": [50, 350], "size": [5.4, 4.2], "names": ["", ""], "step": [20, 100], "about": "Lead-tin phase diagram. Across: mass percentage of tin. Up: temperature." },
+    "nameX": { "type": "label", "at": [2.7, -0.85, 0.2], "side": "center", "text": "Composition, % Sn by mass", "in": "map" },
+    "nameY": { "type": "label", "at": [0.05, 4.55, 0.2], "side": "right", "text": "Temperature, °C", "in": "map" },
+    "inMelt": { "type": "extrude", "in": "map", "at": [0, 0, -0.2], "points": [[0, 4.2], [0.0, 3.878], [0.27, 3.682], [0.54, 3.528], [1.08, 3.206], [1.62, 2.898], [2.16, 2.632], [2.7, 2.296], [3.3426, 1.862], [5.4, 2.548], [5.4, 4.2]], "depth": 0.02, "tone": "melt", "opacity": 0.28, "about": "Single-phase liquid region L." },
+    "inLead": { "type": "extrude", "in": "map", "at": [0, 0, -0.2], "points": [[0.0, 3.878], [0.27, 3.57], [0.54, 3.08], [0.81, 2.464], [0.9882, 1.862], [0.594, 1.4], [0.27, 0.7], [0.135, 0.0], [0.0, 0.0]], "depth": 0.02, "tone": "lead", "opacity": 0.28, "about": "Single-phase lead-rich solid region alpha." },
+    "inTin": { "type": "extrude", "in": "map", "at": [0, 0, -0.2], "points": [[5.4, 2.548], [5.2812, 1.862], [5.292, 1.4], [5.3568, 0.7], [5.3838, 0.0], [5.4, 0.0]], "depth": 0.02, "tone": "tin", "opacity": 0.35, "about": "Single-phase tin-rich solid region beta." },
+    "liqA": { "type": "line", "in": "map", "curve": { "over": { "u": [183, 327, 40] }, "at": ["0.054*(liqLead(u))", "0.014*(u - 50)", 0] }, "tone": "ink", "width": 2.5, "about": "Liquidus line on the lead-rich side. Above it all is liquid." },
+    "liqB": { "type": "line", "in": "map", "curve": { "over": { "u": [183, 232, 40] }, "at": ["0.054*(liqTin(u))", "0.014*(u - 50)", 0] }, "tone": "ink", "width": 2.5, "about": "Liquidus line on the tin-rich side. Above it all is liquid." },
+    "solA": { "type": "line", "in": "map", "curve": { "over": { "u": [50, 327, 40] }, "at": ["0.054*(solLead(u))", "0.014*(u - 50)", 0] }, "tone": "ink", "width": 2.5, "about": "Solidus and solvus line for the lead-rich alpha phase." },
+    "solB": { "type": "line", "in": "map", "curve": { "over": { "u": [50, 232, 40] }, "at": ["0.054*(solTin(u))", "0.014*(u - 50)", 0] }, "tone": "ink", "width": 2.5, "about": "Solidus and solvus line for the tin-rich beta phase." },
+    "flat": { "type": "line", "in": "map", "points": [[0.9882, 1.862, 0], [5.2812, 1.862, 0]], "tone": "ink", "width": 2.5, "about": "Eutectic horizontal at 183 °C. Below this line no liquid remains." },
+    "rMelt": { "type": "label", "at": [4.0, 3.65, 0.2], "side": "center", "text": "$L$", "labelSize": 1.05, "in": "map" },
+    "rAlpha": { "type": "label", "at": [0.35, 1.95, 0.2], "side": "center", "text": "$\\alpha$", "labelSize": 0.95, "in": "map" },
+    "rAlphaL": { "type": "label", "at": [1.28, 2.74, 0.2], "side": "center", "text": "$\\alpha + L$", "labelSize": 0.9, "in": "map" },
+    "rBetaL": { "type": "label", "at": [4.62, 2.08, 0.2], "side": "center", "text": "$\\beta + L$", "labelSize": 0.9, "in": "map" },
+    "rAlphaBeta": { "type": "label", "at": [3.55, 0.55, 0.2], "side": "center", "text": "$\\alpha + \\beta$", "labelSize": 1.0, "in": "map" },
+    "eutPt": { "type": "sphere", "in": "map", "at": [3.3426, 1.862, 0.08], "r": 0.065, "tone": "ink", "about": "Eutectic point at 61.9% tin and 183 °C." },
+    "eutL": { "type": "label", "at": [3.34, 1.58, 0.2], "side": "center", "text": "Eutectic", "labelSize": 0.85, "in": "map" },
+    "way": { "type": "line", "in": "map", "points": [["0.054*(C0)", 0, 0.05], ["0.054*(C0)", 4.2, 0.05]], "tone": "accent", "dash": true, "width": 2, "about": "Cooling path at constant alloy composition." },
+    "bar": { "type": "line", "in": "map", "points": [["0.054*(cl)", "0.014*(T - 50)", 0.1], ["0.054*(cr)", "0.014*(T - 50)", 0.1]], "tone": "ink", "width": 5, "show": "see > 0.5 && quiz > 0.5", "about": "Horizontal tie line at this temperature." },
+    "armL_melt": { "type": "line", "in": "map", "points": [["0.054*(cl)", "0.014*(T - 50)", 0.11], ["0.054*(C0)", "0.014*(T - 50)", 0.11]], "tone": "melt", "width": 6, "show": "see > 0.5 && quiz < 0.5 && after < 0.5 && C0 < CE", "about": "Left lever arm: its length gives the mass fraction of liquid L." },
+    "armL_tin": { "type": "line", "in": "map", "points": [["0.054*(cl)", "0.014*(T - 50)", 0.11], ["0.054*(C0)", "0.014*(T - 50)", 0.11]], "tone": "tin", "width": 6, "show": "see > 0.5 && quiz < 0.5 && (after > 0.5 || C0 >= CE)", "about": "Left lever arm: its length gives the mass fraction of beta." },
+    "armR_lead": { "type": "line", "in": "map", "points": [["0.054*(C0)", "0.014*(T - 50)", 0.11], ["0.054*(cr)", "0.014*(T - 50)", 0.11]], "tone": "lead", "width": 6, "show": "see > 0.5 && quiz < 0.5 && (after > 0.5 || C0 < CE)", "about": "Right lever arm: its length gives the mass fraction of alpha." },
+    "armR_melt": { "type": "line", "in": "map", "points": [["0.054*(C0)", "0.014*(T - 50)", 0.11], ["0.054*(cr)", "0.014*(T - 50)", 0.11]], "tone": "melt", "width": 6, "show": "see > 0.5 && quiz < 0.5 && after < 0.5 && C0 >= CE", "about": "Right lever arm: its length gives the mass fraction of liquid L." },
+    "endDotL_lead": { "type": "sphere", "in": "map", "at": ["0.054*(cl)", "0.014*(T - 50)", 0.16], "r": 0.075, "tone": "lead", "show": "see > 0.5 && (after > 0.5 || C0 < CE)", "about": "Composition of the alpha phase at this temperature." },
+    "endDotL_melt": { "type": "sphere", "in": "map", "at": ["0.054*(cl)", "0.014*(T - 50)", 0.16], "r": 0.075, "tone": "melt", "show": "see > 0.5 && after < 0.5 && C0 >= CE", "about": "Composition of the liquid phase at this temperature." },
+    "endDotR_melt": { "type": "sphere", "in": "map", "at": ["0.054*(cr)", "0.014*(T - 50)", 0.16], "r": 0.075, "tone": "melt", "show": "see > 0.5 && after < 0.5 && C0 < CE", "about": "Composition of the liquid phase at this temperature." },
+    "endDotR_tin": { "type": "sphere", "in": "map", "at": ["0.054*(cr)", "0.014*(T - 50)", 0.16], "r": 0.075, "tone": "tin", "show": "see > 0.5 && (after > 0.5 || C0 >= CE)", "about": "Composition of the beta phase at this temperature." },
+    "foot": { "type": "extrude", "in": "map", "at": ["0.054*(C0)", "0.014*(T - 50)", 0.12], "points": [[0, 0], [0.16, -0.28], [-0.16, -0.28]], "depth": 0.05, "tone": "accent", "show": "see", "about": "Fulcrum at the overall alloy composition." },
+    "armPctL_melt": { "type": "label", "at": ["min(0.054*(cl + C0)/2, 0.054*C0 - 0.48)", "0.014*(T - 50) - 0.30", 0.2], "side": "center", "text": "{100*(1 - wl):2|%}", "tone": "melt", "labelSize": 0.85, "show": "see > 0.5 && quiz < 0.5 && after < 0.5 && C0 < CE", "in": "map" },
+    "armPctL_tin": { "type": "label", "at": ["min(0.054*(cl + C0)/2, 0.054*C0 - 0.48)", "0.014*(T - 50) - 0.30", 0.2], "side": "center", "text": "{100*(1 - wl):2|%}", "tone": "tin", "labelSize": 0.85, "show": "see > 0.5 && quiz < 0.5 && (after > 0.5 || C0 >= CE)", "in": "map" },
+    "armPctR_lead": { "type": "label", "at": ["max(0.054*(C0 + cr)/2, 0.054*C0 + 0.48)", "0.014*(T - 50) - 0.30", 0.2], "side": "center", "text": "{100*wl:2|%}", "tone": "lead", "labelSize": 0.85, "show": "see > 0.5 && quiz < 0.5 && (after > 0.5 || C0 < CE)", "in": "map" },
+    "armPctR_melt": { "type": "label", "at": ["max(0.054*(C0 + cr)/2, 0.054*C0 + 0.48)", "0.014*(T - 50) - 0.30", 0.2], "side": "center", "text": "{100*wl:2|%}", "tone": "melt", "labelSize": 0.85, "show": "see > 0.5 && quiz < 0.5 && after < 0.5 && C0 >= CE", "in": "map" },
+    "dot": { "type": "sphere", "in": "map", "at": ["0.054*(C0)", "0.014*(T - 50)", 0.2], "r": 0.09, "tone": "accent", "about": "Current alloy state: composition and temperature." },
+    "melt": { "type": "box", "in": "mic", "at": [0, 0, -0.2], "size": [4, 4, 0.1], "tone": "melt", "about": "Liquid phase L. Lead and tin are fully mixed." },
+    "tinBed": { "type": "box", "in": "mic", "at": ["-2 + 2*frozen", 0, -0.12], "size": ["4*max(frozen, 0.001)", 4, 0.1], "tone": "tin", "show": "frozen > 0", "about": "Tin-rich beta solid in the eutectic stripes." },
+    "stripes": { "type": "box", "in": "mic", "repeat": { "i": 20 }, "at": ["-1.9 + 0.2*i", 0, -0.05], "size": ["0.2*leadIn", 4, 0.1], "tone": "lead", "show": "-1.9 + 0.2*i < -2 + 4*frozen", "about": "Lead-rich alpha solid in the eutectic stripes." },
+    "grains": {
+      "type": "extrude",
+      "in": "mic",
+      "repeat": { "i": 16 },
+      "let": { "free": "0.8*max(0, 0.5 - big)" },
+      "at": ["-1.5 + (i % 4) + free*(2*rand(i, 1) - 1)", "-1.5 + floor(i/4) + free*(2*rand(i, 2) - 1)", 0.05],
+      "curve": { "over": { "q": [0, "2*pi", 48] }, "at": ["max(big, 0.001)*cos(q)/(abs(cos(q))^sq + abs(sin(q))^sq)^(1/sq)", "max(big, 0.001)*sin(q)/(abs(cos(q))^sq + abs(sin(q))^sq)^(1/sq)"] },
+      "depth": 0.12,
+      "tone": "lead",
+      "show": "grown > 0.01 && C0 < CE",
+      "about": "Primary alpha grains. Together they cover the same area fraction as their mass fraction."
+    },
+    "grainsT": {
+      "type": "extrude",
+      "in": "mic",
+      "repeat": { "i": 16 },
+      "let": { "free": "0.8*max(0, 0.5 - big)" },
+      "at": ["-1.5 + (i % 4) + free*(2*rand(i, 1) - 1)", "-1.5 + floor(i/4) + free*(2*rand(i, 2) - 1)", 0.05],
+      "curve": { "over": { "q": [0, "2*pi", 48] }, "at": ["max(big, 0.001)*cos(q)/(abs(cos(q))^sq + abs(sin(q))^sq)^(1/sq)", "max(big, 0.001)*sin(q)/(abs(cos(q))^sq + abs(sin(q))^sq)^(1/sq)"] },
+      "depth": 0.12,
+      "tone": "tin",
+      "show": "grown > 0.01 && C0 >= CE",
+      "about": "Primary beta grains. Together they cover the same area fraction as their mass fraction."
+    },
+    "edges": {
+      "type": "line",
+      "in": "mic",
+      "repeat": { "i": 16 },
+      "let": { "free": "0.8*max(0, 0.5 - big)" },
+      "at": ["-1.5 + (i % 4) + free*(2*rand(i, 1) - 1)", "-1.5 + floor(i/4) + free*(2*rand(i, 2) - 1)", 0.13],
+      "curve": { "over": { "q": [0, "2*pi", 40] }, "at": ["max(big, 0.001)*cos(q)/(abs(cos(q))^sq + abs(sin(q))^sq)^(1/sq)", "max(big, 0.001)*sin(q)/(abs(cos(q))^sq + abs(sin(q))^sq)^(1/sq)", 0] },
+      "tone": "ink",
+      "width": 1.5,
+      "show": "grown > 0.01"
+    },
+    "frame": { "type": "line", "in": "mic", "points": [[-2, -2, 0.2], [2, -2, 0.2], [2, 2, 0.2], [-2, 2, 0.2]], "closed": true, "tone": "ink", "width": 2.5 },
+    "lid": { "type": "box", "in": "mic", "at": [0, 0, 0.3], "size": [4, 4, 0.1], "tone": "cover", "show": "quiz" },
+    "lidQ": { "type": "label", "at": [0, 0, 0.5], "side": "center", "text": "?", "show": "quiz", "labelSize": 2.2, "in": "mic" },
+    "micL": { "type": "label", "at": [0, 2.4, 0.2], "side": "center", "text": "Microstructure", "in": "mic" },
+    "micT": { "type": "label", "at": [0, -2.4, 0.2], "side": "center", "text": "{T:3}", "tone": "hot", "labelSize": 1.2, "in": "mic" }
+  },
+  "plots": {
+    "shares": {
+      "title": "Microconstituents during cooling",
+      "xLabel": "Time",
+      "yLabel": "Mass fraction",
+      "yUnit": "%",
+      "range": [0, 100],
+      "y": [
+        { "expr": "100*grown", "label": "Primary grains", "unit": "%", "tone": "lead" },
+        { "expr": "100*(1 - grown)*(1 - frozen)", "label": "Liquid", "unit": "%", "tone": "melt" },
+        { "expr": "100*(1 - grown)*frozen", "label": "Eutectic stripes", "unit": "%", "tone": "tin" }
+      ]
+    }
+  },
+  "readouts": [
+    { "expr": "100*wl", "label": "Left phase", "unit": "%", "digits": 2 },
+    { "expr": "cl", "digits": 2 },
+    { "expr": "cr", "digits": 2 }
+  ],
+  "equations": {
+    "tin": { "tex": "\\sym{wl}\\,\\sym{cl} + (1 - \\sym{wl})\\,\\sym{cr} = \\sym{C0}", "about": "Mass balance of tin across the two phases, which gives the lever rule." }
+  },
+  "story": [
+    {
+      "id": "phases",
+      "title": "Phases on the map",
+      "at": 0,
+      "until": 2.5,
+      "set": { "C0": 40, "quiz": 0 },
+      "show": [],
+      "say": "The phase diagram maps composition across and temperature up, with regions $L$, $\\alpha + L$, $\\beta + L$, and $\\alpha + \\beta$. The [copper point](dot) is an alloy with {C0:2} tin cooling straight down. Above the [liquidus line](liqA) all is liquid; at {Tliq:3} it crosses into $\\alpha + L$ and the first $\\alpha$ [grains](grains) appear in the microstructure."
+    },
+    {
+      "id": "tieline",
+      "title": "Tie line gives compositions",
+      "at": 2.5,
+      "until": 2.92,
+      "set": { "C0": 40, "quiz": 0 },
+      "show": ["cl", "cr"],
+      "say": "Inside $\\alpha + L$, a horizontal tie line crosses the region at {T:3}. Its left end meets the [solidus line](solA), so the $\\alpha$ grains hold {cl:2} tin. Its right end meets the [liquidus line](liqA), so the liquid holds {cr:2} tin."
+    },
+    {
+      "id": "lever",
+      "title": "Opposite arm gives phase share",
+      "at": 2.92,
+      "until": 2.92,
+      "set": { "C0": 40, "quiz": 0 },
+      "show": ["tin"],
+      "ask": {
+        "question": "At {T:3}, our alloy ({C0:2} tin) lies on the [tie line](bar) between $\\alpha$ ({cl:2} tin) and liquid $L$ ({cr:2} tin). The [copper point](dot) is closer to the liquid end. Which phase has the larger mass fraction?",
+        "set": { "C0": 40, "quiz": 1 },
+        "options": [
+          { "text": "More $\\alpha$ solid, because the left arm is longer", "reply": "The left arm is longer, but the lever rule works like a seesaw: a smaller mass far from the fulcrum balances a larger mass close to it." },
+          { "text": "More liquid $L$", "right": true, "reply": "Like a seesaw, the larger mass sits closer to the fulcrum. Each phase's mass fraction equals the opposite arm divided by the full tie line." },
+          { "text": "Equal amounts of both", "reply": "Equal amounts would put the copper point at the midpoint of the tie line. Here it sits much closer to the liquid end." }
+        ]
+      },
+      "say": "By the lever rule, each arm has the colour of the phase whose share it gives: the blue [right arm](armR_lead) gives {100*wl:2|%} $\\alpha$, and the amber [left arm](armL_melt) gives {100*(1 - wl):2|%} liquid $L$. The $\\alpha$ [grains](grains) in the microstructure cover the same share."
+    },
+    {
+      "id": "eutectic",
+      "title": "Melt freezes as eutectic stripes",
+      "at": 2.92,
+      "until": 6.8,
+      "set": { "C0": 40, "quiz": 0 },
+      "show": ["C0", "shares"],
+      "say": "When cooling reaches the [eutectic temperature](eutPt) ({TE:3}), the remaining liquid has the eutectic composition ({CE:3} tin). It freezes at constant temperature into fine alternating [stripes](stripes) of $\\alpha$ and $\\beta$. Try setting $C_0$ to 62% so the alloy passes straight through the eutectic point and freezes all at once."
+    }
+  ],
+  "checks": [
+    { "about": "The tin in both parts adds up to the tin of the alloy", "expr": "see > 0.5 ? wl*cl + (1 - wl)*cr : C0", "equals": "C0" },
+    { "about": "The seesaw balances: weight times arm is the same on both sides", "expr": "see > 0.5 ? wl*(C0 - cl) : 0", "equals": "see > 0.5 ? (1 - wl)*(cr - C0) : 0", "scale": "CE" },
+    { "about": "Freezing step by step, each step giving its tin back to the melt, arrives at the lever rule", "expr": "C0 < CE ? ws : grown", "equals": "grown", "tol": 0.004, "scale": "1" },
+    { "about": "The grains that are drawn cover their share of the picture", "expr": "integral(q, 0, pi/4, 4*big^2/(cos(q)^sq + sin(q)^sq)^(2/sq))", "equals": "grown", "scale": "1", "tol": 0.002 },
+    { "about": "Stripes hold the tin of the last melt", "expr": "leadIn*solLead(TE) + (1 - leadIn)*solTin(TE)", "equals": "CE" },
+    { "about": "All lead-rich solid at the end is what the grains and the stripes hold just below 183 °C", "expr": "C0 < CE ? share(TE) + (1 - share(TE))*leadIn : (1 - share(TE))*leadIn", "equals": "(solTin(TE) - C0)/(solTin(TE) - solLead(TE))" },
+    { "about": "Callister, chapter 9: 40 % tin just above 183 °C is half solid (50.2 %)", "expr": "100*wl", "equals": 50.2, "at": 4, "with": { "C0": 40 }, "tol": 0.002 },
+    { "about": "Callister, chapter 9: 40 % tin at 150 °C is two thirds lead-rich solid", "expr": "100*(solTin(150) - C0)/(solTin(150) - solLead(150))", "equals": 66.7, "with": { "C0": 40 }, "tol": 0.002 },
+    { "about": "The nearer end has the larger share", "expr": "see < 0.5 || abs(cr + cl - 2*C0) < 0.01 || (C0 - cl < cr - C0) == (wl > 0.5)" }
+  ]
+}

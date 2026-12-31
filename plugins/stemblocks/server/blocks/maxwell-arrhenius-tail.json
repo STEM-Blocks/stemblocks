@@ -1,0 +1,437 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "maxwell-arrhenius-tail",
+  "title": "How temperature changes molecular energies",
+  "about": "Heating a gas spreads the molecules over a wider range of translational kinetic energies. The Maxwell-Boltzmann curve shows how many molecules fall in each energy interval. We use a low activation energy so you can see the shaded tail.",
+  "topics": [
+    "chemistry",
+    "chemical kinetics",
+    "Maxwell distribution",
+    "Arrhenius law"
+  ],
+  "params": {
+    "T": {
+      "value": 450,
+      "min": 300,
+      "max": 600,
+      "step": 10,
+      "unit": "K",
+      "label": "Final temperature"
+    },
+    "Ea": {
+      "value": 6,
+      "min": 4,
+      "max": 12,
+      "step": 1,
+      "unit": "kJ/mol",
+      "tex": "E_a",
+      "label": "Activation energy"
+    },
+    "refT": {
+      "value": 300,
+      "unit": "K",
+      "hidden": true
+    },
+    "Rg": {
+      "value": 0.008314,
+      "unit": "kJ/mol/K",
+      "hidden": true
+    },
+    "kj": {
+      "value": 1,
+      "unit": "kJ/mol",
+      "hidden": true
+    },
+    "spanT": {
+      "value": 6,
+      "unit": "s",
+      "hidden": true
+    }
+  },
+  "vars": {
+    "temp": {
+      "expr": "refT + (T-refT)*t/spanT",
+      "unit": "K"
+    },
+    "edge": "Ea/kj",
+    "share": "above(Ea/(Rg*temp))",
+    "base": "above(Ea/(Rg*refT))",
+    "gain": "100*(above(Ea/(Rg*T))/base-1)"
+  },
+  "fns": {
+    "many": {
+      "args": [
+        "e",
+        "K"
+      ],
+      "expr": "e <= 0 ? 0 : 2/sqrt(pi)*(kj/(Rg*K))^1.5*sqrt(e)*exp(-e*kj/(Rg*K))"
+    },
+    "above": {
+      "args": [
+        "z"
+      ],
+      "expr": "erfc(sqrt(z)) + 2*sqrt(z/pi)*exp(-z)"
+    }
+  },
+  "time": {
+    "duration": 6,
+    "unit": "s",
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.5,
+    "phone": 1.15,
+    "center": [
+      10,
+      4.5,
+      0
+    ],
+    "width": 23
+  },
+  "nodes": {
+    "horizontal": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          0,
+          0.1
+        ],
+        [
+          20.6,
+          0,
+          0.1
+        ]
+      ],
+      "tone": "ink",
+      "width": 1.5
+    },
+    "vertical": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          0,
+          0.1
+        ],
+        [
+          0,
+          10,
+          0.1
+        ]
+      ],
+      "tone": "ink",
+      "width": 1.5
+    },
+    "ticks": {
+      "type": "line",
+      "points": [
+        [
+          "5*j",
+          0,
+          0.1
+        ],
+        [
+          "5*j",
+          -0.22,
+          0.1
+        ]
+      ],
+      "tone": "ink",
+      "width": 1.5,
+      "repeat": {
+        "j": 5
+      }
+    },
+    "numbers": {
+      "type": "label",
+      "at": [
+        "5*j",
+        -0.77,
+        0.3
+      ],
+      "side": "center",
+      "text": "{5*j:0}",
+      "tone": "ink",
+      "repeat": {
+        "j": 5
+      }
+    },
+    "energy": {
+      "type": "label",
+      "at": [
+        10,
+        -2,
+        0.3
+      ],
+      "side": "center",
+      "text": "Energy (kJ/mol)",
+      "tone": "ink"
+    },
+    "count": {
+      "type": "label",
+      "at": [
+        4,
+        10.9,
+        0.3
+      ],
+      "side": "center",
+      "text": "Number of molecules",
+      "tone": "ink"
+    },
+    "tail": {
+      "type": "extrude",
+      "curve": {
+        "over": {
+          "q": [
+            -1,
+            101,
+            102
+          ]
+        },
+        "at": [
+          "edge+(20-edge)*clamp(q/100,0,1)",
+          "q<0 || q>100 ? 0 : 48*many(edge+(20-edge)*q/100,temp)"
+        ]
+      },
+      "depth": 0.01,
+      "tone": "hot",
+      "opacity": 0.55
+    },
+    "reference": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            220
+          ]
+        },
+        "at": [
+          "20*u^2",
+          "48*many(20*u^2,refT)",
+          0.15
+        ]
+      },
+      "tone": "cold",
+      "width": 1.6
+    },
+    "live": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            220
+          ]
+        },
+        "at": [
+          "20*u^2",
+          "48*many(20*u^2,temp)",
+          0.15
+        ]
+      },
+      "tone": "hot",
+      "width": 3.5
+    },
+    "wall": {
+      "type": "line",
+      "points": [
+        [
+          "edge",
+          0,
+          0.1
+        ],
+        [
+          "edge",
+          8,
+          0.1
+        ]
+      ],
+      "tone": "ink",
+      "width": 2
+    },
+    "threshold": {
+      "type": "label",
+      "at": [
+        "edge",
+        8.8,
+        0.3
+      ],
+      "side": "center",
+      "text": "$E_a$",
+      "tone": "ink"
+    },
+    "fixed": {
+      "type": "label",
+      "at": [
+        16.9,
+        8.6,
+        0.3
+      ],
+      "side": "center",
+      "text": "Ref. {refT:3}",
+      "tone": "cold"
+    },
+    "now": {
+      "type": "label",
+      "at": [
+        16.9,
+        7,
+        0.3
+      ],
+      "side": "center",
+      "text": "{temp:3}",
+      "tone": "hot"
+    },
+    "portion": {
+      "type": "label",
+      "at": [
+        16.9,
+        5.4,
+        0.3
+      ],
+      "side": "center",
+      "text": "Tail {100*share:3} %",
+      "tone": "hot"
+    }
+  },
+  "story": [
+    {
+      "id": "threshold",
+      "title": "Enough energy to react",
+      "at": 0,
+      "until": 6,
+      "set": {
+        "T": 340,
+        "Ea": 6
+      },
+      "say": "In this model only molecules to the right of [the line](wall) have enough energy to react. The shaded area represents {100*share:3} % of all molecules. A reaction also needs the right collision orientation."
+    },
+    {
+      "id": "predict",
+      "title": "A small rise in temperature",
+      "at": 0,
+      "until": 6,
+      "set": {
+        "T": 310,
+        "Ea": 12
+      },
+      "say": "The share rises from {100*base:3} % to {100*above(Ea/(Rg*T)):3} %. Relative to the starting share, that is an increase of {gain:3} %.",
+      "ask": {
+        "question": "The gas warms by {T-refT:2|K}, or {100*(T/refT-1):2} %. How much does the share above the threshold grow relative to its initial value?",
+        "options": [
+          {
+            "text": "By the same percentage",
+            "reply": "The tail starts so small that even a narrow extra strip adds a large fraction to it."
+          },
+          {
+            "text": "By a much larger percentage",
+            "right": true,
+            "reply": "Compare the added area with the small tail you started with."
+          }
+        ]
+      }
+    },
+    {
+      "id": "heat",
+      "title": "The peak falls and shifts to the right",
+      "at": 0,
+      "until": 6,
+      "set": {
+        "T": 500,
+        "Ea": 6
+      },
+      "say": "Follow the orange curve as the gas warms. More molecules cross the energy threshold. The total area under the curve stays the same because the number of molecules stays the same."
+    },
+    {
+      "id": "catalyst",
+      "title": "A catalyst lowers the threshold",
+      "at": 6,
+      "until": 6,
+      "set": {
+        "T": 400,
+        "Ea": 9
+      },
+      "say": "Lower the activation energy. A catalyst provides another reaction pathway. The line moves left and the shaded area grows, even though the temperature and the curve stay the same.",
+      "show": [
+        "Ea"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "about": "The distribution integrates to unity",
+      "expr": "integral(u,0,10,2*u*many(u^2,temp))",
+      "equals": 1,
+      "tol": 0.001,
+      "at": 0,
+      "with": {
+        "T": 310,
+        "Ea": 12
+      }
+    },
+    {
+      "about": "Peak density at the reference temperature",
+      "expr": "many(1.2471,temp)",
+      "equals": 0.19402672,
+      "tol": 0.0001,
+      "at": 0,
+      "with": {
+        "T": 310,
+        "Ea": 12
+      }
+    },
+    {
+      "about": "Zero slope at the most probable energy",
+      "expr": "many(1.2481,temp)/many(1.2461,temp)",
+      "equals": 1,
+      "tol": 1e-06,
+      "at": 0,
+      "with": {
+        "T": 310,
+        "Ea": 12
+      }
+    },
+    {
+      "about": "Reference tail fraction",
+      "expr": "share",
+      "equals": 0.022065024,
+      "tol": 1e-05,
+      "at": 0,
+      "with": {
+        "T": 310,
+        "Ea": 12
+      }
+    },
+    {
+      "about": "Tail ratio after heating",
+      "expr": "share/base",
+      "equals": 1.15198886,
+      "tol": 0.0001,
+      "at": 6,
+      "with": {
+        "T": 310,
+        "Ea": 12
+      }
+    },
+    {
+      "about": "Area of the heated tail",
+      "expr": "integral(u,12,80,many(u,temp))",
+      "equals": 0.02541866,
+      "tol": 0.0001,
+      "at": 6,
+      "with": {
+        "T": 310,
+        "Ea": 12
+      }
+    }
+  ]
+}

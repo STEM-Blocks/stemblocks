@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "stemblocks": {
+      "command": "node",
+      "args": ["./server/cli.mjs", "--workspace"],
+      "cwd": "."
+    }
+  }
+}

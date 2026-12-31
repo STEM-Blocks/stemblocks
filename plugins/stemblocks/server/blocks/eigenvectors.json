@@ -1,0 +1,678 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "eigenvectors",
+  "title": "Eigenvectors: directions that a matrix does not turn",
+  "about": "A matrix usually rotates a vector and changes its length. Certain non-zero vectors keep their line and only scale: these are the eigenvectors, and their scaling factor is the eigenvalue. Here the unit arrow $\\vec{v}$ sweeps around the circle while $A\\vec{v}$ shows its image under the matrix.",
+  "topics": [
+    "linear algebra",
+    "eigenvectors",
+    "eigenvalues",
+    "matrices"
+  ],
+  "params": {
+    "a": {
+      "value": 2,
+      "min": -3,
+      "max": 3,
+      "step": 0.5,
+      "label": "Matrix, top left",
+      "tex": "a"
+    },
+    "b": {
+      "value": 1,
+      "min": -3,
+      "max": 3,
+      "step": 0.5,
+      "label": "Matrix, top right",
+      "tex": "b"
+    },
+    "c": {
+      "value": 1,
+      "min": -3,
+      "max": 3,
+      "step": 0.5,
+      "label": "Matrix, bottom left",
+      "tex": "c"
+    },
+    "d": {
+      "value": 2,
+      "min": -3,
+      "max": 3,
+      "step": 0.5,
+      "label": "Matrix, bottom right",
+      "tex": "d"
+    },
+    "sec": {
+      "value": 1,
+      "hidden": true,
+      "unit": "s",
+      "about": "One second"
+    },
+    "lines": {
+      "value": 2,
+      "hidden": true
+    },
+    "path": {
+      "value": 1,
+      "hidden": true,
+      "about": "1 draws the path of the tip of Av"
+    }
+  },
+  "vars": {
+    "ph": {
+      "expr": "tau*t/(12*sec)",
+      "label": "Direction of v",
+      "unit": "rad"
+    },
+    "vx": {
+      "expr": "cos(ph)"
+    },
+    "vy": {
+      "expr": "sin(ph)"
+    },
+    "wx": {
+      "expr": "a*vx + b*vy"
+    },
+    "wy": {
+      "expr": "c*vx + d*vy"
+    },
+    "turned": {
+      "expr": "off(ph)",
+      "label": "Angle from v to Av",
+      "tex": "\\alpha",
+      "unit": "deg"
+    },
+    "len": {
+      "expr": "hypot(wx, wy)",
+      "label": "Length of Av",
+      "tex": "|Av|"
+    },
+    "tr": {
+      "expr": "a + d"
+    },
+    "det": {
+      "expr": "a*d - b*c"
+    },
+    "disc": {
+      "expr": "tr^2/4 - det",
+      "about": "Below zero there is no real eigenvalue"
+    },
+    "real": {
+      "expr": "disc > -1e-9 ? 1 : 0"
+    },
+    "root": {
+      "expr": "sqrt(max(disc, 0))"
+    },
+    "L1": {
+      "expr": "tr/2 + root",
+      "label": "First eigenvalue",
+      "tex": "\\lambda_1"
+    },
+    "L2": {
+      "expr": "tr/2 - root",
+      "label": "Second eigenvalue",
+      "tex": "\\lambda_2"
+    },
+    "every": {
+      "expr": "abs(b) + abs(c) + abs(a - d) < 1e-9 ? 1 : 0",
+      "about": "1 when every direction is an eigenvector"
+    },
+    "q1": {
+      "expr": "dir(L1)"
+    },
+    "q2": {
+      "expr": "every > 0.5 ? pi/2 : dir(L2)"
+    },
+    "on": {
+      "expr": "abs(wx*vy - wy*vx) < 0.035*max(len, 0.2) || len < 1e-6 ? 1 : 0",
+      "about": "1 while both arrows lie on the same line"
+    }
+  },
+  "fns": {
+    "dir": {
+      "args": [
+        "L"
+      ],
+      "expr": "abs(b) + abs(L - a) > abs(c) + abs(L - d) ? atan2(L - a, b) : atan2(c, L - d)",
+      "about": "Direction of the eigenvector for eigenvalue L"
+    },
+    "off": {
+      "args": [
+        "f"
+      ],
+      "expr": "atan2(cos(f)*(c*cos(f) + d*sin(f)) - sin(f)*(a*cos(f) + b*sin(f)), cos(f)*(a*cos(f) + b*sin(f)) + sin(f)*(c*cos(f) + d*sin(f)))*180/pi",
+      "about": "Angle from v to Av, in degrees"
+    },
+    "poly": {
+      "args": [
+        "x"
+      ],
+      "expr": "x^2 - tr*x + det"
+    }
+  },
+  "time": {
+    "duration": 12,
+    "unit": "s",
+    "rate": 1,
+    "loop": true,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.6,
+    "phone": 1.35,
+    "center": [
+      -1.7,
+      0.1,
+      0
+    ],
+    "width": 13.6
+  },
+  "nodes": {
+    "mat_a": {
+      "type": "label",
+      "at": [
+        -6.9,
+        0.55,
+        0
+      ],
+      "text": "{a:2}",
+      "tone": "ink",
+      "labelSize": 1.5
+    },
+    "mat_c": {
+      "type": "label",
+      "at": [
+        -6.9,
+        -0.55,
+        0
+      ],
+      "text": "{c:2}",
+      "tone": "ink",
+      "labelSize": 1.5
+    },
+    "mat_b": {
+      "type": "label",
+      "at": [
+        -5.2,
+        0.55,
+        0
+      ],
+      "text": "{b:2}",
+      "tone": "ink",
+      "labelSize": 1.5
+    },
+    "mat_d": {
+      "type": "label",
+      "at": [
+        -5.2,
+        -0.55,
+        0
+      ],
+      "text": "{d:2}",
+      "tone": "ink",
+      "labelSize": 1.5
+    },
+    "mat_lside": {
+      "type": "line",
+      "points": [
+        [
+          -7.57,
+          1.1,
+          0
+        ],
+        [
+          -7.75,
+          1.1,
+          0
+        ],
+        [
+          -7.75,
+          -1.1,
+          0
+        ],
+        [
+          -7.57,
+          -1.1,
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 2
+    },
+    "mat_rside": {
+      "type": "line",
+      "points": [
+        [
+          -4.529999999999999,
+          1.1,
+          0
+        ],
+        [
+          -4.35,
+          1.1,
+          0
+        ],
+        [
+          -4.35,
+          -1.1,
+          0
+        ],
+        [
+          -4.529999999999999,
+          -1.1,
+          0
+        ]
+      ],
+      "tone": "ink",
+      "width": 2
+    },
+    "plane": {
+      "type": "axes",
+      "x": [
+        -4,
+        4
+      ],
+      "y": [
+        -3,
+        3
+      ],
+      "size": 8,
+      "step": 1,
+      "grid": true,
+      "tone": "muted"
+    },
+    "circle": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            "tau",
+            72
+          ]
+        },
+        "at": [
+          "cos(s)",
+          "sin(s)",
+          0
+        ]
+      },
+      "tone": "muted",
+      "width": 1.5,
+      "dash": true,
+      "about": "Unit circle traced by the tip of v"
+    },
+    "ellipse": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            "tau",
+            96
+          ]
+        },
+        "at": [
+          "a*cos(s) + b*sin(s)",
+          "c*cos(s) + d*sin(s)",
+          0
+        ]
+      },
+      "tone": "velocity",
+      "width": 1.5,
+      "opacity": 0.6,
+      "show": "path",
+      "about": "Path traced by the tip of Av"
+    },
+    "line1": {
+      "type": "line",
+      "points": [
+        [
+          "-5*cos(q1)",
+          "-5*sin(q1)",
+          0
+        ],
+        [
+          "5*cos(q1)",
+          "5*sin(q1)",
+          0
+        ]
+      ],
+      "tone": "accent",
+      "width": 2,
+      "dash": true,
+      "show": "min(lines, 1)*real",
+      "about": "First line kept fixed by the matrix"
+    },
+    "line2": {
+      "type": "line",
+      "points": [
+        [
+          "-5*cos(q2)",
+          "-5*sin(q2)",
+          0
+        ],
+        [
+          "5*cos(q2)",
+          "5*sin(q2)",
+          0
+        ]
+      ],
+      "tone": "accent",
+      "width": 2,
+      "dash": true,
+      "show": "max(lines - 1, 0)*real",
+      "about": "Second line kept fixed by the matrix"
+    },
+    "Av": {
+      "type": "arrow",
+      "at": [
+        0,
+        0,
+        0.02
+      ],
+      "vec": [
+        "wx",
+        "wy",
+        0
+      ],
+      "r": 0.045,
+      "tone": "velocity",
+      "legend": "none",
+      "label": "$A\\vec{v}$",
+      "about": "Image of v under the matrix A"
+    },
+    "v": {
+      "type": "arrow",
+      "at": [
+        0,
+        0,
+        0.04
+      ],
+      "vec": [
+        "vx",
+        "vy",
+        0
+      ],
+      "r": 0.055,
+      "tone": "on > 0.5 ? accent : ink",
+      "legend": "none",
+      "label": "$\\vec{v}$",
+      "about": "Input unit vector v, of length 1"
+    }
+  },
+  "plots": {
+    "angle": {
+      "title": "Angle from $v$ to $Av$",
+      "over": {
+        "f": [
+          0,
+          360
+        ]
+      },
+      "now": "ph*180/pi",
+      "xLabel": "Direction of $v$",
+      "xUnit": "deg",
+      "yUnit": "deg",
+      "y": [
+        {
+          "expr": "off(f*pi/180)",
+          "label": "Angle",
+          "tone": "velocity"
+        },
+        {
+          "expr": "0",
+          "mark": false,
+          "tone": "muted",
+          "dash": true,
+          "label": "Same direction"
+        }
+      ]
+    },
+    "poly": {
+      "title": "$\\det(A - \\lambda I)$",
+      "over": {
+        "x": [
+          -6,
+          6
+        ]
+      },
+      "now": "L1",
+      "xLabel": "$\\lambda$",
+      "y": [
+        {
+          "expr": "poly(x)",
+          "label": "Determinant",
+          "tone": "accent",
+          "mark": false
+        },
+        {
+          "expr": "0",
+          "mark": false,
+          "tone": "muted",
+          "dash": true,
+          "label": "Zero"
+        }
+      ],
+      "range": [
+        -6,
+        12
+      ],
+      "points": {
+        "r1": {
+          "x": "real > 0.5 ? L1 : 0/0",
+          "y": "0",
+          "label": "$\\lambda_1 = {L1:2}$"
+        },
+        "r2": {
+          "x": "real > 0.5 ? L2 : 0/0",
+          "y": "0",
+          "label": "$\\lambda_2 = {L2:2}$"
+        }
+      }
+    }
+  },
+  "readouts": [
+    "turned",
+    "len"
+  ],
+  "equations": {
+    "def": {
+      "tex": "A\\vec{v} = \\lambda\\vec{v}",
+      "about": "The matrix scales $\\vec{v}$ by a scalar $\\lambda$ without turning it."
+    },
+    "char": {
+      "tex": "\\det(A - \\lambda I) = \\lambda^2 - (\\sym{a} + \\sym{d})\\lambda + (\\sym{a}\\sym{d} - \\sym{b}\\sym{c}) = 0",
+      "about": "The roots of this characteristic equation are the eigenvalues."
+    }
+  },
+  "checks": [
+    {
+      "about": "On the first line Av is the first eigenvalue times v",
+      "expr": "real*hypot((a - L1)*cos(q1) + b*sin(q1), c*cos(q1) + (d - L1)*sin(q1))",
+      "equals": 0,
+      "scale": 1,
+      "tol": 1e-06
+    },
+    {
+      "about": "On the second line Av is the second eigenvalue times v",
+      "expr": "real*hypot((a - L2)*cos(q2) + b*sin(q2), c*cos(q2) + (d - L2)*sin(q2))",
+      "equals": 0,
+      "scale": 1,
+      "tol": 1e-06
+    },
+    {
+      "about": "With real eigenvalues their product is the determinant",
+      "expr": "real*(L1*L2 - det)",
+      "equals": 0,
+      "scale": 1,
+      "tol": 1e-06
+    }
+  ],
+  "story": [
+    {
+      "id": "most",
+      "title": "Most arrows are turned",
+      "at": 0,
+      "until": 0.6,
+      "set": {
+        "a": 2,
+        "b": 1,
+        "c": 1,
+        "d": 2,
+        "lines": 0,
+        "path": 0
+      },
+      "say": "The matrix $A$ stands on the left. It maps the [black unit arrow](v) $\\vec{v}$ to the [blue arrow](Av) $A\\vec{v}$. As $\\vec{v}$ sweeps from the $x$-axis, $A\\vec{v}$ points in a different direction: the matrix both rotates and stretches it.",
+      "show": [
+        "turned"
+      ]
+    },
+    {
+      "id": "find",
+      "title": "One direction is not turned",
+      "at": 0.6,
+      "until": 1.5,
+      "set": {
+        "a": 2,
+        "b": 1,
+        "c": 1,
+        "d": 2,
+        "lines": 1,
+        "path": 0
+      },
+      "ask": {
+        "set": {
+          "a": 2,
+          "b": 1,
+          "c": 1,
+          "d": 2,
+          "lines": 0,
+          "path": 0
+        },
+        "question": "Now $\\vec{v}$ turns further, from $18^\\circ$ to $45^\\circ$. Will the two arrows ever lie on the same line?",
+        "options": [
+          {
+            "text": "No, $A\\vec{v}$ always stays ahead",
+            "reply": "$A\\vec{v}$ starts ahead, but it rotates more slowly than $\\vec{v}$, so $\\vec{v}$ catches up."
+          },
+          {
+            "text": "Yes, $\\vec{v}$ catches up with $A\\vec{v}$",
+            "right": true,
+            "reply": "At $45^\\circ$, both arrows point along the same line."
+          }
+        ]
+      },
+      "say": "At $45^\\circ$, the angle between $\\vec{v}$ and $A\\vec{v}$ drops to zero. Every non-zero vector on this [dashed line](line1) keeps its direction under $A$. Any such vector is an eigenvector.",
+      "show": [
+        "angle"
+      ]
+    },
+    {
+      "id": "value",
+      "title": "The eigenvalue is the scaling factor",
+      "at": 1.5,
+      "until": 1.5,
+      "set": {
+        "a": 2,
+        "b": 1,
+        "c": 1,
+        "d": 2,
+        "lines": 1,
+        "path": 0
+      },
+      "say": "Here the [unit arrow](v) $\\vec{v}$ has length $1$, while the [blue arrow](Av) $A\\vec{v}$ has length {len}. Along this direction, the matrix acts like multiplication by the scalar {L1:2}. That scalar $\\lambda$ is the eigenvalue.",
+      "show": [
+        "def",
+        "len"
+      ]
+    },
+    {
+      "id": "second",
+      "title": "A second eigenvector direction",
+      "at": 1.5,
+      "until": 4.5,
+      "set": {
+        "a": 2,
+        "b": 1,
+        "c": 1,
+        "d": 2,
+        "lines": 2,
+        "path": 1
+      },
+      "say": "At $135^\\circ$, the two arrows align again on the [second line](line2). Here $A\\vec{v}$ has the same length as $\\vec{v}$, so the eigenvalue is {L2:2}. Along the way, the tip of $A\\vec{v}$ traces an [ellipse](ellipse) whose major and minor axes are these two eigenvectors, because $A$ is symmetric.",
+      "show": [
+        "angle"
+      ]
+    },
+    {
+      "id": "solve",
+      "title": "Finding eigenvalues by calculation",
+      "at": 4.5,
+      "until": 4.5,
+      "set": {
+        "a": 2,
+        "b": 1,
+        "c": 1,
+        "d": 2,
+        "lines": 2,
+        "path": 0
+      },
+      "say": "Rewriting $A\\vec{v} = \\lambda\\vec{v}$ gives $(A - \\lambda I)\\vec{v} = \\vec{0}$. A non-zero vector maps to zero only when $\\det(A - \\lambda I) = 0$. The curve crosses zero at $\\lambda = {L2:2}$ and $\\lambda = {L1:2}$; substituting each value back gives its eigenvector direction.",
+      "show": [
+        "poly",
+        "char"
+      ]
+    },
+    {
+      "id": "none",
+      "title": "A rotation leaves no direction fixed",
+      "at": 0,
+      "until": 12,
+      "set": {
+        "a": 0,
+        "b": -1,
+        "c": 1,
+        "d": 0,
+        "lines": 2,
+        "path": 0
+      },
+      "ask": {
+        "set": {
+          "a": 0,
+          "b": -1,
+          "c": 1,
+          "d": 0,
+          "lines": 0,
+          "path": 0
+        },
+        "question": "Now the matrix turns everything by $90^\\circ$. How many lines stay fixed?",
+        "options": [
+          {
+            "text": "None",
+            "right": true,
+            "reply": "Every non-zero arrow turns by $90^\\circ$, so none stays on its own line."
+          },
+          {
+            "text": "Two, as before",
+            "reply": "Not every matrix has real eigenvectors. This rotation turns every arrow by $90^\\circ$, so $A\\vec{v}$ never aligns with $\\vec{v}$."
+          },
+          {
+            "text": "All of them",
+            "reply": "Every arrow keeps its length, which is true. However, every arrow changes direction by $90^\\circ$."
+          }
+        ]
+      },
+      "say": "The angle stays at $90^\\circ$ and never reaches $0^\\circ$. In the characteristic polynomial, the parabola stays above zero, so there are no real eigenvalues. Its two roots are complex: $i$ and $-i$.",
+      "show": [
+        "angle",
+        "poly"
+      ]
+    }
+  ]
+}

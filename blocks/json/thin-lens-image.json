@@ -8,7 +8,7 @@
   "time": { "duration": 8, "rate": 1, "unit": "s" },
   "view": { "mode": "2d", "modes": [ "2d" ], "aspect": 1.45 },
   "params": {
-    "s": { "value": 30, "min": 20, "max": 40, "step": 1, "unit": "cm", "label": "Letter to lens", "tex": "s" },
+    "s": { "value": 30, "min": 23, "max": 40, "step": 1, "unit": "cm", "label": "Letter to lens", "tex": "s" },
     "place": { "value": 30, "min": 15, "max": 45, "step": 1, "unit": "cm", "hidden": true, "label": "Lens to screen" },
     "down": { "value": 0, "min": 0, "max": 9.5, "step": 0.5, "unit": "cm", "hidden": true, "label": "Card comes down by" },
     "act": { "value": 0, "hidden": true, "about": "0: the screen moves. 1: the card comes down. 2: the reader moves both." },

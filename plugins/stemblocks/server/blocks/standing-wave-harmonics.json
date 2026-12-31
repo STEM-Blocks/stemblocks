@@ -1,0 +1,646 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "standing-wave-harmonics",
+  "title": "How standing waves form on a rope",
+  "about": "A wave reflects from the fixed end of a rope. At each point, the displacements of the incoming and reflected waves add up. The top two curves show the waves separately. The black curve shows the rope.",
+  "topics": [
+    "standing waves",
+    "waves",
+    "superposition",
+    "harmonics"
+  ],
+  "params": {
+    "n": {
+      "value": 3,
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "label": "Number of loops",
+      "tex": "n"
+    },
+    "L": {
+      "value": 2,
+      "min": 1,
+      "max": 3,
+      "step": 0.25,
+      "label": "Length of the rope",
+      "tex": "L",
+      "unit": "m"
+    },
+    "v": {
+      "value": 4,
+      "min": 2,
+      "max": 8,
+      "step": 0.5,
+      "label": "Wave speed",
+      "tex": "v",
+      "unit": "m/s"
+    },
+    "A": {
+      "value": 0.2,
+      "hidden": true,
+      "unit": "m",
+      "label": "Amplitude at an antinode",
+      "tex": "A"
+    },
+    "m1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "m",
+      "about": "One metre"
+    },
+    "marks": {
+      "value": 1,
+      "hidden": true,
+      "about": "Set to 1 to mark the nodes"
+    },
+    "loops": {
+      "value": 0,
+      "hidden": true,
+      "about": "Set to 1 to show the limits of the motion"
+    }
+  },
+  "vars": {
+    "lam": {
+      "expr": "2*L/n",
+      "unit": "m",
+      "label": "Wavelength",
+      "tex": "\\lambda"
+    },
+    "f": {
+      "expr": "v/lam",
+      "unit": "Hz",
+      "label": "Frequency",
+      "tex": "f"
+    },
+    "k": {
+      "expr": "tau/lam",
+      "unit": "1/m"
+    },
+    "w": {
+      "expr": "tau*f",
+      "unit": "1/s"
+    },
+    "yNode": {
+      "expr": "n > 1.5 ? right(lam/2) + left(lam/2) : right(L) + left(L)",
+      "unit": "m",
+      "label": "At a node"
+    },
+    "yAnti": {
+      "expr": "right(lam/4) + left(lam/4)",
+      "unit": "m",
+      "label": "At an antinode"
+    }
+  },
+  "fns": {
+    "right": {
+      "args": [
+        "x"
+      ],
+      "expr": "A/2*sin(k*x - w*t)"
+    },
+    "left": {
+      "args": [
+        "x"
+      ],
+      "expr": "A/2*sin(k*x + w*t)"
+    }
+  },
+  "time": {
+    "duration": 4,
+    "unit": "s",
+    "rate": 0.35,
+    "loop": true,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.5,
+    "phone": 1.15,
+    "center": [
+      0,
+      0.2,
+      0
+    ],
+    "width": 7.6
+  },
+  "nodes": {
+    "restR": {
+      "type": "line",
+      "points": [
+        [
+          "-L/m1*1.1",
+          1.5,
+          0
+        ],
+        [
+          "L/m1*1.1",
+          1.5,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "width": 1,
+      "dash": true
+    },
+    "restL": {
+      "type": "line",
+      "points": [
+        [
+          "-L/m1*1.1",
+          0.55,
+          0
+        ],
+        [
+          "L/m1*1.1",
+          0.55,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "width": 1,
+      "dash": true
+    },
+    "restS": {
+      "type": "line",
+      "points": [
+        [
+          "-L/m1*1.1",
+          -1.0,
+          0
+        ],
+        [
+          "L/m1*1.1",
+          -1.0,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "width": 1,
+      "dash": true
+    },
+    "guides": {
+      "type": "line",
+      "repeat": {
+        "j": "n + 1"
+      },
+      "points": [
+        [
+          "(j*lam/2 - L/2)/m1*2.2",
+          1.95,
+          0
+        ],
+        [
+          "(j*lam/2 - L/2)/m1*2.2",
+          -1.65,
+          0
+        ]
+      ],
+      "tone": "accent",
+      "width": 1,
+      "dash": true,
+      "opacity": 0.6,
+      "show": "marks"
+    },
+    "waveR": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            "L",
+            96
+          ]
+        },
+        "at": [
+          "(s - L/2)/m1*2.2",
+          "1.5 + (right(s))/m1*3",
+          0
+        ]
+      },
+      "tone": "cold",
+      "width": 2.5,
+      "about": "The wave travelling to the right"
+    },
+    "waveL": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            "L",
+            96
+          ]
+        },
+        "at": [
+          "(s - L/2)/m1*2.2",
+          "0.55 + (left(s))/m1*3",
+          0
+        ]
+      },
+      "tone": "hot",
+      "width": 2.5,
+      "about": "The reflected wave travelling to the left"
+    },
+    "outer1": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            "L",
+            96
+          ]
+        },
+        "at": [
+          "(s - L/2)/m1*2.2",
+          "-1.0 + (A*sin(k*s))/m1*3",
+          0
+        ]
+      },
+      "tone": "muted",
+      "width": 1.2,
+      "about": "The two extreme positions of the rope",
+      "show": "loops",
+      "dash": true
+    },
+    "outer2": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            "L",
+            96
+          ]
+        },
+        "at": [
+          "(s - L/2)/m1*2.2",
+          "-1.0 + (-A*sin(k*s))/m1*3",
+          0
+        ]
+      },
+      "tone": "muted",
+      "width": 1.2,
+      "about": "The two extreme positions of the rope",
+      "show": "loops",
+      "dash": true
+    },
+    "rope": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            "L",
+            96
+          ]
+        },
+        "at": [
+          "(s - L/2)/m1*2.2",
+          "-1.0 + (right(s) + left(s))/m1*3",
+          0
+        ]
+      },
+      "tone": "ink",
+      "width": 4,
+      "about": "The black curve shows the sum of the two displacements."
+    },
+    "wallA": {
+      "type": "box",
+      "at": [
+        "-L/m1*1.1 - 0.06",
+        -1.0,
+        0
+      ],
+      "size": [
+        0.12,
+        1.3,
+        0.3
+      ],
+      "material": "steel",
+      "about": "The rope is tied here and cannot move."
+    },
+    "wallB": {
+      "type": "box",
+      "at": [
+        "L/m1*1.1 + 0.06",
+        -1.0,
+        0
+      ],
+      "size": [
+        0.12,
+        1.3,
+        0.3
+      ],
+      "material": "steel",
+      "about": "The rope is tied here and cannot move."
+    },
+    "nodesDots": {
+      "type": "sphere",
+      "repeat": {
+        "j": "n + 1"
+      },
+      "at": [
+        "(j*lam/2 - L/2)/m1*2.2",
+        -1.0,
+        0.05
+      ],
+      "r": 0.07,
+      "tone": "accent",
+      "show": "marks",
+      "about": "The two displacements always cancel at a node."
+    },
+    "goR": {
+      "type": "arrow",
+      "at": [
+        "L/m1*1.1 - 0.65",
+        2.02,
+        0
+      ],
+      "vec": [
+        0.55,
+        0,
+        0
+      ],
+      "r": 0.025,
+      "tone": "cold",
+      "legend": "none"
+    },
+    "goL": {
+      "type": "arrow",
+      "at": [
+        "L/m1*1.1 - 0.1",
+        1.07,
+        0
+      ],
+      "vec": [
+        -0.55,
+        0,
+        0
+      ],
+      "r": 0.025,
+      "tone": "hot",
+      "legend": "none"
+    },
+    "nameR": {
+      "type": "label",
+      "at": [
+        "-L/m1*1.1",
+        2.02,
+        0
+      ],
+      "text": "To the right",
+      "side": "right",
+      "tone": "cold"
+    },
+    "nameL": {
+      "type": "label",
+      "at": [
+        "-L/m1*1.1",
+        1.07,
+        0
+      ],
+      "text": "To the left",
+      "side": "right",
+      "tone": "hot"
+    },
+    "nameS": {
+      "type": "label",
+      "at": [
+        "-L/m1*1.1",
+        -0.2,
+        0
+      ],
+      "text": "Both waves on the rope",
+      "side": "right",
+      "tone": "ink"
+    }
+  },
+  "plots": {
+    "two": {
+      "title": "Displacement at two points on the rope",
+      "yUnit": "m",
+      "y": [
+        {
+          "expr": "yAnti",
+          "label": "At an antinode",
+          "tone": "velocity"
+        },
+        {
+          "expr": "yNode",
+          "label": "At a node",
+          "tone": "accent"
+        }
+      ]
+    },
+    "tones": {
+      "title": "Harmonic frequencies",
+      "over": {
+        "q": [
+          1,
+          5
+        ]
+      },
+      "now": "n",
+      "xLabel": "Number of loops $n$",
+      "yUnit": "Hz",
+      "y": [
+        {
+          "expr": "q*v/(2*L)",
+          "as": "stems",
+          "label": "Frequency",
+          "unit": "Hz",
+          "tone": "accent"
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "lam",
+    "f"
+  ],
+  "equations": {
+    "sum": {
+      "tex": "y = \\tfrac{A}{2}\\sin(kx - \\omega t) + \\tfrac{A}{2}\\sin(kx + \\omega t) = A\\sin(kx)\\cos(\\omega t)",
+      "about": "Position sets the amplitude. The cosine tells you how the displacement changes with time."
+    },
+    "fit": {
+      "tex": "\\sym{L} = \\sym{n}\\,\\frac{\\sym{lam}}{2}",
+      "about": "Each loop spans half a wavelength"
+    },
+    "freq": {
+      "tex": "f_n = \\frac{\\sym{n}\\,\\sym{v}}{2\\sym{L}}",
+      "about": "The frequency is proportional to the number of loops at a fixed length and wave speed"
+    }
+  },
+  "checks": [
+    {
+      "about": "The rope does not move where it is tied",
+      "expr": "abs(right(0*m1) + left(0*m1)) + abs(right(L) + left(L))",
+      "equals": 0,
+      "scale": "A",
+      "tol": 1e-06
+    },
+    {
+      "about": "The two waves add up to sin(kx) cos(wt)",
+      "expr": "right(0.37*L) + left(0.37*L)",
+      "equals": "A*sin(k*0.37*L)*cos(w*t)",
+      "scale": "A",
+      "tol": 1e-06
+    },
+    {
+      "about": "The wave equation holds: acceleration is speed squared times curvature",
+      "expr": "(right(0.37*L + 1e-3*m1) + left(0.37*L + 1e-3*m1) - 2*(right(0.37*L) + left(0.37*L)) + right(0.37*L - 1e-3*m1) + left(0.37*L - 1e-3*m1))/(1e-3*m1)^2*v^2",
+      "equals": "-w^2*(right(0.37*L) + left(0.37*L))",
+      "scale": "A*w^2",
+      "tol": 0.001
+    }
+  ],
+  "story": [
+    {
+      "id": "meet",
+      "title": "Where the rope stays still",
+      "at": 0,
+      "until": 0.71,
+      "set": {
+        "n": 3,
+        "L": 2,
+        "v": 4,
+        "marks": 1,
+        "loops": 0
+      },
+      "ask": {
+        "set": {
+          "n": 3,
+          "L": 2,
+          "v": 4,
+          "marks": 0,
+          "loops": 0
+        },
+        "question": "The [blue wave](waveR) travels to the right and the [orange wave](waveL) to the left. Both have the same amplitude and frequency. How will the [rope](rope) move?",
+        "options": [
+          {
+            "text": "The whole rope stays still",
+            "reply": "The rope does straighten for an instant. A quarter of a period later, the crests of the two waves coincide."
+          },
+          {
+            "text": "Some points stay still while others move up and down",
+            "right": true,
+            "reply": "The displacements always cancel at some points. Elsewhere they can add together."
+          },
+          {
+            "text": "The crests travel along the rope",
+            "reply": "Each wave travels along the rope. Watch the black curve, though. Its peaks move up and down in place."
+          }
+        ]
+      },
+      "say": "Follow the vertical lines up from the [marked points](nodesDots). The blue and orange waves always have opposite displacements there. Their sum stays zero, so these points never move. We call them nodes.",
+      "show": [
+        "two"
+      ]
+    },
+    {
+      "id": "anti",
+      "title": "Where the rope moves furthest",
+      "at": 0,
+      "until": 0.71,
+      "set": {
+        "n": 3,
+        "L": 2,
+        "v": 4,
+        "marks": 1,
+        "loops": 1
+      },
+      "say": "Halfway between neighbouring nodes, crest meets crest and trough meets trough. The amplitude there is twice that of either wave alone. These points are called antinodes. The dashed curves show how far the rope can move.",
+      "show": [
+        "two",
+        "sum"
+      ]
+    },
+    {
+      "id": "fit",
+      "title": "How many loops fit on the rope",
+      "at": 0,
+      "until": 1.08,
+      "set": {
+        "n": 2,
+        "L": 2,
+        "v": 4,
+        "marks": 1,
+        "loops": 1
+      },
+      "say": "Both ends are fixed, so both must be nodes. Each loop between neighbouring nodes spans half a wavelength. The rope must therefore hold a whole number of loops. Change the number of loops. For $n = {n}$, the wavelength is {lam}.",
+      "show": [
+        "n",
+        "fit"
+      ]
+    },
+    {
+      "id": "double",
+      "title": "More loops mean a higher frequency",
+      "at": 0,
+      "until": 1,
+      "set": {
+        "n": 2,
+        "L": 2,
+        "v": 4,
+        "marks": 1,
+        "loops": 1
+      },
+      "ask": {
+        "set": {
+          "n": 1,
+          "L": 2,
+          "v": 4,
+          "marks": 1,
+          "loops": 1
+        },
+        "question": "With one loop, the rope vibrates once per second. The rope length and wave speed stay the same. How often will the rope vibrate with two loops?",
+        "options": [
+          {
+            "text": "Twice per second",
+            "right": true,
+            "reply": "Two loops halve the wavelength. At the same wave speed, twice as many wavelengths pass a point each second."
+          },
+          {
+            "text": "Once per second",
+            "reply": "At the same speed and frequency, the wavelength would stay the same. The rope would still have just one loop."
+          },
+          {
+            "text": "Once every two seconds",
+            "reply": "Halving the frequency would double the wavelength. Two loops need half the original wavelength."
+          }
+        ]
+      },
+      "say": "Halving the wavelength doubles the frequency, so $f = v/\\lambda = {f}$. Each extra loop raises the frequency by the same amount. The graph shows these whole-number multiples of the lowest frequency, called harmonics.",
+      "show": [
+        "tones",
+        "freq"
+      ]
+    },
+    {
+      "id": "tune",
+      "title": "Two ways to raise the pitch",
+      "at": 0,
+      "until": 1,
+      "set": {
+        "n": 1,
+        "L": 1,
+        "v": 4,
+        "marks": 1,
+        "loops": 1
+      },
+      "say": "At a fixed wave speed, halving the rope length doubles the lowest frequency. The lowest frequency is now {f}. Pressing a guitar string against a fret shortens the part that vibrates. Tightening the string also raises the pitch because waves travel faster. Increase the wave speed and check the frequency.",
+      "show": [
+        "L",
+        "v",
+        "freq"
+      ]
+    }
+  ]
+}

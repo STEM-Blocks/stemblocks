@@ -1,0 +1,492 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "beam-deflection",
+  "title": "How a beam bends and breaks under a load",
+  "about": "Weight bends a plank: its lower fibres are pulled longer and its upper ones squeezed shorter. How hard depends on the weight and on where it lies, because each support works on the plank like a lever. Here one plank gets its sandbags in a pile, the other gets them spread out. The colour shows how hard the wood is strained. Only the round picture enlarges the bend.",
+  "topics": ["mechanics of materials", "civil engineering", "bending", "deflection", "stress"],
+  "tones": {
+    "sack": { "light": "#a87838", "dark": "#d3a868" }
+  },
+  "params": {
+    "a": { "value": 2, "min": 0.5, "max": 2, "step": 0.25, "unit": "m", "hidden": true, "label": "Pile, from the left support", "tex": "a" },
+    "h": { "value": 0.04, "min": 0.03, "max": 0.055, "step": 0.005, "unit": "m", "hidden": true, "label": "Thickness of both planks", "tex": "h" },
+    "look": { "value": 2, "min": 0.1, "max": 3.9, "step": 0.05, "unit": "m", "hidden": true, "label": "Spot under the lens, from the left support" },
+    "L": { "value": 4, "unit": "m", "hidden": true, "label": "Length", "tex": "L" },
+    "wide": { "value": 0.25, "unit": "m", "hidden": true, "about": "Width of a plank" },
+    "c": { "value": 0.5, "unit": "m", "hidden": true, "about": "Length of a bag" },
+    "E": { "value": 11000000000, "unit": "Pa", "hidden": true, "label": "Stiffness of the wood", "tex": "E" },
+    "strong": { "value": 40000000, "unit": "Pa", "hidden": true, "label": "Strength of the wood", "about": "Bending stress at which this spruce breaks" },
+    "rho": { "value": 450, "unit": "kg/m^3", "hidden": true, "about": "Density of spruce" },
+    "bag": { "value": 25, "unit": "kg", "hidden": true, "label": "One bag" },
+    "g": { "value": 9.81, "unit": "m/s^2", "hidden": true },
+    "high": { "value": 0.45, "unit": "m", "hidden": true, "about": "Height of the supports" },
+    "beat": { "value": 0.7, "unit": "s", "hidden": true, "about": "Time from one bag to the next" },
+    "m1": { "value": 1, "unit": "m", "hidden": true, "about": "One metre" },
+    "sec": { "value": 1, "unit": "s", "hidden": true, "about": "One second" }
+  },
+  "vars": {
+    "shape": { "expr": "wide*h^3/12", "unit": "m^4", "label": "Shape of the section", "tex": "I" },
+    "W": { "expr": "bag*g", "unit": "N", "label": "Weight of one bag" },
+    "most": { "expr": "strong*shape/(h/2)", "unit": "N*m", "label": "Bending moment that breaks it" },
+    "xP": { "expr": "a - c/2 + c*(L - a)/L", "unit": "m", "about": "Where the upper plank bends hardest" },
+    "bagsP": { "expr": "sum(i, 0, 23, on(i, min(t, brokeP)))", "about": "Bags that the upper plank carries" },
+    "bagsS": { "expr": "sum(i, 0, 23, on(i, min(t, brokeS)))", "about": "Bags that the lower plank carries" },
+    "countP": { "expr": "ceil(bagsP - 0.01)", "label": "Bags in the pile" },
+    "countS": { "expr": "ceil(bagsS - 0.01)", "label": "Bags spread out" },
+    "eps": { "expr": "t <= brokeP ? bendP(look)*h/(2*E*shape) : 0*1", "label": "Stretch of the lowest fibre under the lens" },
+    "wideL": { "expr": "0.033*m1", "unit": "m", "about": "What the lens shows, from its middle to its rim" },
+    "more": { "expr": "60", "about": "How many times the lens exaggerates the bend" },
+    "turnL": { "expr": "max(0.0001, more*eps*2*wideL/h)", "about": "Turn of the wood from the middle of the lens to its rim" },
+    "leftL": { "expr": "look <= xP ? 1 : 0", "about": "The lens looks at the left half" },
+    "tiltL": { "expr": "t <= brokeP ? 0*1 : leftL > 0.5 ? tilt(0) : tilt(1)" },
+    "farL": { "expr": "leftL > 0.5 ? look : L - look", "unit": "m" },
+    "lastP": { "expr": "1 + sum(n, 1, 24, self(xP) + W*n*one(xP, a - c/2) < most ? 1 : 0)", "label": "Bag that breaks the plank, in a pile" },
+    "lastS": { "expr": "1 + sum(n, 1, 24, self(L/2) + W*sum(i, 0, n - 1, one(L/2, spot(i)*c)) < most ? 1 : 0)", "label": "Bag that breaks the plank, spread out" },
+    "useP": { "expr": "bendP(xP)/most", "label": "Load on the wood, pile" },
+    "useS": { "expr": "bendS(L/2)/most", "label": "Load on the wood, spread" }
+  },
+  "fns": {
+    "on": {
+      "args": ["i", "q"],
+      "expr": "smooth((i + 1)*beat - 0.1*sec, (i + 1)*beat + 0.1*sec, q)",
+      "about": "Share of bag i that the plank carries at the time q"
+    },
+    "spot": {
+      "args": ["i"],
+      "expr": "i%2 == 0 ? (i%8)/2 : 7 - (i%8 - 1)/2",
+      "about": "Place of bag i on the lower plank: from both ends to the middle, layer after layer"
+    },
+    "heap": { "args": ["j"], "expr": "sum(n, 0, 2, on((j < 4 ? 2*j : 15 - 2*j) + 8*n, min(t, brokeS)))", "about": "Bags on place j of the lower plank" },
+    "pos": { "args": ["x"], "expr": "max(x, 0*m1)" },
+    "one": {
+      "args": ["x", "s"],
+      "expr": "(L - s - c/2)/L*x - (pos(x - s)^2 - pos(x - s - c)^2)/(2*c)",
+      "about": "Bending moment at x for each newton in a bag that starts at s: the support force times its arm, less what the bag itself takes back"
+    },
+    "self": { "args": ["x"], "expr": "rho*g*wide*h*x*(L - x)/2", "about": "Bending moment of the plank's own weight" },
+    "bendP": { "args": ["x"], "expr": "self(x) + W*bagsP*one(x, a - c/2)", "about": "Bending moment in the upper plank" },
+    "bendS": { "args": ["x"], "expr": "self(x) + W*sum(j, 0, 7, heap(j)*one(x, j*c))", "about": "Bending moment in the lower plank" },
+    "raw": { "args": ["x", "s"], "expr": "(L - s - c/2)/L*x^3/6 - (pos(x - s)^4 - pos(x - s - c)^4)/(24*c)" },
+    "dip": { "args": ["x", "s"], "expr": "raw(x, s) - raw(L, s)*x/L", "about": "The moment of one bag added up twice, with both ends held" },
+    "dipSelf": { "args": ["x"], "expr": "rho*g*wide*h*(L*x^3/12 - x^4/24 - L^3*x/24)" },
+    "yP": { "args": ["x"], "expr": "(dipSelf(x) + W*bagsP*dip(x, a - c/2))/(E*shape)", "about": "Bend of the upper plank, up is positive" },
+    "yS": { "args": ["x"], "expr": "(dipSelf(x) + W*sum(j, 0, 7, heap(j)*dip(x, j*c)))/(E*shape)", "about": "Bend of the lower plank" },
+    "len": { "args": ["i"], "expr": "i == 0 ? xP : i == 1 ? L - xP : L/2", "about": "Length of a broken half" },
+    "tilt": {
+      "args": ["i"],
+      "expr": "min(-(i < 2 ? yP(xP) : yS(L/2))/len(i) + th[i], asin(min(1, high/len(i))))",
+      "about": "Slope of a broken half, until its end lies on the floor"
+    }
+  },
+  "states": {
+    "brokeP": { "init": 999, "rate": 0, "unit": "s", "about": "Moment when the upper plank broke" },
+    "brokeS": { "init": 999, "rate": 0, "unit": "s", "about": "Moment when the lower plank broke" },
+    "om": {
+      "count": 4,
+      "init": 0,
+      "unit": "rad/s",
+      "rate": "t > (i < 2 ? brokeP : brokeS) ? 1.5*g/len(i)*cos(th[i]) : 0*g/len(i)",
+      "about": "A loaded half that falls about its support"
+    },
+    "th": { "count": 4, "init": 0, "unit": "rad", "rate": "th[i] < 1.3 ? om[i] : 0*om[i]" }
+  },
+  "events": [
+    { "when": "useP - 1", "dir": "up", "label": "Pile breaks", "set": { "brokeP": "t" }, "about": "The upper plank breaks" },
+    { "when": "useS - 1", "dir": "up", "label": "Spread breaks", "set": { "brokeS": "t" }, "about": "The lower plank breaks" }
+  ],
+  "time": {
+    "duration": 18,
+    "slow": { "factor": 0.2, "before": 0.2, "after": 0.8 }
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d", "3d"],
+    "aspect": 1.5,
+    "phone": 1.5,
+    "yaw": -20,
+    "pitch": 12,
+    "scale": { "unit": "m" }
+  },
+  "nodes": {
+    "up": { "type": "group", "at": [0, 0, 0] },
+    "upfloor": {
+      "type": "line",
+      "in": "up",
+      "points": [["-L/2 - 0.35*m1", "-high - h/2", 0], ["L/2 + 0.35*m1", "-high - h/2", 0]],
+      "width": 2,
+      "tone": "muted",
+      "about": "The floor."
+    },
+    "upstand": {
+      "type": "box",
+      "in": "up",
+      "repeat": { "s": 2 },
+      "at": ["(s - 0.5)*(L + 0.06*m1)", "-h/2 - high/2", 0],
+      "size": [0.14, "high", 0.4],
+      "round": 0.01,
+      "material": "concrete",
+      "about": "Supports. The plank lies on them and can turn."
+    },
+    "upplank": {
+      "type": "sweep",
+      "in": "up",
+      "path": { "over": { "x": [0, "L", 48] }, "at": ["x - L/2", "yP(x)"] },
+      "rect": { "w": "wide", "h": "h" },
+      "color": "-bendP(x)*py/shape",
+      "map": "signed",
+      "range": ["-strong/2", "strong/2"],
+      "key": ["Squeezed", "Pulled"],
+      "show": "t <= brokeP",
+      "about": "The plank, at its true bend. Blue wood is squeezed, orange wood is pulled."
+    },
+    "uphalf0": {
+      "type": "extrude",
+      "in": "up",
+      "at": ["-L/2", 0, 0],
+      "rot": [0, 0, "-tilt(0)"],
+      "points": [
+        [0, "-h/2"],
+        ["(len(0) + 0.05*m1)", "-h/2"],
+        ["(len(0) - 0.06*m1)", "-h/6"],
+        ["(len(0) + 0.03*m1)", 0],
+        ["(len(0) - 0.08*m1)", "h/4"],
+        ["len(0)", "h/2"],
+        [0, "h/2"]
+      ],
+      "depth": "wide",
+      "material": "wood",
+      "show": "t > brokeP",
+      "about": "Half of the broken plank. It turns about its support and falls."
+    },
+    "uphalf1": {
+      "type": "extrude",
+      "in": "up",
+      "at": ["L/2", 0, 0],
+      "rot": [0, 0, "tilt(1)"],
+      "points": [
+        [0, "-h/2"],
+        ["-(len(1) + 0.05*m1)", "-h/2"],
+        ["-(len(1) - 0.06*m1)", "-h/6"],
+        ["-(len(1) + 0.03*m1)", 0],
+        ["-(len(1) - 0.08*m1)", "h/4"],
+        ["-len(1)", "h/2"],
+        [0, "h/2"]
+      ],
+      "depth": "wide",
+      "material": "wood",
+      "show": "t > brokeP",
+      "about": "Half of the broken plank. It turns about its support and falls."
+    },
+    "low": { "type": "group", "at": [0, -1.2, 0] },
+    "lowfloor": {
+      "type": "line",
+      "in": "low",
+      "points": [["-L/2 - 0.35*m1", "-high - h/2", 0], ["L/2 + 0.35*m1", "-high - h/2", 0]],
+      "width": 2,
+      "tone": "muted",
+      "about": "The floor."
+    },
+    "lowstand": {
+      "type": "box",
+      "in": "low",
+      "repeat": { "s": 2 },
+      "at": ["(s - 0.5)*(L + 0.06*m1)", "-h/2 - high/2", 0],
+      "size": [0.14, "high", 0.4],
+      "round": 0.01,
+      "material": "concrete",
+      "about": "Supports. The plank lies on them and can turn."
+    },
+    "lowplank": {
+      "type": "sweep",
+      "in": "low",
+      "path": { "over": { "x": [0, "L", 48] }, "at": ["x - L/2", "yS(x)"] },
+      "rect": { "w": "wide", "h": "h" },
+      "color": "-bendS(x)*py/shape",
+      "map": "signed",
+      "range": ["-strong/2", "strong/2"],
+      "key": ["Squeezed", "Pulled"],
+      "show": "t <= brokeS",
+      "about": "The plank, at its true bend. Blue wood is squeezed, orange wood is pulled."
+    },
+    "lowhalf0": {
+      "type": "extrude",
+      "in": "low",
+      "at": ["-L/2", 0, 0],
+      "rot": [0, 0, "-tilt(2)"],
+      "points": [
+        [0, "-h/2"],
+        ["(len(2) + 0.05*m1)", "-h/2"],
+        ["(len(2) - 0.06*m1)", "-h/6"],
+        ["(len(2) + 0.03*m1)", 0],
+        ["(len(2) - 0.08*m1)", "h/4"],
+        ["len(2)", "h/2"],
+        [0, "h/2"]
+      ],
+      "depth": "wide",
+      "material": "wood",
+      "show": "t > brokeS",
+      "about": "Half of the broken plank. It turns about its support and falls."
+    },
+    "lowhalf1": {
+      "type": "extrude",
+      "in": "low",
+      "at": ["L/2", 0, 0],
+      "rot": [0, 0, "tilt(3)"],
+      "points": [
+        [0, "-h/2"],
+        ["-(len(3) + 0.05*m1)", "-h/2"],
+        ["-(len(3) - 0.06*m1)", "-h/6"],
+        ["-(len(3) + 0.03*m1)", 0],
+        ["-(len(3) - 0.08*m1)", "h/4"],
+        ["-len(3)", "h/2"],
+        [0, "h/2"]
+      ],
+      "depth": "wide",
+      "material": "wood",
+      "show": "t > brokeS",
+      "about": "Half of the broken plank. It turns about its support and falls."
+    },
+    "pile": {
+      "type": "box",
+      "in": "up",
+      "repeat": { "i": 24 },
+      "let": { "due": "(i + 1)*beat", "way": "max(0, (due - t)/(0.55*sec))" },
+      "at": ["a - L/2", "max(yP(a) - (t > brokeP ? g*(t - brokeP)^2/2 : 0*m1), -high) + h/2 + 0.04*m1 + 0.08*i*m1 + 0.3*way*m1", 0],
+      "size": [0.48, 0.076, 0.38],
+      "round": 0.03,
+      "tone": "sack",
+      "show": "due > brokeP + 0.1*sec ? 0 : clamp(3*(1 - way), 0, 1)",
+      "about": "Bags of sand, 25 kg each, set down gently one after the other."
+    },
+    "layer": {
+      "type": "box",
+      "in": "low",
+      "repeat": { "i": 24 },
+      "let": {
+        "due": "(i + 1)*beat",
+        "way": "max(0, (due - t)/(0.55*sec))",
+        "x": "(spot(i) + 0.5)*c",
+        "side": "x > L/2 ? 1 : 0",
+        "r": "side > 0.5 ? L - x : x",
+        "up": "h/2 + 0.04*m1 + 0.08*floor(i/8)*m1",
+        "turn": "t > brokeS ? tilt(2 + side) : 0"
+      },
+      "at": ["t > brokeS ? (2*side - 1)*(L/2 - r*cos(turn) - up*sin(turn)) : x - L/2", "(t > brokeS ? up*cos(turn) - r*sin(turn) : yS(x) + up) + 0.3*way*m1", 0],
+      "rot": [0, 0, "t > brokeS ? (2*side - 1)*turn : atan((yS(x + 0.1*m1) - yS(x - 0.1*m1))/(0.2*m1))"],
+      "size": [0.48, 0.076, 0.38],
+      "round": 0.03,
+      "tone": "sack",
+      "show": "due > brokeS + 0.1*sec ? 0 : clamp(3*(1 - way), 0, 1)",
+      "about": "The same bags, spread over the whole plank."
+    },
+    "lens": {
+      "type": "group",
+      "magnify": {
+        "on": ["t <= brokeP ? look - L/2 : (2*leftL - 1)*(farL*cos(tiltL) - L/2)", "t <= brokeP ? yP(look) : -farL*sin(tiltL)", 0],
+        "r": "wideL",
+        "at": ["(1.5 - 3*smooth(1.25*m1, 1.5*m1, a))*m1", 1.02, 0],
+        "size": 0.72,
+        "label": "{more:2} times the bend",
+        "drag": "look",
+        "below": false
+      },
+      "rot": [0, 0, "(1 - 2*leftL)*tiltL"],
+      "about": "A look into the wood where the ring sits. Fibres below get longer, fibres above get shorter, and the one in the middle keeps its length. The bend in the lens is drawn 60 times as strong as it is."
+    },
+    "fibres": {
+      "type": "box",
+      "in": "lens",
+      "repeat": { "j": 9, "i": 8 },
+      "let": {
+        "y": "(j - 4)*h/(9*wideL)",
+        "s": "(i - 3.5)*0.4",
+        "q": "turnL*s",
+        "edge": "(xP - look)/wideL + 0.32*sin(2.4*j)"
+      },
+      "at": ["(s*sin(q)/q - y*sin(q))*m1", "((1 - cos(q))/turnL + y*cos(q))*m1", 0],
+      "rot": [0, 0, "q"],
+      "size": ["(0.4*(1 - turnL*y) - 0.03)*m1", "h/(9*wideL)*0.86*m1", 0.5],
+      "round": 0.03,
+      "color": "t <= brokeP ? -bendP(look)*y*wideL/shape : 0*strong",
+      "map": "signed",
+      "range": ["-strong/2", "strong/2"],
+      "show": "t <= brokeP ? 1 : (2*leftL - 1)*(edge - s) > 0 ? 1 : 0",
+      "about": "Fibres of the wood in nine layers, cut into equal pieces so that their length can be compared. Real fibres are far thinner."
+    },
+    "upname": { "type": "label", "in": "up", "at": [2.2, 0.17, 0], "side": "right", "text": "In one pile", "tone": "ink" },
+    "upcount": { "type": "label", "in": "up", "at": [2.2, -0.17, 0], "side": "right", "text": "{countP:1} bags" },
+    "upsnap": { "type": "label", "in": "up", "at": [2.2, -0.51, 0], "side": "right", "text": "broken", "tone": "warn", "show": "t > brokeP" },
+    "lowname": { "type": "label", "in": "low", "at": [2.2, 0.17, 0], "side": "right", "text": "Spread out", "tone": "ink" },
+    "lowcount": { "type": "label", "in": "low", "at": [2.2, -0.17, 0], "side": "right", "text": "{countS:1} bags" },
+    "lowsnap": { "type": "label", "in": "low", "at": [2.2, -0.51, 0], "side": "right", "text": "broken", "tone": "warn", "show": "t > brokeS" }
+  },
+  "legend": [
+    { "value": "100*useP", "label": "Pile load share", "unit": "%", "tone": "accent", "sign": "line" },
+    { "value": "100*useS", "label": "Spread load share", "unit": "%", "tone": "cold", "sign": "line" }
+  ],
+  "readouts": ["useP", "useS", "most"],
+  "plots": {
+    "bend": {
+      "title": "Bending moment along each plank",
+      "over": { "x": [0, "L"] },
+      "xLabel": "Along the plank",
+      "xUnit": "m",
+      "yLabel": "Share of what breaks it",
+      "yUnit": "%",
+      "range": [0, 110],
+      "high": 170,
+      "y": [
+        { "expr": "100*bendP(x)/most", "label": "In one pile", "tone": "accent", "fill": true },
+        { "expr": "100*bendS(x)/most", "label": "Spread out", "tone": "cold", "fill": true },
+        { "expr": "100", "label": "Breaks", "tone": "warn", "dash": true, "mark": false }
+      ]
+    }
+  },
+  "equations": {
+    "arm": {
+      "tex": "\\term{pile}{M_{\\text{pile}} = \\frac{n W \\sym{L}}{4}}, \\quad \\term{spread}{M_{\\text{spread}} = \\frac{n W \\sym{L}}{8}}",
+      "terms": {
+        "pile": { "expr": "bendP(xP)", "label": "Pile bending moment", "unit": "N*m" },
+        "spread": { "expr": "bendS(L/2)", "label": "Spread bending moment", "unit": "N*m" }
+      },
+      "about": "Largest bending moment of n bags of weight W, if the pile were a single point. Half the arm gives half the moment."
+    },
+    "stress": {
+      "tex": "\\term{sig}{\\sigma} = \\frac{6\\,\\term{mom}{M}}{b\\,\\sym{h}^2}",
+      "terms": {
+        "sig": { "expr": "6*bendP(look)/(wide*h^2)", "label": "Outer fibre stress", "unit": "Pa" },
+        "mom": { "expr": "bendP(look)", "label": "Moment under lens", "unit": "N*m" }
+      },
+      "about": "Stress at the top and the bottom of a plank of width b. The thickness counts twice."
+    }
+  },
+  "story": [
+    {
+      "id": "load",
+      "title": "The same bags on two planks",
+      "ask": {
+        "question": "Bags of sand are put on two equal planks, one at a time. On the upper plank they all go on one pile in the middle. It will break at the 12th bag. On the lower plank they are spread out. How many bags does it take?",
+        "set": { "a": 2, "h": 0.04, "look": 2 },
+        "options": [
+          {
+            "text": "Also 12, the weight is the same",
+            "reply": "The supports do feel the same weight. But what breaks wood is how hard it is bent."
+          },
+          { "text": "Two or three more", "reply": "It is much more than that. Count the bags." },
+          { "text": "About twice as many", "right": true, "reply": "Spread out, the same bags bend the plank only half as hard." }
+        ]
+      },
+      "say": "The pile breaks its plank with bag {lastP:1}. The other plank holds until bag {lastS:1}, which is {lastS*bag/(1000*1):2|t}. Both are the same wood. So weight alone does not tell you if a plank holds. It matters where the weight lies.",
+      "set": { "a": 2, "h": 0.04, "look": 2 },
+      "at": 0,
+      "until": 18,
+      "play": true,
+      "show": []
+    },
+    {
+      "id": "why",
+      "title": "It breaks where it bends most",
+      "at": 7.9,
+      "until": 8.1,
+      "ask": {
+        "question": "On the upper plank {countP:1} bags lie on one pile in the middle. One more will break it. How hard is the wood bent at each place, from one support to the other? Draw it. The dashed line is where wood breaks.",
+        "sketch": { "plot": "bend", "curve": "100*bendP(x)/most" },
+        "replies": [
+          { "when": "my_max - my_min < 25", "text": "It is the same plank everywhere, so one height for all seems fair. But the pile bends it hardest right below, and at the supports nothing bends it at all." },
+          { "when": "my_end > 0.6*my_max || my_start > 0.6*my_max", "text": "The supports do carry the weight. But the plank can turn there, so it is not bent. The bend grows with the distance from a support." },
+          { "when": "my_max < 60", "text": "The shape is right: nothing at the supports, most below the pile. But one more bag breaks this plank, so the top comes close to the dashed line." },
+          { "when": "abs(my_max_at - L/2) < 0.2*L", "right": true, "text": "Nothing at the supports, most below the pile. That is also where it breaks." },
+          { "text": "The pile stands in the middle, so the wood is bent most there. To both sides it gets less, down to nothing at the supports." }
+        ]
+      },
+      "say": "Look into the wood below the pile. The lower [fibres](fibres) are pulled longer (orange), the upper ones are squeezed shorter (blue). Each support pushes up and bends the plank like a lever, hardest below the pile. With {countP:1} bags the pile has used up {100*useP:2|%} of the strength. The spread bags use only {100*useS:2|%}, because many of them lie closer to a support and bend the middle less. Drag the ring to a support, where the wood is hardly bent.",
+      "set": { "a": 2, "h": 0.04, "look": 2 },
+      "play": true,
+      "show": ["bend", "arm", "look"]
+    },
+    {
+      "id": "where",
+      "title": "The pile can win",
+      "say": "Now the pile stands {a:2} from the left support, where the lever is short. It takes every bag and holds, while the spread load breaks its plank. Move the pile and find where it starts to break the plank.",
+      "set": { "a": 0.5, "h": 0.04, "look": 2 },
+      "at": 0,
+      "until": 18,
+      "play": true,
+      "show": ["bend", "a"]
+    },
+    {
+      "id": "thick",
+      "title": "A little more wood",
+      "say": "The planks are now {1000*h/m1:2|mm} thick, not 40 mm. That is a quarter more wood, but it takes {lastP:1} bags in place of 12 to break it, and the spread bags all stay up. Twice as thick would carry four times as much. Change the thickness.",
+      "set": { "a": 2, "h": 0.05, "look": 2 },
+      "at": 0,
+      "until": 18,
+      "play": true,
+      "show": ["stress", "h"]
+    }
+  ],
+  "checks": [
+    { "about": "The bag that breaks the pile's plank by the formula is the last one that it got in the run.", "expr": "lastP", "equals": "countP", "at": 18, "with": { "a": 2, "h": 0.04 }, "tol": 0.001 },
+    { "about": "The same for the thicker plank.", "expr": "lastP", "equals": "countP", "at": 18, "with": { "a": 2, "h": 0.05 }, "tol": 0.001 },
+    { "about": "The same for the spread bags.", "expr": "lastS", "equals": "countS", "at": 18, "with": { "a": 2, "h": 0.04 }, "tol": 0.001 },
+    {
+      "about": "The stretch of the lowest fibre in the lens times the stiffness is the stress of the bending formula.",
+      "expr": "E*eps",
+      "equals": "6*bendP(look)/(wide*h^2)",
+      "at": 3,
+      "tol": 0.001
+    },
+    { "about": "Close to a support the fibres are hardly stretched.", "expr": "bendP(0.1*m1)*h/(2*E*shape) < 0.0004", "at": 3 },
+    {
+      "about": "The bend curves as the moment says: added up twice, it gives the sag.",
+      "expr": "yP(L/2)*E*shape",
+      "equals": "-(integral(x, 0, L/2, x*bendP(x)) + integral(x, L/2, L, (L - x)*bendP(x)))/2",
+      "at": 8,
+      "tol": 0.001
+    },
+    {
+      "about": "The same for the spread bags.",
+      "expr": "yS(L/2)*E*shape",
+      "equals": "-(integral(x, 0, L/2, x*bendS(x)) + integral(x, L/2, L, (L - x)*bendS(x)))/2",
+      "at": 8,
+      "tol": 0.001
+    },
+    {
+      "about": "Both planks touch their supports.",
+      "expr": "abs(yP(L)) + abs(yS(L)) + abs(yP(0*m1)) + abs(yS(0*m1))",
+      "equals": "0*m1",
+      "scale": "m1",
+      "at": 8
+    },
+    {
+      "about": "Two full layers bend the plank as an even load does: wL²/8.",
+      "expr": "bendS(L/2) - self(L/2)",
+      "equals": "16*W*L/8",
+      "at": 11.5,
+      "with": { "h": 0.055 },
+      "tol": 0.001
+    },
+    {
+      "about": "No other place of the upper plank bends harder than where it breaks.",
+      "expr": "bendP(xP) >= 0.998*max(max(bendP(xP - 0.05*m1), bendP(xP + 0.05*m1)), max(bendP(xP - 0.3*m1), bendP(xP + 0.3*m1)))",
+      "equals": 1,
+      "at": 8
+    },
+    {
+      "about": "Nor of the lower plank.",
+      "expr": "bendS(L/2) >= 0.98*max(max(bendS(L/2 - 0.1*m1), bendS(L/2 + 0.1*m1)), max(bendS(L/2 - 0.4*m1), bendS(L/2 + 0.4*m1)))",
+      "equals": 1,
+      "at": 14
+    },
+    { "about": "The pile breaks the plank at bag 12.", "expr": "round(bagsP + 0.49)", "equals": 12, "at": 18, "with": { "a": 2, "h": 0.04 } },
+    { "about": "The spread bags break it at bag 23.", "expr": "round(bagsS + 0.49)", "equals": 23, "at": 18, "with": { "h": 0.04 } },
+    {
+      "about": "Close to the support the pile never breaks it.",
+      "expr": "useP < 1 && bagsP > 23.9",
+      "equals": 1,
+      "at": 18,
+      "with": { "a": 0.5, "h": 0.04 }
+    }
+  ]
+}

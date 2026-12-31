@@ -1,0 +1,546 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "mccabe-thiele-distillation-stages",
+  "title": "How a distillation column separates two liquids",
+  "about": "Benzene boils more easily than toluene, so vapour leaving a tray holds more benzene than the liquid. On the McCabe-Thiele diagram, each step between the equilibrium curve and the blue operating lines counts one ideal stage. You see the x-y diagram beside a simplified column whose matching tray lights up as the staircase grows.",
+  "topics": [
+    "chemical engineering",
+    "distillation",
+    "separation processes",
+    "McCabe-Thiele"
+  ],
+  "params": {
+    "R": {
+      "value": 4,
+      "min": 0.8,
+      "max": 6,
+      "step": 0.1,
+      "label": "Reflux ratio",
+      "tex": "R",
+      "about": "Parts of condensed top liquid returned down the column per part drawn as distillate."
+    },
+    "alpha": {
+      "value": 2.5,
+      "min": 2.2,
+      "max": 4,
+      "step": 0.1,
+      "label": "Relative volatility",
+      "tex": "\\alpha",
+      "about": "How much more easily benzene boils off than toluene. At 1 no separation is possible."
+    },
+    "xD": {
+      "value": 0.95,
+      "min": 0.85,
+      "max": 0.97,
+      "step": 0.01,
+      "label": "Distillate composition",
+      "tex": "x_D"
+    },
+    "xB": {
+      "value": 0.05,
+      "hidden": true,
+      "label": "Bottoms composition",
+      "tex": "x_B"
+    },
+    "zF": {
+      "value": 0.5,
+      "hidden": true,
+      "label": "Feed composition",
+      "tex": "z_F"
+    }
+  },
+  "fns": {
+    "boil": {
+      "args": ["x"],
+      "expr": "alpha*x/(1 + (alpha - 1)*x)",
+      "about": "Benzene in vapour over liquid of share x at equilibrium"
+    },
+    "drip": {
+      "args": ["y"],
+      "expr": "y/(alpha - (alpha - 1)*y)",
+      "about": "Benzene in liquid under vapour of share y at equilibrium"
+    },
+    "line": {
+      "args": ["x"],
+      "expr": "x >= zF ? (R*x + xD)/(R + 1) : xB + (yF - xB)*(x - xB)/(zF - xB)",
+      "about": "Design operating line for the target goal (xD, xB)"
+    },
+    "root": {
+      "args": ["m", "b"],
+      "expr": "(alpha - m - b*(alpha - 1) - sqrt(max(0, (alpha - m - b*(alpha - 1))^2 + 4*m*(alpha - 1)*(-b))))/(2*m*(alpha - 1))",
+      "about": "Lower crossing of y = m*x + b with the equilibrium curve"
+    },
+    "root2": {
+      "args": ["m", "b"],
+      "expr": "(alpha - m - b*(alpha - 1) + sqrt(max(0, (alpha - m - b*(alpha - 1))^2 + 4*m*(alpha - 1)*(-b))))/(2*m*(alpha - 1))",
+      "about": "Upper crossing of y = m*x + b with the equilibrium curve"
+    },
+    "leg": {
+      "args": ["m", "k", "x0", "x1"],
+      "expr": "ln((1/(x1 - k) - star(m, k))/(1/(x0 - k) - star(m, k)))/ln(alpha/(m*(1 + (alpha - 1)*k)^2))",
+      "about": "Smoker equation: stages from x0 to x1 along one operating line"
+    },
+    "star": {
+      "args": ["m", "k"],
+      "expr": "(alpha - 1)/(1 + (alpha - 1)*k)/(alpha/(m*(1 + (alpha - 1)*k)^2) - 1)"
+    },
+    "low": {
+      "args": ["r"],
+      "expr": "((r*zF + xD)/(r + 1) - xB)/(zF - xB)",
+      "about": "Slope of the lower operating line"
+    },
+    "smoker": {
+      "args": ["r"],
+      "expr": "leg(r/(r + 1), root(r/(r + 1), xD/(r + 1)), xD, zF) + leg(low(r), root2(low(r), xB - low(r)*xB), zF, xB)",
+      "about": "Total stages from the Smoker equation"
+    },
+    "mobEval": {
+      "args": ["a", "b", "c", "d", "x0", "disc", "q"],
+      "expr": "(((1 - q)*a + (0.5*(a + d + disc)*q - 0.5*(a + d - disc)))*x0 + (1 - q)*b)/((1 - q)*c*x0 + ((1 - q)*d + (0.5*(a + d + disc)*q - 0.5*(a + d - disc))))"
+    },
+    "mobMid": {
+      "args": ["a", "b", "c", "d", "x0", "n", "disc"],
+      "expr": "mobEval(a, b, c, d, x0, disc, ((a + d - disc)/(a + d + disc))^n)"
+    },
+    "mobPow": {
+      "args": ["a", "b", "c", "d", "x0", "n"],
+      "expr": "mobMid(a, b, c, d, x0, n, sqrt(max(1e-18, (a + d)^2 - 4*(a*d - b*c))))",
+      "about": "Exact n-stage Mobius composition along a linear operating line"
+    },
+    "yDownN": {
+      "args": ["xd", "n"],
+      "expr": "mobPow(R/(R + 1) - xd/(R + 1)*(alpha - 1), xd/(R + 1)*alpha, -(alpha - 1), alpha, xd, n)",
+      "about": "Vapour entering the bottom of n rectifying trays from top distillate xd"
+    },
+    "xUpN": {
+      "args": ["xb", "n"],
+      "expr": "mobPow(alpha + ((R + 1/fD)/(R + 1) - 1)*xb*(alpha - 1), ((R + 1/fD)/(R + 1) - 1)*xb, (R + 1/fD)/(R + 1)*(alpha - 1), (R + 1/fD)/(R + 1), xb, n)",
+      "about": "Liquid on stage n above the reboiler starting from bottoms composition xb"
+    },
+    "gapN": {
+      "args": ["xd", "N"],
+      "expr": "yDownN(xd, floor(N/2)) - boil(xUpN((zF - fD*xd)/(1 - fD), N - floor(N/2)))",
+      "about": "Vapour mismatch at the middle feed tray for an N-tray column with top purity xd"
+    },
+    "bPick": {
+      "args": ["lo", "hi", "mid", "N", "isHi"],
+      "expr": "isHi > 0.5 ? (gapN(mid, N) > 0 ? mid : hi) : (gapN(mid, N) > 0 ? lo : mid)"
+    },
+    "slotN": {
+      "args": ["idx"],
+      "expr": "pick(idx, nFixed, 6, 8, 12, 18, 24, 32, 40)",
+      "about": "Tray count solved in bisection slot idx"
+    },
+    "xDslot": {
+      "args": ["idx"],
+      "expr": "0.5*(B[2*(16*idx + 15)] + B[2*(16*idx + 15) + 1])",
+      "about": "Solved distillate benzene fraction for bisection slot idx"
+    },
+    "xBslot": {
+      "args": ["idx"],
+      "expr": "(zF - fD*xDslot(idx))/(1 - fD)",
+      "about": "Solved bottoms benzene fraction from overall mass balance"
+    },
+    "xTrayAt": {
+      "args": ["k", "N", "xd", "xb"],
+      "expr": "k <= floor(N/2) ? drip(yDownN(xd, k - 1)) : xUpN(xb, N - k + 1)",
+      "about": "Liquid benzene fraction on tray k from the top of a real N-tray column"
+    }
+  },
+  "lists": {
+    "Y": {
+      "count": 61,
+      "expr": "i < 1 ? xD : max(line(drip(Y[i - 1])), 0.001)",
+      "label": "Design staircase vapour benzene leaving step i + 1 from the top"
+    },
+    "B": {
+      "count": 256,
+      "expr": "(floor(i/2) - 16*floor(floor(i/2)/16)) < 0.5 ? ((i - 2*floor(i/2)) > 0.5 ? xDceil : zF + 0.000001) : bPick(B[i - 2 - (i - 2*floor(i/2))], B[i - 1 - (i - 2*floor(i/2))], 0.5*(B[i - 2 - (i - 2*floor(i/2))] + B[i - 1 - (i - 2*floor(i/2))]), slotN(floor(floor(i/2)/16)), i - 2*floor(i/2))",
+      "label": "Bisection bounds solving exact stage-by-stage balance for active tray counts"
+    }
+  },
+  "vars": {
+    "fD": { "expr": "(zF - xB)/(xD - xB)", "label": "Distillate share of feed" },
+    "yF": { "expr": "(R*zF + xD)/(R + 1)", "label": "Operating line vapour at feed" },
+    "Rmin": { "expr": "(xD - boil(zF))/(boil(zF) - zF)", "label": "Minimum reflux ratio", "tex": "R_{\\min}" },
+    "ok": { "expr": "R > Rmin + 0.02 ? 1 : 0" },
+    "xDceil": { "expr": "min(0.999999, min((R + 1)*boil(zF) - R*zF, zF/fD - 0.000001))", "label": "Pinch ceiling for distillate" },
+    "steps": { "expr": "min(60, 1 + sum(k, 0, 59, drip(Y[k]) > xB ? 1 : 0))", "label": "Ideal stages" },
+    "above": { "expr": "min(steps, 1 + sum(k, 0, 59, drip(Y[k]) >= zF ? 1 : 0))", "label": "Feed stage from top" },
+    "traysDes": { "expr": "clamp(steps - 1, 4, 40)", "label": "Trays needed" },
+    "nFixed": { "expr": "ok > 0.5 ? traysDes : 40" },
+    "nRun": { "expr": "slotN(0)", "label": "Trays in column" },
+    "feedTray": { "expr": "nRun - floor(nRun/2)", "about": "Middle feed tray counted from the bottom" },
+    "xDrun": { "expr": "xDslot(0)", "label": "Distillate benzene" },
+    "xBrun": { "expr": "xBslot(0)", "label": "Bottoms benzene" },
+    "xD24": { "expr": "xDslot(5)" },
+    "xB24": { "expr": "xBslot(5)" },
+    "xD40": { "expr": "xDslot(7)" },
+    "xB40": { "expr": "xBslot(7)" },
+    "last": { "expr": "min(steps, 26)" },
+    "Nmin": { "expr": "ln(xD/(1 - xD)*(1 - xB)/xB)/ln(alpha)", "label": "Minimum stages at total reflux", "tex": "N_{\\min}" },
+    "boiled": { "expr": "R + 1", "label": "Vapour boiled per distillate" },
+    "xPinch": { "expr": "root(R/(R + 1), xD/(R + 1))", "label": "Pinch composition" },
+    "j": { "expr": "min(floor(t + 1e-6), last - 1)" },
+    "part": { "expr": "clamp(t - j, 0, 1)" },
+    "xj": { "expr": "drip(Y[j])" },
+    "xOld": { "expr": "j < 0.5 ? xD : drip(Y[max(j - 1, 0)])" },
+    "penX": { "expr": "mix(xOld, xj, min(1, 2*part))", "label": "Liquid benzene fraction" },
+    "penY": { "expr": "mix(Y[j], max(line(xj), xj), max(0, 2*part - 1))", "label": "Vapour benzene fraction" },
+    "S": { "expr": "2.75" },
+    "tick": { "expr": "clamp(ceil(t - 1e-6) - 1, 0, nRun - 1)" },
+    "feedY": { "expr": "S*(mix(-0.62, 0.72, nRun > 1.5 ? (feedTray - 1)/(nRun - 1) : 0.5) + 0.05)" },
+    "trayY": { "expr": "-0.2 + S*mix(0.72, -0.62, tick/max(1, nRun - 1))" },
+    "needed": {
+      "expr": "ok > 0.5 ? steps : none",
+      "label": "Ideal stages",
+      "about": "No finite number of stages reaches the goal at or below the minimum reflux ratio."
+    }
+  },
+  "time": {
+    "duration": "last",
+    "rate": 2,
+    "unit": "1",
+    "label": "Stage"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 1.4,
+    "phone": 1.15
+  },
+  "maps": {
+    "purity": [
+      [0, "#c9a227"],
+      [0.5, "#8fb08c"],
+      [1, "#2f7fd0"]
+    ]
+  },
+  "nodes": {
+    "column": {
+      "type": "distillation",
+      "at": [-3.3, -0.2, 0],
+      "size": "S",
+      "trays": "nRun",
+      "feed": "feedTray",
+      "level": 0.5,
+      "run": "0.5*t",
+      "color": "xTrayAt(round(1 + (1 - px)*(nRun - 1)), nRun, xDrun, xBrun)",
+      "map": "purity",
+      "range": [0, 1],
+      "key": ["Toluene (0)", "Benzene (1)"],
+      "about": "Simplified distillation column. Tray colours follow the benzene fraction along the column."
+    },
+    "feed": {
+      "type": "pipe",
+      "from": [-4.85, "-0.2 + feedY", 0],
+      "to": "column.feed",
+      "look": "line",
+      "label": "Feed",
+      "about": "Saturated liquid feed ($z_F = {zF:2}$) entering the column.",
+      "legend": "none"
+    },
+    "trayGlow": {
+      "type": "line",
+      "points": [[-3.82, "trayY + 0.04", 0.12], [-2.78, "trayY + 0.04", 0.12]],
+      "tone": "accent",
+      "width": 6,
+      "show": "ok > 0.5 && t > 0 && t < last",
+      "legend": "none",
+      "about": "The tray in the column that matches the current step of the staircase."
+    },
+    "here": {
+      "type": "arrow",
+      "at": [-4.55, "trayY + 0.04", 0.12],
+      "vec": [0.6, 0, 0],
+      "tone": "accent",
+      "legend": "none",
+      "show": "ok > 0.5 && t > 0 && t < last",
+      "about": "Points to the tray corresponding to the step being drawn."
+    },
+    "topL": {
+      "type": "label",
+      "at": [-1.8, 3.35, 0],
+      "side": "center",
+      "text": "Distillate $x_D = {xD:2}$",
+      "tone": "ink"
+    },
+    "botL": {
+      "type": "label",
+      "at": [-3.3, -3.45, 0],
+      "side": "center",
+      "text": "Bottoms $x_B = {xB:1}$",
+      "tone": "ink"
+    },
+    "chart": {
+      "type": "axes",
+      "at": [0.2, -2.65, 0],
+      "x": [0, 1],
+      "y": [0, 1],
+      "size": 5,
+      "names": ["", ""],
+      "step": 0.5,
+      "about": "McCabe-Thiele x-y diagram for the target separation."
+    },
+    "plane": {
+      "type": "group",
+      "at": [0.2, -2.65, 0.01]
+    },
+    "nameX": {
+      "type": "label",
+      "in": "plane",
+      "at": [2.5, -1.08, 0],
+      "text": "Liquid mole fraction $x$"
+    },
+    "nameY": {
+      "type": "label",
+      "in": "plane",
+      "at": [0.1, 5.4, 0],
+      "side": "right",
+      "text": "Vapour mole fraction $y$"
+    },
+    "same": {
+      "type": "line",
+      "in": "plane",
+      "points": [[0, 0, 0], [5, 5, 0]],
+      "tone": "muted",
+      "width": 1.25,
+      "legend": "none",
+      "about": "45 degree line ($y = x$)."
+    },
+    "feedLine": {
+      "type": "line",
+      "in": "plane",
+      "points": [["5*zF", "5*zF", 0], ["5*zF", "5*boil(zF)", 0]],
+      "dash": true,
+      "tone": "muted",
+      "width": 1.25,
+      "legend": "none",
+      "about": "Vertical feed line at $z_F$ for saturated liquid feed."
+    },
+    "curve": {
+      "type": "line",
+      "in": "plane",
+      "curve": { "over": { "x": [0, 1, 80] }, "at": ["5*x", "5*boil(x)", 0] },
+      "tone": "ink",
+      "width": 2.5,
+      "legend": "none",
+      "about": "Equilibrium curve: vapour mole fraction $y$ in equilibrium with liquid $x$."
+    },
+    "upper": {
+      "type": "line",
+      "in": "plane",
+      "points": [["5*zF", "5*yF", 0], ["5*xD", "5*xD", 0]],
+      "tone": "field",
+      "width": 2.5,
+      "legend": "none",
+      "about": "Rectifying operating line above the feed."
+    },
+    "lower": {
+      "type": "line",
+      "in": "plane",
+      "points": [["5*xB", "5*xB", 0], ["5*zF", "5*yF", 0]],
+      "tone": "field",
+      "width": 2.5,
+      "legend": "none",
+      "about": "Stripping operating line below the feed."
+    },
+    "stairs": {
+      "type": "trail",
+      "at": "pen",
+      "tone": "accent",
+      "width": 3,
+      "legend": "none",
+      "about": "McCabe-Thiele staircase: each step counts one ideal stage."
+    },
+    "pen": {
+      "type": "sphere",
+      "in": "plane",
+      "at": ["5*penX", "5*penY", 0.02],
+      "r": 0.08,
+      "tone": "accent",
+      "legend": "none"
+    },
+    "goal": {
+      "type": "line",
+      "in": "plane",
+      "points": [["5*xB", 0, 0], ["5*xB", "5*xB", 0]],
+      "dash": true,
+      "tone": "muted",
+      "legend": "none"
+    },
+    "goalL": {
+      "type": "label",
+      "in": "plane",
+      "at": ["5*xB + 0.15", 0.25, 0],
+      "side": "right",
+      "text": "$x_B = {xB:1}$"
+    },
+    "stuck": {
+      "type": "label",
+      "in": "plane",
+      "at": ["max(1.65, 5*xPinch - 0.75)", "5*boil(xPinch) + 0.7", 0],
+      "side": "center",
+      "tone": "warn",
+      "text": "Pinch at $x = {xPinch:2}$",
+      "show": "ok < 0.5 && t > 5"
+    }
+  },
+  "plots": {
+    "bill": {
+      "title": "Ideal stages against boiler heat",
+      "over": { "r": ["1.03*Rmin", 6] },
+      "now": "none",
+      "high": 210,
+      "xLabel": "Reflux ratio $R$",
+      "yLabel": "Ideal stages",
+      "range": [0, 30],
+      "y": [
+        { "expr": "smoker(r)", "label": "Ideal stages", "tone": "accent", "mark": false },
+        { "expr": "r + 1", "label": "Vapour boiled", "tone": "reaction", "axis": "right", "mark": false }
+      ],
+      "right": { "label": "Vapour boiled per distillate", "range": [0, 10] },
+      "points": {
+        "now": { "x": "ok > 0.5 ? R : none", "y": "steps", "label": "Current setting" },
+        "limit": { "x": "Rmin", "y": 0, "label": "Minimum reflux" }
+      }
+    }
+  },
+  "readouts": [
+    { "expr": "needed", "label": "Ideal stages", "digits": 0 },
+    { "expr": "Rmin", "digits": 2 },
+    { "expr": "Nmin", "digits": 2 },
+    { "expr": "boiled", "digits": 2 }
+  ],
+  "equations": {
+    "eq": {
+      "tex": "y = \\frac{\\sym{alpha}\\,x}{1 + (\\sym{alpha} - 1)\\,x}",
+      "about": "Equilibrium between vapour and liquid leaving one ideal stage"
+    },
+    "up": {
+      "tex": "y = \\frac{\\sym{R}}{\\sym{R} + 1}\\,x + \\frac{\\sym{xD}}{\\sym{R} + 1}",
+      "about": "Rectifying operating line above the feed"
+    },
+    "limit": {
+      "tex": "\\sym{Rmin} = \\frac{\\sym{xD} - y_F}{y_F - \\sym{zF}}, \\quad y_F = \\frac{\\sym{alpha}\\,\\sym{zF}}{1 + (\\sym{alpha} - 1)\\,\\sym{zF}}",
+      "about": "Minimum reflux ratio for a saturated liquid feed"
+    }
+  },
+  "story": [
+    {
+      "id": "stages",
+      "title": "One staircase step is one ideal stage",
+      "at": 0,
+      "until": 9,
+      "set": { "alpha": 2.5, "xD": 0.95, "R": 4 },
+      "show": ["needed", "eq"],
+      "say": "Benzene boils more easily than toluene, so vapour leaving a tray holds more benzene than the liquid. On the McCabe-Thiele diagram, each step of the [copper staircase](stairs) moves horizontally to the [equilibrium curve](curve) and vertically down to the [blue operating line](upper). One step represents one ideal stage, and the matching tray in the [column](column) lights up as it is drawn. Reaching distillate $x_D = {xD:2}$ and bottoms $x_B = {xB:1}$ takes {steps:0} ideal stages."
+    },
+    {
+      "id": "reflux",
+      "title": "Reflux ratio turns the operating line",
+      "at": 0,
+      "until": 8,
+      "set": { "alpha": 2.5, "xD": 0.95, "R": 6 },
+      "show": ["R", "up"],
+      "say": "The [upper operating line](upper) starts at $(x_D, x_D)$ on the diagonal and has slope $R/(R + 1)$. Changing the reflux ratio $R$ pivots this line around $(x_D, x_D)$ and shifts where it meets the [feed line](feedLine) at $z_F = {zF:2}$. That intersection also anchors the [lower operating line](lower) running down to $(x_B, x_B)$. Slide $R$ to watch both operating lines turn."
+    },
+    {
+      "id": "lower-r",
+      "title": "Smaller reflux ratio needs more stages",
+      "at": 0,
+      "until": 12,
+      "set": { "alpha": 2.5, "xD": 0.95, "R": 1.6 },
+      "ask": {
+        "set": { "alpha": 2.5, "xD": 0.95, "R": 4 },
+        "question": "We lower the reflux ratio $R$ from {R:1} to less than half while keeping the same distillate and bottoms goals. The [operating lines](upper) pivot closer to the [equilibrium curve](curve). What happens to the number of ideal stages?",
+        "options": [
+          {
+            "text": "Fewer stages, because less liquid returns down the column",
+            "reply": "Less reflux lowers the liquid flow, but it also narrows the gap between the operating line and the equilibrium curve. Smaller steps mean more stages are needed."
+          },
+          {
+            "text": "The same number of stages, because the product goals stay fixed",
+            "reply": "The endpoints $x_D$ and $x_B$ do not move, yet the room between the operating line and the equilibrium curve shrinks, so each step covers less composition."
+          },
+          {
+            "text": "More stages, because each step between the two curves becomes smaller",
+            "right": true,
+            "reply": "As the operating line turns closer to the equilibrium curve, every step of the staircase shrinks, so crossing from $x_D$ to $x_B$ requires more ideal stages."
+          }
+        ]
+      },
+      "show": ["R", "needed", "bill"],
+      "say": "At $R = {R:2}$, the gap between the [operating lines](upper) and the [equilibrium curve](curve) narrows, so the column needs {steps:0} ideal stages. Lowering the reflux ratio saves boiler heat, but requires a taller column."
+    },
+    {
+      "id": "pinch",
+      "title": "At minimum reflux the lines pinch",
+      "at": 0,
+      "until": 18,
+      "set": { "alpha": 2.5, "xD": 0.95, "R": 1.1 },
+      "show": ["R", "alpha", "bill", "limit"],
+      "say": "At the minimum reflux ratio $R_{\\min} = {Rmin:2}$, the [operating lines](upper) touch the [equilibrium curve](curve) right at the feed $z_F = {zF:2}$. Near this pinch point, each step of the [staircase](stairs) shrinks towards zero, so the number of ideal stages grows without limit. A real column must run above $R_{\\min}$, balancing height against boiler heat."
+    }
+  ],
+  "checks": [
+    {
+      "about": "Overall benzene mass balance holds for the real column in every setting: feed equals top plus bottom",
+      "expr": "fD*xDrun + (1 - fD)*xBrun",
+      "equals": "zF",
+      "tol": 0.000001
+    },
+    {
+      "about": "Stage-by-stage rectifying and stripping balances meet at the middle feed tray",
+      "expr": "abs(gapN(xDrun, nRun)) < 0.001"
+    },
+    {
+      "about": "One-step Mobius rectifying formula matches direct tray-by-tray equilibrium and operating line",
+      "expr": "yDownN(xDrun, 1)",
+      "equals": "(R*drip(xDrun) + xDrun)/(R + 1)",
+      "tol": 0.000001
+    },
+    {
+      "about": "One-step Mobius stripping formula matches direct reboiler equilibrium and operating line",
+      "expr": "xUpN(xBrun, 1)",
+      "equals": "xBrun + (boil(xBrun) - xBrun)/((R + 1/fD)/(R + 1))",
+      "tol": 0.000001
+    },
+    {
+      "about": "At R = 0.9 with 24 trays, the real column gives about 90.6% top and 9.4% bottom",
+      "with": { "alpha": 2.5, "xD": 0.95, "R": 0.9 },
+      "expr": "xD24",
+      "equals": 0.9065,
+      "tol": 0.003
+    },
+    {
+      "about": "At R = 0.9 with 40 trays, top purity does not pass the 90.71% feed-pinch ceiling",
+      "with": { "alpha": 2.5, "xD": 0.95, "R": 0.9 },
+      "expr": "xD40 <= 0.9072 && xD40 > 0.9065 && abs(xB40 - (1 - xD40)) < 0.0001"
+    },
+    {
+      "about": "Design benzene balance on every tray above the feed",
+      "expr": "sum(k, 0, 20, k < above - 1 ? abs((R + 1)*Y[k + 1] - R*drip(Y[k]) - xD) : 0)",
+      "equals": 0,
+      "scale": "1",
+      "tol": 0.000001
+    },
+    {
+      "about": "Drawing the design steps agrees with the Smoker equation",
+      "expr": "ok < 0.5 || smoker(R) > 50 || abs(steps - smoker(R)) < 1.2"
+    },
+    {
+      "about": "At total reflux the stage count equals Fenske minimum stages",
+      "expr": "smoker(1000000)",
+      "equals": "Nmin",
+      "tol": 0.001
+    },
+    {
+      "about": "Textbook case: alpha = 2.5, zF = 0.5, xD = 0.95, xB = 0.05 gives Rmin = 1.1",
+      "expr": "Rmin",
+      "equals": 1.1,
+      "with": { "alpha": 2.5, "xD": 0.95 }
+    }
+  ]
+}

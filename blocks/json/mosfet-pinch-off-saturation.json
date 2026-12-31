@@ -945,7 +945,7 @@
     {
       "about": "The voltages of channel and gap add up to the drain voltage",
       "expr": "vAt(1) + max(Vd - VO, 0)",
-      "equals": "on < 0.5 ? max(Vd - VO, 0) : Vd",
+      "equals": "Vd",
       "scale": "Vt"
     },
     {

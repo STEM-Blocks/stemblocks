@@ -1,5 +1,6 @@
 import { say } from "../say.ts";
 /** The conversation on the screen, and behind it the one that the model sees. */
+import { conversion } from "../model/core.ts";
 import type { Desk } from "../model/desk.ts";
 import type { Engine } from "../model/engine.ts";
 import { Agent, calls, reason, refused } from "./agent.ts";
@@ -199,6 +200,12 @@ export class Talk {
         return r;
       },
       check: (doc, s) => this.engine.run("check", doc, undefined, s),
+      prove: (doc, s) => this.engine.run("prove", doc, 5, s),
+      data: async (query, ask) => {
+        // The tables are large, so they come with the first question
+        const { data } = await import("../../../data/src/index.ts");
+        return conversion(query) ?? await data(query, ask);
+      },
       describe: (doc, s) => this.engine.run("describe", doc, undefined, s),
       compute: (doc, q, s) => this.engine.run("compute", doc, q, s),
       look: async (doc, shot, s) => {
@@ -467,6 +474,7 @@ export function sayStep({ call, result, after }: Step): string {
     case "format_guide": return `${done ? say("Looked up") : say("Looking up")} ${list(a.topics) || say("the format")}`;
     case "example": return a.id ? say("{a} the block {b}", { a: done ? say("Read") : say("Reading"), b: String(a.id).slice(0, 60) }) : a.find ? say("{a} for a finished block: {b}", { a: done ? say("Looked") : say("Looking"), b: String(a.find).slice(0, 60) }) : say("Listed the finished blocks");
     case "check_block": return done ? say("Checked the block") : say("Checking the block");
+    case "data": return `${done ? say("Looked up") : say("Looking up")} ${String(a.query ?? "").slice(0, 80)}`;
     case "compute": return `${done ? say("Calculated") : say("Calculating")} ${list(a.exprs).slice(0, 120)}`;
     case "look": return `${done ? say("Looked at the scene") : say("Looking at the scene")}${typeof a.beat === "string" ? say(", step {a}", { a: a.beat.slice(0, 40) }) : typeof a.t === "number" ? say(" at t = {a}", { a: a.t }) : ""}${typeof a.view === "string" ? say(" in {a}", { a: a.view === "iso" ? "2.5D" : a.view.toUpperCase() }) : ""}`;
     case "patch_block": case "write_block": return !done ? say("Checking: {a}", { a: why }) : after !== undefined ? why : result.error || !result.text.startsWith("Done") ? say("Tried, but it had errors: {a}", { a: why }) : say("No change needed: {a}", { a: why });

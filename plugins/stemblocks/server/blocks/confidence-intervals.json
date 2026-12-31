@@ -1,0 +1,368 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "confidence-intervals",
+  "title": "How confidence intervals behave over repeated samples",
+  "about": "A confidence interval estimates an unknown population mean $\\mu$ from a sample. With known population standard deviation $\\sigma$, each interval is $\\bar{x} \\pm z_{\\alpha/2}\\,\\sigma/\\sqrt{n}$. The vertical line marks the fixed true mean $\\mu$, and each horizontal bar shows one sample's interval around its sample mean dot $\\bar{x}$. Intervals that miss $\\mu$ are drawn in copper with a cross.",
+  "topics": [
+    "probability and statistics",
+    "confidence intervals",
+    "sampling distribution",
+    "z interval"
+  ],
+  "tones": {
+    "ciHit": { "light": "#147d73", "dark": "#4fd1c5" },
+    "ciMiss": { "light": "#c4491b", "dark": "#ff7a52" }
+  },
+  "params": {
+    "conf": {
+      "value": 95,
+      "min": 80,
+      "max": 99,
+      "step": 1,
+      "unit": "%",
+      "label": "Confidence level",
+      "tex": "1 - \\alpha",
+      "about": "Share of intervals produced by this method that contain the fixed true mean over many repeated samples."
+    },
+    "n": {
+      "value": 16,
+      "min": 4,
+      "max": 64,
+      "step": 4,
+      "label": "Sample size",
+      "tex": "n",
+      "about": "Number of independent observations in each sample. Four times the sample size halves the interval width."
+    },
+    "seed": {
+      "value": 1,
+      "min": 1,
+      "max": 12,
+      "step": 1,
+      "label": "Sample set",
+      "about": "Selects a reproducible set of 20 independent samples."
+    },
+    "mu": {
+      "value": 50,
+      "unit": "mm",
+      "hidden": true,
+      "tex": "\\mu",
+      "about": "True population mean, fixed at 50 mm."
+    },
+    "sigma": {
+      "value": 4,
+      "unit": "mm",
+      "hidden": true,
+      "tex": "\\sigma",
+      "about": "Known population standard deviation, 4 mm."
+    },
+    "M": {
+      "value": 20,
+      "hidden": true,
+      "about": "Total number of repeated samples shown."
+    },
+    "sec": { "value": 1, "unit": "s", "hidden": true },
+    "pct": { "value": 100, "unit": "%", "hidden": true },
+    "mm1": { "value": 1, "unit": "mm", "hidden": true }
+  },
+  "fns": {
+    "xPos": {
+      "args": ["v"],
+      "expr": "clamp((v - mu)/mm1*0.39, -3.85, 3.85)",
+      "about": "Maps a value in mm to the horizontal scene coordinate."
+    },
+    "yPos": {
+      "args": ["k"],
+      "expr": "-2.7 + (k + 1)/21*5.4",
+      "about": "Vertical scene coordinate of sample row k + 1."
+    }
+  },
+  "lists": {
+    "xbar": {
+      "count": 20,
+      "expr": "mu + sigma*sum(j, 0, n - 1, rnorm(i*64 + j, seed*17 + 206))/n",
+      "about": "Sample mean of n independent normal observations for sample i."
+    },
+    "hit": {
+      "count": 20,
+      "expr": "abs(xbar[i] - mu) <= half ? 1 : 0",
+      "about": "1 if interval i contains the true mean mu, 0 if it misses."
+    }
+  },
+  "vars": {
+    "zCrit": {
+      "expr": "norm_inv(0.5 + conf/(2*pct))",
+      "tex": "z_{\\alpha/2}",
+      "label": "Normal critical value"
+    },
+    "half": {
+      "expr": "zCrit*sigma/sqrt(n)",
+      "unit": "mm",
+      "tex": "E",
+      "label": "Margin of error"
+    },
+    "width": {
+      "expr": "2*half",
+      "unit": "mm",
+      "tex": "W",
+      "label": "Interval width"
+    },
+    "shown": {
+      "expr": "clamp(1 + floor((M - 1)*unmix(0*sec, 9.5*sec, t) + 1e-6), 1, M)",
+      "label": "Samples shown"
+    },
+    "caught": {
+      "expr": "sum(j, 0, shown - 1, hit[j])",
+      "label": "Intervals containing μ"
+    },
+    "missed": {
+      "expr": "shown - caught",
+      "label": "Intervals missing μ"
+    }
+  },
+  "time": {
+    "duration": 10,
+    "rate": 1,
+    "unit": "s",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 1.35,
+    "phone": 0.92,
+    "center": [0.35, 0.55, 0],
+    "width": 11.4
+  },
+  "nodes": {
+    "frame": {
+      "type": "axes",
+      "system": "cartesian",
+      "at": [-3.9, -2.7, 0],
+      "x": [40, 60],
+      "y": [0, 21],
+      "origin": [40, 0],
+      "size": [7.8, 5.4],
+      "step": [5, 5],
+      "names": ["$x$ (mm)", "Sample"],
+      "heads": "end",
+      "grid": false,
+      "tone": "muted",
+      "about": "Axis of the measured quantity x in millimetres and the sample number."
+    },
+    "muLine": {
+      "type": "line",
+      "points": [
+        [0, -2.7, 0.02],
+        [0, 2.85, 0.02]
+      ],
+      "width": 2,
+      "dash": true,
+      "tone": "ink",
+      "legend": "none",
+      "about": "Vertical line at the fixed true population mean mu = 50 mm."
+    },
+    "muLabel": {
+      "type": "label",
+      "at": [0, 2.9, 0.1],
+      "side": "top",
+      "text": "$\\mu = {mu:0}$",
+      "tone": "ink"
+    },
+    "countLabel": {
+      "type": "label",
+      "at": [3.9, 3.9, 0.1],
+      "side": "left",
+      "text": "Contains $\\mu$: {caught:0} of {shown:0}",
+      "tone": "ink",
+      "labelSize": 0.9
+    },
+    "bars": {
+      "type": "line",
+      "repeat": { "k": 20 },
+      "points": [
+        ["xPos(xbar[k] - half)", "yPos(k)", 0.05],
+        ["xPos(xbar[k] + half)", "yPos(k)", 0.05]
+      ],
+      "width": 2.8,
+      "tone": "hit[k] > 0.5 ? ciHit : ciMiss",
+      "show": "k < shown",
+      "legend": "none",
+      "about": "Confidence interval for each sample. Teal intervals contain mu; copper intervals miss mu and carry a cross."
+    },
+    "capL": {
+      "type": "line",
+      "repeat": { "k": 20 },
+      "points": [
+        ["xPos(xbar[k] - half)", "yPos(k) - 0.07", 0.05],
+        ["xPos(xbar[k] - half)", "yPos(k) + 0.07", 0.05]
+      ],
+      "width": 2.2,
+      "tone": "hit[k] > 0.5 ? ciHit : ciMiss",
+      "show": "k < shown",
+      "legend": "none"
+    },
+    "capR": {
+      "type": "line",
+      "repeat": { "k": 20 },
+      "points": [
+        ["xPos(xbar[k] + half)", "yPos(k) - 0.07", 0.05],
+        ["xPos(xbar[k] + half)", "yPos(k) + 0.07", 0.05]
+      ],
+      "width": 2.2,
+      "tone": "hit[k] > 0.5 ? ciHit : ciMiss",
+      "show": "k < shown",
+      "legend": "none"
+    },
+    "dots": {
+      "type": "sphere",
+      "repeat": { "k": 20 },
+      "at": ["xPos(xbar[k])", "yPos(k)", 0.08],
+      "r": 0.06,
+      "tone": "hit[k] > 0.5 ? ciHit : ciMiss",
+      "show": "k < shown",
+      "legend": "none",
+      "about": "Sample mean of each sample."
+    },
+    "missCross1": {
+      "type": "line",
+      "repeat": { "k": 20 },
+      "points": [
+        ["(xbar[k] >= mu ? xPos(xbar[k] + half) + 0.24 : xPos(xbar[k] - half) - 0.24) - 0.075", "yPos(k) - 0.075", 0.09],
+        ["(xbar[k] >= mu ? xPos(xbar[k] + half) + 0.24 : xPos(xbar[k] - half) - 0.24) + 0.075", "yPos(k) + 0.075", 0.09]
+      ],
+      "width": 2.4,
+      "tone": "ciMiss",
+      "show": "k < shown && hit[k] < 0.5",
+      "legend": "none",
+      "about": "Cross mark flagging an interval that misses mu."
+    },
+    "missCross2": {
+      "type": "line",
+      "repeat": { "k": 20 },
+      "points": [
+        ["(xbar[k] >= mu ? xPos(xbar[k] + half) + 0.24 : xPos(xbar[k] - half) - 0.24) - 0.075", "yPos(k) + 0.075", 0.09],
+        ["(xbar[k] >= mu ? xPos(xbar[k] + half) + 0.24 : xPos(xbar[k] - half) - 0.24) + 0.075", "yPos(k) - 0.075", 0.09]
+      ],
+      "width": 2.4,
+      "tone": "ciMiss",
+      "show": "k < shown && hit[k] < 0.5",
+      "legend": "none"
+    }
+  },
+  "legend": [],
+  "readouts": ["zCrit", "half", "width", "caught", "missed"],
+  "equations": {
+    "ci": {
+      "tex": "\\text{CI} = \\bar{x} \\pm \\sym{zCrit}\\,\\frac{\\sigma}{\\sqrt{\\sym{n}}}",
+      "about": "Confidence interval for the population mean when the population standard deviation sigma is known."
+    }
+  },
+  "story": [
+    {
+      "id": "one-sample",
+      "title": "One sample gives one interval",
+      "at": 0,
+      "until": 0,
+      "set": { "n": 16, "conf": 95, "seed": 1 },
+      "show": ["ci", "width"],
+      "say": "One sample of $n = {n:0}$ measurements gives a sample mean $\\bar{x}$ and a 95 % interval of width {width:3} ($z_{\\alpha/2} = {zCrit:3}$ for known $\\sigma = {sigma:0}$). In practice the true mean $\\mu$ is unknown; we show it here only because this is a simulation. Once an interval is built, $\\mu$ is either inside or outside it: 95 % describes the method over many samples, not the probability for this one finished interval."
+    },
+    {
+      "id": "repeated-samples",
+      "title": "Intervals move while the true mean stays fixed",
+      "at": 0,
+      "until": 10,
+      "ask": {
+        "question": "Suppose we draw 20 independent samples of size $n = 16$ and build a 95 % confidence interval from each one. About how many of the 20 intervals do you expect to miss the fixed true mean $\\mu$?",
+        "set": { "n": 16, "conf": 95, "seed": 1 },
+        "options": [
+          {
+            "text": "None of them, because 95 % is nearly certain",
+            "reply": "A 95 % method is designed to miss about 5 % of the time. Out of 20 intervals, 5 % is about 1 miss."
+          },
+          {
+            "text": "About 1 of the 20 intervals",
+            "right": true,
+            "reply": "At 95 % confidence, about 5 % of intervals miss the fixed true mean $\\mu$. Across 20 samples, $0.05 \\times 20 = 1$ interval misses on average."
+          },
+          {
+            "text": "About 5 of the 20 intervals",
+            "reply": "Missing 5 of 20 is 25 %, which corresponds to 75 % confidence. At 95 % confidence, only 5 % of intervals miss on average, which is about 1 of 20."
+          }
+        ]
+      },
+      "set": { "n": 16, "conf": 95, "seed": 1 },
+      "show": ["caught", "missed", "seed"],
+      "say": "The vertical [true mean line](muLine) never moves, while each new sample produces a shifted interval. Across these {shown:0} samples, {caught:0} intervals contain $\\mu$ and {missed:0} miss (marked in copper with a cross). Change the sample set to see the count vary around 19 of 20."
+    },
+    {
+      "id": "confidence-level",
+      "title": "Higher confidence makes wider intervals",
+      "at": 10,
+      "until": 10,
+      "set": { "n": 16, "conf": 99, "seed": 1 },
+      "show": ["conf", "zCrit", "width"],
+      "say": "Raising the confidence level from 95 % to {conf:0} raises $z_{\\alpha/2}$ to {zCrit:3} and widens every interval to {width:3}. Every [sample mean dot](dots) stays in the exact same place: higher confidence adds no new data, it only widens the intervals so fewer miss $\\mu$ (now {caught:0} of {shown:0} contain $\\mu$)."
+    },
+    {
+      "id": "sample-size",
+      "title": "Four times the sample size halves the width",
+      "at": 10,
+      "until": 10,
+      "set": { "n": 64, "conf": 95, "seed": 1 },
+      "show": ["n", "width", "ci"],
+      "say": "With $n = {n:0}$ instead of 16, each sample is four times larger. Because the width $2 z_{\\alpha/2}\\,\\sigma/\\sqrt{n}$ shrinks as $1/\\sqrt{n}$, the width drops by half to {width:3} while the sample means gather closer to $\\mu$. Coverage stays near 95 % ({caught:0} of {shown:0} contain $\\mu$)."
+    }
+  ],
+  "checks": [
+    {
+      "about": "Normal critical value for 95 % confidence matches 1.959964",
+      "with": { "conf": 95 },
+      "expr": "zCrit",
+      "equals": 1.959964,
+      "tol": 0.0001
+    },
+    {
+      "about": "Normal critical value for 99 % confidence matches 2.575829",
+      "with": { "conf": 99 },
+      "expr": "zCrit",
+      "equals": 2.575829,
+      "tol": 0.0001
+    },
+    {
+      "about": "Normal critical value for 90 % confidence matches 1.644854",
+      "with": { "conf": 90 },
+      "expr": "zCrit",
+      "equals": 1.644854,
+      "tol": 0.0001
+    },
+    {
+      "about": "Interval width matches 2 * zCrit * sigma / sqrt(n) at n = 16 and 95 %",
+      "with": { "n": 16, "conf": 95 },
+      "expr": "width / (2*norm_inv(0.975)*sigma/sqrt(n))",
+      "equals": 1,
+      "tol": 0.00001
+    },
+    {
+      "about": "Quadrupling n from 16 to 64 halves the interval width exactly",
+      "with": { "n": 64, "conf": 95 },
+      "expr": "width / (norm_inv(0.975)*sigma/sqrt(16))",
+      "equals": 1,
+      "tol": 0.00001
+    },
+    {
+      "about": "Coverage over the 20 shown intervals matches an independent count from the same random draws",
+      "at": 10,
+      "with": { "n": 16, "conf": 95, "seed": 1 },
+      "expr": "caught + missed == 20 && caught == sum(k, 0, 19, abs(sigma*sum(j, 0, n - 1, rnorm(k*64 + j, seed*17 + 206))/n) <= norm_inv(0.5 + conf/(2*pct))*sigma/sqrt(n) ? 1 : 0)",
+      "equals": 1
+    },
+    {
+      "about": "Across 200 independent samples at n = 16 and 95 %, empirical coverage lies near 95 %",
+      "expr": "abs(sum(k, 0, 199, abs(sum(j, 0, 15, rnorm(k*16 + j, 71))/16) <= norm_inv(0.975)/4 ? 1 : 0)/200 - 0.95) < 0.04",
+      "equals": 1
+    }
+  ]
+}

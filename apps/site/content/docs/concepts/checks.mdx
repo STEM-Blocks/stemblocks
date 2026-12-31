@@ -55,7 +55,15 @@ A check that repeats your formula proves nothing. Compare two ways to the same a
 - **A rate against its integral.** The slider-crank block adds up its velocity and compares the sum with the position.
 - **A limit.** After a long time, the capacitor has the voltage of the battery.
 
-Then test the check: break an equation on purpose. If the document still passes, find a better law.
+Then test the checks:
+
+```sh
+pnpm stem prove blocks/json/coupled-carts.json
+```
+
+It makes each formula 10 % too large, one at a time, and names those that no check notices. Find a better law for each of them. A formula without a `unit` is left out, so write `"unit": "1"` for a pure number that a reader sees.
+
+`check` itself refuses a check that cannot fail: the same formula on both sides, or only numbers.
 
 ## What else is checked
 

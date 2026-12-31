@@ -1,0 +1,504 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "collision",
+  "title": "Momentum in a head-on collision",
+  "about": "With no external force, the total momentum stays constant. B has mass {m2} and starts at rest. The lower arrows show how the momenta add.",
+  "topics": [
+    "dynamics",
+    "impact",
+    "momentum"
+  ],
+  "params": {
+    "m1": {
+      "value": 1.5,
+      "min": 0.5,
+      "max": 1.5,
+      "step": 0.1,
+      "unit": "kg",
+      "tex": "m_1",
+      "label": "Mass of A"
+    },
+    "m2": {
+      "value": 1,
+      "unit": "kg",
+      "hidden": true
+    },
+    "v1": {
+      "value": 2,
+      "min": 1,
+      "max": 2,
+      "step": 0.1,
+      "unit": "m/s",
+      "tex": "v_1",
+      "label": "Initial velocity of A"
+    },
+    "e": {
+      "value": 0.5,
+      "min": 0,
+      "max": 1,
+      "step": 0.1,
+      "tex": "e",
+      "label": "Coefficient of restitution",
+      "about": "The speed of separation divided by the speed of approach."
+    },
+    "hit": {
+      "value": 1,
+      "unit": "s",
+      "hidden": true
+    }
+  },
+  "vars": {
+    "dt": {
+      "expr": "t-hit",
+      "unit": "s"
+    },
+    "u1": {
+      "expr": "(m1-e*m2)*v1/(m1+m2)",
+      "unit": "m/s"
+    },
+    "u2": {
+      "expr": "(1+e)*m1*v1/(m1+m2)",
+      "unit": "m/s"
+    },
+    "a": {
+      "expr": "dt < 0 ? v1 : u1",
+      "unit": "m/s"
+    },
+    "c": {
+      "expr": "dt < 0 ? 0 : u2",
+      "unit": "m/s"
+    },
+    "x1": {
+      "expr": "a*dt",
+      "unit": "m"
+    },
+    "x2": {
+      "expr": "c*dt",
+      "unit": "m"
+    },
+    "p1": {
+      "expr": "m1*a",
+      "unit": "kg*m/s"
+    },
+    "p2": {
+      "expr": "m2*c",
+      "unit": "kg*m/s"
+    },
+    "P": {
+      "expr": "p1+p2",
+      "unit": "kg*m/s"
+    },
+    "K": {
+      "expr": "(m1*a^2+m2*c^2)/2",
+      "unit": "J"
+    },
+    "K0": {
+      "expr": "m1*v1^2/2",
+      "unit": "J"
+    }
+  },
+  "time": {
+    "duration": 1.5,
+    "rate": 0.4
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.55,
+    "phone": 1.25,
+    "center": [
+      0.6,
+      0,
+      0
+    ],
+    "width": 7.8,
+    "scale": {
+      "unit": "m"
+    }
+  },
+  "nodes": {
+    "track": {
+      "type": "line",
+      "points": [
+        [
+          -3.1,
+          0.61,
+          0
+        ],
+        [
+          4.3,
+          0.61,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "width": 2
+    },
+    "A": {
+      "type": "box",
+      "at": [
+        "x1-.65",
+        0.97,
+        0
+      ],
+      "size": [
+        0.7,
+        0.7,
+        0.3
+      ],
+      "tone": "cold"
+    },
+    "Ap": {
+      "type": "arrow",
+      "at": [
+        "x1-.65",
+        1.68,
+        0
+      ],
+      "vec": [
+        "p1",
+        0,
+        0
+      ],
+      "len": 1.25,
+      "r": 0.034,
+      "tone": "cold",
+      "legend": "none",
+      "show": "abs(p1) > 0"
+    },
+    "AName": {
+      "type": "label",
+      "at": [
+        "x1-.65",
+        0.97,
+        0
+      ],
+      "text": "A",
+      "tone": "ink"
+    },
+    "AValue": {
+      "type": "label",
+      "at": [
+        "max(x1-.65,-1.9)",
+        2.08,
+        0
+      ],
+      "text": "$p_1 = {p1:2}$",
+      "tone": "cold"
+    },
+    "B": {
+      "type": "box",
+      "at": [
+        "x2+.05",
+        0.97,
+        0
+      ],
+      "size": [
+        0.7,
+        0.7,
+        0.3
+      ],
+      "tone": "accent"
+    },
+    "Bp": {
+      "type": "arrow",
+      "at": [
+        "x2+.05",
+        0.26,
+        0
+      ],
+      "vec": [
+        "p2",
+        0,
+        0
+      ],
+      "len": 1.25,
+      "r": 0.034,
+      "tone": "accent",
+      "legend": "none",
+      "show": "abs(p2) > 0"
+    },
+    "BName": {
+      "type": "label",
+      "at": [
+        "x2+.05",
+        0.97,
+        0
+      ],
+      "text": "B",
+      "tone": "ink"
+    },
+    "BValue": {
+      "type": "label",
+      "at": [
+        "x2+.65",
+        -0.14,
+        0
+      ],
+      "text": "$p_2 = {p2:2}$",
+      "tone": "accent"
+    },
+    "second": {
+      "type": "arrow",
+      "at": [
+        -1.6,
+        -0.8,
+        0
+      ],
+      "vec": [
+        "p2",
+        0,
+        0
+      ],
+      "len": 1.25,
+      "r": 0.034,
+      "tone": "accent",
+      "legend": "none",
+      "show": "abs(p2) > 0"
+    },
+    "first": {
+      "type": "arrow",
+      "at": [
+        "-1.6+1.25*p2",
+        "p1 < 0 ? -1.16 : -.8",
+        0
+      ],
+      "vec": [
+        "p1",
+        0,
+        0
+      ],
+      "len": 1.25,
+      "r": 0.034,
+      "tone": "cold",
+      "legend": "none",
+      "show": "abs(p1) > 0"
+    },
+    "join": {
+      "type": "line",
+      "points": [
+        [
+          "-1.6+1.25*p2",
+          -0.8,
+          0
+        ],
+        [
+          "-1.6+1.25*p2",
+          -1.16,
+          0
+        ]
+      ],
+      "tone": "muted",
+      "dash": true,
+      "show": "p1 < 0"
+    },
+    "total": {
+      "type": "arrow",
+      "at": [
+        -1.6,
+        -1.65,
+        0
+      ],
+      "vec": [
+        "P",
+        0,
+        0
+      ],
+      "len": 1.25,
+      "r": 0.034,
+      "tone": "ink",
+      "legend": "none",
+      "show": "abs(P) > 0"
+    },
+    "sum": {
+      "type": "label",
+      "at": [
+        0.28,
+        -2.1,
+        0
+      ],
+      "text": "$p_1+p_2 = {P:2}$",
+      "tone": "ink"
+    }
+  },
+  "story": [
+    {
+      "id": "push",
+      "title": "Equal and opposite pushes",
+      "say": "Each body pushes the other with an equal and opposite force. A loses exactly as much momentum as B gains.",
+      "at": 0,
+      "until": 1.5,
+      "set": {
+        "m1": 1.5,
+        "e": 0.5,
+        "v1": 2
+      },
+      "show": []
+    },
+    {
+      "id": "stop",
+      "title": "Equal masses",
+      "say": "B takes all the initial momentum. The blue arrow disappears and A stops.",
+      "at": 0,
+      "until": 1.5,
+      "set": {
+        "m1": 1,
+        "e": 1,
+        "v1": 2
+      },
+      "show": [],
+      "ask": {
+        "question": "A strikes B, which is at rest. Their masses are equal and the collision is perfectly elastic. What does A do next?",
+        "options": [
+          {
+            "text": "It rebounds",
+            "reply": "A would rebound if B were heavier. Here the masses are equal."
+          },
+          {
+            "text": "It stops",
+            "right": true,
+            "reply": "The bodies exchange velocities. B was at rest, so A comes to rest."
+          },
+          {
+            "text": "It keeps moving forwards",
+            "reply": "B leaves at the initial speed of A. Any forward motion of A would increase the total momentum."
+          }
+        ]
+      }
+    },
+    {
+      "id": "sum",
+      "title": "The total stays constant",
+      "say": "When A rebounds, its arrow points left. Vary $e$. The sum still ends above the tip of the total momentum arrow.",
+      "at": 0,
+      "until": 1.5,
+      "set": {
+        "m1": 0.5,
+        "e": 1,
+        "v1": 2
+      },
+      "show": [
+        "e"
+      ]
+    },
+    {
+      "id": "energy",
+      "title": "Kinetic energy",
+      "say": "Compare the initial kinetic energy {K0:3} with the current value {K:3}. Only a perfectly elastic collision keeps all the kinetic energy.",
+      "at": 0,
+      "until": 1.5,
+      "set": {
+        "m1": 1,
+        "e": 0,
+        "v1": 2
+      },
+      "show": [
+        "e"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "at": 1.5,
+      "with": {
+        "m1": 0.5,
+        "e": 1,
+        "v1": 1.8
+      },
+      "expr": "P",
+      "equals": "m1*v1",
+      "about": "Momentum is conserved on rebound."
+    },
+    {
+      "at": 1.5,
+      "with": {
+        "m1": 1.5,
+        "e": 0.4,
+        "v1": 1.8
+      },
+      "expr": "P",
+      "equals": "m1*v1",
+      "about": "Momentum is conserved in a partially elastic collision."
+    },
+    {
+      "at": 1.5,
+      "with": {
+        "m1": 1,
+        "e": 0,
+        "v1": 1.8
+      },
+      "expr": "P",
+      "equals": "m1*v1",
+      "about": "Momentum is conserved when the bodies stick."
+    },
+    {
+      "at": 1.5,
+      "with": {
+        "m1": 0.5,
+        "e": 0.8,
+        "v1": 1.8
+      },
+      "expr": "c-a",
+      "equals": "e*v1",
+      "about": "Relative speed after impact is the approach speed times restitution."
+    },
+    {
+      "at": 1.5,
+      "with": {
+        "m1": 1,
+        "e": 0,
+        "v1": 1.8
+      },
+      "expr": "c-a+v1",
+      "equals": "v1",
+      "about": "Bodies that stick move together."
+    },
+    {
+      "at": 1.5,
+      "with": {
+        "m1": 1,
+        "e": 1,
+        "v1": 1.8
+      },
+      "expr": "a+v1",
+      "equals": "v1",
+      "about": "Equal masses exchange velocities in an elastic collision."
+    },
+    {
+      "at": 1.5,
+      "with": {
+        "m1": 1.5,
+        "e": 1,
+        "v1": 1.8
+      },
+      "expr": "K",
+      "equals": "m1*v1^2/2",
+      "about": "Elastic impact conserves kinetic energy."
+    },
+    {
+      "at": 1.5,
+      "with": {
+        "m1": 0.5,
+        "e": 0.3,
+        "v1": 1.8
+      },
+      "expr": "K",
+      "equals": "m1*v1^2*(m1+m2*e^2)/(2*(m1+m2))",
+      "about": "Energy loss equals half the reduced mass times the decrease in squared relative speed."
+    },
+    {
+      "at": 1.5,
+      "with": {
+        "m1": 1,
+        "e": 0,
+        "v1": 1.8
+      },
+      "expr": "K",
+      "equals": "(m1*v1)^2/(2*(m1+m2))",
+      "about": "Bodies that stick retain only the kinetic energy of the centre of mass."
+    }
+  ]
+}

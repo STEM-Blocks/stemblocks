@@ -90,6 +90,8 @@ const awake = new Set<Stem>();
 const SLICE = 7;
 /** The same while nothing can move before the run is further */
 const LONG = 30;
+/** A run that takes longer than this many milliseconds is solved between the pictures while a setting moves */
+const HEAVY = 25;
 let timer = 0;
 let before = 0;
 function tick(t: number) {
@@ -162,6 +164,9 @@ export class Stem {
     return this.hasty;
   }
   private held = false;
+  /** Settings whose run is still being solved. Until it is there, the picture shows the last run */
+  private readonly later = new Map<string, number>();
+  private coming: { steps: Generator<void, void>; values: ReadonlyMap<string, number> } | null = null;
   /** Nothing moves, and pictures come only because a long run is still being worked out */
   solving = false;
   /** Share of the pixels along each side that the next picture gets */
@@ -312,6 +317,8 @@ export class Stem {
     this.view = doc.view ?? {};
     this.reach = 0;
     this.hovered = this.keptLink = this.beatLook = null;
+    this.later.clear();
+    this.coming = null;
     this.late.clear();
     this.known.clear();
     this.recast();
@@ -520,14 +527,14 @@ export class Stem {
       if (!p || !Number.isFinite(x)) continue;
       const v = snapped(p, x);
       params[n] = v;
-      const from = this.sim.get(n);
+      const from = this.later.get(n) ?? this.sim.get(n);
       if (p.options && from !== v) wait = false;
       if (p.options || from === v) {
         this.tweens.delete(`p:${n}`);
-        this.sim.set(n, v);
+        this.give(n, v);
       } else {
         this.tween(`p:${n}`, ms, (s) => {
-          this.sim.set(n, s < 1 ? snapped(p, mix(from, v, s)) : v);
+          this.give(n, s < 1 ? snapped(p, mix(from, v, s)) : v);
           this.moved = now();
           // Kept until the picture has been drawn in full, even if no frame came in between
           if (this.shown) this.hasty = true;
@@ -541,6 +548,40 @@ export class Stem {
         this.seat = params;
         this.emit({ params });
       }, Math.max(ms, 700));
+  }
+  /** Gives the model a setting, or keeps it for later when the page would stand still until the run is solved. */
+  private give(n: string, v: number): void {
+    const { model } = this;
+    const slot = model.p.params.find((q) => q.name === n)?.slot;
+    const waits = this.shown > 0 && model.e.soon === 1 && model.cost > HEAVY && slot !== undefined && model.p.drives.has(slot);
+    if (waits && (this.later.size || this.coming || model.get(n) !== v)) this.later.set(n, v);
+    else {
+      this.later.delete(n);
+      // A run that is being solved for an older value would put that one back
+      if (slot !== undefined && model.p.drives.has(slot) && model.get(n) !== v || this.coming?.values.has(n)) this.coming = null;
+      model.set(n, v);
+    }
+  }
+  /** Solves a little more of the run for the settings that wait. True when it is done and the model has them. */
+  private catchUp(): boolean {
+    const { model, later } = this;
+    if (!this.coming) {
+      const sim = new Sim(model.p, 1);
+      for (const { name } of model.p.params) sim.set(name, later.get(name) ?? model.get(name));
+      this.coming = { steps: sim.prepare(), values: new Map(later) };
+    }
+    const { steps, values } = this.coming;
+    const end = now() + SLICE;
+    do if (steps.next().done) {
+      this.coming = null;
+      // The solution is kept, so the model finds it. What has moved on since then comes next
+      for (const [n, v] of values) {
+        model.set(n, v);
+        if (later.get(n) === v) later.delete(n);
+      }
+      return true;
+    } while (now() < end);
+    return false;
   }
   reset(): void {
     this.stop = null;
@@ -1217,6 +1258,14 @@ export class Stem {
     }
     // Charts and the time bar may have been drawn while the settings were on their way. Now they are there
     if (came) this.emit({ params: { ...this.snap.params } });
+    const pending = this.later.size > 0 || !!this.coming;
+    if (pending) {
+      works = true;
+      if (this.catchUp()) {
+        busy = true;
+        this.emit({ params: { ...this.snap.params } });
+      }
+    }
     const { playing, touring, speed } = this.snap;
     const { time } = this.block.doc;
     this.within();
@@ -1277,7 +1326,7 @@ export class Stem {
     if (this.settle(dt)) busy = true;
     // While a setting moves the picture is a little rougher. It is drawn in full once it rests.
     // A hand that rests on the slider moves nothing, so nothing is drawn until then
-    const waits = this.hasty && (this.held || now() - this.moved < REST);
+    const waits = this.hasty && (this.held || this.later.size > 0 || !!this.coming || now() - this.moved < REST);
     if (!waits && this.hasty) {
       this.hasty = false;
       busy = true;

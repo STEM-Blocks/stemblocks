@@ -216,3 +216,39 @@ test("a small figure of a person has fewer triangles than a large one, and in th
   assert.ok(small.bits < cost(16, "3d").bits, "the far arm and leg lie behind the near ones");
   assert.equal(cost(16, "2d", "push").bits, cost(16, "3d", "push").bits, "here all four limbs are seen");
 });
+
+test("a run that takes long is solved between the pictures while a hand moves a setting", () => {
+  const page = globalThis as { requestAnimationFrame?: unknown };
+  page.requestAnimationFrame = () => 1;
+  // 24 springs that pull at each other
+  const long = { stem: 1, id: "long", title: "Long", about: "Springs.", params: { k: { value: 1, min: 1, max: 3 } }, time: { duration: 8 }, states: { x: { count: 24, init: "sin(i)", rate: "v[i]" }, v: { count: 24, init: 0, rate: "k*sum(j, 0, 23, x[j] - x[i])" } }, nodes: { b: { type: "sphere", r: 0.2, at: ["x[0]", 0, 0] } } } as unknown as StemDoc;
+  const s = new Stem(long, { calm: true });
+  s.show(true);
+  while (s.step(0.016) && s.hurried);
+  // However fast this computer is
+  Object.defineProperty(s.sim, "cost", { get: () => 100 });
+  const was = s.sim.get("k");
+  s.set({ k: 2 });
+  assert.equal(s.snap.params.k, 2, "the slider goes along at once");
+  assert.equal(s.sim.get("k"), was, "the picture has the run it knows");
+  let steps = 0;
+  while (s.sim.get("k") !== 2 && steps < 5000) {
+    s.step(0.016);
+    steps++;
+  }
+  assert.ok(steps < 5000, `${steps} pictures in between`);
+  // A run on its way for an older value does not put that value back
+  s.set({ k: 3 });
+  s.step(0.016);
+  s.show(false);
+  s.set({ k: 1.5 });
+  s.show(true);
+  for (let i = 0; i < 300; i++) s.step(0.016);
+  assert.equal(s.sim.get("k"), 1.5);
+  s.set({ k: 2 });
+  for (let i = 0; i < 5000 && s.sim.get("k") !== 2; i++) s.step(0.016);
+  delete page.requestAnimationFrame;
+  const one = new Stem(long, { calm: true });
+  one.set({ k: 2 });
+  for (const t of [0, 3.3, 8]) assert.deepEqual([...s.sim.at(t)].slice(0, 60), [...one.sim.at(t)].slice(0, 60));
+});

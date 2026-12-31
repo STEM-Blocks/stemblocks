@@ -1,0 +1,578 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "unit-circle-trig-waves",
+  "title": "How the unit circle draws sine and cosine waves",
+  "about": "A point turns evenly around a circle, and its vertical coordinate draws a sine wave against the angle. Its horizontal coordinate draws a cosine wave. Watch the point on the circle on the left and the wave it traces on the right.",
+  "topics": [
+    "trigonometry",
+    "unit circle",
+    "sine wave",
+    "cosine wave"
+  ],
+  "params": {
+    "A": {
+      "label": "Amplitude",
+      "tex": "A",
+      "value": 1,
+      "min": 0.5,
+      "max": 1.5,
+      "step": 0.25
+    },
+    "phi": {
+      "label": "Starting phase",
+      "tex": "\\varphi",
+      "value": 0,
+      "min": 0,
+      "max": 90,
+      "step": 15,
+      "unit": "deg"
+    },
+    "T": {
+      "value": 4,
+      "unit": "s",
+      "hidden": true,
+      "about": "Time for the graph to sweep 360 degrees"
+    },
+    "showTri": {
+      "value": 1,
+      "hidden": true,
+      "about": "Set to 1 to show the sine and cosine sides of the triangle"
+    },
+    "showWave": {
+      "value": 1,
+      "hidden": true,
+      "about": "Set to 1 to draw the sine wave on the graph"
+    },
+    "showCos": {
+      "value": 0,
+      "hidden": true,
+      "about": "Set to 1 to draw the cosine wave on the graph"
+    }
+  },
+  "vars": {
+    "theta": {
+      "expr": "2*pi*t/T",
+      "unit": "rad",
+      "label": "Angle",
+      "tex": "\\theta"
+    },
+    "thetaDeg": {
+      "expr": "360*t/T",
+      "unit": "deg",
+      "label": "Angle",
+      "tex": "\\theta"
+    },
+    "xP": {
+      "expr": "A*cos(dir)",
+      "label": "Horizontal coordinate",
+      "tex": "x"
+    },
+    "yP": {
+      "expr": "A*sin(dir)",
+      "label": "Vertical coordinate",
+      "tex": "y"
+    },
+    "dir": {
+      "expr": "theta + phi*pi/180",
+      "unit": "rad",
+      "about": "Direction of the radius, from the positive x axis"
+    }
+  },
+  "states": {
+    "sinNum": {
+      "init": "sin(phi*pi/180)",
+      "rate": "(2*pi/T)*cosNum",
+      "about": "Sine integrated from its rate of change"
+    },
+    "cosNum": {
+      "init": "cos(phi*pi/180)",
+      "rate": "-(2*pi/T)*sinNum",
+      "about": "Cosine integrated from its rate of change"
+    }
+  },
+  "time": {
+    "duration": 4,
+    "unit": "s",
+    "rate": 0.6,
+    "loop": true,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.65,
+    "phone": 1.35,
+    "center": [
+      0.3,
+      0,
+      0
+    ],
+    "width": 10.2
+  },
+  "nodes": {
+    "circleAxes": {
+      "type": "axes",
+      "at": [
+        -2.45,
+        0,
+        0
+      ],
+      "system": "cartesian",
+      "x": [
+        -1.6,
+        1.6
+      ],
+      "y": [
+        -1.6,
+        1.6
+      ],
+      "step": 1,
+      "names": [
+        "$x$",
+        "$y$"
+      ],
+      "heads": "end",
+      "tone": "muted"
+    },
+    "circle": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            "2*pi",
+            96
+          ]
+        },
+        "at": [
+          "-2.45 + A*cos(s)",
+          "A*sin(s)",
+          0
+        ]
+      },
+      "tone": "muted",
+      "width": 1.8,
+      "about": "Circle of radius $A$."
+    },
+    "start": {
+      "type": "line",
+      "points": [
+        [
+          -2.45,
+          0,
+          0.01
+        ],
+        [
+          "-2.45 + A*cos(phi*pi/180)",
+          "A*sin(phi*pi/180)",
+          0.01
+        ]
+      ],
+      "tone": "muted",
+      "dash": true,
+      "width": 1.4,
+      "show": "phi > 1",
+      "about": "Where the radius starts, at the starting phase $\\varphi$."
+    },
+    "radius": {
+      "type": "line",
+      "points": [
+        [
+          -2.45,
+          0,
+          0.02
+        ],
+        [
+          "-2.45 + xP",
+          "yP",
+          0.02
+        ]
+      ],
+      "tone": "ink",
+      "width": 2.2,
+      "about": "Radius from the origin to point $P$."
+    },
+    "angleArc": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            "phi*pi/180",
+            "max(dir, phi*pi/180 + 0.0001)",
+            60
+          ]
+        },
+        "at": [
+          "-2.45 + 0.28*A*cos(s)",
+          "0.28*A*sin(s)",
+          0.02
+        ]
+      },
+      "tone": "ink",
+      "width": 1.8,
+      "show": "theta > 0.04",
+      "about": "Angle $\\theta$ that the radius has turned since the start."
+    },
+    "angleLabel": {
+      "type": "label",
+      "at": [
+        "-2.45 + 0.42*A*cos(phi*pi/180 + theta/2)",
+        "0.42*A*sin(phi*pi/180 + theta/2)",
+        0.04
+      ],
+      "text": "$\\theta$",
+      "tone": "ink",
+      "show": "theta > 0.35 && theta < 5.9"
+    },
+    "cosSide": {
+      "type": "line",
+      "points": [
+        [
+          -2.45,
+          0,
+          0.03
+        ],
+        [
+          "-2.45 + xP",
+          0,
+          0.03
+        ]
+      ],
+      "tone": "velocity",
+      "width": 4,
+      "show": "showTri",
+      "about": "Horizontal side of the triangle: $A\\cos\\theta$."
+    },
+    "sinSide": {
+      "type": "line",
+      "points": [
+        [
+          "-2.45 + xP",
+          0,
+          0.03
+        ],
+        [
+          "-2.45 + xP",
+          "yP",
+          0.03
+        ]
+      ],
+      "tone": "accent",
+      "width": 4,
+      "show": "showTri",
+      "about": "Vertical side of the triangle: $A\\sin\\theta$."
+    },
+    "pointP": {
+      "type": "sphere",
+      "at": [
+        "-2.45 + xP",
+        "yP",
+        0.05
+      ],
+      "r": 0.08,
+      "tone": "ink",
+      "legend": "none",
+      "about": "Point $P$ moving evenly around the circle."
+    },
+    "labelP": {
+      "type": "label",
+      "at": [
+        "-2.45 + (A + 0.26)*cos(dir)",
+        "(A + 0.26)*sin(dir) + (abs(sin(dir)) < 0.25 ? 0.26 : 0)",
+        0.06
+      ],
+      "text": "$P$",
+      "tone": "ink"
+    },
+    "graphAxes": {
+      "type": "axes",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "system": "cartesian",
+      "x": [
+        0,
+        360
+      ],
+      "y": [
+        -1.6,
+        1.6
+      ],
+      "size": [
+        3.6,
+        3.2
+      ],
+      "origin": [
+        0,
+        0
+      ],
+      "step": [
+        90,
+        1
+      ],
+      "names": [
+        "$\\theta$ [°]",
+        "$y$"
+      ],
+      "heads": "end",
+      "tone": "muted"
+    },
+    "projLine": {
+      "type": "line",
+      "points": [
+        [
+          "-2.45 + xP",
+          "yP",
+          0.02
+        ],
+        [
+          "3.6*t/T",
+          "yP",
+          0.02
+        ]
+      ],
+      "dash": true,
+      "width": 1.4,
+      "tone": "accent",
+      "opacity": 0.8,
+      "show": "showWave",
+      "about": "Horizontal dashed line joining $P$ to the pen on the sine curve."
+    },
+    "sineCurve": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            "max(t/T, 0.0001)",
+            180
+          ]
+        },
+        "at": [
+          "3.6*s",
+          "A*sin(2*pi*s + phi*pi/180)",
+          0.03
+        ]
+      },
+      "tone": "accent",
+      "width": 3,
+      "show": "showWave",
+      "about": "Sine curve drawn by the height of $P$."
+    },
+    "sinePen": {
+      "type": "sphere",
+      "at": [
+        "3.6*t/T",
+        "yP",
+        0.05
+      ],
+      "r": 0.075,
+      "tone": "accent",
+      "legend": "none",
+      "show": "showWave",
+      "about": "Pen tracing the sine curve."
+    },
+    "sineTag": {
+      "type": "label",
+      "at": [
+        "3.6*max((90 - phi)/360, 0.06)",
+        "A + 0.25",
+        0.06
+      ],
+      "text": "$\\sin$",
+      "tone": "accent",
+      "show": "showWave && t/T > (90 - phi)/360 + 0.08"
+    },
+    "cosCurve": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "s": [
+            0,
+            "max(t/T, 0.0001)",
+            180
+          ]
+        },
+        "at": [
+          "3.6*s",
+          "A*cos(2*pi*s + phi*pi/180)",
+          0.02
+        ]
+      },
+      "tone": "velocity",
+      "width": 2.5,
+      "show": "showCos",
+      "about": "Cosine curve drawn by the horizontal coordinate of $P$."
+    },
+    "cosPen": {
+      "type": "sphere",
+      "at": [
+        "3.6*t/T",
+        "xP",
+        0.05
+      ],
+      "r": 0.065,
+      "tone": "velocity",
+      "legend": "none",
+      "show": "showCos",
+      "about": "Pen tracing the cosine curve."
+    },
+    "cosTag": {
+      "type": "label",
+      "at": [
+        "3.6*(180 - phi)/360",
+        "-A - 0.28",
+        0.06
+      ],
+      "text": "$\\cos$",
+      "tone": "velocity",
+      "show": "showCos && t/T > (180 - phi)/360 + 0.02"
+    }
+  },
+  "readouts": [
+    "thetaDeg",
+    "yP",
+    "xP"
+  ],
+  "equations": {
+    "trig": {
+      "tex": "y = \\sym{A}\\sin(\\theta + \\sym{phi}), \\quad x = \\sym{A}\\cos(\\theta + \\sym{phi})",
+      "about": "The vertical and horizontal coordinates of point $P$ on a circle of radius $A$."
+    },
+    "shift": {
+      "tex": "\\cos\\theta = \\sin(\\theta + 90^\\circ)",
+      "about": "Cosine reaches every value a quarter turn before sine."
+    }
+  },
+  "checks": [
+    {
+      "about": "Sine integrated from its rate of change matches the height of P",
+      "expr": "A*sinNum",
+      "equals": "yP",
+      "scale": 1,
+      "tol": 0.001
+    },
+    {
+      "about": "Cosine integrated from its rate of change matches the horizontal coordinate of P",
+      "expr": "A*cosNum",
+      "equals": "xP",
+      "scale": 1,
+      "tol": 0.001
+    },
+    {
+      "about": "The two sides of the right triangle satisfy x^2 + y^2 = A^2",
+      "expr": "xP^2 + yP^2",
+      "equals": "A^2",
+      "tol": 0.0001
+    },
+    {
+      "about": "A starting phase of 90 degrees turns the sine wave into a cosine wave",
+      "expr": "yP",
+      "equals": "A*cos(2*pi*t/T)",
+      "with": {
+        "phi": 90
+      },
+      "scale": 1,
+      "tol": 0.0001
+    }
+  ],
+  "story": [
+    {
+      "id": "trace",
+      "title": "The height of P draws a sine wave",
+      "at": 0,
+      "until": 4,
+      "set": {
+        "A": 1,
+        "phi": 0,
+        "showTri": 1,
+        "showWave": 1,
+        "showCos": 0
+      },
+      "show": [
+        "trig"
+      ],
+      "say": "As [point P](pointP) turns evenly around the [circle](circle), the [dashed line](projLine) carries its height onto the graph. The [orange vertical side](sinSide) of the triangle is $y = A\\sin\\theta$. One full turn of $360^\\circ$ draws one complete [sine wave](sineCurve)."
+    },
+    {
+      "id": "steep",
+      "title": "Where the height changes fastest",
+      "at": 0,
+      "until": 2,
+      "set": {
+        "A": 1,
+        "phi": 0,
+        "showTri": 1,
+        "showWave": 1,
+        "showCos": 0
+      },
+      "ask": {
+        "set": {
+          "showWave": 0,
+          "showCos": 0
+        },
+        "question": "[Point P](pointP) moves around the [circle](circle) at a steady speed. As it turns from $0^\\circ$ to $180^\\circ$, where does its height change fastest?",
+        "options": [
+          {
+            "text": "At $90^\\circ$, at the top of the circle",
+            "reply": "At $90^\\circ$ the height is largest, not changing fastest. There the point moves sideways, so the curve is flat at the peak."
+          },
+          {
+            "text": "At $0^\\circ$ and $180^\\circ$, where the height crosses zero",
+            "right": true,
+            "reply": "At $0^\\circ$ and $180^\\circ$ the circle runs straight up or down, so all of the motion goes into changing the height. The wave is steepest there."
+          },
+          {
+            "text": "Everywhere equally, because $P$ turns at a steady speed",
+            "reply": "The speed along the rim is steady, but its direction turns. Near the top it points sideways, so the height barely changes."
+          }
+        ]
+      },
+      "show": [
+        "trig"
+      ],
+      "say": "When [point P](pointP) passes $0^\\circ$ and $180^\\circ$, the [sine curve](sineCurve) is steepest. At $90^\\circ$, the curve reaches its peak of {A:2} and turns flat."
+    },
+    {
+      "id": "cosine",
+      "title": "Cosine leads by a quarter turn",
+      "at": 0,
+      "until": 4,
+      "set": {
+        "A": 1,
+        "phi": 0,
+        "showTri": 1,
+        "showWave": 1,
+        "showCos": 1
+      },
+      "show": [
+        "shift"
+      ],
+      "say": "The [blue horizontal side](cosSide) of the triangle is $x = A\\cos\\theta$. Drawn on the same axes, the [cosine curve](cosCurve) has the same shape as the [sine curve](sineCurve), shifted $90^\\circ$ to the left. Where sine starts at zero and rises, cosine is already at its peak."
+    },
+    {
+      "id": "explore",
+      "title": "Change the radius and the start",
+      "at": 0,
+      "until": 0.9,
+      "set": {
+        "A": 1.25,
+        "phi": 45,
+        "showTri": 1,
+        "showWave": 1,
+        "showCos": 0
+      },
+      "show": [
+        "A",
+        "phi",
+        "trig"
+      ],
+      "say": "The radius is now $A = {A:3}$, so the [wave](sineCurve) reaches higher. The point starts at $\\varphi = {phi:2}$, so its height does not begin at zero and the peak comes earlier. Set $\\varphi$ to $90^\\circ$ and the sine wave becomes a cosine wave."
+    }
+  ]
+}

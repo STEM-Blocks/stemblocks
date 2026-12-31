@@ -15,6 +15,7 @@ import { Sim, reuseSolutions, snapped, tryCompile, varOf } from "./model.ts";
 import { samplePlot } from "./plot.ts";
 import { boxOf, framesOf, frameSteps, wordBox } from "./frame.ts";
 import { pick as pointed, SceneRunner, type Item, type LabelItem, type MeshItem } from "./scene.ts";
+import { emptyChecks, errorOf, lawsOf, momentsOf, wrongConstants, type Kept } from "./proof.ts";
 import { sayIssues } from "./saycheck.ts";
 import { unseen } from "./sight.ts";
 import { MAPS, NODES, TONES } from "./spec.ts";
@@ -91,6 +92,7 @@ function* inspect(input: unknown, full: boolean, block?: ReturnType<typeof compi
   if (!compiled(b)) return { ok: false, issues: b.issues, laws: [] };
   const issues = [...b.issues];
   units(b, issues);
+  issues.push(...emptyChecks(b.doc), ...wrongConstants(b.doc));
   yield;
   yield* frameSteps(b);
   const laws = full ? yield* physics(b, issues) : [];
@@ -118,12 +120,44 @@ function* inspect(input: unknown, full: boolean, block?: ReturnType<typeof compi
 // ------------------------------------------------------------------ units
 
 function units(b: Block, out: Issue[]) {
+  const before = out.length;
+  unitsAs(b, out, new Set());
+  if (out.slice(before).some((i) => i.level === "error")) return;
+  // A name without a unit fits everywhere, so it can hide a mismatch. Here it counts as a pure number instead
+  const { doc } = b;
+  const bare = [...Object.entries(doc.params ?? {}).map(([n, p]) => [`params.${n}`, n, p.unit] as const), ...Object.entries(doc.states ?? {}).filter(([, s]) => !s.live).map(([n, s]) => [`states.${n}`, n, s.unit] as const)].filter(([, , u]) => u === undefined);
+  if (!bare.length) return;
+  const clash: Issue[] = [];
+  unitsAs(b, clash, new Set(bare.map(([, n]) => n)));
+  const hidden = new Map<string, Issue>();
+  const tried = new Map<string, Set<string>>();
+  const clashes = (n: string) => {
+    let paths = tried.get(n);
+    if (!paths) {
+      const one: Issue[] = [];
+      unitsAs(b, one, new Set([n]));
+      tried.set(n, (paths = new Set(one.map((x) => x.path))));
+    }
+    return paths;
+  };
+  for (const i of clash) {
+    if (i.level !== "error") continue;
+    const src = JSON.stringify(partOf(doc, i.path));
+    // Many names may stand in one formula. To blame is the one that alone brings the mismatch
+    const near = bare.filter(([path, n]) => i.path.startsWith(`${path}.`) || new RegExp(`(?<![\\w.])${n}(?!\\w)`).test(src ?? ""));
+    for (const [path, n] of near) if (!hidden.has(path) && clashes(n).has(i.path)) hidden.set(path, i);
+  }
+  for (const [path, i] of hidden) out.push({ level: "warning", path, message: `Has no unit, so the units of ${i.path} are not checked. Taken as a pure number: ${i.message}`, hint: 'Give it its unit. For a pure number write "unit": "1", and then repair the formula' });
+}
+const partOf = (doc: StemDoc, path: string): unknown => path.split(".").reduce((v: any, k) => v?.[k], doc);
+
+function unitsAs(b: Block, out: Issue[], /** Names without a unit that count as pure numbers */ pure: Set<string>) {
   const { doc } = b;
   const inner = innerOf(b.flat);
   const table = new Map<string, Known>();
   const say = (path: string, message: string, hint?: string) => out.push({ level: "error", path, message, hint });
   const declare = (name: string, unit: string | undefined, path: string) => {
-    if (unit === undefined) return void table.set(name, null);
+    if (unit === undefined) return void table.set(name, pure.has(name) ? { d: ONE.d, f: null } : null);
     const u = parseUnit(unit);
     if (!u) say(`${path}.unit`, `The unit "${unit}" is not known`, "Write it like N/m, kg*m^2, W/(m^2*K), or leave it out");
     table.set(name, u ? { d: u.d, f: u.f } : null);
@@ -304,12 +338,7 @@ const show = (doc: StemDoc, s: Record<string, number>) => Object.entries(s).filt
 function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
   const { doc, program: p } = b;
   const issues: Issue[] = [];
-  const checks = (doc.checks ?? []).map((raw, i) => ({
-    raw, condition: JSON.stringify(raw.with ?? {}), path: `checks.${i}`, f: tryCompile(raw.expr, p.scope, `checks.${i}.expr`, issues)?.f,
-    g: raw.equals === undefined ? undefined : tryCompile(raw.equals, p.scope, `checks.${i}.equals`, issues)?.f,
-    s: raw.scale === undefined ? undefined : tryCompile(raw.scale, p.scope, `checks.${i}.scale`, issues)?.f,
-    worst: 0, runs: 0, failed: false,
-  }));
+  const checks = lawsOf(b, issues);
   out.push(...issues);
   if (issues.length) return [];
   const sim = new Sim(p);
@@ -329,7 +358,7 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
     yield* sim.prepare();
     // The length of the run may follow the settings
     const T = sim.duration;
-    const times = T ? Array.from({ length: 25 }, (_, i) => (T * i) / 24) : [0];
+    const times = momentsOf(T);
     if (doc.time && !(p.length(sim.e) > 0 && p.length(sim.e) < Infinity) && !bad.has("duration")) {
       bad.add("duration");
       out.push({ level: "error", path: "time.duration", message: `The run has no length: it gives ${+p.length(sim.e).toPrecision(4)}`, hint: `With ${show(doc, s)}` });
@@ -369,8 +398,7 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
       out.push({ level: "error", path: "states", message: `The equations cannot be solved: ${sim.run.trouble}`, hint: `With ${show(doc, s)}` });
       continue;
     }
-    const first = checks.map(() => NaN);
-    const size = checks.map(() => 0);
+    const kept = checks.map((): Kept => ({ first: NaN, size: 0 }));
     for (const t of times) {
       yield;
       sim.at(t);
@@ -394,26 +422,15 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
         if (c.failed || !c.f) return;
         if (c.condition !== w) return;
         if (c.raw.at !== undefined && t !== times[0]) return;
-        if (c.raw.at !== undefined) sim.at(c.raw.at);
-        const v = c.f(sim.e);
+        if (c.raw.at !== undefined) {
+          // After the end of a run its last moment stands for all that would follow
+          if (c.raw.at >= 0 && c.raw.at <= T * (1 + 1e-9)) c.seen++;
+          sim.at(c.raw.at);
+        } else c.seen++;
+        const { err, text } = errorOf(c, sim.e, kept[i]);
         const tol = c.raw.tol ?? 1e-3;
-        let err: number;
-        let text: string;
-        if (c.g) {
-          const w = c.g(sim.e);
-          err = Math.abs(v - w) / Math.max(c.s ? Math.abs(c.s(sim.e)) : Math.max(Math.abs(v), Math.abs(w)), 1e-12);
-          text = `${+v.toPrecision(6)} against ${+w.toPrecision(6)}`;
-        } else if (c.raw.constant) {
-          if (Number.isNaN(first[i])) first[i] = v;
-          size[i] = Math.max(size[i], c.s ? Math.abs(c.s(sim.e)) : Math.abs(first[i]), 1e-12);
-          err = Math.abs(v - first[i]) / size[i];
-          text = `${+first[i].toPrecision(6)} became ${+v.toPrecision(6)}`;
-        } else {
-          err = v ? 0 : Infinity;
-          text = "it is false";
-        }
         if (c.raw.at !== undefined) sim.at(t);
-        c.worst = Math.max(c.worst, Number.isNaN(err) ? Infinity : err);
+        c.worst = Math.max(c.worst, err);
         if (err <= tol) return;
         c.failed = true;
         out.push({ level: "error", path: c.path, message: `Does not hold: ${c.raw.about}. At t = ${+(c.raw.at ?? t).toPrecision(3)}: ${text}`, hint: `With ${show(doc, s)}` });
@@ -466,6 +483,13 @@ function* physics(b: Block, out: Issue[]): Generator<void, Report["laws"]> {
   for (const n of b.scene.nodes) {
     if (!appears(n) || bad.has(`drawn:${n.id}`) || wrong.includes(n.id.split("/")[0])) continue;
     out.push({ level: "warning", path: `nodes.${n.id}`, message: "Is never drawn in the settings and at the moments that were tried", hint: "Its size, opacity or `show` may be 0" });
+  }
+  for (const c of checks) {
+    if (c.f && !c.seen && !c.failed && !bad.has("run")) out.push(c.raw.at === undefined ? { level: "error", path: c.path, message: "Was never tested" } : { level: "warning", path: `${c.path}.at`, message: `Looks at t = ${c.raw.at}, and no run is that long. What it tests is the last moment of the run`, hint: "Choose a moment inside `time.duration`, or write a formula for the end that does not need the run" });
+    if (c.doubt !== undefined && !c.failed && c.peak < 1e-9) out.push({ level: "error", path: c.path, message: `Does not hold: ${c.raw.about}. ${c.doubt}`, hint: "Both sides are very small. If this is only rounding, give `scale`: the size of the terms that are added" });
+  }
+  for (const c of checks) if (c.g && c.s && !c.failed && c.nearest > 0.5 && Number.isFinite(c.nearest)) {
+    out.push({ level: "error", path: `${c.path}.scale`, message: `Hides that the two sides never agree: they are at least ${Math.round(c.nearest * 100)} % apart, and only the scale makes that look small`, hint: "Take `scale` out, or give the size of the terms that are added" });
   }
   return checks.map((c) => ({ about: c.raw.about, settings: c.runs, worst: c.worst }));
 }

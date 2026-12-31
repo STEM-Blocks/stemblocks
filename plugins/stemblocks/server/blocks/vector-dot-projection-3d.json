@@ -1,0 +1,497 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "vector-dot-projection-3d",
+  "title": "How the dot product measures vector projection",
+  "about": "The dot product measures how much one vector points along another. It multiplies the length of the second vector by the signed projection of the first onto it. Here, the blue arrow turns around the origin while its dashed perpendicular drops onto the line of the black arrow, tracing the coloured projection and the curve below.",
+  "topics": [
+    "linear algebra",
+    "vectors",
+    "dot product",
+    "projection"
+  ],
+  "params": {
+    "a": {
+      "value": 3,
+      "min": 1,
+      "max": 5,
+      "step": 0.5,
+      "label": "Length of a",
+      "tex": "|\\vec{a}|"
+    },
+    "b": {
+      "value": 4,
+      "min": 1,
+      "max": 5,
+      "step": 0.5,
+      "label": "Length of b",
+      "tex": "|\\vec{b}|"
+    },
+    "sec": {
+      "value": 1,
+      "unit": "s",
+      "hidden": true,
+      "about": "One second"
+    },
+    "phi": {
+      "value": 0.3490658503988659,
+      "hidden": true,
+      "about": "Fixed direction of vector b (20 degrees)"
+    },
+    "showProj": {
+      "value": 1,
+      "hidden": true,
+      "about": "Set to 1 to show the perpendicular and projection"
+    }
+  },
+  "vars": {
+    "th": {
+      "expr": "30*t/sec",
+      "unit": "deg",
+      "label": "Angle between vectors",
+      "tex": "\\theta"
+    },
+    "thRad": {
+      "expr": "th*pi/180",
+      "unit": "rad"
+    },
+    "ubx": {
+      "expr": "cos(phi)"
+    },
+    "uby": {
+      "expr": "sin(phi)"
+    },
+    "b1": {
+      "expr": "b*ubx",
+      "label": "x-component of b",
+      "tex": "b_1"
+    },
+    "b2": {
+      "expr": "b*uby",
+      "label": "y-component of b",
+      "tex": "b_2"
+    },
+    "a1": {
+      "expr": "a*cos(phi + thRad)",
+      "label": "x-component of a",
+      "tex": "a_1"
+    },
+    "a2": {
+      "expr": "a*sin(phi + thRad)",
+      "label": "y-component of a",
+      "tex": "a_2"
+    },
+    "proj": {
+      "expr": "round(1e9*a*cos(thRad))/1e9",
+      "label": "Signed projection",
+      "tex": "|\\vec{a}|\\cos\\theta"
+    },
+    "proj1": {
+      "expr": "proj*ubx"
+    },
+    "proj2": {
+      "expr": "proj*uby"
+    },
+    "res1": {
+      "expr": "a1 - proj1"
+    },
+    "res2": {
+      "expr": "a2 - proj2"
+    },
+    "dot": {
+      "expr": "round(1e9*a*b*cos(thRad))/1e9",
+      "label": "Dot product",
+      "tex": "\\vec{a}\\cdot\\vec{b}"
+    },
+    "dotComp": {
+      "expr": "round(1e9*(a1*b1 + a2*b2))/1e9",
+      "label": "Component sum",
+      "tex": "a_1 b_1 + a_2 b_2"
+    }
+  },
+  "time": {
+    "duration": 6,
+    "rate": 0.6,
+    "unit": "s",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.35,
+    "phone": 1.15
+  },
+  "nodes": {
+    "plane": {
+      "type": "axes",
+      "x": [
+        -5,
+        5
+      ],
+      "y": [
+        -2,
+        5
+      ],
+      "step": 2,
+      "grid": true,
+      "names": [
+        "$x$",
+        "$y$"
+      ],
+      "tone": "muted"
+    },
+    "lineB": {
+      "type": "line",
+      "points": [
+        [
+          "-5.2*ubx",
+          "-5.2*uby",
+          0
+        ],
+        [
+          "5.2*ubx",
+          "5.2*uby",
+          0
+        ]
+      ],
+      "tone": "muted",
+      "dash": true,
+      "width": 1.5,
+      "opacity": 0.7,
+      "about": "The line of vector b, extended backwards for negative projections."
+    },
+    "vecB": {
+      "type": "arrow",
+      "at": [
+        0,
+        0,
+        0.02
+      ],
+      "vec": [
+        "b1",
+        "b2",
+        0
+      ],
+      "r": 0.055,
+      "tone": "ink",
+      "label": "$\\vec{b}$",
+      "side": "bottom",
+      "legend": "none",
+      "about": "Reference vector b"
+    },
+    "vecA": {
+      "type": "arrow",
+      "at": [
+        0,
+        0,
+        0.03
+      ],
+      "vec": [
+        "a1",
+        "a2",
+        0
+      ],
+      "r": 0.055,
+      "tone": "velocity",
+      "label": "$\\vec{a}$",
+      "legend": "none",
+      "about": "Vector a, turning around the origin"
+    },
+    "arc": {
+      "type": "angle",
+      "at": [
+        0,
+        0,
+        0.01
+      ],
+      "from": "phi",
+      "to": "phi + thRad",
+      "r": 0.75,
+      "tone": "ink",
+      "width": 2,
+      "show": "th > 2",
+      "about": "Angle between vectors a and b"
+    },
+    "arcLabel": {
+      "type": "label",
+      "at": [
+        "(1.15 + 0.9*(1 - sin(thRad/2)))*cos(phi + thRad/2)",
+        "(1.15 + 0.9*(1 - sin(thRad/2)))*sin(phi + thRad/2)",
+        0.04
+      ],
+      "text": "$\\theta = {th:0}$",
+      "tone": "ink",
+      "show": "th > 18"
+    },
+    "drop": {
+      "type": "line",
+      "points": [
+        [
+          "a1",
+          "a2",
+          0.02
+        ],
+        [
+          "proj1",
+          "proj2",
+          0.02
+        ]
+      ],
+      "tone": "muted",
+      "dash": true,
+      "width": 2,
+      "show": "showProj && th > 1 && th < 179",
+      "about": "Perpendicular from the tip of a onto the line of b"
+    },
+    "rightSq": {
+      "type": "line",
+      "points": [
+        [
+          "proj1 + 0.24*(proj >= 0 ? -ubx : ubx)",
+          "proj2 + 0.24*(proj >= 0 ? -uby : uby)",
+          0.02
+        ],
+        [
+          "proj1 + 0.24*(proj >= 0 ? -ubx : ubx) - 0.24*uby",
+          "proj2 + 0.24*(proj >= 0 ? -uby : uby) + 0.24*ubx",
+          0.02
+        ],
+        [
+          "proj1 - 0.24*uby",
+          "proj2 + 0.24*ubx",
+          0.02
+        ]
+      ],
+      "tone": "muted",
+      "width": 1.6,
+      "show": "showProj && abs(a*sin(thRad)) > 0.4"
+    },
+    "projSeg": {
+      "type": "line",
+      "points": [
+        [
+          0,
+          0,
+          0.04
+        ],
+        [
+          "proj1",
+          "proj2",
+          0.04
+        ]
+      ],
+      "tone": "proj < 0 ? reaction : accent",
+      "width": 7,
+      "show": "showProj && abs(proj) > 0.02",
+      "about": "Projection of a onto the line of b. Copper when positive, teal when negative."
+    },
+    "projDot": {
+      "type": "sphere",
+      "at": [
+        "proj1",
+        "proj2",
+        0.05
+      ],
+      "r": 0.1,
+      "tone": "proj < 0 ? reaction : accent",
+      "show": "showProj",
+      "about": "Foot of the perpendicular on the line of b"
+    },
+    "projLabel": {
+      "type": "label",
+      "at": [
+        "proj1/2 + (proj < 0 ? 0.52 : 0.95)*uby",
+        "proj < 0 ? proj2/2 - 0.52*ubx : min(proj2/2 - 0.95*ubx, -0.7)",
+        0.05
+      ],
+      "side": "bottom",
+      "text": "{proj:2}",
+      "tone": "proj < 0 ? reaction : accent",
+      "labelSize": 1.15,
+      "show": "showProj"
+    }
+  },
+  "plots": {
+    "dotCurve": {
+      "title": "Dot product against angle",
+      "over": {
+        "ang": [
+          0,
+          180
+        ]
+      },
+      "now": "th",
+      "xLabel": "Angle $\\theta$",
+      "xUnit": "deg",
+      "y": [
+        {
+          "expr": "a*b*cos(ang*pi/180)",
+          "label": "$\\vec{a}\\cdot\\vec{b}$",
+          "tone": "accent"
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "th",
+    "proj",
+    "dot"
+  ],
+  "equations": {
+    "geo": {
+      "tex": "\\sym{dot} = |\\vec{a}|\\,|\\vec{b}|\\cos\\sym{th}",
+      "about": "The dot product is the length of b times the signed projection of a onto b."
+    },
+    "comp": {
+      "tex": "\\sym{dot} = \\term{t1}{a_1 b_1} \\term{t2}{+ a_2 b_2}",
+      "about": "The same dot product from the coordinates of both vectors.",
+      "sum": "dot",
+      "terms": {
+        "t1": {
+          "expr": "a1*b1",
+          "label": "Product of x-components"
+        },
+        "t2": {
+          "expr": "a2*b2",
+          "label": "Product of y-components"
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "about": "The angle formula matches the component sum",
+      "at": 2,
+      "expr": "a*b*cos(thRad)",
+      "equals": "a1*b1 + a2*b2",
+      "scale": "a*b",
+      "tol": 1e-6
+    },
+    {
+      "about": "The perpendicular residual is orthogonal to b",
+      "at": 2,
+      "expr": "res1*b1 + res2*b2",
+      "equals": 0,
+      "scale": "a*b",
+      "tol": 1e-6
+    },
+    {
+      "about": "At 60 degrees the dot product is positive and equals half of |a||b|",
+      "at": 2,
+      "expr": "dot",
+      "equals": "0.5*a*b",
+      "scale": "a*b",
+      "tol": 1e-6
+    },
+    {
+      "about": "At 90 degrees the dot product is zero",
+      "at": 3,
+      "expr": "dot",
+      "equals": 0,
+      "scale": "a*b",
+      "tol": 1e-6
+    },
+    {
+      "about": "At 120 degrees the dot product is negative and equals minus half of |a||b|",
+      "at": 4,
+      "expr": "dot",
+      "equals": "-0.5*a*b",
+      "scale": "a*b",
+      "tol": 1e-6
+    }
+  ],
+  "story": [
+    {
+      "id": "shadow",
+      "title": "The projection is the shadow along b",
+      "at": 0,
+      "until": 2,
+      "set": {
+        "a": 3,
+        "b": 4,
+        "showProj": 1
+      },
+      "say": "Drop a [dashed perpendicular](drop) from the tip of the [blue arrow](vecA) ($\\vec{a}$) onto the line of the [black arrow](vecB) ($\\vec{b}$). The [copper segment](projSeg) is the shadow of $\\vec{a}$ along $\\vec{b}$, with signed length $|\\vec{a}|\\cos\\theta$. It is now {proj:2}.",
+      "show": [
+        "proj"
+      ]
+    },
+    {
+      "id": "product",
+      "title": "Multiply the shadow by the length of b",
+      "at": 2,
+      "until": 2,
+      "set": {
+        "a": 3,
+        "b": 4,
+        "showProj": 1
+      },
+      "say": "The dot product multiplies the length of the [black arrow](vecB) ($|\\vec{b}|$) by the [signed projection](projSeg) of $\\vec{a}$, giving $\\vec{a}\\cdot\\vec{b} = {dot:2}$. Change $|\\vec{b}|$: the shadow stays fixed while the dot product scales with $|\\vec{b}|$.",
+      "show": [
+        "geo",
+        "b",
+        "dot"
+      ]
+    },
+    {
+      "id": "zero",
+      "title": "Zero at a right angle",
+      "at": 1,
+      "until": 3,
+      "set": {
+        "a": 4,
+        "b": 4,
+        "showProj": 1
+      },
+      "ask": {
+        "set": {
+          "a": 4,
+          "b": 4,
+          "showProj": 0
+        },
+        "question": "Both the [blue arrow](vecA) ($\\vec{a}$) and the [black arrow](vecB) ($\\vec{b}$) have length {a:0}. As $\\vec{a}$ turns away from $\\vec{b}$, when does $\\vec{a}\\cdot\\vec{b}$ become zero?",
+        "options": [
+          {
+            "text": "At $90^\\circ$, when the two vectors are perpendicular",
+            "right": true,
+            "reply": "At a right angle, the shadow of $\\vec{a}$ on $\\vec{b}$ shrinks to a single point, so $\\cos 90^\\circ = 0$ and $\\vec{a}\\cdot\\vec{b} = 0$."
+          },
+          {
+            "text": "At $180^\\circ$, when they point in opposite directions",
+            "reply": "Opposite vectors still lie on the same line. Their shadow has full length in the backward direction, giving a negative product instead of zero."
+          },
+          {
+            "text": "Never, because both lengths are greater than zero",
+            "reply": "Two positive lengths always have a positive product, but the dot product also multiplies by $\\cos\\theta$, which drops to zero at $90^\\circ$."
+          }
+        ]
+      },
+      "say": "When the [blue arrow](vecA) reaches $90^\\circ$ from the [black arrow](vecB), its [projection](projSeg) shrinks to a single dot at the origin. The dot product is now {dot:2}, even though both vectors are long.",
+      "show": [
+        "dotCurve",
+        "geo"
+      ]
+    },
+    {
+      "id": "negative",
+      "title": "Negative past a right angle",
+      "at": 3,
+      "until": 4.5,
+      "set": {
+        "a": 3,
+        "b": 4,
+        "showProj": 1
+      },
+      "say": "Past $90^\\circ$, the [projection](projSeg) turns teal and points backwards along the line of $\\vec{b}$, so $\\vec{a}\\cdot\\vec{b} = {dot:2}$ is negative. Adding the coordinate products $a_1 b_1 + a_2 b_2 = {dotComp:2}$ gives the exact same value without measuring $\\theta$.",
+      "show": [
+        "dotCurve",
+        "comp",
+        "a",
+        "b"
+      ]
+    }
+  ]
+}

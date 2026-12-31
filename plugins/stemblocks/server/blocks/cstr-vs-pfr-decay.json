@@ -1,0 +1,295 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "cstr-vs-pfr-decay",
+  "title": "Stirred tank and tube: two kinds of reactor",
+  "about": "In a stirred tank new water mixes with the old at once, so some of it leaves early and some stays long. In a tube the water moves along in order, and all of it stays equally long. This matters when a pollutant needs time to decay. Here a hundred bits enter each reactor, and red turns grey as they decay. Volume and flow are the same.",
+  "topics": [ "chemical engineering", "environmental engineering", "reactors", "reaction kinetics" ],
+  "time": { "duration": "max(1.25*stay, 4.4/(1/stay + k)) + 0.6*hr", "rate": 0.7, "unit": "h" },
+  "view": { "mode": "2d", "modes": [ "2d", "3d" ], "aspect": 1.45, "yaw": -14, "pitch": 12 },
+  "maps": { "fate": [ "#8b95a0", "#d2400a" ] },
+  "params": {
+    "k": {
+      "value": 1,
+      "min": 0.2,
+      "max": 1.5,
+      "step": 0.05,
+      "unit": "1/h",
+      "label": "Decay rate",
+      "tex": "k",
+      "about": "The share of the pollutant that decays in an hour, for a small time step."
+    },
+    "Q": {
+      "value": 25,
+      "min": 20,
+      "max": 100,
+      "step": 5,
+      "unit": "m^3/h",
+      "label": "Flow",
+      "tex": "Q",
+      "about": "Water that runs through each of the two."
+    },
+    "V": { "value": 100, "unit": "m^3", "hidden": true, "label": "Volume of each" },
+    "hr": { "value": 1, "unit": "h", "hidden": true, "label": "One hour" }
+  },
+  "lists": {
+    "enter": { "count": 100, "unit": "h", "expr": "0.08*stay*fract(i*0.61803)", "about": "When a bit enters. The same in both." },
+    "life": {
+      "count": 100,
+      "unit": "h",
+      "expr": "-ln(1 - fract((i + 0.5)*0.56984 + 0.1))/k",
+      "about": "When a bit decays, after it has come in. The same in both."
+    },
+    "inA": {
+      "count": 100,
+      "unit": "h",
+      "expr": "-stay*ln(1 - fract((i + 0.5)*0.75488))",
+      "about": "How long a bit stays in the tank. Whoever is in the tank has the same chance to leave in the next minute, however long it has been there."
+    },
+    "outA": { "count": 100, "unit": "h", "expr": "enter[i] + inA[i]" },
+    "outB": { "count": 100, "unit": "h", "expr": "enter[i] + stay", "about": "In the tube everything stays for the same time." },
+    "rankA": { "count": 100, "expr": "sum(j, 0, 99, outA[j] < outA[i] ? 1 : 0)", "about": "Place in the jar." },
+    "rankB": { "count": 100, "expr": "sum(j, 0, 99, outB[j] < outB[i] ? 1 : 0)", "about": "Place in the jar." }
+  },
+  "fns": { "tri": { "args": [ "x" ], "expr": "2/pi*asin(sin(x))", "about": "To and fro between -1 and 1 at an even speed." } },
+  "vars": {
+    "stay": { "expr": "V/Q", "unit": "h", "label": "Mean time inside", "tex": "\\tau" },
+    "redA": { "expr": "sum(j, 0, 99, outA[j] <= t && life[j] > inA[j] ? 1 : 0)", "label": "Got through the tank" },
+    "redB": { "expr": "sum(j, 0, 99, outB[j] <= t && life[j] > stay ? 1 : 0)", "label": "Got through the tube" },
+    "allA": { "expr": "sum(j, 0, 99, life[j] > inA[j] ? 1 : 0)", "label": "Will get through the tank" },
+    "allB": { "expr": "sum(j, 0, 99, life[j] > stay ? 1 : 0)", "label": "Will get through the tube" },
+    "gone": { "expr": "1 - exp(-t/stay)", "label": "Share of the water that has left the tank" }
+  },
+  "nodes": {
+    "tank": {
+      "type": "reactor",
+      "at": [ 0.3, 1.7, 0 ],
+      "size": 3,
+      "level": 0.72,
+      "run": "0.9*t",
+      "about": "Stirred tank. The stirrer spreads whatever comes in over the whole tank at once, also to the exit."
+    },
+    "tube": {
+      "type": "tubeReactor",
+      "at": [ 0.3, -2.2, 0 ],
+      "length": 6,
+      "r": 0.55,
+      "run": "6*t/stay",
+      "about": "A tube of the same volume. The slices of water march on. None overtakes another."
+    },
+    "feedA": { "type": "pipe", "from": [ -4.6, 1.7, 0 ], "to": [ -1.25, 1.7, 0 ], "r": 0.15, "moved": "6*t/stay" },
+    "feedB": { "type": "pipe", "from": [ -4.6, -2.2, 0 ], "to": "tube.in", "r": 0.15, "moved": "6*t/stay" },
+    "exitA": { "type": "pipe", "from": [ 1.85, 1.7, 0 ], "to": [ 5.4, 1.7, 0 ], "r": 0.15, "moved": "6*t/stay" },
+    "exitB": { "type": "pipe", "from": "tube.out", "to": [ 5.4, -2.2, 0 ], "r": 0.15, "moved": "6*t/stay" },
+    "jarA": {
+      "type": "line",
+      "points": [ [ 4.44, 1.35, 0 ], [ 4.44, -0.64, 0 ], [ 6.42, -0.64, 0 ], [ 6.42, 1.35, 0 ] ],
+      "width": 2.5,
+      "about": "Catches what leaves the tank. Each bit is shown as it was when it left. The water itself is not drawn."
+    },
+    "jarB": {
+      "type": "line",
+      "points": [ [ 4.44, -2.5, 0 ], [ 4.44, -4.49, 0 ], [ 6.42, -4.49, 0 ], [ 6.42, -2.5, 0 ] ],
+      "width": 2.5,
+      "about": "Catches what leaves the tube."
+    },
+    "bitsA": {
+      "type": "sphere",
+      "repeat": { "i": 100 },
+      "let": {
+        "o": "outA[i]",
+        "q": "clamp((t - o)/0.4/hr, 0, 1)",
+        "red": "(min(t, o) - enter[i] < life[i] ? 1 : 0)",
+        "s": "t - enter[i]",
+        "wx": "0.3 + 1.3*tri(5*s/hr + 6.28*fract(i*0.41421))",
+        "wy": "1.25 + 0.9*tri(3.7*s/hr + 6.28*fract(i*0.73205))",
+        "k1": "smooth(0, 0.25, s/hr)",
+        "k2": "smooth(-0.2, 0, (t - o)/hr)",
+        "jx": "4.62 + 0.18*(rankA[i] - 10*floor(rankA[i]/10))",
+        "jy": "-0.5 + 0.18*floor(rankA[i]/10)"
+      },
+      "at": [
+        "s < 0*hr ? -1.2 + 6*s/stay : q > 0 ? mix(1.8, jx, min(1, q*1.7)) : mix(mix(-1.2, wx, k1), 1.8, k2)",
+        "s < 0*hr ? 1.7 + 0.09*(2*fract(i*0.73205) - 1) : q > 0 ? mix(1.7, jy, clamp(q*2.4 - 1.4, 0, 1)) : mix(mix(1.7, wy, k1), 1.7, k2)",
+        0.9
+      ],
+      "r": 0.082,
+      "color": "red",
+      "map": "fate",
+      "range": [ 0, 1 ]
+    },
+    "bitsB": {
+      "type": "sphere",
+      "repeat": { "i": 100 },
+      "let": {
+        "o": "outB[i]",
+        "q": "clamp((t - o)/0.4/hr, 0, 1)",
+        "red": "(min(t, o) - enter[i] < life[i] ? 1 : 0)",
+        "s": "t - enter[i]",
+        "jx": "4.62 + 0.18*(rankB[i] - 10*floor(rankB[i]/10))",
+        "jy": "-4.35 + 0.18*floor(rankB[i]/10)"
+      },
+      "at": [
+        "q > 0 ? mix(3.3, jx, min(1, q*1.7)) : -2.7 + 6*s/stay",
+        "q > 0 ? mix(-2.2, jy, clamp(q*2.4 - 1.4, 0, 1)) : -2.2 + (0.09 + 0.35*smooth(0, 0.08, s/stay))*(2*fract(i*0.73205) - 1)",
+        0.9
+      ],
+      "r": 0.082,
+      "color": "red",
+      "map": "fate",
+      "range": [ 0, 1 ]
+    },
+    "nameA": { "type": "label", "at": [ -4.7, 2.9, 0 ], "side": "right", "text": "Stirred tank" },
+    "nameB": { "type": "label", "at": [ -4.7, -1.2, 0 ], "side": "right", "text": "Tube" },
+    "countA": { "type": "label", "at": [ 4.3, -0.45, 0 ], "side": "left", "tone": "accent", "text": "{redA:1} red ones of 100" },
+    "countB": { "type": "label", "at": [ 4.3, -4.3, 0 ], "side": "left", "tone": "accent", "text": "{redB:1} red ones of 100" }
+  },
+  "plots": {
+    "inside": {
+      "title": "Water of the batch that is still inside",
+      "over": { "s": [ 0, "2*stay" ] },
+      "now": "t",
+      "xLabel": "Time since it came in",
+      "xUnit": "h",
+      "range": [ 0, 1 ],
+      "y": [ { "expr": "exp(-s/stay)", "label": "Tank", "tone": "cold" }, { "expr": "s < stay ? 1 : 0", "label": "Tube", "tone": "accent" } ]
+    },
+    "size": {
+      "title": "Volume needed for the share that has to decay",
+      "over": { "X": [ 0, 0.95 ] },
+      "xLabel": "Share that decays",
+      "range": [ 0, 160 ],
+      "y": [
+        { "expr": "Q/k*X/(1 - X)", "label": "Tank", "unit": "m^3", "tone": "cold", "mark": false },
+        { "expr": "-Q/k*ln(1 - X)", "label": "Tube", "unit": "m^3", "tone": "accent", "mark": false }
+      ],
+      "points": {
+        "a": { "x": 0.9, "y": "9*Q/k", "label": "{9*Q/k:3|m^3}", "side": "left" },
+        "b": { "x": 0.9, "y": "ln(10)*Q/k", "label": "{ln(10)*Q/k:2|m^3}", "side": "left" }
+      }
+    }
+  },
+  "readouts": [ "stay", "redA", "redB" ],
+  "equations": {
+    "tank": {
+      "tex": "\\frac{C}{C_0} = \\frac{1}{1 + \\sym{k}\\sym{stay}}",
+      "about": "What a stirred tank lets through: the decay, averaged over all the different times that bits stay."
+    },
+    "tube": { "tex": "\\frac{C}{C_0} = e^{-\\sym{k}\\sym{stay}}", "about": "What the tube lets through: every bit has decayed for the full time." }
+  },
+  "story": [
+    {
+      "id": "race",
+      "title": "The stirred tank lets more through",
+      "at": 0,
+      "until": 5.6,
+      "set": { "k": 1, "Q": 25, "V": 100 },
+      "show": [ "stay" ],
+      "ask": {
+        "question": "A hundred bits of pollutant enter each reactor. They decay by themselves: red turns grey. Volume and flow are the same, so water stays {stay:2} on average in both. Which jar catches fewer red bits?",
+        "options": [
+          {
+            "text": "The jar of the stirred tank",
+            "reply": "Stirring helps when two things have to meet. Here each bit decays alone, and the stirrer only carries it to the exit sooner."
+          },
+          {
+            "text": "Both the same, as the mean time is the same",
+            "reply": "The mean is the same. But a bit that leaves early gets no time back from one that stays long."
+          },
+          { "text": "The jar of the tube", "right": true, "reply": "Every bit has to walk the whole tube. No red one can take a short cut." }
+        ]
+      },
+      "say": "So far {redA:1} red bits have slipped through the [tank](tank) and only {redB:1} through the [tube](tube). Each bit has the same lifetime in both."
+    },
+    {
+      "id": "early",
+      "title": "Some leave at once",
+      "at": 0,
+      "until": 1.4,
+      "set": { "k": 1, "Q": 25, "V": 100 },
+      "focus": [ "tank", "feedA", "exitA", "jarA", "bitsA", "nameA", "countA" ],
+      "show": [ "inside" ],
+      "say": "The stirrer carries new water to the exit right away. After only {t:2} of the {stay:2}, {100*gone:2|%} of the batch has left the tank, much of it still red. Others stay far too long, long after they are clean. That time is wasted."
+    },
+    {
+      "id": "march",
+      "title": "In the tube nobody overtakes",
+      "at": 0,
+      "until": 5.6,
+      "set": { "k": 1, "Q": 25, "V": 100 },
+      "focus": [ "tube", "feedB", "exitB", "jarB", "bitsB", "nameB", "countB" ],
+      "show": [ "inside" ],
+      "say": "The batch marches through as a band and fades on the way. Every bit gets the full {stay:2}. With a lifetime of one hour on average, few are left at the end."
+    },
+    {
+      "id": "size",
+      "title": "For the same result the tube can be much smaller",
+      "at": 0,
+      "until": 7.4,
+      "set": { "k": 1.5, "Q": 20, "V": 120 },
+      "show": [ "size", "tank", "tube" ],
+      "ask": {
+        "question": "Both volumes are now {V:3}, the flow is {Q:2} and the decay rate {k:2}. The tank lets just 10 % through, and that is allowed. How small may the tube be for the same 10 %?",
+        "options": [
+          {
+            "text": "It needs {V:3} as well",
+            "reply": "Then the tube would clean far better than it has to. Look at its jar: it stays grey."
+          },
+          {
+            "text": "About {V/2:2|m^3}",
+            "reply": "At a mean time of {V/2/Q:2|h}, $k\\tau$ is {k*V/2/Q:2}, and $e^{-k\\tau}$ is only about 1 %. It may be smaller still."
+          },
+          {
+            "text": "About {ln(10)*Q/k:2|m^3}",
+            "right": true,
+            "reply": "$e^{-k\\tau} = 0.1$ gives $k\\tau = \\ln 10 \\approx 2.3$, and the volume is $Q\\tau$. The tank needs $k\\tau = 9$."
+          }
+        ]
+      },
+      "say": "Solve each law for the time. The tank needs $k\\tau = 1/0.1 - 1 = 9$, so {9*Q/k:3|m^3}. The tube needs $k\\tau = \\ln 10$, so {ln(10)*Q/k:2|m^3}, about a quarter. The stricter the limit, the wider the gap: see how the curve of the tank shoots up."
+    },
+    {
+      "id": "slow",
+      "title": "When does the shape stop mattering?",
+      "at": 0,
+      "until": 9,
+      "set": { "k": 0.2, "Q": 25, "V": 100 },
+      "show": [ "k", "Q" ],
+      "say": "Now the pollutant decays five times slower. About half of the bits now outlast their time inside, and the two jars look much more alike. Change the decay and the flow. The paths in the tank are drawn, but how long each bit stays and lives is calculated."
+    }
+  ],
+  "checks": [
+    {
+      "about": "For 10 % the tank needs 9 mean lifetimes and the tube ln 10",
+      "expr": "1/(1 + k*stay)",
+      "equals": "exp(-k*(ln(10)*Q/k)/Q)",
+      "with": { "k": 1.5, "Q": 20, "V": 120 }
+    },
+    {
+      "about": "The hundred bits give what the balance of a stirred tank gives",
+      "expr": "allA/100",
+      "equals": "1/(1 + k*stay)",
+      "tol": 0.035,
+      "scale": 1
+    },
+    { "about": "The hundred bits give the exponential law of the tube", "expr": "allB/100", "equals": "exp(-k*stay)", "tol": 0.02, "scale": 1 },
+    { "about": "The mean time in the tank is that in the tube", "expr": "sum(j, 0, 99, inA[j])/100", "equals": "stay", "tol": 0.05 },
+    { "about": "The tube never lets more through", "expr": "allB <= allA" },
+    {
+      "about": "Textbook case, k times the mean time = 4: 20 % and 1.8 %",
+      "expr": "1/(1 + k*stay) - exp(-k*stay)",
+      "equals": 0.1817,
+      "tol": 0.001,
+      "with": { "k": 1, "Q": 25, "V": 100 }
+    },
+    {
+      "about": "All red bits that will get through have done so when the run ends",
+      "expr": "redA + redB",
+      "equals": "allA + allB",
+      "at": 5.5,
+      "with": { "k": 1, "Q": 25, "V": 100 },
+      "tol": 0.05,
+      "scale": 20
+    }
+  ]
+}

@@ -1,0 +1,876 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "pharmacokinetics-two-compartment-dosing",
+  "title": "How a medicine builds up with every dose",
+  "about": "Each pill puts medicine into the blood, and the body keeps clearing it out. It clears a share of what is there, so the more there is in the blood, the more goes out each hour. You see the body of a patient who takes the same pill at regular times, and a curve of the level in the blood. In the green band the medicine works.",
+  "topics": [
+    "pharmacology",
+    "pharmacokinetics",
+    "biomedical engineering",
+    "steady state"
+  ],
+  "params": {
+    "tau_1": {
+      "value": 1,
+      "unit": "h",
+      "hidden": true,
+      "about": "One hour"
+    },
+    "D": {
+      "value": 350,
+      "min": 100,
+      "max": 700,
+      "step": 50,
+      "unit": "mg",
+      "label": "Medicine in one pill",
+      "tex": "D"
+    },
+    "tau_d": {
+      "value": 8,
+      "min": 4,
+      "max": 24,
+      "step": 4,
+      "unit": "h",
+      "label": "Time between pills",
+      "tex": "\\tau"
+    },
+    "th": {
+      "value": 8,
+      "min": 4,
+      "max": 14,
+      "step": 1,
+      "unit": "h",
+      "label": "Half-life in the body",
+      "tex": "t_{1/2}",
+      "about": "In this time half of the medicine goes out. It differs from patient to patient."
+    },
+    "first": {
+      "value": 1,
+      "options": [
+        {
+          "value": 1,
+          "label": "One pill"
+        },
+        {
+          "value": 2,
+          "label": "Two pills"
+        }
+      ],
+      "label": "First dose"
+    },
+    "V1": {
+      "value": 23,
+      "unit": "L",
+      "hidden": true,
+      "label": "Volume of the blood pool"
+    },
+    "V2": {
+      "value": 11.5,
+      "unit": "L",
+      "hidden": true,
+      "label": "Volume of the tissue pool"
+    },
+    "ka": {
+      "value": 1.2,
+      "unit": "1/h",
+      "hidden": true,
+      "label": "How fast a pill dissolves"
+    },
+    "k21": {
+      "value": 1,
+      "unit": "1/h",
+      "hidden": true,
+      "label": "Return from the tissue"
+    },
+    "k12": {
+      "value": 0.5,
+      "unit": "1/h",
+      "hidden": true,
+      "label": "Way into the tissue"
+    },
+    "span": {
+      "value": 72,
+      "unit": "h",
+      "hidden": true
+    },
+    "C40": {
+      "value": 40,
+      "unit": "mg/L",
+      "hidden": true
+    },
+    "Clow": {
+      "value": 10,
+      "unit": "mg/L",
+      "hidden": true,
+      "label": "Lowest level that works",
+      "about": "Theophylline, a medicine for asthma"
+    },
+    "Chigh": {
+      "value": 20,
+      "unit": "mg/L",
+      "hidden": true,
+      "label": "Highest safe level",
+      "about": "Theophylline, a medicine for asthma"
+    },
+    "shot": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 gives one dose straight into the blood, and no pills"
+    }
+  },
+  "fns": {
+    "part": {
+      "args": [
+        "u"
+      ],
+      "expr": "u < 0*span ? 0 : ka*((k21 - alpha)/((ka - alpha)*(beta - alpha))*exp(-alpha*u) + (k21 - beta)/((ka - beta)*(alpha - beta))*exp(-beta*u) + (k21 - ka)/((alpha - ka)*(beta - ka))*exp(-ka*u))",
+      "about": "Share of one pill that is in the blood pool a time u after it was taken"
+    },
+    "gone1": {
+      "args": [
+        "u"
+      ],
+      "expr": "u < 0*span ? 0 : k10*ka*((k21 - alpha)/((ka - alpha)*(beta - alpha))*(1 - exp(-alpha*u))/alpha + (k21 - beta)/((ka - beta)*(alpha - beta))*(1 - exp(-beta*u))/beta + (k21 - ka)/((alpha - ka)*(beta - ka))*(1 - exp(-ka*u))/ka)",
+      "about": "Share of one pill that has left the body a time u after it was taken"
+    },
+    "level": {
+      "args": [
+        "h"
+      ],
+      "expr": "D*(k21 - ln(2)/h)/(ln(2)/h*(k12 + k21 - ln(2)/h)*V1*tau_d)",
+      "about": "Steady mean level in a patient with half-life h"
+    },
+    "outBy": {
+      "args": [
+        "k"
+      ],
+      "expr": "D*((first - 1)*gone1(k*tau_d) + sum(j, 0, 19, j < k ? gone1((k - j)*tau_d) : 0))",
+      "about": "All that has left the body until pill number k + 1"
+    }
+  },
+  "states": {
+    "G": {
+      "init": "shot ? 0*D : first*D",
+      "rate": "-ka*G",
+      "unit": "mg",
+      "label": "Medicine in the stomach"
+    },
+    "A1": {
+      "init": "shot ? D : 0*D",
+      "rate": "ka*G + k21*A2 - (k12 + k10)*A1",
+      "unit": "mg",
+      "label": "Medicine in the blood"
+    },
+    "A2": {
+      "init": 0,
+      "rate": "k12*A1 - k21*A2",
+      "unit": "mg",
+      "label": "Medicine in the tissue"
+    },
+    "Out": {
+      "init": 0,
+      "rate": "k10*A1",
+      "unit": "mg",
+      "label": "Gone from the body"
+    },
+    "doses": {
+      "init": 0,
+      "rate": 0,
+      "label": "Pills after the first"
+    }
+  },
+  "events": [
+    {
+      "when": "t - (doses + 1)*tau_d",
+      "dir": "up",
+      "set": {
+        "G": "shot ? G : G + D",
+        "doses": "shot ? doses : doses + 1"
+      }
+    }
+  ],
+  "vars": {
+    "rMax": {
+      "expr": "max(ka*D*first, k12*Cmax*V1)*1.02",
+      "unit": "mg/h",
+      "about": "Rate of the widest arrow"
+    },
+    "Gmax": {
+      "expr": "D*max(2, first*1.02)",
+      "unit": "mg"
+    },
+    "Cmax": {
+      "expr": "C40*ceil(peak/C40)",
+      "unit": "mg/L",
+      "about": "Top of the chart and of the pools. It grows in steps of 40, so that nothing is cut off"
+    },
+    "peak": {
+      "expr": "shot ? 1.02*D/V1 : 1.02*D/V1*max(sum(j, 0, 18, part((1.2 + j*tau_d/tau_1)*tau_1)), first*part(1.2*tau_1))",
+      "unit": "mg/L",
+      "about": "Highest level of the run, from the exact curves"
+    },
+    "beta": {
+      "expr": "ln(2)/th",
+      "unit": "1/h",
+      "label": "Slow rate"
+    },
+    "k10": {
+      "expr": "beta*(k12 + k21 - beta)/(k21 - beta)",
+      "unit": "1/h",
+      "label": "Share of the blood pool cleaned each hour"
+    },
+    "alpha": {
+      "expr": "k21*k10/beta",
+      "unit": "1/h",
+      "label": "Fast rate"
+    },
+    "C": {
+      "expr": "A1/V1",
+      "unit": "mg/L",
+      "label": "In the blood",
+      "tex": "C"
+    },
+    "C2": {
+      "expr": "A2/V2",
+      "unit": "mg/L",
+      "label": "In the tissue"
+    },
+    "mean": {
+      "expr": "D/(k10*V1*tau_d)",
+      "unit": "mg/L",
+      "label": "Steady mean level",
+      "tex": "C_{mean}"
+    }
+  },
+  "time": {
+    "duration": "span",
+    "rate": 8,
+    "unit": "h",
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.75,
+    "phone": 0.72
+  },
+  "nodes": {
+    "both": {
+      "type": "group",
+      "layout": "row",
+      "wrap": true,
+      "gap": 0.6
+    },
+    "body": {
+      "type": "group",
+      "in": "both"
+    },
+    "map": {
+      "type": "group",
+      "in": "both"
+    },
+    "torso": {
+      "type": "line",
+      "in": "body",
+      "points": [
+        [
+          -0.45,
+          2.55,
+          -0.3
+        ],
+        [
+          -0.45,
+          2.25,
+          -0.3
+        ],
+        [
+          -2.0,
+          2.1,
+          -0.3
+        ],
+        [
+          -2.45,
+          1.6,
+          -0.3
+        ],
+        [
+          -2.45,
+          -2.55,
+          -0.3
+        ],
+        [
+          2.45,
+          -2.55,
+          -0.3
+        ],
+        [
+          2.45,
+          1.6,
+          -0.3
+        ],
+        [
+          2.0,
+          2.1,
+          -0.3
+        ],
+        [
+          0.45,
+          2.25,
+          -0.3
+        ],
+        [
+          0.45,
+          2.55,
+          -0.3
+        ]
+      ],
+      "tone": "muted",
+      "width": 3,
+      "about": "A patient, drawn as two pools."
+    },
+    "head": {
+      "type": "line",
+      "in": "body",
+      "curve": {
+        "over": {
+          "q": [
+            -1.05,
+            4.19,
+            40
+          ]
+        },
+        "at": [
+          "0.85*cos(q)",
+          "3.25 + 0.85*sin(q)",
+          -0.3
+        ]
+      },
+      "tone": "muted",
+      "width": 3
+    },
+    "stomach": {
+      "type": "compartment",
+      "in": "body",
+      "at": [
+        -1.2,
+        1.35,
+        0
+      ],
+      "size": [
+        1.5,
+        0.75
+      ],
+      "level": "G/Gmax",
+      "count": "28*G/Gmax",
+      "tone": "accent",
+      "side": "right",
+      "label": "Stomach",
+      "about": "The pill dissolves here and goes into the blood."
+    },
+    "blood": {
+      "type": "compartment",
+      "in": "body",
+      "at": [
+        -1.2,
+        -0.7,
+        0
+      ],
+      "size": [
+        1.8,
+        1.5
+      ],
+      "level": "C/Cmax",
+      "count": "60*C/Cmax",
+      "tone": "hot",
+      "side": "bottom",
+      "label": "Blood",
+      "about": "Medicine in the blood. Its level is what the chart shows."
+    },
+    "tissue": {
+      "type": "compartment",
+      "in": "body",
+      "at": [
+        1.4,
+        -0.7,
+        0
+      ],
+      "size": [
+        1.5,
+        1.5
+      ],
+      "level": "C2/Cmax",
+      "count": "60*V2/V1*C2/Cmax",
+      "tone": "reaction",
+      "side": "bottom",
+      "label": "Muscles",
+      "about": "Medicine that has moved on into the muscles and other tissue. It comes back when the blood has less."
+    },
+    "into": {
+      "type": "exchange",
+      "in": "body",
+      "from": "stomach.bottom",
+      "to": "blood.top",
+      "rate": "ka*G",
+      "max": "rMax",
+      "width": 0.5,
+      "tone": "accent",
+      "legend": "none",
+      "about": "Medicine that goes from the stomach into the blood."
+    },
+    "there": {
+      "type": "exchange",
+      "in": "body",
+      "from": "blood.right",
+      "to": "tissue.left",
+      "rate": "k12*A1",
+      "max": "rMax",
+      "width": 0.5,
+      "tone": "hot",
+      "legend": "none",
+      "about": "Medicine that moves from the blood into the muscles."
+    },
+    "back": {
+      "type": "exchange",
+      "in": "body",
+      "from": "tissue.left",
+      "to": "blood.right",
+      "rate": "k21*A2",
+      "max": "rMax",
+      "width": 0.5,
+      "tone": "reaction",
+      "legend": "none",
+      "about": "Medicine that comes back."
+    },
+    "out": {
+      "type": "exchange",
+      "in": "body",
+      "from": [
+        -1.2,
+        -2.25,
+        0
+      ],
+      "to": [
+        -1.2,
+        -3.5,
+        0
+      ],
+      "rate": "k10*A1",
+      "max": "k10*Cmax*V1",
+      "width": 0.7,
+      "tone": "muted",
+      "legend": "none",
+      "label": "Out",
+      "side": "right",
+      "about": "What the liver breaks down and the kidneys wash out. The more is in the blood, the more goes out each hour."
+    },
+    "chart": {
+      "type": "axes",
+      "in": "map",
+      "x": [
+        0,
+        72
+      ],
+      "y": [
+        0,
+        "Cmax"
+      ],
+      "size": [
+        6,
+        4.2
+      ],
+      "names": [
+        "",
+        ""
+      ],
+      "step": [
+        24,
+        "Cmax/4"
+      ],
+      "about": "Medicine in the blood over three days."
+    },
+    "nameX": {
+      "type": "label",
+      "at": [
+        3.0,
+        -0.85,
+        0.2
+      ],
+      "side": "center",
+      "text": "Hours",
+      "in": "map"
+    },
+    "nameY": {
+      "type": "label",
+      "at": [
+        0.05,
+        4.55,
+        0.2
+      ],
+      "side": "right",
+      "text": "In the blood, mg per litre",
+      "in": "map"
+    },
+    "band": {
+      "type": "box",
+      "in": "map",
+      "at": [
+        3,
+        "4.2*(Clow + Chigh)/2/Cmax",
+        -0.2
+      ],
+      "size": [
+        6,
+        "4.2*(Chigh - Clow)/Cmax",
+        0.05
+      ],
+      "tone": "ok",
+      "opacity": 0.25,
+      "about": "Here the medicine works and does no harm."
+    },
+    "hi": {
+      "type": "label",
+      "at": [
+        6.15,
+        "4.2*Chigh/Cmax + 0.9",
+        0.2
+      ],
+      "side": "right",
+      "text": "Too much",
+      "tone": "warn",
+      "in": "map"
+    },
+    "mid": {
+      "type": "label",
+      "at": [
+        6.15,
+        "4.2*(Clow + Chigh)/2/Cmax",
+        0.2
+      ],
+      "side": "right",
+      "text": "Works",
+      "tone": "ok",
+      "in": "map"
+    },
+    "lo": {
+      "type": "label",
+      "at": [
+        6.15,
+        "2*Clow/Cmax",
+        0.2
+      ],
+      "side": "right",
+      "text": "Too little",
+      "tone": "muted",
+      "in": "map"
+    },
+    "pen": {
+      "type": "sphere",
+      "in": "map",
+      "at": [
+        "6*t/span",
+        "4.2*C/Cmax",
+        0.1
+      ],
+      "r": 0.09,
+      "tone": "hot",
+      "about": "The blood now."
+    },
+    "line": {
+      "type": "trail",
+      "at": "pen",
+      "tone": "hot",
+      "width": 3,
+      "about": "Medicine in the blood so far."
+    },
+    "taken": {
+      "type": "extrude",
+      "in": "map",
+      "repeat": {
+        "i": 19
+      },
+      "at": [
+        "6*i*tau_d/span",
+        0.14,
+        0.1
+      ],
+      "rect": {
+        "w": 0.13,
+        "h": 0.26,
+        "round": 0.06
+      },
+      "depth": 0.05,
+      "tone": "accent",
+      "show": "shot < 0.5 && i < doses + 0.5 && i*tau_d <= span",
+      "about": "The pills taken so far."
+    }
+  },
+  "plots": {
+    "budget": {
+      "title": "Medicine that goes out after each pill",
+      "over": {
+        "k": [
+          1,
+          9
+        ]
+      },
+      "now": "none",
+      "xLabel": "Number of the pill",
+      "yLabel": "Out until the next pill",
+      "yUnit": "mg",
+      "range": [
+        0,
+        "1.3*D"
+      ],
+      "y": [
+        {
+          "expr": "outBy(k) - outBy(k - 1)",
+          "as": "bars",
+          "label": "Out",
+          "unit": "mg",
+          "tone": "muted",
+          "mark": false
+        },
+        {
+          "expr": "D",
+          "label": "In, one pill",
+          "unit": "mg",
+          "tone": "accent",
+          "mark": false
+        }
+      ]
+    }
+  },
+  "readouts": [
+    {
+      "expr": "C",
+      "digits": 2
+    },
+    {
+      "expr": "mean",
+      "digits": 3
+    }
+  ],
+  "equations": {
+    "mean": {
+      "tex": "\\sym{mean} = \\frac{\\sym{D}}{\\sym{k10}\\,\\sym{V1}\\,\\sym{tau_d}}",
+      "about": "In the long run what comes in each hour equals what goes out."
+    }
+  },
+  "story": [
+    {
+      "id": "next",
+      "title": "The level climbs, then it settles",
+      "at": 7.9,
+      "until": 72,
+      "set": {
+        "D": 350,
+        "tau_d": 8,
+        "th": 8,
+        "first": 1,
+        "shot": 0
+      },
+      "show": [],
+      "ask": {
+        "question": "In the green band this asthma medicine works. One pill hardly gets there, and after 8 hours half of it is gone again. The patient goes on with the same pill every 8 hours. What does the level do in the next days?",
+        "options": [
+          {
+            "text": "It climbs on and on with each pill",
+            "reply": "Each pill does add the same amount. But the fuller the blood, the more goes out each hour. Soon a whole pill goes out between two pills."
+          },
+          {
+            "text": "It stops climbing and goes up and down in one band",
+            "right": true,
+            "reply": "The fuller the blood, the more goes out each hour. Soon a whole pill goes out between two pills, and the climb ends."
+          },
+          {
+            "text": "It falls back to the level of the first pill",
+            "reply": "For that, all of a pill would have to go out before the next one. After 8 hours half of it is still there, and the next pill comes on top."
+          }
+        ]
+      },
+      "say": "After about two days every wave looks like the one before. The level swings around {mean:2}, inside the green band."
+    },
+    {
+      "id": "why",
+      "title": "Out becomes equal to in",
+      "at": 72,
+      "until": 72,
+      "set": {
+        "D": 350,
+        "tau_d": 8,
+        "th": 8,
+        "first": 1,
+        "shot": 0
+      },
+      "show": [
+        "budget",
+        "mean"
+      ],
+      "say": "Of the first {D:3} only {outBy(1):2|mg} goes out before the next pill, so the level climbs. More in the blood means more [out](out) each hour. From about the sixth pill on, as much goes out as comes in: the steady state."
+    },
+    {
+      "id": "load",
+      "title": "Two pills at the start save the wait",
+      "at": 0,
+      "until": 72,
+      "set": {
+        "D": 350,
+        "tau_d": 8,
+        "th": 8,
+        "first": 2,
+        "shot": 0
+      },
+      "show": [
+        "first",
+        "D",
+        "th"
+      ],
+      "say": "With two pills first, the level is in the band within hours and stays there. Doctors call this a loading dose. A sick liver makes the half-life longer. Try {12:2|h}: now the same pills are too much."
+    },
+    {
+      "id": "others",
+      "title": "One pill does not fit all",
+      "at": 0,
+      "until": 72,
+      "set": {
+        "D": 350,
+        "tau_d": 8,
+        "th": 8,
+        "first": 1,
+        "shot": 0
+      },
+      "show": [],
+      "ensemble": {
+        "runs": 12,
+        "vary": {
+          "th": "4.5 + 0.75*k"
+        },
+        "nodes": [
+          "line",
+          "pen"
+        ],
+        "label": "12 more patients"
+      },
+      "say": "The bold line is the patient from before. The pale ones are 12 more, with half-lives from {4.5:2|h} to {12.75:3|h}. The mean stays too low in {sum(k, 0, 11, level((4.5 + 0.75*k)*tau_1) < Clow ? 1 : 0):1} and gets too high in {sum(k, 0, 11, level((4.5 + 0.75*k)*tau_1) > Chigh ? 1 : 0):1}. So doctors measure the blood and change the dose."
+    },
+    {
+      "id": "shot",
+      "title": "One injection leaves in two stages",
+      "at": 0,
+      "until": 24,
+      "set": {
+        "D": 700,
+        "tau_d": 8,
+        "th": 8,
+        "first": 1,
+        "shot": 1
+      },
+      "show": [],
+      "say": "Now {D:3} goes straight into the [blood](blood), once. The level drops steeply for about two hours, because much goes into the [muscles](tissue). Then they give it back, and the rest leaves slowly, by half in {th:1|h}."
+    }
+  ],
+  "checks": [
+    {
+      "about": "Nothing is cut off: the chart, the pools and the stomach are large enough at any setting",
+      "expr": "C <= Cmax && C2 <= Cmax && G <= Gmax && ka*G <= rMax && k12*A1 <= rMax && k21*A2 <= rMax"
+    },
+    {
+      "about": "One injection follows the exact curve with its fast and its slow stage",
+      "expr": "A1",
+      "equals": "D*((alpha - k21)*exp(-alpha*t) + (k21 - beta)*exp(-beta*t))/(alpha - beta)",
+      "scale": "D",
+      "tol": 0.002,
+      "with": {
+        "shot": 1
+      }
+    },
+    {
+      "about": "In the first two hours after an injection more goes into the tissue than out of the body",
+      "expr": "A2 > Out",
+      "at": 2,
+      "with": {
+        "shot": 1,
+        "D": 700,
+        "th": 8
+      }
+    },
+    {
+      "about": "No medicine is lost: what was swallowed is in the body or has gone out",
+      "expr": "G + A1 + A2 + Out",
+      "equals": "shot ? D : D*(first + doses)"
+    },
+    {
+      "about": "Solving in time agrees with adding up the exact curves of single pills",
+      "with": {
+        "shot": 0
+      },
+      "expr": "A1",
+      "equals": "D*((first - 1)*part(t) + sum(j, 0, 19, j < doses + 0.5 ? part(t - j*tau_d) : 0))",
+      "scale": "D",
+      "tol": 0.002
+    },
+    {
+      "about": "What went out agrees with the exact curves too",
+      "with": {
+        "shot": 0
+      },
+      "expr": "Out",
+      "equals": "D*((first - 1)*gone1(t) + sum(j, 0, 19, j < doses + 0.5 ? gone1(t - j*tau_d) : 0))",
+      "scale": "D",
+      "tol": 0.002
+    },
+    {
+      "about": "All of a pill goes out in the end",
+      "expr": "gone1(100*th)",
+      "equals": 1
+    },
+    {
+      "about": "In the steady state one pill goes out between two pills",
+      "expr": "D*sum(j, 0, 200, gone1((j + 1)*tau_d) - gone1(j*tau_d))",
+      "equals": "D",
+      "tol": 0.002
+    },
+    {
+      "about": "The mean over one round of the steady state is dose over clearance and time",
+      "expr": "integral(u, 0, 1, sum(j, 0, 60, part((u + j)*tau_d)))*D/V1",
+      "equals": "mean",
+      "tol": 0.004
+    },
+    {
+      "about": "The level that the text counts patients with is the mean of the model",
+      "expr": "level(th)",
+      "equals": "mean"
+    },
+    {
+      "about": "Long after a pill the blood halves in one half-life",
+      "expr": "part(11*th)/part(10*th)",
+      "equals": 0.5,
+      "tol": 0.002
+    },
+    {
+      "about": "After five half-lives the lowest level between two pills is 97 percent of its last value",
+      "expr": "sum(j, 1, 5, part(j*tau_d))/sum(j, 1, 100, part(j*tau_d))",
+      "equals": 0.969,
+      "with": {
+        "tau_d": 8,
+        "th": 8
+      },
+      "tol": 0.004
+    },
+    {
+      "about": "With the usual pill the level stays in the band on the third day",
+      "expr": "C > Clow && C < Chigh",
+      "at": 71,
+      "with": {
+        "D": 350,
+        "tau_d": 8,
+        "th": 8,
+        "first": 1,
+        "shot": 0
+      }
+    }
+  ]
+}

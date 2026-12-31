@@ -7,6 +7,35 @@ group: AI agents
 
 `@sulur/stemblocks-mcp` is a server for the [Model Context Protocol](https://modelcontextprotocol.io). The assistant gets tools to write a document, check its physics, look at it and change it.
 
+## The plugin: skill and tools in one
+
+For Claude Code and Codex, the quickest way is the plugin. It holds this server, the skill with its guides, and all blocks. It installs from GitHub, without a clone, without npm and without folder paths to set. You need Node 22.18 or later.
+
+<TabGroup label="Assistant">
+<Tab name="Claude Code">
+
+```sh
+claude plugin marketplace add sulurdotdev/stemblocks
+claude plugin install stemblocks@stemblocks
+```
+
+</Tab>
+<Tab name="Codex">
+
+```sh
+codex plugin marketplace add sulurdotdev/stemblocks
+codex plugin add stemblocks@stemblocks
+```
+
+</Tab>
+</TabGroup>
+
+Then start the assistant in the folder where your blocks belong, and ask for one. The server reaches the `.json` files in that folder and nothing else.
+
+## The server alone
+
+For every other assistant that speaks MCP, or when you want the tools without the skill.
+
 <BeforeNpm>
 
 A first version is in the repository. It is **not on npm yet**, so run it from a clone. You need Node 22.18 or later and pnpm.
@@ -109,8 +138,9 @@ The [README of the package](https://github.com/sulurdotdev/stemblocks/blob/main/
 | --- | --- |
 | `stem_guide` | Explains the format: a section, a node type, formulas, and the guides of the skill |
 | `stem_blocks` | Finds a bundled block by topic, and reads one or parts of it |
+| `stem_read` | Reads a file of yours, or parts of it |
 | `stem_data` | Finds constants and properties of materials, and converts units. See [Data package](/docs/reference/data) |
-| `stem_check` | Checks names, units, physics and layout |
+| `stem_check` | Checks names, units, physics and layout, and names the formulas that [no check covers](/docs/concepts/checks#find-a-law-that-proves-something) |
 | `stem_render` | Draws a moment, a beat, the whole story, or several moments |
 | `stem_describe` | Says in words what a document holds |
 | `stem_compute` | Works out formulas, for any time and parameters |
@@ -127,6 +157,7 @@ There are two prompts, `explain_phenomenon` and `review_block`. The resources ar
 | --- | --- |
 | `--root <folder>` | The server may read documents inside this folder. You can give it more than once. Without it, that is the folder where the server starts |
 | `--write` | Lets `stem_patch` write files inside these folders, when the call asks for it |
+| `--workspace` | Takes the folder from the assistant with each call, instead of `--root`. The plugin for Codex uses it |
 | `--http <port>` | Streamable HTTP at `http://127.0.0.1:<port>/mcp` instead of stdio |
 | `--timeout <s>` | Maximum seconds for each document, 20 by default |
 

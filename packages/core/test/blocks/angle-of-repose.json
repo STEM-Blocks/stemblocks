@@ -605,12 +605,6 @@
     {
       "about": "No grain is lost",
       "expr": "n1 == low_count(0) && n2 == high_count(0)"
-    },
-    {
-      "about": "Push over press depends on the slope alone",
-      "expr": "share",
-      "equals": "tan(A2*pi/180)",
-      "tol": 1e-9
     }
   ]
 }

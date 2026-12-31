@@ -1,0 +1,553 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "total-internal-reflection-fibre",
+  "title": "How light stays inside an optical fibre",
+  "about": "Light that meets the wall of a glass fibre at a flat enough angle cannot get out: all of it is thrown back into the glass. This is total internal reflection, and it happens only if the layer outside has a lower refractive index than the core. So the light goes from wall to wall along the fibre. It is drawn as 300 small packets, far slower than real light.",
+  "topics": [
+    "optics",
+    "total internal reflection",
+    "optical fibre",
+    "refraction"
+  ],
+  "params": {
+    "bend": {
+      "label": "Radius of the bend",
+      "unit": "mm",
+      "value": 10,
+      "min": 3,
+      "max": 12,
+      "step": 0.5
+    },
+    "n2": {
+      "label": "Refractive index of the layer outside",
+      "tex": "n_2",
+      "value": 1.458,
+      "min": 1.36,
+      "max": 1.5,
+      "step": 0.002,
+      "hidden": true,
+      "about": "1.458 is quartz glass. Near 1.36 are clear plastics with fluorine."
+    },
+    "n1": {
+      "value": 1.52,
+      "hidden": true,
+      "label": "Refractive index of the core",
+      "tex": "n_1",
+      "about": "Crown glass"
+    },
+    "w": {
+      "value": 0.25,
+      "unit": "mm",
+      "hidden": true,
+      "about": "Half the thickness of the core"
+    },
+    "len": {
+      "value": 13,
+      "unit": "mm",
+      "hidden": true,
+      "about": "Length of the fibre"
+    },
+    "mm": {
+      "value": 1,
+      "unit": "mm",
+      "hidden": true
+    },
+    "speed": {
+      "value": 3.5,
+      "unit": "mm/s",
+      "hidden": true,
+      "about": "Light in the core, slowed very much"
+    },
+    "last": {
+      "value": 9,
+      "unit": "s",
+      "hidden": true,
+      "about": "The lamp is on for this long"
+    }
+  },
+  "lists": {
+    "b": {
+      "count": 300,
+      "unit": "mm",
+      "expr": "(bend + 0.12*mm*(rand(i, 1) - 0.5))*cos((rand(i, 2) - 0.5)*0.05)",
+      "about": "Closest that the line of the packet comes to the centre of the bend. It stays the same at each reflection"
+    },
+    "from": {
+      "count": 300,
+      "unit": "mm",
+      "expr": "start(b[i], (bend + 0.12*mm*(rand(i, 1) - 0.5))*sin((rand(i, 2) - 0.5)*0.05))",
+      "about": "Way from the last reflection outside to the start"
+    },
+    "leave": {
+      "count": 300,
+      "unit": "mm",
+      "expr": "min(hits(refl(b[i]/Ro), rand(i, 3))*period(b[i]), b[i] < Ri ? leg(b[i]) + (hits(refl(b[i]/Ri), rand(i, 4)) - (from[i] < leg(b[i]) ? 1 : 0))*period(b[i]) : 1e6*mm)",
+      "about": "Way at which the packet goes out through the wall"
+    },
+    "stop": {
+      "count": 300,
+      "unit": "mm",
+      "expr": "arrive(b[i], len/bend + turned(b[i], from[i]))",
+      "about": "Way at which it comes to the end of the fibre"
+    }
+  },
+  "fns": {
+    "refl": {
+      "args": [
+        "s"
+      ],
+      "expr": "s >= n2/n1 ? 1 : (((n1*sqrt(1 - s^2) - n2*sqrt(1 - (s*n1/n2)^2))/(n1*sqrt(1 - s^2) + n2*sqrt(1 - (s*n1/n2)^2)))^2 + ((n2*sqrt(1 - s^2) - n1*sqrt(1 - (s*n1/n2)^2))/(n2*sqrt(1 - s^2) + n1*sqrt(1 - (s*n1/n2)^2)))^2)/2",
+      "about": "Share of the light that the wall sends back, by Fresnel. s is the sine of the angle to the normal of the wall"
+    },
+    "hits": {
+      "args": [
+        "f",
+        "u"
+      ],
+      "expr": "f >= 1 ? 1e6 : 1 + floor(ln(max(u, 1e-9))/ln(max(f, 1e-9)))",
+      "about": "The reflection at which the packet goes out"
+    },
+    "leg": {
+      "args": [
+        "q"
+      ],
+      "expr": "sqrt(Ro^2 - q^2) - (q < Ri ? sqrt(Ri^2 - q^2) : 0*mm)"
+    },
+    "period": {
+      "args": [
+        "q"
+      ],
+      "expr": "2*leg(q)"
+    },
+    "start": {
+      "args": [
+        "q",
+        "u0"
+      ],
+      "expr": "q < Ri && u0 > 0*mm ? leg(q) + u0 - sqrt(Ri^2 - q^2) : u0 + sqrt(Ro^2 - q^2)"
+    },
+    "half": {
+      "args": [
+        "q"
+      ],
+      "expr": "acos(q/Ro) - (q < Ri ? acos(q/Ri) : 0)",
+      "about": "Angle round the bend from one wall to the other"
+    },
+    "along": {
+      "args": [
+        "q",
+        "d"
+      ],
+      "expr": "q < Ri && d > leg(q) ? sqrt(Ri^2 - q^2) + d - leg(q) : d - sqrt(Ro^2 - q^2)",
+      "about": "Place on the straight line between two reflections"
+    },
+    "inturn": {
+      "args": [
+        "q",
+        "d"
+      ],
+      "expr": "q < Ri && d > leg(q) ? half(q) + atan2(along(q, d), q) - acos(q/Ri) : atan2(along(q, d), q) + acos(q/Ro)"
+    },
+    "turned": {
+      "args": [
+        "q",
+        "d"
+      ],
+      "expr": "2*half(q)*floor(d/period(q) + 1e-9) + inturn(q, d - period(q)*floor(d/period(q) + 1e-9))",
+      "about": "Angle round the bend after this way"
+    },
+    "arrive": {
+      "args": [
+        "q",
+        "g"
+      ],
+      "expr": "period(q)*floor(g/(2*half(q))) + back(q, g - 2*half(q)*floor(g/(2*half(q))))"
+    },
+    "back": {
+      "args": [
+        "q",
+        "g"
+      ],
+      "expr": "q < Ri && g > half(q) ? leg(q) + q*tan(g - half(q) + acos(q/Ri)) - sqrt(Ri^2 - q^2) : q*tan(g - acos(q/Ro)) + sqrt(Ro^2 - q^2)"
+    }
+  },
+  "vars": {
+    "Ro": {
+      "expr": "bend + w",
+      "unit": "mm"
+    },
+    "Ri": {
+      "expr": "bend - w",
+      "unit": "mm"
+    },
+    "wall": {
+      "expr": "asin(bend/Ro)*180/pi",
+      "label": "Light meets the outer wall at, in degrees"
+    },
+    "limit": {
+      "expr": "asin(n2/n1)*180/pi",
+      "label": "All light stays in above, in degrees"
+    },
+    "through": {
+      "expr": "sum(i, 0, 299, stop[i] < leave[i] && i*last/300 + (stop[i] - from[i])/speed < t)",
+      "label": "Packets at the end"
+    },
+    "lost": {
+      "expr": "sum(i, 0, 299, leave[i] < stop[i] && i*last/300 + (leave[i] - from[i])/speed < t)",
+      "label": "Packets lost"
+    }
+  },
+  "time": {
+    "duration": 9,
+    "unit": "s",
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": [
+      "2d"
+    ],
+    "aspect": 1.35,
+    "phone": 1.1
+  },
+  "tones": {
+    "light": {
+      "light": "#c4491b",
+      "dark": "#ffb066",
+      "about": "Light"
+    }
+  },
+  "nodes": {
+    "core": {
+      "type": "extrude",
+      "at": [
+        0,
+        0,
+        -0.2
+      ],
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            2,
+            161
+          ]
+        },
+        "at": [
+          "(u < 1 ? Ro : Ri)/mm*sin((u < 1 ? u : 2 - u)*len/bend)",
+          "-bend/mm + (u < 1 ? Ro : Ri)/mm*cos((u < 1 ? u : 2 - u)*len/bend)"
+        ]
+      },
+      "depth": 0.05,
+      "tone": "cold",
+      "opacity": 0.3,
+      "about": "Core of the fibre: glass in which light is slower than in the glass outside"
+    },
+    "edgeO": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            90
+          ]
+        },
+        "at": [
+          "Ro/mm*sin(u*len/bend)",
+          "-bend/mm + Ro/mm*cos(u*len/bend)",
+          -0.1
+        ]
+      },
+      "tone": "cold",
+      "width": 2,
+      "about": "Outer wall of the core"
+    },
+    "edgeI": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "u": [
+            0,
+            1,
+            90
+          ]
+        },
+        "at": [
+          "Ri/mm*sin(u*len/bend)",
+          "-bend/mm + Ri/mm*cos(u*len/bend)",
+          -0.1
+        ]
+      },
+      "tone": "cold",
+      "width": 2
+    },
+    "lamp": {
+      "type": "box",
+      "at": [
+        -0.6,
+        0,
+        0
+      ],
+      "size": [
+        1.1,
+        0.8,
+        0.3
+      ],
+      "round": 0.1,
+      "material": "graphite",
+      "about": "Laser. It sends the light along the middle of the core."
+    },
+    "meter": {
+      "type": "group",
+      "at": [
+        "(bend/mm)*sin(len/bend) + 0.35*cos(len/bend)",
+        "-bend/mm + bend/mm*cos(len/bend) - 0.35*sin(len/bend)",
+        0
+      ],
+      "rot": [
+        0,
+        0,
+        "-len/bend"
+      ]
+    },
+    "meterBox": {
+      "type": "box",
+      "in": "meter",
+      "at": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.5,
+        1,
+        0.3
+      ],
+      "round": 0.1,
+      "material": "steel",
+      "about": "Counts the light that comes out at the end"
+    },
+    "packets": {
+      "type": "sphere",
+      "repeat": {
+        "i": 300
+      },
+      "let": {
+        "s": "speed*(t - i*last/300)",
+        "d": "from[i] + s",
+        "gone": "d > leave[i] && leave[i] < stop[i]",
+        "e": "min(d, leave[i])",
+        "g": "turned(b[i], gone ? leave[i] - 1e-6*mm : e) - turned(b[i], from[i])",
+        "v": "e - period(b[i])*floor(e/period(b[i]) + 1e-9)",
+        "outer": "abs(leave[i]/period(b[i]) - round(leave[i]/period(b[i]))) < 1e-6",
+        "r": "gone ? (outer ? Ro : Ri)/mm : hypot(b[i], along(b[i], v))/mm",
+        "si": "b[i]/(outer ? Ro : Ri)*n1/n2",
+        "far": "gone ? (d - leave[i])/mm*n1/n2 : 0",
+        "up": "gone ? (outer ? 1 : -1)*sqrt(max(0, 1 - si^2)) : 0"
+      },
+      "at": [
+        "r*sin(g) + far*(up*sin(g) + si*cos(g))",
+        "-bend/mm + r*cos(g) + far*(up*cos(g) - si*sin(g))",
+        0.1
+      ],
+      "r": 0.055,
+      "tone": "light",
+      "finish": "glow",
+      "show": "s > 0*mm && (gone ? far < 2.6 : d < stop[i])",
+      "opacity": "gone ? clamp((2.6 - far)/1.2, 0, 1) : 1",
+      "about": "Packets of light"
+    },
+    "nEnd": {
+      "type": "label",
+      "at": [
+        "(bend/mm)*sin(len/bend) + 2.3*cos(len/bend)",
+        "-bend/mm + bend/mm*cos(len/bend) - 1.15*sin(len/bend)",
+        0.4
+      ],
+      "text": "At the end: {through:1}",
+      "side": "center",
+      "tone": "ink",
+      "labelSize": 1.15
+    },
+    "nLost": {
+      "type": "label",
+      "at": [
+        -1.1,
+        -1.3,
+        0.4
+      ],
+      "text": "Lost: {lost:1}",
+      "side": "right",
+      "tone": "light",
+      "labelSize": 1.15
+    }
+  },
+  "plots": {
+    "cliff": {
+      "title": "What the wall sends back",
+      "over": {
+        "a": [
+          60,
+          90
+        ]
+      },
+      "now": "wall",
+      "xLabel": "Angle to the normal of the wall",
+      "xUnit": "deg",
+      "yUnit": "%",
+      "range": [
+        0,
+        100
+      ],
+      "y": [
+        {
+          "expr": "100*refl(sin(a*pi/180))",
+          "label": "Sent back, %",
+          "tone": "accent"
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "wall",
+    "limit"
+  ],
+  "equations": {
+    "limit": {
+      "tex": "\\sin\\theta_c = \\frac{\\sym{n2}}{\\sym{n1}}",
+      "about": "Light that meets the wall at a larger angle than this cannot go out."
+    }
+  },
+  "story": [
+    {
+      "id": "wide",
+      "title": "No mirror, and still nothing gets out",
+      "say": "A [laser](lamp) sends light into the [core](core). The packets meet the outer wall again and again. There is no mirror, only another glass outside, with a lower refractive index. Yet not one packet is lost.",
+      "set": {
+        "bend": 10,
+        "n2": 1.458
+      },
+      "at": 0,
+      "until": 9,
+      "show": []
+    },
+    {
+      "id": "tight",
+      "title": "Now nearly all of it is out at the first turn",
+      "say": "In the tight bend the light runs more steeply into the outer wall, and the wall sends back only a small part. What stays in soon meets the wall again.",
+      "set": {
+        "bend": 4,
+        "n2": 1.458
+      },
+      "at": 0,
+      "until": 9,
+      "show": [],
+      "ask": {
+        "question": "We bend the fibre from 10 mm to a radius of 4 mm. How much of the light still comes to the end?",
+        "options": [
+          {
+            "text": "All of it, as before",
+            "reply": "Watch the outer wall. The light meets it at another angle now."
+          },
+          {
+            "text": "About half",
+            "reply": "One would expect it to fade little by little. Watch the outer wall."
+          },
+          {
+            "text": "Next to nothing",
+            "right": true,
+            "reply": "Yes. Watch the outer wall."
+          }
+        ]
+      }
+    },
+    {
+      "id": "cliff",
+      "title": "A sharp limit",
+      "say": "Angles are counted from the normal, the line straight out of the wall. The light meets the wall at {wall:3}°. From {limit:3}° on, all light is sent back. A few degrees less, and most of it goes out. So a fibre bears a wide bend without any loss, and then fails at once.",
+      "set": {
+        "bend": 5,
+        "n2": 1.458
+      },
+      "at": 0,
+      "until": 9,
+      "show": [
+        "cliff",
+        "bend"
+      ]
+    },
+    {
+      "id": "glass",
+      "title": "Another layer outside saves the tight bend",
+      "say": "The bend is as tight as before, 4 mm. But outside there is now a clear plastic with an index of only {n2:3}, and the limit falls to {limit:3}°. All light stays in. Fibres for narrow corners in houses are made in this way.",
+      "set": {
+        "bend": 4,
+        "n2": 1.36
+      },
+      "at": 0,
+      "until": 9,
+      "ask": {"set":{"bend":4,"n2":1.458},"question":"Now the layer outside is a clear plastic with an index of 1.36, and the core keeps its 1.52. From which angle to the normal does the wall send back all light?","options":[{"text":"From about 63°","right":true,"reply":"$\\sin\\theta_c = 1.36/1.52$. A larger step between the two layers makes the limit smaller."},{"text":"From about 27°","reply":"That is the angle to the wall itself. The law of refraction counts from the normal."},{"text":"From no angle at all","reply":"That happens with the ratio upside down: 1.52/1.36 is above 1. Light goes from the core outwards, so $n_2$ stands on top."}]},
+      "show": [
+        "n2",
+        "bend",
+        "limit"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "about": "At the limit of total reflection the wall sends all light back, just below it less",
+      "expr": "refl(n2/n1 - 0.02) < 0.5 && refl(n2/n1 + 1e-9) == 1"
+    },
+    {
+      "about": "Light straight at the wall: ((n1 - n2)/(n1 + n2))²",
+      "expr": "refl(0)",
+      "equals": "((n1 - n2)/(n1 + n2))^2"
+    },
+    {
+      "about": "In the wide bend nothing is lost",
+      "with": {
+        "bend": 10,
+        "n2": 1.458
+      },
+      "at": 9,
+      "expr": "lost == 0 && through > 150"
+    },
+    {
+      "about": "In the tight bend next to nothing arrives",
+      "with": {
+        "bend": 4,
+        "n2": 1.458
+      },
+      "at": 9,
+      "expr": "lost > 260 && through < 5"
+    },
+    {
+      "about": "With an index of 1.36 outside the tight bend loses nothing",
+      "with": {
+        "bend": 4,
+        "n2": 1.36
+      },
+      "at": 9,
+      "expr": "lost == 0 && through > 150"
+    },
+    {
+      "about": "The way to the end leads to the end",
+      "expr": "turned(b[7], stop[7]) - turned(b[7], from[7])",
+      "equals": "len/bend",
+      "tol": 0.0001
+    },
+    {
+      "about": "Limit for crown glass in quartz glass",
+      "with": {
+        "n2": 1.458
+      },
+      "expr": "limit",
+      "equals": 73.58,
+      "tol": 0.001
+    }
+  ]
+}

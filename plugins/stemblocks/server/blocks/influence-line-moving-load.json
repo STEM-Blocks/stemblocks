@@ -1,0 +1,780 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "influence-line-moving-load",
+  "title": "How a moving truck bends a bridge: influence lines",
+  "about": "How hard a wheel bends a bridge at one spot depends on where the wheel stands. An influence line shows this: for each place of the wheel, it gives the bending moment at that one spot. Here a truck with two axles crosses a plank bridge. The gauge at the marked spot reads the moment and draws it below the heavy rear axle.",
+  "topics": [
+    "structural analysis",
+    "influence lines",
+    "moving loads",
+    "beam bending"
+  ],
+  "tones": {
+    "plank": {
+      "light": "#9c6b3b",
+      "dark": "#cf9963"
+    },
+    "cargo": {
+      "light": "#5a6772",
+      "dark": "#96a6b4"
+    }
+  },
+  "params": {
+    "a": {
+      "value": 3.5,
+      "min": 2,
+      "max": 10,
+      "step": 0.5,
+      "unit": "m",
+      "label": "Gauge position",
+      "tex": "a"
+    },
+    "d": {
+      "value": 3,
+      "min": 1.5,
+      "max": 4.5,
+      "step": 0.5,
+      "unit": "m",
+      "label": "Axle spacing",
+      "tex": "d"
+    },
+    "L": {
+      "value": 12,
+      "unit": "m",
+      "hidden": true,
+      "tex": "L",
+      "about": "Clear span of the plank bridge"
+    },
+    "P": {
+      "value": 80,
+      "unit": "kN",
+      "hidden": true,
+      "tex": "P",
+      "about": "Rear axle load"
+    },
+    "F": {
+      "value": 40,
+      "unit": "kN",
+      "hidden": true,
+      "tex": "F",
+      "about": "Front axle load"
+    },
+    "EI": {
+      "value": 40000,
+      "unit": "kN*m^2",
+      "hidden": true,
+      "tex": "EI",
+      "about": "Flexural stiffness of the plank bridge"
+    },
+    "v": {
+      "value": 1,
+      "unit": "m/s",
+      "hidden": true,
+      "about": "Crossing speed of the truck"
+    },
+    "mag": {
+      "value": 10,
+      "unit": "1",
+      "hidden": true,
+      "about": "Visual exaggeration factor for the beam sag"
+    },
+    "u1": {
+      "value": 1,
+      "unit": "m",
+      "hidden": true,
+      "about": "One metre in scene units"
+    },
+    "kM": {
+      "value": 0.0075,
+      "unit": "1/(kN*m)",
+      "hidden": true,
+      "about": "Vertical scale of the moment trace, in scene units per kN*m"
+    },
+    "yBase": {
+      "value": -8.4,
+      "unit": "1",
+      "hidden": true,
+      "about": "Baseline of the moment trace below the bridge"
+    }
+  },
+  "fns": {
+    "inflV": {
+      "args": [
+        "s"
+      ],
+      "expr": "onSpan(s) > 0.5 ? (s < a ? -s/L : (L - s)/L) : 0*s/L",
+      "about": "Shear force at the gauge per unit load placed at s"
+    },
+    "vAt": {
+      "args": [
+        "xFront"
+      ],
+      "expr": "F*inflV(xFront) + P*inflV(xFront - d)",
+      "about": "Shear force at the gauge when the front axle is at xFront"
+    },
+    "onSpan": {
+      "args": ["s"],
+      "expr": "s >= 0*u1 && s <= L ? 1 : 0",
+      "about": "1 when an axle at s is on the bridge, 0 on the approach road"
+    },
+    "infl": {
+      "args": ["s"],
+      "expr": "onSpan(s) > 0.5 ? min(s*(L - a), a*(L - s))/L : 0*u1",
+      "about": "Bending moment at the gauge per unit load placed at s"
+    },
+    "defl1": {
+      "args": ["s", "p"],
+      "expr": "onSpan(s) > 0.5 && onSpan(p) > 0.5 ? (s <= p ? (L - p)*s*(L^2 - (L - p)^2 - s^2)/(6*EI*L) : p*(L - s)*(L^2 - p^2 - (L - s)^2)/(6*EI*L)) : 0*u1/(1*F)",
+      "about": "Downward Euler-Bernoulli deflection at s from a unit load at p"
+    },
+    "defl": {
+      "args": ["s"],
+      "expr": "F*defl1(s, xf) + P*defl1(s, xr)",
+      "about": "Total downward beam deflection at position s"
+    },
+    "mAt": {
+      "args": ["xFront"],
+      "expr": "F*infl(xFront) + P*infl(xFront - d)",
+      "about": "Bending moment at the gauge when the front axle is at xFront"
+    }
+  },
+  "vars": {
+    "V": {
+      "expr": "vAt(xf)",
+      "unit": "kN",
+      "tex": "V",
+      "label": "Shear force at gauge"
+    },
+    "xf": {
+      "expr": "v*t",
+      "unit": "m",
+      "label": "Front axle"
+    },
+    "xr": {
+      "expr": "xf - d",
+      "unit": "m",
+      "label": "Rear axle"
+    },
+    "left": {
+      "expr": "(F*onSpan(xf)*(L - xf) + P*onSpan(xr)*(L - xr))/L",
+      "unit": "kN",
+      "label": "Left support force"
+    },
+    "right": {
+      "expr": "(F*onSpan(xf)*xf + P*onSpan(xr)*xr)/L",
+      "unit": "kN",
+      "label": "Right support force"
+    },
+    "M": {
+      "expr": "mAt(xf)",
+      "unit": "kN*m",
+      "tex": "M",
+      "label": "Moment at gauge"
+    },
+    "sag": {
+      "expr": "defl(a)",
+      "unit": "m",
+      "label": "Real sag at gauge"
+    },
+    "yf": {
+      "expr": "-mag*defl(xf)/u1",
+      "unit": "1",
+      "about": "Drawn vertical position of the front wheel contact"
+    },
+    "yr": {
+      "expr": "-mag*defl(xr)/u1",
+      "unit": "1",
+      "about": "Drawn vertical position of the rear wheel contact"
+    },
+    "ya": {
+      "expr": "-mag*defl(a)/u1",
+      "unit": "1",
+      "about": "Drawn vertical position of the gauge on the sagging plank"
+    },
+    "tilt": {
+      "expr": "atan2(yf - yr, d/u1)",
+      "unit": "rad",
+      "about": "Pitch angle of the truck riding the sagging deck"
+    },
+    "mRearAt": {
+      "expr": "mAt(a + d)",
+      "unit": "kN*m",
+      "about": "Moment when the rear axle is right on the gauge"
+    },
+    "mFrontAt": {
+      "expr": "mAt(a)",
+      "unit": "kN*m",
+      "about": "Moment when the front axle is right on the gauge"
+    },
+    "Mpeak": {
+      "expr": "max(mRearAt, mFrontAt)",
+      "unit": "kN*m",
+      "label": "Worst moment at gauge"
+    },
+    "xrPeak": {
+      "expr": "mRearAt >= mFrontAt ? a : a - d",
+      "unit": "m",
+      "about": "Rear axle position at the worst bending moment"
+    },
+    "Mmid": {
+      "expr": "mAt(L/2 + d/2)",
+      "unit": "kN*m",
+      "label": "Moment with truck centred"
+    }
+  },
+  "time": {
+    "duration": 15.5,
+    "rate": 1.6,
+    "unit": "s",
+    "label": "Crossing time"
+  },
+  "view": {
+    "mode": "2d",
+    "modes": ["2d"],
+    "aspect": 1.6,
+    "phone": 1.15
+  },
+  "nodes": {
+    "roadL": {
+      "type": "box",
+      "at": [-2.7, -0.18, -0.15],
+      "size": [5.4, 0.36, 0.2],
+      "tone": "muted",
+      "opacity": 0.4,
+      "legend": "none",
+      "about": "Approach road on solid ground. Axles here do not load the bridge."
+    },
+    "roadR": {
+      "type": "box",
+      "at": [14.7, -0.18, -0.15],
+      "size": [5.4, 0.36, 0.2],
+      "tone": "muted",
+      "opacity": 0.4,
+      "legend": "none",
+      "about": "Exit road on solid ground."
+    },
+    "pinL": {
+      "type": "extrude",
+      "at": [0, -0.36, -0.05],
+      "points": [[-0.45, -0.65], [0.45, -0.65], [0, 0]],
+      "depth": 0.12,
+      "tone": "ink",
+      "legend": "none",
+      "about": "Left pin support at x = 0."
+    },
+    "rollerR": {
+      "type": "cylinder",
+      "at": [12, -0.68, -0.05],
+      "r": 0.32,
+      "h": 0.12,
+      "rot": ["pi/2", 0, 0],
+      "tone": "ink",
+      "legend": "none",
+      "about": "Right roller support at x = 12 m."
+    },
+    "baseR": {
+      "type": "box",
+      "at": [12, -1.04, -0.05],
+      "size": [1.0, 0.12, 0.14],
+      "tone": "muted",
+      "legend": "none"
+    },
+    "plank": {
+      "type": "sweep",
+      "path": {
+        "over": { "s": [0, 12, 48] },
+        "at": ["s", "-mag*defl(s*u1)/u1 - 0.18", 0]
+      },
+      "rect": { "w": 0.36, "h": 0.36 },
+      "tone": "plank",
+      "legend": "none",
+      "about": "The plank bridge. Its sag comes from beam theory, shown 10 times larger."
+    },
+    "midLine": {
+      "type": "line",
+      "points": [[6, 0.2, -0.2], [6, "yBase", -0.2]],
+      "tone": "muted",
+      "width": 1.2,
+      "dash": true,
+      "opacity": 0.45,
+      "legend": "none",
+      "about": "Middle of the bridge at 6 m."
+    },
+    "midName": {
+      "type": "label",
+      "at": [6, "yBase - 0.92", 0.1],
+      "side": "center",
+      "tone": "muted",
+      "text": "Middle (6 m)",
+      "labelSize": 0.9
+    },
+    "clamp": {
+      "type": "box",
+      "at": ["a/u1", "ya - 0.18", 0.12],
+      "size": [0.24, 0.56, 0.22],
+      "tone": "accent",
+      "legend": "none",
+      "about": "The marked spot where the gauge is glued."
+    },
+    "markGuide": {
+      "type": "line",
+      "points": [["a/u1", "ya - 0.45", -0.15], ["a/u1", "yBase", -0.15]],
+      "tone": "accent",
+      "width": 1.4,
+      "dash": true,
+      "opacity": 0.5,
+      "legend": "none"
+    },
+    "gauge": {
+      "type": "probe",
+      "look": "gauge",
+      "at": ["a/u1", "ya - 0.36", 0.2],
+      "aside": [0, -1.45, 0],
+      "slide": "a",
+      "value": "M",
+      "unit": "kN*m",
+      "range": [0, 320],
+      "label": "Moment",
+      "tone": "accent",
+      "secret": true,
+      "size": 0.85,
+      "about": "Bending moment gauge at the marked spot. Drag it along the bridge."
+    },
+    "truck": {
+      "type": "group",
+      "at": ["xr/u1", "yr", 0.05],
+      "rot": [0, 0, "tilt"],
+      "about": "Two-axle truck. The rear axle carries 80 kN and the front axle carries 40 kN."
+    },
+    "bed": {
+      "type": "box",
+      "in": "truck",
+      "at": ["0.5*d/u1 + 0.15", 0.98, 0],
+      "size": ["d/u1 + 1.8", 0.28, 0.2],
+      "tone": "ink",
+      "legend": "none"
+    },
+    "cargo": {
+      "type": "box",
+      "in": "truck",
+      "at": [0.1, 1.72, 0],
+      "size": ["max(1.2, d/u1 - 0.55)", 1.2, 0.2],
+      "tone": "cargo",
+      "legend": "none",
+      "about": "Heavy cargo over the rear axle (80 kN)."
+    },
+    "cab": {
+      "type": "box",
+      "in": "truck",
+      "at": ["d/u1 + 0.38", 1.56, 0],
+      "size": [1.22, 0.88, 0.2],
+      "tone": "muted",
+      "legend": "none",
+      "about": "Cab over the front axle (40 kN)."
+    },
+    "window": {
+      "type": "box",
+      "in": "truck",
+      "at": ["d/u1 + 0.64", 1.68, 0.12],
+      "size": [0.56, 0.42, 0.06],
+      "tone": "cold",
+      "legend": "none"
+    },
+    "wheelR": {
+      "type": "cylinder",
+      "in": "truck",
+      "at": [0, 0.46, 0.14],
+      "r": 0.46,
+      "h": 0.12,
+      "rot": ["pi/2", 0, 0],
+      "tone": "ink",
+      "legend": "none",
+      "about": "Heavy rear axle (80 kN)."
+    },
+    "hubR": {
+      "type": "cylinder",
+      "in": "truck",
+      "at": [0, 0.46, 0.22],
+      "r": 0.19,
+      "h": 0.08,
+      "rot": ["pi/2", 0, 0],
+      "tone": "muted",
+      "legend": "none"
+    },
+    "wheelF": {
+      "type": "cylinder",
+      "in": "truck",
+      "at": ["d/u1", 0.46, 0.14],
+      "r": 0.46,
+      "h": 0.12,
+      "rot": ["pi/2", 0, 0],
+      "tone": "ink",
+      "legend": "none",
+      "about": "Lighter front axle (40 kN)."
+    },
+    "hubF": {
+      "type": "cylinder",
+      "in": "truck",
+      "at": ["d/u1", 0.46, 0.22],
+      "r": 0.19,
+      "h": 0.08,
+      "rot": ["pi/2", 0, 0],
+      "tone": "muted",
+      "legend": "none"
+    },
+    "loadR": {
+      "type": "label",
+      "in": "truck",
+      "at": [0.1, 1.72, 0.24],
+      "side": "center",
+      "tone": "ink",
+      "text": "{P:2}",
+      "labelSize": 0.95
+    },
+    "loadF": {
+      "type": "label",
+      "in": "truck",
+      "at": ["d/u1 + 0.35", 2.25, 0.24],
+      "side": "center",
+      "tone": "muted",
+      "text": "{F:2}",
+      "labelSize": 0.9
+    },
+    "traceBase": {
+      "type": "line",
+      "points": [[-4.5, "yBase", -0.1], [12.5, "yBase", -0.1]],
+      "tone": "ink",
+      "width": 1.6,
+      "opacity": 0.55,
+      "legend": "none",
+      "about": "Zero line for the bending moment traced below the rear axle."
+    },
+    "traceName": {
+      "type": "label",
+      "at": [-4.5, "yBase - 0.56", 0.1],
+      "side": "right",
+      "tone": "moment",
+      "text": "Trace",
+      "labelSize": 0.9
+    },
+    "penDrop": {
+      "type": "line",
+      "points": [["xr/u1", "yr", -0.05], ["xr/u1", "yBase + kM*M", -0.05]],
+      "tone": "moment",
+      "width": 1.4,
+      "dash": true,
+      "opacity": 0.55,
+      "legend": "none"
+    },
+    "trace": {
+      "type": "trail",
+      "at": ["xr/u1", "yBase + kM*M", 0.1],
+      "tone": "moment",
+      "width": 3.5,
+      "fade": false,
+      "legend": "none",
+      "about": "Bending moment at the gauge, drawn live below the heavy rear axle."
+    },
+    "pen": {
+      "type": "sphere",
+      "at": ["xr/u1", "yBase + kM*M", 0.18],
+      "r": 0.16,
+      "tone": "moment",
+      "legend": "none",
+      "about": "Live pen marking the moment below the rear axle."
+    },
+    "peakDot": {
+      "type": "sphere",
+      "at": ["xrPeak/u1", "yBase + kM*Mpeak", 0.2],
+      "r": 0.17,
+      "tone": "accent",
+      "show": "xr >= xrPeak - 0.02*u1 && t > 0.1",
+      "legend": "none",
+      "about": "Peak bending moment recorded by the gauge."
+    },
+    "peakName": {
+      "type": "label",
+      "at": ["xrPeak/u1", "yBase + kM*Mpeak - 0.52", 0.2],
+      "side": "bottom",
+      "tone": "accent",
+      "text": "Peak {Mpeak:3}",
+      "show": "xr >= xrPeak - 0.02*u1 && t > 0.1",
+      "labelSize": 0.9
+    }
+  },
+  "plots": {
+    "shear": {
+      "title": "Shear force at the gauge",
+      "over": {
+        "s": [
+          0,
+          12,
+          480
+        ]
+      },
+      "now": "xr/u1",
+      "xLabel": "Rear axle on bridge",
+      "xUnit": "m",
+      "yUnit": "kN",
+      "y": [
+        {
+          "expr": "vAt(s*u1 + d)",
+          "label": "Shear force",
+          "tone": "force",
+          "unit": "kN"
+        }
+      ]
+    },
+    "influence": {
+      "title": "Unit-load influence line at the gauge",
+      "over": { "s": [0, 12] },
+      "xLabel": "Axle position on bridge",
+      "xUnit": "m",
+      "yLabel": "Moment per kN",
+      "yUnit": "m",
+      "y": [
+        {
+          "expr": "infl(s*u1)",
+          "label": "Influence line",
+          "tone": "accent",
+          "unit": "m",
+          "fill": true
+        }
+      ],
+      "points": {
+        "rear": { "x": "xr/u1", "y": "infl(xr)", "label": "Rear ({P:2})" },
+        "front": { "x": "xf/u1", "y": "infl(xf)", "label": "Front ({F:2})" }
+      }
+    }
+  },
+  "readouts": ["V", "M", "Mpeak", "Mmid", "sag", "left", "right"],
+  "equations": {
+    "eqM": {
+      "tex": "\\sym{M} = \\term{front}{\\sym{F}\\,I(x_f)} + \\term{rear}{\\sym{P}\\,I(x_r)}",
+      "sum": "M",
+      "terms": {
+        "front": { "expr": "F*infl(xf)", "label": "Front axle", "unit": "kN*m", "nodes": ["loadF", "wheelF", "hubF"] },
+        "rear": { "expr": "P*infl(xr)", "label": "Rear axle", "unit": "kN*m", "nodes": ["loadR", "wheelR", "hubR"] }
+      },
+      "about": "Each axle weight times the height of the influence triangle under that axle."
+    }
+  },
+  "story": [
+    {
+      "id": "cross",
+      "title": "Worst when the heavy axle hits the mark",
+      "at": 0,
+      "until": 6.5,
+      "ask": {
+        "question": "The [gauge](clamp) sits at {a:2}, well left of the middle. The rear axle is twice as heavy as the front. When does the gauge reach its peak?",
+        "set": {
+          "a": 3.5,
+          "d": 3
+        },
+        "options": [
+          {
+            "text": "When the truck is centred on the middle of the bridge",
+            "reply": "The whole bridge sags most near the middle, so this sounds right. Watch the trace: bending at the gauge peaks earlier, right under the mark."
+          },
+          {
+            "text": "When the heavy rear axle reaches the gauge",
+            "right": true,
+            "reply": "A wheel bends a spot most when it stands right on it, and the rear axle is twice as heavy."
+          },
+          {
+            "text": "When the front axle reaches the gauge",
+            "reply": "When the front axle passes the mark, the moment is still climbing, because the heavy rear axle has only just come onto the bridge."
+          }
+        ]
+      },
+      "set": {
+        "a": 3.5,
+        "d": 3
+      },
+      "show": [
+        "M",
+        "Mpeak",
+        "Mmid"
+      ],
+      "say": "The [trace](trace) peaks at {Mpeak:3} right under the [gauge](clamp). The heavy [rear axle](wheelR) is standing on the mark at {a:2}. Centred on the middle, the truck gives only {Mmid:3}. Press play to see the rest of the crossing."
+    },
+    {
+      "id": "triangle",
+      "title": "Each axle times the height of the line",
+      "at": 0,
+      "until": 9,
+      "set": {
+        "a": 6,
+        "d": 3
+      },
+      "show": [
+        "influence",
+        "eqM"
+      ],
+      "say": "A wheel of 1 kN that rolls over the bridge gives the influence line of the [gauge](clamp). Its top is $a(L-a)/L$ = {a*(L - a)/L:2|m}. Under the [front axle](wheelF) the line is only {(L/2 - d)/2:2|m} high. Each load times its height gives {M:3} in all.",
+      "ask": {
+        "question": "Now the [gauge](clamp) sits at midspan, {a:2} from the left end of the {L:2} bridge. The rear axle of {P:2} stops on it. The front axle of {F:2} stands {d:2} further on. How large is the moment at the gauge?",
+        "options": [
+          {
+            "text": "{P*L/4:3|kN*m}",
+            "reply": "That is the rear axle alone, {P:2} times $L/4$. The front axle is on the bridge too and bends the same spot."
+          },
+          {
+            "text": "{P*L/4 + F*(L/2 - d)/2:3|kN*m}",
+            "right": true,
+            "reply": "The triangle is $L/4$ = {L/4:2|m} high at the gauge and {(L/2 - d)/2:2|m} high under the front axle. Each load takes its own height."
+          },
+          {
+            "text": "{(P + F)*L/4:3|kN*m}",
+            "reply": "That counts both axles at the top of the triangle. The front axle stands beside the gauge, where the line is lower."
+          }
+        ]
+      }
+    },
+    {
+      "id": "shear",
+      "title": "The shear force jumps by one axle load",
+      "at": 0,
+      "until": 9.15,
+      "set": {
+        "a": 6,
+        "d": 3
+      },
+      "ask": {
+        "question": "The moment at the [gauge](clamp) peaks when the rear axle stands on it. What does the shear force at the gauge do while that axle rolls over it?",
+        "options": [
+          {
+            "text": "It passes smoothly through zero",
+            "reply": "At the peak of the moment the shear force changes its sign. But a wheel is a load at one point, so the change is not smooth."
+          },
+          {
+            "text": "It jumps by {P:2}",
+            "right": true,
+            "reply": "Before the gauge the axle counts with $-s/L$, and just after it with $1 - s/L$. The step is one whole axle load."
+          },
+          {
+            "text": "It stays the same",
+            "reply": "The support forces hardly change in that moment. But the axle moves from the left of the cut to the right, and that counts."
+          }
+        ]
+      },
+      "show": [
+        "shear"
+      ],
+      "say": "Just before the gauge the shear force is {vAt(a + d - 0.001*u1):2|kN}, and just after it is {vAt(a + d + 0.001*u1):2|kN}. So for the largest shear force, put the [rear axle](wheelR) just past the gauge, with the front axle ahead of it on the same side."
+    },
+    {
+      "id": "move",
+      "title": "Near the far end, the peak sits beside the gauge",
+      "at": 0,
+      "until": 9,
+      "set": {
+        "a": 9,
+        "d": 3
+      },
+      "show": [
+        "a",
+        "M",
+        "Mpeak"
+      ],
+      "say": "Move the [gauge](clamp) to {a:2}. Now the peak of {Mpeak:3} sits beside the gauge, at 6 m. If the rear axle rolled to the mark, the front axle would stand on the far support and bend nothing. So the front axle on the mark wins while the rear axle stays on the span."
+    },
+    {
+      "id": "spacing",
+      "title": "Wider axles soften the peak",
+      "at": 0,
+      "until": 10.5,
+      "set": {
+        "a": 6,
+        "d": 4.5
+      },
+      "show": [
+        "d",
+        "Mpeak"
+      ],
+      "say": "With the axles {d:2} apart, the front axle sits low on the triangle when the heavy axle is at midspan. The peak is then {Mpeak:3}. A shorter truck of the same weight is worse for the bridge. Find the smallest spacing that keeps the peak at 290 kN·m or less."
+    }
+  ],
+  "checks": [
+    {
+      "about": "The shear force from the influence line is what the left piece needs for balance",
+      "expr": "V",
+      "equals": "left - P*(onSpan(xr) > 0.5 && xr < a ? 1 : 0) - F*(onSpan(xf) > 0.5 && xf < a ? 1 : 0)",
+      "at": 5,
+      "scale": "P"
+    },
+    {
+      "about": "The shear force jumps by the rear axle load at the gauge",
+      "expr": "vAt(a + d + 0.000001*u1) - vAt(a + d - 0.000001*u1)",
+      "equals": "P",
+      "with": {
+        "a": 6,
+        "d": 3
+      },
+      "tol": 0.0001
+    },
+    {
+      "about": "With the rear axle at midspan both axles count with their own height",
+      "expr": "mAt(L/2 + d)",
+      "equals": "P*L/4 + F*(L/2 - d)/2",
+      "with": {
+        "a": 6,
+        "d": 3
+      }
+    },
+    {
+      "about": "Midspan unit influence equals L/4",
+      "expr": "infl(L/2)",
+      "equals": "L/4",
+      "with": { "a": 6 }
+    },
+    {
+      "about": "Vertical forces balance while both axles are on the bridge",
+      "expr": "left + right",
+      "equals": "F*onSpan(xf) + P*onSpan(xr)",
+      "at": 6
+    },
+    {
+      "about": "Moment balance on the left piece at t = 2 s",
+      "expr": "M",
+      "equals": "left*a - P*onSpan(xr)*max(0*u1, a - xr) - F*onSpan(xf)*max(0*u1, a - xf)",
+      "at": 2,
+      "scale": "P*L"
+    },
+    {
+      "about": "Moment balance on the left piece at t = 6.5 s (peak)",
+      "expr": "M",
+      "equals": "left*a - P*onSpan(xr)*max(0*u1, a - xr) - F*onSpan(xf)*max(0*u1, a - xf)",
+      "at": 6.5,
+      "scale": "P*L"
+    },
+    {
+      "about": "Moment balance on the left piece at t = 11 s",
+      "expr": "M",
+      "equals": "left*a - P*onSpan(xr)*max(0*u1, a - xr) - F*onSpan(xf)*max(0*u1, a - xf)",
+      "at": 11,
+      "scale": "P*L"
+    },
+    {
+      "about": "Maxwell reciprocity of Euler-Bernoulli deflection",
+      "expr": "defl1(3*u1, 8*u1)",
+      "equals": "defl1(8*u1, 3*u1)",
+      "scale": "defl1(6*u1, 6*u1)"
+    },
+    {
+      "about": "Exact midspan deflection under rear axle at midspan and front axle at 9 m",
+      "expr": "defl(6*u1)",
+      "equals": "P*L^3/(48*EI) + F*(3*u1)*(6*u1)*(L^2 - (3*u1)^2 - (6*u1)^2)/(6*EI*L)",
+      "at": 9,
+      "with": { "a": 3.5, "d": 3 },
+      "scale": "P*L^3/(48*EI)"
+    },
+    {
+      "about": "At a = 3.5 m, rear axle on the mark beats truck centred at midspan",
+      "expr": "Mpeak > Mmid + 30*(P*u1/80)",
+      "equals": 1,
+      "with": { "a": 3.5, "d": 3 }
+    }
+  ]
+}

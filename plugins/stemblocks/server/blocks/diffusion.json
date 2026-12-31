@@ -1,0 +1,597 @@
+{
+  "$schema": "https://raw.githubusercontent.com/sulurdotdev/stemblocks/main/packages/core/schema.json",
+  "stem": 1,
+  "id": "diffusion",
+  "title": "How diffusion works: Fick's law",
+  "about": "Sugar spreads in still tea because its molecules wander about by themselves. More of them leave a crowded place than come back to it, so on the whole sugar moves to where there is less. Fick's law says how fast: the sharper the difference, the stronger the flow. You see a glass cut open, with all the sugar at the bottom. The dots are drawn far too large.",
+  "topics": [
+    "chemistry",
+    "diffusion",
+    "Fick’s law"
+  ],
+  "params": {
+    "depth": {
+      "label": "Depth of the tea",
+      "value": 8,
+      "min": 2,
+      "max": 10,
+      "step": 1,
+      "unit": "cm"
+    },
+    "one": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 follows one bit of sugar"
+    },
+    "mark": {
+      "value": 0,
+      "hidden": true,
+      "about": "1 marks the day on which the full glass was ready"
+    },
+    "D": {
+      "value": 4.49e-05,
+      "hidden": true,
+      "unit": "m^2/d",
+      "about": "How fast sugar spreads in water at 25 °C: 5.2e-10 m² in a second"
+    },
+    "layer": {
+      "value": 0.004,
+      "hidden": true,
+      "unit": "m",
+      "about": "Height of the layer at the start"
+    },
+    "sc": {
+      "value": 40,
+      "hidden": true,
+      "unit": "1/m",
+      "about": "Scale of the picture"
+    },
+    "day1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "d",
+      "about": "One day"
+    },
+    "m1": {
+      "value": 1,
+      "hidden": true,
+      "unit": "m",
+      "about": "One metre"
+    }
+  },
+  "maps": {
+    "sweet": [
+      "#f7e3b5",
+      "#d98e2b",
+      "#a3561a"
+    ],
+    "grain": [
+      "#5b2c0c",
+      "#5b2c0c"
+    ],
+    "glass": [
+      "#b9c9d3",
+      "#b9c9d3"
+    ]
+  },
+  "vars": {
+    "H": {
+      "expr": "depth/100",
+      "unit": "m"
+    },
+    "slow": {
+      "expr": "pi^2*D/H^2",
+      "unit": "1/d",
+      "about": "How fast the last difference between top and bottom dies away"
+    },
+    "flat": {
+      "expr": "sin(pi*layer/H)/(pi*layer/H)"
+    },
+    "t90": {
+      "expr": "ln(2*flat*1.9/0.1)/slow",
+      "unit": "d",
+      "label": "Top 90 % as sweet as the bottom after"
+    },
+    "cell": {
+      "expr": "86400*t90*(1e-5*m1/H)^2",
+      "unit": "s",
+      "label": "The same over a hundredth of a millimetre"
+    },
+    "T": {
+      "expr": "1.12*t90",
+      "unit": "d"
+    },
+    "tall": {
+      "expr": "sqrt(2*D*T)/H",
+      "about": "Spread of the wandering after the whole run, as a share of the depth"
+    },
+    "wide": {
+      "expr": "sqrt(2*D*T)/(0.0725*m1)"
+    },
+    "m0": {
+      "expr": "floor(ln(2*even8*1.9/0.1)/(pi^2*D/(0.08*m1)^2)/day1)"
+    },
+    "even8": {
+      "expr": "sin(pi*layer/(0.08*m1))/(pi*layer/(0.08*m1))"
+    },
+    "mr": {
+      "expr": "floor(m0/7)"
+    },
+    "mc": {
+      "expr": "m0 - 7*mr"
+    }
+  },
+  "lists": {
+    "zc": {
+      "count": 1600,
+      "expr": "rnorm(i, 21)*sqrt(2)/((i%10 + 0.5)*pi)",
+      "about": "Chance for the walk of each dot, up and down: ten waves for each dot"
+    },
+    "xc": {
+      "count": 1600,
+      "expr": "rnorm(i, 22)*sqrt(2)/((i%10 + 0.5)*pi)",
+      "about": "The same to the side"
+    },
+    "goz": {
+      "count": 200,
+      "expr": "0.02 + tall*sum(n, 1, i, rnorm(n, 67))/sqrt(200)",
+      "about": "The way of one bit of sugar: 200 steps by chance, up or down"
+    },
+    "gox": {
+      "count": 200,
+      "expr": "0.5 + wide*sum(n, 1, i, rnorm(n, 68))/sqrt(200)",
+      "about": "The same to the side"
+    }
+  },
+  "fns": {
+    "zz": {
+      "args": [
+        "i"
+      ],
+      "expr": "bounce(layer/H*rand(i, 11) + tall*sum(n, 0, 9, zc[10*i + n]*sin((n + 0.5)*pi*t/T)))",
+      "about": "Height of a dot, as a share of the depth. The walls throw it back"
+    },
+    "xx": {
+      "args": [
+        "i"
+      ],
+      "expr": "bounce(rand(i, 12) + wide*sum(n, 0, 9, xc[10*i + n]*sin((n + 0.5)*pi*t/T)))",
+      "about": "Place of a dot to the side"
+    },
+    "conc": {
+      "args": [
+        "z"
+      ],
+      "expr": "layer/H + sum(n, 1, 40, 2/(n*pi)*sin(n*pi*layer/H)*cos(n*pi*z/H)*exp(-n^2*slow*t))",
+      "about": "Sugar at the height z, as a share of that in the layer at the start. This solves Fick's law"
+    }
+  },
+  "states": {
+    "C": {
+      "count": 20,
+      "init": "clamp(layer/(H/20) - i, 0, 1)",
+      "rate": "D/(H/20)^2*((i > 0 ? C[i - 1] - C[i] : 0) + (i < 19 ? C[i + 1] - C[i] : 0))",
+      "label": "Sugar in twenty slices, passed on from slice to slice"
+    }
+  },
+  "time": {
+    "duration": "T",
+    "unit": "d",
+    "rate": 5,
+    "loop": false,
+    "label": "Time"
+  },
+  "view": {
+    "mode": "3d",
+    "modes": [
+      "3d"
+    ],
+    "aspect": 1.35,
+    "phone": 1.15,
+    "yaw": 0,
+    "pitch": 4
+  },
+  "nodes": {
+    "table": {
+      "type": "box",
+      "at": [
+        1.55,
+        -0.13,
+        0
+      ],
+      "size": [
+        7.0,
+        0.14,
+        0.6
+      ],
+      "material": "wood",
+      "round": 0.02,
+      "legend": "none",
+      "about": "The table."
+    },
+    "tea": {
+      "type": "surface",
+      "over": {
+        "q": [
+          -1,
+          1,
+          1
+        ],
+        "z": [
+          0,
+          1,
+          60
+        ]
+      },
+      "point": [
+        "1.5*q",
+        "sc*H*z",
+        "-0.02"
+      ],
+      "color": "conc(H*z)",
+      "map": "sweet",
+      "range": [
+        0,
+        0.42
+      ],
+      "legend": "none",
+      "about": "The tea. The darker it is, the more sugar is there."
+    },
+    "wallL": {
+      "type": "box",
+      "at": [
+        -1.57,
+        2.15,
+        0
+      ],
+      "size": [
+        0.1,
+        4.45,
+        0.3
+      ],
+      "round": 0.02,
+      "legend": "none",
+      "about": "The glass, cut open.",
+      "map": "glass",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "wallR": {
+      "type": "box",
+      "at": [
+        1.57,
+        2.15,
+        0
+      ],
+      "size": [
+        0.1,
+        4.45,
+        0.3
+      ],
+      "round": 0.02,
+      "legend": "none",
+      "about": "The glass, cut open.",
+      "map": "glass",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "floor": {
+      "type": "box",
+      "at": [
+        0,
+        -0.03,
+        0
+      ],
+      "size": [
+        3.2,
+        0.08,
+        0.3
+      ],
+      "round": 0.02,
+      "legend": "none",
+      "about": "The glass, cut open.",
+      "map": "glass",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "sugar": {
+      "type": "sphere",
+      "repeat": {
+        "i": 160
+      },
+      "at": [
+        "-1.45 + 2.9*xx(i)",
+        "0.03 + (sc*H - 0.06)*zz(i)",
+        0.05
+      ],
+      "r": 0.042,
+      "show": "1 - 0.75*one",
+      "legend": "none",
+      "about": "Some of the sugar. Each dot wanders by chance, up as often as down.",
+      "map": "grain",
+      "color": 0,
+      "range": [
+        0,
+        1
+      ]
+    },
+    "trail": {
+      "type": "line",
+      "curve": {
+        "over": {
+          "q": [
+            0,
+            1,
+            200
+          ]
+        },
+        "at": [
+          "-1.45 + 2.9*bounce(gox[199*q*t/T])",
+          "0.03 + (sc*H - 0.06)*bounce(goz[199*q*t/T])",
+          0.08
+        ]
+      },
+      "width": 2,
+      "tone": "accent",
+      "show": "one",
+      "legend": "none",
+      "about": "The way of one bit of sugar."
+    },
+    "ball": {
+      "type": "sphere",
+      "at": [
+        "-1.45 + 2.9*bounce(gox[199*t/T])",
+        "0.03 + (sc*H - 0.06)*bounce(goz[199*t/T])",
+        0.12
+      ],
+      "r": 0.1,
+      "tone": "accent",
+      "show": "one",
+      "legend": "none",
+      "about": "One bit of sugar that we follow."
+    },
+    "days": {
+      "type": "box",
+      "repeat": {
+        "r": 12,
+        "c": 7
+      },
+      "at": [
+        "2.45 + 0.36*c",
+        "4.05 - 0.34*r",
+        0
+      ],
+      "size": [
+        0.31,
+        0.29,
+        0.04
+      ],
+      "round": 0.03,
+      "tone": "7*r + c + 1 <= t/day1 ? (7*r + c + 1 > t90/day1 ? ok : accent) : muted",
+      "opacity": "7*r + c + 1 <= t/day1 ? 1 : 0.28*mark",
+      "legend": "none",
+      "about": "A calendar. Each box is a day, each row is a week."
+    },
+    "last": {
+      "type": "line",
+      "points": [
+        [
+          "2.27 + 0.36*mc",
+          "4.22 - 0.34*mr",
+          0.06
+        ],
+        [
+          "2.63 + 0.36*mc",
+          "4.22 - 0.34*mr",
+          0.06
+        ],
+        [
+          "2.63 + 0.36*mc",
+          "3.88 - 0.34*mr",
+          0.06
+        ],
+        [
+          "2.27 + 0.36*mc",
+          "3.88 - 0.34*mr",
+          0.06
+        ]
+      ],
+      "closed": true,
+      "width": 3,
+      "tone": "ink",
+      "show": "mark",
+      "legend": "none",
+      "about": "The day on which the full glass was evenly sweet."
+    },
+    "dayT": {
+      "type": "label",
+      "at": [
+        3.53,
+        4.4,
+        0
+      ],
+      "side": "top",
+      "text": "Day {floor(t/day1):0}",
+      "labelSize": 1.2
+    },
+    "topT": {
+      "type": "label",
+      "at": [
+        0,
+        4.4,
+        0
+      ],
+      "side": "top",
+      "text": "Top: {round(100*conc(H)/conc(0*H)):0} % as sweet as the bottom"
+    }
+  },
+  "legend": [],
+  "plots": {
+    "deep": {
+      "title": "Days until the top is sweet",
+      "over": {
+        "x": [
+          1,
+          10
+        ]
+      },
+      "now": "depth",
+      "y": [
+        {
+          "expr": "t90/day1*(x/depth)^2",
+          "label": "Days"
+        }
+      ]
+    }
+  },
+  "readouts": [
+    "t90"
+  ],
+  "equations": {
+    "fick": {
+      "tex": "j = -D\\,\\dfrac{dc}{dz}",
+      "about": "Fick's law. More bits step out of a crowded place than come back from an empty one, so on average sugar moves to where there is less."
+    },
+    "far": {
+      "tex": "z_{\\text{typical}} = \\sqrt{2\\,D\\,t}",
+      "about": "Steps by chance mostly undo each other. For twice the way they need four times as long."
+    }
+  },
+  "checks": [
+    {
+      "about": "The formula for the sweetness agrees with sugar that is passed on from slice to slice, at the bottom.",
+      "expr": "t > 0.05*T ? conc(H/40) : 0.5",
+      "equals": "t > 0.05*T ? C[0] : 0.5",
+      "tol": 0.01
+    },
+    {
+      "about": "The same at the top.",
+      "expr": "t > 0.3*T ? conc(H - H/40) : 0.5",
+      "equals": "t > 0.3*T ? C[19] : 0.5",
+      "tol": 0.01
+    },
+    {
+      "about": "No sugar gets lost.",
+      "expr": "sum(k, 0, 19, C[k])/20",
+      "equals": "layer/H"
+    },
+    {
+      "about": "The dots wander as far as the law says: the share in the upper half agrees.",
+      "expr": "abs(sum(i, 0, 159, zz(i) > 0.5 ? 1 : 0)/160 - (0.5 - H/layer*sum(n, 1, 20, 2/(n*pi)^2*sin(n*pi*layer/H)*sin(n*pi/2)*exp(-n^2*slow*t)))) < 0.13 ? 1 : 0",
+      "equals": 1
+    },
+    {
+      "about": "At the day that is named the top is 90 % as sweet.",
+      "expr": "(1 - 2*flat*exp(-slow*t90))/(1 + 2*flat*exp(-slow*t90))",
+      "equals": 0.9
+    }
+  ],
+  "story": [
+    {
+      "id": "wait",
+      "title": "Nearly two months",
+      "at": 0,
+      "until": 56,
+      "set": {
+        "depth": 8,
+        "one": 0,
+        "mark": 0
+      },
+      "show": [
+        "t90"
+      ],
+      "ask": {
+        "question": "The sugar has dissolved, but it all lies at the [bottom](sugar). Nobody stirs, and the tea stands perfectly still. Its bits wander by themselves. When is the top nearly as sweet as the bottom?",
+        "options": [
+          {
+            "text": "After about an hour",
+            "reply": "After an hour the sugar has wandered only about two millimetres. Watch the calendar."
+          },
+          {
+            "text": "After a day or two",
+            "reply": "By then it has moved up by one or two centimetres. The glass is much deeper."
+          },
+          {
+            "text": "After several weeks",
+            "right": true,
+            "reply": "The bits move all the time, but they mostly undo their own steps."
+          }
+        ]
+      },
+      "say": "It takes {t90/day1:0} days. This spreading without a current is called diffusion. A spoon does the same in seconds: it folds the tea into thin layers, and then the sugar has only a short way left."
+    },
+    {
+      "id": "half",
+      "title": "Half as deep, a quarter of the time",
+      "at": 0,
+      "until": 14,
+      "set": {
+        "depth": 4,
+        "one": 0,
+        "mark": 1
+      },
+      "show": [
+        "deep",
+        "depth",
+        "far"
+      ],
+      "ask": {
+        "question": "Now the glass holds only half as much tea, 4 cm deep. The full glass was ready on the [marked day](last). When is this one ready?",
+        "options": [
+          {
+            "text": "After half of that time",
+            "reply": "That holds for somebody who walks straight up. Sugar wanders to and fro."
+          },
+          {
+            "text": "After a quarter of that time",
+            "right": true,
+            "reply": "Half the way takes only a quarter of the time. For wandering bits, short ways are very quick."
+          },
+          {
+            "text": "After the same time, sugar is not faster here",
+            "reply": "It is not faster, but it has less far to go."
+          }
+        ]
+      },
+      "say": "It takes {t90/day1:0} days. Make the way very short, and it is quick: across a hundredth of a millimetre, the size of a cell, only {cell:1|s}. So a cell needs no spoon, and your body needs blood that carries sugar close to every cell."
+    },
+    {
+      "id": "bit",
+      "title": "It steps down as often as up",
+      "at": 0,
+      "until": 56,
+      "set": {
+        "depth": 8,
+        "one": 1,
+        "mark": 0
+      },
+      "show": [
+        "fick"
+      ],
+      "ask": {
+        "question": "Follow one [bit of sugar](ball) near the bottom. There is much sugar below it and none above. How does it move?",
+        "options": [
+          {
+            "text": "Mostly up, to where the sugar is missing",
+            "reply": "It cannot know where sugar is missing. Water molecules knock it from all sides equally."
+          },
+          {
+            "text": "Up and down by chance, equally often",
+            "right": true,
+            "reply": "Nothing pulls it up. Its next step can take it back again."
+          }
+        ]
+      },
+      "say": "And still the sugar moves up. At the bottom there are many bits, and some of them happen to go up. Above there are few that could come down. No bit has a goal, but the crowd spreads."
+    }
+  ]
+}

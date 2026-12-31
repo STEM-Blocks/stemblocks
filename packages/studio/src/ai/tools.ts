@@ -1,5 +1,5 @@
 /** What the assistant can do in the Studio. It works on the same document as the person. */
-import { applyPatch, formatOf, moreErrors, noFormat, partOf, print, SECTIONS, tooLarge, type Issue, type Patch, type StemDoc } from "../model/core.ts";
+import { applyPatch, formatOf, moreErrors, noFormat, partOf, print, proofInWords, SECTIONS, tooLarge, type Issue, type Patch, type Proof, type StemDoc } from "../model/core.ts";
 import { isObj } from "../model/paths.ts";
 import { contents, guideFor, topicOf, type Guide } from "./guides.ts";
 import type { Tool } from "./loop.ts";
@@ -8,6 +8,7 @@ import type { Result, Schema } from "./types.ts";
 export type Law = { about: string; settings: number; worst: number };
 export type Shot = { t?: number; beat?: string; view?: "2d" | "iso" | "3d"; set?: Record<string, number>; marks?: boolean; /** Several moments on one sheet */ times?: number[]; /** Every beat on one sheet */ beats?: boolean };
 export type Question = { exprs: string[]; set?: Record<string, number>; t?: number; over?: { name: string; from: number; to: number; steps?: number } };
+export type DataAsk = { kelvin?: number; property?: string; as?: string; curve?: string };
 /** The part of the Studio that the tools use. */
 export type Bench = {
   /** The document, or why there is none at this moment */
@@ -15,6 +16,10 @@ export type Bench = {
   /** Puts a document in place when it has no new errors */
   apply(doc: StemDoc, signal: AbortSignal): Promise<{ ok: boolean; issues: Issue[] }>;
   check(doc: StemDoc, signal: AbortSignal): Promise<{ ok: boolean; issues: Issue[]; laws: Law[] }>;
+  /** Which formulas could be wrong without a check that fails */
+  prove(doc: StemDoc, signal: AbortSignal): Promise<Proof>;
+  /** Properties and constants with their sources, and conversions of units */
+  data(query: string, ask: DataAsk): Promise<unknown>;
   describe(doc: StemDoc, signal: AbortSignal): Promise<string>;
   compute(doc: StemDoc, q: Question, signal: AbortSignal): Promise<{ columns: string[]; units: (string | undefined)[]; rows: number[][] }>;
   look(doc: StemDoc, shot: Shot, signal: AbortSignal): Promise<{ image: NonNullable<Result["image"]>; notes: string[] }>;
@@ -191,12 +196,26 @@ export function tools(b: Bench, open: Open = nothingOpen()): Tool[] {
     },
     {
       name: "check_block",
-      description: "Checks the whole block: names, units, its physical laws over many settings, and whether its words can be read. patch_block and write_block check by themselves, so use this at the end.",
+      description: "Checks the whole block: names, units, its physical laws over many settings, whether its words can be read, and which formulas could be wrong without a check that notices. patch_block and write_block check by themselves, so use this at the end.",
       schema: obj({}),
       run: async (_, signal) => {
-        const r = await b.check(now(), signal);
-        return [r.ok ? "It passes" : "It does not pass", ...(r.issues.length ? [lines(r.issues)] : ["No errors and no warnings"]), ...r.laws.map((l) => `Tested: ${l.about}, with ${l.settings} settings, largest relative error ${num(l.worst)}`)].join("\n");
+        const doc = now();
+        const r = await b.check(doc, signal);
+        let proof: string[] = [];
+        if (r.ok && r.laws.length) try {
+          proof = [proofInWords(await b.prove(doc, signal))];
+        } catch (e) {
+          // The report still counts without it
+          if (signal.aborted) throw e;
+        }
+        return [r.ok ? "It passes" : "It does not pass", ...(r.issues.length ? [lines(r.issues)] : ["No errors and no warnings"]), ...r.laws.map((l) => `Tested: ${l.about}, with ${l.settings} settings, largest relative error ${num(l.worst)}`), ...proof].join("\n");
       },
+    },
+    {
+      name: "data",
+      description: "Properties of metals, woods, soils, liquids, gases, elements and more, with units, conditions and sources, and constants of nature. \"g, R, k_B\" gives hidden parameters to patch in. \"100 psi in kPa\" converts. Search by words, such as \"copper conductivity\", then give the exact id, with kelvin for a fluid. property and as give a hidden parameter, and curve (such as \"T\") a function of temperature in K for fns. Take every such value from here, not from memory.",
+      schema: obj({ query: { type: "string" }, kelvin: { type: "number" }, property: { type: "string" }, as: { type: "string", description: "Its name in the block, such as air_mu" }, curve: { type: "string" } }, ["query"]),
+      run: async ({ query, ...ask }) => JSON.stringify(await b.data(String(query), ask as DataAsk)),
     },
     {
       name: "compute",

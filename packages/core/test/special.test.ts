@@ -96,3 +96,7 @@ test("hash01, rnorm, norm_cdf and norm_inv are accurate, seeded and well distrib
   assert.equal(val("c"), hash01(5, 3));
   assert.equal(val("d"), rnorm(5, 3));
 });
+test("far out the functions keep their digits", () => {
+  near(gamma, [[-170.5, -3.312739521538551e-308]], 1e-6);
+  near(besselJ0, [[1e6, 3.310430137398737e-4]], 1e-9);
+});

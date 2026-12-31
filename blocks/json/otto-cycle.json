@@ -704,9 +704,9 @@
     },
     {
       "expr": "p2",
-      "equals": "p1*r^k",
+      "equals": "p1*r*T2/T1",
       "tol": 1e-05,
-      "about": "Isentropic compression pressure"
+      "about": "Ideal gas pressure after compression"
     },
     {
       "expr": "T3",

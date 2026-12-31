@@ -12,6 +12,8 @@ StemBlocks turns a JSON document into an interactive physics model. Read [DESIGN
 | `pnpm check:levels [block]` | Checks the school levels: form and words of all, or everything of one block |
 | `pnpm changelog` | Writes CHANGELOG.md from the files in `changes`. `--check` only checks |
 | `pnpm stem <command>` | The command line. `pnpm stem help` lists it |
+| `pnpm stem prove <file>` | Makes each formula 10 % wrong and names those that no check notices |
+| `pnpm build:plugin` | Writes `plugins/stemblocks` again, the plugin for Claude Code and Codex. Run it after a change of a tool, the skill or a guide. Never edit its `server` and `skills` by hand |
 | `pnpm typecheck`, `pnpm build` | TypeScript for the whole repository, and the packages |
 
 Node runs the TypeScript sources directly. So write only syntax that can be erased (no `enum`, no parameter properties), and import with the `.ts` ending.
@@ -76,6 +78,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `loupe.ts`, `loupehands.ts`, `loupecheck.ts` | A zoom lens: a group whose parts are drawn in a round picture beside the object, for every painter; its ring under a hand; its checks |
 | `tip.ts`, `tiphands.ts` | An arrow that is dragged by its end: from the arrow back to its parameters, and its checks; the ring, the pointer, the keys and the words |
 | `shown.ts` | Units on the screen: what each is made of, the others it can be shown in, readings against differences, and the change of a value on its way to the reader |
+| `proof.ts` | What a check is worth: the laws of a run, checks that cannot fail, mistyped constants, and formulas that no check covers |
 | `check.ts`, `sight.ts` | The checker; whether play and each control change what a reader sees |
 | `repair.ts` | All errors of a document at once, also those that a first one hides |
 | `translate.ts` | A document in another language, from a list of its sentences. The lists are in `blocks/id` |
