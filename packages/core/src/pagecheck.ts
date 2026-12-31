@@ -16,14 +16,12 @@ const EDGE = 0.015;
 
 type Cut = { k: number; right: boolean; to: number; end: number; with: string; range: [number, number]; lo: number; hi: number };
 export class Ranges {
-  private readonly b: Block;
   private readonly plots: readonly CPlot[];
   private readonly cuts = new Map<string, Cut>();
   /** Curves that the author lets run out of the chart: those towards a pole, or a parabola that goes on. The lines beside one may do so too */
   private readonly free = new Set<string>();
   private opening = true;
   constructor(b: Block) {
-    this.b = b;
     this.plots = b.plots.filter((c) => (c.range || c.right?.range) && !c.polar && !([...b.program.runs.values()].some((r) => r.slow)));
   }
   /** Looks at the run that `sim` holds. The first one has the values that the block opens with. */
