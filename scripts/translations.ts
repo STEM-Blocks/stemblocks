@@ -24,8 +24,14 @@ import type { StemDoc } from "../packages/core/src/types.ts";
 
 const root = new URL("../", import.meta.url);
 const json = (p: string) => JSON.parse(readFileSync(new URL(p, root), "utf8"));
-const docOf = (id: string): StemDoc => json(`blocks/json/${id}.json`);
-const listOf = (id: string): Dictionary => (existsSync(new URL(`blocks/id/${id}.id.json`, root)) ? json(`blocks/id/${id}.id.json`) : {});
+/** Models that only the front pages of the site show */
+const MODELS = "apps/site/src/front/models/";
+const models = readdirSync(new URL(MODELS, root)).filter((f) => f.endsWith(".id.json")).map((f) => f.slice(0, -8));
+const docOf = (id: string): StemDoc => json(models.includes(id) ? `${MODELS}${id}.json` : `blocks/json/${id}.json`);
+const listOf = (id: string): Dictionary => {
+  const f = models.includes(id) ? `${MODELS}${id}.id.json` : `blocks/id/${id}.id.json`;
+  return existsSync(new URL(f, root)) ? json(f) : {};
+};
 const levelsOf = (id: string): LevelFile | undefined => (existsSync(new URL(`blocks/levels/${id}.json`, root)) ? json(`blocks/levels/${id}.json`) : undefined);
 /** The block as each of its levels sees it */
 const docsOf = (id: string): StemDoc[] => {
@@ -117,6 +123,7 @@ if (what === "todo" && (names[0] === "site" || names[0] === "elements" || names[
     block(id);
     for (const lang of ["en", "id"] as const) if (!called[id]?.[lang]) bad.push(`${id}: has no name for search engines (${lang}) in apps/site/src/i18n/names.json`);
   }
+  if (!names.length) models.forEach(block);
   if (what !== "blocks") {
     const fields = categoriesIn(ids.map((id) => ({ id, title: "", topics: docOf(id).topics ?? [] })));
     for (const f of fields) if (f !== "Other" && !SUBJECTS.some((s) => s.field === f)) bad.push(`${f}: has no page in apps/site/src/subjects.ts`);

@@ -9,7 +9,7 @@ const JSONS = new URL("../../../blocks/json/", import.meta.url);
 
 test("a setting that no equation reads keeps the solution, and everything else is as in a new run", () => {
   let kept = 0;
-  for (const file of readdirSync(JSONS).filter((f) => f.endsWith(".json") && f !== "angle-of-repose.json")) {
+  for (const file of readdirSync(JSONS).filter((f) => f.endsWith(".json"))) {
     const doc = JSON.parse(readFileSync(new URL(file, JSONS), "utf8")) as StemDoc;
     const { program: p } = compileBlock(doc) as Block;
     if (!p.states.length && !p.fields.length) continue;

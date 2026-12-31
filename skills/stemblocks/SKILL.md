@@ -24,7 +24,7 @@ Answer in one line each:
 5. Iterate with patches: `pnpm stem patch file.json edit.json --write -o out.png --times 0,1,2` checks, saves and renders in one step.
 6. Re-run `check` (lists all errors at once). Fix every error and warning: `Play changes nothing you can see` (make a scene part follow `t`/state) and `This control changes nothing you can see` (use, hide, or remove the slider).
 
-Read only needed sections of examples (`pnpm stem read blocks/json/collision.json params vars nodes checks`): `slider-crank`, `heat-exchanger`, `coupled-carts`, `gyroscope`, `collision`, `mohr-circle`, `double-integral`, `rc-circuit`, `rankine-cycle`, `refrigerator`.
+Read only needed sections of examples (`pnpm stem read blocks/json/collision.json params vars nodes checks`): `slider-crank`, `coupled-carts`, `gyroscope`, `collision`, `mohr-circle`, `double-integral`, `rc-circuit`, `isothermal-vs-adiabatic`, `galvanic-cell`.
 
 ## The model
 

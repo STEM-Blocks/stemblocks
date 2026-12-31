@@ -16,7 +16,7 @@ StemBlocks adalah bagian dari [Sulur](https://github.com/sulurdotdev): alat sumb
 [![CI](https://github.com/sulurdotdev/stemblocks/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sulurdotdev/stemblocks/actions/workflows/ci.yml)
 [![Lisensi MIT](https://img.shields.io/badge/licence-MIT-c4491b)](LICENSE)
 
-![Penukar kalor tipe shell-and-tube yang dibelah, dengan air panas di dalam pipa dan air dingin di sekelilingnya](docs/heat-exchanger.png)
+![Dua kereta di antara pegas dan dihubungkan oleh pegas ketiga, dengan panah pada tiap kereta](docs/coupled-carts.png)
 
 ## Apa itu StemBlocks
 
@@ -32,7 +32,7 @@ Pemeriksa otomatis melaporkan nama yang tidak dikenal, satuan yang tidak cocok, 
 | | |
 | --- | --- |
 | ![Rangkaian listrik di atas papan kayu: baterai, sakelar, resistor, dan kapasitor yang terisi](docs/rc-circuit.png) | ![Mesin torak yang dibelah dengan koin yang terangkat dari atas torak](docs/slider-crank.png) |
-| ![Magnet yang berputar mengelilingi drum berbatang tembaga, lengkap dengan arus dan gaya dorong pada tiap batang](docs/induction-motor.png) | ![Roda berputar yang digantung pada satu ujung porosnya dan bergerak mengelilingi tiang](docs/gyroscope.png) |
+| ![Tiga kumparan mengelilingi magnet pada poros. Arusnya menghasilkan medan yang berputar, dan magnet mengikutinya](docs/rotating-field.png) | ![Roda berputar yang digantung pada satu ujung porosnya dan bergerak mengelilingi tiang](docs/gyroscope.png) |
 
 ## Mulai cepat
 

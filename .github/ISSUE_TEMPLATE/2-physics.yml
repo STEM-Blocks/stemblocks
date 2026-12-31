@@ -9,14 +9,14 @@ body:
     id: block
     attributes:
       label: Which block?
-      placeholder: heat-exchanger
+      placeholder: slider-crank
     validations:
       required: true
   - type: input
     id: moment
     attributes:
       label: At which moment and settings?
-      description: A step of the story, or an address such as `stem:heat-exchanger?t=2.4&flow=-1`.
+      description: A step of the story, or an address such as `stem:slider-crank?t=0.4&rpm=60`.
     validations:
       required: true
   - type: textarea

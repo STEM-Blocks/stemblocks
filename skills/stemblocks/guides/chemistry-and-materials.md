@@ -16,4 +16,4 @@ Atoms, bonds, molecules, Bohr shells and crystal lattices draw themselves from n
 - `shells` draws a Bohr picture from `element` and `charge`, or explicit `counts`. Its ports include `valence`.
 - `crystal` draws `sc`, `bcc`, `fcc`, `hcp`, `NaCl` or `diamond` with a unit cell, a Miller `plane` such as `[1, 1, 1]`, rigid `slip` (+ optional `lift`), or a gliding `dislocation` from 0 to 1.
 - Traps: `angle` on `molecule` is in radians, so write `theta*pi/180` when a parameter is in degrees. Leave `charges` off when a scene already has many labels, or check with `--phone` so `δ+` marks stay clear of arrows.
-- `blocks/json/water-polarity.json` is a whole example.
+- `blocks/json/vsepr-lone-pair-squeeze.json` is a whole example.

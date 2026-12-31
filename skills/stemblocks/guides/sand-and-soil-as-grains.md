@@ -20,4 +20,3 @@
 - One run is one packing. A few hundred grains leave chance of some degrees in an angle and of some per cent in a water level. Give `seed` as an option, and write `checks` with room for it.
 - Grains follow t, parameters and formulas of them. They cannot follow a `states` entry, and a chart over a parameter cannot read them. Use a chart over t.
 - `"color": "shift"` shows what has moved, `"color": "speed"` and `"force"` work too, and `none` in the formula keeps the colour of sand. `chains` draws the forces. `layers` repeats the row in 3d.
-- `blocks/json/angle-of-repose.json` and `slope-stability-slices.json` are whole examples.

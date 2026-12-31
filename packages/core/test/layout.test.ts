@@ -183,7 +183,7 @@ test("what cannot be placed says what to do", () => {
 });
 test("no block that types its places is laid out again", () => {
   const dir = new URL("../../../blocks/json/", import.meta.url);
-  for (const id of ["dijkstra", "refrigerator", "cylinder-flow"]) {
+  for (const id of ["dijkstra", "contours", "archimedes-buoyancy-depth"]) {
     const b = compileBlock(JSON.parse(readFileSync(new URL(`${id}.json`, dir), "utf8")));
     assert.ok(compiled(b) && !b.scene.arranger, id);
   }
