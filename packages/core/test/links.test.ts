@@ -158,6 +158,16 @@ test("derives bidirectional links from dependencies without inventing scene part
   assert.equal(b.links.resolve({ kind: "node", id: "base" }), null);
 });
 
+test("a sum near a balance is right when only one side of it is rounded to 0", () => {
+  const doc = coupledDoc();
+  Object.assign(doc.states!, { p: { init: 100.00000015, rate: 0 }, q: { init: 100, rate: 0 } });
+  Object.assign(doc.vars!, { net: "(p - 100) + (q - 100)" });
+  doc.equations!.near = { tex: "J = \\term{one}{p} + \\term{two}{q}", sum: "net", terms: { one: { expr: "p - 100" }, two: { expr: "q - 100" } } };
+  assert.deepEqual(check(doc).issues.filter((i) => i.path === "equations.near.sum"), []);
+  doc.equations!.near.terms!.two.expr = "q - 99";
+  assert.equal(check(doc).issues.filter((i) => i.path === "equations.near.sum").length, 1);
+});
+
 test("checker verifies term units and catches wrong signs in equation sum across settings", () => {
   // Valid document passes unit & sum checks
   const ok = check(coupledDoc());

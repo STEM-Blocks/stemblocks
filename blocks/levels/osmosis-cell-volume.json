@@ -93,7 +93,7 @@
             "tone": "urea",
             "outline": false,
             "show": "i < cUreaM / 16",
-            "at": ["dx + 0.025*cos(6*t + i)", "-0.25 + dy + 0.025*sin(5*t + 2*i)", 0.09],
+            "at": ["dx + 0.025*cos(0.6*t + i)", "-0.25 + dy + 0.025*sin(0.5*t + 2*i)", 0.09],
             "about": "Urea particles outside the middle cell."
           },
           "ureaInM": {
@@ -107,7 +107,7 @@
             "tone": "urea",
             "outline": false,
             "show": "i < cInUreaM / 18 && V_M < Vburst",
-            "at": ["rad * cos(ang) + 0.02*sin(6*t + i)", "-0.25 + rad * sin(ang) + 0.02*cos(5*t + i)", 0.13],
+            "at": ["rad * cos(ang) + 0.02*sin(0.6*t + i)", "-0.25 + rad * sin(ang) + 0.02*cos(0.5*t + i)", 0.13],
             "about": "Urea particles that have crossed the membrane into the middle cell."
           },
           "waterInML": {
@@ -121,8 +121,8 @@
             "moved": "abs(V_M - V0) * 0.03",
             "fade": true,
             "tone": "cold",
-            "opacity": "clamp(Jw_M / 220, 0, 0.95)",
-            "show": "t > 0.002 && Jw_M > 6 && V_M < Vburst",
+            "opacity": "clamp(Jw_M / 22, 0, 0.95)",
+            "show": "t > 0.02 && Jw_M > 0.6 && V_M < Vburst",
             "about": "Water streaming into the middle cell."
           },
           "waterInMR": {
@@ -136,8 +136,8 @@
             "moved": "abs(V_M - V0) * 0.03",
             "fade": true,
             "tone": "cold",
-            "opacity": "clamp(Jw_M / 220, 0, 0.95)",
-            "show": "t > 0.002 && Jw_M > 6 && V_M < Vburst",
+            "opacity": "clamp(Jw_M / 22, 0, 0.95)",
+            "show": "t > 0.02 && Jw_M > 0.6 && V_M < Vburst",
             "about": "Water streaming into the middle cell."
           },
           "waterOutML": {
@@ -151,8 +151,8 @@
             "moved": "abs(V_M - V0) * 0.03",
             "fade": true,
             "tone": "cold",
-            "opacity": "clamp(-Jw_M / 220, 0, 0.95)",
-            "show": "t > 0.002 && Jw_M < -6",
+            "opacity": "clamp(-Jw_M / 22, 0, 0.95)",
+            "show": "t > 0.02 && Jw_M < -0.6",
             "about": "Water streaming out of the middle cell."
           },
           "waterOutMR": {
@@ -166,18 +166,18 @@
             "moved": "abs(V_M - V0) * 0.03",
             "fade": true,
             "tone": "cold",
-            "opacity": "clamp(-Jw_M / 220, 0, 0.95)",
-            "show": "t > 0.002 && Jw_M < -6",
+            "opacity": "clamp(-Jw_M / 22, 0, 0.95)",
+            "show": "t > 0.02 && Jw_M < -0.6",
             "about": "Water streaming out of the middle cell."
           },
           "flowArrowM": {
             "type": "arrow",
             "at": ["-rCellM - 0.12", -0.25, 0.18],
-            "vec": ["clamp(Jw_M, -900, 900)", 0, 0],
-            "len": 0.00042,
+            "vec": ["clamp(Jw_M, -90, 90)", 0, 0],
+            "len": 0.0042,
             "r": 0.032,
             "tone": "cold",
-            "show": "t > 0.002 && abs(Jw_M) > 15 && V_M < Vburst",
+            "show": "t > 0.02 && abs(Jw_M) > 1.5 && V_M < Vburst",
             "legend": "none",
             "about": "Direction and strength of water flow across the middle cell membrane."
           },
@@ -227,7 +227,7 @@
             "id": "urea",
             "title": "Isosmotic is not isotonic",
             "at": 0,
-            "until": 0.55,
+            "until": 5.5,
             "set": { "cLeft": 300, "cMid": 0, "cUreaM": 300, "cRight": 500, "sigma": 0.05 },
             "show": ["vol"],
             "ask": {
@@ -253,8 +253,8 @@
           {
             "id": "kk",
             "title": "The reflection coefficient sets effective tonicity",
-            "at": 0.03,
-            "until": 0.03,
+            "at": 0.3,
+            "until": 0.3,
             "set": { "cLeft": 300, "cMid": 0, "cUreaM": 300, "cRight": 500, "sigma": 0.05 },
             "show": ["kk", "vol"],
             "say": "The reflection coefficient $\\sigma$ says which share of a solute the membrane turns back: 1 means none crosses, 0 means it slips straight through. For urea, $\\sigma = {sigma:2}$, so effective tonicity depends only on solutes the membrane turns back, not total osmolarity."
@@ -263,7 +263,7 @@
             "id": "fix",
             "title": "An impermeant solute keeps the cell steady",
             "at": 0,
-            "until": 0.55,
+            "until": 5.5,
             "set": { "cLeft": 300, "cMid": 0, "cUreaM": 300, "cRight": 500, "sigma": 1 },
             "show": ["vol"],
             "ask": {
@@ -290,7 +290,7 @@
             "id": "try",
             "title": "Test mixed saline and urea",
             "at": 0,
-            "until": 0.55,
+            "until": 5.5,
             "set": { "cLeft": 300, "cMid": 150, "cUreaM": 300, "cRight": 500, "sigma": 0.05 },
             "show": ["cMid", "cUreaM", "sigma", "vol"],
             "say": "Here the middle beaker holds {cMid:0} of salt ions plus {cUreaM:0} of urea: {cMid + cUreaM:0|mmol/L} of particles in total, yet still hypotonic. Each NaCl splits into two ions, so half as much NaCl gives these ions. Adjust salt, urea and $\\sigma$ to find which mixes keep the cell intact."

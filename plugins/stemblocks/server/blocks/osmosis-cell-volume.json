@@ -110,11 +110,13 @@
       "about": "Surface area of a human red blood cell"
     },
     "Lp": {
-      "value": 1.8e-11,
+      "value": 1.8e-12,
       "hidden": true,
       "unit": "m/(Pa*s)",
       "about": "Hydraulic conductivity of the red blood cell membrane"
     },
+    "vw": { "value": 1.8e-05, "hidden": true, "unit": "m^3/mol", "about": "Volume of one mole of water" },
+    "Pf": { "value": 0.0002, "hidden": true, "unit": "m/s", "about": "Osmotic water permeability measured on human red blood cells" },
     "Ps0": {
       "value": 3.16e-6,
       "hidden": true,
@@ -313,10 +315,16 @@
   },
   "checks": [
     {
+      "about": "The membrane lets water through about as fast as measured on red blood cells",
+      "expr": "Lp*R*T/vw",
+      "equals": "Pf",
+      "tol": 0.3
+    },
+    {
       "about": "In isotonic 300 mmol/L salt, the middle cell stays at its starting volume V0",
       "expr": "V_M",
       "equals": "V0",
-      "at": 0.5,
+      "at": 5,
       "tol": 0.002,
       "with": { "cMid": 300, "cUreaM": 0, "sigma": 1 }
     },
@@ -324,7 +332,7 @@
       "about": "Left cell in 150 mmol/L salt settles at the Boyle-van 't Hoff volume 144 fL",
       "expr": "V_L",
       "equals": "Vb + (V0 - Vb) * C0 / cLeft",
-      "at": 0.6,
+      "at": 6,
       "tol": 0.015,
       "with": { "cLeft": 150 }
     },
@@ -332,28 +340,28 @@
       "about": "Right cell in 500 mmol/L salt settles at the Boyle-van 't Hoff volume 68.4 fL",
       "expr": "V_R",
       "equals": "Vb + (V0 - Vb) * C0 / cRight",
-      "at": 0.6,
+      "at": 6,
       "tol": 0.01,
       "with": { "cRight": 500 }
     },
     {
       "about": "Isosmotic 300 mmol/L urea (sigma = 0.05) causes the middle cell to swell past its 153 fL burst volume",
       "expr": "V_M > Vburst",
-      "at": 0.5,
+      "at": 5,
       "with": { "cMid": 0, "cUreaM": 300, "sigma": 0.05 }
     },
     {
       "about": "When sigma = 1, 300 mmol/L solute cannot enter and the middle cell stays at V0",
       "expr": "V_M",
       "equals": "V0",
-      "at": 0.5,
+      "at": 5,
       "tol": 0.002,
       "with": { "cMid": 0, "cUreaM": 300, "sigma": 1 }
     }
   ],
   "time": {
-    "duration": 0.6,
-    "rate": 0.12,
+    "duration": 6,
+    "rate": 1.2,
     "unit": "s",
     "label": "Time"
   },
@@ -480,7 +488,7 @@
       "tone": "inSolute",
       "outline": false,
       "opacity": "opCellL",
-      "at": ["-4.2 + rad * cos(ang) + 0.018*sin(6*t + i)", "-0.25 + rad * sin(ang) + 0.018*cos(5*t + i)", 0.11],
+      "at": ["-4.2 + rad * cos(ang) + 0.018*sin(0.6*t + i)", "-0.25 + rad * sin(ang) + 0.018*cos(0.5*t + i)", 0.11],
       "about": "Dissolved solute trapped inside the left cell. The count never changes; it spreads out as the cell swells."
     },
     "inDotM": {
@@ -494,7 +502,7 @@
       "tone": "inSolute",
       "outline": false,
       "opacity": "opCellM",
-      "at": ["rad * cos(ang) + 0.018*sin(6*t + i)", "-0.25 + rad * sin(ang) + 0.018*cos(5*t + i)", 0.11],
+      "at": ["rad * cos(ang) + 0.018*sin(0.6*t + i)", "-0.25 + rad * sin(ang) + 0.018*cos(0.5*t + i)", 0.11],
       "about": "Dissolved solute trapped inside the middle cell."
     },
     "inDotR": {
@@ -508,7 +516,7 @@
       "tone": "inSolute",
       "outline": false,
       "opacity": "opCellR",
-      "at": ["4.2 + rad * cos(ang) + 0.018*sin(6*t + i)", "-0.25 + rad * sin(ang) + 0.018*cos(5*t + i)", 0.11],
+      "at": ["4.2 + rad * cos(ang) + 0.018*sin(0.6*t + i)", "-0.25 + rad * sin(ang) + 0.018*cos(0.5*t + i)", 0.11],
       "about": "Dissolved solute trapped inside the right cell. The dots crowd together as the cell shrinks."
     },
     "burstL": {
@@ -538,7 +546,7 @@
       "tone": "salt",
       "outline": false,
       "show": "i < cLeft / 16",
-      "at": ["-4.2 + dx + 0.025*sin(6*t + i)", "-0.25 + dy + 0.025*cos(5*t + 2*i)", 0.08],
+      "at": ["-4.2 + dx + 0.025*sin(0.6*t + i)", "-0.25 + dy + 0.025*cos(0.5*t + 2*i)", 0.08],
       "about": "Salt particles in the left beaker. They stay outside the membrane."
     },
     "saltM": {
@@ -554,7 +562,7 @@
       "tone": "salt",
       "outline": false,
       "show": "i < cMid / 16",
-      "at": ["dx + 0.025*sin(6*t + i)", "-0.25 + dy + 0.025*cos(5*t + 2*i)", 0.08],
+      "at": ["dx + 0.025*sin(0.6*t + i)", "-0.25 + dy + 0.025*cos(0.5*t + 2*i)", 0.08],
       "about": "Salt particles in the middle beaker. They stay outside the membrane."
     },
     "saltR": {
@@ -570,7 +578,7 @@
       "tone": "salt",
       "outline": false,
       "show": "i < cRight / 16",
-      "at": ["4.2 + dx + 0.025*sin(6*t + i)", "-0.25 + dy + 0.025*cos(5*t + 2*i)", 0.08],
+      "at": ["4.2 + dx + 0.025*sin(0.6*t + i)", "-0.25 + dy + 0.025*cos(0.5*t + 2*i)", 0.08],
       "about": "Salt particles in the right beaker. They stay outside the membrane."
     },
     "waterInLL": {
@@ -584,8 +592,8 @@
       "moved": "abs(V_L - V0) * 0.03",
       "fade": true,
       "tone": "cold",
-      "opacity": "clamp(Jw_L / 220, 0, 0.95)",
-      "show": "t > 0.002 && Jw_L > 6 && V_L < Vburst",
+      "opacity": "clamp(Jw_L / 22, 0, 0.95)",
+      "show": "t > 0.02 && Jw_L > 0.6 && V_L < Vburst",
       "about": "Water streaming into the left cell from the left."
     },
     "waterInLR": {
@@ -599,8 +607,8 @@
       "moved": "abs(V_L - V0) * 0.03",
       "fade": true,
       "tone": "cold",
-      "opacity": "clamp(Jw_L / 220, 0, 0.95)",
-      "show": "t > 0.002 && Jw_L > 6 && V_L < Vburst",
+      "opacity": "clamp(Jw_L / 22, 0, 0.95)",
+      "show": "t > 0.02 && Jw_L > 0.6 && V_L < Vburst",
       "about": "Water streaming into the left cell from the right."
     },
     "waterOutLL": {
@@ -614,8 +622,8 @@
       "moved": "abs(V_L - V0) * 0.03",
       "fade": true,
       "tone": "cold",
-      "opacity": "clamp(-Jw_L / 220, 0, 0.95)",
-      "show": "t > 0.002 && Jw_L < -6",
+      "opacity": "clamp(-Jw_L / 22, 0, 0.95)",
+      "show": "t > 0.02 && Jw_L < -0.6",
       "about": "Water streaming out of the left cell."
     },
     "waterOutLR": {
@@ -629,8 +637,8 @@
       "moved": "abs(V_L - V0) * 0.03",
       "fade": true,
       "tone": "cold",
-      "opacity": "clamp(-Jw_L / 220, 0, 0.95)",
-      "show": "t > 0.002 && Jw_L < -6",
+      "opacity": "clamp(-Jw_L / 22, 0, 0.95)",
+      "show": "t > 0.02 && Jw_L < -0.6",
       "about": "Water streaming out of the left cell."
     },
     "waterInRL": {
@@ -644,8 +652,8 @@
       "moved": "abs(V_R - V0) * 0.03",
       "fade": true,
       "tone": "cold",
-      "opacity": "clamp(Jw_R / 220, 0, 0.95)",
-      "show": "t > 0.002 && Jw_R > 6 && V_R < Vburst",
+      "opacity": "clamp(Jw_R / 22, 0, 0.95)",
+      "show": "t > 0.02 && Jw_R > 0.6 && V_R < Vburst",
       "about": "Water streaming into the right cell."
     },
     "waterInRR": {
@@ -659,8 +667,8 @@
       "moved": "abs(V_R - V0) * 0.03",
       "fade": true,
       "tone": "cold",
-      "opacity": "clamp(Jw_R / 220, 0, 0.95)",
-      "show": "t > 0.002 && Jw_R > 6 && V_R < Vburst",
+      "opacity": "clamp(Jw_R / 22, 0, 0.95)",
+      "show": "t > 0.02 && Jw_R > 0.6 && V_R < Vburst",
       "about": "Water streaming into the right cell."
     },
     "waterOutRL": {
@@ -674,8 +682,8 @@
       "moved": "abs(V_R - V0) * 0.03",
       "fade": true,
       "tone": "cold",
-      "opacity": "clamp(-Jw_R / 220, 0, 0.95)",
-      "show": "t > 0.002 && Jw_R < -6",
+      "opacity": "clamp(-Jw_R / 22, 0, 0.95)",
+      "show": "t > 0.02 && Jw_R < -0.6",
       "about": "Water streaming out of the right cell."
     },
     "waterOutRR": {
@@ -689,29 +697,29 @@
       "moved": "abs(V_R - V0) * 0.03",
       "fade": true,
       "tone": "cold",
-      "opacity": "clamp(-Jw_R / 220, 0, 0.95)",
-      "show": "t > 0.002 && Jw_R < -6",
+      "opacity": "clamp(-Jw_R / 22, 0, 0.95)",
+      "show": "t > 0.02 && Jw_R < -0.6",
       "about": "Water streaming out of the right cell."
     },
     "flowArrowL": {
       "type": "arrow",
       "at": ["-4.2 - rCellL - 0.12", -0.25, 0.18],
-      "vec": ["clamp(Jw_L, -900, 900)", 0, 0],
-      "len": 0.00042,
+      "vec": ["clamp(Jw_L, -90, 90)", 0, 0],
+      "len": 0.0042,
       "r": 0.032,
       "tone": "cold",
-      "show": "t > 0.002 && abs(Jw_L) > 15 && V_L < Vburst",
+      "show": "t > 0.02 && abs(Jw_L) > 1.5 && V_L < Vburst",
       "legend": "none",
       "about": "Direction and strength of water flow across the left cell membrane."
     },
     "flowArrowR": {
       "type": "arrow",
       "at": ["4.2 + rCellR + 0.12", -0.25, 0.18],
-      "vec": ["clamp(-Jw_R, -900, 900)", 0, 0],
-      "len": 0.00042,
+      "vec": ["clamp(-Jw_R, -90, 90)", 0, 0],
+      "len": 0.0042,
       "r": 0.032,
       "tone": "cold",
-      "show": "t > 0.002 && abs(Jw_R) > 15 && V_R < Vburst",
+      "show": "t > 0.02 && abs(Jw_R) > 1.5 && V_R < Vburst",
       "legend": "none",
       "about": "Direction and strength of water flow across the right cell membrane."
     },
@@ -772,7 +780,7 @@
       "id": "predict",
       "title": "Water moves to the saltier side",
       "at": 0,
-      "until": 0.55,
+      "until": 5.5,
       "set": { "cLeft": 150, "cMid": 300, "cUreaM": 0, "cRight": 500, "sigma": 1 },
       "show": ["vol"],
       "ask": {
@@ -798,8 +806,8 @@
     {
       "id": "why",
       "title": "Nothing pulls the water across",
-      "at": 0.03,
-      "until": 0.03,
+      "at": 0.3,
+      "until": 0.3,
       "set": { "cLeft": 150, "cMid": 300, "cUreaM": 0, "cRight": 500, "sigma": 1 },
       "show": ["boyle"],
       "say": "Nothing pulls the water across. Where little is dissolved, more of what hits the membrane is water, so more water crosses from that side than comes back. Net flow stops when both sides are equally crowded."
@@ -808,7 +816,7 @@
       "id": "burst",
       "title": "Too little salt bursts the cell",
       "at": 0,
-      "until": 0.55,
+      "until": 5.5,
       "set": { "cLeft": 50, "cMid": 300, "cUreaM": 0, "cRight": 500, "sigma": 1 },
       "show": ["vol"],
       "ask": {
@@ -835,7 +843,7 @@
       "id": "try",
       "title": "Find the safe salt range",
       "at": 0,
-      "until": 0.55,
+      "until": 5.5,
       "set": { "cLeft": 150, "cMid": 300, "cUreaM": 0, "cRight": 500, "sigma": 1 },
       "show": ["cLeft", "cRight", "vol"],
       "say": "Use the sliders to change the salt in the left and right beakers. Find the lowest salt level in the left beaker that keeps the cell below the {Vburst:0} burst limit."
