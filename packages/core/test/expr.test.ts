@@ -25,6 +25,11 @@ test("sum and integral bind their own variable", () => {
   assert.equal(run("sum(n, 1, 100, n)"), 5050);
   assert.ok(Math.abs(run("integral(s, 0, pi, sin(s))") - 2) < 1e-6);
   assert.ok(Math.abs(run("integral(s, 0, L, s^2) ", { L: 3 }) - 9) < 1e-9);
+  // Beside a jump and at a sharp peak
+  assert.ok(Math.abs(run("integral(s, 0, 1, s < 0.337 ? 1 : 0)") - 0.337) < 1e-4);
+  assert.ok(Math.abs(run("integral(s, -1, 1, 1e-3/(s^2 + 1e-6))") - 2 * Math.atan(1000)) < 1e-3);
+  const wave = "integral(s, -pi, pi, (sign(sin(s)) - sum(k, 1, 25, fract(k/2) > 0.25 ? 4/(pi*k)*sin(k*s) : 0))^2)";
+  assert.ok(Math.abs(Math.sqrt(run(wave) / (2 * Math.PI)) - 0.12479) < 1e-4);
 });
 
 test("user functions can nest calls to themselves in arguments", () => {

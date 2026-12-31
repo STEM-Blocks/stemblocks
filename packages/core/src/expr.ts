@@ -155,7 +155,7 @@ const ALIAS = table<string>({
 /** Bind a variable: name(variable, from, to, expression) */
 export const BINDERS = table<string>({
   sum: "sum(n, 1, N, f(n)): adds f over whole numbers",
-  integral: "integral(s, a, b, f(s)): adds up f along s, with 64 samples (Gauss)",
+  integral: "integral(s, a, b, f(s)): adds up f along s, with 64 samples (Gauss), and more beside a jump or a sharp peak",
   quantile: "quantile(x, a, b, density(x), u): the x between a and b that has the share u of the density before it; with u = rand(i) it draws at random from that density. The density is read at 400 places, so a peak has to be wider than a 400th of the way from a to b",
 });
 /** Eight panels with eight Gauss points each, on 0 to 1. Far closer than Simpson's rule for waves, at the same cost. */
@@ -174,6 +174,17 @@ const GAUSS_WEIGHT = new Float64Array(64);
       GAUSS_WEIGHT[i] = w / 16;
     }
 });
+
+/** How much of the sixth and the seventh Legendre polynomial eight samples hold. A smooth curve has next to none of them. */
+const ROUGH = [6, 7].map((n) => Float64Array.from({ length: 8 }, (_, i) => {
+  const x = GAUSS_AT[i] * 16 - 1;
+  let [a, b] = [1, x];
+  for (let k = 1; k < n; k++) [a, b] = [b, ((2 * k + 1) * x * b - k * a) / (k + 1)];
+  return GAUSS_WEIGHT[i] * 8 * (2 * n + 1) * b;
+}));
+/** A panel whose rest is a larger share than this of the whole is cut in two, at most this many times. */
+const REST = 5e-4;
+const DEEP = 7;
 
 /** `none` is a value that does not exist, such as the angle between two paths when one body stands still. */
 export const CONSTANTS = table<number>({ pi: Math.PI, tau: TAU, none: NaN });
@@ -533,17 +544,51 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
         };
       }
       if (five) return draw(slot, weight, lo, hi, f, go(share, s, bound), [...reads([a, b], s), ...reads([body], inner).filter((q) => q !== slot)]);
+      const [sums, rests] = [new Float64Array(8), new Float64Array(8)];
       return (e) => {
         const from = lo(e);
         spend(e, 64 * weight);
         const width = hi(e) - from;
         let total = 0;
+        let size = 0;
         loop?.begin(e, 64, from, width);
-        for (let i = 0; i < 64; i++) {
-          if (loop) loop.at = i;
-          e[slot] = from + width * GAUSS_AT[i];
-          total += f(e) * GAUSS_WEIGHT[i];
+        for (let p = 0; p < 8; p++) {
+          let [six, seven] = [0, 0];
+          let own = 0;
+          for (let j = 0; j < 8; j++) {
+            const i = p * 8 + j;
+            if (loop) loop.at = i;
+            e[slot] = from + width * GAUSS_AT[i];
+            const v = f(e);
+            own += v * GAUSS_WEIGHT[i];
+            size += Math.abs(v) * GAUSS_WEIGHT[i];
+            six += v * ROUGH[0][j];
+            seven += v * ROUGH[1][j];
+          }
+          sums[p] = own;
+          rests[p] = Math.abs(six) + Math.abs(seven);
+          total += own;
         }
+        // Beside a jump the samples are too far apart
+        const halve = (at: number, wide: number, was: number, deep: number): number => {
+          if (deep > DEEP || !((e.work ?? LIMIT) > LIMIT / 2)) return was;
+          spend(e, 16 * weight);
+          let sum = 0;
+          for (const h of [at, at + wide / 2]) {
+            let [own, six, seven] = [0, 0, 0];
+            for (let j = 0; j < 8; j++) {
+              e[slot] = from + width * (h + GAUSS_AT[j] * 4 * wide);
+              const v = f(e);
+              own += v * GAUSS_WEIGHT[j] * 4 * wide;
+              six += v * ROUGH[0][j];
+              seven += v * ROUGH[1][j];
+            }
+            sum += (Math.abs(six) + Math.abs(seven)) * (wide / 2) > REST * size ? halve(h, wide / 2, own, deep + 1) : own;
+          }
+          return sum;
+        };
+        if (loop) loop.at = -1;
+        for (let p = 0; p < 8; p++) if (rests[p] / 8 > REST * size) total += halve(p / 8, 1 / 8, sums[p], 1) - sums[p];
         return total * width;
       };
     }
@@ -762,8 +807,8 @@ class Row {
   }
   of(f: Fn): Fn {
     return (e) => {
-      if (!this.on) return f(e);
       const { at } = this.loop;
+      if (!this.on || at < 0) return f(e);
       const old = this.v[at];
       return old === old ? old : (this.v[at] = f(e));
     };
