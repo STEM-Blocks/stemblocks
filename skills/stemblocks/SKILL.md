@@ -13,7 +13,8 @@ Plan in one line each: mechanism (`title` names it, never a question; `about` ex
 
 ## What the reader must see
 
-- Show everything the task asks for: every member of a set, not only the first and last, and an `arrow` for whatever the task calls a vector.
+- Show everything the task asks for: every member of a set, not only the first and last, and an `arrow` for whatever the task calls a vector, also for one that lies along a rod, and for every force on a body, also a small one.
+- What a reader compares starts at the same place and has the same scale. `at` is the centre of a body: do not lift it by its drawn radius, or its path no longer meets the other one.
 - Start each path or body's `about` with its name for the legend. Reserve scene `label` for names the reader needs. Never label helpers. Names step aside automatically.
 - Graph or function task? The graph itself is the scene: `axes`, and a `line` with a `curve` for each function. `plots` stand small beside the scene, and formulas go to `equations`. Show the main result at t = 0. Set plot `now` to the actual state.
 - Draw a body that moves at least 14 pixels wide, a 50th of the picture, also when it is smaller in truth. Hide an arrow of fixed length with `show` while its quantity is 0.

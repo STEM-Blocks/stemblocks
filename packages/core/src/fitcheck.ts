@@ -144,7 +144,7 @@ export class Fit {
       const range = this.range.get(id)!;
       const k = Math.max((long - free + CLEAR * pixel) / long, LOST * pixel / range.min);
       if (range.max / range.min > 15 || k * range.max > width) {
-        out.push({ level: "warning", path: `nodes.${id}`, message: "One arrow scale cannot show this range clearly", hint: "Show the magnitude in readouts and use a unit direction arrow, or omit the arrow" });
+        out.push({ level: "warning", path: `nodes.${id}`, message: "One arrow scale cannot show this range clearly", hint: `Keep the arrow and fix its length: divide \`vec\` by its size, give it \`"len": ${+(long - free + 1.5 * CLEAR * pixel).toPrecision(2)}\`, and \`"show"\` it only while its size is above 0. Its number stands in the legend: \`"legend": "<the quantity>"\`` });
         continue;
       }
       const { len: scale = 1 } = nodes[id] as SceneNode & { len?: number | string };
