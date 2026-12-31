@@ -3,8 +3,9 @@
  * of a value on its way to the screen. The model, the checks, patches, trials and pins keep the units of
  * the document. Only what is written changes, so nothing here ever writes a value back but `typed`.
  *
- * All factors come from units.ts. The two tables below hold names alone.
+ * All factors come from units.ts. The tables below hold names alone.
  */
+import type { Block } from "./block.ts";
 import { parse, type Ast, type Env } from "./expr.ts";
 import { decimalsOf, firstFigure, fixed, fmt, mark, power, unitText, valuesOf, withUnit, type Known, type Part } from "./text.ts";
 import type { Issue, Param, StemDoc } from "./types.ts";
@@ -181,18 +182,28 @@ export function typed(v: number, q: Quantity, e: Env, ends: readonly number[]): 
  * Where a text writes °C behind a value in K it can be either, and "unsure" leaves it as it is: 43 °C
  * apart must never become 109 °F apart.
  */
-export function isGap(src: string, unit: string | undefined, known: (name: string) => { unit?: string } | undefined): Gap {
+export function isGap(src: string, unit: string | undefined, known: (name: string) => { unit?: string; expr?: string | number } | undefined): Gap {
   if (!isTemperature(unit)) return false;
   const kelvin = unitText(unit) === "K";
   type Kind = "at" | "gap" | "unsure" | null;
+  const kinds = new Map<string, Kind>();
   const go = (n: Ast): Kind => {
     if (n.k === "sym" || n.k === "at") {
-      const own = known(n.name)?.unit;
+      const info = known(n.name);
+      const own = info?.unit;
+      if (isTemperature(own) && (kelvin || unitText(own) !== "K") && typeof info?.expr === "string") {
+        if (!kinds.has(n.name)) {
+          kinds.set(n.name, null);
+          kinds.set(n.name, go(parse(info.expr)));
+        }
+        if (kinds.get(n.name) === "gap") return "gap";
+      }
       return !isTemperature(own) ? null : kelvin || unitText(own) !== "K" ? "at" : "unsure";
     }
     if (n.k === "un") return n.op === "-" ? go(n.a) : null;
     if (n.k === "keep") return go(n.a);
     if (n.k === "cond") return go(n.a) ?? go(n.b);
+    if (n.k === "call" && n.fn.endsWith("_minus")) return "gap";
     if (n.k === "call") return ["abs", "max", "min", "clamp"].includes(n.fn) && n.args.length ? go(n.args[0]) : null;
     if (n.k !== "bin") return null;
     const [a, b] = [go(n.a), go(n.b)];
@@ -213,12 +224,62 @@ export function isGap(src: string, unit: string | undefined, known: (name: strin
 
 // ------------------------------------------------------------------ what a reader is offered
 
+// Only customary counterparts at familiar scales. Matching the dimension AND the
+// scale admits W/m/K and W/(m*K), without turning microscopy into inches.
+// First match is also the default when starting from a US document.
+export const PAIRS = [
+  ["m", "ft"], ["cm", "in"], ["mm", "in"], ["km", "mi"], ["kg", "lb"], ["g", "oz"],
+  ["N", "lbf"], ["kN", "kip"], ["N*m", "lbf*ft"], ["kPa", "psi"], ["Pa", "psi"], ["bar", "psi"], ["atm", "psi"],
+  ["MPa", "ksi"], ["GPa", "ksi"], ["m/s", "ft/s"], ["km/h", "mph"], ["m/s^2", "ft/s^2"],
+  ["m^2", "ft^2"], ["cm^2", "in^2"], ["mm^2", "in^2"], ["m^3", "ft^3"], ["L", "gal"],
+  ["kg/m^3", "lb/ft^3"], ["g/cm^3", "lb/ft^3"], ["degC", "degF"], ["K", "degF"],
+  ["J", "ft*lbf"], ["kJ", "ft*lbf"], ["kJ", "Btu"], ["J", "Btu"],
+  ["kW", "hp"], ["W", "hp"], ["W", "Btu/h"], ["kW", "Btu/h"],
+  ["W/(m^2*K)", "Btu/(h*ft^2*degF)"], ["W/(m*K)", "Btu/(h*ft*degF)"],
+  ["J/(kg*K)", "Btu/(lb*degF)"], ["kJ/(kg*K)", "Btu/(lb*degF)"],
+] as const;
+type Pair = { si: string; us: string };
+const scales = new Map<string, Pair & { side: keyof Pair }>();
+const atoms = new Set(PAIRS.flatMap(([si, us]) => (si + " " + us).match(/[a-zA-Z]+/g) ?? []));
+atoms.add("lbm");
+atoms.add("BTU");
+function scaleKey(name: string): string {
+  if (isTemperature(name)) return unitText(name);
+  // Do not turn V*A into horsepower or a per-radian quantity into a length.
+  const parts = name.replace(/°([CF])/g, "deg$1").match(/[a-zA-ZΩµμÅ]+/g);
+  if (!parts || parts.some((atom) => !atoms.has(atom))) return "";
+  const u = parseUnit(name);
+  if (!u) return "";
+  // Energy and torque have identical dimensions. Preserve the author's notation.
+  const energy = (parts.length === 1 && ["J", "kJ"].includes(parts[0])) || parts.join() === "ft,lbf";
+  return u.d.join(",") + ":" + u.f.toPrecision(12) + (energy ? ":energy" : "");
+}
+function pairOf(doc: StemDoc, unit: string): Pair | undefined {
+  if (!scales.size) for (const [si, us] of PAIRS) for (const name of [si, us]) {
+    const key = scaleKey(name);
+    if (!scales.has(key)) scales.set(key, { si, us, side: name === si ? "si" : "us" });
+  }
+  const pair = scales.get(scaleKey(unit));
+  if (!pair) return;
+  if (pair.side === "us") return { si: pair.si, us: unit };
+  // Temperature or heat-transfer data indicate thermal energy and heat flow.
+  // Never infer a field from a title, translated prose or a document id.
+  const heat = ["J", "kJ", "W", "kW"].includes(pair.si) && [doc.params, doc.vars, doc.states].some((group) =>
+    Object.values(group ?? {}).some((v) => typeof v === "object" && v?.unit && parseUnit(v.unit)?.d[4]));
+  return { si: unit, us: heat ? (pair.si.endsWith("J") ? "Btu" : "Btu/h") : pair.us };
+}
+
 /** The units that a value in `unit` can be shown in besides its own. */
 export function choicesOf(doc: StemDoc, unit: string): readonly string[] {
   const own = Object.entries(doc.units ?? {}).find(([u]) => unitText(u) === unitText(unit));
-  return own ? own[1] : (chosen().get(unitText(unit)) ?? []);
+  if (own) return own[1];
+  const choices = chosen().get(unitText(unit)) ?? [];
+  const pair = pairOf(doc, unit);
+  if (!pair) return choices;
+  const other = pair.si === unit ? pair.us : pair.si;
+  return choices.includes(other) ? choices : [...choices, other];
 }
-export type UnitRow = { /** As the document writes it */ unit: string; /** What it is made of: "1 kPa = 1000 N/m² = 1000 kg/(m·s²)" */ made: string; choices: readonly string[] };
+export type UnitRow = { system?: Pair; /** As the document writes it */ unit: string; /** What it is made of: "1 kPa = 1000 N/m² = 1000 kg/(m·s²)" */ made: string; choices: readonly string[] };
 
 /** 1000, 0.2778 or 10⁶ in front of a unit. */
 function factor(f: number, locale: string): string {
@@ -266,16 +327,17 @@ export function madeOf(unit: string, locale = "en"): string {
 }
 const unitName = (unit: string) => (unit.trim() === "Ω" ? "ohm" : unit.trim().replace(/Ω$/, "ohm"));
 
-type Named = { unit?: string };
 /** The units of a block that a reader can ask about, in the order in which they meet them. */
-export function unitsOf(b: {
-  doc: StemDoc; readouts: readonly Named[]; legend: readonly Named[]; plots: readonly { xUnit?: string; yUnit?: string; right?: Named; y: readonly Named[] }[];
-  say: readonly { words: Record<string, Part[]> }[]; about: Record<string, Part[]>;
-}, locale = "en"): UnitRow[] {
-  const values = (w: Record<string, Part[]>) => Object.values(w).flatMap((ps) => valuesOf(ps));
-  const all = [
+export function unitsOf(b: Block, locale = "en"): UnitRow[] {
+  const values = (w: Record<string, readonly Part[]>) => Object.values(w).flatMap(valuesOf);
+  const all: { unit?: string }[] = [
     ...Object.values(b.doc.params ?? {}).filter((p) => !p.hidden && !p.options), ...b.legend, ...b.readouts,
-    ...b.plots.flatMap((p) => [{ unit: p.yUnit }, ...p.y, ...(p.right ? [p.right] : []), { unit: p.xUnit }]), ...values(b.about), ...b.say.flatMap((s) => values(s.words)),
+    ...b.equations.flatMap((q) => [...q.terms, ...values(q.words)]), ...(b.log ?? []), { unit: b.doc.view?.scale?.unit },
+    ...b.scene.nodes.flatMap((n) => [...values(n.label ?? {}), { unit: typeof n.p.unitOf === "string" ? n.p.unitOf : typeof n.raw.unit === "string" ? n.raw.unit : undefined }]),
+    ...b.plots.flatMap((p) => [{ unit: p.yUnit }, ...p.y, ...p.points.flatMap((point) => values(point.label)), ...(p.right ? [p.right] : []), { unit: p.xUnit }]), ...values(b.about),
+    ...b.say.flatMap(({ words, ask }) => [
+      ...values(words), ...(ask ? [...values(ask.question), ...ask.options.flatMap((o) => [...values(o.text), ...values(o.reply)])] : []),
+    ]),
   ];
   const seen = new Set<string>();
   const out: UnitRow[] = [];
@@ -283,7 +345,17 @@ export function unitsOf(b: {
     if (!unit || unit === "1" || seen.has(unitText(unit))) continue;
     seen.add(unitText(unit));
     const row = { unit, made: madeOf(unit, locale), choices: choicesOf(b.doc, unit) };
-    if (row.made || row.choices.length) out.push(row);
+    const pair = pairOf(b.doc, unit);
+    // A restricted list may specify another scale (m to in, for example).
+    // Only use a counterpart the author actually offers.
+    let system: Pair | undefined;
+    if (pair) {
+      const side = pair.si === unit ? "us" : "si";
+      const other = row.choices.find((v) => unitText(v) === unitText(pair[side]))
+        ?? row.choices.find((v) => scales.get(scaleKey(v))?.side === side);
+      if (other) system = { ...pair, [side]: other };
+    }
+    if (row.made || row.choices.length) out.push({ ...row, system });
   }
   // What can be changed goes first
   return [...out.filter((r) => r.choices.length), ...out.filter((r) => !r.choices.length)];

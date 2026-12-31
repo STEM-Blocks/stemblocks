@@ -157,7 +157,7 @@ function defaultOutputs(block: Block): CLogCol[] {
     const slot = scope.find(name);
     if (slot === undefined) continue;
     const info = typeof raw === "object" ? raw : undefined;
-    out.push({ id: name, f: (e: Env) => e[slot], src: name, label: info?.label ?? name, tex: info?.tex, unit: info?.unit, ...figures(undefined, infoOf(block.doc, name)) });
+    out.push({ id: name, f: (e: Env) => e[slot], src: name, label: info?.label ?? name, tex: info?.tex, unit: info?.unit, gap: isGap(name, info?.unit, (n) => infoOf(block.doc, n)), ...figures(undefined, infoOf(block.doc, name)) });
   }
   return out;
 }

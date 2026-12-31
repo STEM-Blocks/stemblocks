@@ -153,7 +153,7 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
       x: raw.x === undefined ? (e) => e[slot] : c(raw.x, "x"),
       y, now: raw.now === undefined ? undefined : c(raw.now, "now"),
       range: raw.range && [c(raw.range[0], "range.0"), c(raw.range[1], "range.1")],
-      deps: [], solve: false, along: [], lively: kind === "local", xUnit, xAs: { src: xSrc, unit: xUnit, ...figures(undefined, about(xSrc)) },
+      deps: [], solve: false, along: [], lively: kind === "local", xUnit, xAs: { src: xSrc, unit: xUnit, gap: isGap(xSrc, xUnit, info), ...figures(undefined, about(xSrc)) },
       yUnit: raw.yUnit ?? y[0]?.unit,
       points: Object.entries(raw.points ?? {}).map(([k, q]) => ({ id: k, x: c(q.x, `points.${k}.x`), y: c(q.y, `points.${k}.y`), label: named(q.label ?? k, `${path}.points.${k}.label`), side: compileSide(q.side, own, `${path}.points.${k}.side`, issues, deps) })),
       high: Math.min(400, Math.max(80, raw.high ?? (raw.polar ? 260 : 148))),

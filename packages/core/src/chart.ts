@@ -137,7 +137,7 @@ export function layout(all: readonly Sheet[], w: number, o: ChartLook): Chart[] 
   const symTex = (n: string) => infoOf(o.doc, n)?.tex;
   const text = (t: Text | undefined) => plainMaths(rawPick(t, locale), symTex);
   const log = all[0].plot.log.x;
-  const sx = scaleOf(all[0].plot.xUnit, false, log, o.env);
+  const sx = scaleOf(all[0].plot.xUnit, all[0].plot.xAs.gap ?? false, log, o.env);
   const x: [number, number] = [Math.min(...all.map((q) => q.curves.x[0])), Math.max(...all.map((q) => q.curves.x[1]))];
   const rows = all.map(({ plot, curves, sides }, i) => {
     const last = i === all.length - 1;

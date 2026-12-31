@@ -347,8 +347,7 @@ function More({ parts, put }: { parts: readonly UiPart[]; put: (p: UiPart) => Re
   const plain = parts.filter(folds).filter((p) => filled(stem, p));
   const rest = parts.filter((p) => !folds(p));
   if (!plain.length && !rest.length) return null;
-  // Units are asked for seldom, so they are only named where nothing else is folded
-  const names = new Intl.ListFormat(stem.locale === "en" ? "en-GB" : stem.locale).format(plain.filter((p) => p !== "units" || plain.length === 1).map((p) => (p === "controls" || p === "legend" || p === "trials" || p === "units" ? words[p].toLocaleLowerCase(stem.locale) : p === "readouts" ? words.values : words[p])));
+  const names = new Intl.ListFormat(stem.locale === "en" ? "en-GB" : stem.locale).format(plain.map((p) => (p === "controls" || p === "legend" || p === "trials" || p === "units" ? words[p].toLocaleLowerCase(stem.locale) : p === "readouts" ? words.values : words[p])));
   return (
     <div data-slot="stem-more">
       <StemFold open={open} onOpenChange={setOpen} trigger={<><Icon name="more" />{open ? words.less : words.more} {names}</>} triggerProps={{ "data-kind": "more" }}>

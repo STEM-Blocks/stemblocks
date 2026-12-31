@@ -13,7 +13,7 @@ import * as G from "./geo.ts";
 import { materials, onDark, painted, type RGB, type Surface, type Tone } from "./look.ts";
 import { along, apply, clamp, compose, cross, dot, ident, invert, len, mix, mul, scaled, sub, unit, type M4, type V3 } from "./math.ts";
 import { own, v3 } from "./place.ts";
-import { isTemperature } from "./shown.ts";
+import { isGap, isTemperature } from "./shown.ts";
 import type { Part } from "./text.ts";
 import type { StemDoc, Text } from "./types.ts";
 import type { CNode, Draw, Pull, Vocab, Words, Work } from "./vocab.ts";
@@ -595,7 +595,7 @@ export const probes: Vocab = {
     p.placed = !own || c.slots([raw.value]).some((s) => PLACE.some((k) => scope.slots.get(k) === s));
     p.unitOf = raw.unit ?? (raw.value !== undefined ? known(doc, raw.value)?.unit : (shown?.unit ?? map?.raw.unit));
     const slot = scope.slots.get("reading")!;
-    p.says = { t: "value", src: `${n.id} reading`, f: (e) => e[slot], unit: p.unitOf, digits: (raw.digits as number | undefined) ?? 3, deps: new Set() } satisfies Part;
+    p.says = { t: "value", src: `${n.id} reading`, f: (e) => e[slot], unit: p.unitOf, gap: isGap(String(raw.value ?? shown?.src ?? "0"), p.unitOf as string | undefined, (name) => known(doc, name)), digits: (raw.digits as number | undefined) ?? 3, deps: new Set() } satisfies Part;
     const run = c.program.runs.get(n.id) as Reading;
     run.read = (e) => read(n, e);
     run.deps.forEach((d) => c.deps.add(d));

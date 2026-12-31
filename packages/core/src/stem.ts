@@ -357,6 +357,18 @@ export class Stem {
   units(): UnitRow[] {
     return unitsOf(this.block, this.locale);
   }
+  /** Apply the same choices as the individual controls, in one repaint. */
+  showSystem(system: "si" | "us"): void {
+    const next = { ...this.snap.units };
+    for (const row of this.units()) {
+      if (!row.system) continue;
+      const key = unitText(row.unit);
+      const target = unitText(row.system[system]);
+      if (key === target) delete next[key];
+      else next[key] = row.choices.find((u) => unitText(u) === target)!;
+    }
+    this.emit({ units: this.inUnits(next, this.block.doc) });
+  }
   /** Shows every value that has this unit in the document in another one, or in its own again. False when that is not offered. */
   showUnit(unit: string, to: string | null = null): boolean {
     const back = to === null || unitText(to) === unitText(unit);

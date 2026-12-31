@@ -66,7 +66,7 @@ export function said(v: number, step: number, top: number, locale: string): stri
   return Math.abs(v) < step * 1e-6 ? "0" : mark(v, step, locale, top);
 }
 /** The same in the unit that the reader chose. The value itself stays a round one of the document. */
-function saidIn(v: number, step: number, top: number, unit: unknown, kit: { e: Env; locale: string }): string {
+export function saidIn(v: number, step: number, top: number, unit: unknown, kit: { e: Env; locale: string }): string {
   const c = changeOf({ unit: unit as string | undefined }, kit.e);
   return c ? said(+(v * c.k + c.b).toPrecision(9), step * c.k, Math.abs(top * c.k + c.b), kit.locale) : said(v, step, top, kit.locale);
 }

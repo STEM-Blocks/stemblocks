@@ -8,7 +8,8 @@
  */
 import { cameraOf, poseOf } from "./camera.ts";
 import type { Env, Fn } from "./expr.ts";
-import { nice, said } from "./fieldmap.ts";
+import { unitNow } from "./shown.ts";
+import { nice, saidIn } from "./fieldmap.ts";
 import { expr, f, list, node, obj, one, place, req, side, text, TONES, type Fields } from "./form.ts";
 import * as G from "./geo.ts";
 import { painted, type RGB, type Tone } from "./look.ts";
@@ -297,7 +298,7 @@ const angleText = (raw: CNode["raw"], v: number) => (raw.angle === "rad" ? pi(v)
 const opacity = (n: CNode, kit: Draw) => kit.fade * (n.p.opacity ? clamp((n.p.opacity as Fn)(kit.e), 0, 1) : 1);
 
 function drawAxes(n: CNode, kit: Draw): void {
-  const { e, u, small, theme, locale } = kit;
+  const { e, u, small, theme } = kit;
   const { p, raw } = n;
   const F = frameOf(n, e);
   if (![...F.lo, ...F.hi, ...F.k, ...F.c].every(Number.isFinite)) return;
@@ -338,7 +339,7 @@ function drawAxes(n: CNode, kit: Draw): void {
     const top = Math.max(Math.abs(lo[i]), Math.abs(hi[i]));
     const [x, y] = look[i].map(Math.abs);
     for (let q = 0; q < 9; q++, s = nice(s * 1.5)) {
-      const w = (said(top, s, top, locale).length + (lo[i] < 0 ? 1 : 0) + (small ? 1.6 : 1.2)) * letter(kit) * 0.85;
+      const w = (saidIn(top, s, top, raw.unit, kit).length + (lo[i] < 0 ? 1 : 0) + (small ? 1.6 : 1.2)) * letter(kit) * 0.85;
       // What is further away is smaller
       if (s * k[i] * Math.hypot(x, y) * (small ? 1 - 0.2 * (1 - kit.flat) : 1) >= Math.min(w / Math.max(x, 1e-3), (row(kit) * (small ? 1.25 : 1.05)) / Math.max(y, 1e-3)) && s * k[i] >= u * (small ? 7 : 5)) break;
     }
@@ -403,7 +404,17 @@ function drawAxes(n: CNode, kit: Draw): void {
 
   // The axes, with their numbers and names
   const [h, w] = [u * (small ? 3.4 : 2.6), u * (small ? 1.9 : 1.45)];
-  const names = p.words as (Words | undefined)[];
+  let names = p.words as (Words | undefined)[];
+  if (raw.unit) {
+    const cache = kit.home() as { unit?: string; names?: typeof names };
+    const shown = unitNow({ unit: raw.unit as string }, e);
+    if (!cache.names || cache.unit !== shown) {
+      const suffix: Part = { t: "text", s: ` (${unitText(shown)})` };
+      cache.unit = shown;
+      cache.names = names.map((w) => w && Object.fromEntries(Object.entries(w).map(([l, ps]) => [l, [...ps, suffix]])));
+    }
+    names = cache.names;
+  }
   for (let i = 0; i < F.n; i++) {
     if (!on[i]) continue;
     const tone = toneOf(i);
@@ -442,7 +453,7 @@ function drawAxes(n: CNode, kit: Draw): void {
     const top = Math.max(Math.abs(lo[i]), Math.abs(hi[i]));
     // At another width a number can come to stand at the very end
     if (small && kit.coarse && from[i] < 0) spare(from[i], -row(kit) * 0.8);
-    for (const v of list) pen.name(at((v - c[i]) * k[i]), by, said(v, steps[i], top, locale), `:tick:t${i},${Math.round(v / steps[i])}`, { size: 0.85, tone, alpha: a * 0.85, gap: u * 0.9 });
+    for (const v of list) pen.name(at((v - c[i]) * k[i]), by, saidIn(v, steps[i], top, raw.unit, kit), `:tick:t${i},${Math.round(v / steps[i])}`, { size: 0.85, tone, alpha: a * 0.85, gap: u * 0.9 });
   }
 
   if (n.label) {
@@ -978,9 +989,7 @@ function compileAxes(n: CNode, c: Maker, words: (xs: unknown, key: string) => (W
   if (raw.wave !== undefined && raw.turn === undefined) c.err(`${c.path}.wave`, "A wave needs phasors that turn", 'Give the axes "turn": "w*t", and the phasors only their angle at the start');
   if (["polar", "complex"].includes(system) && raw.z !== undefined) c.err(`${c.path}.z`, `${system} axes are flat`, "Use cylindrical for a third direction");
   // The unit follows the name
-  const unitPart: Part[] = raw.unit ? [{ t: "text", s: ` (${unitText(raw.unit as string)})` }] : [];
-  const names = words(raw.names ?? NAMES[system], "names")!;
-  p.words = names.map((w) => w && Object.fromEntries(Object.entries(w).map(([l, ps]) => [l, [...ps, ...unitPart]])));
+  p.words = words(raw.names ?? NAMES[system], "names")!;
   p.angles = words(raw.angles ?? (system === "spherical" ? ["$\\theta$", "$\\varphi$"] : system === "cylindrical" ? ["$\\varphi$"] : ["$\\theta$"]), "angles");
   p.said = c.say(raw.circleLabel as Text | undefined, "circleLabel");
   p.phase = c.say(((raw.wave as { name?: Text } | undefined)?.name ?? "$\\omega t$") as Text, "wave.name");

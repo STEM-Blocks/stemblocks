@@ -1,6 +1,6 @@
 "use client";
 import { parseCite, type Answer, type Stem, type StemDoc, type Text } from "@sulur/stemblocks";
-import { figures, infoOf, inLocale, math, mathSpans, partText, plain, rawPick, texNow, told, replyOf, toneCss, type CAsk, type Part } from "@sulur/stemblocks/internal";
+import { figures, infoOf, inLocale, isGap, math, mathSpans, partText, plain, rawPick, texNow, told, replyOf, toneCss, type CAsk, type Part } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { askOf, orWait, said, useBlock, useLive, useMaybeSnap, useSnap, useStem } from "./root.tsx";
@@ -40,7 +40,7 @@ export function StemValue({ name, of, digits, unit, ...props }: { /** A name in 
   const text = (s: Stem) => {
     const about = infoOf(s.block.doc, name);
     const as = figures(digits, about);
-    return told(s.sim.read(name), as.digits, { unit: unit ?? about?.unit, src: name, step: as.step }, s.env, s.locale);
+    return told(s.sim.read(name), as.digits, { unit: unit ?? about?.unit, gap: isGap(name, unit ?? about?.unit, (n) => infoOf(s.block.doc, n)), src: name, step: as.step }, s.env, s.locale);
   };
   const ref = useLive<HTMLSpanElement>(stem, (el, s) => put(el, text(s)), 100);
   return <span data-slot="stem-value" ref={ref} suppressHydrationWarning {...props}>{stem ? text(stem) : "…"}</span>;

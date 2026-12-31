@@ -1,6 +1,6 @@
 "use client";
 import type { Param, Stem } from "@sulur/stemblocks";
-import { alike, askedOf, spread, strands, coveredIn, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, changeOf, decimals, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, told, topOf, typed, unitNow, unitText, layout, marksOf, markerOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type CReadout, type Side, type TrialCurve, type TrialDot } from "@sulur/stemblocks/internal";
+import { alike, askedOf, spread, strands, coveredIn, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, changeOf, decimals, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, texText, told, topOf, typed, unitNow, unitText, layout, marksOf, markerOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type CReadout, type Side, type TrialCurve, type TrialDot } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
@@ -156,7 +156,7 @@ function Field({ name, p, step: steps, digits: few, label }: { name: string; p: 
   const [value, min, max] = [own, p.min!, p.max!].map(there);
   const step = c ? +(steps * c.k).toPrecision(9) : steps;
   const digits = c ? decimals(step) : few;
-  const format = useMemo(() => ({ minimumFractionDigits: digits, maximumFractionDigits: digits + 3, useGrouping: false }), [digits]);
+  const format = useMemo(() => ({ minimumFractionDigits: digits, maximumFractionDigits: c ? digits : digits + 3, useGrouping: false }), [digits, c]);
   const unit = p.unit === "1" ? "" : unitText(unitNow(p, stem.spell));
   // On the way to 25 a reader types 2. The model waits for a value it may have
   const type = (v: number | null) => {
@@ -317,6 +317,11 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
     if (name) el.setAttribute(name, v);
     else el.textContent = v;
   };
+  const cursorNames = useMemo(() => plots.map((plot) => {
+    const own = infoOf(stem.block.doc, String(plot.raw.now ?? plot.name)) ?? infoOf(stem.block.doc, plot.name);
+    const label = rawPick(plot.raw.xLabel, stem.locale) || rawPick(own?.label, stem.locale);
+    return own?.tex ? texText(own.tex) : plainMaths(label || plot.name);
+  }), [plots, stem, stem.locale]);
   const read = useRef(-Infinity);
   const root = useLive<HTMLDivElement>(stem, (_, s) => {
     if ((lively && key() !== inputs.current) || (drawn && windowOf(s, plots) !== end)) again((n) => n + 1);
@@ -369,7 +374,7 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
       const reading = plot.probe && !s.snap.playing ? markerOf(plot, s.sim, scratch, true) ?? m : m;
       if (at.cursor) {
         const value = told(reading.x, plot.xAs.digits, plot.xAs, s.env, s.locale);
-        put(at.cursor, "", covered || !Number.isFinite(reading.x) ? "" : `${plot.name} = ${value}`);
+        put(at.cursor, "", covered || !Number.isFinite(reading.x) ? "" : `${cursorNames[k]} = ${value}`);
       }
       reading.y.forEach((v, i) => plot.y[i].mark && put(at.vals[i], "", covered ? "" : told(v, plot.y[i].digits, plot.y[i], s.env, s.locale)));
     });
@@ -448,10 +453,10 @@ export function plotToCsv(c: Chart, locale = "en", env?: Float64Array, covered?:
   const { plot, curves } = c;
   const visible = plot.y.map((s, i) => ({ s, i })).filter(({ s, i }) => !s.band && !covered?.[i]);
   if (!visible.length) return "";
-  const xUnit = plot.xUnit && plot.xUnit !== "1" ? unitText(unitNow({ unit: plot.xUnit }, env)) : "";
+  const xUnit = plot.xUnit && plot.xUnit !== "1" ? unitText(unitNow(plot.xAs, env)) : "";
   const xLabelBase = c.xName ? c.xName.replace(/\s*\([^)]*\)\s*$/, "").trim() : (plot.kind === "time" ? "t" : plot.name);
   const xHeader = xUnit ? `${xLabelBase || "x"} (${xUnit})` : (xLabelBase || "x");
-  const xChange = changeOf({ unit: plot.xUnit }, env);
+  const xChange = changeOf(plot.xAs, env);
   const xsBase = curves.xss[visible[0].i] ?? curves.xs;
   const headers = [
     plotCsvCell(xHeader),

@@ -26,6 +26,7 @@ import {
 } from "./measure.ts";
 import type { Item } from "./scene.ts";
 import type { Stem } from "./stem.ts";
+import { changeOf } from "./shown.ts";
 import { fmt, pick, withUnit } from "./text.ts";
 import { TIP_WORDS, wayOf, type TipWords } from "./tiphands.ts";
 import type { MeasurePlane, MeasureTool } from "./types.ts";
@@ -296,7 +297,8 @@ export function mountMeasure(stem: Stem, host: HTMLElement, own?: Partial<Measur
       };
     }
     activePlane = nextPlane;
-    return { tool, scale, plane: nextPlane, pts: pts! };
+    const c = changeOf(scale, stem.env);
+    return { tool, scale: c ? { ...scale, per: scale.per * c.k, unit: c.unit } : scale, plane: nextPlane, pts: pts! };
   };
 
   return {

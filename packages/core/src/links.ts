@@ -8,7 +8,7 @@ import type { CPlot } from "./plot.ts";
 import type { Program, Sim } from "./model.ts";
 import { tryCompile } from "./model.ts";
 import type { SceneProgram } from "./scene.ts";
-import { figures, topOf } from "./shown.ts";
+import { figures, isGap, topOf, type Gap } from "./shown.ts";
 import { parseTex, pick, unitText, type Part, type Tex } from "./text.ts";
 import { tidy } from "./tidy.ts";
 import type { Equation, Issue, StemDoc, Text } from "./types.ts";
@@ -29,6 +29,7 @@ export type CTerm = {
   /** As `f`, but rounding is not made 0 */
   exact?: Fn;
   unit?: string;
+  gap?: Gap;
   digits: number;
   step?: number;
   /** Estimated character width for "Show numbers" so digits do not shift the equation line */
@@ -248,6 +249,7 @@ export function compileEquations(
         syms: termSyms.get(tid) ?? [],
         label: def?.label ?? about?.label,
         unit,
+        gap: isGap(exprSrc ?? tid, unit, known),
         digits,
         step,
         ch,

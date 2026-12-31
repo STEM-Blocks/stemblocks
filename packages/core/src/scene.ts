@@ -21,7 +21,7 @@ import { endsWrong, planLayout } from "./layout.ts";
 import { innerOf } from "./parts.ts";
 import { alongOf, matrixOf, own, placeOf, portsOf } from "./place.ts";
 import { COMMON, isCommon, NODES } from "./spec.ts";
-import { showLike } from "./shown.ts";
+import { showLike, shownBy, type ShownUnits } from "./shown.ts";
 import { compileSide, compileTone } from "./side.ts";
 import { themeOf } from "./style.ts";
 import { richText, valuesOf, type Part } from "./text.ts";
@@ -57,7 +57,7 @@ export function compileScene(p: Program): SceneProgram {
   };
   const aboutOf = (name: string) => {
     const q = infoOf(doc, name);
-    return { unit: unitOf(name), digits: q?.digits, step: q?.step };
+    return { unit: unitOf(name), expr: q?.expr, digits: q?.digits, step: q?.step };
   };
   const inner = innerOf(doc);
   const byId = new Map<string, CNode>();
@@ -440,6 +440,7 @@ function namesOf(solid: Item[], drawn: Item[], f: number): Item[] {
 export class SceneRunner {
   readonly s: SceneProgram;
   readonly sim: Sim;
+  private units?: ShownUnits;
   private readonly memo = new Map<string, { sig: string; vals: Float64Array; items: Item[] }>();
   private readonly postVocabs: Vocab[];
   private probe: Env | null = null;
@@ -464,6 +465,11 @@ export class SceneRunner {
   /** Everything to draw, at the values that are in the environment now. */
   items(o: SceneOptions): Item[] {
     const e = this.sim.e;
+    const units = shownBy(e);
+    if (units !== this.units) {
+      this.units = units;
+      this.memo.clear();
+    }
     const theme = themeOf(this.sim.p.doc, o.theme);
     if (theme !== o.theme) o = { ...o, theme };
     e.work = 4 * LIMIT;

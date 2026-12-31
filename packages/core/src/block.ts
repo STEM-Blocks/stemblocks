@@ -44,7 +44,7 @@ export type Block = {
   ensembles?: { doc?: CEnsemble; beats: (CEnsemble | undefined)[] };
   issues: Issue[];
 };
-export type Info = { name: string; kind: "param" | "var" | "state" | "list" | "field" | "time"; label?: Text; tex?: string; unit?: string; about?: Text; /** Significant figures: 0 for what is counted. None for the usual three */ digits?: number; /** The step of its slider, which decides its decimals */ step?: number };
+export type Info = { expr?: string | number; name: string; kind: "param" | "var" | "state" | "list" | "field" | "time"; label?: Text; tex?: string; unit?: string; about?: Text; /** Significant figures: 0 for what is counted. None for the usual three */ digits?: number; /** The step of its slider, which decides its decimals */ step?: number };
 
 /** A counted setting is written whole: 20, not 20.0. */
 const countsOf = (p: Param): boolean =>
@@ -104,7 +104,7 @@ export function infoOf(doc: StemDoc, full: string): Info | undefined {
   if (s) return { ...pick("state", s), digits };
   if (l) return { ...pick("list", l), digits };
   if (f) return { ...pick("field", f), digits };
-  if (v !== undefined) return { ...pick("var", typeof v === "object" ? v : undefined), digits: digits ?? (countedName(doc, name) ? 0 : undefined) };
+  if (v !== undefined) return { ...pick("var", typeof v === "object" ? v : undefined), ...(typeof v === "object" && { expr: v.expr }), digits: digits ?? (countedName(doc, name) ? 0 : undefined) };
   // A name inside an own part
   const q = innerOf(doc)?.get(name);
   return q && { ...pick("var", q), name: q.name };

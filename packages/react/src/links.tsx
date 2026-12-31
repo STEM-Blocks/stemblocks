@@ -1,6 +1,6 @@
 "use client";
 import type { Stem } from "@sulur/stemblocks";
-import { infoOf, math, sameTarget, seriesKey, termReadings, told, topOf, type CEquation, type CTerm, type LinkSet, type LinkTarget } from "@sulur/stemblocks/internal";
+import { infoOf, isGap, math, sameTarget, seriesKey, termReadings, told, topOf, type CEquation, type CTerm, type LinkSet, type LinkTarget } from "@sulur/stemblocks/internal";
 import { Toggle } from "@ui-sdk/react/toggle";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { inLocale, nearBlock, said, useBlock, useSnap } from "./root.tsx";
@@ -71,11 +71,11 @@ function targetFromEl(el: Element | null): LinkTarget | null {
   return null;
 }
 
-const termText = (v: number, term: CTerm, locale: string, top: number) => told(v, term.digits, term, undefined, locale, top);
+const termText = (v: number, term: CTerm, locale: string, top: number, env: Float64Array) => told(v, term.digits, term, env, locale, top);
 function formatTermValue(stem: Stem, term: CTerm): string {
   if (!term.f || stem.asking) return "";
   const v = term.f(stem.env);
-  return termText(v, term, stem.locale, topOf(term.src, v, stem.env));
+  return termText(v, term, stem.locale, topOf(term.src, v, stem.env), stem.env);
 }
 
 function formatSymValue(stem: Stem, name: string): string {
@@ -83,7 +83,7 @@ function formatSymValue(stem: Stem, name: string): string {
   const info = infoOf(stem.block.doc, name);
   if (!info) return "";
   const v = stem.sim.get(name);
-  return told(v, info.digits ?? 3, { unit: info.unit, step: info.step }, undefined, stem.locale, topOf(name, v, stem.env));
+  return told(v, info.digits ?? 3, { unit: info.unit, gap: isGap(name, info.unit, (n) => infoOf(stem.block.doc, n)), step: info.step }, stem.env, stem.locale, topOf(name, v, stem.env));
 }
 
 /** Builds a clean 1-line live numeric substitution summary for an equation's terms. */
@@ -101,16 +101,16 @@ export function formatEquationSubstitution(
     const first = readings[0].term;
     const total = q.sum.f(env);
     const parts = readings.map((r, idx) => {
-      const mag = termText(Math.abs(r.value), r.term, locale, r.top);
+      const mag = termText(Math.abs(r.value), r.term, locale, r.top, env);
       if (idx === 0) return r.value < 0 ? `−${mag}` : mag;
       return r.value < 0 ? `− ${mag}` : `+ ${mag}`;
     });
-    const sumText = told(total, first.digits, { unit: first.unit }, undefined, locale, topOf(q.sum.src, total, env));
+    const sumText = told(total, first.digits, { unit: first.unit, gap: first.gap }, env, locale, topOf(q.sum.src, total, env));
     return `${parts.join(" ")} = ${sumText}`;
   }
   return readings
     .map((r) => {
-      const val = termText(r.value, r.term, locale, r.top);
+      const val = termText(r.value, r.term, locale, r.top, env);
       return `${labelOf(r.term)} = ${val}`;
     })
     .join(" · ");
@@ -214,7 +214,7 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
         const valEl = termEl.querySelector<HTMLElement>('[data-slot="stem-term-val"]');
         const barEl = termEl.querySelector<HTMLElement>('[data-slot="stem-term-bar"]');
         const fillEl = termEl.querySelector<HTMLElement>('[data-slot="stem-term-fill"]');
-        const s = hidden ? "–" : termText(r.value, r.term, stem.locale, r.top);
+        const s = hidden ? "–" : termText(r.value, r.term, stem.locale, r.top, stem.env);
         if (valEl && valEl.textContent !== s) valEl.textContent = s;
         if (barEl) barEl.dataset.sign = hidden ? "zero" : r.ratio > 1e-4 ? "pos" : r.ratio < -1e-4 ? "neg" : "zero";
         if (fillEl) {

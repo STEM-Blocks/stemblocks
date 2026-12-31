@@ -183,7 +183,7 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
       if (said === undefined || !u || u === "1" || (u === "rad" && many(node))) return;
       const c = tryCompile(src.length > 1 ? `hypot(${src.join(", ")})` : signed ? src[0] : `abs(${src[0]})`, node.scope, "", []);
       if (!c) return;
-      const r: CLegend = { ...base, tone: own.tone ?? tone, label: cap(said), tex: tex ?? one?.tex, unit: u, src: src.length === 1 ? src[0].replace(/^\s*-|\s/g, "") : src.join(), ...figures(undefined, one), ...value(tidy(c, node.scope), node) };
+      const r: CLegend = { ...base, tone: own.tone ?? tone, label: cap(said), tex: tex ?? one?.tex, unit: u, gap: isGap(src[0], u, (n) => infoOf(doc, n)), src: src.length === 1 ? src[0].replace(/^\s*-|\s/g, "") : src.join(), ...figures(undefined, one), ...value(tidy(c, node.scope), node) };
       auto.push(r);
       const long = (label ?? one?.label ?? or) === undefined ? first(raw.about, sentence) : undefined;
       if (long) whole.set(r, cap(long));

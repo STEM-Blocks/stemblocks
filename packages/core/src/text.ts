@@ -248,6 +248,15 @@ export function richText(src: string, scope: Scope, known: Known, path: string, 
       out.push(live.length ? { t: "tex", s, src: m[1], live } : { t: "tex", s });
     } else if (m[2]) {
       const v = value(m[2]);
+      // A temperature suffix directly after a live number belongs to it.
+      // Leave prose, constants and compound units alone.
+      const suffix = v && !v.unit && /^\s*(°[CF])(?![\w/·*])/.exec(src.slice(last));
+      if (v && suffix) {
+        v.unit = suffix[1];
+        v.gap = isGap(v.src, v.unit, known);
+        last += suffix[0].length;
+        re.lastIndex = last;
+      }
       if (v) out.push(v);
     } else if (m[5]) {
       // `x_{time}` with a quantity of the model shows its value, as it always did. Any other name is a subscript
