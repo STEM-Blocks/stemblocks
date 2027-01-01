@@ -91,3 +91,20 @@ test("a question that names the setting of one idea is answered by that idea", (
   const b = asks(lesson({ question: "Take n = 5 and a = 2. How will it look?" }, ideas));
   assert.equal(b.set!.a, 2);
 });
+
+test("what has happened is told when it has, and not at the start of its step", () => {
+  const { events: _, cases: __, states: ___, ...rest } = ball;
+  const way = { ...rest, params: { L: { label: "Length", value: 8, min: 1, max: 9, unit: "m" }, v0: { value: 1, hidden: true, unit: "m/s" } }, vars: { x: { expr: "v0*t", unit: "m" } }, time: { duration: 10 },
+    nodes: { ball: { type: "sphere", at: ["x", 0, 0], r: 0.2 } },
+    story: [{ id: "meet", title: "They meet", at: 4, until: 10, say: "The layers met at {L}. The wheel has gone all the way round." }] };
+  const s = new Stem(way as unknown as StemDoc, { calm: true });
+  const words = inLocale(s.block.say[0].words, "en");
+  const met = [{ t: "text" as const, s: "The layers met at " }, words.find((p) => p.t === "value")!];
+  const all = [met, [{ t: "text" as const, s: "The wheel has gone all the way round." }], [{ t: "text" as const, s: "The layers meet at " }, met[1]]];
+  s.goto("meet");
+  for (const [t, want] of [[5, [true, true, false]], [8.1, [false, true, false]], [10, [false, false, false]]] as const) {
+    s.seek(t);
+    s.sim.at(s.t);
+    assert.deepEqual(all.map((x) => s.tooSoon(x)), want, `at ${t} s`);
+  }
+});

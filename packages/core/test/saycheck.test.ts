@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { check } from "../src/check.ts";
+import { mend } from "../src/make.ts";
 import type { StemDoc } from "../src/types.ts";
 
 const said = (say: string, beat: object = {}) => {
@@ -31,4 +32,17 @@ test("a live value, a value of now and a real end value pass", () => {
     "It cools down. The tea has {T:2} degrees.", "The tea drops to {20 + (hot - 20)*exp(-6):2} degrees.",
   ]) assert.deepEqual(said(say), [], say);
   assert.deepEqual(said("The tea settles at {T:2} degrees.", { at: 12, play: false }), [], "a beat that stands still");
+});
+
+test("a step about the least of a value ends where it is least", () => {
+  const doc = (title: string, at: number, until: number) => ({
+    stem: 1, id: "arc", title: "How a throw slows down", about: "A ball flies.", params: { v0: { label: "Speed of the throw", value: 20, min: 10, max: 30, unit: "m/s" }, g: { value: 10, hidden: true, unit: "m/s^2" } },
+    vars: { speed: { expr: "hypot(v0/2, v0 - g*t)", label: "Speed", unit: "m/s" }, x: { expr: "v0/2*t", unit: "m" }, y: { expr: "v0*t - g*t^2/2", unit: "m" } },
+    time: { duration: 4 }, nodes: { ball: { type: "sphere", at: ["x", "y", 0], r: 0.5 } },
+    story: [{ id: "slow", title, at, until, say: "The speed is {speed}." }],
+  }) as unknown as StemDoc;
+  const beat = (d: StemDoc) => (({ at, until }) => [at, until])(mend(d).doc.story![0]);
+  assert.deepEqual(beat(doc("The speed is least at the top", 3.5, 3.9)), [1, 2]);
+  assert.deepEqual(beat(doc("The ball is slowest at the top", 0.5, 3)), [0.5, 2]);
+  for (const [title, at, until] of [["The speed is least at the top", 1, 2], ["The ball slows down", 1, 3]] as const) assert.deepEqual(beat(doc(title, at, until)), [at, until]);
 });

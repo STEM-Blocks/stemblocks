@@ -71,6 +71,7 @@ What is new in StemBlocks, month by month. The site and the Studio on it change 
 - **Blocks:** A scene with a base or a table no longer shows pale spots beside it, which were shadows on a floor that nobody drew. Maths inside a link to a part is drawn as maths. (1 Jan)
 - **Site:** A name that starts with its symbol, such as "M, size of the torque", no longer shows the symbol twice. (1 Jan)
 - **Site, Format:** The sentence under a starting setting may hold values such as `{a1}`. They were shown as they are written. (1 Jan)
+- **Format, Agents:** The words of a step fit its picture. "The layers met at 52 mm" waits until they have met. `stem_make` takes out a colour that no part has, such as a "yellow strip" that comes out brown, or writes the one that is there. A step about the least or the greatest of a value ends at that moment. (1 Jan)
 
 ## December 2026
 

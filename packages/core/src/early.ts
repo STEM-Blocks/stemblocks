@@ -14,6 +14,8 @@ const ENDS = new RegExp(`\\b(?:${[
   "(?:comes? to )?rests? (?:only )?at", "(?:settle|stop|land|end|finish|crack|let go)(?:e?s)? (?:up )?(?:only )?(?:at|with|near|after)",
   "(?:climb|rise|drop|fall|cool|warm|shrink|sink)s? (?:only )?(?:down |up )?to", "heats? up to", "only (?:reaches|gets to)", "drops? from [^.]*? to", "falls? from [^.]*? to", "went (?:down|up) to",
 ].join("|")}) (?:only |about |just )?$`, "i");
+/** Something has happened: "the layers met at 40 mm". Before that it is wrong */
+const DONE = /\b(?:has|have|had) (?:now )?(?:all )?(?:met|landed|stopped|settled|come to rest|swept|gone (?:all the way|once) (?:round|around))\b|\b(?:met|landed|stopped|came down|came to rest) (?:at|after)\b/i;
 /** The author says that it is the value of now */
 const NOW = /\b(?:now|so far|by then|at this moment|already)\b/i;
 
@@ -82,7 +84,6 @@ export function tooSoon(b: Block, beat: Beat | undefined, sentence: readonly Par
   const now = NOW.test(sentence.map((p) => ("s" in p ? p.s : "")).join(""));
   let end: Env | undefined;
   const slots = [...b.program.states, ...b.program.vars];
-  const moves = new Set([...b.program.states, ...b.program.vars.filter((v) => v.moves)].map((s) => s.name));
   const names = (src: string) => src.match(/[A-Za-z_]\w*/g) ?? [];
   for (const v of valuesIn(sentence)) for (const n of names(v.src)) {
     const slot = slots.find((s) => s.name === n)?.slot;
@@ -90,5 +91,32 @@ export function tooSoon(b: Block, beat: Beat | undefined, sentence: readonly Par
     // It is counted to its end within this step, but not yet
     if (slot !== undefined && !now && later && tallies.get(slot)?.some((s) => s.rate((end ??= later(to))) === 0 && Math.abs(end[s.slot] - e[s.slot]) > 1e-3 * Math.abs(end[s.slot]))) return true;
   }
-  return endsIn(sentence).some((v) => names(v.src).some((n) => moves.has(n)));
+  if (!now && later && DONE.test(sentence.map((p) => ("s" in p ? p.s : "0")).join("")) && !happened(b, valuesIn(sentence), e, (end ??= later(to)))) return true;
+  return endsIn(sentence).some((v) => names(v.src).some((n) => moving(b).has(n)));
+}
+
+const moved = new WeakMap<Program, ReadonlySet<string>>();
+/** Names whose value goes on with time. */
+function moving(b: Block): ReadonlySet<string> {
+  let out = moved.get(b.program);
+  if (!out) moved.set(b.program, (out = new Set([...b.program.states, ...b.program.vars.filter((v) => v.moves)].map((s) => s.name))));
+  return out;
+}
+/**
+ * Whether what a sentence tells has happened before the end of its step. Its values tell it: one that grows has become
+ * what it is at the end, and a fixed one, such as a length, has been reached by something that moves. Without either
+ * nobody knows before the end.
+ */
+function happened(b: Block, values: readonly Extract<Part, { t: "value" }>[], e: Env, end: Env): boolean {
+  const all = [...b.program.params, ...b.program.states, ...b.program.vars];
+  const near = (x: number, y: number) => Math.abs(x - y) <= 1e-3 * Math.max(Math.abs(y), 1e-12);
+  const unitOf = (n: string) => b.doc.vars?.[n]?.unit ?? b.doc.states?.[n]?.unit ?? b.doc.params?.[n]?.unit;
+  const told = values.flatMap(({ src }) => all.filter((s) => s.name === src).flatMap(({ name, slot }) => {
+    if (moving(b).has(name)) return [near(e[slot], end[slot])];
+    const unit = unitOf(name);
+    const goal = end[slot];
+    const on = unit === undefined ? [] : all.filter((s) => moving(b).has(s.name) && unitOf(s.name) === unit && end[s.slot] >= goal * (1 - 1e-3));
+    return on.length ? [on.some((s) => e[s.slot] >= goal * (1 - 1e-3))] : [];
+  }));
+  return told.length > 0 && told.every(Boolean);
 }

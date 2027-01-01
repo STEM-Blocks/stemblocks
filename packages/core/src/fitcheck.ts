@@ -8,6 +8,7 @@ import { cameraOf, poseOf, type Camera } from "./camera.ts";
 import { finish } from "./expr.ts";
 import { boxOf, each, floorsOf, framesOf, PAGE, shapes, shapesOf, wordBox, type Box } from "./frame.ts";
 import { aspectOf } from "./layout.ts";
+import { wrongHues } from "./hues.ts";
 import { writtenAt } from "./landed.ts";
 import { arrowsOf, toldOf } from "./lens.ts";
 import { light } from "./look.ts";
@@ -89,12 +90,6 @@ const tallIn = (items: readonly Item[]) => (id: string) => {
   return { low, high };
 };
 
-/** Colours as people name them, and the tones that look like that. */
-const HUES: Record<string, readonly Tone[]> = {
-  red: ["force", "acceleration"], crimson: ["force", "acceleration"], orange: ["accent", "hot", "current"], blue: ["velocity", "field", "cold"], green: ["reaction", "ok"], teal: ["reaction"],
-  brown: ["moment", "warn", "current"], yellow: ["moment", "warn", "current"], purple: ["acceleration"], pink: ["acceleration"], grey: ["muted"], gray: ["muted"], black: ["ink"],
-};
-const HUED = new RegExp(`\\b(${Object.keys(HUES).join("|")}) (?:dashed |solid |thin |thick )?(curve|line|arrow|path|dot|bar)s?\\b`, "gi");
 /** Less than these shares of its axes makes a graph small. */
 const NARROW = [0.55, 0.5] as const;
 /** In space, less than this share of the picture of the axes. */
@@ -463,16 +458,10 @@ export class Fit {
   }
   /** A colour in the text that nothing on the page has. */
   private colours(out: Issue[]): void {
-    const { doc, scene, legend } = this.b;
-    if (scene.nodes.some((n) => n.raw.color !== undefined)) return;
-    const has = new Set<unknown>([...legend.map((r) => r.tone), ...scene.nodes.flatMap((n) => [n.raw.tone, n.quiet, ...(n.type === "arrow" && !n.raw.tone ? ["force"] : [])]), "ink", "muted"]);
-    JSON.stringify(doc.plots ?? {}, (k, v: unknown) => { if (k === "tone") has.add(v); return v; });
-    for (const [said, hue] of pick(doc.about ?? "").matchAll(HUED)) {
-      const mine = HUES[hue.toLowerCase()].filter((t) => has.has(t));
-      if (mine.length) continue;
-      out.push({ level: "warning", path: "about", message: `The text speaks of the "${said}", and nothing in the scene has that colour`, hint: "Name the thing itself, as its label or legend does, such as \"the partial sum\". Colours change with the theme" });
-      return;
-    }
+    for (const { path, said, now } of wrongHues(this.b)) out.push({
+      level: "warning", path, message: `The text speaks of "${said}", and nothing in the scene has that colour`,
+      hint: `${now ? `Write "${now}". ` : ""}Name the thing itself, as its label or legend does, such as "the partial sum". Colours change with the theme`,
+    });
   }
   /** A body that flies, and whose path stands only in a small chart beside the scene. */
   private onlyCharted(out: Issue[]): void {

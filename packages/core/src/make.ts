@@ -707,6 +707,19 @@ function repair(doc: StemDoc, { path, message, hint = "" }: Issue): string | und
     (p.in as Obj)[p.key] = p.value.replace(m[1], hint.slice("Write ".length));
     return `${at}: "${m[1]}" is now the live value ${hint.slice("Write ".length)}`;
   }
+  // A colour that came out otherwise
+  if (typeof p.value === "string" && (m = /^The text speaks of "([^"]+)", and nothing in the scene has that colour/.exec(message))) {
+    const now = /^Write "([^"]+)"/.exec(hint)?.[1];
+    const word = new RegExp(`(?<![\\w-])${m[1].replace("[", "\\[")}(?![\\w-])`);
+    if (now === undefined || !word.test(p.value)) return undefined;
+    (p.in as Obj)[p.key] = p.value.replace(word, now);
+    return `${at}: "${m[1]}" is now "${now}", because nothing there has that colour`;
+  }
+  // The moment that the words are about
+  if (/^story\.\d+$/.test(path) && isObj(p.value) && (m = /^Write "at": ([\d.e+-]+), "until": ([\d.e+-]+)/.exec(hint))) {
+    Object.assign(p.value, { at: +m[1], until: +m[2] });
+    return `${at} ends at ${m[2]}, where its words are true`;
+  }
   if (/^plots\.[^.]+\.range/.test(path) && (m = /^Write "range": (\[[^\]]+\])/.exec(hint))) {
     const plot = place(d, path.split(".").slice(0, 2).join("."))!.value as Obj;
     plot.range = JSON.parse(m[1]);

@@ -8,7 +8,7 @@ import { endsIn } from "./early.ts";
 import { settingsAt } from "./guess.ts";
 import { Sim, tryCompile } from "./model.ts";
 import { comparisons, emptyHolds } from "./proof.ts";
-import { partText, type Part } from "./text.ts";
+import { partText, pick, type Part } from "./text.ts";
 import type { Issue } from "./types.ts";
 
 /** Each `holds` is true at the end of its beat, with the settings of that beat. */
@@ -39,9 +39,45 @@ function* holdsIssues(b: Block, out: Issue[]): Generator<void, void> {
   }
 }
 
+const LEAST = "least|lowest|smallest|slowest|minimum";
+const MOST = "greatest|highest|largest|fastest|most|maximum";
+/** "The speed is least", "the ball is slowest" */
+const EXTREME = new RegExp(`\\b([a-z]+) (?:is|are|gets|becomes) (?:at (?:its|a) )?(?:(${LEAST})|(${MOST}))\\b`, "i");
+/** So many moments of a run are looked at for its least and its greatest value */
+const LOOKS = 400;
+
+/** A step that says where a value is least or greatest, and names the value, ends at that moment and not at another. */
+function* extremeIssues(b: Block, out: Issue[]): Generator<void, void> {
+  for (const [i, { beat, words }] of b.say.entries()) {
+    const title = pick(beat.title ?? "");
+    const m = EXTREME.exec(title);
+    if (!m || beat.until === undefined || beat.play === false) continue;
+    const word = /^(?:slow|fast)est$/i.test(m[2] ?? m[3]) ? /speed|velocity/i : new RegExp(`\\b${m[1]}\\b`, "i");
+    // The value is named by itself, as {speed}, and its label has the word of the title
+    const src = (words[""] ?? words.en ?? []).flatMap((p) => (p.t === "value" && word.test(`${p.src} ${pick(b.doc.vars?.[p.src]?.label ?? b.doc.states?.[p.src]?.label ?? "")}`) ? [p] : []))[0];
+    if (!src) continue;
+    const sim = new Sim(b.program);
+    for (const [n, v] of Object.entries(settingsAt(b.doc, i))) sim.set(n, v);
+    yield* sim.prepare();
+    const sign = m[2] ? 1 : -1;
+    const value = (t: number) => (sim.at(t), src.f(sim.e));
+    const all = Array.from({ length: LOOKS + 1 }, (_, k) => value((sim.duration * k) / LOOKS));
+    if (!all.every(Number.isFinite)) continue;
+    const best = all.reduce((a, v, k) => (sign * v < sign * all[a] ? k : a), 0);
+    const reach = Math.max(...all) - Math.min(...all);
+    // At an end of the run nothing turns there
+    if (best === 0 || best === LOOKS || Math.abs(value(beat.until) - all[best]) <= 0.02 * reach) continue;
+    const until = +((sim.duration * best) / LOOKS).toPrecision(3);
+    const from = beat.at ?? 0;
+    const at = from < until ? from : +Math.max(0, until - Math.max(beat.until - from, sim.duration / 4)).toPrecision(3);
+    out.push({ level: "warning", path: `story.${i}`, message: `"${title}" is about t = ${until}, where {${src.src}} is ${partText(src, (sim.at(until), sim.e), "en")}, but the step ends at ${beat.until} with ${partText(src, (sim.at(beat.until), sim.e), "en")}`, hint: `Write "at": ${at}, "until": ${until}` });
+  }
+}
+
 export function* sayIssues(b: Block, out: Issue[]): Generator<void, void> {
   yield* holdsIssues(b, out);
   if (!b.doc.time) return;
+  yield* extremeIssues(b, out);
   for (const [i, { beat, words, ask }] of b.say.entries()) {
     if (isStill(beat) || (beat.play === false && !ask)) continue;
     const said: [string, typeof words][] = [[`story.${i}.say`, words], ...(ask?.options ?? []).map((o, k): [string, typeof words] => [`story.${i}.ask.options.${k}.reply`, o.reply]),
