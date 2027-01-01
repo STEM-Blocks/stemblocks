@@ -6,6 +6,7 @@
 import { beside, family, first, kin, onlyFlat, realTex, sentence, symbols } from "./apart.ts";
 import { infoOf } from "./block.ts";
 import { parse, type Ast, type Env, type Fn, type Scope } from "./expr.ts";
+import { writtenAt } from "./landed.ts";
 import { tryCompile, type Program } from "./model.ts";
 import { tidy } from "./tidy.ts";
 import type { SceneProgram } from "./scene.ts";
@@ -210,7 +211,7 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
     const told = new Set(rows.map((r) => r.node));
     const out: CLegend[] = [];
     const balls: CLegend[] = [];
-    const followed = new Set(scene.nodes.filter((n) => n.type === "trail" && typeof n.raw.at === "string").map((n) => n.raw.at as string));
+    const followed = new Set(scene.nodes.filter((n) => n.type === "trail" && typeof writtenAt(n.raw.at) === "string").map((n) => writtenAt(n.raw.at) as string));
     for (const node of scene.nodes) {
       const raw = node.raw as SceneNode & { label?: Text; tone?: Tone; about?: Text; dash?: unknown; opacity?: unknown };
       const ball = node.type === "sphere" || node.type === "point";

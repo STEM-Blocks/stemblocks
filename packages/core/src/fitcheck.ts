@@ -8,6 +8,7 @@ import { cameraOf, poseOf, type Camera } from "./camera.ts";
 import { finish } from "./expr.ts";
 import { boxOf, each, floorsOf, framesOf, PAGE, shapes, shapesOf, wordBox, type Box } from "./frame.ts";
 import { aspectOf } from "./layout.ts";
+import { writtenAt } from "./landed.ts";
 import { arrowsOf, toldOf } from "./lens.ts";
 import { light } from "./look.ts";
 import { dot, len, sub, unit, type V3 } from "./math.ts";
@@ -173,7 +174,7 @@ export class Fit {
     this.floors = floorsOf(b.scene);
     for (const n of b.scene.nodes) {
       if (n.raw.show === undefined || n.type === "arrow" || n.type === "line" || n.type === "trail" || n.type === "label" || n.raw.at === undefined) continue;
-      const own = b.scene.nodes.filter((a) => a.type === "arrow" && (a.raw.at === n.id || (a.raw.in === n.raw.in && a.raw.at !== undefined && spot(a.raw.at) === spot(n.raw.at))));
+      const own = b.scene.nodes.filter((a) => a.type === "arrow" && (writtenAt(a.raw.at) === n.id || (a.raw.in === n.raw.in && a.raw.at !== undefined && spot(writtenAt(a.raw.at)) === spot(writtenAt(n.raw.at)))));
       if (own.length) this.riders.set(n.id, own.map((a) => a.id));
     }
   }
@@ -200,7 +201,8 @@ export class Fit {
     this.first = false;
     // The path of a body names it, or goes through the same place
     if (first) for (const n of this.b.scene.nodes) if (n.type === "trail") {
-      const id = typeof n.raw.at === "string" ? n.raw.at : this.b.scene.nodes.find((o) => o.type === "sphere" && o.raw.in === n.raw.in && spot(o.raw.at) === spot(n.raw.at))?.id;
+      const to = writtenAt(n.raw.at);
+      const id = typeof to === "string" ? to : this.b.scene.nodes.find((o) => o.type === "sphere" && o.raw.in === n.raw.in && spot(writtenAt(o.raw.at)) === spot(writtenAt(n.raw.at)))?.id;
       if (id) this.bodies.set(id, 0);
     }
     if (!first && !this.fixed && !this.seen.size && !(this.floors.length && this.bodies.size)) return;
@@ -445,7 +447,7 @@ export class Fit {
     const [w, h] = [(d[2] - d[0]) / (a[2] - a[0]), (d[3] - d[1]) / (a[3] - a[1])];
     // Down in the picture is up in its numbers
     const below = this.mode !== "2d" ? 0 : (d[3] - a[3]) / (a[3] - a[1]);
-    const path = this.b.scene.nodes.find((n) => n.type === "trail" && Array.isArray(n.raw.at));
+    const path = this.b.scene.nodes.find((n) => n.type === "trail" && Array.isArray(writtenAt(n.raw.at)));
     if (below > PAST && path) {
       const y = String((path.raw.at as unknown[])[1] ?? "y");
       out.push({ level: "warning", path: `nodes.${path.id}.at`, message: `This path goes on below the axes, by ${pct(below)} of their height, and the picture shrinks to hold it`, hint: `Its numbers may go on, but stop drawing it there: a \`var\` such as "shownY": "${y} < 0 ? none : ${y}", used in \`at\` of the path, the body and its arrows` });
@@ -482,7 +484,7 @@ export class Fit {
       return (Array.isArray(y) ? y : [y]).map((q: unknown) => { const o = (typeof q === "object" && q ? q : { expr: q }) as { expr?: unknown; x?: unknown }; return { id, x: names(o.x ?? x), y: names(o.expr) }; });
     });
     for (const n of scene.nodes) {
-      const at = n.raw.at;
+      const at = writtenAt(n.raw.at);
       if (n.type !== "sphere" || !Array.isArray(at) || typeof at[0] !== "string" || typeof at[1] !== "string") continue;
       const [a, b] = [names(at[0]), names(at[1])];
       const way = ways.find((w) => [...a].some((v) => v !== "t" && w.x.has(v)) && [...b].some((v) => v !== "t" && !a.has(v) && w.y.has(v)));
@@ -497,7 +499,8 @@ export class Fit {
     for (const { id, type, raw } of scene.nodes) {
       if (type !== "trail" || id.includes("/") || !legend.some((r) => r.bare && r.node !== id && (r.sign === "line" || r.sign === "dash"))) continue;
       if (raw.legend === "none" && raw.label === undefined) out.push({ level: "warning", path: `nodes.${id}.legend`, message: "The picture shows more than one path, and this one has no name", hint: "Take out `legend`, and start its `about` with the name of the path" });
-      const body = typeof raw.at === "string" ? scene.byId.get(raw.at)?.raw : undefined;
+      const to = writtenAt(raw.at);
+      const body = typeof to === "string" ? scene.byId.get(to)?.raw : undefined;
       const [at, r] = [body?.at, body?.r];
       if (body && Array.isArray(at) && typeof r === "string" && at.some((x) => new RegExp(`[+-]\\s*${r.replace(/[^\w]/g, "\\$&")}\\s*$`).test(String(x)))) {
         out.push({ level: "warning", path: `nodes.${raw.at}.at`, message: "This body is moved by its own radius, so its path lies beside the curve it is compared with", hint: `Put its centre on the point itself: take "${r}" out of \`at\`, here and in its arrows` });
@@ -873,8 +876,9 @@ export class Fit {
     const groups = new Map<string, CNode[]>();
     for (const n of nodes) {
       if (n.type !== "arrow" || n.id.includes("/") || n.tone) continue;
-      const on = typeof n.raw.at === "string" ? byId.get(n.raw.at) : undefined;
-      const key = on && Array.isArray(on.raw.at) ? `${on.raw.in}|${spot(on.raw.at)}` : `${n.raw.in}|${spot(n.raw.at ?? [0, 0, 0])}`;
+      const at = writtenAt(n.raw.at);
+      const on = typeof at === "string" ? byId.get(at) : undefined;
+      const key = on && Array.isArray(on.raw.at) ? `${on.raw.in}|${spot(writtenAt(on.raw.at))}` : `${n.raw.in}|${spot(at ?? [0, 0, 0])}`;
       groups.set(key, [...(groups.get(key) ?? []), n]);
     }
     // A word in the scene in the same colour names an arrow too

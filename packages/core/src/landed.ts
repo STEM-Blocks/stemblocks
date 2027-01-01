@@ -17,6 +17,10 @@ const FALLS = new Set(["sphere", "box", "cylinder", "trail"]);
 const STEPS = 90;
 
 type Raw = Record<string, unknown>;
+/** The places as the author wrote them, by those that replace them */
+const wrote = new WeakMap<object, unknown>();
+/** What the author wrote as the place of a node. Whoever compares places asks here. */
+export const writtenAt = (at: unknown): unknown => (typeof at === "object" && at !== null ? (wrote.get(at) ?? at) : at);
 type Same = (src: unknown) => number;
 const numbers = (q: unknown, same?: Same): number[] | undefined => {
   if (!Array.isArray(q)) return undefined;
@@ -110,7 +114,7 @@ export function landed(doc: StemDoc, program: Program): StemDoc {
   const placed = Object.values(doc.nodes).flatMap((n) => {
     const at = (n as unknown as Raw).at;
     const up = upOf(n);
-    return up && FALLS.has(n.type) && Array.isArray(at) && at.length === 3 ? [{ n, at: at as unknown[], up }] : [];
+    return up && FALLS.has(n.type) && Array.isArray(at) && at.length >= 2 ? [{ n, at: at as unknown[], up }] : [];
   });
   for (const { at, up } of placed) {
     if (typeof at[up] !== "string") continue;
@@ -210,7 +214,7 @@ export function landed(doc: StemDoc, program: Program): StemDoc {
       still.add(spot.slot);
     }
     marks.set(h, { mark: mark.name, spots });
-    all.push({ height: heights.get(h)!.f, level, states: shares ? [] : [...family], held: still, mark: mark.slot });
+    all.push({ height: heights.get(h)!.f, level, states: shares ? [] : [...family], held: still, mark: mark.slot, hides: Object.values(doc.nodes).some((n) => typeof n.show === "string" && n.show.includes(h)) });
   }
   program.land = all;
   const nodes = Object.fromEntries(Object.entries(doc.nodes).map(([id, n]) => {
@@ -222,10 +226,12 @@ export function landed(doc: StemDoc, program: Program): StemDoc {
     if (!m) return [id, n];
     // A force and a path end at the landing
     const gone = n.type === "arrow" || n.type === "trail";
-    return [id, { ...n, at: (at as unknown[]).map((v, i) => {
+    const now = (at as unknown[]).map((v, i) => {
       const src = m.spots.get(String(v)) ?? v;
       return i === up && gone ? `${m.mark} > 0 ? none : (${src})` : src;
-    }) } as SceneNode];
+    });
+    wrote.set(now, raw);
+    return [id, { ...n, at: now } as SceneNode];
   }));
   return alikeOf(doc, { ...doc, nodes });
 }

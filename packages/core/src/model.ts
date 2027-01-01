@@ -841,6 +841,8 @@ export type Landing = {
   held: Set<number>;
   /** 1 once it lies there */
   mark: number;
+  /** Its author hides it at the ground, so its forces go at the same moment */
+  hides: boolean;
 };
 
 /**
@@ -868,10 +870,9 @@ export function landings(sim: Sim, all: readonly Landing[]): { at: number; gone:
       else lo = mid;
     }
     below(lo);
-    return { at: lo, gone: hi + 1e-6 * T, e };
+    return { at: lo, gone: l.hides ? lo : hi + 1e-6 * T, e };
   });
 }
-
 
 /** A program with values: set parameters, go to a time, read anything. */
 export class Sim {

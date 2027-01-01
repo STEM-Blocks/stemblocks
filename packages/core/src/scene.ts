@@ -12,6 +12,7 @@ import * as G from "./geo.ts";
 import { hoist, Keep, moving, ROOM } from "./hoist.ts";
 import { body, colorAt, finishOf, materials, onDark, painted, type MapName, type MaterialName, type RGB, type Surface, type Theme, type Tone } from "./look.ts";
 import { along, apply, clamp, compose, cross, det3, dot, ident, invert, len, mix, mul, scaled, sub, turn, unit, type M4, type V3 } from "./math.ts";
+import { writtenAt } from "./landed.ts";
 import { tryCompile, type Program, type Sim } from "./model.ts";
 import { project, ray, type Camera } from "./camera.ts";
 import { Arranger } from "./arrange.ts";
@@ -1405,7 +1406,8 @@ export class SceneRunner {
     const hasCol = !!(p.color && shade);
     const colorFn = p.color as Fn | undefined;
     // A body that is gone from some moment on, such as one that has landed, leaves no path after it
-    let seen = typeof raw.at === "string" ? (this.s.byId.get(raw.at)?.p.show as Fn | undefined) : undefined;
+    const follows = writtenAt(raw.at);
+    let seen = typeof follows === "string" ? (this.s.byId.get(follows)?.p.show as Fn | undefined) : undefined;
     // Nothing goes on below the ground that it came down to
     const floor = this.floorNow(e);
     const at = (t: number, out: number[] | Float32Array, k: number, colOut?: Float32Array | number[], ck = 0) => {
