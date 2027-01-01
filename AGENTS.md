@@ -57,6 +57,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `plot.ts`, `chart.ts` | Charts: the values of the curves, and where everything stands in pixels |
 | `apart.ts` | Names that parts give themselves for the legend, families of curves, and quiet tones that keep curves apart |
 | `dodge.ts` | Names of arrows that step aside, and rest while something only passes; the gap in the line of a dimension |
+| `places.ts` | One fixed place for each name over the whole run, looked at ahead at some moments; the thin line to a part from a name that stands off it. `stem.ts` looks ahead and keeps the places |
 | `inner.ts` | Arrows inside or behind a body, which show through it, and the inner one of two arrows along one line |
 | `text.ts`, `tidy.ts` | Words, numbers and maths, and a 0 where only rounding is left |
 | `webgl.ts`, `svg.ts`, `raster.ts` | Three painters: the browser, the server, the command line |

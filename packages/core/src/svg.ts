@@ -3,6 +3,7 @@
  * runs, and what a printed page shows. Only what can be seen is written, in an order that was
  * worked out from the picture itself, so parts that pass through each other come out right.
  */
+import { LEAD_SEEN, NAME_LEAD, type Places } from "./places.ts";
 import { overLight, PALE_EDGE } from "./behind.ts";
 import type { Camera } from "./camera.ts";
 import { arrange } from "./dodge.ts";
@@ -15,7 +16,7 @@ import { unit } from "./math.ts";
 import type { Item, LabelItem } from "./scene.ts";
 import { casingOf, drawn, esc, parseTex, partText, ROOMY, texNow, type Part, type Tex } from "./text.ts";
 
-export type SvgOptions = { width?: number; theme?: Theme; env: Env; locale?: string; fade?: (n: string) => number; title?: string; background?: string; labels?: boolean };
+export type SvgOptions = { width?: number; theme?: Theme; env: Env; locale?: string; fade?: (n: string) => number; title?: string; background?: string; labels?: boolean; /** Where the names stand, when a block has chosen it for its whole run: see `places` of a stem */ places?: { now: Places; was?: Places; part: number } };
 
 const n1 = (v: number) => (Math.round(v * 10) / 10).toString();
 
@@ -69,7 +70,7 @@ export function toSvg(items: readonly Item[], cam: Camera, o: SvgOptions): strin
     const inside = draw(flatten(it.items, within(cam), side, side, { theme, fade: o.fade, wires: true }), side, side, within(cam).width * 1e-3);
     return `<g${op(alpha)}>${lead}${ring(x, y, r, "none", 0, page)}<g transform="translate(${n1(x - side / 2)} ${n1(y - side / 2)})" clip-path="url(#${id})">${inside}</g>${ring(x, y, r, ink, RIM)}</g>`;
   }).join("");
-  if (o.labels !== false) arrange(items, cam, { env: o.env, w: W, h: H, letter: 8.4, locale: o.locale, fade: o.fade });
+  if (o.labels !== false) arrange(items, cam, { env: o.env, w: W, h: H, letter: 8.4, locale: o.locale, fade: o.fade, places: o.places });
   const words = o.labels === false ? "" : items.filter((i): i is LabelItem => i.t === "label").map((l) => {
     const v = cam.vp;
     const [x, y, z] = l.at;
@@ -85,9 +86,10 @@ export function toSvg(items: readonly Item[], cam: Camera, o: SvgOptions): strin
     const halo = day ? PALE_EDGE : (o.background ?? groundOf(theme));
     const sw = n1(casingOf(l.size));
     const alpha = op(l.alpha * (o.fade?.(l.node) ?? 1));
-    if (l.text.some((q) => q.t === "tex" && /\\(?:[dt]?frac|sqrt)\b/.test(q.s))) return svgRichLabel(l.text, l.side, px, py, font, fill, halo, sw, alpha, env, locale);
+    const lead = l.lead ? `<path d="M${l.lead.slice(0, 2).map(n1).join(" ")}L${l.lead.slice(2).map(n1).join(" ")}" fill="none" stroke="${hex(theme.tones[l.tone])}" stroke-width="${NAME_LEAD}"${op(l.alpha * (o.fade?.(l.node) ?? 1) * LEAD_SEEN)}/>` : "";
+    if (l.text.some((q) => q.t === "tex" && /\\(?:[dt]?frac|sqrt)\b/.test(q.s))) return lead + svgRichLabel(l.text, l.side, px, py, font, fill, halo, sw, alpha, env, locale);
     const [dx, anchor, dy] = sideOffset(l.side, font);
-    return `<text${l.size ? ` font-size="${n1(font)}"` : ""} x="${n1(px + dx)}" y="${n1(py + dy)}" text-anchor="${anchor}" fill="${fill}" stroke="${esc(halo)}" stroke-width="${sw}" paint-order="stroke" stroke-linejoin="round"${alpha}>${esc(s)}</text>`;
+    return `${lead}<text${l.size ? ` font-size="${n1(font)}"` : ""} x="${n1(px + dx)}" y="${n1(py + dy)}" text-anchor="${anchor}" fill="${fill}" stroke="${esc(halo)}" stroke-width="${sw}" paint-order="stroke" stroke-linejoin="round"${alpha}>${esc(s)}</text>`;
   }).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img"${o.title ? ` aria-label="${esc(o.title)}"` : ""}>${defs.size ? `<defs>${[...defs.values()].join("")}</defs>` : ""}${o.background ? `<rect width="${W}" height="${H}" fill="${esc(o.background)}"/>` : ""}<g stroke-linejoin="round">${shapes}${round}</g>${words ? `<g font-family='B612, "STIX Two Text", system-ui, sans-serif' font-size="15" font-weight="600">${words}</g>` : ""}</svg>`;
 }

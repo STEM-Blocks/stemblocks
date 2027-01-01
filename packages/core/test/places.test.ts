@@ -1,0 +1,111 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { project } from "../src/camera.ts";
+import { arrange, boxOf, type Box } from "../src/dodge.ts";
+import { aimOf, leadOf, placed } from "../src/places.ts";
+import type { LabelItem } from "../src/scene.ts";
+import { Stem } from "../src/stem.ts";
+import { toSvg } from "../src/svg.ts";
+import type { StemDoc } from "../src/types.ts";
+
+const W = 700;
+const base = { stem: 1, id: "x", title: "Test", about: "A test of names.", view: { mode: "2d", modes: ["2d"], center: [0, 0, 0], width: 10 }, time: { duration: 4 } };
+const make = (nodes: object, more: object = {}, calm = true) => new Stem({ ...base, ...more, nodes } as unknown as StemDoc, { calm });
+/** The names at a moment, each with its middle and with the point that it belongs to, in pixels. */
+const names = (s: Stem, once = true) => {
+  s.sim.at(s.t);
+  const items = s.items(true);
+  const cam = s.camera();
+  const h = W / cam.aspect;
+  const at = (p: readonly number[]) => {
+    const q = project(cam, p[0], p[1], p[2]);
+    return [q[0] * W, q[1] * h];
+  };
+  const own = new Map(items.flatMap((i) => (i.t === "label" ? [[i.node, at(i.at)] as const] : [])));
+  arrange(items, cam, { env: s.env, w: W, h, places: s.places({ w: W, h, letter: 8.4 }, once) });
+  return new Map(items.flatMap((i) => {
+    if (i.t !== "label") return [];
+    const [x, y] = at(i.at);
+    const b = boxOf(i.side, x, y, 30, 18, [0, 0, 0, 0]);
+    return [[i.node, { l: i as LabelItem, b, x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2, from: own.get(i.node)! }] as const];
+  }));
+};
+const passing = {
+  still: { type: "sphere", at: [0, 0, 0], r: 0.3, label: "P" },
+  ball: { type: "sphere", at: ["-4 + 2*t", 0.7, 0], r: 0.3 },
+  low: { type: "sphere", at: ["4 - 2*t", -0.7, 0], r: 0.3 },
+};
+
+test("a name has one place for the whole run, whatever comes by", () => {
+  const s = make(passing);
+  const seen = new Set<string>();
+  for (let t = 0; t <= 4; t += 0.1) {
+    s.seek(t);
+    const q = names(s).get("still")!;
+    assert.ok(q.l.alpha > 0.2 && q.l.steady);
+    seen.add(`${(q.x - q.from[0]).toFixed(1)} ${(q.y - q.from[1]).toFixed(1)}`);
+  }
+  assert.equal(seen.size, 1, [...seen].join(", "));
+});
+test("the name of an arrow that turns goes round with it, and does not hop", () => {
+  const s = make({ a: { type: "arrow", at: [0, 0, 0], vec: ["2*cos(1.5*t)", "2*sin(1.5*t)", 0], label: "$F$" } });
+  let last: { x: number; y: number } | undefined;
+  for (let t = 0; t <= 4; t += 0.05) {
+    s.seek(t);
+    const q = names(s).get("a")!;
+    if (last) assert.ok(Math.hypot(q.x - last.x, q.y - last.y) < 24, `it jumps at ${t.toFixed(2)}`);
+    last = q;
+  }
+});
+const crowd = {
+  p: { type: "sphere", at: [0, 0, 0], r: 0.08, label: "Here" },
+  ...Object.fromEntries(Array.from({ length: 8 }, (_, k) => [`b${k}`, { type: "sphere", at: [0.62 * Math.cos((k * Math.PI) / 4), 0.62 * Math.sin((k * Math.PI) / 4), 0], r: 0.22 }])),
+};
+test("where nothing near is free a name stands further off, and every painter draws the line to its part", () => {
+  const s = make(crowd);
+  const { l, b, from } = names(s).get("p")!;
+  assert.ok(l.lead, "it has a line");
+  const gap = Math.hypot(Math.max(b[0] - from[0], 0, from[0] - b[2]), Math.max(b[1] - from[1], 0, from[1] - b[3]));
+  assert.ok(gap > 20, `only ${gap} px away`);
+  assert.ok(Math.hypot(l.lead[2] - from[0], l.lead[3] - from[1]) < 12, "the line ends at its part");
+  const cam = s.camera();
+  const svg = (places: ReturnType<Stem["places"]>) => toSvg(s.items(true), cam, { env: s.env, width: W, places });
+  assert.ok(svg(s.places({ w: W, h: W / cam.aspect, letter: 8.4 }, true)).split("<path").length > svg(undefined).split("<path").length);
+});
+test("after a setting has moved a name glides to its new place", () => {
+  const s = make({ p: { type: "sphere", at: [0, 0, 0], r: 0.2, label: "P" }, wall: { type: "box", at: ["x", 0.55, 0], size: [3, 0.5, 0.2] }, low: { type: "box", at: [0.9, "-x/10 - 0.1", 0], size: [1.2, 0.7, 0.2] } }, { params: { x: { value: 6, min: 0, max: 6, label: "x" } } }, false);
+  s.show(true);
+  const first = names(s).get("p")!;
+  s.set({ x: 0 });
+  assert.equal(names(s, false).get("p")!.x - first.x, 0, "it waits while the setting moves");
+  const way: [number, number][] = [];
+  const until = performance.now() + 3000;
+  for (let same = 0; same < 40 && performance.now() < until; ) {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 8);
+    s.step(0.016);
+    const q = names(s, false).get("p")!;
+    const was = way.at(-1);
+    way.push([q.x, q.y]);
+    same = was && Math.hypot(was[0] - q.x, was[1] - q.y) < 0.01 ? same + 1 : 0;
+  }
+  const [end, start] = [way.at(-1)!, way[0]];
+  assert.ok(Math.hypot(end[0] - start[0], end[1] - start[1]) > 8, "it has moved");
+  const most = Math.max(...way.slice(1).map((q, i) => Math.hypot(q[0] - way[i][0], q[1] - way[i][1])));
+  assert.ok(most < 0.5 * Math.hypot(end[0] - start[0], end[1] - start[1]), `one picture carries it ${most} px`);
+});
+test("a curve that is drawn with a formula of its own range is known ahead too", () => {
+  const s = make({ c: { type: "line", curve: { over: { a: [0, 1, 40] }, at: ["-4 + 8*a", "a^2", 0] }, label: "edge" } });
+  assert.ok(names(s).get("c")!.l.steady);
+});
+test("the box beside an arrow touches neither it nor its line, at every angle", () => {
+  for (let k = 0; k < 24; k++) {
+    const u = (k * Math.PI) / 12;
+    const shaft: Box = [0, 0, 80 * Math.cos(u), 80 * Math.sin(u)];
+    for (const turn of [-1, 1]) {
+      const b = placed({ side: "center", dx: 0, dy: 0, way: [0.5, turn], wide: 40 }, { x: 0, y: 0, wide: 40, high: 18, shaft }, [0, 0, 0, 0]);
+      for (let q = 0; q <= 1; q += 0.05) assert.ok(!(shaft[2] * q > b[0] && shaft[2] * q < b[2] && shaft[3] * q > b[1] + 2 && shaft[3] * q < b[3] - 2));
+    }
+  }
+  assert.deepEqual(aimOf(100, 0, [0, 0, 80, 0]), [72, 0]);
+  assert.equal(leadOf([0, 0, 40, 18], 45, 9), undefined, "no line where the name stands right there");
+});

@@ -5,6 +5,7 @@
 import { project, ray, type Camera } from "./camera.ts";
 import { mountCuts, type CutWords } from "./cuthands.ts";
 import { arrange, type Memory } from "./dodge.ts";
+import { LEAD_SEEN } from "./places.ts";
 import type { Env } from "./expr.ts";
 import { dark, light, rgb, type Theme, type Tone } from "./look.ts";
 import type { V3 } from "./math.ts";
@@ -134,6 +135,9 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   const layer = document.createElement("div");
   layer.dataset.slot = "stem-labels";
   layer.setAttribute("aria-hidden", "true");
+  // Lines from names that stand off their parts
+  const leads = layer.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "svg"));
+  leads.dataset.slot = "stem-leads";
   host.append(canvas, layer);
   const target = targetOn(stem, host, o.markLabel);
   const card = painter();
@@ -214,7 +218,9 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     const ways = tips.items(theme);
     const ruled = measure.items(theme, cam);
     const all = pale.length || ways.length || ruled.length || runs.length ? [...runs, ...pale, ...(gl && !cam.offset ? outlines(pale, cam, theme) : []), ...ways, ...items, ...ruled] : items;
-    arrange(cam.offset ? all : items, cam, { env: stem.env, w, h, letter: (phone ? 7.4 : 8.4) * letter, locale: stem.locale, memory: sides, handles: shownHandles, fade: stem.focused ? stem.fade : undefined, live: full || alone ? undefined : sides });
+    const wide = (phone ? 7.4 : 8.4) * letter;
+    const places = stem.places({ w, h, letter: wide, handles: shownHandles }, false, w / h, host.parentElement?.hasAttribute("data-wide-story"));
+    arrange(cam.offset ? all : items, cam, { env: stem.env, w, h, letter: wide, locale: stem.locale, memory: sides, places, handles: shownHandles, fade: stem.focused ? stem.fade : undefined, live: full || alone ? undefined : sides });
     const focus = stem.focused;
     if (gl && ctx) {
       if (canvas.style.display) {
@@ -255,7 +261,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   // ---------------------------------------------------------------- words
 
-  type Word = { el: HTMLElement; src: unknown; live: { at: Text | HTMLElement; k: number; was?: string }[]; seen: number; side?: string; /** When it was last asked what lies behind it */ asked?: number };
+  type Word = { el: HTMLElement; lead?: SVGPathElement; src: unknown; live: { at: Text | HTMLElement; k: number; was?: string }[]; seen: number; side?: string; /** When it was last asked what lies behind it */ asked?: number };
   const pool = new Map<string, Word>();
   let round = 0;
   let readTick = -1;
@@ -305,6 +311,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     const fresh = readTick !== stem.readTick;
     if (fresh) readTick = stem.readTick;
     let looked = !theme.dark;
+    const { nameless } = stem;
     clearTimeout(grounding);
     grounding = setTimeout(grounds, 120);
     for (const l of items) {
@@ -312,6 +319,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       let q = pool.get(l.key);
       if (q && q.src !== l.text) {
         q.el.remove();
+        q.lead?.remove();
         q = undefined;
       }
       if (!q) pool.set(l.key, (q = build(l)));
@@ -334,7 +342,21 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
         else (one.at as Text).data = s;
       }
       const p = put(l.at);
-      const a = l.alpha * stem.fade(l.node);
+      const a = nameless ? 0 : l.alpha * stem.fade(l.node);
+      if (l.lead && p && a > 0.2) {
+        if (!q.lead) {
+          q.lead = leads.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "path"));
+          q.lead.dataset.tone = l.tone;
+          const own = q.el.style.getPropertyValue("--tone");
+          if (own) q.lead.style.setProperty("--tone", own);
+        }
+        const [x0, y0, x1, y1] = l.lead.map((v) => v.toFixed(1));
+        q.lead.setAttribute("d", `M${x0} ${y0}L${x1} ${y1}`);
+        q.lead.style.opacity = String(Math.round(a * 100 * LEAD_SEEN) / 100);
+      } else if (q.lead) {
+        q.lead.remove();
+        q.lead = undefined;
+      }
       if (p && a > 0.2 && theme.dark && (q.asked === undefined || (!looked && performance.now() - q.asked > 500))) {
         looked = true;
         ground(l, q);
@@ -348,7 +370,9 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
         if (q.side !== goes) {
           const [a, b] = GOES[l.side] ?? GOES.right;
           q.el.style.translate = `calc(${a} + ${sx.toFixed(1)}px) calc(${b} + ${sy.toFixed(1)}px)`;
-          if (q.side && (l.free || l.shaft || l.autoSide)) q.el.dataset.steps = "";
+          // A place for the whole run is gone to frame by frame
+          if (l.steady) delete q.el.dataset.steps;
+          else if (q.side && (l.free || l.shaft || l.autoSide)) q.el.dataset.steps = "";
           q.side = goes;
         }
       }
@@ -356,6 +380,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     for (const [k, q] of pool) {
       if (q.seen === round) continue;
       q.el.remove();
+      q.lead?.remove();
       pool.delete(k);
     }
     grips();

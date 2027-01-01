@@ -45,6 +45,7 @@ export type LabelItem = { t: "label"; size?: number; node: string; key: string; 
   /** It names an arrow, and the author chose the side. It only leaves that when it would lie on an arrow or on words */ shaft?: { from: V3; to: V3 };
   /** Other places that name the same thing as well: along a curve, or on the other side of an axis */ spots?: V3[];
   /** How far it stepped to a free place, in pixels. `at` has moved with it */ step?: readonly [number, number];
+  /** It stands off its part: the line to that, from x, y to x, y in pixels */ lead?: readonly [number, number, number, number]; /** Its place was chosen for the whole run, so `at` goes on smoothly and no painter adds a motion of its own */ steady?: boolean;
   /** It stands in this line, which is broken there: the pieces before and after it, and where the marks at the ends reach to, on the side where there is room */ split?: { from: V3; to: V3; middle: V3; aside: V3; first: Float32Array[]; second: Float32Array[] } };
 export type Item = MeshItem | LineItem | LabelItem | LoupeItem;
 

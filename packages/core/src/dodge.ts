@@ -1,7 +1,8 @@
 /**
  * Names of arrows step aside. An arrow turns and grows, so no fixed side suits its name for long. By
  * itself it stands past the tip. Where it would cover other words or lie on a line, and another side
- * is clearly free, it goes there, and stays until that side gets worse.
+ * is clearly free, it goes there, and stays until that side gets worse. This is for one moment that is known alone.
+ * A block that can look ahead gives `places`, chosen for its whole run in places.ts, and then no name changes sides.
  */
 import { unseen } from "./behind.ts";
 import { project, type Camera } from "./camera.ts";
@@ -9,6 +10,7 @@ import type { Env } from "./expr.ts";
 import type { Geo } from "./geo.ts";
 import { wordAt } from "./loupe.ts";
 import { crossing, mix, type V3 } from "./math.ts";
+import { aimOf, leadOf, placed, slid, type Places } from "./places.ts";
 import type { Item, LabelItem } from "./scene.ts";
 import { shownBy, type ShownUnits } from "./shown.ts";
 import { labelExtent, plain, valuesOf, type Part } from "./text.ts";
@@ -16,12 +18,29 @@ import { labelExtent, plain, valuesOf, type Part } from "./text.ts";
 /** Whether a label is a tick number on an axis (marked by axes.ts). */
 export const isAxisNumber = (l: { key: string }): boolean => l.key.includes(":tick:");
 
-type Box = [number, number, number, number];
+export type Box = [number, number, number, number];
 /** The side of each name, and the one it would have had when it was chosen */
 export type Memory = Map<string, { side: string; first: string; /** How far it stepped away from a rod, in pixels */ step?: readonly [number, number]; /** Which of its other places it took */ spot?: number; /** There was no room, so it is not drawn */ gone?: boolean; /** How often it has moved since things were at rest */ moves?: number; /** Places that it had to leave since then. Something comes by there, and will again */ worn?: Record<string, number>; /** When it came there, and since when it stands badly, in ms */ since?: number; bad?: number; /** Where its part was, in pixels */ x?: number; y?: number }>;
 /** A round drag handle on the screen, in pixels */
 export type HandleSpot = { x: number; y: number; r?: number };
-export type Room = { env: Env; /** Size of the picture in pixels */ w: number; h: number; /** Of a letter, in pixels */ letter?: number; locale?: string; memory?: Memory; handles?: readonly HandleSpot[]; /** How much is left of a part beside those in focus */ fade?: (node: string) => number; /** The page that shows this while it moves. What is covered is then looked up a few times a second */ live?: object; /** The time of that page in ms, for a test that runs faster than it */ now?: number };
+export type Room = { env: Env; /** Size of the picture in pixels */ w: number; h: number; /** Of a letter, in pixels */ letter?: number; locale?: string; memory?: Memory; handles?: readonly HandleSpot[]; /** How much is left of a part beside those in focus */ fade?: (node: string) => number; /** The page that shows this while it moves. What is covered is then looked up a few times a second */ live?: object; /** The time of that page in ms, for a test that runs faster than it */ now?: number;
+  /** The places that were chosen for the whole run, and those before them while the names go from there */ places?: { now: Places; was?: Places; /** How far they have come, 0 to 1 */ part: number };
+  /** Only tells what stands where, and leaves the names alone: for places.ts, which looks at many moments before it places a name */ survey?: (crowd: Crowd) => void };
+/** One moment in pixels: the names with what they belong to, and all that they should not lie on. */
+export type Crowd = {
+  w: number; h: number; /** The height of a line of words */ row: number; /** The room of each of two pictures */ halves?: readonly [number, number];
+  names: readonly Named[]; /** Words that never move */ words: readonly Box[]; numbers: readonly Box[];
+  lines: { n: number; at: Float64Array; weight: Float64Array; node: readonly string[] };
+  rods: { n: number; at: Float64Array; half: Float64Array; arrow: Uint8Array; node: readonly string[] };
+  bodies: { n: number; at: Float64Array; round: Uint8Array; node: readonly string[] };
+  dots: { n: number; at: Float64Array; node: readonly string[] };
+  tips: { n: number; at: Float64Array; node: readonly string[] };
+  handles: readonly HandleSpot[];
+};
+export type Named = {
+  key: string; node: string; x: number; y: number; wide: number; high: number; first: string; /** The author chose its side */ fixed: boolean; /** It gives way first */ late: boolean; /** Words that were put on a part on purpose */ anchored: boolean;
+  /** The arrow that it names, from its tail to its tip */ shaft?: Box; spots?: readonly (readonly [number, number] | null)[];
+};
 
 /** What is covered, for each page that moves, and when it was looked up */
 const glances = new WeakMap<object, { at: number; lost: Set<string> }>();
@@ -136,7 +155,7 @@ function circleCover(a: Box, cx: number, cy: number, r: number, pad = 0): number
   return Math.max(bx * by * ((R - d) / R), (R - d) * Math.min(a[2] - a[0], a[3] - a[1]) * 0.5);
 }
 
-function boxOf(l: LabelItem, side: string, x: number, y: number, wide: number, high: number, out: Box): Box {
+export function boxOf(side: string, x: number, y: number, wide: number, high: number, out: Box): Box {
   const left =
     side === "left" ? x - wide - 9
     : side === "right" ? x + 9
@@ -353,7 +372,7 @@ function inCopies(items: readonly Item[], at: (p: ArrayLike<number>) => [number,
       if (n > most || (n === most && far < short)) [best, most, short] = [found, n, far];
     }
     if (most < all.length * 0.9) continue;
-    const boxes = all.map((l, i) => boxOf(l, l.side, places[i][0], places[i][1], wide(l), tall(l), [0, 0, 0, 0]));
+    const boxes = all.map((l, i) => boxOf(l.side, places[i][0], places[i][1], wide(l), tall(l), [0, 0, 0, 0]));
     const bad = boxes.some((b, i) => parts.some((q) => q !== best[i] && coverPad(b, q[0], q[1], q[2], q[3], 0) > 0.15 * (b[2] - b[0]) * (b[3] - b[1])) || boxes.some((q, j) => j > i && coverPad(b, q[0], q[1], q[2], q[3], 0) > 0.1 * (b[2] - b[0]) * (b[3] - b[1])));
     for (const l of all) out.add(l);
     if (!bad) continue;
@@ -417,7 +436,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
           i.alpha = s.alpha;
           i.size = s.size;
           i.tone = s.tone;
-          i.step = undefined;
+          i.step = i.lead = i.steady = undefined;
         } else origins.set(i, { at: [i.at[0], i.at[1], i.at[2]], side: i.side, alpha: i.alpha, size: i.size, tone: i.tone });
       }
       labelCount++;
@@ -650,7 +669,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
   };
   /** Whether a name lies wholly on one body, as the letter on a cart. Its author put it there, so it stays */
   const onBody = (l: LabelItem, x: number, y: number): boolean => {
-    const b = boxOf(l, "center", x, y, wide(l), tall(l), [0, 0, 0, 0]);
+    const b = boxOf("center", x, y, wide(l), tall(l), [0, 0, 0, 0]);
     for (let j = 0; j < ns * 4; j += 4) if (b[0] >= solids[j] && b[1] >= solids[j + 1] && b[2] <= solids[j + 2] && b[3] <= solids[j + 3]) return true;
     return large.some((q) => b[0] >= q[0] && b[1] >= q[1] && b[2] <= q[2] && b[3] <= q[3]);
   };
@@ -717,19 +736,19 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     }
     if (marked) {
       if (!l.alpha) continue;
-      taken.push(boxOf(l, l.side, x, y, wide(l), tall(l), [0, 0, 0, 0]));
+      taken.push(boxOf(l.side, x, y, wide(l), tall(l), [0, 0, 0, 0]));
       continue;
     }
     if (isAxisNumber(l)) {
-      const own = boxOf(l, l.side, x, y, wide(l), tall(l), [0, 0, 0, 0]);
+      const own = boxOf(l.side, x, y, wide(l), tall(l), [0, 0, 0, 0]);
       const q = l.spots?.[0];
       if (q) see(q[0], q[1], q[2]);
-      ticks.push({ l, box: own, other: q && deep > 0 ? { at: q, box: boxOf(l, l.side, px, py, wide(l), tall(l), [0, 0, 0, 0]) } : undefined });
+      ticks.push({ l, box: own, other: q && deep > 0 ? { at: q, box: boxOf(l.side, px, py, wide(l), tall(l), [0, 0, 0, 0]) } : undefined });
       continue;
     }
     // The name of a case stands over its picture, and the names in the picture step aside
     if (l.inside || l.split || l.key.startsWith("case:") || (l.side === "center" && !l.spots && ownSolid(l.node))) {
-      taken.push(boxOf(l, l.side, x, y, wide(l), tall(l), [0, 0, 0, 0]));
+      taken.push(boxOf(l.side, x, y, wide(l), tall(l), [0, 0, 0, 0]));
       continue;
     }
     const shaft = l.free ?? l.shaft;
@@ -756,6 +775,36 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       fixedNames.push({ l, x, y, deep: d, fixedSide: !l.autoSide || (l.side === "center" && !l.spots && onBody(l, x, y)) });
     }
   }
+  if (o.survey) {
+    const inPixels = (q: V3): readonly [number, number] => {
+      const p = at(q);
+      return [p[0], p[1]];
+    };
+    const weakOnes = new Set(fixedNames.filter((q) => !q.fixedSide && thin.has(q.l.node)).map((q) => q.l));
+    o.survey({
+      w, h, row,
+      halves: two && cam.offset ? (cam.across ? [w / 2, h] : [w, h / 2]) : undefined,
+      names: [...fixedNames, ...freeNames].map(({ l, x, y, fixedSide }) => {
+        const own = l.free ?? l.shaft;
+        return {
+          key: l.key, node: l.node, x, y, wide: wide(l), high: tall(l), first: l.free?.side ?? l.autoSide ?? l.side, fixed: fixedSide, late: weakOnes.has(l),
+          anchored: fixedSide && (!!own || l.side === "center"), shaft: own && [...inPixels(own.from), ...inPixels(own.to)] as Box,
+          spots: l.spots?.map((q) => {
+            const p = at(q);
+            return p[2] > 0 && p[0] >= 0 && p[0] <= w && p[1] >= 0 && p[1] <= h ? [p[0], p[1]] as const : null;
+          }),
+        };
+      }),
+      words: taken.slice(), numbers: ticks.map((q) => q.box),
+      lines: { n, at: segs.slice(0, n * 4), weight: segWeight.slice(0, n), node: segNodes.slice(0, n) },
+      rods: { n: nm, at: meshSegs.slice(0, nm * 4), half: meshSegHalf.slice(0, nm), arrow: meshSegArrow.slice(0, nm), node: meshSegNodes.slice(0, nm) },
+      bodies: { n: ns, at: solids.slice(0, ns * 4), round: solidRound.slice(0, ns), node: solidNodes.slice(0, ns) },
+      dots: { n: nd, at: dots.slice(0, nd * 3), node: dotNodes.slice(0, nd) },
+      tips: { n: nt, at: tips.slice(0, nt * 2), node: tipNodes.slice(0, nt) },
+      handles: handles ?? [],
+    });
+    return;
+  }
   // Nothing movable or obstructing (e.g. a scene of plain authored labels only)
   if (!fixedNames.length && !freeNames.length && !hCount && !ns && !nm && !ticks.length) return;
   // Place authored/point labels first so free arrow labels step aside from them
@@ -767,6 +816,57 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
   const cellW = two && cam.across ? w / 2 : w;
   const cellH = two && cam.across === false ? h / 2 : h;
   const box: Box = [0, 0, 0, 0];
+  const { places } = o;
+  if (places) {
+    // Names of what a step is about stay. Another one that lies on them goes
+    const weight = (q: { l: LabelItem }) => +((o.fade?.(q.l.node) ?? 1) < 0.99);
+    names.sort((a, b) => weight(a) - weight(b));
+    const end = (key: string, at: Places, n: Parameters<typeof placed>[1], fixed: boolean): { box: Box; x: number; y: number; lead?: boolean; side: string } | undefined => {
+      const p = at.get(key);
+      const q = p?.spot === undefined ? null : n.spots?.[p.spot];
+      if (!p) return;
+      const b = placed(p, n, [0, 0, 0, 0]);
+      const [x, y] = q ?? [n.x, n.y];
+      const second = key.startsWith("pin:");
+      const [dx, dy] = slid(b, x, y, cellW, cellH, fixed && !n.shaft ? 0 : AIR, second ? w - cellW : 0, second ? h - cellH : 0);
+      return { box: [b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy], x, y, lead: p.lead, side: p.way ? "center" : p.side };
+    };
+    for (let k = 0; k < names.length; k++) {
+      const { l, x, y, fixedSide } = names[k];
+      const own = l.free ?? l.shaft;
+      const shaft = own && ([...at(own.from).slice(0, 2), ...at(own.to).slice(0, 2)] as Box);
+      const n = { x, y, wide: wide(l), high: tall(l), shaft, spots: l.spots?.map((q) => {
+        const p = at(q);
+        return p[2] > 0 && p[0] >= 0 && p[0] <= w && p[1] >= 0 && p[1] <= h ? ([p[0], p[1]] as const) : null;
+      }) };
+      const to = end(l.key, places.now, n, fixedSide);
+      if (!to) continue;
+      names.splice(k--, 1);
+      const from = places.was && places.part < 1 ? end(l.key, places.was, n, fixedSide) : undefined;
+      const b = to.box;
+      if (from) for (let i = 0; i < 4; i++) b[i] = mix(from.box[i], b[i], places.part);
+      let over = 0;
+      for (const t of taken) over = Math.max(over, cover(b, t) / (n.wide * n.high));
+      const last = memory?.get(l.key);
+      const gone = over > (last?.gone ? 0.05 : 0.15);
+      memory?.set(l.key, { side: to.side, first: l.free?.side ?? l.autoSide ?? l.side, ...(gone && { gone }) });
+      l.steady = true;
+      l.side = to.side;
+      // From the place on that side which has its box there
+      boxOf(to.side, 0, 0, n.wide, n.high, box);
+      l.at = shifted(b[0] - box[0] - x, b[1] - box[1] - y, l.at);
+      if (gone) {
+        l.alpha = 0;
+        continue;
+      }
+      if (to.lead || from?.lead) {
+        let body: Float64Array | null = null;
+        for (let i = 0; i < ns; i++) if (solidNodes[i] === l.node && to.x >= solids[i * 4] - 1 && to.y >= solids[i * 4 + 1] - 1 && to.x <= solids[i * 4 + 2] + 1 && to.y <= solids[i * 4 + 3] + 1) body = solids.subarray(i * 4, i * 4 + 4);
+        l.lead = leadOf(b, ...aimOf(to.x, to.y, shaft), body);
+      }
+      taken.push(b);
+    }
+  }
   for (const name of names) {
     const { l, fixedSide } = name;
     let { x, y, deep: d } = name;
@@ -880,7 +980,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     };
     /** How badly the words stand there. */
     const cost = (side: string, cx: number, cy: number, most: number): number => {
-      boxOf(l, side, cx, cy, long, high, box);
+      boxOf(side, cx, cy, long, high, box);
       // It is judged where it would end up, and a side where it need not slide is better
       slide(box);
       const sx = slideX, sy = slideY;
@@ -973,7 +1073,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     }
 
     // If the best standard side still overlaps a handle, filled body, or another label, push clear of it
-    boxOf(l, side, x, y, long, high, box);
+    boxOf(side, x, y, long, high, box);
     let bestDx = 0;
     let bestDy = 0;
     let stepped = false;
@@ -998,7 +1098,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
         const dist = Math.hypot(dx, dy);
         if (dist > 3 * high) return;
         // A wide name can slide along a line while its edge stays near the anchor.
-        boxOf(l, candSide, x + dx, y + dy, long, high, box);
+        boxOf(candSide, x + dx, y + dy, long, high, box);
         if (Math.hypot(Math.max(0, box[0] - x, x - box[2]), Math.max(0, box[1] - y, y - box[3])) > 2 * high) return;
         moved = true;
         const sc = cost(candSide, x + dx, y + dy, bestScore) + dist * 0.22;
@@ -1013,10 +1113,10 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
 
       if (crowded) for (const r of among ? FAR : STEPS) for (const [s, ax, ay] of WAYS) {
         // From the middle of the words on that side to where their middle should be
-        boxOf(l, s, x, y, long, high, box);
+        boxOf(s, x, y, long, high, box);
         tryPush(s, x + ax * (r + Math.max(0, long / 2 - 8)) - (box[0] + box[2]) / 2, y + ay * r - (box[1] + box[3]) / 2);
       }
-      boxOf(l, side, x, y, long, high, box);
+      boxOf(side, x, y, long, high, box);
 
       // Helper: push box outside an obstacle rectangle [ox0, oy0, ox1, oy1] with margin
       const pushAround = (ox0: number, oy0: number, ox1: number, oy1: number, margin: number, round = false) => {
@@ -1069,11 +1169,11 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
           pushAround(hItem.x - hr, hItem.y - hr, hItem.x + hr, hItem.y + hr, HANDLE_CLEAR, true);
           // Also try vertical stacking on the preferred side (above/below handle) when horizontal is taken
           for (const t of taken) {
-            if (coverPad(boxOf(l, "left", hItem.x - hr - HANDLE_CLEAR + 9, y, long, high, [0, 0, 0, 0]), t[0], t[1], t[2], t[3], 2) > 0) {
+            if (coverPad(boxOf("left", hItem.x - hr - HANDLE_CLEAR + 9, y, long, high, [0, 0, 0, 0]), t[0], t[1], t[2], t[3], 2) > 0) {
               tryPush("left", hItem.x - hr - HANDLE_CLEAR + 9 - x, t[1] - 4 - high * 0.5 - y);
               tryPush("left", hItem.x - hr - HANDLE_CLEAR + 9 - x, t[3] + 4 + high * 0.5 - y);
             }
-            if (coverPad(boxOf(l, "right", hItem.x + hr + HANDLE_CLEAR - 9, y, long, high, [0, 0, 0, 0]), t[0], t[1], t[2], t[3], 2) > 0) {
+            if (coverPad(boxOf("right", hItem.x + hr + HANDLE_CLEAR - 9, y, long, high, [0, 0, 0, 0]), t[0], t[1], t[2], t[3], 2) > 0) {
               tryPush("right", hItem.x + hr + HANDLE_CLEAR - 9 - x, t[1] - 4 - high * 0.5 - y);
               tryPush("right", hItem.x + hr + HANDLE_CLEAR - 9 - x, t[3] + 4 + high * 0.5 - y);
             }
@@ -1100,7 +1200,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
         stepped = bestDx !== 0 || bestDy !== 0;
       } else bestDx = bestDy = 0;
     }
-    boxOf(l, side, x + bestDx, y + bestDy, long, high, box);
+    boxOf(side, x + bestDx, y + bestDy, long, high, box);
     slide(box);
     if (stepped) l.step = [bestDx, bestDy];
     const kept: [number, number] = [bestDx, bestDy];
@@ -1112,7 +1212,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       l.at = [l.at[0] + du * cr0 + dv * cu0, l.at[1] + du * cr1 + dv * cu1, l.at[2] + du * cr2 + dv * cu2];
     }
 
-    const end = boxOf(l, side, x + bestDx, y + bestDy, long, high, [0, 0, 0, 0]);
+    const end = boxOf(side, x + bestDx, y + bestDy, long, high, [0, 0, 0, 0]);
     // Words on words cannot be read. What is placed later is the less important one. It comes back when there is clearly room
     const over = wordsOver(end);
     const gone = over > (was?.gone ? 0.02 : 0.12);

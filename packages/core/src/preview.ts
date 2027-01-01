@@ -2,6 +2,7 @@
  * What a reader sees, without a browser: the scene with its words, the plots with their markers below
  * it, and several moments on one sheet. It also tells which words cannot be read.
  */
+import { LEAD_SEEN, NAME_LEAD } from "./places.ts";
 import { dayOf, overLight, PALE_EDGE } from "./behind.ts";
 import { outlines } from "./outline.ts";
 import { inLocale, infoOf } from "./block.ts";
@@ -60,6 +61,11 @@ export function sceneView(s: Stem, o: Look): { picture: Canvas; words: Placed[] 
     const left = l.side === "left" ? x - w.w - 9 * k : l.side === "right" ? x + 9 * k : l.side.endsWith("-left") ? x - w.w - 7 * k : l.side.endsWith("-right") ? x + 7 * k : x - w.w / 2;
     const base = l.side === "top" ? y - 6 * k - w.down : l.side === "bottom" ? y + 7 * k + w.up : l.side.startsWith("top-") ? y - 5 * k - w.down : l.side.startsWith("bottom-") ? y + 6 * k + w.up : y + (w.up - w.down) / 2;
     const day = s.theme.dark && overLight(items, cam, l, p.width / k, p.height / k, w.w / k);
+    if (l.lead) {
+      const way: [number, number][] = [[l.lead[0] * k, l.lead[1] * k], [l.lead[2] * k, l.lead[3] * k]];
+      picture.stroke(way, 3.5 * k, ink(o.background), alpha * 0.8);
+      picture.stroke(way, NAME_LEAD * k, toned(s, l.tone), alpha * LEAD_SEEN);
+    }
     picture.words(w, left, base, toned(s, l.tone, day ? dayOf(s.block.doc) : s.theme), { alpha, casing: ink(day ? PALE_EDGE : o.background), edge: 2 * k });
     if (alpha > 0.3) words.push({ node: l.node, s: w.marks.map((g) => g.ch).join(""), box: [left, base - w.up, left + w.w, base + w.down] });
   }
