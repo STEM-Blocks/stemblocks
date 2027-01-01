@@ -142,12 +142,28 @@ export function order(all: Flat[], W: number, H: number): Flat[] {
   all.forEach((s, k) => {
     if (!full(s)) return;
     cover(s, w, h, cell, (i, iw) => {
-      if (iw <= near[i]) return;
+      if (iw < near[i] || (iw === near[i] && (s.alpha < 0.985 || who[i] < 0 || all[who[i]].alpha >= 0.985))) return;
       near[i] = iw;
       who[i] = k;
     });
   });
+  // Keep the nearest faint face in front of the body. Preserve the body's
+  // depth for ordering lines and for the dependency graph below.
+  const faint = (s: Flat) => s.k !== "line" && !s.glass && !s.pale && s.alpha <= 0.5;
   const seen = new Uint8Array(all.length);
+  if (all.some(faint)) {
+    const depth = near.slice();
+    const top = new Int32Array(w * h).fill(-1);
+    all.forEach((s, k) => {
+      if (!faint(s)) return;
+      cover(s, w, h, cell, (i, iw) => {
+        if (iw <= depth[i] * (1 + 1e-9)) return;
+        depth[i] = iw;
+        top[i] = k;
+      });
+    });
+    for (const k of top) if (k >= 0) seen[k] = 1;
+  }
   for (const k of who) if (k >= 0) seen[k] = 1;
   all.forEach((s, k) => {
     if (seen[k]) return;
@@ -155,7 +171,7 @@ export function order(all: Flat[], W: number, H: number): Flat[] {
     cover(s, w, h, cell, (i, iw) => {
       cells++;
       // Anything a hair behind the front still counts: it may be the front's own neighbour
-      if (iw >= near[i] * (1 - (full(s) ? 1e-5 : 0))) any = true;
+      if (!faint(s) && (full(s) ? iw !== near[i] && iw >= near[i] * (1 - 1e-5) : iw >= near[i])) any = true;
     });
     if (any || (cells === 0 && !full(s))) seen[k] = 1;
   });

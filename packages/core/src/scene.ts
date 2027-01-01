@@ -378,7 +378,7 @@ class Batch {
   }
 }
 
-type Drawn = Batch & { look: Surface; glass: boolean; see: boolean };
+type Drawn = Batch & { layer: number; look: Surface; glass: boolean; see: boolean };
 /** A batch copies what it gets, so the matrix of every box and ball can be the same one. */
 const SIZED = ident();
 /** The width of a scene on a page, in pixels, as far as small things ask for it */
@@ -641,14 +641,16 @@ export class SceneRunner {
         m = m.slice() as M4;
         for (let i = 8; i < 11; i++) m[i] = -m[i];
       }
-      let b = last && last.geo === geo && last.s === s && last.see === see ? last.b : undefined;
+      // WebGL chooses a depth pass from the first copy of a batch.
+      const layer = alpha >= 0.985 ? 2 : alpha > 0.5 ? 1 : 0;
+      let b = last && last.b.layer === layer && last.geo === geo && last.s === s && last.see === see ? last.b : undefined;
       if (!b) {
         const gid = geoId(geo);
         let list = byGeo.get(gid);
         if (list) {
           for (let i = 0; i < list.length; i++) {
             const q = list[i];
-            if (q.see === see && (q.look === s || (q.look !== look && s !== look && q.look.rough === s.rough && q.look.metal === s.metal && q.look.glow === s.glow && q.look.halo === s.halo))) {
+            if (q.layer === layer && q.see === see && (q.look === s || (q.look !== look && s !== look && q.look.rough === s.rough && q.look.metal === s.metal && q.look.glow === s.glow && q.look.halo === s.halo))) {
               b = q;
               break;
             }
@@ -656,7 +658,7 @@ export class SceneRunner {
         }
         if (!b) {
           const was = before?.find((i) => i.t === "mesh" && i.geo === geo) as MeshItem | undefined;
-          b = Object.assign(new Batch(geo, was?.b.length || 4), { look: s, glass: see || (s === look && baseAlpha < 0.5), see });
+          b = Object.assign(new Batch(geo, was?.b.length || 4), { layer, look: s, glass: see || (s === look && baseAlpha < 0.5), see });
           batches.push(b);
           if (list) list.push(b);
           else byGeo.set(gid, [b]);

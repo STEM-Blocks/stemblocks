@@ -129,6 +129,7 @@ export class Fit {
   private readonly baseArrow = new Map<string, number>();
   private readonly bigBody = new Map<string, { share: number; with: string }>();
   private readonly bigArrow = new Map<string, { share: number; with: string }>();
+  private readonly doubled = new Map<string, string>();
   private first = true;
   private frameOfAxes?: Box;
   private drawnOnAxes?: Box;
@@ -183,6 +184,7 @@ export class Fit {
       sim.at(q * T);
       const items = run.items({ theme: light, coarse: true, width: this.width, flat: +(this.mode === "2d") });
       if (first) {
+        if (this.mode !== "2d") this.duplicates(items);
         this.spread(items);
         this.arrows(run, items);
         if (this.riders.size) this.rides(sim, run, items, q);
@@ -305,6 +307,23 @@ export class Fit {
       out.push({ level: "warning", path: word ? `nodes.${word.id}` : "nodes", message: `"${n}" is a vector of ${found[0]}, and the scene has no arrow with that name`, hint: `Draw it as an \`arrow\` with \`"label": "$${n}$"\` and a tone of its own, also when it runs along a solid part` });
     }
   }
+  /** Compare actual copies after show and repeat. Touching caps alone do not count. */
+  private duplicates(items: readonly Item[]): void {
+    const places = new Map<object, Map<string, string>>();
+    for (const it of items) {
+      if (it.t !== "mesh" || !it.geo.solid || it.cut || it.pale || !it.n) continue;
+      const node = this.b.flat.nodes[it.node];
+      if (!node || !["box", "sphere", "cylinder", "lathe", "cone", "extrude"].includes(node.type)) continue;
+      let at = places.get(it.geo);
+      if (!at) places.set(it.geo, at = new Map());
+      for (let k = 0; k < it.n; k++) {
+        const key = it.b[k] + "," + it.m.subarray(k * 16, k * 16 + 16).join(",");
+        const other = at.get(key);
+        if (other) this.doubled.set(it.node, other);
+        else at.set(key, it.node);
+      }
+    }
+  }
   /** Axes that reach for the largest setting of a slider, so that what is drawn on them is small at all others. */
   private spread(items: readonly Item[]): void {
     const [axes, ...more] = this.b.scene.nodes.filter((n) => n.type === "axes");
@@ -423,6 +442,11 @@ export class Fit {
     const { b, width } = this;
     const { nodes } = b.flat;
     this.paths(out);
+    for (const [id, other] of this.doubled) out.push({
+      level: "warning", path: `nodes.${id}`,
+      message: id === other ? "Two copies of this body occupy the same place" : `This body occupies the same place as "${other}" and has the same shape`,
+      hint: "Draw the body once. To highlight one slice, leave it out of the stack with `show: i != selected` and draw it separately, or change its tone.",
+    });
     for (const [id, { floor, t }] of this.sunk) {
       const { at } = nodes[id] as { at?: unknown };
       const y = Array.isArray(at) ? String(at[1]) : "y";

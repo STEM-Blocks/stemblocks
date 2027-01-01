@@ -45,11 +45,9 @@ export function toPixels(items: readonly Item[], cam: Camera, o: { width: number
     for (let q = 0; q < 3; q++) c[i * 3 + q] += (k[q] - c[i * 3 + q]) * a;
   };
   const hidden = flat.filter((s) => s.behind);
-  const solid = flat.filter((s) => !s.glass && s.alpha > 0.985 && !s.behind);
-  const rest = flat.filter((s) => (s.glass || s.alpha <= 0.985) && !s.behind).sort((a, b) => b.z - a.z);
-  // What lets light through covers a pinned part as well
-  const veil = hidden.length ? new Float64Array(w * h) : null;
-  if (veil) for (const s of rest) if (!s.pale && !s.glass && s.k !== "line") cover(s, w, h, 1, (i, iw) => void (veil[i] = Math.max(veil[i], iw)));
+  const solid = flat.filter((s) => !s.glass && s.alpha >= 0.985 && !s.behind);
+  const rest = flat.filter((s) => (s.glass || s.alpha < 0.985) && !s.behind).sort((a, b) => b.z - a.z);
+  const sheet = (s: Flat) => !s.pale && !s.glass && s.k !== "line";
   // What covers an arrow comes first, then the arrows inside, once in each pixel, and then those in front
   const arrows = flat.filter((s) => s.shines);
   const bodies = arrows.length ? solid.filter((s) => !s.shines) : solid;
@@ -65,11 +63,15 @@ export function toPixels(items: readonly Item[], cam: Camera, o: { width: number
     }));
     for (let i = 0; i < who.length; i++) if (who[i] >= 0) put(i, arrows[who[i]].c, arrows[who[i]].alpha * INNER);
   };
+  let resolving = false;
   const paint = (s: Flat) => {
-    const last = s.alpha > 0.985 && !s.glass;
+    const last = s.alpha >= 0.985 && !s.glass;
     const t = s.k === "line" ? { ...s, r: Math.max(s.r * (o.stroke ?? 1), 1) * SS } : s;
     cover(t, w, h, 1, (i, iw, x, y) => {
-      if (s.behind ? iw * (1 - 3e-3) >= Math.max(near[i], veil![i]) : iw <= near[i] * (1 + 1e-9)) return;
+      if (resolving) {
+        if (near[i] !== -iw) return;
+        near[i] = iw;
+      } else if (s.behind ? iw * (1 - 3e-3) >= near[i] : iw <= near[i] * (1 + 1e-9)) return;
       let [col, a] = [s.c, s.alpha];
       if (s.k === "ball" && s.r > 3) {
         const [nx, ny] = [(x - s.p[0][0][0]) / s.r, (s.p[0][0][1] - y) / s.r];
@@ -162,7 +164,20 @@ export function toPixels(items: readonly Item[], cam: Camera, o: { width: number
     inside();
     for (const s of solid) if (s.shines) paint(s);
   }
-  rest.forEach(paint);
+  // As in WebGL, blend only the nearest body, then the nearest pale sheet.
+  // A negative reciprocal depth is a pending sample. The first match consumes
+  // it, without a second full-size image or a second blend at a shared face.
+  resolving = true;
+  for (let pass = 0; pass < 2; pass++) {
+    for (const s of rest) if (sheet(s) && +(s.alpha <= 0.5) === pass) {
+      cover(s, w, h, 1, (i, iw) => {
+        if (iw > Math.abs(near[i]) * (1 + 1e-9)) near[i] = -iw;
+      });
+    }
+    for (const s of rest) if (sheet(s) && +(s.alpha <= 0.5) === pass) paint(s);
+  }
+  resolving = false;
+  for (const s of rest) if (!sheet(s)) paint(s);
   hidden.forEach(paint);
   const data = new Uint8Array(W * H * 4);
   const out = (v: number) => Math.round(Math.min(1, Math.max(0, v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)) * 255);
