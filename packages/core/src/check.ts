@@ -453,6 +453,8 @@ function* physics(b: Block, out: Issue[], figures: Figures): Generator<void, Rep
       out.push({ level: "error", path: "states", message: `The equations cannot be solved: ${sim.run.trouble}`, hint: `With ${show(doc, s)}` });
       continue;
     }
+    // Laws are about the model, which goes on where a body has landed on the page
+    sim.rest = false;
     const kept = checks.map((): Kept => ({ first: NaN, size: 0 }));
     for (const t of times) {
       yield;
@@ -480,7 +482,7 @@ function* physics(b: Block, out: Issue[], figures: Figures): Generator<void, Rep
         if (c.raw.at !== undefined && t !== times[0]) return;
         if (c.raw.at !== undefined) {
           // After the end of a run its last moment stands for all that would follow
-          if (c.raw.at >= 0 && c.raw.at <= T * (1 + 1e-9)) c.seen++;
+          if (c.raw.at >= 0 && c.raw.at <= sim.written * (1 + 1e-9)) c.seen++;
           sim.at(c.raw.at);
         } else c.seen++;
         const { err, text } = errorOf(c, sim.e, kept[i]);
@@ -494,6 +496,7 @@ function* physics(b: Block, out: Issue[], figures: Figures): Generator<void, Rep
     }
     for (const c of checks) if (c.condition === w) c.runs++;
     checkEquationSums(b.equations, sim, times, show(doc, s), bad, out);
+    sim.rest = true;
     // The scene only at a few moments, it is the slowest part
     if (k < ends && w === "{}") ranges.look(sim, show(doc, s));
     if (k > 18) continue;

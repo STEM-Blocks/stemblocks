@@ -869,7 +869,8 @@ export function landings(sim: Sim, all: readonly Landing[]): { at: number; gone:
       if (below(mid)) hi = mid;
       else lo = mid;
     }
-    below(lo);
+    // A hair below the ground, for a mark that an author shows once the height is under it
+    below(hi);
     return { at: lo, gone: l.hides ? lo : hi + 1e-6 * T, e };
   });
 }
