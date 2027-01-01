@@ -276,6 +276,8 @@ export type StemDoc<T extends Expr = Expr> = {
   maps?: Record<string, OwnMap>;
   equations?: Record<string, Equation>;
   cases?: { id: string; label: Text; set: Record<string, Expr>; watch: Text }[];
+  /** What a reader can say afterwards, each with its reason and the beat that shows it */
+  learn?: { idea: Text; because: Text; beat: string }[];
   story?: Beat<T>[];
   checks?: Check[];
 };

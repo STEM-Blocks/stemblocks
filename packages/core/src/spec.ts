@@ -430,6 +430,11 @@ export const DOC: Fields = {
     id: req(f("string")), label: req(text("Button name")), watch: req(text("One short sentence on what to watch")),
     set: req({ ...map(expr(), "Parameters to change together. Formulas read the current settings and variables independent of time"), min: 1 }),
   }), "Buttons to try a setting and restart the run", { min: 2, max: 6 }),
+  learn: list(obj({
+    idea: req(text("One sentence that a reader can say afterwards. Live values, maths and links work as in `say`")),
+    because: req(text("The physical or mathematical reason, in one or two sentences: how the cause leads to it, not only its name")),
+    beat: req(f("string", "The id of the story beat in which the reader sees it")),
+  }), "What the reader takes along. The page lists it after the last beat, and a press on an idea goes to its beat", { min: 2, max: 5 }),
   story: list(obj({
     id: req(f("string")), title: req(text()), say: req(text("What to notice. {name} is a live value, $...$ is maths, [words](node) points at a part")),
     ask: obj({

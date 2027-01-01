@@ -338,6 +338,7 @@ export function unitsOf(b: Block, locale = "en"): UnitRow[] {
     ...b.say.flatMap(({ words, ask }) => [
       ...values(words), ...(ask ? [...values(ask.question), ...ask.options.flatMap((o) => [...values(o.text), ...values(o.reply)])] : []),
     ]),
+    ...b.learn.flatMap((l) => [...values(l.idea), ...values(l.because)]),
   ];
   const seen = new Set<string>();
   const out: UnitRow[] = [];

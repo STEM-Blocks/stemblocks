@@ -350,6 +350,62 @@ function modeCasesGap(doc: StemDoc, story: readonly Beat[], out: string[]): void
   }
 }
 
+const LITTLE = new Set(["about", "after", "again", "also", "because", "been", "before", "both", "does", "each", "every", "from", "have", "into", "itself", "just", "makes", "more", "most", "much", "only", "other", "over", "same", "some", "such", "than", "that", "their", "them", "then", "there", "therefore", "they", "this", "through", "very", "what", "when", "where", "which", "while", "will", "with", "would", "your"]);
+/** What a text is about: the beginnings of its longer words, its numbers, and its names and symbols. */
+function topics(s: string): Set<string> {
+  const out = new Set<string>();
+  const name = (x: string) => void out.add(x).add(x.replace("_", ""));
+  for (const sp of mathSpans(s)) if (sp.t === "tex") texSyms(sp.s).forEach(name);
+  for (const m of s.matchAll(/(?:\{|\]\(|\\sym\{)([A-Za-z_][\w-]*)/g)) name(m[1]);
+  const words = s.replace(/\$[^$]*\$|\{[^}]*\}|\]\([^)]*\)/g, " ").toLowerCase().split(/[^\p{L}\p{N}]+/u);
+  for (const w of words) {
+    if (/^\d+$/.test(w)) out.add(w);
+    else if (w.length >= 4 && !LITTLE.has(w)) out.add(stemWord(w).slice(0, 4));
+  }
+  return out;
+}
+const wordCount = (s: string) => s.replace(/\$[^$]*\$|\{[^}]*\}/g, " x ").split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+
+/** All that a beat says and points at: its words, and what the document says about each name that it shows, sets or has in its focus. */
+function seenIn(doc: StemDoc, b: Beat): Set<string> {
+  const said = [b.title, b.say, b.ask?.question, ...(b.ask?.options ?? []).flatMap((o) => [o.text, o.reply]), ...(b.ask?.replies ?? []).map((r) => r.text), b.pin?.label].map(pickEn);
+  const out = new Set(said.flatMap((s) => [...topics(s)]));
+  const names = [...(b.show ?? []), ...(b.focus ?? []), ...Object.keys(b.set ?? {}), ...(b.view?.at ? [b.view.at] : []), ...(b.look ? b.look.split(".") : []), ...out];
+  const add = (v: unknown): void => {
+    if (v && typeof v === "object") return Object.values(v).forEach(add);
+    if (typeof v !== "string") return;
+    for (const x of [...topics(v), ...topics(`$${v}$`), ...(v.match(/[A-Za-z_]\w*/g) ?? [])]) out.add(x);
+  };
+  for (const n of names) {
+    out.add(n);
+    for (const group of [doc.params, doc.vars, doc.states, doc.plots, doc.equations, doc.nodes]) if (group && Object.hasOwn(group, n)) add((group as Record<string, unknown>)[n]);
+  }
+  return out;
+}
+
+/** What the reader takes along: each conclusion has a reason, and a beat in which it is seen. */
+function learnGaps(doc: StemDoc, story: readonly Beat[], out: string[]): void {
+  const learn = doc.learn ?? [];
+  if (!learn.length) {
+    out.push('There is no `learn`, so the story ends without a conclusion. Write two to five entries { "idea", "because", "beat" }: what the reader can say afterwards, how the cause leads to it, and the beat that shows it');
+    return;
+  }
+  for (const [i, l] of learn.entries()) {
+    const at = `\`learn\` ${i + 1}`;
+    const idea = pickEn(l.idea), because = pickEn(l.because);
+    const about = topics(idea);
+    const beat = story.find((b) => b.id === l.beat);
+    if (!beat) out.push(`${at} names the beat "${l.beat}", which does not exist. Name the beat that shows "${idea}" (${story.map((b) => b.id).join(", ")}), or write one`);
+    else if (about.size) {
+      const seen = seenIn(doc, beat);
+      if (![...about].some((x) => seen.has(x))) out.push(`${at} says "${idea}", but beat "${l.beat}" neither says nor shows any of it. Put it there with \`say\`, \`show\` or \`focus\`, or name the beat that has it`);
+    }
+    const why = topics(because);
+    if (wordCount(because) < 6) out.push(`The reason in ${at} ("${because}") only names a cause. Say how it works: what acts on what, and why that gives the result`);
+    else if (why.size && [...why].every((w) => about.has(w))) out.push(`The reason in ${at} only repeats its idea. Say what causes it, and how`);
+  }
+}
+
 /** Gaps in the lesson, each with what to write. Empty when the story leads from a first look to a rule. */
 export function lessonGaps(doc: StemDoc): string[] {
   const nodes = Object.keys(doc.nodes ?? {});
@@ -365,6 +421,7 @@ export function lessonGaps(doc: StemDoc): string[] {
   }
   const beside = (doc.plots && Object.keys(doc.plots).length) || (doc.equations && Object.keys(doc.equations).length);
   if (beside && !story.some((b) => b.show?.length)) out.push("No beat has `show`, so no chart or equation stands beside the words. Name in `show` the one that the beat is about");
+  learnGaps(doc, story, out);
   paleGaps(doc, story, out);
   unexplainedSymbolGaps(doc, story, out);
   stillWatchGaps(doc, story, out);

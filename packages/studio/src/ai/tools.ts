@@ -60,7 +60,7 @@ const picture = (doc: StemDoc): string => {
 };
 const part = (doc: StemDoc, only: unknown) => print(partOf(doc, only as string[]));
 /** What an example is read for: how the model and the scene are written. The rest is asked for by name */
-const LONG = ["story", "equations", "log", "ui", "topics"];
+const LONG = ["learn", "story", "equations", "log", "ui", "topics"];
 function sampleOf(doc: StemDoc): string {
   const left = LONG.filter((k) => Object.hasOwn(doc, k));
   const beats = doc.story?.map((b) => b.id).join(", ");

@@ -3,6 +3,7 @@ import { inLocale, replyOf, type CAsk } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { useId } from "react";
 import { StemPlots } from "./panels.tsx";
+import { afterRight } from "./reply.ts";
 import { useBlock, useSnap } from "./root.tsx";
 import { Rich } from "./words.tsx";
 
@@ -27,7 +28,7 @@ export function Guessing({ ask, guess, keep }: { ask: CAsk; guess: NonNullable<C
           <Button data-kind="skip" onClick={() => { keep(); stem.answer("skipped"); }}>{words.skip}</Button>
         </div>
       )}
-      {reply && <p key={JSON.stringify(answer)} data-slot="stem-reply">{reply.right && <b>{words.right}</b>} <Rich parts={inLocale(reply.words, stem.locale)} /></p>}
+      {reply && <p key={JSON.stringify(answer)} data-slot="stem-reply">{reply.right && <b>{words.right}</b>} <Rich parts={reply.right ? afterRight(inLocale(reply.words, stem.locale), words.right) : inLocale(reply.words, stem.locale)} /></p>}
       {!waits && <div data-slot="stem-hand"><Button data-kind="skip" onClick={() => { keep(); stem.again(); }}>{words.again}</Button></div>}
     </div>
   );

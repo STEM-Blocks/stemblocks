@@ -323,6 +323,7 @@ function unitsAs(b: Block, out: Issue[], /** Names without a unit that count as 
     });
     for (const n of own.keys()) table.delete(n);
   });
+  b.learn.forEach((l, i) => (bare(l.idea, `learn.${i}.idea`), bare(l.because, `learn.${i}.because`)));
   for (const n of b.scene.nodes) bare(n.label, `nodes.${n.id}.${n.type === "label" ? "text" : "label"}`);
 }
 

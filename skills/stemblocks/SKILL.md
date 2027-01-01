@@ -29,7 +29,11 @@ Plan in one line each: reader (age, what they know, what they get wrong), the de
 For starts worth comparing, give 2–6 top-level `cases`, each like `{"id":"one","label":"Shape one","set":{"a2":"a1*ratio1"},"watch":"Watch the ends rise together."}`.
 Each press reads the current settings once and restarts the run. See [the story](guides/the-story.md) for formulas in cases and beats.
 
-The block must work for a student alone and for a teacher in front of a class. `about` is two or three short sentences: what this is, each technical word in plain words, and what to try first. It does not give away the answer to the question below. The `story` has four to six beats, each one idea, `say` at most three short sentences:
+The block must work for a student alone and for a teacher in front of a class. `about` is two or three short sentences: what this is, each technical word in plain words, and what to try first. It does not give away the answer to the question below.
+
+Write `learn` FIRST, from the task, and then the story with one beat for each entry. `learn` has two to five entries: `idea` is one sentence that the reader can say afterwards, `because` is how the cause leads to it (what acts on what, and why that gives the result), `beat` is the step in which it is SEEN. Both take live values and maths. The page lists them after the last beat as "In short".
+
+The `story` has four to six beats, each one idea, `say` at most three short sentences:
 
 1. **Look:** the start settings, a short beat. Let it run (`until` after `at`) when the words say what moves. Name the main part and what to watch.
 2. **Predict:** `ask` about what people get wrong, then run to the decisive moment.
@@ -38,6 +42,10 @@ The block must work for a student alone and for a teacher in front of a class. `
 5. **Rule:** the formula or rule, the meaning of each symbol in it, and why each quantity pushes the result that way. Then one thing to find out with a slider in `show`, and last the answer to look for.
 
 ```json
+"learn": [
+  { "idea": "A heavier cart swings more slowly.", "because": "The springs push as hard as before, so a larger mass gains speed more slowly and each swing takes longer.", "beat": "why" },
+  { "idea": "Four times the mass doubles the period.", "because": "The same energy moves four times the mass, so the cart covers the same path at half the speed.", "beat": "guess" }
+],
 "story": [
   { "id": "look", "title": "A cart between two springs", "at": 0, "until": 4, "set": { "m": 1 }, "show": [], "say": "The [cart](cart) is pulled aside and held. Watch how long one swing takes." },
   { "id": "guess", "title": "A heavy cart swings more slowly", "at": 0, "until": 4, "set": { "m": 4 },

@@ -275,6 +275,7 @@ function Value({ path, name, field: f, value }: { path: string; name: string; fi
     if (f.node) return <Pick path={path} value={value} label={name} options={Object.keys(nodes).filter((n) => (!f.node!.length || f.node!.includes(nodes[n]?.type)) && n !== path.split(".")[isObj(def) ? 3 : 1])} req={f.req} bad={wrong(path)} />;
     if (name === "param") return <Pick path={path} value={value} label={name} options={Object.keys(doc.params ?? {})} req bad={wrong(path)} />;
     if (/^story\.\d+\.focus\.\d+$/.test(path) || /^story\.\d+\.view\.at$/.test(path)) return <Pick path={path} value={value} label={name} options={Object.keys(nodes)} bad={wrong(path)} />;
+    if (/^learn\.\d+\.beat$/.test(path)) return <Pick path={path} value={value} label={name} options={(doc.story ?? []).map((b) => b.id)} req bad={wrong(path)} />;
     return <Formula path={path} value={value} label={name} words bad={wrong(path)} />;
   }
   if (f.t === "enum" && top === "parts" && group === "nodes" && path.split(".").length === 5 && name === "type") return <Pick path={path} value={value} label={name} options={f.values!} req bad={wrong(path)} take={(t) => desk.edit(putIn(doc, path.slice(0, -5), retyped(doc, get(doc, path.slice(0, -5)) as SceneNode, t)), say("Make it a {a}", { a: t }))} />;

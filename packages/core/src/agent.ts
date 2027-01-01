@@ -55,6 +55,7 @@ export function describe(b: Block, locale = "en"): string {
   list("Columns of saved runs", (b.log ?? []).map((c) => `${c.src}${c.unit ? ` in ${c.unit}` : ""}${c.label ? ` (${pick(c.label, locale)})` : ""}`));
   list("Links between equations, scene and plots", describeLinks(b.links, b.plots, locale));
   list("Story", b.say.map(({ beat, words }, i) => `${beat.id}: ${pick(beat.title, locale)}. ${inLocale(words, locale).map(sourceOf).join("")}${beat.ask ? ` Asks first: ${pick(beat.ask.question, locale)} ${beat.ask.options ? beat.ask.options.map((o) => `"${pick(o.text, locale)}"${o.right ? " (right)" : ""}`).join(", ") : wayOf(b, i, locale)}` : ""}`));
+  list("In short, after the last beat", b.learn.map((l) => `${inLocale(l.idea, locale).map(sourceOf).join("")} ${inLocale(l.because, locale).map(sourceOf).join("")} (seen in ${l.beat})`));
   return out.join("\n");
 }
 

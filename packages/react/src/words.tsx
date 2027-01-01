@@ -7,6 +7,7 @@ import { askOf, orWait, said, useBlock, useLive, useMaybeSnap, useSnap, useStem 
 import { Guessing } from "./guess.tsx";
 import { Icon } from "./icons.tsx";
 import { StemControls } from "./panels.tsx";
+import { afterRight } from "./reply.ts";
 import { goalsOf, lowOf, roomOf, type Goal } from "./reach.ts";
 import { unsaid } from "./named.ts";
 import { changedSettings, unexplained } from "./storyNotes.ts";
@@ -281,6 +282,29 @@ function led(el: HTMLElement, touring: boolean): boolean {
   return top < innerHeight && bottom > on.screen.getBoundingClientRect().bottom;
 }
 
+const LIST: CSSProperties = { display: "grid", gap: "0.375rem", margin: "0.25rem 0 0", padding: 0, listStyle: "none" };
+const IDEA: CSSProperties = { display: "block", textAlign: "start", fontWeight: 650 };
+/** What to take along, below the last beat. A press on an idea goes to the beat that shows it. */
+function InShort({ go }: { go: (beat: string) => void }) {
+  const { stem, words } = useBlock();
+  const id = useId();
+  const { learn } = stem.block;
+  if (!learn.length) return null;
+  return (
+    <section data-slot="stem-short" aria-labelledby={id} style={{ fontSize: "0.875rem", lineHeight: 1.4 }}>
+      <p id={id} data-slot="stem-panel-title">{words.inShort}</p>
+      <ul style={LIST}>
+        {learn.map((l, i) => (
+          <li key={i}>
+            <button type="button" data-slot="stem-ref" style={IDEA} onClick={() => go(l.beat)}><Rich parts={inLocale(l.idea, stem.locale)} flat /></button>
+            <Rich parts={inLocale(l.because, stem.locale)} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** The words of the block: what it shows, the beat of the story, or the part that was picked. */
 export function StemStory(props: ComponentProps<"div">) {
   const { stem, words, onAsk } = useBlock();
@@ -294,8 +318,9 @@ export function StemStory(props: ComponentProps<"div">) {
   const now = at < 0 ? undefined : block.say[at];
   const part = picked ? block.doc.nodes[picked] : undefined;
   const about = part && partAbout(stem, picked!);
-  const text = (w: Parameters<typeof inLocale>[0]) => {
-    const all = sentences(inLocale(w, stem.locale));
+  const text = (w: Parameters<typeof inLocale>[0], right = false) => {
+    const parts = inLocale(w, stem.locale);
+    const all = sentences(right ? afterRight(parts, words.right) : parts);
     const there = stem.counting ? all.filter((x) => !lacks(x, stem.env)) : all;
     return there.map((x) => plain(x, stem.env, stem.locale)).join("") + (there.length < all.length ? ` ${words.countingAll}` : "");
   };
@@ -408,6 +433,11 @@ export function StemStory(props: ComponentProps<"div">) {
                 <Changes />
                 {!now.show.equations.length && <InlineEquation parts={inLocale(now.words, stem.locale)} />}
               </div>}
+              {!waits && at === beats.length - 1 && <InShort go={(id) => {
+                // The list goes away, so the focus moves to the steps above it
+                box.current!.querySelector<HTMLElement>("[data-first]")?.focus({ preventScroll: true });
+                stem.goto(id);
+              }} />}
               {/* On a phone the question and the reply have pushed the steps out of sight */}
               {!waits && now.ask && at < beats.length - 1 && <Button data-kind="main" data-of="on" onClick={() => stem.next()}>{words.next}</Button>}
             </>
@@ -416,7 +446,7 @@ export function StemStory(props: ComponentProps<"div">) {
       </div>
       {!part && !now && bar}
       {!part && !now && <StemControls hiddenOnly />}
-      <Heard text={part ? about ?? "" : !now ? "" : waits ? `${words.predict} ${text(now.ask!.question)}` : `${reply ? `${reply.right ? `${words.right} ` : now.ask!.guess ? "" : `${words.wrong} `}${text(reply.words)} ` : ""}${said(stem, now.beat.title)}. ${text(now.words)}`} on={`${part ? picked : beat}|${waits}|${String(chosen)}`} />
+      <Heard text={part ? about ?? "" : !now ? "" : waits ? `${words.predict} ${text(now.ask!.question)}` : `${reply ? `${reply.right ? `${words.right} ` : now.ask!.guess ? "" : `${words.wrong} `}${text(reply.words, reply.right)} ` : ""}${said(stem, now.beat.title)}. ${text(now.words)}`} on={`${part ? picked : beat}|${waits}|${String(chosen)}`} />
     </div>
   );
 }
@@ -464,7 +494,7 @@ function Question({ ask, chosen, skip }: { ask: CAsk; chosen: Answer | undefined
         <p key={String(chosen)} data-slot="stem-reply" data-outcome={reply.right ? "right" : "wrong"}>
           <small data-slot="stem-chosen" aria-hidden="true">{words.chosen}: <Rich parts={inLocale(reply.text, stem.locale)} flat /></small>
           <b>{reply.right ? words.right : words.wrong}</b>
-          {reply.right ? <> <Rich parts={inLocale(reply.reply, stem.locale)} /></> : <span data-slot="stem-misconception"><Rich parts={inLocale(reply.reply, stem.locale)} /></span>}
+          {reply.right ? <> <Rich parts={afterRight(inLocale(reply.reply, stem.locale), words.right)} /></> : <span data-slot="stem-misconception"><Rich parts={inLocale(reply.reply, stem.locale)} /></span>}
         </p>
       )}
     </div>

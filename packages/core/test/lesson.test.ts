@@ -16,14 +16,14 @@ test("a model without a story is no lesson, and each gap says what to write", ()
   assert.deepEqual(lessonGaps({ ...doc, nodes: {} }), []);
   assert.match(lessonGaps(doc).join(), /no "story"/);
   const one = lessonGaps({ ...doc, story: [{ id: "a", title: "A", say: "B" }] } as unknown as StemDoc);
-  assert.equal(one.length, 4);
+  assert.equal(one.length, 5);
   assert.match(one.join(), /1 beat.*`ask`.*"pin": \{ "set": \{ "m": 1 \}.*`show`/s);
 });
 
 test("the story in the skill is a whole lesson and compiles", () => {
   const skill = readFileSync(new URL("../../../skills/stemblocks/SKILL.md", import.meta.url), "utf8");
-  const story = JSON.parse(`{${/```json\n("story": \[[\s\S]*?\n\])\n```/.exec(skill)![1]}}`).story;
-  const whole = { ...doc, story } as StemDoc;
+  const lesson = JSON.parse(`{${/```json\n("learn": \[[\s\S]*?\n\])\n```/.exec(skill)![1]}}`);
+  const whole = { ...doc, ...lesson } as StemDoc;
   assert.deepEqual(lessonGaps(whole), []);
   compileBlock(whole);
 });

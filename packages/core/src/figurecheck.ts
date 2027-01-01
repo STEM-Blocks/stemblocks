@@ -30,6 +30,7 @@ function spotsOf(b: Block): Spot[] {
     text(`story.${i}.ask.question`, ask?.question);
     ask?.options.forEach((o, k) => (text(`story.${i}.ask.options.${k}.text`, o.text), text(`story.${i}.ask.options.${k}.reply`, o.reply)));
   });
+  b.learn.forEach((l, i) => (text(`learn.${i}.idea`, l.idea), text(`learn.${i}.because`, l.because)));
   // The names in a copy or in an own part mean something else in each
   for (const n of b.scene.nodes) if (!n.id.includes("/@") && !n.scope.slots.size && !n.parent?.scope.slots.size) text(`nodes.${n.id}.${n.type === "label" ? "text" : "label"}`, n.label);
   return out;
@@ -128,5 +129,7 @@ export function* typedIssues(b: Block): Generator<Issue, void> {
   const start = settingsAt(doc, -1);
   yield* look("about", b.about, start);
   for (const [i, { words }] of b.say.entries()) yield* look(`story.${i}.say`, words, settingsAt(doc, i));
+  // They stand below the last beat, with its settings
+  for (const [i, l] of b.learn.entries()) for (const k of ["idea", "because"] as const) yield* look(`learn.${i}.${k}`, l[k], settingsAt(doc, b.say.length - 1));
   for (const n of b.scene.nodes) yield* look(`nodes.${n.id}.${n.type === "label" ? "text" : "label"}`, n.label, start);
 }

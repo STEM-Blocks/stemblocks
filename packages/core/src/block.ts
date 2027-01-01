@@ -39,6 +39,8 @@ export type Block = {
   plots: CPlot[];
   readouts: CReadout[];
   log?: CLogCol[];
+  /** The conclusions: what each one says, why, and the beat that shows it */
+  learn: { idea: Words; because: Words; beat: string }[];
   say: { beat: Beat<number>; words: Words; ask?: CAsk; show: Shown }[];
   about: Words;
   equations: CEquation[];
@@ -246,6 +248,13 @@ export function compileBlock(source: StemDoc): Block | { issues: Issue[]; doc: S
     const guess = beat.ask && compileGuess(beat, `${path}.ask`, { doc: flat, program, scene, plots, still, out: issues, words: (x, at, own, units) => wordsIn(own, (n) => (units.has(n) ? { name: n, kind: "var", unit: units.get(n) } : known(n)))(x, at) });
     return { beat, words: words(beat.say, `${path}.say`), ask: compileAsk(beat, `${path}.ask`, !still, words, issues, guess), show: compileShow(doc, readouts, i, `${path}.show`, issues) };
   });
+  const learn = (doc.learn ?? []).map((l, i) => {
+    if (!seen.has(l.beat)) {
+      const near = nearest(l.beat, [...seen]);
+      err(`learn.${i}.beat`, `There is no beat "${l.beat}"`, near ? `Did you mean "${near}"?` : "Use the id of the beat in `story` that shows it");
+    }
+    return { idea: words(l.idea, `learn.${i}.idea`), because: words(l.because, `learn.${i}.because`), beat: l.beat };
+  });
   for (const [i, c] of (doc.checks ?? []).entries()) for (const k in c.with) if (!doc.params?.[k]) err(`checks.${i}.with.${k}`, `"${k}" is not a parameter`);
   const many = (spec: Beat["ensemble"], path: string) => compileEnsemble(spec, path, doc, program, scene, issues);
   const ensembles = doc.ensemble || doc.story?.some((b) => b.ensemble) ? { doc: many(doc.ensemble, "ensemble"), beats: (doc.story ?? []).map((b, i) => many(b.ensemble, `story.${i}.ensemble`)) } : undefined;
@@ -263,7 +272,7 @@ export function compileBlock(source: StemDoc): Block | { issues: Issue[]; doc: S
     issues.push(...bad);
   }
   if (shapes(doc) && !issues.some((i) => i.level === "error")) shapeBy(doc, () => shapeOf({ doc, program }));
-  return { source, doc, flat, trace, given, program, scene, plots, readouts, log, say, about, equations, links, legend, keys, ensembles, issues: flat === doc ? issues : once(issues.map(trace)) };
+  return { source, doc, flat, trace, given, program, scene, plots, readouts, log, say, learn, about, equations, links, legend, keys, ensembles, issues: flat === doc ? issues : once(issues.map(trace)) };
 }
 export const compiled = (b: ReturnType<typeof compileBlock>): b is Block => "program" in b && !b.issues.some((i) => i.level === "error");
 

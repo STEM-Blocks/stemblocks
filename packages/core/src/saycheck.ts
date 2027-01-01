@@ -35,7 +35,9 @@ export function* sayIssues(b: Block, out: Issue[]): Generator<void, void> {
   if (!b.doc.time) return;
   for (const [i, { beat, words, ask }] of b.say.entries()) {
     if (isStill(beat) || (beat.play === false && !ask)) continue;
-    const said: [string, typeof words][] = [["say", words], ...(ask?.options ?? []).map((o, k): [string, typeof words] => [`ask.options.${k}.reply`, o.reply])];
+    const said: [string, typeof words][] = [[`story.${i}.say`, words], ...(ask?.options ?? []).map((o, k): [string, typeof words] => [`story.${i}.ask.options.${k}.reply`, o.reply]),
+      // The conclusions stand below the last beat while it runs
+      ...(i === b.say.length - 1 ? b.learn.flatMap((l, k): [string, typeof words][] => [[`learn.${k}.idea`, l.idea], [`learn.${k}.because`, l.because]]) : [])];
     const found = said.flatMap(([at, w]) => endsIn(w[""] ?? w.en ?? []).map((p) => ({ at, p })));
     if (!found.length) continue;
     const sim = new Sim(b.program);
@@ -50,7 +52,7 @@ export function* sayIssues(b: Block, out: Issue[]): Generator<void, void> {
     for (const [k, { at: where, p }] of found.entries()) {
       // A last digit that turns over does no harm
       const off = early.find((e) => e[k].s !== end[k].s && Math.abs(e[k].v - end[k].v) > 0.05 * Math.abs(end[k].v));
-      if (off) out.push({ level: "warning", path: `story.${i}.${where}`, message: `Names {${p.src}} as an end, but it is ${off[k].s} on the way and ${end[k].s} only at the end of the beat`, hint: "Write a formula for the end value, or say that it is the value now" });
+      if (off) out.push({ level: "warning", path: where, message: `Names {${p.src}} as an end, but it is ${off[k].s} on the way and ${end[k].s} only at the end of the beat`, hint: "Write a formula for the end value, or say that it is the value now" });
     }
   }
 }

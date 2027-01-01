@@ -24,5 +24,10 @@ export const levelsIn = (file: LevelFile): Level[] => LEVELS.filter((l) => file.
 /** The document as this level sees it. A level that the block does not have gives the document itself. */
 export function atLevel(doc: AnyDoc, file: LevelFile, level: Level): StemDoc {
   const patch = file.levels[level]?.patch;
-  return patch ? applyPatch(doc as StemDoc, patch) : (doc as StemDoc);
+  if (!patch) return doc as StemDoc;
+  const out = applyPatch(doc as StemDoc, patch);
+  // Conclusions point at beats, so a level with a story of its own needs its own ones
+  if (!out.learn || !Array.isArray(patch.story) || patch.learn !== undefined) return out;
+  const { learn: _, ...rest } = out;
+  return rest;
 }

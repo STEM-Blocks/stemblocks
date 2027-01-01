@@ -49,6 +49,7 @@ function form(id: string): string[] {
     if (!e.patch) { bad.push(`${at}: needs a "patch". Without one it is the same block with another name`); continue; }
     for (const k of ["title", "about", "story"]) if (!e.patch[k]) bad.push(`${at}: the patch has no "${k}" of its own`);
     for (const k of ["id", "stem", "$schema", "topics"]) if (k in e.patch) bad.push(`${at}: the patch must leave "${k}" alone`);
+    if ((docOf(id) as StemDoc).learn && !e.patch.learn) bad.push(`${at}: the block has "learn", and the patch brings none for its own story`);
     let doc: StemDoc;
     try { doc = atLevel(docOf(id), file, level); } catch (x) { bad.push(`${at}: ${(x as Error).message}`); continue; }
     const most = MOST[level];
@@ -60,7 +61,7 @@ function form(id: string): string[] {
     count("charts", Object.keys(doc.plots ?? {}).length, most.charts);
     count("equations", Object.keys(doc.equations ?? {}).length, most.equations);
     count("beats", beats.length, most.beats);
-    const texts = [typeof doc.about === "string" ? doc.about : "", ...beats.flatMap((b) => [b.say, b.ask?.question, b.ask?.reply, ...(b.ask?.options ?? []).flatMap((o) => [o.text, o.reply])])].filter((t): t is string => !!t);
+    const texts = [typeof doc.about === "string" ? doc.about : "", ...beats.flatMap((b) => [b.say, b.ask?.question, b.ask?.reply, ...(b.ask?.options ?? []).flatMap((o) => [o.text, o.reply])]), ...(doc.learn ?? []).flatMap((l) => [l.idea, l.because])].filter((t): t is string => !!t);
     for (const t of texts) {
       for (const s of long(t, most.words)) bad.push(`${at}: more than ${most.words} words in one sentence: ${s}`);
       if (level === "sd" && /\$/.test(t)) bad.push(`${at}: maths in a text: ${t}`);

@@ -22,7 +22,7 @@ To write a block:
 2. Ask stem_guide once for all sections and node types you need, with "nodes" and "paint", and never guess a field.
 3. Start from stem_scaffold (ode-2d, ode-3d, graph, vectors-3d, circuit, pde-1d, statics, optics, granular) or write params, states/vars and checks first and run stem_check.
 4. Iterate with stem_patch (always pass save_to for files; pass render to check, save and look in one call). Fix every error and visible warning.
-5. Write the lesson: a story of four to six beats that leads the reader (look, predict, why, compare, rule). A model with sliders alone teaches nobody.
+5. Write the lesson: a story of four to six beats that leads the reader (look, predict, why, compare, rule). Write learn first: what the reader can say afterwards and why, with a beat for each. A model with sliders alone teaches nobody.
 6. Before finishing, call stem_render with review: true and once more with beats: true to inspect start, middle, end and the ends of the controls, and check every item the task asked for.
 
 Keep the document in a .json file and pass its path. Take numbers in an answer from stem_compute, not from memory.`;

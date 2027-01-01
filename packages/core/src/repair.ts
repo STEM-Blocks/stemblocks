@@ -21,7 +21,7 @@ const ROUNDS = 5;
 type Rest = { doc: Record<string, unknown>; /** Where the entries of each list stood at first */ from: Map<string, number[]> };
 
 /** Prose, where a name counts only inside a value, a link or a formula */
-const PROSE = new Set(["about", "say", "title", "label", "text", "ask", "why", "note", "hint"]);
+const PROSE = new Set(["about", "say", "idea", "because", "title", "label", "text", "ask", "why", "note", "hint"]);
 /** True when something in it reads one of the names */
 function uses(v: unknown, gone: ReadonlySet<string>, prose = false): boolean {
   // A node or a field "pile" also gives names of its own, such as pile_mean

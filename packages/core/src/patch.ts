@@ -37,7 +37,7 @@ function mergeList(list: readonly unknown[], patch: Record<string, unknown>): un
   return out.filter((_, i) => !gone.has(i));
 }
 /** Lists that may be missing from a document and still be patched by key. */
-const LISTS = ["story", "events", "checks", "readouts"];
+const LISTS = ["story", "learn", "events", "checks", "readouts"];
 export const applyPatch = (doc: StemDoc, patch: Patch): StemDoc => {
   const error = tooLarge(patch);
   if (error) throw new Error(error);
@@ -97,7 +97,7 @@ export function diff(a: unknown, b: unknown): Patch {
   return out;
 }
 
-const ROWS = new Set(["params", "vars", "fns", "states", "lists", "fields", "events", "nodes", "plots", "equations", "story", "checks", "parts", "styles", "tones", "maps"]);
+const ROWS = new Set(["params", "vars", "fns", "states", "lists", "fields", "events", "nodes", "plots", "equations", "learn", "story", "checks", "parts", "styles", "tones", "maps"]);
 /** JSON on one line, with room around what is inside braces. */
 const flat = (v: unknown): string => {
   if (Array.isArray(v)) return `[${v.map(flat).join(", ")}]`;

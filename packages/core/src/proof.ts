@@ -154,7 +154,7 @@ function shown(b: Block): Set<string> {
   const first = [
     ...b.readouts.map((r) => r.src), ...(b.log ?? []).map((r) => r.src), ...b.equations.flatMap((e) => e.terms.map((t) => t.src)), ...(doc.legend ?? []).map((r) => (r as { expr?: unknown }).expr),
     ...Object.values(doc.plots ?? {}).flatMap((p) => p.y.map((y) => (typeof y === "string" || typeof y === "number" ? y : y.expr))),
-    ...wordsOf(b.about), ...b.say.flatMap((s) => [...wordsOf(s.words), ...wordsOf(s.ask?.question)]),
+    ...wordsOf(b.about), ...b.say.flatMap((s) => [...wordsOf(s.words), ...wordsOf(s.ask?.question)]), ...b.learn.flatMap((l) => [...wordsOf(l.idea), ...wordsOf(l.because)]),
   ];
   const out = new Set<string>();
   const add = (src: unknown) => {
