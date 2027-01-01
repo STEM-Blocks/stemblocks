@@ -481,6 +481,8 @@ export class SceneRunner {
   constructor(s: SceneProgram, sim: Sim, bare = false) {
     this.s = s;
     this.sim = sim;
+    // Whoever draws shows the world of the page, in which what has landed lies still
+    sim.rest = true;
     this.bare = bare;
     this.inside = new Set([...s.loupes.values()].flat());
     this.sheets = new Map(s.nodes.filter((n) => n.type === "surface").map((n, i) => [n.id, i]));

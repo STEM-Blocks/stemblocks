@@ -2,7 +2,7 @@
  * The model: parameters, formulas and differential equations, compiled once. A run is solved
  * ahead of time and kept, so a reader can go to any moment, in both directions, at no cost.
  */
-import { BINDERS, BUILTINS, compile, CONSTANTS, finish, LIMIT, spend, ExprError, nearest, parse, Scope, symbols, type Ast, type Compiled, type Env, type Fn } from "./expr.ts";
+import { BINDERS, BUILTINS, compile, CONSTANTS, copyEnv, finish, LIMIT, spend, ExprError, nearest, parse, Scope, symbols, type Ast, type Compiled, type Env, type Fn } from "./expr.ts";
 import { tidy } from "./tidy.ts";
 import { parseUnit } from "./units.ts";
 import { READS, fieldSteps, type End, type FieldProgram, type Solved } from "./field.ts";
@@ -42,6 +42,8 @@ export type Program = {
   fieldVars: Program["vars"];
   /** Length of the run, which may follow the settings */
   duration: Fn;
+  /** Bodies that lie on the ground once they are down: see `landed.ts` */
+  land?: readonly Landing[];
   /** When the run is over before that: see `hold.ts` */
   held?: (e: Env) => number;
   /** Lengths of arrows without `len`: see `lens.ts` */
@@ -829,6 +831,48 @@ export function snapped(p: Param, v: number): number {
 /** Whole steps and no unit: a number of slices, of teeth, of turns. */
 export const counts = (p: Param): boolean => !p.options && (!p.unit || p.unit === "1") && p.step !== undefined && Number.isInteger(p.step);
 
+const LANDS = 90;
+/** A body that lies on the ground from some moment on. */
+export type Landing = {
+  height: Fn;
+  level: number;
+  /** States that stand still from then on, and formulas that only the page needs to stand still */
+  states: number[];
+  held: Set<number>;
+  /** 1 once it lies there */
+  mark: number;
+};
+
+/**
+ * When each body comes down with the settings of `sim`, and the model at that moment. Its forces go a breath later, so that
+ * a run that ends here still shows them, and has all that an event writes down at the landing.
+ */
+export function landings(sim: Sim, all: readonly Landing[]): { at: number; gone: number; e: Env }[] {
+  const T = sim.p.duration(sim.e);
+  return all.map((l) => {
+    const e = copyEnv(sim.e);
+    const below = (t: number) => l.height(sim.fill(e, t, sim.p.vars, true)) < l.level;
+    let [lo, hi] = [0, NaN];
+    for (let k = 1; k <= LANDS; k++) {
+      const t = (T * k) / LANDS;
+      if (below(t)) {
+        hi = t;
+        break;
+      }
+      lo = t;
+    }
+    if (Number.isNaN(hi)) return { at: Infinity, gone: Infinity, e };
+    for (let k = 0; k < 40; k++) {
+      const mid = (lo + hi) / 2;
+      if (below(mid)) hi = mid;
+      else lo = mid;
+    }
+    below(lo);
+    return { at: lo, gone: hi + 1e-6 * T, e };
+  });
+}
+
+
 /** A program with values: set parameters, go to a time, read anything. */
 export class Sim {
   readonly p: Program;
@@ -842,6 +886,9 @@ export class Sim {
   private length = 0;
   /** Goes to the written end, for whoever looks for the real one */
   whole = false;
+  /** For a page: what has landed lies still, with all its values, while the model goes on */
+  rest = false;
+  private falls: { key: string; all: ReturnType<typeof landings> } | null = null;
   /** A setting changed since the formulas that stand still were worked out */
   private stale = true;
   private readonly y: Float64Array;
@@ -889,6 +936,11 @@ export class Sim {
     this.settle();
     return this.span;
   }
+  /** Length of the run as it is written, also where play ends before. */
+  get written(): number {
+    this.settle();
+    return this.length;
+  }
   /** Works out what does not move: formulas of the settings, and the lists. */
   private settle(): void {
     if (!this.stale) return;
@@ -908,13 +960,13 @@ export class Sim {
     return s === undefined ? NaN : this.e[s];
   }
   /** The same, for a number that people read: 0 where only rounding is left. */
-  read(name: string): number {
+  read(name: string, e: Env = this.e): number {
     let f = this.shown.get(name);
     if (!f) {
       const c = this.p.scope.find(name) === undefined ? null : tryCompile(name, this.p.scope, "", []);
       this.shown.set(name, (f = c ? tidy(c, this.p.scope) : () => this.get(name)));
     }
-    return f(this.e);
+    return f(e);
   }
   /** Milliseconds that solving it took the last time. */
   get cost(): number {
@@ -961,20 +1013,41 @@ export class Sim {
     if (!this.phases && !this.slow.length) this.now = t;
     return this.e;
   }
+  /** When each body comes down with these settings. */
+  private fallen(): ReturnType<typeof landings> {
+    const key = this.p.params.map((p) => this.e[p.slot]).join();
+    if (this.falls?.key !== key) this.falls = { key, all: landings(this, this.p.land!) };
+    return this.falls.all;
+  }
   private mark(e: Env): void {
     for (const r of this.slow) e[r.slot] = r.solved(e);
   }
   /** Fills any environment with the model at time t. `vars` are the formulas that matter, when the others are not read. */
-  fill(e: Env, t: number, vars = this.p.vars): Env {
+  fill(e: Env, t: number, vars = this.p.vars, plain = false): Env {
     const { p } = this;
+    const { land } = p;
+    const down = land && !plain && this.rest ? this.fallen() : undefined;
     e.soon = this.e.soon;
     e[p.t] = t;
+    land?.forEach((l, i) => {
+      e[l.mark] = down && t > down[i].gone ? 1 : 0;
+    });
     if (this.slow.length) this.mark(e);
     e.fields = this.fields;
     if (this.run) {
       this.run.at(t, this.y);
       let i = 0;
       for (const s of p.states) if (!s.live) e[s.slot] = this.y[i++];
+    }
+    if (down?.some((q) => t > q.at)) {
+      land!.forEach((l, i) => {
+        if (t > down[i].at) for (const s of l.states) e[s] = down[i].e[s];
+      });
+      for (const v of vars) {
+        const i = land!.findIndex((l, k) => t > down[k].at && l.held.has(v.slot));
+        e[v.slot] = i < 0 ? v.f(e) : down[i].e[v.slot];
+      }
+      return e;
     }
     if (this.phases) for (let i = 0; i < p.states.length; i++) {
       const s = p.states[i];

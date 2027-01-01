@@ -16,13 +16,15 @@ test("a ball that falls through the ground of the scene lands there, and the run
   s.set({ v: 5 });
   assert.ok(Math.abs(s.duration - 1) < 0.02, "the landing follows the setting");
 });
-test("the run goes on for a body that flies longer, and nothing is drawn below the ground", () => {
+test("the run goes on for a body that flies longer, and what has landed lies on the ground without its forces", () => {
   const s = thrown({ other: { type: "sphere", at: ["x", "12*t - 5*t^2", 0], r: 0.2 } });
   assert.ok(Math.abs(s.duration - 2.4) < 0.03, `${s.duration}`);
   s.seek(2.3);
   s.sim.at(s.t);
   const items = s.items(true) as unknown as { t: string; node: string; n: number; p: Float32Array }[];
-  assert.ok(!items.some((i) => i.t === "mesh" && i.n > 0 && ["ball", "pull"].includes(i.node)));
+  const ball = items.find((i) => i.t === "mesh" && i.n > 0 && i.node === "ball") as unknown as { m: Float32Array };
+  assert.ok(Math.abs(ball.m[12] - 8) < 0.02 && Math.abs(ball.m[13]) < 0.02, `${ball.m[12]}, ${ball.m[13]}`);
+  assert.ok(!items.some((i) => i.t === "mesh" && i.n > 0 && i.node === "pull"));
   for (const i of items) if (i.node === "path" && i.t === "line") for (let k = 1; k < i.p.length; k += 3) assert.ok(i.p[k] > -0.01);
 });
 test("with z up it is the same, and without a ground or with a second one nothing ends", () => {
@@ -66,4 +68,40 @@ test("a body that its own formula stops at the ground ends the run as well, when
   assert.equal(end(["x", "y", 0], { other: { type: "sphere", at: ["t", 1, 0], r: 0.1 } }), 3);
   assert.equal(end(["min(t, 1)", 0, 0]), 3);
   assert.equal(end(["x", "max(5*min(t, 1)*(1 - min(t, 1)), 0)", 0]), 3);
+});
+
+const flight = (nodes: object = {}, v = 10) => new Stem({
+  ...thrown().block.doc, params: { v: { value: v, min: 5, max: 12 }, s: { value: 0.1, min: 0.1, max: 0.3 } },
+  vars: { speed: "hypot(u, w)" }, states: { px: { init: "0", rate: "u" }, py: { init: "0", rate: "w" }, u: { init: "4", rate: "-0.1*u" }, w: { init: "v", rate: "-10" }, far: { init: "0", rate: "w > 0 ? u : 0" } },
+  nodes: {
+    ground: { type: "box", at: [5, "-0.5*s", 0], size: [14, "s", 1] }, ball: { type: "sphere", at: ["px", "py", 0], r: 0.2, label: "ball" }, pull: { type: "arrow", at: ["px", "py", 0], vec: [0, -1, 0] },
+    path: { type: "trail", at: ["px", "py", 0], future: true }, shadow: { type: "sphere", at: ["px", 0, 0], r: 0.1 }, ...nodes,
+  }, readouts: ["py", "speed"],
+} as never, { calm: true });
+test("values and marks of what has landed stand still on the page, and the model goes on", () => {
+  const s = flight({ other: { type: "sphere", at: ["4*t", "12*t - 5*t^2", 0], r: 0.2 } });
+  assert.ok(Math.abs(s.duration - 2.4) < 0.03, `${s.duration}`);
+  s.seek(2.3);
+  s.sim.at(s.t);
+  assert.ok(Math.abs(s.env[s.block.program.scope.find("py")!]) < 0.01, "the height that is read is that of the ground");
+  assert.ok(Math.abs(s.value("py") - (10 * 2.3 - 5 * 2.3 ** 2)) < 1e-6, "the model has its own");
+});
+test("whoever asks for a moment after the landing gets it", () => {
+  const s = flight();
+  assert.ok(Math.abs(s.duration - 2) < 0.02, `${s.duration}`);
+  s.seek(3);
+  s.sim.at(s.t);
+  assert.equal(s.t, 3);
+  assert.ok(Math.abs(s.value("py") + 15) < 1e-6);
+  s.set({ v: 8 });
+  assert.equal(s.t, 3);
+  s.seek(1);
+  assert.ok(s.duration < 1.7 && s.t === 1);
+});
+test("what it fell from flies on", () => {
+  const s = flight({ plane: { type: "box", at: ["px", 6, 0], size: [1, 0.3, 0.3] } });
+  s.seek(3);
+  s.sim.at(s.t);
+  const at = (id: string) => (s.items(true) as unknown as { t: string; node: string; m: Float32Array }[]).find((i) => i.t === "mesh" && i.node === id)?.m[12];
+  assert.ok(Math.abs(at("plane")! - s.value("px")) < 1e-4);
 });

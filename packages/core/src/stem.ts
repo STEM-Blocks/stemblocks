@@ -27,7 +27,7 @@ import { applyPatch, type Patch } from "./patch.ts";
 import { Ensemble, valuesOf } from "./ensemble.ts";
 import { around, Pin, type Pinned } from "./pin.ts";
 import { themeOf } from "./style.ts";
-import { alike, frameSteps, framesOf, holds, KEEP, KEEP_MOVED, stepped, sidesOf, sideSteps, type Frame } from "./frame.ts";
+import { alike, frameSteps, framesOf, holds, HARDLY, KEEP, KEEP_MOVED, stepped, sidesOf, sideSteps, type Frame } from "./frame.ts";
 import { boundsOf, SceneRunner, type Item, type SceneOptions } from "./scene.ts";
 import { replyOf } from "./story.ts";
 import { choicesOf, showIn, unitsOf, type Showing, type ShownUnits, type UnitRow } from "./shown.ts";
@@ -290,6 +290,12 @@ export class Stem {
   get env(): Env {
     return this.sim.e;
   }
+  /** The value of a name at this moment as the model gives it, also for a body that the page lets lie where it landed. */
+  value(name: string): number {
+    const { sim } = this;
+    return sim.read(name, sim.p.land ? sim.fill(copyEnv(sim.e), this.t, sim.p.vars, true) : sim.e);
+  }
+  /** How long it plays. The run that the document writes may be longer, and `seek` reaches all of it. */
   get duration(): number {
     return this.model.duration;
   }
@@ -449,12 +455,15 @@ export class Stem {
   }
   /** The run may have become shorter with a setting. */
   private within(): void {
-    const end = this.model.duration;
+    const end = this.beyond ? this.model.written : this.model.duration;
     if (this.t > end) this.t = end;
   }
+  /** Somebody asked for a moment after the end of play, such as 6 s of a flight that lands at 4 s */
+  private beyond = false;
   private jump(t: number): void {
     this.begun = true;
-    this.t = clamp(t, 0, this.duration);
+    this.beyond = t > this.duration;
+    this.t = clamp(t, 0, this.beyond ? this.model.written : this.duration);
     this.readDirty = true;
     this.touch();
   }
@@ -1065,6 +1074,11 @@ export class Stem {
         now = this.roomy.frame;
       }
       if (now.width === was.width && now.center.every((v, i) => v === was.center[i])) return;
+      // A picture that is hardly wider than it has to be stays, so that it does not go back and forth under a slider
+      if (now.width < was.width && was.width <= now.width * HARDLY && holds(was, best, 0)) {
+        this.roomy = { of: this.fitting(this.snap.mode, this.snap.face), seat: this.seat, frame: was };
+        return;
+      }
     } else if (now === was) return;
     else if (!exact && this.stays(was, now)) return void (this.seat = seat);
     const { center, width, span, rise } = this.aim(now);

@@ -82,7 +82,7 @@
   [data-slot="stem-scene"][data-live] > [data-slot="stem-still"]:first-child { display: none; }
   [data-slot="stem-labels"] { position: absolute; inset: 0; pointer-events: none; font-size: 0.9375rem; line-height: 1.25; font-weight: 600; }
   [data-slot="stem-label"] {
-    position: absolute; left: 0; top: 0; white-space: nowrap; color: color-mix(in oklab, var(--tone, var(--ink)) 78%, var(--ink)); font-variant-numeric: tabular-nums; will-change: transform;
+    position: absolute; left: 0; top: 0; white-space: nowrap; color: color-mix(in oklab, var(--tone, var(--ink)) 78%, var(--ink)); font-variant-numeric: tabular-nums; will-change: transform; transition: opacity var(--stem-quick) linear;
     /* A crisp casing, as names have on a map: readable on metal and on the page */
     -webkit-text-stroke: var(--casing, 4px) var(--stem-page); paint-order: stroke fill; stroke-linejoin: round;
   }
@@ -97,7 +97,7 @@
     --ink: #22282a; --muted-tone: #5d676a; --accent-tone: #c4491b; --force: #c8102e; --reaction: #0b7d6e; --velocity: #1f63c9; --acceleration: #b3246b;
     --moment: #8a6100; --field: #1f6fbb; --current: #9a5c00; --hot: #a84d00; --cold: #1f67b5; --ok: #26733f; --warn: #8f5a00;
   }
-  [data-slot="stem-label"][data-steps] { transition: translate var(--stem-quick) var(--stem-out); }
+  [data-slot="stem-label"][data-steps] { transition: translate 0.24s var(--stem-out), opacity var(--stem-quick) linear; }
   /* A ring with an open middle: the point that it moves, and what lies there, can be seen through it. The arrows outside say which way it goes */
   [data-slot="stem-handle"] {
     --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-22 -22 44 44'%3E%3Ccircle r='13' fill='none' stroke='%23000' stroke-width='1.75'/%3E%3Cpath d='M-16.5-4.5-21 0l4.5 4.5zM16.5-4.5 21 0l-4.5 4.5z'/%3E%3C/svg%3E"); --edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-22 -22 44 44'%3E%3Ccircle r='13' fill='none' stroke='%23000' stroke-width='4.75'/%3E%3Cpath d='M-16.5-4.5-21 0l4.5 4.5zM16.5-4.5 21 0l-4.5 4.5z' stroke='%23000' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E");

@@ -79,7 +79,7 @@ const JOBS = {
   },
   make: ({ input, doc: old, patch, lesson, seconds }: { /** What stem_make got */ input?: Record<string, unknown>; /** Or a document and its change */ doc?: StemDoc; patch?: Patch; /** The lesson that the document was made from */ lesson?: Record<string, unknown>; seconds: number }): Made => {
     const first = input ? { ...written(input), lesson: isObj(input.lesson) ? input.lesson : undefined } : reframed(changed(old!, patch!, lesson), patch);
-    const { doc, notes, hints, report } = mend(first.doc, seconds * 500);
+    const { doc, notes, hints, report } = mend(first.doc, seconds * 500, patch);
     const errors = ranked(report.issues.filter((i) => i.level === "error"), 50).now.map((i) => said(doc, i, i.paths));
     let s: Stem | undefined;
     try {
@@ -89,8 +89,8 @@ const JOBS = {
     }
     const { picture, trouble } = ends(s);
     const warned = ranked(report.issues.filter((i) => i.level === "warning"), 50).now.filter((i) => i.weight < 3
-      // A scene drawn to its own scale is a choice. To change it is to write the scene again
-      && !i.message.startsWith("Moving this control clearly changes the readouts, but"));
+      // Said once. Whoever leaves it so draws the scene to its own scale on purpose
+      && !(patch && i.message.startsWith("Moving this control clearly changes the readouts, but")));
     // In the words of the lesson, which is what the author wrote
     const gaps = lessonGaps(doc).map((g) => !first.lesson ? g
       : g.startsWith("No beat asks for a guess") ? 'The lesson has no "predict". Send {"lesson": {"predict": {"question", "right": {"text", "reply"}, "wrong": [{"text", "reply"}]}}}, about what people get wrong'
@@ -105,7 +105,10 @@ const JOBS = {
       ...warned.filter((i) => i.weight === 2).map((i) => said(doc, i, i.paths)),
       ...(report.issues.some((i) => /^Words |overlap|cover each other/.test(i.message)) ? [] : trouble.slice(0, 2).map((q) => `Words that cannot be read, ${q}`)),
     ];
-    return { doc, lesson: first.lesson, notes: [...first.notes, ...notes], runs: true, errors, points, sheet: png(picture) };
+    // Play that is shorter than what was written looks like a fault to whoever counts the seconds
+    const [plays, long] = [s.duration, s.sim.written];
+    const early = input && plays < long * 0.999 ? [`play ends at ${+plays.toPrecision(3)} of ${+long.toPrecision(3)}, when the last body is down and lies there. The model goes on: seek, stem_compute and stem_render reach every moment`] : [];
+    return { doc, lesson: first.lesson, notes: [...first.notes, ...notes, ...early], runs: true, errors, points, sheet: png(picture) };
   },
   patch: ({ doc, patch }: { doc: StemDoc; patch: Patch }): { doc: StemDoc; report: Report } => {
     const next = applyPatch(doc, patch);

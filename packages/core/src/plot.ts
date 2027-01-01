@@ -693,6 +693,7 @@ export function gapOf(xs: ArrayLike<number>): number {
 }
 function sweep(sim: Sim): Sim {
   const s = new Sim(sim.p, sim.e.soon);
+  s.rest = sim.rest;
   for (const { name, slot } of sim.p.params) s.set(name, sim.e[slot]);
   return s;
 }

@@ -678,14 +678,21 @@ const whole = (doc: StemDoc): Report => {
  * Repairs what has one clear repair, and nothing that is physics, a value of the task or the sense of a sentence. A
  * repair stays only when the document is better with it. It stops after `ms`. `hints` say what only the author can mend.
  */
-export function mend(given: StemDoc, ms = 12_000): { doc: StemDoc; notes: string[]; hints: string[]; report: Report } {
+/** Looks that a change sets by hand, as `nodes.pull.len`. What an author has said again is a choice, and no repair takes it back. */
+const chosen = (patch: unknown): Set<string> => new Set(isObj(patch) && isObj(patch.nodes) ? Object.entries(patch.nodes).flatMap(([id, n]) => (isObj(n) ? ["len", "tone"].filter((k) => n[k] !== undefined && n[k] !== null).map((k) => `nodes.${id}.${k}`) : [])) : []);
+export function mend(given: StemDoc, ms = 12_000, patch?: unknown): { doc: StemDoc; notes: string[]; hints: string[]; report: Report } {
   const end = Date.now() + ms;
   let doc = given;
   let report = whole(doc);
   const notes: string[] = [];
   const failed = new Set<string>();
+  const set = chosen(patch);
+  const own = (i: Issue): boolean => {
+    const id = i.level === "warning" && /^nodes\.([^.]+)/.exec(i.path)?.[1];
+    return !!id && ((set.has(`nodes.${id}.len`) && /"len":/.test(i.hint ?? "")) || (set.has(`nodes.${id}.tone`) && /colour/.test(i.message)));
+  };
   for (let round = 0; round < 6 && Date.now() < end; round++) {
-    const todo = report.issues.filter((i) => !failed.has(keyOf(i)));
+    const todo = report.issues.filter((i) => !failed.has(keyOf(i)) && !own(i));
     const attempt = (issues: readonly Issue[]) => {
       const next = structuredClone(doc);
       // From the back, so that a place in a list stays right when a later one goes

@@ -18,10 +18,10 @@ export const isAxisNumber = (l: { key: string }): boolean => l.key.includes(":ti
 
 type Box = [number, number, number, number];
 /** The side of each name, and the one it would have had when it was chosen */
-export type Memory = Map<string, { side: string; first: string; /** How far it stepped away from a rod, in pixels */ step?: readonly [number, number]; /** Which of its other places it took */ spot?: number; /** There was no room, so it is not drawn */ gone?: boolean; /** How often it has moved since things were at rest */ moves?: number; /** Places that it had to leave since then. Something comes by there, and will again */ worn?: Record<string, number> }>;
+export type Memory = Map<string, { side: string; first: string; /** How far it stepped away from a rod, in pixels */ step?: readonly [number, number]; /** Which of its other places it took */ spot?: number; /** There was no room, so it is not drawn */ gone?: boolean; /** How often it has moved since things were at rest */ moves?: number; /** Places that it had to leave since then. Something comes by there, and will again */ worn?: Record<string, number>; /** When it came there, and since when it stands badly, in ms */ since?: number; bad?: number; /** Where its part was, in pixels */ x?: number; y?: number }>;
 /** A round drag handle on the screen, in pixels */
 export type HandleSpot = { x: number; y: number; r?: number };
-export type Room = { env: Env; /** Size of the picture in pixels */ w: number; h: number; /** Of a letter, in pixels */ letter?: number; locale?: string; memory?: Memory; handles?: readonly HandleSpot[]; /** How much is left of a part beside those in focus */ fade?: (node: string) => number; /** The page that shows this while it moves. What is covered is then looked up a few times a second */ live?: object };
+export type Room = { env: Env; /** Size of the picture in pixels */ w: number; h: number; /** Of a letter, in pixels */ letter?: number; locale?: string; memory?: Memory; handles?: readonly HandleSpot[]; /** How much is left of a part beside those in focus */ fade?: (node: string) => number; /** The page that shows this while it moves. What is covered is then looked up a few times a second */ live?: object; /** The time of that page in ms, for a test that runs faster than it */ now?: number };
 
 /** What is covered, for each page that moves, and when it was looked up */
 const glances = new WeakMap<object, { at: number; lost: Set<string> }>();
@@ -31,6 +31,9 @@ const LETTER = 8.4;
 const BEARS = 6;
 /** The same once everything is at rest. Then nothing hops any more, so a name leaves a line that runs through it */
 const RESTS = 1;
+/** While something moves, a name leaves a bad place only after this time, and a new place not before that one, in ms */
+const PASSES = 500;
+const STAYS = 1500;
 const HANDLE_R = 13;
 const CLEAR = 4;
 /** Horizontal and vertical breathing room between two labels (accounts for 4 px text casing). */
@@ -423,7 +426,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
   if (!labelCount) return;
   // The name of what stands wholly behind other solids goes with it
   const was = o.live && glances.get(o.live);
-  const time = o.live ? performance.now() : 0;
+  const time = o.live ? (o.now ?? performance.now()) : 0;
   const lost = was && time - was.at < GLANCE ? was.lost : unseen(items, cam, o.fade);
   if (o.live && lost !== was?.lost) glances.set(o.live, { at: time, lost });
   if (lost.size) for (const l of items) if (l.t === "label" && lost.has(l.node)) l.alpha = 0;
@@ -801,6 +804,13 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       return p;
     };
 
+    /** How much of it lies on other words, from 0 to 1 */
+    const wordsOver = (b: Box): number => {
+      let p = 0;
+      for (const t of taken) p = Math.max(p, cover(b, t) / (long * high));
+      return p;
+    };
+
     const labelPenalty = (b: Box): number => {
       let p = 0;
       for (const t of taken) {
@@ -899,18 +909,29 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     const threshold = fixedSide && !own ? 0.5 : high * 0.3;
     // While something moves, a name that is there already bears more: a line that passes disturbs less than a name that hops
     const bears = was && (was.step || labelPenalty(box) < high) ? Math.max(threshold, high * (o.live ? BEARS * (1 + Math.min(4, was.moves ?? 0) / 2) : RESTS)) : threshold;
+    // Something that only passes is gone again before the name would be read in another place. Where other words pass over the
+    // name of a thing that stands still, it is not drawn for that time. Two names that move have to find places beside each other
+    let bad: number | undefined;
+    const [x00, y00] = [x, y];
+    const still = last?.x !== undefined && Math.hypot(last.x - x, last.y! - y) < 0.5;
+    const waits = (v: number): boolean => {
+      if (!o.live || !was || v <= bears || (!still && (was.gone || wordsOver(box) > 0.12))) return false;
+      bad = was.bad ?? time;
+      return time - bad < PASSES || time - (was.since ?? -Infinity) < STAYS;
+    };
     // A step is a part of its place
-    const stood = was?.gone ? undefined : was?.step;
+    const stood = was?.gone && !still ? undefined : was?.step;
     let stays = false;
     if (stood) {
       const v = cost(side, x + stood[0], y + stood[1], Infinity);
-      if (v <= bears && labelPenalty(box) < high) {
+      if ((v <= bears && labelPenalty(box) < high) || waits(v)) {
         c = v;
         stays = true;
       }
     }
 
-    if (c > bears) {
+    const holds = stays || (!stood && waits(c));
+    if (c > bears && !holds) {
       const order = side === first ? NEXT[first] : [first, ...NEXT[first]];
       moved = true;
       for (const s of order) {
@@ -941,7 +962,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       };
       // The place it had is kept while it is good, so that the name of a moving curve does not hop
       if (kept !== undefined && kept < l.spots.length) go(kept, Math.max(bears, c * 0.8));
-      if (c > bears) {
+      if (c > bears && !holds) {
         for (let k = 0; k < l.spots.length && c > threshold * 0.3; k++) go(k, c * 0.6);
       }
       if (spot !== undefined) l.at = [...l.spots[spot]];
@@ -962,7 +983,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     if (stays) {
       [bestDx, bestDy] = stood!;
       stepped = true;
-    } else if (was && !was.gone && c <= bears) {
+    } else if (was && ((!was.gone && c <= bears) || holds)) {
       // It stands well enough where it is
     } else if (crowded && step && cost(side, x + step[0], y + step[1], c) < c * 0.35) {
       [bestDx, bestDy] = step;
@@ -1090,11 +1111,10 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
 
     const end = boxOf(l, side, x + bestDx, y + bestDy, long, high, [0, 0, 0, 0]);
     // Words on words cannot be read. What is placed later is the less important one. It comes back when there is clearly room
-    let over = 0;
-    for (const t of taken) over = Math.max(over, cover(end, t) / (long * high));
+    const over = wordsOver(end);
     const gone = over > (was?.gone ? 0.02 : 0.12);
     const went = !!last && (last.side !== side || last.spot !== spot || !last.step !== !stepped || (!!last.step && Math.hypot(last.step[0] - kept[0], last.step[1] - kept[1]) > 4));
-    memory?.set(l.key, { side, first, spot, ...(stepped && { step: kept }), ...(gone && { gone }), ...(o.live && { moves: (last?.moves ?? 0) + +went, worn: went && last ? { ...last.worn, [placeOf(last.side, last.spot)]: (last.worn?.[placeOf(last.side, last.spot)] ?? 0) + 1 } : last?.worn }) });
+    memory?.set(l.key, { side, first, spot, ...(stepped && { step: kept }), ...(gone && { gone }), ...(o.live && { x: x00, y: y00, since: went || !last ? time : last.since, bad: went ? undefined : bad, moves: (last?.moves ?? 0) + +went, worn: went && last ? { ...last.worn, [placeOf(last.side, last.spot)]: (last.worn?.[placeOf(last.side, last.spot)] ?? 0) + 1 } : last?.worn }) });
     l.side = side;
     if (gone) l.alpha = 0;
     else taken.push(end);

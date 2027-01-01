@@ -1,11 +1,11 @@
 /**
- * Where a run is over before its time: the ball has landed and is gone, and nothing in the picture moves any more, while
+ * Where a run is over before its time: the ball has landed or is gone, and nothing in the picture moves any more, while
  * the model flies on below the ground. The page then holds at that moment. Time in the model itself goes on, so that laws
  * and events stay as they are. Only a body that leaves by itself ends a run: a scene that merely stands still, while a
  * chart goes on, has not ended.
  */
 import type { Env } from "./expr.ts";
-import { Sim, varOf, type Program } from "./model.ts";
+import { landings, Sim, varOf, type Program } from "./model.ts";
 import { SceneRunner, type Item, type SceneProgram } from "./scene.ts";
 import { light } from "./look.ts";
 import { TURNED } from "./parts.ts";
@@ -68,7 +68,7 @@ export function holdOf(doc: StemDoc, program: Program, scene: SceneProgram): ((e
   const fallen = [...scene.byId.values()].filter((n) => stopped(doc, n)).map((n) => n.id);
   // What only follows a plan of its author, such as a piece that is carried over, does not fall
   if (!fallen.some((id) => (scene.byId.get(id)!.raw.at as unknown[]).some((x) => [...behind(doc, x)].some((w) => doc.states?.[w] !== undefined)))) fallen.length = 0;
-  const left = leaves(doc, scene);
+  const left = !!program.land || leaves(doc, scene);
   if (!left && !fallen.length) return undefined;
   const bodies = [...scene.byId.values()].filter((n) => !NO_BODY.has(n.type) && !grouped(n) && !n.loops.length && n.moves);
   const moving = new Set([...scene.byId.values()].filter((n) => n.moves && n.type !== "label"));
@@ -82,6 +82,7 @@ export function holdOf(doc: StemDoc, program: Program, scene: SceneProgram): ((e
     if (!sim) {
       sim = new Sim(program, 2);
       sim.whole = true;
+      sim.rest = true;
       run = new SceneRunner(scene, sim);
       run.only = moving;
     }
@@ -94,7 +95,7 @@ export function holdOf(doc: StemDoc, program: Program, scene: SceneProgram): ((e
     const end = form(last);
     const there = drawn(last);
     const first = drawn(items(0));
-    const gone = bodies.some((n) => first.has(n.id) && !there.has(n.id));
+    const gone = (program.land && landings(sim, program.land).some((l) => l.at < T * (1 - TAIL))) || bodies.some((n) => first.has(n.id) && !there.has(n.id));
     if (gone && form(items(T * (1 - TAIL))) === end) {
       let [lo, hi] = [0, T * (1 - TAIL)];
       for (let k = STEPS - 1; k > 0; k--) {

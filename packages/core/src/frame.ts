@@ -208,11 +208,16 @@ export const holds = (was: Frame, now: Frame, keep = KEEP): boolean =>
   now.width * 0.96 + 2 * Math.hypot(...now.center.map((v, i) => v - was.center[i])) <= was.width && now.width > was.width * keep;
 /** When a picture has to change after all, it is by this much or by a power of it. So a part that grew looks larger than before, or the rest smaller. */
 const STEP = 1.4;
+/** A scene that needs only a little more room gets only that, which hardly shows. Otherwise the picture would go back and forth while a slider moves */
+const LITTLE = 1.15;
+/** A picture that is wider than it has to be by less than this is left as it is */
+export const HARDLY = 1.2;
 /** The next picture for a control that moved: in the same place where the scene still fits there, and wider or narrower by whole steps. */
 export function stepped(was: Frame, now: Frame, aspect: number): Frame {
   const d = Math.hypot(...now.center.map((v, i) => v - was.center[i]));
   const fit = (need: number, center: V3, off: number): Frame => {
-    const width = was.width * STEP ** Math.ceil(Math.log(need / was.width) / Math.log(STEP) - 1e-6);
+    const k = need / was.width;
+    const width = was.width * (k > 1 && k <= LITTLE ? LITTLE : STEP ** Math.ceil(Math.log(k) / Math.log(STEP) - 1e-6));
     // What it takes up of a picture that is larger than it needs
     return { ...now, center, width, span: Math.min(1, (now.span * now.width + 2 * off) / width), ...(now.rise !== undefined && { rise: Math.min(1, (now.rise * now.width + 2 * off * aspect) / width) }) };
   };
