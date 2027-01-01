@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { besideIssues } from "../src/besidecheck.ts";
-import { compileBlock } from "../src/block.ts";
+import { compileBlock, type Block } from "../src/block.ts";
 import { placeAt } from "../src/loupe.ts";
 import { project, ray } from "../src/camera.ts";
 import { draw } from "../src/render.ts";
@@ -86,7 +86,7 @@ test("a case with a picture of its own is not called pale", () => {
   const said = (pin: object, say: string) => {
     const d = doc(pin) as unknown as { story: { say: string }[] };
     d.story[0].say = say;
-    return besideIssues(compileBlock(d as unknown as StemDoc));
+    return besideIssues(compileBlock(d as unknown as StemDoc) as Block);
   };
   assert.match(said({}, "The pale one is low.")[0].hint!, /"Low"/);
   assert.deepEqual(said({}, "Low stands below."), []);

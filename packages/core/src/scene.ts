@@ -27,7 +27,7 @@ import { showLike, shownBy, type ShownUnits } from "./shown.ts";
 import { compileSide, compileTone } from "./side.ts";
 import { themeOf } from "./style.ts";
 import { richText, valuesOf, type Part } from "./text.ts";
-import type { Issue, SceneNode, Text } from "./types.ts";
+import type { Expr, Issue, SceneNode, Text } from "./types.ts";
 import type { CNode, Draw, End, Maker, Props, Vocab } from "./vocab.ts";
 import { VOCABS, vocabOf } from "./vocabularies.ts";
 

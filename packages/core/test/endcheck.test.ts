@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { compileBlock } from "../src/block.ts";
+import { compileBlock, type Block } from "../src/block.ts";
 import { endIssues } from "../src/endcheck.ts";
 
 const fall = (o: { time?: unknown; show?: string; y?: string; readout?: string }) => endIssues(compileBlock({
@@ -9,7 +9,7 @@ const fall = (o: { time?: unknown; show?: string; y?: string; readout?: string }
   vars: { y: o.y ?? "h - 4.9*t^2", v: "9.8*t", step: "floor(t/2)" }, time: { duration: o.time ?? 4 },
   nodes: { ball: { type: "sphere", r: 0.5, at: [0, "y", "step"], ...(o.show && { show: o.show }) } },
   readouts: [o.readout ?? "v"],
-} as never));
+} as never) as Block);
 
 test("a body that is gone while the values go on asks for the end of the run", () => {
   const [issue, ...more] = fall({ show: "y >= 0" });

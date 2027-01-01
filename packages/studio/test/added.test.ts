@@ -10,7 +10,7 @@ import { EMPTY, TEMPLATES } from "../src/model/templates.ts";
 const errors = (d: StemDoc) => compileBlock(d).issues.filter((i) => i.level === "error").map((i) => `${i.path}: ${i.message}`);
 const pendulum = TEMPLATES[0].doc;
 /** These mean something only together with other settings, and the message says which */
-const NEEDS_MORE = new Set(["group.run", "axes.turn", "axes.wave", "plots.right", "equations.sum"]);
+const NEEDS_MORE = new Set(["group.run", "group.pick", "box.pick", "arrow.pick", "label.pick", "axes.turn", "axes.wave", "plots.right", "equations.sum"]);
 
 test("every type can be added to an empty and to a full block", () => {
   for (const doc of [EMPTY, pendulum]) for (const type of Object.keys(NODES)) assert.deepEqual(errors(addNode(doc, type).doc), [], type);

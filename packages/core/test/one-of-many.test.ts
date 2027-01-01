@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { compileBlock } from "../src/block.ts";
+import { compileBlock, type Block } from "../src/block.ts";
 import { light } from "../src/look.ts";
 import { Sim } from "../src/model.ts";
 import { SceneRunner, type Item, type LabelItem, type MeshItem } from "../src/scene.ts";
 
 const drawn = (node: object, set: Record<string, number> = {}): Item[] => {
-  const b = compileBlock({ stem: 1, id: "row", title: "A row", about: "Parts in a row.", params: { k: { label: "Which", value: 2, min: 0, max: 9 } }, nodes: { part: node } } as never);
+  const b = compileBlock({ stem: 1, id: "row", title: "A row", about: "Parts in a row.", params: { k: { label: "Which", value: 2, min: 0, max: 9 } }, nodes: { part: node } } as never) as Block;
   assert.deepEqual(b.issues.filter((i) => i.level === "error"), []);
   const sim = new Sim(b.program);
   for (const n in set) sim.set(n, set[n]);
