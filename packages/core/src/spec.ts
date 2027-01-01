@@ -275,7 +275,7 @@ const PART_ROW: Field = { ...ROW, fields: { ...ROW.fields, tone: { ...ROW.fields
 const PIN = (doc: string) => obj({
   set: map(expr(), "Parameters that differ from the setting it is compared with. Without it, the pin is that setting itself, and the controls move away from it"),
   label: text("What this setting is called, such as \"Thin wall\". By default its values are named"),
-  beside: f("bool", "Two equal pictures at the same scale. Automatic for four or more overlapping changed solids"),
+  beside: f("bool", "true: this setting gets a second picture of its own beside the live one, same scale and view, each with its name. false: pale in the same picture. By default two pictures when four or more solid parts change and would cover each other. Good for stacks, bars, slices and machines. Call it by its name in the text then, not \"the pale one\""),
   scene: f("bool", "false: only in the charts and beside the values. true: in the scene even when many parts change. By default a crowded scene leaves it out"),
 }, doc);
 

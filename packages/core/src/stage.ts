@@ -239,7 +239,9 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       still.innerHTML = svg.toSvg(all, cam, { width: w, theme: stem.theme, env: stem.env, fade: focus ? stem.fade : undefined, labels: false });
     }
     else return; // Keep the waiting picture until the vector painter is ready.
-    miniOf(stem)?.({ items: all, cam, gl: ctx && gl, svg, quality });
+    // The small picture has a camera of its own, so the second setting would stand somewhere in the scene there
+    const own = cam.offset ? items.filter((i) => i.t !== "label" || !/^(pin|case):/.test(i.key)) : all;
+    miniOf(stem)?.({ items: own, cam, gl: ctx && gl, svg, quality });
     words();
     if (!stem.snap.playing && !full && (quality < 1 || sides.size)) sharpen = setTimeout(rested, REST);
     target.put(cam, w, h);
@@ -459,7 +461,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   const move = (e: PointerEvent) => {
     if (slide) {
       if (e.pointerId !== slide.id) return;
-      stem.pan((e.clientX - slide.x) / w, (e.clientY - slide.y) / h);
+      stem.pan((e.clientX - slide.x) / w / (cam.offset?.[2] ?? 1), (e.clientY - slide.y) / h / (cam.offset?.[2] ?? 1));
       [slide.x, slide.y] = [e.clientX, e.clientY];
       return;
     }
@@ -470,7 +472,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
         const dist = Math.hypot(a[0] - b[0], a[1] - b[1]);
         if (pinchDist > 1 && dist > 1) {
           const mid: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-          stem.pan((mid[0] - pinchAt[0]) / w, (mid[1] - pinchAt[1]) / h, pinchDist / dist);
+          stem.pan((mid[0] - pinchAt[0]) / w / (cam.offset?.[2] ?? 1), (mid[1] - pinchAt[1]) / h / (cam.offset?.[2] ?? 1), pinchDist / dist);
           pinchDist = dist;
           pinchAt = mid;
         }

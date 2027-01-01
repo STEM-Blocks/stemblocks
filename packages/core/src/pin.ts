@@ -24,6 +24,7 @@ export type Pinned = {
   by: "reader" | "document";
   /** Whether the document wants it in the scene. By default the scene decides: see `crowded` */
   scene?: boolean;
+  /** Whether the document wants two pictures. By default `settle` decides */
   beside?: boolean;
 };
 type Sampled = Omit<Curves, "now">;
@@ -38,6 +39,8 @@ const FEW = 5;
 /** Changed parts that can still be told apart, in a space and in a flat drawing */
 const DEEP = 16;
 const FLAT = 90;
+/** From so many changed solid parts on, two settings in one place are a tangle */
+const MANY = 4;
 
 /**
  * The nodes of a scene keep values for each point until a setting changes. Two settings in turn would
@@ -54,7 +57,9 @@ export class Pin {
   readonly of: Pinned;
   /** Too much would be drawn twice, so only charts and values show the pin */
   crowded = false;
+  /** It has a picture of its own beside the live one: see `settle` */
   separated = false;
+  settled = false;
   private readonly block: Block;
   private model: Sim | null = null;
   private runner: SceneRunner | null = null;
@@ -93,16 +98,57 @@ export class Pin {
 
   // ---------------------------------------------------------------- scene
 
-  /** What of the pinned scene is not where the live one is, pale. */
-  items(t: number, live: readonly Item[], o: SceneOptions, cam?: Camera): Item[] {
+  /** Everything of the pinned scene, for a picture of its own. */
+  whole(t: number, o: SceneOptions): Item[] {
     this.at(t);
-    if (!this.runner || this.crowded) return [];
-    if (cam && (this.of.beside || this.separated)) {
-      this.separated = true;
-      return this.runner.items(o);
+    return this.runner?.items(o) ?? [];
+  }
+  /**
+   * Whether the pinned setting gets a picture of its own beside the live one. The document can say so. If it says
+   * nothing, two pictures come when at two or more of four moments of the run at least MANY solid parts larger than a bead are changed
+   * and the changed parts of both settings cover each other on the screen. `params` are the settings of the beat.
+   * It is settled once for a pin, so a picture never splits while it plays. What a reader pins stays in one picture,
+   * because it would split under the hand.
+   */
+  settle(t: number, params: Readonly<Record<string, number>>, o: SceneOptions, cam: Camera): void {
+    const { of, sim, runner } = this;
+    if (this.settled || !runner) return;
+    if (of.beside !== undefined || of.scene !== undefined || of.by === "reader" || this.block.scene.loupes.size || sim.live || this.same(params)) {
+      this.settled = true;
+      this.separated = !!of.beside;
+      return;
     }
+    // While a run is worked out in pieces there is nothing to compare yet
+    if (sim.known < Infinity) return;
+    this.settled = true;
+    const shots = (values: Readonly<Record<string, number>>) => {
+      for (const n in of.params) sim.set(n, values[n] ?? of.params[n]);
+      const { duration } = sim;
+      return (duration ? [0.25, 0.5, 0.75, 1] : [0]).map((k) => {
+        sim.at(k * duration);
+        // The next moment writes into the same buffers
+        return runner.items(o).map((i) => (i.t === "mesh" ? { ...i, m: i.m.slice(), c: i.c.slice() } : i));
+      });
+    };
+    const now = shots(params);
+    const then = shots(of.params);
+    this.at(t);
+    const clash = then.filter((all, k) => {
+      const live = now[k] ?? now[now.length - 1];
+      const solids = this.changed(all, live, o).out.filter((i): i is MeshItem => i.t === "mesh" && !i.mark && !i.turn?.drawn);
+      // Charges, drops and other beads can lie on each other without hiding anything
+      if (solids.reduce((n, i) => n + beads(i, o.width).filter((c) => !c).length, 0) < MANY) return false;
+      const ids = new Set(solids.map((i) => i.node));
+      const a = projected(solids, cam);
+      const b = projected(live.filter((i) => i.t === "mesh" && ids.has(i.node)), cam);
+      return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+    });
+    this.separated = clash.length >= Math.min(2, then.length);
+    this.when = NaN;
+    this.at(t);
+  }
+  private changed(all: readonly Item[], live: readonly Item[], o: SceneOptions): { out: Item[]; parts: { solid: number; drawn: number } } {
     this.drifts ??= this.wander(o);
-    const all = this.runner.items(o);
     const near = o.width * 2e-3;
     const at = new Map<string, Item[]>();
     for (const it of live) if (it.t !== "label" && it.t !== "loupe") {
@@ -131,21 +177,15 @@ export class Pin {
       if (!pale.turn || pale.turn.drawn) parts.drawn += n;
       out.push(pale);
     }
-    // Compare the footprint of changed solids with their live counterparts. Once
-    // separated they stay apart through the run, including moments of coincidence.
-    if (cam && this.of.beside === undefined && parts.solid + parts.drawn >= 4) {
-      const solids = out.filter((i): i is MeshItem => i.t === "mesh" && !i.mark && !i.turn?.drawn);
-      if (solids.reduce((n, i) => n + i.n, 0) >= 4) {
-        const ids = new Set(solids.map((i) => i.node));
-        const a = projected(solids, cam);
-        const b = projected(live.filter((i) => i.t === "mesh" && ids.has(i.node)), cam);
-        if (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) {
-          this.separated = true;
-          return all;
-        }
-      }
-    }
-    if (this.of.scene === true || this.of.beside === false) return out;
+    return { out, parts };
+  }
+
+  /** What of the pinned scene is not where the live one is, pale. */
+  items(t: number, live: readonly Item[], o: SceneOptions): Item[] {
+    this.at(t);
+    if (!this.runner || this.crowded) return [];
+    const { out, parts } = this.changed(this.runner.items(o), live, o);
+    if (this.of.scene === true) return out;
     const flat = o.flat ?? 0;
     const full = { solid: parts.solid > DEEP, drawn: parts.drawn > FLAT };
     // Only a view that stands still settles it. Until then a look with too many parts does not come in

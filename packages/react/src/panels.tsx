@@ -95,12 +95,13 @@ export function StemPinned(props: ComponentProps<"div">) {
   const { pin, params, doc } = useSnap(stem);
   const on = useSnap(stem, () => !!stem.pinned);
   const crowded = useSnap(stem, () => !!stem.pinned?.crowded);
+  const beside = useSnap(stem, () => !!stem.pinned?.separated);
   const many = useSnap(stem, () => stem.ensemble?.of ?? null);
   const own = Object.entries(doc.params ?? {}).filter(([n, p]) => pin && pin.params[n] !== params[n] && !(p.hidden && !p.label));
   const name = pin && (said(stem, pin.label) || own.map(([n, p]) => `${said(stem, p.label) || n} ${valueOf(stem, p, pin.params[n])}`).join(", "));
   return (
     <div data-slot="stem-pinned" role="status" {...props}>
-      {on && <p><i aria-hidden="true" />{name ? <span>{words.pinned}: <b>{name}</b>{crowded && <>. {words.crowded}</>}</span> : <span>{words.compare}</span>}{pin!.by === "reader" && <Button data-kind="tool" onClick={() => stem.unpin()}>{words.stopCompare}</Button>}</p>}
+      {on && <p><i aria-hidden="true" />{name ? <span>{beside ? words.compared : words.pinned}: <b>{name}</b>{crowded && <>. {words.crowded}</>}</span> : <span>{words.compare}</span>}{pin!.by === "reader" && <Button data-kind="tool" onClick={() => stem.unpin()}>{words.stopCompare}</Button>}</p>}
       {many && <p data-runs=""><i aria-hidden="true" /><span>{words.runs}: <b>{said(stem, many.label) || many.runs}</b></span></p>}
     </div>
   );

@@ -187,7 +187,9 @@ function picture(s: Stem): void {
     if (out.endsWith(".svg")) {
       if (sheet || o.marks) fail("A sheet and numbers on the parts need a PNG");
       s.sim.at(s.t);
-      writeFileSync(out, toSvg(s.items(true), s.camera(), { env: s.env, width: widthOf(shot), theme: s.theme, fade: fadeOf(s), title: pick(doc.title, "en"), labels: !o.plain }));
+      const [items, cam] = [s.items(true), s.camera()];
+      const pale = s.comparison(items, cam, true);
+      writeFileSync(out, toSvg([...pale, ...items], cam, { env: s.env, width: widthOf(shot), theme: s.theme, fade: fadeOf(s), title: pick(doc.title, "en"), labels: !o.plain }));
       say(`${out}, ${s.cite()}`);
       return;
     }

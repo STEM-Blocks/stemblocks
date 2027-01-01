@@ -13,7 +13,7 @@ export function beside(cam: Camera, live: Item[], other: Item[], pin: Pin, local
   const scale = across ? 0.48 : 0.42;
   const dx = across ? -0.25 : 0;
   const dy = (across ? 0 : -0.25) + 0.035;
-  cam.offset = [dx, dy];
+  cam.offset = [dx, dy, scale];
   cam.width /= scale;
   const { vp, right, up, width, dist } = cam;
   for (let k = 0; k < 16; k += 4) {

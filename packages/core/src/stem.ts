@@ -721,15 +721,17 @@ export class Stem {
   comparison(items: Item[], cam: Camera, coarse = false): Item[] {
     const pin = this.pinned;
     if (!pin || pin.crowded || pin.of.scene === false) return [];
-    const other = this.pale(items, coarse, cam);
-    return pin.separated ? beside(cam, items, other, pin, this.locale, this.aspect) : other;
+    void pin.sim;
+    pin.settle(this.t, this.settingsAt(this.beat ? this.beats.indexOf(this.beat) : -1), this.options(coarse), cam);
+    if (!pin.settled) return [];
+    return pin.separated ? beside(cam, items, pin.whole(this.t, this.options(coarse)), pin, this.locale, this.aspect) : this.pale(items, coarse);
   }
 
   /** What to draw of the pinned setting, behind the items of now. */
-  pale(items: readonly Item[], coarse = false, cam?: Camera): Item[] {
+  pale(items: readonly Item[], coarse = false): Item[] {
     const { pinned } = this;
     if (!pinned || pinned.crowded || pinned.of.scene === false) return [];
-    const out = pinned.items(this.t, items, this.options(coarse), cam);
+    const out = pinned.items(this.t, items, this.options(coarse));
     // The camera has made room for it, and the interface says where it is shown
     if (pinned.crowded) queueMicrotask(() => pinned === this.kept && this.reframe(() => this.emit({}), 700));
     return out;
