@@ -71,7 +71,7 @@ const JOBS = {
     const { picture, trouble } = ends(s);
     const warned = ranked(report.issues.filter((i) => i.level === "warning"), 50).now.filter((i) => i.weight < 3
       // A scene drawn to its own scale is a choice. To change it is to write the scene again
-      && !/^Moving this control clearly changes the readouts, but/.test(i.message));
+      && !i.message.startsWith("Moving this control clearly changes the readouts, but"));
     // In the words of the lesson, which is what the author wrote
     const gaps = lessonGaps(doc).map((g) => !first.lesson ? g
       : g.startsWith("No beat asks for a guess") ? 'The lesson has no "predict". Send {"lesson": {"predict": {"question", "right": {"text", "reply"}, "wrong": [{"text", "reply"}]}}}, about what people get wrong'

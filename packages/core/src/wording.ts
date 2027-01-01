@@ -22,11 +22,11 @@ export function unitOnce(s: string, unitOf: (name: string) => string | undefined
     if (!unit || unit === "1") return all;
     const forms = [escaped(unit), escaped(unit.replace(/\*/g, " ")), escaped(unit.replace(/\*/g, "·")), escaped(unit.replace(/\*/g, "").replace(/\^2/g, "²").replace(/\^3/g, "³")), ...(SPOKEN[unit] ? [SPOKEN[unit]] : [])];
     const after = new RegExp(`^[\\s-]*(?:${forms.join("|")})(?![\\w/*^²³·°])`).exec(s.slice(at + all.length));
-    return after ? `${all}\u0000${"\u0001".repeat(after[0].length)}` : all;
+    return after ? `${all}\uE000${"\uE001".repeat(after[0].length)}` : all;
     // The marks say how many characters go. They cannot stand in a document
-  }).replace(/\u0000(\u0001+)([\s\S]*)/g, (_, n: string, rest: string) => cutMarks(n.length, rest));
+  }).replace(/\uE000(\uE001+)([\s\S]*)/g, (_, n: string, rest: string) => cutMarks(n.length, rest));
 }
-const cutMarks = (n: number, rest: string): string => rest.slice(n).replace(/\u0000(\u0001+)([\s\S]*)/, (_, m: string, more: string) => cutMarks(m.length, more));
+const cutMarks = (n: number, rest: string): string => rest.slice(n).replace(/\uE000(\uE001+)([\s\S]*)/, (_, m: string, more: string) => cutMarks(m.length, more));
 
 const KEPT = /\$[^$]*\$|\{[^}]*\}|\]\([^)]*\)|`[^`]*`/g;
 const plainly = (s: string, f: (part: string) => string): string => {
