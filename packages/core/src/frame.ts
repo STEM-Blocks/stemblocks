@@ -17,7 +17,7 @@ import { labelExtent, pick, plain } from "./text.ts";
 import type { Face, Mode, StemDoc } from "./types.ts";
 
 /** `span` is the share of the width that the scene takes up, from whichever side it is seen. `base` is the height that the scene stands on, for shadows without a `view.ground`. What hangs or flies has none. */
-export type Frame = { center: V3; width: number; span: number; base?: number };
+export type Frame = { center: V3; width: number; span: number; /** Height occupied, as a fraction of the frame, including labels. */ rise?: number; base?: number };
 export type Box = [x0: number, y0: number, x1: number, y1: number];
 const MODES: readonly Mode[] = ["2d", "iso", "3d"];
 /** Words keep their size while a picture gets narrower, so a phone has a frame of its own: width, one letter, one line, in pixels. */
@@ -302,8 +302,9 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
       } else pose.width *= (Math.max(box[2] - 0.5, 0.5 - box[0], box[3] - 0.5, 0.5 - box[1]) * 2) / 0.95;
     }
     const across = 2 * Math.max(box[2] - 0.5, 0.5 - box[0]);
+    const rise = 2 * Math.max(box[3] - 0.5, 0.5 - box[1]);
     const round = 2 * Math.hypot(...[0, 2].map((i) => Math.max(hi[i] - pose.center[i], pose.center[i] - lo[i])));
-    return { center: pose.center, width: pose.width, span: Math.min(1, flat ? across : Math.max(across, round / pose.width)), ...(!flat && Number.isFinite(lows[1]) && lows[1] - lows[0] < 0.01 * pose.width && !slab && !space && (above < 0.18 * pose.width || floored) && { base: lows[0] }) };
+    return { center: pose.center, width: pose.width, rise, span: Math.min(1, flat ? across : Math.max(across, round / pose.width)), ...(!flat && Number.isFinite(lows[1]) && lows[1] - lows[0] < 0.01 * pose.width && !slab && !space && (above < 0.18 * pose.width || floored) && { base: lows[0] }) };
   };
   start();
   look(0);

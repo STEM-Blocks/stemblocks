@@ -202,7 +202,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     stem.theme = theme;
     stem.sharp = gl ? quality : 1;
     items = stem.items(!gl);
-    cam = stem.camera(w / h);
+    cam = stem.camera(w / h, host.parentElement?.hasAttribute("data-wide-story"));
     shownHandles = stem.focused ? [] : uniqueHandles(stem.handles().flatMap(({ node, param, at }) => {
       const p = put(at);
       return p ? [{ node, param, x: p[0], y: p[1], r: 16 }] : [];

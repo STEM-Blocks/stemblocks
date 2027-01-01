@@ -729,12 +729,18 @@
     [data-slot="stem-body"]:not([data-story]) [data-place="beside"][data-part="plots"]:not([data-columns]) { container: charts / inline-size; }
   }
   @container stem (width >= 860px) {
-    /* Reserve the same room for the player and key throughout the story. */
+    /* Keep the same columns even while a question hides its chart. */
+    [data-slot="stem-body"][data-across]:has(> [data-slot="stem-desk"]) { display: block; }
+    [data-slot="stem-body"][data-across]:has(> [data-slot="stem-desk"]) > [data-slot="stem-show"] { position: static; }
+    [data-slot="stem-body"][data-across] > [data-slot="stem-desk"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); margin-top: 1rem; column-gap: 2.5rem; }
+    [data-across] [data-slot="stem-desk"] > * { grid-column: 1; }
+    [data-across] [data-slot="stem-desk"] > [data-slot="stem-side"] { grid-column: 2; grid-row: 1; }
+    [data-across] [data-slot="stem-side"] [data-slot="stem-plots"]:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    [data-slot="stem-body"][data-across] { --stem-story-height: 46svh; }
     [data-slot="stem-body"][data-story] { --stem-default-share: 1.35fr; }
     [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-body"][data-story] [data-slot="stem-screen"]:not([data-float]) > [data-slot="stem-stage"]:not([data-high]) > [data-slot="stem-scene"] {
-      aspect-ratio: auto;
-      max-height: none;
-      height: clamp(20rem, 100svh - var(--stem-top, 0px) - 13rem, 105cqw);
+      aspect-ratio: var(--stem-story-aspect, var(--stem-aspect));
+      max-height: var(--stem-story-height, max(20rem, 100svh - var(--stem-top, 0px) - 13rem));
     }
     [data-slot="stem-body"][data-story] [data-slot="stem-equation"] > [data-slot="stem-tex"] { font-size: 1.4em; }
   }

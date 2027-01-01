@@ -198,6 +198,9 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
   const scene = doc.ui?.scene || ui?.scene ? { ...doc.ui?.scene, ...ui?.scene } : undefined;
   const seat = useSeat({ full: scene?.full !== false, float: scene?.float !== false });
   const away = seat.at === "float";
+  const automatic = room && !!now && !scene && at.story.free;
+  const shape = useMemo(() => automatic ? stem.storyAspect : undefined, [automatic, stem, doc]);
+  const across = shape !== undefined && shape > 1.7;
   const top = above.filter((p) => !folds(p));
   const wide = scene?.share ? Math.min(Math.max(scene.share, 0.3), 0.85) : undefined;
   const more = now ? parts("more").filter((p) => p === "units" || !at[p].free) : parts("more");
@@ -214,12 +217,12 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
       )}
       {hint && beat === null && <p data-slot="stem-hint">{hint}</p>}
       {above.filter(folds).map(put)}
-      <div ref={body} data-slot="stem-body" data-many={many && !charts.columns && (charts.free || charts.place === "beside") || undefined} data-story={now ? "" : undefined} data-turned={scene?.side === "right" || undefined}>
+      <div ref={body} data-slot="stem-body" data-many={many && !charts.columns && (charts.free || charts.place === "beside") || undefined} data-story={now ? "" : undefined} data-across={across || undefined} style={shape ? { "--stem-story-aspect": shape } as CSSProperties : undefined} data-turned={scene?.side === "right" || undefined}>
         <div data-slot="stem-show" data-frame={scene?.frame === false ? "none" : undefined}>
           {seat.place}
           <div data-slot="stem-screen" ref={seat.screen} {...seat.box}>
             {seat.bar}
-            <StemStage data-high={scene?.height ? "" : undefined}>
+            <StemStage data-wide-story={across && seat.at === "page" || undefined} data-high={scene?.height ? "" : undefined}>
               {over.length > 0 && !away && <Over parts={over} at={at} put={put} low={low} setLow={setLow} />}
               <StemHome />
             </StemStage>
@@ -239,7 +242,7 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
           <Desk on={room && beat === null && seat.at !== "full"}>
             {beside.map(put)}
             {side.length > 0 && (
-              <div key={beat} data-slot="stem-side">{side.map((p) => <Bare key={p}>{inside(p, only[p], room)}</Bare>)}</div>
+              <div key={beat} data-slot="stem-side">{side.map((p) => <Bare key={p}>{inside(p, only[p], room && !across)}</Bare>)}</div>
             )}
           </Desk>
         )}

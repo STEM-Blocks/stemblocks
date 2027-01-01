@@ -896,9 +896,9 @@ export class Stem {
     this.start();
     const was = this.frame();
     this.phone = phone;
-    const { center, width, span } = this.aim();
+    const { center, width, span, rise } = this.aim();
     this.tweens.delete("pose");
-    this.pose = this.goal = { ...this.goal, center, span, width: (width * this.goal.width) / was.width };
+    this.pose = this.goal = { ...this.goal, center, span, rise, width: (width * this.goal.width) / was.width };
     this.touch();
   }
   get small(): boolean {
@@ -973,8 +973,8 @@ export class Stem {
     const now = this.frame();
     if (now === was) return;
     if (!exact && holds(was, now)) return void (this.seat = seat);
-    const { center, width, span } = this.aim(now);
-    this.fly({ ...this.goal, center, span, width: (width * this.goal.width) / was.width }, ms);
+    const { center, width, span, rise } = this.aim(now);
+    this.fly({ ...this.goal, center, span, rise, width: (width * this.goal.width) / was.width }, ms);
   }
   focus(ids: readonly string[]): void {
     this.emit({ focus: ids.filter((i) => this.block.flat.nodes[i]) });
@@ -1461,20 +1461,39 @@ export class Stem {
   arrange(items: readonly Item[], cam: Camera, w: number, h: number): void {
     arrange(items, cam, { env: this.env, w, h, letter: this.phone ? 7.4 : 8.4, locale: this.locale, memory: this.sides });
   }
+  /** A single seat for the story. A close look or a tall trajectory in one beat
+   * should not decide the shape for all the others. Each frame covers its whole run. */
+  get storyAspect(): number {
+    const { doc } = this.block;
+    const aspect = aspectOf(doc, false);
+    if (doc.view?.width || !this.beats.length) return aspect;
+    let mode = doc.view?.mode ?? "3d";
+    const shapes = this.beats.map((beat, i) => {
+      mode = beat.view?.mode ?? mode;
+      const frame = framesOf(this.block, !!beat.explode, this.settingsAt(i))[mode];
+      return aspect * Math.min(1, frame.span + 0.06) / Math.min(1, (frame.rise ?? 1) + 0.04);
+    });
+    shapes.sort((a, b) => a - b);
+    return shapes[Math.floor(shapes.length / 2)];
+  }
   /** The shape of the picture the author had in mind. */
   get aspect(): number {
     return pageAspect(this.block.doc, this.phone);
   }
   /** Shows all that the author framed, whatever the shape of the picture. In a tall one the empty sides go. */
-  camera(aspect = this.aspect): Camera {
+  camera(aspect = this.aspect, wideStory = false): Camera {
     if (!this.reach) this.reach = Math.max(boundsOf(this.items()).r * 3, this.frame().width * 1.5);
-    return this.shot(this.pose, aspect, this.phone);
+    return this.shot(this.pose, aspect, this.phone, wideStory);
   }
   /** On a phone a band below the scene belongs to the zoom lenses (`page`), so the camera looks a little lower. */
-  private shot(p: Pose, aspect: number, page = false): Camera {
+  private shot(p: Pose, aspect: number, page = false, wideStory = false): Camera {
     const band = page ? bandOf(this.block.doc) : 0;
     const shape = band ? 1 / Math.max(0.2, 1 / aspect - band) : aspect;
-    const fit = Math.max(shape / aspectOf(this.block.doc, this.phone), Math.min(1, (p.span ?? 1) + 0.06));
+    // A wide stage can lose the empty bands above and below the measured view.
+    // Keep the full frame for a hand-turned picture or a camera placed by the author.
+    const rise = wideStory && !this.phone && !this.snap.turned && !this.view.width && !this.view.center
+      ? Math.min(1, (p.rise ?? 1) + 0.04) : 1;
+    const fit = Math.max(shape * rise / aspectOf(this.block.doc, this.phone), Math.min(1, (p.span ?? 1) + 0.06));
     const now = cameraOf({ ...p, width: p.width * fit }, aspect, this.reach * (1 + this.boom));
     return band ? cameraOf({ ...p, width: now.width, center: p.center.map((v, i) => v - now.up[i] * now.width * (1 / aspect - 1 / shape) * 0.5) as V3 }, aspect, this.reach * (1 + this.boom)) : now;
   }
