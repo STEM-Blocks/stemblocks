@@ -381,3 +381,24 @@ test("the name of a chart point avoids the vertical cursor line and axes", () =>
   assert.ok(x0 >= c.l - 1, `point label crossed y-axis: x0=${x0}, c.l=${c.l}`);
   assert.ok(p.ty <= c.b - 1, `point label crossed x-axis: ty=${p.ty}, c.b=${c.b}`);
 });
+
+test("a sum against its number of terms is drawn as points at whole numbers, and zeros beside a picked sample are left out", async () => {
+  const { Stem } = await import("../src/stem.ts");
+  const { restOf } = await import("../src/chart.ts");
+  const s = new Stem({
+    stem: 1, id: "x", title: "Test", about: "A test.", params: { n: { value: 4, min: 1, max: 20, step: 1 } },
+    fns: { S: { args: ["m"], expr: "sum(k, 0, 19, k < m ? 1/m : 0)" }, g: { args: ["m"], expr: "sum(k, 0, 9, m^k)" } },
+    nodes: { b: { type: "box", at: [0, 0, 0], size: [1, 1, 1] } },
+    plots: {
+      sums: { over: { m: [1, 20] }, x: "m", y: [{ expr: "S(m)" }, { expr: "g(m)" }, { expr: "sum(k, 1, m, k)", as: "line" }] },
+      far: { over: { m: [1, 200] }, y: [{ expr: "S(m)" }] },
+      picks: { over: { k: [1, 20, 19] }, y: [{ expr: "k", as: "stems" }, { expr: "k == n ? k : 0", as: "dots" }] },
+    },
+  } as never, { calm: true });
+  const [sums, far, picks] = s.block.plots;
+  assert.deepEqual(sums.y.map((y) => y.as), ["dots", "line", "line"]);
+  assert.equal(far.y[0].as, "line");
+  assert.deepEqual([...samplePlot(sums, s.sim, copyEnv(s.env)).xss[0]], Array.from({ length: 20 }, (_, i) => i + 1));
+  const c = layout([{ plot: picks, curves: samplePlot(picks, s.sim, copyEnv(s.env)) }], 500, { doc: s.block.doc, locale: "en" })[0];
+  assert.deepEqual(Array.from({ length: 20 }, (_, n) => restOf(c, 1, n)).map((q, n) => (q ? 0 : n + 1)).filter(Boolean), [4]);
+});

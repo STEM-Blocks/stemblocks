@@ -410,6 +410,8 @@ export const ringOf = (s: CPlot["y"][number], env: Env): number | undefined => (
  */
 export function restOf(c: Chart, i: number, n: number): "gone" | "quiet" | undefined {
   const { plot, curves } = c;
+  // Dots that only pick out one or two samples: a row of them at 0 tells nothing
+  if (plot.y[i].as === "dots" && !plot.y[i].to) return curves.ys[i][n] === 0 && picks(curves.ys[i]) ? "gone" : undefined;
   const group = (k: number) => plot.y[k].as === "stems" && !plot.y[k].to;
   if (!group(i) || c.round) return undefined;
   const nil = (k: number) => {
@@ -419,6 +421,16 @@ export function restOf(c: Chart, i: number, n: number): "gone" | "quiet" | undef
   if (!nil(i)) return undefined;
   const others = plot.y.flatMap((_, k) => (k !== i && group(k) && curves.xss[k][n] === curves.xss[i][n] ? [k] : []));
   return others.some((k) => (nil(k) ? k < i : Number.isFinite(curves.ys[k][n]))) ? "gone" : "quiet";
+}
+const picked = new WeakMap<Float64Array, boolean>();
+/** Whether nearly all of the values are 0, and there are many */
+function picks(ys: Float64Array): boolean {
+  let q = picked.get(ys);
+  if (q === undefined) {
+    const nils = ys.reduce((n, v) => n + +(v === 0), 0);
+    picked.set(ys, (q = nils >= 8 && nils >= ys.length * 0.8 && nils < ys.length));
+  }
+  return q;
 }
 /** What the marker reads on each curve, without the zeros of groups of stems that have none at this place. */
 export function readAt(plot: CPlot, m: { xs: readonly number[]; y: readonly number[] }): number[] {

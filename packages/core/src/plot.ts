@@ -1,6 +1,6 @@
 /** Curves of the model: over time, over a place, or over a parameter ("what if"). */
 import { realTex } from "./apart.ts";
-import { nearest, Scope, type Env, type Fn } from "./expr.ts";
+import { nearest, Scope, symbols, type Ast, type Env, type Fn } from "./expr.ts";
 import { figures, isGap, type Gap, type Quantity } from "./shown.ts";
 import { compileSide, type Side } from "./side.ts";
 import { unitsOf } from "./legend.ts";
@@ -187,13 +187,16 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
       const u = has === undefined ? undefined : parseUnit(has);
       return u && wants && sameDim(u.d, wants.d) && Math.abs(u.f / wants.f - 1) < 1e-6 ? one : undefined;
     };
+    /** How many whole numbers the axis runs over, at most, when it goes from one to another */
+    const most = ends?.slice(0, 2).map((v) => (typeof v === "string" && doc.params?.[v] && counts(doc.params[v]) ? (doc.params[v].max ?? NaN) : Number(v)));
+    const few = (raw.x === undefined || raw.x === name) && !!most && most.every(Number.isInteger) && most[1] - most[0] <= DOTS;
     const y = raw.y.map((s, i): CSeries => {
       const q: Series = typeof s === "string" ? { expr: s } : s;
       checkWords(q.label, `${path}.y.${i}.label`);
       const src = String(q.expr);
       const known = info(src);
       const err = (message: string, hint: string, key: string) => issues.push({ level: "error", path: `${path}.y.${i}.${key}`, message, hint });
-      const as = q.as ?? "line";
+      const as = q.as ?? (kind === "local" && few && q.to === undefined && q.err === undefined && !q.fill && !q.inside && !raw.polar && addsUp(tryCompile(q.expr, own, "", [])?.ast, name, own) ? "dots" : "line");
       const pair = (v: Series["err"], key: string): [Fn, Fn] | undefined => {
         if (v === undefined) return undefined;
         if (Array.isArray(v)) return [c(v[0], `y.${i}.${key}.0`), c(v[1], `y.${i}.${key}.1`)];
@@ -239,7 +242,7 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
     const here = String(raw.now ?? (kind === "local" ? "" : name));
     const twice = (q: { x: unknown; label?: Text }, k: string) => raw.x === undefined && String(q.x) === here && y.some((s) => s.mark) && Object.values(typeof q.label === "object" ? q.label : { "": q.label ?? k }).every((s) => NOW.test(s.trim()));
     const out: CPlot = {
-      id, raw, slot, name, kind, whole: run && counts(run) ? { step: run.step!, from: run.min ?? 0 } : undefined,
+      id, raw, slot, name, kind, whole: run && counts(run) ? { step: run.step!, from: run.min ?? 0 } : few && y.some((s, i) => s.as === "dots" && (raw.y[i] as Series).as === undefined) ? { step: 1, from: 0 } : undefined,
       from: ends ? c(ends[0], `over.${name}.0`) : () => 0,
       to: ends ? c(ends[1], `over.${name}.1`) : (e) => Math.min(p.duration(e), p.held?.(e) ?? Infinity),
       steps: ends?.[2] === undefined ? undefined : c(ends[2], `over.${name}.2`),
@@ -323,6 +326,28 @@ export function stacks(plots: readonly CPlot[]): CPlot[][] {
   for (const p of plots) if (top(p) === p) out.set(p.id, [p]);
   for (const p of plots) if (top(p) !== p) out.get(top(p).id)?.push(p);
   return [...out.values()];
+}
+
+/** So many points still stand apart along an axis */
+const DOTS = 80;
+/**
+ * Whether a formula adds up terms, and a name says how many: in the bounds of the sum, or in a condition on its counter.
+ * Between two whole numbers such a formula tells nothing, and a line through there would show false values.
+ */
+function addsUp(n: Ast | undefined, name: string, scope: Scope, inSum = false, deep = 0): boolean {
+  if (!n || deep > 8) return false;
+  const go = (a: Ast, s = inSum) => addsUp(a, name, scope, s, deep);
+  const has = (a: Ast) => symbols(a).has(name);
+  if (n.k === "un" || n.k === "keep") return go(n.a);
+  if (n.k === "bin") return (inSum && ["<", ">", "<=", ">=", "=="].includes(n.op) && has(n.a) !== has(n.b)) || go(n.a) || go(n.b);
+  if (n.k === "cond") return go(n.c) || go(n.a) || go(n.b);
+  if (n.k === "at") return go(n.i);
+  if (n.k !== "call") return false;
+  if (n.fn === "sum") return n.args.slice(1, 3).some(has) || (!!n.args[3] && go(n.args[3], true));
+  if (n.args.some((a) => go(a))) return true;
+  // A function of the document: what it does with the argument that gets the name
+  const f = scope.fns.get(n.fn);
+  return !!f && !f.native && n.args.some((a, i) => a.k === "sym" && a.name === name && addsUp(f.ast, f.args[i], scope, inSum, deep + 1));
 }
 
 export type Curves = {
