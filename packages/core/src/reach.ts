@@ -17,6 +17,8 @@ const SIDES = DIRS.flatMap((d, i) => (Math.abs(d[0]) + Math.abs(d[1]) + Math.abs
 export type Cells = { across: boolean; scale: number; live: [number, number]; step: [number, number]; /** Top of the scene above its middle, with its words */ top: number };
 /** Words of a scene that is drawn smaller get a little smaller too. */
 export const wordScale = (scale: number): number => Math.min(1, Math.max(0.74, scale + 0.25));
+/** Two pictures may be this much larger than one in the scale that the block keeps */
+const LARGEST = 1.6;
 /** The room that a name of a case takes, in lines of text */
 const NAME = 1.6;
 
@@ -75,9 +77,10 @@ export class Reach {
     const name = NAME * line;
     const best = (across: boolean): Cells => {
       const room = [across ? 0.475 : 0.97, (across ? 0.97 : 0.475) - name];
-      let [lo, hi] = [0.2, 1];
+      // The steady picture may have more room around one setting than two of them need
+      let [lo, hi] = [0.2, LARGEST];
       for (let k = 0; k < 12; k++) {
-        const s = k ? (lo + hi) / 2 : 1;
+        const s = k ? (lo + hi) / 2 : LARGEST;
         const b = box(s);
         if (b[2] - b[0] <= room[0] && b[3] - b[1] <= room[1]) lo = s;
         else hi = s;

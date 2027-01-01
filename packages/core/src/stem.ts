@@ -28,13 +28,14 @@ import { Ensemble, valuesOf } from "./ensemble.ts";
 import { around, Pin, type Pinned } from "./pin.ts";
 import { choosePlaces, type Places } from "./places.ts";
 import { themeOf } from "./style.ts";
-import { alike, frameSteps, framesOf, holds, HARDLY, KEEP, KEEP_MOVED, stepped, sidesOf, sideSteps, type Frame } from "./frame.ts";
+import { rangesAt } from "./steady.ts";
+import { frameSteps, framesOf, homeOf, homeSteps, sidesOf, sideSteps, steady, type Frame } from "./frame.ts";
 import { spoils } from "./withhold.ts";
 import { boundsOf, compileScene, SceneRunner, type Item, type SceneOptions, type SceneProgram } from "./scene.ts";
 import { replyOf } from "./story.ts";
 import { choicesOf, showIn, unitsOf, type Showing, type ShownUnits, type UnitRow } from "./shown.ts";
 import { Reach, type Cells } from "./reach.ts";
-import { pick, plain, rawPick, unitText, valuesOf as written, type Part } from "./text.ts";
+import { pick, plain, plainMaths, rawPick, unitText, valuesOf as written, type Part } from "./text.ts";
 import { captureTrial, formatTrialParam, MAX_TRIALS, type Trial } from "./trials.ts";
 import type { Beat, BeatAsk, Face, Issue, MeasureTool, Mode, Param, PinSpec, StemDoc, Text, UiPart, View } from "./types.ts";
 import { uiOf } from "./ui.ts";
@@ -209,8 +210,6 @@ export class Stem {
   sharp = 1;
   /** The settings the camera was set up for */
   private seat: Readonly<Record<string, number>> = {};
-  /** The settings of the picture that controls are judged against: those of the opening, or of the beat. So the size of a picture follows from the settings alone, and not from what was moved before */
-  private home: Readonly<Record<string, number>> = {};
   private trialSeq = 1;
 
   private phone = false;
@@ -259,10 +258,15 @@ export class Stem {
     this.waiting.add(f);
     return () => void this.waiting.delete(f);
   }
+  /** What the first picture needs. */
+  private *opening(): Generator<void, void> {
+    yield* homeSteps(this.block, this.phone, (p) => rangesAt(this.block, p));
+    yield* frameSteps(this.block, false, this.seat, this.phone);
+  }
   private readonly bit = (): void => {
     if (!this.waiting.size) return;
     if (!this.started) {
-      this.warming ??= frameSteps(this.block, false, this.seat, this.phone);
+      this.warming ??= this.opening();
       const end = now() + SLICE;
       let more = true;
       while (more && now() < end) more = !this.warming.next().done;
@@ -385,7 +389,7 @@ export class Stem {
       params[n] = fits(p, v) ? v : p.value;
       this.model.set(n, params[n]);
     }
-    this.seat = this.home = params;
+    this.seat = params;
     // An answer belongs to the question as it was asked
     const asked = (d: StemDoc, id: string) => JSON.stringify(d.story?.find((x) => x.id === id)?.ask);
     const same = (id: string) => doc.id === this.snap.doc.id && asked(doc, id) === asked(this.snap.doc, id);
@@ -634,7 +638,7 @@ export class Stem {
       this.reframe(() => {
         this.seat = params;
         this.emit({ params, activeCase: undefined });
-      }, Math.max(ms, 700), false, true);
+      }, Math.max(ms, 700));
   }
   /** Gives the model a setting, or keeps it for later when the page would stand still until the run is solved. */
   private give(n: string, v: number): void {
@@ -801,13 +805,15 @@ export class Stem {
     const live = this.settingsAt(this.beat ? this.beats.indexOf(this.beat) : -1);
     const own = Object.keys(doc.params ?? {}).filter((n) => pin.of.params[n] !== (live[n] ?? pin.of.params[n]));
     const given = pick(pin.of.label, this.locale);
-    const named = (n: string, v: number) => `${pick(doc.params![n].label, this.locale) || n} = ${formatTrialParam(doc.params![n], v, this.locale, this.env)}`;
-    if (own.length !== 1) return [id ? "Sekarang" : "Current", given || (id ? "Pembanding" : "Pinned")];
-    // The reader may have moved it since
-    const now = named(own[0], this.snap.params[own[0]]);
-    // A name of its own stays. One that says the setting gets the other setting beside it
-    const says = !given || given.startsWith(pick(doc.params![own[0]].label, this.locale) || "\0");
-    return [says ? now : id ? "Sekarang" : "Current", given || named(own[0], pin.of.params[own[0]])];
+    // Half a picture has no room for two whole names, so two controls stand with their symbols
+    const called = (n: string) => (own.length > 1 ? plainMaths(`$${doc.params![n].tex ?? n}$`) : pick(doc.params![n].label, this.locale) || n);
+    const named = (n: string, v: number) => `${called(n)} = ${formatTrialParam(doc.params![n], v, this.locale, this.env)}`;
+    if (!own.length) return [id ? "Sekarang" : "Current", given || (id ? "Pembanding" : "Pinned")];
+    // Two controls say enough. The reader may have moved them since
+    const all = (of: Readonly<Record<string, number>>) => own.slice(0, 2).map((n) => named(n, of[n])).join(", ");
+    // A name of its own stays. One that says the setting is written like the one beside it
+    const says = !given || own.some((n) => given.startsWith(pick(doc.params![n].label, this.locale) || "\0"));
+    return [all(this.snap.params), says && own.length > 1 ? all(pin.of.params) : given || all(pin.of.params)];
   }
 
   /** What to draw of the pinned setting, behind the items of now. */
@@ -872,7 +878,6 @@ export class Stem {
   look(mode: Mode, ms = 900): void {
     this.start();
     // A setting that made no difference from the front may well do so from the side
-    this.roomy = null;
     this.seat = this.snap.params;
     this.leave();
     this.fly(poseOf(this.view, mode, this.frame(mode)), ms);
@@ -890,7 +895,6 @@ export class Stem {
     if (deep !== mode) this.look(deep, ms);
     if (!this.snap.face) this.mine = this.goal;
     this.slid = [0, 0, 0];
-    this.roomy = null;
     this.seat = this.snap.params;
     this.turned(face, false);
     this.fly(this.aim(), ms);
@@ -953,15 +957,12 @@ export class Stem {
     }
     return this.shot({ ...this.near, width: this.near.width * 1.12 }, aspect);
   }
+  /** The picture for these settings, in the scale that the block keeps where it can: see `steady`. */
   private frame(mode: Mode = this.snap.mode, face: Face | null = this.snap.face): Frame {
-    const best = this.fitting(mode, face);
-    const { roomy } = this;
-    return roomy && roomy.of === best && roomy.seat === this.seat ? roomy.frame : best;
+    return this.fitting(mode, face, true);
   }
-  /** The picture after a control moved, as long as nothing else changes: see `stepped` */
-  private roomy: { of: Frame; seat: unknown; frame: Frame } | null = null;
-  /** The frame in which a scene is as large as it can be. */
-  private fitting(mode: Mode, face: Face | null): Frame {
+  /** The frame in which a scene is as large as it can be, or the steady one. */
+  private fitting(mode: Mode, face: Face | null, still = false): Frame {
     const k = this.block.scene.explodes ? this.snap.explode : 0;
     const { pinned } = this;
     // Both settings stay in the picture
@@ -972,11 +973,18 @@ export class Stem {
     const of = (apart: boolean) => {
       const at = (p: Readonly<Record<string, number>>) => (face ? sidesOf(this.block, apart, p, this.phone)[face] : framesOf(this.block, apart, p, this.phone)[mode]);
       const own = beside ? around(at(this.seat), at(beside)) : at(this.seat);
-      if (!other) return own;
-      const both = around(own, at(other));
-      // One scale is worth some size, but not a picture too small to read: then each has its own
-      const [asked, after] = this.asking ? [own, at(other)] : [at(other), own];
-      return both.width <= asked.width * 1.5 && both.width <= after.width * 1.3 ? both : own;
+      let best = own;
+      if (other) {
+        const both = around(own, at(other));
+        // One scale is worth some size, but not a picture too small to read: then each has its own
+        const [asked, after] = this.asking ? [own, at(other)] : [at(other), own];
+        if (both.width <= asked.width * 1.5 && both.width <= after.width * 1.3) best = both;
+      }
+      const { doc } = this.block;
+      // An author who wrote a width has chosen the scale
+      if (!still || doc.view?.width) return best;
+      const home = face || apart ? at({}) : homeOf(this.block, this.phone)[mode];
+      return steady(home, best, cameraOf(face ? facePose(this.view, face, best) : poseOf(this.view, mode, best), aspectOf(doc, this.phone)));
     };
     const whole = of(false);
     if (k <= 0) return whole;
@@ -1074,45 +1082,15 @@ export class Stem {
     const from = this.boom;
     const to = clamp(k, 0, 1);
     this.tween("explode", ms, (s) => (this.boom = mix(from, to, s)));
-    this.reframe(() => this.emit({ explode: to }), ms, true);
+    this.reframe(() => this.emit({ explode: to }), ms);
   }
-  /** Whether the picture can stay as it was. On the wide stage of a story the height decides, and a low scene gets lost there sooner. */
-  private stays(was: Frame, now: Frame, keep = KEEP): boolean {
-    if (!holds(was, now, keep)) return false;
-    if (this.phone || was.width === now.width) return true;
-    if (this.stage?.of !== this.block) this.stage = { of: this.block, aspect: this.storyAspect };
-    const { aspect } = this.stage;
-    const wide = (f: Frame) => f.width * Math.max((aspect / aspectOf(this.block.doc, false)) * Math.min(1, (f.rise ?? 1) + 0.04), Math.min(1, f.span + 0.06));
-    return wide(now) > wide(was) * keep;
-  }
-  private stage?: { of: Block; aspect: number };
   /** Steps back or closer when a change needs another picture, but keeps the direction the reader chose. */
-  private reframe(change: () => void, ms: number, exact = false, steps = false): void {
+  private reframe(change: () => void, ms: number): void {
     this.start();
     const was = this.frame();
-    const { seat } = this;
     change();
-    let now = this.frame();
-    if (steps && !this.view.width && !this.view.center) {
-      const here = this.seat;
-      this.roomy = null;
-      const best = this.frame();
-      this.seat = this.home;
-      const first = this.frame();
-      if (this.stays(first, best, KEEP_MOVED)) now = first;
-      else {
-        this.seat = here;
-        this.roomy = { of: best, seat: here, frame: stepped(first, best, aspectOf(this.block.doc, this.phone)) };
-        now = this.roomy.frame;
-      }
-      if (now.width === was.width && now.center.every((v, i) => v === was.center[i])) return;
-      // A picture that is hardly wider than it has to be stays, so that it does not go back and forth under a slider
-      if (now.width < was.width && was.width <= now.width * HARDLY && holds(was, best, 0)) {
-        this.roomy = { of: this.fitting(this.snap.mode, this.snap.face), seat: this.seat, frame: was };
-        return;
-      }
-    } else if (now === was) return;
-    else if (!exact && this.stays(was, now)) return void (this.seat = seat);
+    const now = this.frame();
+    if (now === was || (now.width === was.width && now.span === was.span && now.rise === was.rise && now.center.every((v, i) => v === was.center[i]))) return;
     const { center, width, span, rise } = this.aim(now);
     this.fly({ ...this.goal, center, span, rise, width: (width * this.goal.width) / was.width }, ms);
   }
@@ -1280,12 +1258,9 @@ export class Stem {
     const before = this.snap.params;
     // The answer to a question comes to the same beat again: what has changed since the beat before is still worth a line
     const since = this.snap.beat === beat.id ? new Map(this.snap.changes?.map((c) => [c.name, c.from])) : undefined;
-    const was = this.snap.beat !== null && !this.snap.face ? this.snap.mode : null;
-    this.snap = { ...this.snap, beat: beat.id, changes: undefined };
+        this.snap = { ...this.snap, beat: beat.id, changes: undefined };
     this.hold(this.given());
-    const { seat } = this;
     this.set(values, ms);
-    this.roomy = null;
     this.seat = this.snap.params;
     // Without motion the end of the run answers the question
     const still = this.calm && !!beat.ask && !waits;
@@ -1294,16 +1269,9 @@ export class Stem {
     this.explode(waits ? 0 : (beat.explode ?? 0), ms + 200);
     const mode = view.mode ?? defaultMode(doc);
     this.leave();
-    // The picture of the beat before stays where it holds this one too, so that a part that grows is seen to grow
-    if (was === mode && !view.zoom && !view.at) {
-      const best = this.frame(mode);
-      this.seat = seat;
-      const old = this.frame(mode);
-      if (!alike(old, best) || !this.stays(old, best)) this.seat = this.snap.params;
-    }
-    this.home = this.seat;
     const pose = poseOf(view, mode, this.frame(mode));
-    if (view.zoom) pose.width = this.frame(mode).width / view.zoom;
+    // A closer look is meant for the scene as large as it can be
+    if (view.zoom) Object.assign(pose, poseOf(view, mode, this.fitting(mode, this.snap.face)), { width: this.fitting(mode, this.snap.face).width / view.zoom });
     pose.center = (view.at && this.placeOf(view.at)) || pose.center;
     this.fly(pose, ms + 200);
     this.flatten(mode, ms + 200);
@@ -1584,7 +1552,7 @@ export class Stem {
       while (more && now() < end) more = !this.framing.next().done;
       if (!more) {
         this.framing = null;
-        this.reframe(() => (this.seat = this.snap.params), 700, false, true);
+        this.reframe(() => (this.seat = this.snap.params), 700);
       }
     }
     const frames = !!this.framing;
@@ -1783,7 +1751,8 @@ export class Stem {
     let mode = defaultMode(doc);
     const shapes = this.beats.map((beat, i) => {
       mode = beat.view?.mode ?? mode;
-      const frame = framesOf(this.block, !!beat.explode, this.settingsAt(i))[mode];
+      const best = framesOf(this.block, !!beat.explode, this.settingsAt(i))[mode];
+      const frame = beat.explode ? best : steady(homeOf(this.block)[mode], best, cameraOf(poseOf(this.view, mode, best), aspect));
       return aspect * Math.min(1, frame.span + 0.06) / Math.min(1, (frame.rise ?? 1) + 0.04);
     });
     shapes.sort((a, b) => a - b);

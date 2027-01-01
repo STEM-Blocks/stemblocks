@@ -338,13 +338,15 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
     const end = typeof x.until === "number" ? x.until : typeof x.at === "number" ? x.at : timed ? timing.lasts({ ...base, ...set }) : undefined;
     return span({ at: typeof x.at === "number" ? x.at : end, until: end });
   };
-  /** Two cases that go on moving, such as two swings, play the last seconds before that end. What stands still by then is shown finished */
-  const played = (x: Obj, set: Obj) => {
+  /**
+   * Two cases are compared while they run, from the start on, where anything moves. A single moment that the author names is
+   * the one that both come to. The last seconds of two swings tell nothing about how they came to differ.
+   */
+  const played = (x: Obj, set: Obj, other: Obj) => {
     const done = finished(x, set) as { at?: number; until?: number };
-    if (typeof x.at === "number" || done.until === undefined) return done;
-    const rate = isObj(doc.time) && typeof doc.time.rate === "number" ? doc.time.rate : 1;
-    const from = +Math.max(0, done.until - PLAYED * rate).toPrecision(4);
-    return timing.moving({ ...base, ...set }, from, done.until) ? { ...done, at: from } : done;
+    if (done.until === undefined || (typeof x.at === "number" && typeof x.until === "number" && x.at < x.until)) return done;
+    const starts = [set, other].map((s) => timing.starts({ ...base, ...s }, done.until!)).filter((t): t is number => t !== undefined);
+    return starts.length ? { ...done, at: Math.min(...starts) } : done;
   };
   const learn: Obj[] = [];
   for (const [i, x] of ideas.entries()) {
@@ -401,9 +403,13 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
     const other = setIn(compare.against) ?? {};
     const keys = [...new Set([...Object.keys(live), ...Object.keys(other)])];
     const idea = text(compare.idea);
-    const pale = Object.fromEntries(keys.filter((k) => other[k] !== undefined || base[k] !== undefined).map((k) => [k, other[k] ?? base[k]]));
+    // Where both name a control, that one makes the difference. What only the first case names then holds for both:
+    // "the same push, and no drag" is not the push at the start
+    const shared = Object.keys(live).some((k) => other[k] !== undefined && other[k] !== live[k]);
+    const rest = shared ? { ...base, ...live } : base;
+    const pale = Object.fromEntries(keys.filter((k) => other[k] !== undefined || rest[k] !== undefined).map((k) => [k, other[k] ?? rest[k]]));
     story.push({
-      id: "compare", title: text(compare.title) || short(idea || "Two cases together"), ...played(compare, live), set: now(ideas.length, live),
+      id: "compare", title: text(compare.title) || short(idea || "Two cases together"), ...played(compare, live, pale), set: now(ideas.length, live),
       pin: { set: pale, label: caseName(params, Object.fromEntries(Object.entries(pale).filter(([k, v]) => v !== (live[k] ?? base[k])))) || "The other case", ...(typeof compare.beside === "boolean" ? { beside: compare.beside } : {}) },
       ...show(compare, charts(compare)), say: both(text(compare.say) || idea, text(compare.because)),
     });
@@ -465,8 +471,6 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
 }
 const partsOf = (x: Obj, nodes: Obj): string[] => [...list(x.parts), ...list(x.reveal)].filter((p): p is string => typeof p === "string" && Object.hasOwn(nodes, p));
 
-/** How long two moving cases are seen side by side, in seconds of the reader */
-const PLAYED = 3;
 /** Words about something that has happened */
 const OVER = /\b(?:once|after|past|have (?:met|landed|stopped|moved)|has (?:landed|stopped|ended)|no longer|any ?more|finished|in the end|at the end)\b/i;
 /**

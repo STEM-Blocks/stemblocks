@@ -7,7 +7,7 @@ import type { Pin } from "./pin.ts";
 import { wordScale, type Cells } from "./reach.ts";
 
 /** How much of its colour a case keeps that the text calls pale */
-const PALE = 0.75;
+const PALE = 0.62;
 /** Fit two identical projections into one viewport. The live model stays in
  * its own coordinates, so handles and rays still work. For the other model
  * shift by a constant fraction of clip w, also for points nearer the eye.

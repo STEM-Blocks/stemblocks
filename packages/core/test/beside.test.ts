@@ -52,7 +52,7 @@ test("both pictures have the same scale, full colour and a name, and do not touc
   }
   const { items } = shown(doc({}));
   const words = items.filter((i): i is LabelItem => i.t === "label");
-  assert.deepEqual(words.filter((w) => w.key.startsWith("case:")).map((w) => w.text[0]), [{ t: "text", s: "Current" }, { t: "text", s: "Low" }]);
+  assert.deepEqual(words.filter((w) => w.key.startsWith("case:")).map((w) => w.text[0]), [{ t: "text", s: "Height = 2.000" }, { t: "text", s: "Low" }]);
   const [live, held] = [words.find((w) => w.key.startsWith("top"))!, words.find((w) => w.key.startsWith("pin:top"))!];
   assert.ok(live && held && held.values, "the second picture reads its own values");
 });
@@ -76,7 +76,7 @@ test("a hand reaches the live picture where it is drawn, and nothing in the othe
 test("the vector picture and the one of pixels show both names", () => {
   const { s } = shown(doc({}));
   const svg = still(s);
-  assert.ok(svg.includes("Current") && svg.includes("Low"));
+  assert.ok(svg.includes("Height = 2.000") && svg.includes("Low"));
   assert.ok(draw(s, { width: 300 } as never));
 });
 

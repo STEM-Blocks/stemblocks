@@ -54,8 +54,6 @@ test("the camera steps back once a hand has let go, and for the last value only"
   for (let k = 0; k < 400; k++) s.step(0.016);
   const want = framesOf(s.block, false, { ...s.snap.params }, false)[s.snap.mode].width;
   assert.ok(want > width * 2, `${want} ${width}`);
-  // By whole steps of 1.4, so never closer than it needs and never much wider
-  assert.ok(s.pose.width > want * 0.95 && s.pose.width < want * 1.4, `${s.pose.width} ${want}`);
-  const steps = Math.log(s.pose.width / width) / Math.log(1.4);
-  assert.ok(Math.abs(steps - Math.round(steps)) < 1e-6, `${steps}`);
+  // As wide as it has to be: nothing smaller fills its picture as much, so the longer rod never looks shorter
+  assert.ok(Math.abs(s.pose.width / want - 1) < 0.05, `${s.pose.width} ${want}`);
 });

@@ -14,6 +14,7 @@ import { markerOf, samplePlot, type CPlot, type Curves } from "./plot.ts";
 import { Reach } from "./reach.ts";
 import { compileScene, SceneRunner, type Item, type LineItem, type MeshItem, type SceneOptions, type SceneProgram } from "./scene.ts";
 import { showIn, type ShownUnits } from "./shown.ts";
+import { plain } from "./text.ts";
 import type { Text } from "./types.ts";
 
 /** What is pinned, for the interface. */
@@ -108,8 +109,8 @@ export class Pin {
   }
   /**
    * Whether the pinned setting gets a picture of its own beside the live one. The document can say so. If it says
-   * nothing, two pictures come when at two or more of four moments of the run at least MANY solid parts larger than a bead are changed
-   * and the changed parts of both settings cover each other on the screen. `params` are the settings of the beat.
+   * nothing, two pictures come when at two or more of four moments of the run one place cannot hold both: at least MANY solid parts
+   * larger than a bead are changed and cover each other on the screen, curves meet again and again, or numbers in the scene differ. `params` are the settings of the beat.
    * It is settled once for a pin, so a picture never splits while it plays. What a reader pins stays in one picture,
    * because it would split under the hand.
    */
@@ -140,14 +141,19 @@ export class Pin {
     if (sim.known < Infinity) return;
     this.settled = true;
     const reach = new Reach();
+    const words: Map<string, string>[][] = [];
     const shots = (values: Readonly<Record<string, number>>) => {
       for (const n in of.params) sim.set(n, values[n] ?? of.params[n]);
       const { duration } = sim;
+      const said: Map<string, string>[] = [];
+      words.push(said);
       return (duration ? [0.25, 0.5, 0.75, 1] : [0]).map((k) => {
         sim.at(k * duration);
         reach.add(runner.items(o), sim.e);
+        const items = runner.items(o);
+        said.push(new Map(items.flatMap((i) => (i.t === "label" && i.alpha > 0.3 ? [[i.key, plain(i.text, i.values ?? sim.e)] as const] : []))));
         // The next moment writes into the same buffers
-        return runner.items(o).map((i) => (i.t === "mesh" ? { ...i, m: i.m.slice(), c: i.c.slice() } : i));
+        return items.map((i) => (i.t === "mesh" ? { ...i, m: i.m.slice(), c: i.c.slice() } : i));
       });
     };
     const now = shots(params);
@@ -157,6 +163,9 @@ export class Pin {
       const live = now[k] ?? now[now.length - 1];
       const out = this.changed(all, live, o).out;
       const solids = out.filter((i): i is MeshItem => i.t === "mesh" && !i.mark && !i.turn?.drawn);
+      // Only one setting has its words in the scene when they lie over each other
+      const [mine, other] = [words[0][k] ?? words[0].at(-1)!, words[1][k]];
+      if ([...other].filter(([key, s]) => mine.has(key) && mine.get(key) !== s).length >= NUMBERS) return true;
       if (tangled(out, all, live, cam, this.block.scene)) return true;
       // Charges, drops and other beads can lie on each other without hiding anything
       if (solids.reduce((n, i) => n + beads(i, o.width).filter((c) => !c).length, 0) < MANY) return false;
@@ -290,6 +299,8 @@ export class Pin {
   }
 }
 
+/** So many numbers written in the scene that are others in the other setting would be missing in one picture */
+const NUMBERS = 3;
 /** The picture as a grid of so many cells each way, to see what covers what */
 const CELLS = 60;
 /** The cells that a copy of a solid covers. Its outline is taken without its hollows. */
@@ -339,6 +350,41 @@ const [COVERED, LARGE] = [0.5, 0.015];
 /** So many changed lines and arrows in one place are a tangle */
 const LINES = 7;
 const FEWEST = 3;
+/** Curves of both settings that meet this often, as two ovals do, cannot be followed in one place. Two throws part once */
+const MEETS = 6;
+/** The picture as a grid of so many cells each way, to see where thin lines meet */
+const FINE = 90;
+/** How often the lines of one setting run into those of the other. */
+function meetings(a: readonly LineItem[], b: readonly LineItem[], cam: Camera): number {
+  const on = new Set<number>();
+  const walk = (it: LineItem, see: (cell: number) => void) => {
+    let last: ArrayLike<number> | undefined;
+    for (let i = 0; i < it.p.length; i += 3) {
+      const q = project(cam, it.p[i], it.p[i + 1], it.p[i + 2]);
+      const [x, y] = last ? [last[0], last[1]] : [q[0], q[1]];
+      const n = Math.min(4 * FINE, Math.ceil(Math.hypot(q[0] - x, q[1] - y) * FINE) + 1);
+      for (let k = 1; k <= n; k++) {
+        const [u, v] = [x + ((q[0] - x) * k) / n, y + ((q[1] - y) * k) / n].map((w) => Math.floor(w * FINE));
+        if (u >= 0 && u < FINE && v >= 0 && v < FINE) see(v * FINE + u);
+      }
+      last = [q[0], q[1]];
+    }
+  };
+  for (const it of b) walk(it, (c) => on.add(c));
+  const met = new Set<number>();
+  let n = 0;
+  for (const it of a) {
+    let was = false;
+    walk(it, (c) => {
+      const now = on.has(c);
+      // A path that goes round comes to the same place again, which is no new one
+      if (now && !was && !met.has(c)) n++;
+      if (now) met.add(c);
+      was = now;
+    });
+  }
+  return n;
+}
 /** Whether both settings in one place could not be read: solids of another shape that cover each other, or a bundle of lines and arrows. */
 function tangled(out: readonly Item[], all: readonly Item[], live: readonly Item[], cam: Camera, scene: SceneProgram): boolean {
   const ids = new Set(out.map((i) => i.node));
@@ -354,6 +400,10 @@ function tangled(out: readonly Item[], all: readonly Item[], live: readonly Item
   const n = lines.reduce((m, i) => m + (i.t === "mesh" ? i.n / 2 : 1), 0);
   // One or two parts of another size can still be told from themselves
   const count = (m: Map<string, MeshItem>) => [...m.values()].reduce((k, i) => k + i.n, 0);
+  // The edges of a solid belong to it, and are no curves
+  const bodies = new Set(all.flatMap((i) => (i.t === "mesh" ? [i.node] : [])));
+  const thin = (from: readonly Item[]) => from.filter((i): i is LineItem => i.t === "line" && ids.has(i.node) && !bodies.has(i.node) && i.c[3] > 0.05);
+  if (meetings(thin(out), thin(live), cam) >= MEETS) return true;
   const least = Math.max(count(then), count(now)) + n < FEWEST ? 0 : Math.min(a.size, b.size);
   const both = [...a].filter((v) => b.has(v)).length;
   if (least > LARGE * CELLS * CELLS && both > COVERED * least) return true;
