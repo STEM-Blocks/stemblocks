@@ -515,12 +515,10 @@ function place(c: Chart, { locale, measure = about, env = NOTHING }: ChartLook, 
   const field: Box = c.round ? [1, c.t, c.w - 1, c.b] : [c.l + 2, 1, c.y2 ? c.r : c.w - 1, c.b - 1];
   /** A name moves along until it is inside the chart */
   const keep = (at: ReturnType<typeof stand>) => {
-    const [x0, y0, own, y1] = at.box;
-    // The letters of some fonts are wider than the usual ones, and at this edge the last of them would be cut
-    const x1 = own + (own - x0) * 0.1;
+    const [x0, y0, x1, y1] = at.box;
     const dx = x0 < field[0] ? Math.min(field[0] - x0, Math.max(0, field[2] - x1)) : x1 > field[2] ? field[2] - x1 : 0;
     const dy = y0 < field[1] ? field[1] - y0 : y1 > field[3] ? field[3] - y1 : 0;
-    return { ...at, tx: at.tx + dx, ty: at.ty + dy, box: [x0 + dx, y0 + dy, own + dx, y1 + dy] as Box, moved: Math.abs(dx) + Math.abs(dy) };
+    return { ...at, tx: at.tx + dx, ty: at.ty + dy, box: [x0 + dx, y0 + dy, x1 + dx, y1 + dy] as Box, moved: Math.abs(dx) + Math.abs(dy) };
   };
   const done: (PointName & { box: Box })[] = [];
   const cost = (at: ReturnType<typeof keep>, x: number, y: number, rule: boolean) => {
@@ -577,6 +575,12 @@ function place(c: Chart, { locale, measure = about, env = NOTHING }: ChartLook, 
         }
       }
       if (!own) sides?.set(p.q.id, side);
+    }
+    // The letters of some fonts are wider than the usual ones, and at this edge the last of them would be cut
+    const past = best.box[2] + (best.box[2] - best.box[0]) * 0.1 - field[2];
+    if (p.w && past > 0) {
+      const at = { ...best, tx: best.tx - past, box: [best.box[0] - past, best.box[1], best.box[2] - past, best.box[3]] as Box };
+      if (at.box[0] >= field[0] && cost(at, p.x, p.y, ruled(p.q.id)) <= cost(best, p.x, p.y, ruled(p.q.id)) + 1) best = at;
     }
     done.push({ id: p.q.id, x: p.x, y: p.y, s: p.s, side, tx: best.tx, ty: best.ty, anchor: best.anchor, ...(ring && { on: ring }), box: best.box });
   }

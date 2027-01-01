@@ -96,7 +96,8 @@ test("whoever asks for a moment after the landing gets it", () => {
   s.set({ v: 8 });
   assert.equal(s.t, 3);
   s.seek(1);
-  assert.ok(s.duration < 1.7 && s.t === 1);
+  assert.ok(s.duration < 1.7);
+  assert.equal(s.t as number, 1);
 });
 test("what it fell from flies on", () => {
   const s = flight({ plane: { type: "box", at: ["px", 6, 0], size: [1, 0.3, 0.3] } });
