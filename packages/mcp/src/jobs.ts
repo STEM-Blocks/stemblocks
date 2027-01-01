@@ -69,7 +69,9 @@ const JOBS = {
       return { doc, lesson: first.lesson, notes: [...first.notes, ...notes], runs: false, errors, points: [] };
     }
     const { picture, trouble } = ends(s);
-    const warned = ranked(report.issues.filter((i) => i.level === "warning"), 50).now.filter((i) => i.weight < 3);
+    const warned = ranked(report.issues.filter((i) => i.level === "warning"), 50).now.filter((i) => i.weight < 3
+      // A scene drawn to its own scale is a choice. To change it is to write the scene again
+      && !/^Moving this control clearly changes the readouts, but/.test(i.message));
     // In the words of the lesson, which is what the author wrote
     const gaps = lessonGaps(doc).map((g) => !first.lesson ? g
       : g.startsWith("No beat asks for a guess") ? 'The lesson has no "predict". Send {"lesson": {"predict": {"question", "right": {"text", "reply"}, "wrong": [{"text", "reply"}]}}}, about what people get wrong'
@@ -79,7 +81,8 @@ const JOBS = {
       ...warned.filter((i) => i.weight === 1).map((i) => said(doc, i, i.paths)),
       ...hints,
       // A test for an idea changes nothing that a reader sees, and is not worth a call
-      ...gaps.filter((g) => !g.includes("has `holds`")),
+      // And the rule stands still on purpose: what there is to watch there comes from a control. The pale case names what is changed
+      ...gaps.filter((g) => !g.includes("has `holds`") && !/^Beat "rule" .*watch motion|^Beat "compare" .*without naming it/.test(g)),
       ...warned.filter((i) => i.weight === 2).map((i) => said(doc, i, i.paths)),
       ...(report.issues.some((i) => /^Words |overlap|cover each other/.test(i.message)) ? [] : trouble.slice(0, 2).map((q) => `Words that cannot be read, ${q}`)),
     ];

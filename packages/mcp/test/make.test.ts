@@ -61,6 +61,10 @@ test("one call makes, saves and shows a block, a patch needs no path, and then i
     assert.equal((await call("stem_make", { ...typo, save_to: "c.json" })).bad, true);
     const mended = await call("stem_patch", { document: { title: "How a tank runs dry" }, patch: { vars: { v: { expr: "sqrt(2*g*max(h, 0))" } } } });
     assert.match(mended.said, /Saved to c\.json/);
+    // The rule stands still on purpose, and a control may be watched there
+    const still = example();
+    still.lesson.rule.try = "Widen the hole and watch the level.";
+    assert.doesNotMatch((await call("stem_make", { ...still, save_to: "e.json" })).said, /stands still/);
     // A file without a story: the one call that is missing is named, and it needs the lesson alone
     const { lesson, ...plain } = example();
     writeFileSync(join(root, "d.json"), JSON.stringify({ stem: 1, id: "d", ...plain }));

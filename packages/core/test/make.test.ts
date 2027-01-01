@@ -173,5 +173,6 @@ test("a unit stands once, and formulas in the words are maths", () => {
   const titled = example();
   titled.lesson.ideas[0].title = "A slice has the area pi r^2";
   assert.equal(mend(written(titled).doc).doc.story![1].title, "A slice has the area π r²");
+  assert.equal(both("v = F/(1 - b/n) here"), "v = F/(1 - b/n) here", "no piece of a longer formula");
   for (const s of ["g is 9.81 m/s^2, 5 m^2 at 20 mm/s", "a plan B is 1/2 + 1/3 of 8 discs", "$x^2$ and {v^2|m^2/s^2}", "the area R F sin of the angle"]) assert.equal(both(s), s);
 });

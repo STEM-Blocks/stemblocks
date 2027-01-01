@@ -57,7 +57,7 @@ export function asMaths(s: string, known: ReadonlySet<string>, used?: (name: str
     return `$${tex(run)}$`;
   };
   const crossed = plainly(s, (p) => p.replace(/(?<![\w'’])([A-Za-z])\s+x\s+([A-Za-z])(?![\w'’])/g, (_, a: string, b: string) => `$${a} \\times ${b}$`));
-  return plainly(crossed, (p) => p.replace(RUN, (run: string) => {
+  return plainly(crossed, (p) => p.replace(RUN, (run: string, at: number) => {
     const unit = run.replace(/^\d+(?:\.\d+)?\s*/, "");
     const letters = [...unit.matchAll(/[A-Za-z]\w*/g)].map((m) => m[0]);
     if (run === "pi") return known.has("pi") ? run : "$\\pi$";
@@ -67,7 +67,7 @@ export function asMaths(s: string, known: ReadonlySet<string>, used?: (name: str
       return quantity ? run : wrap(run);
     }
     // b/n and x/2
-    if (/^[A-Za-z]\/[A-Za-z0-9]$/.test(run) && letters.every((n) => n === "x" || known.has(n)) && !/[\d}]\s*$/.test(p.slice(0, p.indexOf(run)))) return wrap(run);
+    if (/^[A-Za-z]\/[A-Za-z0-9]$/.test(run) && letters.every((n) => n === "x" || known.has(n)) && !/[\d}]\s*$|[-+=*(]\s*$/.test(p.slice(0, at)) && !/^\s*[-+=*)]/.test(p.slice(at + run.length))) return wrap(run);
     return /(?:^|\s)pi(?:\s|$)/.test(run) ? wrap(run) : run;
   }));
 }
