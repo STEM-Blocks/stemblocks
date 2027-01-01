@@ -7,9 +7,11 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { fileURLToPath } from "node:url";
 import * as z from "zod/v4";
 import pkg from "../package.json" with { type: "json" };
-import { guide as guideOf, guides, samples, search, skill } from "./assets.ts";
+import { guide as guideOf, guides, closest, samples, search, skill } from "./assets.ts";
 import { mayWrite, readText, rootsOf, writeText, type Roots } from "./files.ts";
 import type { Pool } from "./pool.ts";
+import { PIECES, pieceList, pieceText } from "./pieces.ts";
+import { early, FIELDS, piecesFor, planFields, planGaps, skeleton, stage, type Plan } from "./plan.ts";
 import { ARCHETYPES, scaffold } from "./scaffold.ts";
 
 export const VERSION: string = pkg.version;
@@ -17,13 +19,14 @@ export type Setup = { roots: Roots; pool: Pool; /** Files may be written */ writ
 
 const INSTRUCTIONS = `StemBlocks turns a JSON document into an interactive physics model. These tools write, check, look at and edit such documents.
 
-To write a block:
-1. If you have not read the skill yet, call stem_guide with topics ["skill"]. (Do not ask for "skill" again once it is in context.) Use stem_blocks to find a close bundled block and read only the sections you need with only: ["nodes", "view", "plots"].
-2. Ask stem_guide once for all sections and node types you need, with "nodes" and "paint", and never guess a field.
-3. Start from stem_scaffold (ode-2d, ode-3d, graph, vectors-3d, circuit, pde-1d, statics, optics, granular) or write params, states/vars and checks first and run stem_check.
-4. Iterate with stem_patch (always pass save_to for files; pass render to check, save and look in one call). Fix every error and visible warning.
-5. Write the lesson: a story of four to six beats that leads the reader (look, predict, why, compare, rule). Write learn first: what the reader can say afterwards and why, with a beat for each. A model with sliders alone teaches nobody.
-6. Before finishing, call stem_render with review: true and once more with beats: true to inspect start, middle, end and the ends of the controls, and check every item the task asked for.
+To write a block, go in stages. Each stage is one call, and you look at the result before the next:
+1. Plan: read the skill once (stem_guide with topics ["skill"], unless you have it). Then call stem_plan with the reader, the ideas, what must be SEEN for each, and every request of the task. It names what is missing and answers with the fields and ready pieces that you need.
+2. stem_scaffold with that plan and save_to writes the skeleton. Never write the whole document at once.
+3. Model: stem_patch with vars, states and checks, without nodes.
+4. Scene: stem_patch with the nodes of the first idea and render in the same call. Look. Then one idea after the other in the same way.
+5. Story: the words of each beat, with render: {"beats": true}.
+6. Review: stem_check, then look at stem_render with review: true and beats: true as the reader would. "It passes" means that nothing is broken. It does not mean that the ideas can be seen.
+Every answer names the next stage. Always pass save_to. Ask stem_guide only for a field that you still lack, and never guess one.
 
 Keep the document in a .json file and pass its path. Take numbers in an answer from stem_compute, not from memory.`;
 
@@ -43,7 +46,7 @@ const line = (i: Issue) => {
 /** The most problems that are told at once. The rest is mostly a result of the first ones. */
 const MANY = 50;
 /** The most blocks that a search gives. */
-const MOST = 8;
+const MOST = 5;
 
 // ------------------------------------------------------------------ what goes in and out
 
@@ -53,6 +56,8 @@ const source = {
   block: z.string().max(100).optional().describe("The id of a bundled block, as stem_blocks lists them. Omit when using path, document or draft"),
 };
 const ONLY = z.array(z.string().max(200)).min(1).max(24).optional().describe('Only these sections or entries, as in ["params", "vars", "nodes.rod"]');
+/** Plans that wait for their skeleton, the newest last. */
+const plans = new Map<string, Plan>();
 /** Refused changes that wait for their repair, the newest last. They live as long as the server. */
 const drafts = new Map<string, { doc: StemDoc; path?: string; text?: string }>();
 const keep = (d: { doc: StemDoc; path?: string; text?: string }): string => {
@@ -106,8 +111,8 @@ const parse = (s: string, what: string): StemDoc => {
 const priority = (i: Issue) => i.level === "error" ? 0
   : /already prints|vertical arrow|leave[s]? the picture|never drawn|always hidden|overlap|arrow scale|too short|mostly hidden|line up with the axes|point the wrong way|grows to|no label and no legend|returns 0 in its excluded/.test(i.message) ? 1
   : /is not used|^Draws |points typed by hand|labelled objects stand|^Says little|font of a PNG/.test(i.message) ? 3 : 2;
-const plainReport = (full: { ok: boolean; issues: Issue[]; laws: { about: string; settings: number; worst: number }[] }) => {
-  const issues = full.issues.filter((i) => priority(i) < 3).sort((a, b) => priority(a) - priority(b));
+const plainReport = (doc: StemDoc, full: { ok: boolean; issues: Issue[]; laws: { about: string; settings: number; worst: number }[] }) => {
+  const issues = full.issues.filter((i) => priority(i) < 3 && !early(doc, i)).sort((a, b) => priority(a) - priority(b));
   const r = { ...full, issues };
   return {
   ok: r.ok,
@@ -131,7 +136,7 @@ const unfinished = (r: ReturnType<typeof plainReport>): string | undefined => {
 const todo = (r: ReturnType<typeof plainReport>) => { const next = unfinished(r); return next ? { next } : {}; };
 /** What the document still lacks for a reader who is alone with it. Said last, when the model holds, because the lesson comes after it. */
 const unled = (doc: StemDoc, ok: boolean): string | undefined => {
-  const gaps = ok ? lessonGaps(doc) : [];
+  const gaps = ok && !stage(doc) ? lessonGaps(doc) : [];
   return gaps.length ? `NOT A LESSON YET: ${gaps.join(". ")}. Send it with stem_patch and look at it with stem_render (beats: true). Leave it out only when the user asked for a bare figure` : undefined;
 };
 const inWords = (r: ReturnType<typeof plainReport>) => {
@@ -210,9 +215,19 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
 
   // Topics already sent by stem_guide in this session, so none is repeated at once
   const told = new Set<string>();
+  const explain = (t: string, s: string) => {
+    let out = s.replace(/See: format ([\w.<>-]+)/g, 'See the topic "$1"');
+    // Do not repeat the common-fields footer once `nodes` or a prior node type already mentioned it
+    if (NODE_TYPES.includes(t)) {
+      if (told.has("nodes") || told.has("__node_common__")) out = out.replace(/\nLike every node it also takes [^\n]+$/, "");
+      else told.add("__node_common__");
+      if (told.has("paint")) out = out.replace(/: See the topic "paint"$/m, " (paint)");
+    }
+    return out;
+  };
   server.registerTool("stem_guide", {
     title: "Guide to the document format",
-    description: "Explains the StemBlocks document format. Without topics it lists all sections and node types. Topics: \"skill\" (how to plan, write and check a good block: read it first), \"formulas\", \"fluids\", \"nodes\", \"paint\", a guide named by the skill, any section (\"params\", \"plots\", \"story\", ...), any node type (\"box\", \"arrow\", ...), or \"<topic>.<field>\" / \"<topic>.all\" for full details. Ask for several at once; topics already shown are not repeated.",
+    description: "Explains the StemBlocks document format. Without topics it lists all sections and node types. Topics: \"skill\" (how to plan, write and check a good block: read it first), \"formulas\", \"fluids\", \"nodes\", \"paint\", \"pieces\" (short ready parts for common scenes), a guide named by the skill, any section (\"params\", \"plots\", \"story\", ...), any node type (\"box\", \"arrow\", ...), or \"<topic>.<field>\" / \"<topic>.all\" for full details. Ask for several at once; topics already shown are not repeated.",
     inputSchema: z.strictObject({ topics: z.array(z.string().max(60)).max(40).optional().describe('As in ["states", "checks", "spring"]'), ...source }),
     annotations: READS,
   }, async ({ topics, ...from }) => {
@@ -224,7 +239,7 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
     } catch (e) {
       return failed(e);
     }
-    if (!topics?.length) parts.push(`${formatList(doc)}\n\nAsk again with topics for the fields: a section, a node type, "nodes" for what every node takes, "paint" for colour and labels, "formulas" for the functions, "skill" for how to write a good block.`);
+    if (!topics?.length) parts.push(`${formatList(doc)}\n\nAsk again with topics for the fields: a section, a node type, "pieces" for short ready parts, "nodes" for what every node takes, "paint" for colour and labels, "formulas" for the functions, "skill" for how to write a good block.`);
     const missing: string[] = [];
     for (const t of new Set(topics)) {
       // The skill names its guides as files. "formulas" is a guide and a topic of the format as well
@@ -237,18 +252,12 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
         parts.push(`${t}: already shown above (ask again if you no longer have it)`);
         continue;
       }
-      const s = t === "skill" ? skill() : file ? guideOf(file) : formatOf(t, doc, true) ?? guideOf(t);
+      const piece = t.replace(/^pieces\./, "");
+      const s = t === "skill" ? skill() : t === "pieces" ? pieceList() : Object.hasOwn(PIECES, piece) ? pieceText(piece) : file ? guideOf(file) : formatOf(t, doc, true) ?? guideOf(t);
       if (s === undefined) missing.push(t);
       else {
         if (!own) told.add(key);
-        let out = s.replace(/See: format ([\w.<>-]+)/g, 'See the topic "$1"');
-        // Do not repeat the common-fields footer once `nodes` or a prior node type already mentioned it
-        if (NODE_TYPES.includes(t)) {
-          if (told.has("nodes") || told.has("__node_common__")) out = out.replace(/\nLike every node it also takes [^\n]+$/, "");
-          else told.add("__node_common__");
-          if (told.has("paint")) out = out.replace(/: See the topic "paint"$/m, " (paint)");
-        }
-        parts.push(out);
+        parts.push(explain(t, s));
       }
     }
     // One wrong name does not cost the others
@@ -285,6 +294,50 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
     }
     // Text only. The same again as structured content would cost twice in clients that show both
     return { content: [text(parts.join("\n\n"))] };
+  });
+
+  server.registerTool("stem_plan", {
+    title: "Plan a block before writing it",
+    description: "The first step of a new block. Send the plan in short lines: the reader, the ideas with their reasons, and for each idea which part shows it, doing what, from what to what; and every request of the task with the part, control or idea that answers it. The answer names what is missing and gives what this plan needs: the fields of its node types, small ready pieces of JSON that fit, and the nearest finished block. To repair a plan, send its name as plan with only the fields that change. Then call stem_scaffold with the name of the plan.",
+    inputSchema: z.strictObject({ plan: z.string().max(40).optional().describe("The name of an earlier plan that this changes"), ...z.object(planFields).partial().shape }),
+    annotations: READS,
+  }, async ({ plan, ...given }) => {
+    try {
+      const old = plan === undefined ? undefined : plans.get(plan);
+      if (plan !== undefined && !old) throw new Error(`There is no plan "${plan}" any more. Send the whole plan again, without "plan"`);
+      const next: Partial<Plan> = { ...old, ...(Object.fromEntries(Object.entries(given).filter(([, v]) => v !== undefined)) as Partial<Plan>) };
+      const lacks = FIELDS.filter((f) => next[f] === undefined);
+      if (lacks.length) throw new Error(`The plan lacks ${lacks.map((f) => `"${f}" (${planFields[f].description})`).join("; ")}`);
+      const whole = next as Plan;
+      const name = plan ?? `plan-${crypto.randomUUID().slice(0, 8)}`;
+      plans.set(name, whole);
+      if (plans.size > 8) plans.delete(plans.keys().next().value!);
+      const gaps = planGaps(whole);
+      const out = gaps.length
+        ? [`"${name}" is NOT WHOLE yet. Send stem_plan with plan: "${name}" and the fields that change:\n${gaps.map((g) => `- ${g}`).join("\n")}`]
+        : [`"${name}" is whole. Now call stem_scaffold with plan: "${name}"${write ? " and save_to" : ""}. It writes the title, the controls, the ideas and the beats, so that you send only the model, the nodes and the words.`];
+      const close = closest(whole.title);
+      if (close && !told.has(`block:${close.id}`)) {
+        told.add(`block:${close.id}`);
+        out.push(`Nearest finished block: ${close.id} (${close.title}). When you do not know how to draw a part, read it with stem_blocks, id: "${close.id}", only: ["nodes"].`);
+      }
+      if (!old || given.parts || given.ideas) for (const id of piecesFor(whole)) if (!told.has(`pieces.${id}`)) {
+        told.add(`pieces.${id}`);
+        out.push(pieceText(id));
+      }
+      // Only what was not sent before, so that a repaired plan costs little
+      const fields: string[] = [];
+      for (const t of new Set(["nodes", "paint", "formulas", "vars", "states", "time", "checks", "plots", "readouts", ...whole.parts.map((x) => x.type)])) {
+        const s = told.has(t) ? undefined : formatOf(t, undefined, true);
+        if (s === undefined) continue;
+        told.add(t);
+        fields.push(explain(t, s));
+      }
+      if (fields.length) out.push("FIELDS (enough for this plan, no stem_guide needed):", ...fields);
+      return { content: [text(out.join("\n\n"))] };
+    } catch (e) {
+      return failed(e);
+    }
   });
 
   server.registerTool("stem_blocks", {
@@ -355,7 +408,7 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
   }, async ({ prove, ...a }, ctx) => {
     try {
       const { doc } = await load(a);
-      const r = plainReport(await pool.run("check", { doc }, ctx.mcpReq.signal));
+      const r = plainReport(doc, await pool.run("check", { doc }, ctx.mcpReq.signal));
       const bare = !Object.keys(doc.nodes ?? {}).length;
       let proof: Proof | undefined;
       if (r.ok && r.laws.length && (prove ?? !bare)) try {
@@ -366,7 +419,9 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
       }
       const left = unfinished(r);
       const lesson = bare || !r.laws.length ? undefined : unled(doc, r.ok);
+      const step = r.ok ? stage(doc) : undefined;
       const next = !r.ok ? "Fix the errors, then check again. stem_guide gives the fields of a section or node type"
+        : step ? `${step}${left ? `. ${left}` : ""}`
         : !r.laws.length ? "No law was tested. Add checks that would fail if the physics were wrong"
         : bare ? "The model holds. Now add nodes, and look at them with stem_render (review: true)"
         : !r.issues.length && !proof?.open.length && !proof?.left ? "Checks pass. Before finishing: (1) call stem_render with review: true (and beats: true if there is a story) to inspect start, middle, end and the ends of the controls; (2) check the task's list: every requested item and every member of a set is drawn, every control matches the task's name/range/start, and every visible mark/dot/line is explained in a label or legend."
@@ -492,7 +547,7 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
       if (big) throw new Error(`The patch: ${big}`);
       const old = kept ?? (await load({ path, document, block }));
       const { doc, report: full } = await pool.run("patch", { doc: old.doc, patch: patch as Patch }, ctx.mcpReq.signal);
-      const r = plainReport(full);
+      const r = plainReport(doc, full);
       if (!r.ok) {
         const name = keep({ doc, path, text: old.text });
         if (draft !== undefined) drafts.delete(draft);
@@ -511,12 +566,15 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
         const { image, notes } = drawn;
         const head = save_to !== undefined ? `Saved to ${save_to}.` : write && path !== undefined ? "It passes, but nothing was saved because save_to was omitted. Pass save_to to write the file." : "It passes. No file was written.";
         const lesson = unled(doc, r.ok);
-        const content: CallToolResult["content"] = [image, text([head, ...inWords(r), ...notes, ...(lesson ? [lesson] : [])].join("\n"))];
+        const step = stage(doc);
+        const content: CallToolResult["content"] = [image, text([head, ...inWords(r), ...notes, ...(lesson ? [lesson] : []), ...(step ? [step] : [])].join("\n"))];
         if (echo) content.push({ type: "text", text: print(doc) });
         return { content };
       }
       if (save_to !== undefined) {
-        return { content: [text([`Saved to ${save_to}.`, ...inWords(r), ...(!r.issues.length && r.laws.length ? ["Inspect with stem_render (review: true) and verify the task's list before finishing."] : []), ...(r.laws.length && unled(doc, r.ok) ? [unled(doc, r.ok)!] : [])].join("\n"))], structuredContent: { ...todo(r), ...r, saved: save_to } };
+        const unseen = patch.nodes ? "You have not seen this change yet. Look at it with stem_render before you go on, and pass render with the next patch" : undefined;
+        const step = [unseen, stage(doc)].filter((x) => x !== undefined).join(". ");
+        return { content: [text([`Saved to ${save_to}.`, ...inWords(r), ...(!r.issues.length && r.laws.length ? ["Inspect with stem_render (review: true) and verify the task's list before finishing."] : []), ...(r.laws.length && unled(doc, r.ok) ? [unled(doc, r.ok)!] : []), ...(step ? [step] : [])].join("\n"))], structuredContent: { ...todo(r), ...(step ? { stage: step } : {}), ...r, saved: save_to } };
       }
       if (!echo) {
         return { content: [text(["It passes, but nothing was saved because save_to was omitted. Pass save_to to write the file.", ...inWords(r)].join("\n"))], structuredContent: { ...todo(r), ...r } };
@@ -529,34 +587,45 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
   });
 
   server.registerTool("stem_scaffold", {
-    title: "Create a starter block skeleton",
-    description: `Returns a minimal, valid StemBlocks document skeleton for an archetype (${ARCHETYPES.join(", ")}) that already passes stem_check (params, vars/states/fields, nodes, plots, equations with terms, checks, story). Start from it and iterate with stem_patch. ${write ? "save_to writes the skeleton to a new .json file." : "This server does not write files, so keep the returned document yourself."}`,
+    title: "Start the file of a block",
+    description: `Turns a plan of stem_plan into a skeleton: its title, controls, ideas and beats, with "TODO:" where something is still to be written, and nothing from another topic. Then fill it stage by stage with stem_patch. Without a plan, archetype (${ARCHETYPES.join(", ")}) gives a finished example about another topic instead. ${write ? "save_to writes the skeleton to a new .json file." : "This server does not write files, so keep the returned document yourself."}`,
     inputSchema: z.strictObject({
-      archetype: z.enum(ARCHETYPES).describe("The kind of model to start from"),
+      plan: z.string().max(40).optional().describe("The name of the plan, as stem_plan gave it"),
+      archetype: z.enum(ARCHETYPES).optional().describe("Only without a plan: the kind of finished example"),
       id: z.string().max(100).optional().describe("Optional document id"),
       title: z.string().max(200).optional().describe("Optional document title"),
       save_to: z.string().max(1000).optional().describe(write ? "New .json file to write the skeleton to (its folder must already exist)" : "Not available: the server was started without --write"),
     }),
     outputSchema: z.object({
-      archetype: z.enum(ARCHETYPES),
+      plan: z.string().optional(),
+      archetype: z.enum(ARCHETYPES).optional(),
+      next: z.string().optional().describe("The next stage"),
       saved: z.string().optional().describe("The file that was written"),
       document: z.record(z.string(), z.unknown()).optional().describe("The starter document, when it was not saved"),
     }),
     annotations: write ? { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } : READS,
-  }, async ({ archetype, id, title, save_to }) => {
+  }, async ({ plan, archetype, id, title, save_to }) => {
     try {
+      if ((plan === undefined) === (archetype === undefined)) throw new Error('Give "plan", the name that stem_plan gave, or else "archetype" for an example about another topic');
+      const kept = plan === undefined ? undefined : plans.get(plan);
+      if (plan !== undefined && !kept) throw new Error(`There is no plan "${plan}". Call stem_plan first, and pass the name that it gives`);
+      const gaps = kept ? planGaps(kept) : [];
+      if (gaps.length) throw new Error(`The plan is not whole yet. Repair it with stem_plan, plan: "${plan}":\n${gaps.map((g) => `- ${g}`).join("\n")}`);
       if (save_to !== undefined) {
         if (!write) throw new Error('This server may not write files. Leave out "save_to" and store the returned document with your own file tools, or ask the user to start the server with --write');
         await mayWrite(folders(), save_to);
       }
-      const doc = scaffold(archetype, { id, title });
+      const doc = kept ? skeleton(title === undefined ? kept : { ...kept, title }, id) : scaffold(archetype!, { id, title });
+      const from = plan === undefined ? { archetype } : { plan, next: stage(doc) };
+      const what = plan === undefined ? `The example "${archetype}"` : "The skeleton of your plan";
+      const then = plan === undefined ? "Edit it with stem_patch." : `${stage(doc)}.`;
       if (save_to !== undefined) {
         await writeText(folders(), save_to, print(doc));
-        return { content: [text(`Scaffolded ${archetype} to ${save_to}. Edit it with stem_patch.`)], structuredContent: { archetype, saved: save_to } };
+        return { content: [text(`${what} is in ${save_to}. ${then}`)], structuredContent: { ...from, saved: save_to } };
       }
       return {
-        content: [text(`Scaffolded ${archetype}. Edit it with stem_patch.`), { type: "text", text: print(doc) }],
-        structuredContent: { archetype, document: doc as unknown as Record<string, unknown> },
+        content: [text(`${what} follows. No file was written. ${then}`), { type: "text", text: print(doc) }],
+        structuredContent: { ...from, document: doc as unknown as Record<string, unknown> },
       };
     } catch (e) {
       return failed(e);
@@ -583,11 +652,11 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
   }, ({ phenomenon, readers, file }) => ask(`Write a StemBlocks document that explains this phenomenon: ${phenomenon}
 Readers: ${readers || "first-year students of science or engineering"}.
 
-1. Read stem_guide with topics ["skill"], then look for a similar bundled block with stem_blocks and read one.
-2. Say in one line each: what these readers get wrong today, the real object that shows it, the quantity that must be visible, and the law that would fail if the model were wrong.
-3. Write the model with its checks and run stem_check until the physics holds.
-4. Add the parts. Look at them with stem_render in each view, and at the first, a middle and the last moment.
-5. Add the story as the skill says under "The lesson": look, predict, why, compare, rule. Render it with beats: true and read it as a student would.
+1. Read stem_guide with topics ["skill"].
+2. Call stem_plan: the reader, what they get wrong today, the ideas with their reasons, what must be seen for each, and everything that is asked for. Repair it until it is whole, then call stem_scaffold with it.
+3. Write the model with its checks, without nodes, until the physics holds.
+4. Add the parts of one idea at a time, with render in the same stem_patch, and look: is the idea seen without the words?
+5. Write the story as the skill says under "The lesson". Render it with beats: true and read it as a student would.
 6. Run stem_check with prove: true, which tries every formula. Add checks for the formulas that none covers, and fix what is left. ${file ? `Keep the document in ${file}.` : "Give me the finished document."}
 Then tell me in a few sentences what the block shows and which changes are worth trying, with numbers from stem_compute.`));
   server.registerPrompt("review_block", {
