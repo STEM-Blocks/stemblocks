@@ -1,6 +1,6 @@
 /** Curves of the model: over time, over a place, or over a parameter ("what if"). */
 import { realTex } from "./apart.ts";
-import { nearest, Scope, symbols, type Ast, type Env, type Fn } from "./expr.ts";
+import { copyEnv, nearest, Scope, symbols, type Ast, type Env, type Fn } from "./expr.ts";
 import { figures, isGap, type Gap, type Quantity } from "./shown.ts";
 import { compileSide, type Side } from "./side.ts";
 import { unitsOf } from "./legend.ts";
