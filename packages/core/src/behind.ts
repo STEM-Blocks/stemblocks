@@ -123,6 +123,8 @@ export const dayOf = (doc: StemDoc): Theme => themeOf(doc, light);
 const PLACES = 18;
 /** From here on a part hides what is behind it */
 const DENSE = 0.6;
+/** A part that has faded more than this, beside those in focus, hides nothing */
+const WHOLE = 0.9;
 /** So much of it may look out from behind them */
 const RIM = 0.25;
 /**
@@ -146,7 +148,7 @@ export function unseen(items: readonly Item[], cam: Camera, fade?: (node: string
       if (l) l.push(it);
       else own.set(it.node, [it]);
     }
-    if (it.t !== "mesh" || it.glass || it.pale || it.arrow || it.mark || (fade?.(it.node) ?? 1) < DENSE) continue;
+    if (it.t !== "mesh" || it.glass || it.pale || it.arrow || it.mark || (fade?.(it.node) ?? 1) < WHOLE) continue;
     for (let k = 0; k < it.n; k++) {
       if (it.c[k * 4 + 3] < DENSE) continue;
       const m = Float64Array.from(it.m.subarray(k * 16, k * 16 + 16));

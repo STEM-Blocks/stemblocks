@@ -7,7 +7,7 @@ import { setting } from "./cases.ts";
 import { defaultMode, modesOf } from "./apart.ts";
 import { arrange, type Memory } from "./dodge.ts";
 import { askedOf, fitting, isDrawn, settingsAt, whole, type Guess } from "./guess.ts";
-import { compileBlock, compiled, inLocale, isStill, StemError, type Block } from "./block.ts";
+import { compileBlock, compiled, inLocale, isStill, StemError, type Block, type Words } from "./block.ts";
 import { cameraOf, lerpPose, orbit, poseOf, type Camera, type Pose } from "./camera.ts";
 import { finish, type Env, type Fn } from "./expr.ts";
 import { FACES, facePose, other, samePose, type Shown } from "./facing.ts";
@@ -31,7 +31,7 @@ import { boundsOf, SceneRunner, type Item, type SceneOptions } from "./scene.ts"
 import { replyOf } from "./story.ts";
 import { choicesOf, showIn, unitsOf, type Showing, type ShownUnits, type UnitRow } from "./shown.ts";
 import { Reach, type Cells } from "./reach.ts";
-import { pick, plain, unitText } from "./text.ts";
+import { pick, plain, rawPick, unitText, valuesOf as written } from "./text.ts";
 import { captureTrial, formatTrialParam, MAX_TRIALS, type Trial } from "./trials.ts";
 import type { Beat, BeatAsk, Face, Issue, MeasureTool, Mode, Param, PinSpec, StemDoc, UiPart, View } from "./types.ts";
 import { uiOf } from "./ui.ts";
@@ -89,7 +89,7 @@ const REST = 140;
 /** Shared rhythm for refreshing live numbers while playing, in milliseconds. */
 export const READ_MS = 100;
 /** Opacity of parts outside the focus of a beat or a pointer. */
-export const UNFOCUSED = 0.56;
+export const UNFOCUSED = 0.72;
 const EMPTY_TRIALS: readonly Trial[] = [];
 
 // ------------------------------------------------------------------ one clock for the page
@@ -1250,8 +1250,24 @@ export class Stem {
       for (const p of inLocale(words, this.locale)) {
         if (p.t === "ref" && this.block.flat.nodes[p.to]) focus.add(p.to);
       }
+      for (const id of this.namedIn(words)) focus.add(id);
     }
     this.emit({ beat: beat.id, changes, draft: null, touring: tour, mode, focus: [...focus], selected: null, playing: moves && !(this.calm && !tour) });
+  }
+  /** Parts that a sentence names without a link: by the words of their label, or by a value that they write as well. */
+  private namedIn(words: Words): string[] {
+    const ps = inLocale(words, this.locale);
+    const values = new Set(written(ps).map((v) => v.src));
+    const said = ` ${plain(ps, this.env, this.locale).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ")} `;
+    return Object.entries(this.block.flat.nodes).flatMap(([id, n]) => {
+      const own = (n.type === "label" ? n.text : n.label) as Text | undefined;
+      if (own === undefined || id.includes("/")) return [];
+      const text = rawPick(own, this.locale);
+      // Its words, without the numbers that change
+      const name = text.replace(/\$[^$]*\$|\{[^{}]*\}/g, " ").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+      const writes = n.type === "label" && [...text.matchAll(/\{([^{}:|]+)/g)].some((m) => values.has(m[1].trim()));
+      return writes || (name.length > 2 && said.includes(` ${name} `)) ? [id] : [];
+    });
   }
   /** Plays the whole story, from this beat or from the start. */
   tour(): void {
