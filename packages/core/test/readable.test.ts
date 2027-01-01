@@ -273,8 +273,9 @@ test("paths that are compared have names and start at the same point", () => {
 });
 test("a body that falls through the ground is told to stop there", () => {
   const ground = { type: "ground", from: [-5, 0], to: [50, 0], about: "Level ground" };
-  const told = (y: string) => said(doc({ ground, ball: { type: "sphere", at: ["5*t", y], r: 1, about: "Ball" }, way: { type: "trail", at: "ball", about: "Path" } }, { time })).filter((s) => s.includes("falls through"));
+  const told = (y: string, low: string | number = "0*1") => said(doc({ ground: { ...ground, from: [-5, low], to: [50, low] }, ball: { type: "sphere", at: ["5*t", y], r: 1, about: "Ball" }, way: { type: "trail", at: "ball", about: "Path" } }, { time })).filter((s) => s.includes("falls through"));
   assert.equal(told("1 - 4*t").length, 1);
+  assert.equal(told("1 - 4*t", 0).length, 0, "on a ground at a plain height it lands by itself");
   assert.equal(told("1 - 4*t < 0 ? none : 1 - 4*t").length, 0);
 });
 test("without states the picture is complete before play", () => {
