@@ -174,3 +174,23 @@ test("internal variable names are not printed as maths beside a label", () => {
     ],
   );
 });
+
+test("numbers of a fast motion are written more often than those of a slow one", () => {
+  const count = (w: number) => {
+    const s = new Stem(doc({ vars: { y: { expr: `1 + sin(${w}*t)`, label: "Height", unit: "m" } } }), { calm: true });
+    s.show(true);
+    let n = 0;
+    s.onRead(() => n++);
+    s.play();
+    const until = performance.now() + 260;
+    while (performance.now() < until) {
+      s.step(0.008);
+      const next = performance.now() + 8;
+      while (performance.now() < next);
+    }
+    return n;
+  };
+  const [slow, fast] = [count(0.05), count(12)];
+  assert.ok(slow <= 4, `${slow}`);
+  assert.ok(fast >= 5, `${fast}`);
+});

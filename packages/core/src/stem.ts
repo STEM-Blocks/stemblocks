@@ -88,6 +88,9 @@ const now = () => (typeof performance === "undefined" ? 0 : performance.now());
 const REST = 140;
 /** Shared rhythm for refreshing live numbers while playing, in milliseconds. */
 export const READ_MS = 100;
+/** What changes fast is read more often, or its number would be that of a moment before: after this many milliseconds, when a value has gone this far on its way */
+const QUICK_MS = 33;
+const QUICK = 0.04;
 /** Opacity of parts outside the focus of a beat or a pointer. */
 export const UNFOCUSED = 0.72;
 const EMPTY_TRIALS: readonly Trial[] = [];
@@ -1520,18 +1523,42 @@ export class Stem {
       this.dirty = false;
       this.sim.at(this.t);
       const at = now();
-      const fresh = !this.snap.playing || this.readDirty || this.readLocale !== this.locale || at - this.readAt >= READ_MS;
+      const fresh = !this.snap.playing || this.readDirty || this.readLocale !== this.locale || at - this.readAt >= READ_MS || (at - this.readAt >= QUICK_MS && this.ranOff());
       if (fresh) {
         this.readDirty = false;
         this.readLocale = this.locale;
         this.readAt = at;
         this.readCount++;
+        for (let i = 0; i < this.live.length; i++) this.readings[i] = this.sim.e[this.live[i]];
       }
       this.frames.forEach((f) => f(this.t));
       if (fresh) this.reads.forEach((f) => f(this.t));
     }
     // The camera may have been sent on its way in this very step
     return busy || works || waits || frames || this.tweens.size > 0;
+  }
+  /** Slots of the values that move with time, what each was when the numbers were last written, and its largest size so far */
+  private live: readonly number[] = [];
+  private readings = new Float64Array(0);
+  private sizes = new Float64Array(0);
+  private liveOf: unknown;
+  private ranOff(): boolean {
+    const { program } = this.block;
+    const { e } = this.sim;
+    if (this.liveOf !== program) {
+      this.liveOf = program;
+      this.live = [...program.states.map((s) => s.slot), ...program.vars.filter((v) => v.moves).map((v) => v.slot)].filter((k) => k !== program.t);
+      this.readings = Float64Array.from(this.live, (k) => e[k]);
+      this.sizes = new Float64Array(this.live.length);
+    }
+    let off = false;
+    for (let i = 0; i < this.live.length; i++) {
+      const v = e[this.live[i]];
+      const size = Math.abs(v);
+      if (size > this.sizes[i] && size < Infinity) this.sizes[i] = size;
+      if (Math.abs(v - this.readings[i]) > QUICK * this.sizes[i]) off = true;
+    }
+    return off;
   }
   private settle(dt: number): boolean {
     const active = this.linked;
