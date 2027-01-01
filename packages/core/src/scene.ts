@@ -1077,6 +1077,11 @@ export class SceneRunner {
           if (closed) pts.push(pts[0]);
           line(pts.flatMap((q) => apply(m, ...q)), a, (raw.width as number) ?? 1.5, dash, toneNow() ?? "ink", col);
           if (node.label && !pts.some((q) => len(sub(q, pts[0])) > u * 0.01)) return;
+          // A rod that ends at a body is named in its middle, as the end has the name of the body
+          if (!c && pts.length === 2 && this.meets(raw)) {
+            const way = sub(pts[1], pts[0]);
+            return words(m, mixed(pts, 0.5), a, Math.hypot(way[1], way[2]) > Math.abs(way[0]) ? "right" : "top", node.label, undefined, "", undefined, undefined, ALONG.map((q) => mixed(pts, q)));
+          }
           const mid = finiteMid(pts);
           // A curve is named where there is room beside it
           const spots = pts.length < 12 ? undefined : SPOTS.map((q) => pts[Math.round(q * (pts.length - 1))]).filter((q) => q.every(Number.isFinite));
@@ -1274,7 +1279,7 @@ export class SceneRunner {
       }
     };
 
-    if (type === "trail") this.trail(node, e, o, line, (at, alpha_) => words(ident(), at, alpha_, (raw.side as string) ?? "top"), p.color ? (v, c, at_) => shade(v, c, at_) : undefined, p.range ? span(p.range as Fn[], [0, 1]) : undefined);
+    if (type === "trail") this.trail(node, e, o, line, (at, alpha_, spots) => words(ident(), at, alpha_, (raw.side as string) ?? "top", node.label, undefined, "", undefined, undefined, spots), p.color ? (v, c, at_) => shade(v, c, at_) : undefined, p.range ? span(p.range as Fn[], [0, 1]) : undefined);
     else {
       const k = o.explode ?? 0;
       eachCopy(node, e, k, (m, alpha) => {
@@ -1377,7 +1382,7 @@ export class SceneRunner {
   private trail(
     node: CNode, e: Env, o: SceneOptions,
     line: (p: number[], a: number, w: number, d: boolean | number, t: Tone, col?: Float32Array) => void,
-    label?: (at: V3, alpha: number) => void,
+    label?: (at: V3, alpha: number, spots?: V3[]) => void,
     shade?: (v: number, c: Float32Array | number[], at: number) => void,
     range?: [number, number],
   ) {
@@ -1524,7 +1529,35 @@ export class SceneRunner {
         }
       }
     }
-    if (node.label && label && labelAt && Number.isFinite(labelAt[0])) label(labelAt, alpha);
+    if (!node.label || !label || !labelAt || !Number.isFinite(labelAt[0])) return;
+    // Its name stands at a moment of the run that is over, so that it does not go along with the body that makes the path
+    const whole = futureVal === Infinity;
+    const places = (whole ? WHOLE : PASSED).map((q): V3 => {
+      const k = Math.round(q * n);
+      if (k * gap < from || k * gap > to) return [NaN, NaN, NaN];
+      ensure(k);
+      return [way.p[k * 3], way.p[k * 3 + 1], way.p[k * 3 + 2]];
+    });
+    const fixed = fadeAmt > 0 || Number.isFinite(last) ? undefined : places.find((q) => Number.isFinite(q[0]));
+    if (fixed) return label(fixed, alpha, places);
+    // Where the old part of a path goes, the name steps on from time to time and stands still in between
+    const long = Math.min(last, sim.duration);
+    const k = Math.round((Math.floor((now - 0.3 * Math.min(last, now)) / (long / 8)) * (long / 8)) / gap);
+    if (k > 0 && k * gap > from && k * gap < now) {
+      ensure(k);
+      if (Number.isFinite(way.p[k * 3])) return label([way.p[k * 3], way.p[k * 3 + 1], way.p[k * 3 + 2]], alpha);
+    }
+    // It has just begun: a little behind its head
+    const back = Math.max(0, Math.floor((pts.length / 3 - 1) * 0.7)) * 3;
+    label(pts.length >= 9 ? [pts[back], pts[back + 1], pts[back + 2]] : labelAt, alpha);
+  }
+  private bodies?: Set<string>;
+  /** Whether a line of two points ends where another part stands */
+  private meets(raw: SceneNode): boolean {
+    const q = (raw as { points?: unknown }).points;
+    if (!Array.isArray(q) || q.length !== 2) return false;
+    this.bodies ??= new Set(this.s.nodes.filter((n) => n.type !== "label" && n.type !== "trail" && (n.raw as { at?: unknown }).at !== undefined).map((n) => JSON.stringify((n.raw as { at?: unknown }).at)));
+    return typeof q[1] === "string" || this.bodies.has(JSON.stringify(q[1]));
   }
   private homes = new Map<string, object>();
   /** The same for the second picture of a node that turns into a drawing */
@@ -1549,6 +1582,12 @@ function arcOf([from, sweep]: [number, number], d: V3): [number, number] {
 }
 const near = (a: V3, b: V3) => len(sub(a, b)) < 1e-6;
 /** Where along a curve its name may stand when the middle is full, as shares of the way */
+/** Places for the name of a rod, as shares of its length */
+const ALONG = [0.5, 0.4, 0.6, 0.3, 0.7];
+/** Moments at which the name of a path may stand, as shares of the run: one that is being drawn, and one that is all there from the start */
+const PASSED = [0.25, 0.35, 0.18, 0.45, 0.12, 0.55, 0.7];
+const WHOLE = [0.6, 0.5, 0.7, 0.4, 0.8, 0.3, 0.2, 0.1];
+const mixed = (q: readonly V3[], t: number): V3 => [0, 1, 2].map((i) => q[0][i] + (q[1][i] - q[0][i]) * t) as V3;
 const SPOTS = [0.44, 0.56, 0.38, 0.62, 0.32, 0.68, 0.26, 0.74, 0.2, 0.8, 0.14, 0.86, 0.08, 0.92];
 /** The finite point closest to the middle of a path, for placing its label when a curve has `none` gaps. */
 function finiteMid(pts: readonly V3[]): V3 | null {

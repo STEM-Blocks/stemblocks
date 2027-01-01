@@ -18,7 +18,7 @@ export const isAxisNumber = (l: { key: string }): boolean => l.key.includes(":ti
 
 type Box = [number, number, number, number];
 /** The side of each name, and the one it would have had when it was chosen */
-export type Memory = Map<string, { side: string; first: string; /** How far it stepped away from a rod, in pixels */ step?: readonly [number, number]; /** Which of its other places it took */ spot?: number }>;
+export type Memory = Map<string, { side: string; first: string; /** How far it stepped away from a rod, in pixels */ step?: readonly [number, number]; /** Which of its other places it took */ spot?: number; /** There was no room, so it is not drawn */ gone?: boolean }>;
 /** A round drag handle on the screen, in pixels */
 export type HandleSpot = { x: number; y: number; r?: number };
 export type Room = { env: Env; /** Size of the picture in pixels */ w: number; h: number; /** Of a letter, in pixels */ letter?: number; locale?: string; memory?: Memory; handles?: readonly HandleSpot[]; /** How much is left of a part beside those in focus */ fade?: (node: string) => number; /** The page that shows this while it moves. What is covered is then looked up a few times a second */ live?: object };
@@ -105,7 +105,7 @@ function boundsOf(g: Geo): Float64Array {
 }
 
 /** Original place, side and opacity of each cached label, restored before every frame's pass. */
-const origins = new WeakMap<LabelItem, { at: V3; side: string; alpha: number }>();
+const origins = new WeakMap<LabelItem, { at: V3; side: string; alpha: number; size?: number; tone: LabelItem["tone"] }>();
 
 /** Area of overlap between two boxes, with optional padding around b. */
 const coverPad = (a: Box, bx0: number, by0: number, bx1: number, by1: number, pad = 0) =>
@@ -292,8 +292,10 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
           i.at = s.at;
           i.side = s.side;
           i.alpha = s.alpha;
+          i.size = s.size;
+          i.tone = s.tone;
           i.step = undefined;
-        } else origins.set(i, { at: [i.at[0], i.at[1], i.at[2]], side: i.side, alpha: i.alpha });
+        } else origins.set(i, { at: [i.at[0], i.at[1], i.at[2]], side: i.side, alpha: i.alpha, size: i.size, tone: i.tone });
       }
       labelCount++;
     }
@@ -525,6 +527,13 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
   };
   const isAxisName = (l: LabelItem): boolean => /#\d+n[012]$/.test(l.key);
 
+  // Screen-space pixel scale along cam.right and cam.up for exact world-space shifting of l.at
+  const rxClip = (m[0] * cr0 + m[4] * cr1 + m[8] * cr2) * 0.5 * w;
+  const uyClip = -(m[1] * cu0 + m[5] * cu1 + m[9] * cu2) * 0.5 * h;
+  /** Parts that are only drawn as lines. Their names have the most room, and go first when there is none */
+  const thin = new Set<string>();
+  for (const i of items) if (i.t === "line") thin.add(i.node);
+  for (const i of items) if (i.t === "mesh") thin.delete(i.node);
   for (const l of items) {
     if (l.t !== "label" || l.alpha < 0.2) continue;
     see(l.at[0], l.at[1], l.at[2]);
@@ -561,11 +570,10 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
   // Nothing movable or obstructing (e.g. a scene of plain authored labels only)
   if (!fixedNames.length && !freeNames.length && !hCount && !ns && !nm && !ticks.length) return;
   // Place authored/point labels first so free arrow labels step aside from them
-  const names = [...fixedNames, ...freeNames];
-
-  // Screen-space pixel scale along cam.right and cam.up for exact world-space shifting of l.at
-  const rxClip = (m[0] * cr0 + m[4] * cr1 + m[8] * cr2) * 0.5 * w;
-  const uyClip = -(m[1] * cu0 + m[5] * cu1 + m[9] * cu2) * 0.5 * h;
+  const weak = (q: { l: LabelItem; fixedSide: boolean }) => !q.fixedSide && thin.has(q.l.node);
+  const names = [...fixedNames.filter((q) => !weak(q)), ...freeNames, ...fixedNames.filter(weak)];
+  /** Curves that have a name. Where two of them meet, a name could be that of either */
+  const named = new Set(fixedNames.filter((q) => q.l.spots?.length).map((q) => q.l.node));
 
   const box: Box = [0, 0, 0, 0];
   for (const name of names) {
@@ -586,8 +594,10 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     };
 
     // Words that an author put on a machine stand there on purpose. They only leave a handle or other words
+    let moved = false;
     const solidPenalty = (b: Box): number => {
-      if (fixedSide) return 0;
+      // Once it leaves its place it does not go onto another part
+      if (fixedSide && !moved) return 0;
       let p = 0;
       for (let i = 0; i < ns; i++) {
         if (solidNodes[i] === l.node) continue;
@@ -660,6 +670,11 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       for (let i = 0; i < n * 4 && c < most; i += 4) c += segWeight[i / 4] * crossing(x0, y0, x1, y1, segs[i], segs[i + 1], segs[i + 2], segs[i + 3]);
       return c;
     };
+    /** Whether another curve with a name comes by there */
+    const meets = (x: number, y: number): boolean => {
+      for (let i = 0; i < n; i++) if (segNodes[i] !== l.node && named.has(segNodes[i]) && crossing(x - 7, y - 7, x + 7, y + 7, segs[i * 4], segs[i * 4 + 1], segs[i * 4 + 2], segs[i * 4 + 3]) > 0) return true;
+      return false;
+    };
     /** How badly the words stand there. */
     const cost = (side: string, cx: number, cy: number, most: number): number => {
       boxOf(l, side, cx, cy, long, high, box);
@@ -676,6 +691,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       if (c >= most) return c;
       const [x0, y0, x1, y1] = [box[0] - 3, box[1] + high * 0.15, box[2] + 3, box[3] - high * 0.05];
       if (own) c += strangePenalty(box);
+      if (l.spots?.length && named.size > 1 && meets(cx, cy)) c += high;
       c += rodPenalty(box);
       if (fixedSide) return c;
       return c + drawnOver(x0, y0, x1, y1, most - c);
@@ -688,12 +704,14 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     const threshold = fixedSide && !own ? 0.5 : high * 0.3;
     if (c > threshold) {
       const order = side === first ? NEXT[first] : [first, ...NEXT[first]];
+      moved = true;
       for (const s of order) {
         // Clearly better, or so much better that it does not matter how full it is everywhere
         const limit = fixedSide ? c * 0.5 : Math.max(c * 0.35, c - high * 4);
         const dCost = cost(s, x, y, limit);
         if (dCost < limit) [side, c] = [s, dCost];
       }
+      moved = false;
     }
 
     // The name of a curve goes along it to where there is room
@@ -742,7 +760,9 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       const tryPush = (candSide: string, dx: number, dy: number) => {
         const dist = Math.hypot(dx, dy);
         if (dist > (fixedSide ? 60 : 140)) return;
+        moved = true;
         const sc = cost(candSide, x + dx, y + dy, bestScore) + dist * 0.12;
+        moved = false;
         if (sc < bestScore) {
           bestScore = sc;
           bestSide = candSide;
@@ -852,10 +872,15 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       l.at = [l.at[0] + du * cr0 + dv * cu0, l.at[1] + du * cr1 + dv * cu1, l.at[2] + du * cr2 + dv * cu2];
     }
 
-    if (memory && side === first && !stepped && spot === undefined) memory.delete(l.key);
-    else memory?.set(l.key, stepped ? { side, first, step: kept, spot } : { side, first, spot });
+    const end = boxOf(l, side, x + bestDx, y + bestDy, long, high, [0, 0, 0, 0]);
+    // Words on words cannot be read. What is placed later is the less important one. It comes back when there is clearly room
+    const over = fixedSide ? 0 : Math.max(0, ...taken.map((t) => coverPad(end, t[0], t[1], t[2], t[3], 0))) / (long * high);
+    const gone = over > (was?.gone ? 0.02 : 0.12);
+    if (memory && side === first && !stepped && spot === undefined && !gone) memory.delete(l.key);
+    else memory?.set(l.key, { side, first, spot, ...(stepped && { step: kept }), ...(gone && { gone }) });
     l.side = side;
-    taken.push(boxOf(l, side, x + bestDx, y + bestDy, long, high, [0, 0, 0, 0]));
+    if (gone) l.alpha = 0;
+    else taken.push(end);
   }
 
   // Axis tick numbers go to the other side of their axis where a name, a handle, a dot, a line, an arrow or an earlier number covers
