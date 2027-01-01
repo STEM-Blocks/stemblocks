@@ -175,18 +175,19 @@ test("internal variable names are not printed as maths beside a label", () => {
   );
 });
 
-test("numbers of a fast motion are written more often than those of a slow one", () => {
+test("numbers of a fast motion are written more often than those of a slow one", (t) => {
+  let clock = 1000;
+  t.mock.method(performance, "now", () => clock);
   const count = (w: number) => {
     const s = new Stem(doc({ vars: { y: { expr: `1 + sin(${w}*t)`, label: "Height", unit: "m" } } }), { calm: true });
     s.show(true);
     let n = 0;
     s.onRead(() => n++);
     s.play();
-    const until = performance.now() + 260;
-    while (performance.now() < until) {
+    // A clock of its own: on a busy computer the real one would skip frames
+    for (let k = 0; k < 32; k++) {
+      clock += 8;
       s.step(0.008);
-      const next = performance.now() + 8;
-      while (performance.now() < next);
     }
     return n;
   };
