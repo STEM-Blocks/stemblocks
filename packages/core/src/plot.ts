@@ -436,6 +436,7 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
       if (s.errX) m.errX = two();
       if (s.sample) m.box = [];
     });
+    const stops = c.kind === "time" ? c.y.map((s) => sim.stops(s.deps)) : undefined;
     for (let i = 0; i <= n; i++) {
       const v = (run[i] = at(i));
       const j = had ? had.from(i) : -1;
@@ -471,7 +472,7 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
         const [lim, m] = [limits[k], more[k]];
         const x = s.x ? (xss[k][i] = s.x(q)) : xs[i];
         // A little over the edge is still on it
-        const y = lim && !(v >= lim[0] - 1e-9 * Math.abs(b - a) && v <= lim[1] + 1e-9 * Math.abs(b - a)) ? NaN : s.sample ? 0 : s.f(q);
+        const y = stops && v > stops[k] ? NaN : lim && !(v >= lim[0] - 1e-9 * Math.abs(b - a) && v <= lim[1] + 1e-9 * Math.abs(b - a)) ? NaN : s.sample ? 0 : s.f(q);
         ys[k][i] = y;
         if (!m) continue;
         if (m.to) m.to[i] = s.to!(q);
@@ -719,7 +720,18 @@ export function markerOf(c: CPlot, sim: Sim, scratch: Env, paused = false): Curv
     if (c.kind === "time") sim.fill(scratch, scratch[c.slot], c.along);
     else if (c.kind === "param") for (const w of c.along) scratch[w.slot] = w.f(scratch);
   }
-  return place(c, scratch);
+  const out = place(c, scratch);
+  // The marker of a body that has landed rests where its curve ends
+  if (c.kind === "time" && p.land) {
+    const now = scratch[c.slot];
+    c.y.forEach((s, i) => {
+      const end = sim.stops(s.deps);
+      if (!(now > end)) return;
+      const q = place(c, sim.fill(scratch, end, c.along));
+      [out.xs[i], out.y[i]] = [q.xs[i], q.y[i]];
+    });
+  }
+  return out;
 }
 /** Ticks along the bottom of a chart `w` pixels wide, few enough that long numbers keep apart. */
 export function ticksAcross(lo: number, hi: number, w: number, whole = false): number[] {

@@ -287,6 +287,8 @@ export function StemPlots({ only, large, calm, ...props }: { only?: readonly str
   }
   return <div data-slot="stem-plots" {...props}>{all.map((plots) => <PlotStack key={`${plots.map((p) => p.id).join()}${version}`} plots={plots} compact={only === undefined && all.length >= 3} />)}</div>;
 }
+/** Where a mark waits that has no place now. Charts do not cut off what leaves them, so a near place would show it on the scene */
+const AWAY = "translate(-9999 -9999)";
 const settingsOf = ({ p, e }: Stem["sim"]) => p.params.map((q) => e[q.slot]).join();
 /** What the frames of one chart move. */
 type Moving = { cursor: HTMLElement | null; mark: SVGGElement | null; rule: SVGLineElement | null; past: SVGRectElement | null; vals: (HTMLElement | null)[]; dots: (SVGCircleElement | null)[]; /** The places of the pinned setting */ was: (SVGCircleElement | null)[]; lines: (SVGPathElement | null)[]; points: (SVGGElement | null)[]; singles: (SVGGElement | null)[] };
@@ -342,12 +344,13 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
   // A setting comes through `params`, so that the curves can wait for the hand
   const now = lively ? (inputs.current = key()) : "";
   const { curves, made } = useMemo(() => {
-    stem.sim.at(stem.t);
-    // A setting may still be on its way, so what they were made for is read here
-    const made = settingsOf(stem.sim);
+    // A setting may still be on its way. Then the curves are already those of where it goes, and not of half the way
+    const sim = stem.arriving ?? stem.sim;
+    sim.at(stem.t);
+    const made = settingsOf(sim);
     return { made, curves: plots.map((plot) => {
-      const c = samplePlot(plot, stem.sim, scratch);
-      stem.sim.at(stem.t);
+      const c = samplePlot(plot, sim, scratch);
+      sim.at(stem.t);
       return c;
     }) };
   }, [plots, stem, scratch, params, now]);
@@ -398,7 +401,7 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
       const was = pin && !pin.same(s.snap.params) ? pin.marker(plot, s.t) : null;
       at.was.forEach((el, i) => {
         const [px, y] = was ? spot(c, was.xs[i], was.y[i], i) : [NaN, NaN];
-        put(el, "transform", `translate(${Number.isFinite(px + y) ? `${px.toFixed(1)} ${y.toFixed(1)}` : "-99 -99"})`);
+        put(el, "transform", `translate(${Number.isFinite(px + y) ? `${px.toFixed(1)} ${y.toFixed(1)}` : "-9999 -9999"})`);
       });
       const covered = coveredIn(s, plot, c.curves.ys);
       // A point such as "Ball now" goes along with the run, and the names of the others step aside
@@ -409,8 +412,8 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
           if (!g) return;
           const q = here.find((x) => x.id === p.id);
           const [dot, words] = g.children;
-          put(dot, "transform", q ? `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})` : "translate(-99 -99)");
-          put(words, "transform", q ? `translate(${q.tx.toFixed(1)} ${q.ty.toFixed(1)})` : "translate(-99 -99)");
+          put(dot, "transform", q ? `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})` : AWAY);
+          put(words, "transform", q ? `translate(${q.tx.toFixed(1)} ${q.ty.toFixed(1)})` : AWAY);
           if (q) (put(words, "text-anchor", q.anchor), put(words, "", q.s));
         });
       }
@@ -422,7 +425,7 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
       readAt(plot, m).forEach((v, i) => {
         const [px, y] = spot(c, m.xs[i], v, i);
         const ok = Number.isFinite(px + y);
-        put(at.dots[i], "transform", `translate(${ok ? px.toFixed(1) : -99} ${ok ? y.toFixed(1) : -99})`);
+        put(at.dots[i], "transform", `translate(${ok ? px.toFixed(1) : -9999} ${ok ? y.toFixed(1) : -9999})`);
       });
       if (plot.kind === "time") {
         put(at.past, "width", Math.max(0, x || 0).toFixed(1));
@@ -900,12 +903,12 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at, zoom }: { c: Char
           const q = c.points.find((x) => x.id === id);
           return (q || plot.points.some((p) => p.moves)) && (
             <g key={id} ref={(el) => void (at.points[i] = el)} data-slot="stem-plot-point">
-              <circle r={q?.on ?? 3.4} data-ring={q?.on ? "" : undefined} transform={q ? `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})` : "translate(-99 -99)"} />
-              <text transform={q ? `translate(${q.tx.toFixed(1)} ${q.ty.toFixed(1)})` : "translate(-99 -99)"} textAnchor={q?.anchor ?? "middle"}>{q?.s ?? ""}</text>
+              <circle r={q?.on ?? 3.4} data-ring={q?.on ? "" : undefined} transform={q ? `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})` : AWAY} />
+              <text transform={q ? `translate(${q.tx.toFixed(1)} ${q.ty.toFixed(1)})` : AWAY} textAnchor={q?.anchor ?? "middle"}>{q?.s ?? ""}</text>
             </g>
           );
         })}
-        {pale && <g data-was="">{plot.y.map((s, i) => <circle key={i} data-series={i} ref={(el) => void (at.was[i] = el)} r={3.6} transform="translate(-99 -99)" data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}</g>}
+        {pale && <g data-was="">{plot.y.map((s, i) => <circle key={i} data-series={i} ref={(el) => void (at.was[i] = el)} r={3.6} transform=AWAY data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}</g>}
         <g ref={(el) => void (at.mark = el)} data-now="">
           {!plot.y.some((s) => s.x) && !pathOf(plot) && <line ref={(el) => void (at.rule = el)} {...(c.round ? { x2: c.round.R } : { y1: c.t, y2: c.b })} />}
           {plot.y.map((s, i) => <circle key={i} data-series={i} ref={(el) => void (at.dots[i] = el)} r={ringOf(s, env) ?? (s.x ? 6 : 4)} data-ring={ringOf(s, env) ? "" : undefined} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}

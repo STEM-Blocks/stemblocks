@@ -61,7 +61,7 @@ The answer has the fields and the ready pieces that you need. Take a piece, then
 
 1. **Look:** the start. Name the main part and what to watch.
 2. **Predict:** `ask` about what people get wrong, then run to the moment that decides.
-3. **Why:** the cause in steps ("... so ..., and therefore ..."), with `focus` on the part and one chart or equation in `show`.
+3. **Why:** the cause in steps ("... so ..., and therefore ..."), drawn in the scene and not only told: the forces on one body as arrows, a product as a rectangle with its two sides named, two amounts that swap as bars. `focus` on that part, and one chart or equation in `show`.
 4. **Compare:** change one thing in `set`, and keep the other case in `pin`. For many solid parts, `"beside": true` in `pin` puts that case in a picture of its own.
 5. **Rule:** the formula or the rule, each symbol in words, and one thing to find out with a control.
 

@@ -839,6 +839,8 @@ export type Landing = {
   /** States that stand still from then on, and formulas that only the page needs to stand still */
   states: number[];
   held: Set<number>;
+  /** All that moves only with this body, such as its speed: on a chart over time it ends at the landing */
+  own: Set<number>;
   /** 1 once it lies there */
   mark: number;
   /** Its author hides it at the ground, so its forces go at the same moment */
@@ -890,6 +892,7 @@ export class Sim {
   whole = false;
   /** For a page: what has landed lies still, with all its values, while the model goes on */
   rest = false;
+  private stirs: Set<number> | null = null;
   private falls: { key: string; all: ReturnType<typeof landings> } | null = null;
   /** A setting changed since the formulas that stand still were worked out */
   private stale = true;
@@ -1020,6 +1023,15 @@ export class Sim {
     const key = this.p.params.map((p) => this.e[p.slot]).join();
     if (this.falls?.key !== key) this.falls = { key, all: landings(this, this.p.land!) };
     return this.falls.all;
+  }
+  /** The moment from which a curve over time that reads `deps` has nothing more to tell, as its body lies on the ground. */
+  stops(deps: readonly number[]): number {
+    const { land } = this.p;
+    if (!land || !this.rest) return Infinity;
+    this.stirs ??= new Set([this.p.t, ...this.p.states.map((s) => s.slot), ...this.moving.map((v) => v.slot)]);
+    const moving = deps.filter((d) => this.stirs!.has(d));
+    const i = moving.length ? land.findIndex((l) => moving.every((d) => l.own.has(d))) : -1;
+    return i < 0 ? Infinity : this.fallen()[i].at;
   }
   private mark(e: Env): void {
     for (const r of this.slow) e[r.slot] = r.solved(e);

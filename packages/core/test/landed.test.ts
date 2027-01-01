@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { copyEnv } from "../src/expr.ts";
+import { markerOf, samplePlot } from "../src/plot.ts";
 import { Stem } from "../src/stem.ts";
 
 const thrown = (more: object = {}, view: object = { mode: "2d", modes: ["2d"] }) => new Stem({
@@ -105,4 +107,25 @@ test("what it fell from flies on", () => {
   s.sim.at(s.t);
   const at = (id: string) => (s.items(true) as unknown as { t: string; node: string; m: Float32Array }[]).find((i) => i.t === "mesh" && i.node === id)?.m[12];
   assert.ok(Math.abs(at("plane")! - s.value("px")) < 1e-4);
+});
+
+test("the speed of a body that has landed ends on the chart with its marker, and its force has no value any more", () => {
+  const doc = flight({ drag: { type: "arrow", at: ["px", "py", 0], vec: [-1, 0, 0] }, other: { type: "sphere", at: ["4*t", "12*t - 5*t^2", 0], r: 0.2 } }).block.doc as unknown as Record<string, unknown>;
+  const nodes = { ...(doc.nodes as object), drag: { type: "arrow", at: ["px", "py", 0], vec: ["-F", 0, 0], label: "drag" } };
+  const s = new Stem({ ...doc, nodes, vars: { speed: "hypot(u, w)", F: { expr: "0.1*u", unit: "N", label: "Drag" } }, plots: { v: { y: [{ expr: "speed", label: "ball" }, { expr: "abs(12 - 10*t)", label: "other" }] } } } as never, { calm: true });
+  const plot = s.block.plots[0];
+  const c = samplePlot(plot, s.sim, copyEnv(s.env));
+  const last = (k: number) => c.run[c.ys[k].findLastIndex(Number.isFinite)];
+  assert.ok(Math.abs(last(0) - 2) < 0.03, `${last(0)}`);
+  assert.ok(last(1) > 2.3, `${last(1)}`);
+  s.seek(2.3);
+  s.sim.at(s.t);
+  const m = markerOf(plot, s.sim, copyEnv(s.env))!;
+  assert.ok(Math.abs(m.xs[0] - 2) < 0.03 && m.xs[1] > 2.29, `${m.xs}`);
+  assert.ok(m.y[0] > 10);
+  const drag = () => s.rows().find((r) => r.label === "Drag")!.value;
+  assert.ok(Number.isNaN(drag()));
+  s.seek(1);
+  s.sim.at(s.t);
+  assert.ok(drag() > 0.3);
 });

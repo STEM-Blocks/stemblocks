@@ -214,7 +214,13 @@ export function landed(doc: StemDoc, program: Program): StemDoc {
       still.add(spot.slot);
     }
     marks.set(h, { mark: mark.name, spots });
-    all.push({ height: heights.get(h)!.f, level, states: shares ? [] : [...family], held: still, mark: mark.slot, hides: Object.values(doc.nodes).some((n) => typeof n.show === "string" && n.show.includes(h)) });
+    const own = new Set(shares ? [] : rest);
+    // A formula after the ones it reads: what moves in it moves only with this body
+    for (const v of shares ? [] : vars) {
+      const from = [...v.deps].filter((d) => moves.has(d));
+      if (from.length && from.every((d) => own.has(d))) own.add(v.slot);
+    }
+    all.push({ height: heights.get(h)!.f, level, states: shares ? [] : [...family], held: still, own, mark: mark.slot, hides: Object.values(doc.nodes).some((n) => typeof n.show === "string" && n.show.includes(h)) });
   }
   program.land = all;
   const nodes = Object.fromEntries(Object.entries(doc.nodes).map(([id, n]) => {

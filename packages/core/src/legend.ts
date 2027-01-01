@@ -113,6 +113,14 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
     }
     return out;
   };
+  /** A force ends where its body lands, and then its row has no value. One that never changes, such as a weight, keeps it */
+  const ends = (node: CNode, f: Fn, deps: ReadonlySet<number>): Fn => {
+    const at = (node.raw as { at?: unknown }).at;
+    if (node.type !== "arrow" || !program.land || !Array.isArray(at) || ![...deps].some((d) => states.has(d) || d === program.t || made.get(d)?.moves)) return f;
+    const read = new Set(at.flatMap((v) => [...(tryCompile(v as string, node.scope, "", [])?.deps ?? [])]));
+    const mark = program.land.find((l) => read.has(l.mark))?.mark;
+    return mark === undefined ? f : (e) => (e[mark] > 0 ? NaN : f(e));
+  };
   const needs = (node: CNode): ReadonlySet<number> | undefined => {
     if (!node.chain.some((c) => c.raw.show !== undefined || c.loops.length || c.only)) return undefined;
     const out = new Set<number>();
@@ -167,7 +175,7 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
       if (said === undefined || !u || u === "1" || (u === "rad" && many(node))) return;
       const c = tryCompile(src.length > 1 ? `hypot(${src.join(", ")})` : signed ? src[0] : `abs(${src[0]})`, node.scope, "", []);
       if (!c) return;
-      const r: CLegend = { ...base, tone: own.tone ?? tone, label: cap(said), tex: tex ?? one?.tex, unit: u, gap: isGap(src[0], u, (n) => infoOf(doc, n)), src: src.length === 1 ? src[0].replace(/^\s*-|\s/g, "") : src.join(), ...figures(undefined, one), ...value(tidy(c, node.scope), node) };
+      const r: CLegend = { ...base, tone: own.tone ?? tone, label: cap(said), tex: tex ?? one?.tex, unit: u, gap: isGap(src[0], u, (n) => infoOf(doc, n)), src: src.length === 1 ? src[0].replace(/^\s*-|\s/g, "") : src.join(), ...figures(undefined, one), ...value(ends(node, tidy(c, node.scope), c.deps), node) };
       auto.push(r);
       const long = (label ?? one?.label ?? or) === undefined ? first(raw.about, sentence) : undefined;
       if (long) whole.set(r, cap(long));

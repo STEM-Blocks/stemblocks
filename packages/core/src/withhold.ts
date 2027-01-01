@@ -4,6 +4,7 @@
  * what is certain is held back: an arrow whose direction is asked for, and a still mark when the question is what happens to it.
  * It reads English only, like the other readers of words.
  */
+import type { Program } from "./model.ts";
 import type { SceneProgram } from "./scene.ts";
 import { pick, plainMaths } from "./text.ts";
 import type { Beat, StemDoc } from "./types.ts";
@@ -44,4 +45,31 @@ export function hiddenIn(doc: StemDoc, at: number, scene: SceneProgram): Hidden 
     }
   }
   return asked?.length ? { asked, before: asked.some((id) => before.has(id)) ? [] : asked } : NOTHING;
+}
+
+/**
+ * Whether a name in the scene would say the answer as soon as the setting of the question stands there: "How long is the
+ * entrance with twice the gap?" beside "Le = 208 mm". Such a value does not change with time, so nothing but the setting
+ * holds it back. The scene then keeps the settings of the step before until the reader has chosen.
+ */
+export function spoils(doc: StemDoc, at: number, scene: SceneProgram, program: Program, changed: readonly string[]): boolean {
+  const ask = doc.story?.[at]?.ask;
+  const question = pick(ask?.question);
+  // "Now half of the town is vaccinated": the scene that it speaks of has to be there, and so have the values in it
+  if (!ask?.options || !changed.length || /\bnow\b/i.test(question) || changed.some((n) => new RegExp(`\\{${n}\\b`).test(question))) return false;
+  const said = new Set(wordsOf(clean(question)));
+  const from = new Set(changed.flatMap((n) => program.params.find((p) => p.name === n)?.slot ?? []));
+  // What the changed settings make, one value from the other
+  for (let more = true; more; ) {
+    more = false;
+    for (const v of program.vars) if (!from.has(v.slot) && [...v.deps].some((d) => from.has(d))) more = !!from.add(v.slot);
+  }
+  return scene.nodes.some((n) => {
+    const words = pick((n.type === "label" ? n.raw.text : n.raw.label) as string | undefined);
+    return [...words.matchAll(/\{([A-Za-z_]\w*)[^}]*\}/g)].some(([, name]) => {
+      const v = program.vars.find((x) => x.name === name);
+      const own = (doc.vars?.[name] as { label?: string } | undefined)?.label;
+      return !!v && !v.moves && from.has(v.slot) && wordsOf(clean(`${pick(own)} ${words.replace(/\{[^}]*\}/g, " ")}`)).some((w) => said.has(w));
+    });
+  });
 }

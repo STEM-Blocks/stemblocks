@@ -28,6 +28,7 @@ import { Ensemble, valuesOf } from "./ensemble.ts";
 import { around, Pin, type Pinned } from "./pin.ts";
 import { themeOf } from "./style.ts";
 import { alike, frameSteps, framesOf, holds, HARDLY, KEEP, KEEP_MOVED, stepped, sidesOf, sideSteps, type Frame } from "./frame.ts";
+import { spoils } from "./withhold.ts";
 import { boundsOf, SceneRunner, type Item, type SceneOptions } from "./scene.ts";
 import { replyOf } from "./story.ts";
 import { choicesOf, showIn, unitsOf, type Showing, type ShownUnits, type UnitRow } from "./shown.ts";
@@ -632,6 +633,20 @@ export class Stem {
       model.set(n, v);
     }
   }
+  private bound: { key: string; sim: Sim } | null = null;
+  /** The model with the settings that it is on its way to, such as in the first second of a step. Nothing when it is there, or when its run is slow. */
+  get arriving(): Sim | null {
+    const { model } = this;
+    if (model.cost > HEAVY || ![...this.tweens.keys()].some((k) => k.startsWith("p:"))) return null;
+    const key = JSON.stringify(this.snap.params);
+    if (this.bound?.key !== key) {
+      const sim = new Sim(model.p, 1);
+      sim.rest = model.rest;
+      for (const { name } of model.p.params) sim.set(name, this.snap.params[name] ?? model.get(name));
+      this.bound = { key, sim };
+    }
+    return this.bound.sim;
+  }
   /** Solves a little more of the run for the settings that wait. True when it is done and the model has them. */
   private catchUp(): boolean {
     const { model, later } = this;
@@ -1235,7 +1250,13 @@ export class Stem {
     }
     // A question comes first: the scene is set up, and the rest waits for the choice
     const waits = !!beat.ask && !Object.hasOwn(this.snap.answers, beat.id);
-    if (waits) Object.assign(values, beat.ask!.set);
+    if (waits) {
+      Object.assign(values, beat.ask!.set);
+      // The setting of the question waits as well where a name in the scene would say the answer with it
+      const was = this.settingsAt(at - 1);
+      const changed = Object.keys(values).filter((n) => values[n] !== was[n] && !doc.params?.[n]?.hidden);
+      if (spoils(doc, at, this.block.scene, this.block.program, changed)) for (const n of changed) values[n] = was[n];
+    }
     this.view = view;
     const ms = this.snap.beat === null && at === 0 ? 500 : 800;
     // The pin of a beat is its own, whatever was pinned before. The camera flies further down

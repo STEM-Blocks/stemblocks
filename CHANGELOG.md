@@ -63,6 +63,7 @@ What is new in StemBlocks, month by month. The site and the Studio on it change 
 ### Repaired
 
 - **Agents:** `stem_make` no longer repairs an arrow length or a tone again that you have just set by hand. It tells how long play lasts when that is shorter than the run you wrote. (1 Jan)
+- **Format, Agents:** When a body lands, the curve of its speed ends there with its marker, and its drag has no value any more. In a new step the curves are at once those of its settings. While a question waits, a label does not give the answer away with a new number. The guide for agents asks that one idea draws its reason, such as a product as a rectangle. (1 Jan)
 - **Format:** `\frac12` and `\tfrac12 \rho` are a half, as in TeX. They were written as 12 over what came next. (1 Jan)
 - **Format, Agents:** What falls also lands on a part of the type `ground`. Marks for bold in a text, such as `**right**`, no longer show their stars. (1 Jan)
 - **Blocks:** A ball that is thrown from the ground lands on it, whatever the line of the ground is called and however the block is written. The run and the charts end there, and values that are taken at the landing, such as the range, are there. (1 Jan)
