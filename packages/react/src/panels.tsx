@@ -7,13 +7,13 @@ import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/react/slider";
 import { useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type PointerEvent } from "react";
 import { CaseButtons } from "./cases.ts";
-import { Icon } from "./icons.tsx";
 import { unsaid, wholeRows } from "./named.ts";
 import { SketchPad } from "./sketch.tsx";
 import { StemEquations, usePlotLinks } from "./links.tsx";
 import { TrialCurves, TrialDots } from "./trials.tsx";
 import { useLetter, useShare } from "./fit.tsx";
 import { orWait, said, useBlock, useLive, useSnap } from "./root.tsx";
+import { zoomOf } from "./seat.tsx";
 import { light, Maths, Named, Rich, StemTex, symbolOf, toned, unlight } from "./words.tsx";
 export { StemEquations };
 
@@ -263,7 +263,7 @@ function Apart({ of: { f, digits, unit, src, show } }: { of: Compared }) {
 }
 
 /** The plots of the block. Those that share an x axis stand below each other. */
-export function StemPlots({ only, large, calm, ...props }: { only?: readonly string[]; large?: boolean; /** One chart is open and large, and each of the others is a line that opens it */ calm?: boolean } & ComponentProps<"div">) {
+export function StemPlots({ only, large, ...props }: { only?: readonly string[]; large?: boolean } & ComponentProps<"div">) {
   const { stem } = useBlock();
   const version = useSnap(stem, (s) => s.version);
   // The same lists for as long as the block stays the same: a new list has all its curves worked out again
@@ -273,18 +273,7 @@ export function StemPlots({ only, large, calm, ...props }: { only?: readonly str
     const high = plots.length === 1 ? 260 : 196;
     return stacks(plots.map((p) => large && p.high < high && p.raw.high === undefined ? { ...p, high } : p));
   }, [stem, stem.block, version, wanted, large]);
-  const [open, setOpen] = useState(0);
   if (!all.length) return null;
-  if (calm && all.length > 1) {
-    const at = Math.min(open, all.length - 1);
-    return (
-      <div data-slot="stem-plots" data-calm="" {...props}>
-        {all.map((plots, i) => (i === at
-          ? <PlotStack key={`${plots.map((p) => p.id).join()}${version}`} plots={plots} compact={false} />
-          : <Button key={`${plots.map((p) => p.id).join()} shut`} data-kind="more" aria-expanded={false} onClick={() => setOpen(i)}><Icon name="more" /><span>{plots.map((p) => said(stem, p.raw.title) || p.id).join(", ")}</span></Button>))}
-      </div>
-    );
-  }
   return <div data-slot="stem-plots" {...props}>{all.map((plots) => <PlotStack key={`${plots.map((p) => p.id).join()}${version}`} plots={plots} compact={only === undefined && all.length >= 3} />)}</div>;
 }
 /** Where a mark waits that has no place now. Charts do not cut off what leaves them, so a near place would show it on the scene */
@@ -794,7 +783,7 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at, zoom }: { c: Char
     if (!pulls || (e.type === "pointermove" && !e.buttons)) return;
     hideCross();
     if (e.type === "pointerdown") e.currentTarget.setPointerCapture(e.pointerId);
-    const v = under(c, (e.clientX - box.left) / zoom, (e.clientY - box.top) / zoom, time ? stem.t : stem.snap.params[own!]);
+    const v = under(c, ((e.clientX - box.left) * w) / box.width, ((e.clientY - box.top) * h) / box.height, time ? stem.t : stem.snap.params[own!]);
     if (time) {
       stem.pause();
       stem.seek(v);
@@ -937,8 +926,11 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at, zoom }: { c: Char
               const menu = event.currentTarget;
               if (!menu.matches(":popover-open")) return;
               const button = menu.previousElementSibling!.getBoundingClientRect();
-              menu.style.left = `${Math.max(4, button.right - menu.offsetWidth)}px`;
-              menu.style.top = `${button.bottom + menu.offsetHeight <= window.innerHeight ? button.bottom : button.top - menu.offsetHeight}px`;
+              // In the whole window the column is drawn larger, and lengths here are in its own pixels
+              const k = zoomOf(menu);
+              const [right, low, high] = [button.right / k, button.bottom / k, button.top / k];
+              menu.style.left = `${Math.max(4, right - menu.offsetWidth)}px`;
+              menu.style.top = `${low + menu.offsetHeight <= window.innerHeight / k ? low : high - menu.offsetHeight}px`;
             }}>
               <Button data-kind="quiet" onClick={onCopyCsv}>{copiedCsv ? words.copied : words.copyCsv}</Button>
               <Button data-kind="quiet" onClick={onDownloadSvg}>{words.downloadSvg}</Button>

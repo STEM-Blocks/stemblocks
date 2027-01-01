@@ -16,6 +16,10 @@ const [LEAST, MOST] = [260, 540];
 /** Room at both sides of the box */
 const EDGE = 24;
 const widest = () => Math.max(LEAST, Math.min(MOST, innerWidth - EDGE));
+/** How much larger words and numbers are in the whole window: as on the page in a small one, half as large again on a wall */
+export const largerIn = (width: number, height: number): number => Math.round(Math.min(1.75, Math.max(1, Math.min(width / 1280, height / 720))) * 100) / 100;
+/** How much larger an element is drawn than its own lengths say. Browsers that do not tell count rectangles in its own pixels */
+export const zoomOf = (el: Element): number => (el as Element & { currentCSSZoom?: number }).currentCSSZoom ?? 1;
 const fits = (w: number) => Math.round(Math.min(Math.max(w, LEAST), widest()));
 
 /** Sends the block that floats now back to its place. There is only one */
@@ -125,7 +129,11 @@ export function useSeat({ full, float }: { full: boolean; float: boolean }): Sea
     if (own) root.style.overflow = "hidden";
     // The scene stands below the line with the buttons, however many lines that takes
     const head = el.querySelector<HTMLElement>(":scope > [data-slot=stem-top]");
-    const sized = new ResizeObserver(() => el.style.setProperty("--stem-head", `${head?.offsetHeight ?? 0}px`));
+    const sized = new ResizeObserver(() => {
+      el.style.setProperty("--stem-zoom", String(largerIn(el.clientWidth, el.clientHeight)));
+      el.style.setProperty("--stem-head", `${head?.getBoundingClientRect().height ?? 0}px`);
+    });
+    sized.observe(el);
     if (head) sized.observe(head);
     const change = () => !own && document.fullscreenElement !== el && setAt("page");
     const key = (e: globalThis.KeyboardEvent) => own && e.key === "Escape" && setAt("page");
@@ -140,6 +148,7 @@ export function useSeat({ full, float }: { full: boolean; float: boolean }): Sea
       el.removeEventListener("click", ask);
       sized.disconnect();
       el.style.removeProperty("--stem-head");
+      el.style.removeProperty("--stem-zoom");
       hidden.forEach((s) => s.removeAttribute("inert"));
       if (own) root.style.overflow = was;
       if (document.fullscreenElement === el) void document.exitFullscreen();

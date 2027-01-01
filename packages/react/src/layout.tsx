@@ -1,17 +1,17 @@
 "use client";
-import type { Stem, Ui, UiBox, UiPart, UiPlace } from "@sulur/stemblocks";
-import { aspectOf, hasPlayback, roomFinder, stacks, uiOf, UI } from "@sulur/stemblocks/internal";
+import type { Beat, Stem, Text, Ui, UiBox, UiPart, UiPlace } from "@sulur/stemblocks";
+import { aspectOf, hasPlayback, rawPick, roomFinder, stacks, uiOf, UI } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { dockOf, goesUnder, tableFits, WIDE } from "./fill.ts";
-import { Desk, useFill } from "./fit.tsx";
+import { asideOf, dockOf, GAP, placesIn, rowOnly, tableFits, textHeight, TIGHT, UNDER, WIDE } from "./fill.ts";
+import { Desk, Larger, useFill } from "./fit.tsx";
 import { StemFold } from "./fold.tsx";
 import { Icon } from "./icons.tsx";
 import { StemControls, StemEquations, StemPin, StemPinned, StemPlots, StemReadouts, StemReset, StemSave } from "./panels.tsx";
 import { StemMini } from "./mini.tsx";
 import { StemMeasure } from "./measure.tsx";
 import { StemTrials } from "./trials.tsx";
-import { nearBlock, useBlock, useSnap } from "./root.tsx";
+import { inLocale, nearBlock, said, useBlock, useSnap } from "./root.tsx";
 import { StemHome, StemKeys, StemLegend, StemPlayer, StemStage, StemViews } from "./scene.tsx";
 import { Tools, useSeat } from "./seat.tsx";
 import { StemUnits } from "./units.tsx";
@@ -39,13 +39,13 @@ function filled(stem: Stem, part: Folding, only?: readonly string[]): boolean {
   }
   return some(Object.keys(doc[part] ?? {}));
 }
-function inside(part: Folding, only?: readonly string[], large = false, calm = false): ReactNode {
+function inside(part: Folding, only?: readonly string[], large = false): ReactNode {
   if (part === "controls") return <StemControls only={only} />;
   if (part === "legend") return <StemLegend />;
   if (part === "trials") return <StemTrials />;
   if (part === "readouts") return <StemReadouts only={only} />;
   if (part === "units") return <StemUnits />;
-  if (part === "plots") return <StemPlots only={only} large={large} calm={calm} />;
+  if (part === "plots") return <StemPlots only={only} large={large} />;
   return <StemEquations only={only} />;
 }
 const sized = ({ width, height, columns, x, y }: UiBox) => {
@@ -62,7 +62,7 @@ const sized = ({ width, height, columns, x, y }: UiBox) => {
  * One part of the interface with its name, at the place and size you give it. Put it anywhere inside
  * StemRoot. With `place="over"` inside StemStage it floats on the scene, and readers can drag it.
  */
-export function StemPanel({ part, only, runs, place, at, x, y, width, height, size, columns, order: _, open, fold = true, move = true, calm, style, ...props }: { part: Folding; /** One chart is open, and the others are a line each */ calm?: boolean; only?: readonly string[]; /** The page also has the table of saved runs: the controls then save a run in place of pinning a setting */ runs?: boolean } & UiBox & Omit<ComponentProps<"div">, "part">) {
+export function StemPanel({ part, only, runs, place, at, x, y, width, height, size, columns, order: _, open, fold = true, move = true, style, ...props }: { part: Folding; only?: readonly string[]; /** The page also has the table of saved runs: the controls then save a run in place of pinning a setting */ runs?: boolean } & UiBox & Omit<ComponentProps<"div">, "part">) {
   const { stem, words } = useBlock();
   useSnap(stem, (s) => s.doc);
   const own = useSnap(stem, (s) => s.folds[part]);
@@ -70,7 +70,7 @@ export function StemPanel({ part, only, runs, place, at, x, y, width, height, si
   const trialCount = useSnap(stem, () => (part === "trials" ? stem.trials.length : 0));
   // What stands here could answer the question. The legend leaves its values out, and keeps the page still
   if ((waits && part !== "legend") || !filled(stem, part, only)) return null;
-  const body = <>{inside(part, only, false, calm)}{part === "controls" && place !== "box" && <><StemReset />{runs && filled(stem, "trials") ? <StemSave /> : <StemPin />}</>}</>;
+  const body = <>{inside(part, only)}{part === "controls" && place !== "box" && <><StemReset />{runs && filled(stem, "trials") ? <StemSave /> : <StemPin />}</>}</>;
   const word = part === "readouts" ? words.values : words[part];
   const name = word[0].toLocaleUpperCase(stem.locale) + word.slice(1);
   return (
@@ -153,7 +153,11 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
   // Folding the plots leaves the width of the scene alone.
   const many = useMemo(() => stacks(stem.block.plots).length >= 3, [stem.block]);
   const playback = useMemo(() => hasPlayback(stem.block), [stem.block]);
-  const at = Object.fromEntries(UI.map((p) => [p, hide.includes(p) || (p === "player" && !playback) ? { place: "none" as const, free: false } : uiOf(doc, p, ui, room && beat === null)])) as Record<UiPart, ReturnType<typeof uiOf>>;
+  const scene = doc.ui?.scene || ui?.scene ? { ...doc.ui?.scene, ...ui?.scene } : undefined;
+  const seat = useSeat({ full: scene?.full !== false, float: scene?.float !== false });
+  /** The whole window, with a column beside the scene */
+  const wall = seat.at === "full" && innerWidth >= WIDE;
+  const at = Object.fromEntries(UI.map((p) => [p, hide.includes(p) || (p === "player" && !playback) ? { place: "none" as const, free: false } : uiOf(doc, p, ui, (room || wall) && beat === null)])) as Record<UiPart, ReturnType<typeof uiOf>>;
   const parts = (place: UiPlace) => UI.filter((p) => at[p].place === place).sort((a, b) => (at[a].order ?? 0) - (at[b].order ?? 0));
   // What the story shows now. Without its words there is nothing to follow, so everything stays
   const now = at.story.place !== "none" && beat !== null ? stem.block.say.find((x) => x.beat.id === beat)?.show : undefined;
@@ -165,7 +169,7 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
   const put = (p: UiPart): ReactNode => {
     if (folds(p)) {
       const { free: _, ...box } = at[p];
-      return <StemPanel key={p} part={p} only={only[p]} runs={runs} {...box} {...(p === "plots" && { calm: calm && at.plots.free })} {...(p === "readouts" && fill && !now && at.readouts.free && box.open === undefined && { open: table })} />;
+      return <StemPanel key={p} part={p} only={only[p]} runs={runs} {...box} {...(p === "plots" && places && { only: idsOf(places.side) })} {...(p === "readouts" && fill && !now && at.readouts.free && box.open === undefined && { open: table })} {...(p === "readouts" && wall && !now && at.readouts.free && box.open === undefined && { open: false })} />;
     }
     const part = {
       title: <Title id={title} data-slot="stem-title"><Named text={doc.title} /></Title>,
@@ -196,8 +200,6 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
   if (at.readouts.free && at.readouts.place === "beside") at.readouts.order ??= Math.max(at.controls.order ?? 0, charts.order ?? 0) + 1;
   const beside = parts("beside");
   const side = now && !waits ? (["plots", "equations", "readouts"] as const).filter((p) => at[p].free) : [];
-  const scene = doc.ui?.scene || ui?.scene ? { ...doc.ui?.scene, ...ui?.scene } : undefined;
-  const seat = useSeat({ full: scene?.full !== false, float: scene?.float !== false });
   const away = seat.at === "float";
   const automatic = room && !!now && !scene && at.story.free;
   const shape = useMemo(() => automatic ? stem.storyAspect : undefined, [automatic, stem, doc]);
@@ -207,20 +209,46 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
   // At rest a low picture gets more of the width, or it would be a strip
   const strip = !now && !scene && aspectOf(doc, false) > 2;
   // Alone on a page, a block has the height of the window for the scene and its charts. A size from the author or the page goes first
-  const asked = useMemo(() => dockOfStory(stem), [stem.block]);
+  const told = useMemo(() => storyNeeds(stem), [stem.block, stem.locale]);
+  const piles = stacks(stem.block.plots.filter((p) => !now || only.plots!.includes(p.id)));
+  const units = piles.map((pile) => pile.length);
+  const placed = at.plots.free && beside.includes("plots");
+  const aboutIn = (width: number) => textHeight(rawPick(doc.about, stem.locale), width) + 90;
   const fill = useFill(body, {
     on: room && seat.at === "page" && !scene?.height && !scene?.share && beside.length > 0,
-    aspect: shape ?? (now ? stem.storyAspect : aspectOf(doc, false)), dock: now ? asked : undefined, words: now ? 320 : 350, charts: at.plots.free && beside.includes("plots"),
+    aspect: shape ?? (now ? stem.storyAspect : aspectOf(doc, false)), dock: now ? told.dock : undefined, strap: now ? told.strap : undefined, words: now ? 320 : 350, column: (now ? told.column : aboutIn(350)) + FOLD, charts: !at.plots.free ? NONE : now ? told.charts : placed ? units : NONE,
     of: `${doc.id} ${stem.snap.version} ${!!now}`,
   });
-  /** The strip with the controls in this step */
-  const strap = !fill ? 0 : now ? dockOf(at.controls.place === "box" ? now.params.length : 0, legendOf(stem), !!stem.pinned) : fill.aside ? 0 : fill.dock;
-  const under = !!fill && !fill.across && at.plots.free && goesUnder(fill.spare, strap) && (now ? side.includes("plots") && filled(stem, "plots", only.plots) : beside.includes("plots"));
-  const calm = !!fill && !now && (!under || stacks(stem.block.plots).length > 2);
-  const aside = !!fill?.aside && !now;
-  const table = !!fill && tableFits({ room: fill.across ? fill.room - fill.height - 60 : fill.room, rows: aside ? Infinity : stem.block.readouts.length, charts: under || !beside.includes("plots") ? 0 : stacks(stem.block.plots).length });
+  const aside = !!fill?.aside;
+  /** On a wall the controls stay in sight above the charts, which scroll */
+  const inDesk = aside || (wall && !now);
+  /** The strip with the controls in this step, and its height where it stands below the scene */
+  const bar = !fill ? 0 : now ? dockOf(at.controls.place === "box" ? now.params.length : 0, legendOf(stem), !!stem.pinned) : fill.dock;
+  const strap = aside ? 0 : bar;
+  // Each chart has its place, and none is folded. What finds no room in the window goes on below it
+  const shows = !!fill && at.plots.free && (now ? side.includes("plots") : beside.includes("plots")) && piles.length > 0;
+  /** Below a wide scene, at rest: the controls, the words and the charts stand in three columns */
+  const trio = !!fill?.across && !now && shows && fill.width >= 1100;
+  const about = fill ? aboutIn(fill.across ? 350 : fill.all - fill.width - GAP) : 0;
+  const column = !fill ? 0 : fill.across ? fill.spare - UNDER - about : fill.room - (aside ? asideOf(bar) : 0) - (now ? told.of(beat!, fill.all - fill.width - GAP) + 70 * now.equations.length : about) - FOLD;
+  const wideRow = !fill ? undefined
+    // Long words leave the column no room for a chart. Then it goes below the scene, if this step has few controls
+    : !fill.across && (fill.under || column < TIGHT) ? { width: fill.width, height: fill.spare - strap - UNDER }
+    : fill.across && (now || trio) ? { width: fill.width * (now ? 0.54 : 0.4), height: fill.spare - UNDER - (now ? strap : 0) } : undefined;
+  // In steps with fewer controls charts that are left over may have room below the scene
+  const places = !shows ? undefined : fill.across ? rowOnly(units, wideRow, column) : placesIn(units, wideRow, column, fill.under ? undefined : { width: fill.width, height: fill.spare - strap - UNDER });
+  const under = !fill?.across && !!places?.under.length;
+  // Below a wide scene the row of charts is beside the words, and there is no other column
+  if (places && fill!.across) {
+    if (wideRow) places.low = [...places.side.splice(places.under.length ? 0 : 1), ...places.low];
+    places.side = [...places.under.splice(0), ...places.side];
+  }
+  const idsOf = (which: readonly number[]) => which.flatMap((i) => piles[i].map((p) => p.id));
+  const table = !!fill && !places?.low.length && tableFits(column, stem.block.readouts.length, fill.across && wideRow ? 0 : places?.side.reduce((n, i) => n + units[i], 0) ?? 0);
+  /** In a step the values are named, but a chart comes first */
+  const shut = !!places && !!now && places.side.length > 0 && !fill!.across && (places.low.length > 0 || !tableFits(column, now.readouts.length, places.side.reduce((n, i) => n + units[i], 0)));
   const wider = fill ? fill.across : across;
-  const right = under && now ? side.filter((p) => p !== "plots") : side;
+  const right = places ? side.filter((p) => p !== "plots" || places.side.length > 0) : side;
   const letter = fill ? Math.min(fill.letter, 1.2) : 1;
   const top = above.filter((p) => !folds(p));
   const wide = scene?.share ? Math.min(Math.max(scene.share, 0.3), 0.85) : undefined;
@@ -239,7 +267,7 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
       )}
       {hint && beat === null && <p data-slot="stem-hint">{hint}</p>}
       {above.filter(folds).map(put)}
-      <div ref={body} data-slot="stem-body" data-many={many && !charts.columns && (charts.free || charts.place === "beside") || undefined} data-story={now ? "" : undefined} data-across={(wider && !!now) || undefined} data-fill={fill ? (fill.across ? "across" : under ? "under" : "beside") : undefined} data-long={long || undefined} data-low-scene={strip || undefined} style={{ ...(shape && { "--stem-story-aspect": shape }), ...(fill && { "--stem-fill-w": `${fill.width}px`, "--stem-fill-h": `${fill.height}px`, "--stem-letter": fill.letter, ...(now && fill.across && { "--stem-fill-all": `${fill.room}px` }) }) } as CSSProperties} data-turned={scene?.side === "right" || undefined}>
+      <div ref={body} data-slot="stem-body" data-many={many && !charts.columns && (charts.free || charts.place === "beside") || undefined} data-story={now ? "" : undefined} data-across={(wider && !!now) || undefined} data-fill={fill ? (fill.across ? "across" : fill.under || under ? "under" : "beside") : undefined} data-trio={trio || undefined} data-long={long || undefined} data-low-scene={strip || undefined} style={{ ...(shape && { "--stem-story-aspect": shape }), ...(fill && { "--stem-fill-w": `${fill.width}px`, "--stem-fill-h": `${fill.height}px`, "--stem-letter": fill.letter, ...(((now && fill.across) || !!places?.low.length) && { "--stem-fill-all": `${fill.room}px` }) }) } as CSSProperties} data-turned={scene?.side === "right" || undefined}>
         <div data-slot="stem-show" data-frame={scene?.frame === false ? "none" : undefined}>
           {seat.place}
           <div data-slot="stem-screen" ref={seat.screen} {...seat.box}>
@@ -258,31 +286,54 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
               })}
             </div>
           )}
-          {!aside && dock}
+          {!inDesk && dock}
         </div>
         {under && (
-          <Desk key={`under ${beat}`} on fill={fill!.below} letter={letter} under>{inside("plots", only.plots, true, calm)}</Desk>
+          <Desk key={`under ${beat}`} on fill={fill!.below + (strap && strap + 8)} letter={letter} under columns={places!.columns}>{inside("plots", idsOf(places!.under), true)}</Desk>
         )}
         {beside.length + side.length > 0 && (
-          <Desk on={room && (beat === null || !!fill) && seat.at !== "full"} fill={fill ? fill.below + (fill.across && now ? strap : 0) : undefined} letter={letter} of={`${beat} ${!!fill} ${under}`}>
+          <Desk on={room && (beat === null || !!fill) && seat.at !== "full"} fill={fill ? fill.below + (fill.across && now ? strap : 0) : undefined} letter={letter} of={`${beat} ${!!fill} ${under}`} columns={places && fill?.across ? Math.min(2, places.side.length) : undefined}>
             {beside.filter((p) => p === "story").map(put)}
-            {aside && dock}
-            {beside.filter((p) => p !== "story" && !(under && p === "plots")).map(put)}
+            {inDesk && dock}
+            {beside.filter((p) => p !== "story" && !(p === "plots" && places && !places.side.length)).map(put)}
             {right.length > 0 && (
-              <div key={beat} data-slot="stem-side">{right.map((p) => <Bare key={p}>{inside(p, only[p], room && !wider)}</Bare>)}</div>
+              <div key={beat} data-slot="stem-side">{right.map((p) => (p === "readouts" && shut ? <StemPanel key={p} part={p} only={only[p]} place="beside" open={false} /> : <Bare key={p}>{inside(p, p === "plots" && places ? idsOf(places.side) : only[p], room && !wider)}</Bare>))}</div>
             )}
+            {places && places.low.length > 0 && <Further names={places.low.flatMap((i) => piles[i].map((p) => said(stem, p.raw.title) || p.id))} />}
           </Desk>
         )}
       </div>
       {parts("below").map(put)}
       <More parts={more} put={put} />
+      {places && places.low.length > 0 && <Larger letter={letter}><div key={beat} data-slot="stem-further">{inside("plots", idsOf(places.low), true)}</div></Larger>}
     </figure>
   );
 }
 const legendOf = (stem: Stem) => stem.block.legend.length;
-/** The highest strip of controls that a step of the story brings. */
-function dockOfStory(stem: Stem): number {
-  return Math.max(0, ...stem.block.say.map(({ beat, show }) => dockOf(show.params.length, legendOf(stem), !!beat.pin)));
+/** Height of a folded part in the column, such as the values */
+const FOLD = 40;
+const NONE: readonly number[] = [];
+/** What the story needs in any of its steps, so that the scene and the charts keep their place from the first one on. */
+function storyNeeds(stem: Stem): { /** The highest strip of controls, and the highest one that stands with charts */ dock: number; strap: number; /** The charts of the step that has most */ charts: readonly number[]; /** Height of the words and equations in the fullest step with charts */ column: number; of: (beat: string, width: number) => number } {
+  const { say, plots, learn } = stem.block;
+  // The steps, the title and the words, and what a question brings with its answer
+  const last = say.at(-1)?.beat;
+  const needs = (beat: Beat<number>, width = 350) => {
+    const { title, say: words, ask } = beat;
+    const text = (x: Text | undefined, less = 0) => (x === undefined ? 0 : textHeight(rawPick(x, stem.locale), width - less));
+    // The last step sums up what was learned
+    const short = beat === last ? learn.reduce((n, l) => n + 12 + textHeight(inLocale(l.idea, stem.locale).map((q) => (typeof q === "string" ? q : "xxxxx")).join(""), width), 40) : 0;
+    return 60 + short + text(title) + text(words)
+    + (ask ? 30 + text(ask.question) + (ask.options ?? []).reduce((n, o) => n + text(o.text, 30) + 26, 0) + Math.max(0, ...[...(ask.options ?? []).map((o) => text(o.reply)), ...(ask.replies ?? []).map((o) => text(o.text))]) : 0);
+  };
+  const steps = say.map(({ beat, show }) => ({ dock: dockOf(show.params.length, legendOf(stem), !!beat.pin), charts: stacks(plots.filter((p) => show.plots.includes(p.id))).map((pile) => pile.length), column: needs(beat) + 70 * show.equations.length }));
+  const drawn = steps.filter((s) => s.charts.length);
+  const most = (list: readonly { dock: number }[]) => Math.max(0, ...list.map((s) => s.dock));
+  return { dock: most(steps), strap: most(drawn), charts: drawn.reduce((a, s) => (s.charts.length > a.length ? s.charts : a), NONE), column: Math.max(200, ...(drawn.length ? drawn : steps).map((s) => s.column)), of: (id, width) => needs(say.find((x) => x.beat.id === id)!.beat, width) };
+}
+/** Names the charts that stand below the window, and leads there. */
+function Further({ names }: { names: readonly string[] }) {
+  return <Button data-kind="more" data-of="further" onClick={(e) => e.currentTarget.closest("[data-slot=stem]")!.querySelector("[data-slot=stem-further]")?.scrollIntoView({ block: "nearest" })}><Icon name="more" /><span>{names.join(", ")}</span></Button>;
 }
 const Bare = ({ children }: { children: ReactNode }) => children;
 
