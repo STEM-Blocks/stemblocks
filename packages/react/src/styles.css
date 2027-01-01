@@ -728,6 +728,7 @@
   @container stem (width >= 1120px) {
     [data-slot="stem-body"] { --stem-default-share: 1.8fr; }
     [data-slot="stem-body"][data-many] { --stem-default-share: 1.45fr; }
+    [data-slot="stem-body"][data-low-scene] { --stem-default-share: 2.3fr; }
     [data-slot="stem-body"]:not([data-story]) [data-place="beside"][data-part="plots"]:not([data-columns]) { container: charts / inline-size; }
   }
   @container stem (width >= 860px) {

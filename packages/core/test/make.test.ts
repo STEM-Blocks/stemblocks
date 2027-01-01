@@ -16,7 +16,12 @@ test("the example of the skill is a whole lesson without any fault", () => {
   const { doc, notes } = written(example());
   const r = check(doc);
   assert.deepEqual([notes, r.ok, r.issues, lessonGaps(doc)], [[], true, [], []]);
-  assert.equal(doc.story!.length, 5);
+  assert.equal(doc.story!.length, 6);
+  // What draws the reason is there in its own beat and in no other
+  const s = new Stem(doc, { calm: true });
+  const there = (id: string | null) => (s.goto(id), s.answer("skipped"), s.items().some((i) => i.node === "press"));
+  assert.deepEqual([null, "look", "why", "compare", "rule"].map(there), [false, false, true, false, false]);
+  assert.equal(beat(doc, "why").title, "Why does the jet slow down?");
 });
 
 test("every beat sets every control, and the answer waits behind the question", () => {

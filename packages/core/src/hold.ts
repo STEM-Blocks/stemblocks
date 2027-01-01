@@ -84,7 +84,7 @@ export function holdOf(doc: StemDoc, program: Program, scene: SceneProgram): ((e
         }
         hi = t;
       }
-      for (let k = 0; k < 9; k++) {
+      for (let k = 0; k < 20; k++) {
         const mid = (lo + hi) / 2;
         if (form(items(mid)) === end) hi = mid;
         else lo = mid;

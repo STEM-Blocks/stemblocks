@@ -55,7 +55,7 @@ export class Timing {
   lasts(set: Settings = {}): number | undefined {
     try {
       const end = this.at(set)?.duration ?? NaN;
-      return Number.isFinite(end) && end > 0 ? +end.toPrecision(6) : undefined;
+      return Number.isFinite(end) && end > 0 ? upTo(end) : undefined;
     } catch {
       return undefined;
     }
@@ -162,8 +162,15 @@ function span(times: readonly number[], look: (k: number) => string): Span | und
     to = k;
   }
   if (from < 0) return undefined;
+  // What is gone at the end has landed or left. By then, and not just before, its last values are written down
+  const gone = !look(times.length - 1);
   // What goes away later is there from the start, and that is what one speaks of
-  return { from: look(0) && !look(times.length - 1) ? 0 : roundest(times[from], times[from + 1]), to: roundest(times[to - 1], times[to]) };
+  return { from: look(0) && !look(times.length - 1) ? 0 : roundest(times[from], times[from + 1]), to: gone && times[to + 1] !== undefined ? roundest(times[to], times[to + 1]) : roundest(times[to - 1], times[to]) };
+}
+/** Six figures, and never before the end: a landing would not have been yet. */
+function upTo(v: number): number {
+  const r = +v.toPrecision(6);
+  return r >= v ? r : +(r + 10 ** (Math.floor(Math.log10(v)) - 5)).toPrecision(6);
 }
 /** The shortest number between two moments: "4" and not 3.96 */
 function roundest(a: number, b: number): number {

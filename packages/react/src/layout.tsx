@@ -1,6 +1,6 @@
 "use client";
 import type { Stem, Ui, UiBox, UiPart, UiPlace } from "@sulur/stemblocks";
-import { hasPlayback, roomFinder, stacks, uiOf, UI } from "@sulur/stemblocks/internal";
+import { aspectOf, hasPlayback, roomFinder, stacks, uiOf, UI } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Desk } from "./fit.tsx";
@@ -203,6 +203,8 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
   // A wide stage loses the empty bands above and below. Only a very long one goes over the words: beside them it would be a strip
   const long = shape !== undefined && shape > 1.7;
   const across = long && shape > 2.6;
+  // At rest a low picture gets more of the width, or it would be a strip
+  const strip = !now && !scene && aspectOf(doc, false) > 2;
   const top = above.filter((p) => !folds(p));
   const wide = scene?.share ? Math.min(Math.max(scene.share, 0.3), 0.85) : undefined;
   const more = now ? parts("more").filter((p) => p === "units" || !at[p].free) : parts("more");
@@ -219,7 +221,7 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
       )}
       {hint && beat === null && <p data-slot="stem-hint">{hint}</p>}
       {above.filter(folds).map(put)}
-      <div ref={body} data-slot="stem-body" data-many={many && !charts.columns && (charts.free || charts.place === "beside") || undefined} data-story={now ? "" : undefined} data-across={across || undefined} data-long={long || undefined} style={shape ? { "--stem-story-aspect": shape } as CSSProperties : undefined} data-turned={scene?.side === "right" || undefined}>
+      <div ref={body} data-slot="stem-body" data-many={many && !charts.columns && (charts.free || charts.place === "beside") || undefined} data-story={now ? "" : undefined} data-across={across || undefined} data-long={long || undefined} data-low-scene={strip || undefined} style={shape ? { "--stem-story-aspect": shape } as CSSProperties : undefined} data-turned={scene?.side === "right" || undefined}>
         <div data-slot="stem-show" data-frame={scene?.frame === false ? "none" : undefined}>
           {seat.place}
           <div data-slot="stem-screen" ref={seat.screen} {...seat.box}>

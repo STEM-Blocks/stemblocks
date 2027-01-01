@@ -80,10 +80,11 @@ test("a flat graph gets a low picture, once for all", () => {
   assert.equal(of({ ...flat, view: { mode: "2d", aspect: 1.5 } } as StemDoc), 1.5);
   assert.equal(of({ ...flat, view: { mode: "3d" } } as StemDoc), USUAL);
   assert.equal(of({ ...flat, view: { mode: "2d", modes: ["2d", "3d"] } } as StemDoc), USUAL);
-  // A tall one goes the other way, and one that a slider makes tall stays as it was
+  // A tall one goes the other way, and one that a slider makes tall goes only part of the way to its opening shape, 3
   const pole = (h: unknown) => ({ a: { type: "box", size: [0.2, h, 0.1] }, b: { type: "box", size: [3, 0.2, 0.1] } });
   assert.ok(of(doc(pole(9))) < USUAL);
-  assert.equal(of(doc(pole("h"), { params: { h: { label: "h", value: 1, min: 0.2, max: 9 } } })), USUAL);
+  const part = of(doc(pole("h"), { params: { h: { label: "h", value: 1, min: 0.2, max: 9 } } }));
+  assert.ok(part > USUAL && part < 2.5, `${part}`);
   // Unless it opens as a thin strip, which would leave most of the picture empty
   assert.ok(of(doc(pole("h"), { params: { h: { label: "h", value: 0.3, min: 0.2, max: 9 } } })) > 2);
 });

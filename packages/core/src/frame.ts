@@ -201,9 +201,11 @@ function* steps<K extends Mode | Face>(b: Block, apart: boolean, params: Readonl
 }
 /** A picture stays as it is, so that sizes can be compared, until the scene has shrunk to this share of it. */
 export const KEEP = 0.6;
+/** While a hand moves a control it stays longer: what gets smaller must look smaller, or the control seems to do nothing. */
+export const KEEP_MOVED = 0.3;
 /** Whether a new frame still lies inside the old one, and is not lost in it. */
-export const holds = (was: Frame, now: Frame): boolean =>
-  now.width * 0.96 + 2 * Math.hypot(...now.center.map((v, i) => v - was.center[i])) <= was.width && now.width > was.width * KEEP;
+export const holds = (was: Frame, now: Frame, keep = KEEP): boolean =>
+  now.width * 0.96 + 2 * Math.hypot(...now.center.map((v, i) => v - was.center[i])) <= was.width && now.width > was.width * keep;
 /** When a picture has to change after all, it is by this much or by a power of it. So a part that grew looks larger than before, or the rest smaller. */
 const STEP = 1.4;
 /** The next picture for a control that moved: in the same place where the scene still fits there, and wider or narrower by whole steps. */
@@ -369,8 +371,8 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
 }
 /** The tallest and the lowest picture that a scene gets by itself. */
 const SHAPES = [1.4, 3.2] as const;
-/** So many times longer than its picture, a drawing at the opening setting leaves two thirds of it empty. */
-const THIN = 3;
+/** The opening picture is the one that is seen most. It fills at least this share of the height, also where the end of a slider then gets smaller. */
+const FILLS = 0.7;
 /** More ends of sliders than this are not looked at. */
 const ENDS = 16;
 /** Whether the shape of the picture may follow the scene: a flat drawing that nobody framed, quick to work out. */
@@ -381,8 +383,8 @@ export const shapes = (doc: StemDoc): boolean => {
 /**
  * The shape that suits a flat scene. A graph that is wide and low gets a low picture, so that no half
  * of it is empty. The ends of the sliders are looked at too: where one of them needs the usual shape, the
- * picture goes only as far from it as that end allows. So nothing is ever smaller than in the usual shape,
- * unless the drawing would be a thin strip in it when the page opens.
+ * picture goes only as far from it as that end allows. Only the opening picture
+ * goes before that: it always fills most of its height, and such an end then gets smaller.
  */
 export const shapeOf = (b: Pick<Block, "doc" | "program">): number => shapesOf(b).own;
 /** The same, and the shape of the drawing alone when the page opens. */
@@ -454,8 +456,7 @@ export function shapesOf(b: Pick<Block, "doc" | "program">): { own: number; open
     best = best > USUAL ? Math.max(USUAL, Math.min(best, s)) : Math.min(USUAL, Math.max(best, s));
     sim.set(n, back);
   }
-  // An end of a slider may be a little smaller, so that the opening picture is not a strip in an empty box
-  if (opening > best * THIN) best = Math.min(SHAPES[1], opening / 2);
+  if (opening * FILLS > best) best = Math.min(SHAPES[1], opening * FILLS);
   return { own: Math.abs(best / USUAL - 1) < 0.08 ? USUAL : Math.round(best * 100) / 100, opening };
 }
 const NOWHERE: Frame = { center: [0, 0, 0], width: 6, span: 1 };

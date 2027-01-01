@@ -69,6 +69,8 @@ export function landed(doc: StemDoc, program: Program): StemDoc {
     return [...heights.values()].map((f) => f(sim.e));
   });
   // It starts on the ground or above it, goes far below it, and is there at the end
+  // It is gone only a hair below the ground, so that an event at the landing has been and its values are there when the run ends
+  const hair = Math.max(...rows.flat().filter(Number.isFinite).map((y) => y - level)) * 1e-6;
   const through = new Set([...heights.keys()].filter((_, i) => {
     const ys = rows.map((r) => r[i]);
     const first = ys.findIndex((y) => y < level);
@@ -81,7 +83,7 @@ export function landed(doc: StemDoc, program: Program): StemDoc {
   const nodes = Object.fromEntries(Object.entries(doc.nodes).map(([id, n]) => {
     const [up, at] = [upOf(n), (n as unknown as Raw).at];
     if (!up || !Array.isArray(at) || !through.has(at[up] as string)) return [id, n];
-    return [id, { ...n, at: at.map((v, i) => (i === up ? `(${v}) < ${level} ? none : (${v})` : v)) } as SceneNode];
+    return [id, { ...n, at: at.map((v, i) => (i === up ? `(${v}) < ${level - hair} ? none : (${v})` : v)) } as SceneNode];
   }));
   return alikeOf(doc, { ...doc, nodes });
 }

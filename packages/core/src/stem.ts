@@ -27,7 +27,7 @@ import { applyPatch, type Patch } from "./patch.ts";
 import { Ensemble, valuesOf } from "./ensemble.ts";
 import { around, Pin, type Pinned } from "./pin.ts";
 import { themeOf } from "./style.ts";
-import { alike, frameSteps, framesOf, holds, KEEP, stepped, sidesOf, sideSteps, type Frame } from "./frame.ts";
+import { alike, frameSteps, framesOf, holds, KEEP, KEEP_MOVED, stepped, sidesOf, sideSteps, type Frame } from "./frame.ts";
 import { boundsOf, SceneRunner, type Item, type SceneOptions } from "./scene.ts";
 import { replyOf } from "./story.ts";
 import { choicesOf, showIn, unitsOf, type Showing, type ShownUnits, type UnitRow } from "./shown.ts";
@@ -1034,13 +1034,13 @@ export class Stem {
     this.reframe(() => this.emit({ explode: to }), ms, true);
   }
   /** Whether the picture can stay as it was. On the wide stage of a story the height decides, and a low scene gets lost there sooner. */
-  private stays(was: Frame, now: Frame): boolean {
-    if (!holds(was, now)) return false;
+  private stays(was: Frame, now: Frame, keep = KEEP): boolean {
+    if (!holds(was, now, keep)) return false;
     if (this.phone || was.width === now.width) return true;
     if (this.stage?.of !== this.block) this.stage = { of: this.block, aspect: this.storyAspect };
     const { aspect } = this.stage;
     const wide = (f: Frame) => f.width * Math.max((aspect / aspectOf(this.block.doc, false)) * Math.min(1, (f.rise ?? 1) + 0.04), Math.min(1, f.span + 0.06));
-    return wide(now) > wide(was) * KEEP;
+    return wide(now) > wide(was) * keep;
   }
   private stage?: { of: Block; aspect: number };
   /** Steps back or closer when a change needs another picture, but keeps the direction the reader chose. */
@@ -1051,7 +1051,7 @@ export class Stem {
     change();
     let now = this.frame();
     if (now === was) return;
-    if (!exact && this.stays(was, now)) return void (this.seat = seat);
+    if (!exact && this.stays(was, now, steps ? KEEP_MOVED : KEEP)) return void (this.seat = seat);
     if (steps && !this.view.width && !this.view.center) {
       this.roomy = { of: now, seat: this.seat, frame: stepped(was, now, aspectOf(this.block.doc, this.phone)) };
       now = this.roomy.frame;

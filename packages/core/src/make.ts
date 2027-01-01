@@ -3,6 +3,7 @@
  * worked out from these is worked out here: the beats with all their settings, what waits behind a question, what is
  * pale beside what. The result is an ordinary document. `mend` then repairs what has one clear repair.
  */
+import { onlyFlat } from "./apart.ts";
 import { asked } from "./asked.ts";
 import { check, type Report } from "./check.ts";
 import { nearest } from "./expr.ts";
@@ -93,6 +94,12 @@ export function written(given: Obj): { doc: StemDoc; notes: string[] } {
     const { center: _, width: __, ...view } = doc.view;
     doc.view = view;
     notes.push("view: center and width taken out, because the whole run is framed by itself");
+  }
+  // A flat drawing gets the shape of what is in it. A typed one leaves half of the picture empty
+  if (isObj(doc.view) && ("aspect" in doc.view || "phone" in doc.view) && onlyFlat({ ...doc, story: undefined } as unknown as StemDoc)) {
+    const { aspect: _, phone: __, ...view } = doc.view;
+    doc.view = view;
+    notes.push("view: aspect and phone taken out, because the picture takes the shape of the drawing");
   }
   const l = isObj(lesson) ? lesson : undefined;
   if (l && !doc.story) Object.assign(doc, told(l, params, doc));
@@ -193,14 +200,18 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
   const compare = isObj(l.compare) ? l.compare : undefined;
   const rule: Obj | undefined = isObj(l.rule) ? l.rule : text(l.rule) ? { say: text(l.rule) } : undefined;
   const predict = isObj(l.predict) ? l.predict : undefined;
+  const why = isObj(l.why) && (text(l.why.say) || text(l.why.because)) ? l.why : undefined;
   let asks = predict ? Math.min(ideas.length, Math.max(1, Math.round(Number(predict.idea)) || answering(predict, ideas))) : 0;
 
   // A hidden setting that counts the beats. It ends above all of them, so that outside the story everything is there
   const nodes: Obj = isObj(doc.nodes) ? { ...doc.nodes } : {};
   const late = new Map<string, number>();
   for (const [i, idea] of ideas.entries()) for (const id of list(idea.reveal)) if (typeof id === "string" && isObj(nodes[id]) && !late.has(id)) late.set(id, i + 1);
+  // What draws the reason is there for that one beat. Before it gives the answer away, and after it there would be a crowd
+  const proof = new Set(list(why?.reveal).filter((id): id is string => typeof id === "string" && isObj(nodes[id]) && !late.has(id)));
+  const whyAt = ideas.length + 1;
   let count = "";
-  if (late.size) {
+  if (late.size || proof.size) {
     const taken = new Set([params, doc.vars, doc.states, doc.fns, doc.lists, doc.fields].flatMap((x) => (isObj(x) ? Object.keys(x) : [])));
     const mine = (n: string) => isObj(params[n]) && params[n].hidden === true && params[n].value === 99;
     count = COUNTS.find((n) => mine(n) || !taken.has(n)) ?? "beat_count";
@@ -211,6 +222,12 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
       const old = typeof node.show === "string" ? new RegExp(`^${count} >= \\d+(?: \\? \\((.*)\\) : 0)?$`).exec(node.show) : null;
       const was = old ? old[1] : node.show;
       nodes[id] = { ...node, show: was === undefined || was === true || was === 1 ? `${count} >= ${from}` : `${count} >= ${from} ? (${String(was)}) : 0` };
+    }
+    for (const id of proof) {
+      const node = nodes[id] as Obj;
+      const old = typeof node.show === "string" ? new RegExp(`^${count} == \\d+(?: \\? \\((.*)\\) : 0)?$`).exec(node.show) : null;
+      const was = old ? old[1] : node.show;
+      nodes[id] = { ...node, show: was === undefined || was === true || was === 1 ? `${count} == ${whyAt}` : `${count} == ${whyAt} ? (${String(was)}) : 0` };
     }
     doc.nodes = nodes;
   }
@@ -223,7 +240,7 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
   const timing = new Timing({ ...bare, params } as unknown as StemDoc);
   const span = (x: Obj) => (timed ? { ...(typeof x.at === "number" ? { at: x.at } : { at: 0 }), ...(typeof x.until === "number" ? { until: x.until } : {}) } : {});
   const show = (x: Obj, also: string[] = []) => ({ show: [...new Set([...list(x.show).filter((s): s is string => typeof s === "string"), ...also])] });
-  const ids = new Set(["look", "compare", "rule", "answer"]);
+  const ids = new Set(["look", "why", "compare", "rule", "answer"]);
   const idOf = (x: Obj, n: number) => {
     let id = slug(text(x.id) || text(x.title) || short(text(x.idea))).split("-").slice(0, 4).join("-") || `idea-${n + 1}`;
     while (ids.has(id)) id += `-${n + 1}`;
@@ -357,6 +374,18 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
       ...show(x, i + 1 >= asks ? drawnIn(x) : []), say: both(meant(text(x.say) || idea), because),
     });
     learn.push({ idea: sentence(idea), because: sentence(because), beat: id, ...(x.holds !== undefined ? { holds: x.holds } : {}) });
+  }
+  if (why) {
+    const own = [...list(why.parts), ...list(why.reveal)].filter((p): p is string => typeof p === "string" && Object.hasOwn(nodes, p));
+    const set = now(whyAt, setIn(why.set));
+    const asked = text(why.question) || text(why.title) || "Why is it so?";
+    const focus = own.length ? [...new Set([...own, ...spoken(nodes, `${text(why.say)} ${text(why.because)}`)])] : [];
+    const at = typeof why.at === "number" || typeof why.until === "number" || !timed ? span(why) : finished(why, set);
+    story.push({
+      id: "why", title: text(why.title) || asked, ...at, set, ...(focus.length && focus.length < Object.keys(nodes).length ? { focus } : {}),
+      ...show(why, drawnIn(why)), say: both(text(why.say), text(why.because)),
+    });
+    if (text(why.idea) && learn.length < 5) learn.push({ idea: sentence(text(why.idea)), because: sentence(text(why.because) || text(why.say)), beat: "why", ...(why.holds !== undefined ? { holds: why.holds } : {}) });
   }
   if (compare) {
     const live = setIn(compare.set) ?? {};

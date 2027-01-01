@@ -39,6 +39,13 @@ test("flat axes that begin at 0 are the ground of what keeps falling, and of not
   assert.equal(axes(-8), 3);
   assert.equal(axes(0, "4*sin(1.9*t)"), 3, "a swing that comes back up is no fall");
 });
+test("what is written down at the landing is there when the run ends", () => {
+  const doc = thrown().block.doc;
+  const s = new Stem({ ...doc, states: { far: { init: "0", rate: "0" }, u: { init: "0", rate: "4" }, h: { init: "0", rate: "w" }, w: { init: "v", rate: "-10" } }, events: [{ when: "h", dir: "down", set: { far: "u" } }], nodes: { ...doc.nodes, ball: { type: "sphere", at: ["u", "h", 0], r: 0.2 }, pull: { type: "arrow", at: ["u", "h", 0], vec: [0, -1, 0] }, path: { type: "trail", at: "ball" } } } as never, { calm: true });
+  s.seek(s.duration);
+  s.sim.at(s.t);
+  assert.ok(Math.abs(s.sim.get("far") - 8) < 0.02, `${s.sim.get("far")}`);
+});
 test("the hatched ground stops a fall as well", () => {
   assert.ok(Math.abs(thrown({ ground: { type: "ground", from: [-1, 0, 0], to: [12, 0, 0] } }).duration - 2) < 0.02);
 });
