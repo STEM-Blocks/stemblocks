@@ -48,6 +48,11 @@ export const COMMON: Fields = {
   only: one(["2d", "3d"], "Drawn only in the flat view (2d), or only in the others (3d). For a bench under a circuit, or a name that one view needs"),
   outline: f("bool", "false leaves out the edge that a basic shape has in the 2d view. For shapes of one colour that together make one thing, such as the bones of a hand. A group passes it on"),
   repeat: map(expr(), 'Copies: { "i": 12 } makes i run from 0 to 11. Two names make a grid'),
+  pick: obj({
+    i: req(expr("Index from zero in a single repeat")),
+    tone: one(TONES, "Tone of the selected copy, accent by default"),
+    label: text("Name on the selected copy"),
+  }, "Highlight one copy and mute the others"),
   let: map(expr(), "Helper values for each copy, in order"),
   explode: vec("How far it moves when the reader takes the model apart"),
   cut: {
@@ -270,6 +275,7 @@ const PART_ROW: Field = { ...ROW, fields: { ...ROW.fields, tone: { ...ROW.fields
 const PIN = (doc: string) => obj({
   set: map(expr(), "Parameters that differ from the setting it is compared with. Without it, the pin is that setting itself, and the controls move away from it"),
   label: text("What this setting is called, such as \"Thin wall\". By default its values are named"),
+  beside: f("bool", "Two equal pictures at the same scale. Automatic for four or more overlapping changed solids"),
   scene: f("bool", "false: only in the charts and beside the values. true: in the scene even when many parts change. By default a crowded scene leaves it out"),
 }, doc);
 

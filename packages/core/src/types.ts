@@ -204,6 +204,7 @@ export type PinSpec<T extends Expr = Expr> = {
   label?: Text;
   /** false keeps it out of the scene, true shows it there also when it is crowded */
   scene?: boolean;
+  beside?: boolean;
 };
 /** The same model run many times, with other values of a few parameters. `k` is the number of the run. */
 export type EnsembleSpec = { runs: number; vary: Record<string, Expr>; nodes?: string[]; label?: Text };

@@ -2,6 +2,7 @@
  * A block that runs: time, settings, view, story and edits in one place. Interfaces, articles
  * and agents all use these same methods, so whatever a reader can do, an agent can do.
  */
+import { beside } from "./beside.ts";
 import { setting } from "./cases.ts";
 import { defaultMode, modesOf } from "./apart.ts";
 import { arrange, type Memory } from "./dodge.ts";
@@ -686,7 +687,7 @@ export class Stem {
     const { beat } = this;
     const spec: PinSpec<number> | undefined = beat ? beat.pin : this.block.doc.pin;
     if (!spec) return null;
-    return { params: { ...this.settingsAt(beat ? this.beats.indexOf(beat) : -1), ...spec.set }, by: "document", label: spec.label, scene: spec.scene };
+    return { params: { ...this.settingsAt(beat ? this.beats.indexOf(beat) : -1), ...spec.set }, by: "document", label: spec.label, scene: spec.scene, beside: spec.beside };
   }
   // ---------------------------------------------------------------- many runs
 
@@ -716,11 +717,19 @@ export class Stem {
     return e?.of.nodes.length ? e.items(this.t, this.env, this.options(coarse)) : [];
   }
 
+  /** Prepare a fresh camera and list for all painters. Keep the second model out of hit testing. */
+  comparison(items: Item[], cam: Camera, coarse = false): Item[] {
+    const pin = this.pinned;
+    if (!pin || pin.crowded || pin.of.scene === false) return [];
+    const other = this.pale(items, coarse, cam);
+    return pin.separated ? beside(cam, items, other, pin, this.locale, this.aspect) : other;
+  }
+
   /** What to draw of the pinned setting, behind the items of now. */
-  pale(items: readonly Item[], coarse = false): Item[] {
+  pale(items: readonly Item[], coarse = false, cam?: Camera): Item[] {
     const { pinned } = this;
     if (!pinned || pinned.crowded || pinned.of.scene === false) return [];
-    const out = pinned.items(this.t, items, this.options(coarse));
+    const out = pinned.items(this.t, items, this.options(coarse), cam);
     // The camera has made room for it, and the interface says where it is shown
     if (pinned.crowded) queueMicrotask(() => pinned === this.kept && this.reframe(() => this.emit({}), 700));
     return out;

@@ -101,7 +101,7 @@ const typeRows = (fs: Record<string, Field>, full = false, owner?: string): stri
   return [...table(Object.fromEntries(Object.entries(fs).filter(([k]) => !some.includes(k))), "  ", new Map(), full, owner), ...(some.length ? [`  ${some.join(", ")}: See: format paint`] : [])];
 };
 /** What every node takes. The fields with fields of their own have a topic each */
-const CORE_COMMON = new Set(["in", "about", "at", "rot", "scale", "legend", "show", "only", "repeat", "let"]);
+const CORE_COMMON = new Set(["in", "about", "at", "rot", "scale", "legend", "show", "only", "repeat", "pick", "let"]);
 const common = (full = false): string[] => {
   const entries = Object.entries(COMMON);
   const shown = full ? entries : entries.filter(([k]) => CORE_COMMON.has(k));

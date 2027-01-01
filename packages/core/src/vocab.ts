@@ -60,6 +60,7 @@ export type CNode = {
   fixed: Set<number>;
   /** The local names of its type are fixed too */
   firm?: boolean;
+  pick?: { index: Fn; tone: Tone; label?: Words };
   label?: Words; moves: boolean;
   /** Where its words stand, when the author says so */
   side?: (e: Env) => string | undefined;

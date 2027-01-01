@@ -33,7 +33,7 @@ export const lerpPose = (a: Pose, b: Pose, s: number): Pose => ({
   center: a.center.map((v, i) => v + (b.center[i] - v) * s) as V3, light: b.light,
 });
 
-export type Camera = { vp: M4; eye: V3; /** Towards the eye */ dir: V3; right: V3; up: V3; dist: number; aspect: number; width: number; center: V3; near: number; far: number; light: number };
+export type Camera = { offset?: [number, number]; vp: M4; eye: V3; /** Towards the eye */ dir: V3; right: V3; up: V3; dist: number; aspect: number; width: number; center: V3; near: number; far: number; light: number };
 
 export function cameraOf(p: Pose, aspect: number, reach = p.width * 2): Camera {
   const [cy, sy, cp, sp] = [Math.cos(p.yaw), Math.sin(p.yaw), Math.cos(p.pitch), Math.sin(p.pitch)];
@@ -59,7 +59,7 @@ export function project(c: Camera, x: number, y: number, z: number): V3 {
 }
 /** The line of sight through a point of the picture. */
 export function ray(c: Camera, x: number, y: number): { from: V3; dir: V3 } {
-  const [px, py] = [(x - 0.5) * c.width, (0.5 - y) * (c.width / c.aspect)];
+  const [px, py] = [(x - 0.5 - (c.offset?.[0] ?? 0)) * c.width, (0.5 - y + (c.offset?.[1] ?? 0)) * (c.width / c.aspect)];
   const at = c.center.map((v, i) => v + c.right[i] * px + c.up[i] * py) as V3;
   return { from: c.eye, dir: unit([at[0] - c.eye[0], at[1] - c.eye[1], at[2] - c.eye[2]]) };
 }

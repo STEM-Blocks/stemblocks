@@ -193,6 +193,9 @@ export function compileScene(p: Program): SceneProgram {
       }
       return out;
     };
+    const pick = raw.pick as { i: Expr; tone?: Tone; label?: Text } | undefined;
+    // The selection belongs to the whole family. Only its name can read the loop variable.
+    const index = pick && c(pick.i, path + ".pick.i");
     const loops = Object.entries((raw.repeat ?? {}) as Record<string, unknown>).map(([name, n]) => {
       const one = { count: c(n, `${path}.repeat.${name}`), slot: bind(name, `${path}.repeat.${name}`) };
       if (still([n])) fixed.add(one.slot);
@@ -227,7 +230,7 @@ export function compileScene(p: Program): SceneProgram {
       if (firm) fixed.add(s);
       else runs.add(n);
     }
-    const { type, in: _in, about: _about, repeat: _r, let: _l, label, text, legend: _legend, ...rest } = raw;
+    const { type, in: _in, about: _about, repeat: _r, pick: _pick, let: _l, label, text, legend: _legend, ...rest } = raw;
     const props = fields({ ...COMMON, ...kind.fields }, rest, path);
     // What the type means by a common name is its own to read from `raw`. Here it would pass for a size or a handle
     for (const k in props) if (Object.hasOwn(COMMON, k) && !isCommon(raw.type, k)) delete props[k];
@@ -310,6 +313,10 @@ export function compileScene(p: Program): SceneProgram {
     if (type === "flow" && !raw.points && !raw.curve && !raw.along) err(path, "A flow needs a way", "Give it along, points or a curve");
     if ((type === "tube" || type === "line") && !raw.points && !raw.curve) err(path, `A ${type} needs points or a curve`);
     const node: CNode = { id, type, raw, vocab, parent, chain: [], all: byId, scope: own, loops, lets, p: props, deps: [], keep, fixed, firm, label: parts, moves: false, only: (raw.only as "2d" | "3d" | undefined) ?? parent?.only, twofold: false };
+    if (pick && index) {
+      if (loops.length !== 1 || type === "group" || type === "trail") err(path + ".pick", "Pick one copy of a drawing with one repeat");
+      else node.pick = { index, tone: pick.tone ?? "accent", label: say(pick.label, "pick.label") };
+    }
     if (kind.fields.side?.or) node.side = compileSide(raw.side as string | undefined, own, `${path}.side`, issues, deps);
     if (kind.fields.tone?.or) node.tone = compileTone(raw.tone as string | undefined, Object.keys(doc.tones ?? {}), own, `${path}.tone`, issues, deps);
     vocab?.compile?.(node, maker());
@@ -575,7 +582,8 @@ export class SceneRunner {
     let last: { geo: G.Geo; s: Surface; see: boolean; b: Drawn } | undefined;
     const matName = raw.material as MaterialName | undefined;
     const staticTone = node.tone ? undefined : ((raw.tone as Tone | undefined) ?? node.quiet);
-    const toneNow = (): Tone | undefined => (node.tone ? node.tone(e) : staticTone);
+    let selected = false;
+    const toneNow = (): Tone | undefined => node.pick ? (selected ? node.pick.tone : "muted") : (node.tone ? node.tone(e) : staticTone);
     const map = (raw.map as MapName | undefined) ?? "thermal";
     const vector = type === "arrow" || type === "angle";
     const own = !matName && (staticTone || node.tone || p.color || vector);
@@ -670,6 +678,7 @@ export class SceneRunner {
         shade((p.color as Fn)(e), rgbScratch);
         c = rgbScratch;
       }
+      if (node.pick) c = theme.tones[selected ? node.pick.tone : "muted"];
       b.add(m, c[0], c[1], c[2], alpha, edge);
       if (!edges || !drawn || see) return;
       const [sx, sy, sz] = [0, 4, 8].map((i) => Math.hypot(m[i], m[i + 1], m[i + 2]));
@@ -688,6 +697,11 @@ export class SceneRunner {
     };
     const line = (pts: number[], alpha: number, w: number, dash: boolean | number, tone: Tone, col?: Float32Array, rgbCol?: RGB) => {
       if (pts.length < 6 || alpha < 0.004) return;
+      if (node.pick) {
+        col = undefined;
+        rgbCol = theme.tones[selected ? node.pick.tone : "muted"];
+        if (selected) { dash = false; w = Math.max(2, w); }
+      }
       const c = rgbCol ?? theme.tones[tone];
       if (pts.every(Number.isFinite)) {
         out.push({ t: "line", node: node.id, p: Float32Array.from(pts), col, c: [c[0], c[1], c[2], alpha], width: w, dash });
@@ -713,12 +727,13 @@ export class SceneRunner {
       line(pts, alpha, w, false, tone);
     };
     const words = (m: M4, at: V3, alpha: number, side = "right", own = node.label, tone?: Tone, name = "", size?: number, shaft?: { from: V3; to: V3 }, spots?: V3[]) => {
+      if (node.pick && !name) own = selected ? node.pick.label ?? own : undefined;
       if (!own || alpha < 0.02) return;
       const parts = own[""] ?? own[o.locale ?? "en"] ?? own.en ?? Object.values(own)[0];
       // Copies keep the values of their own loop
       const own_ = (node.scope.slots.size || node.parent) && valuesOf(parts).length ? showLike(copyEnv(e), e) : null;
       const said = name ? undefined : node.side ? node.side(e) : (raw.side as string | undefined);
-      out.push({ t: "label", size: big ? (size ?? 1) * big : size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? toneNow() ?? (vector ? "force" : "ink"), side: said ?? side, autoSide: said || node.type === "label" ? undefined : side, free: shaft && !said ? { side, from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, shaft: shaft && said ? { from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, alpha: Math.min(1, p.opacity && alpha >= 0.15 ? Math.max(alpha, 0.85) : alpha), values: own_, spots: spots?.map((q) => apply(m, ...q)) });
+      out.push({ t: "label", size: big ? (size ?? 1) * big : size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? toneNow() ?? (vector ? "force" : "ink"), side: said ?? side, autoSide: said ? undefined : side, free: shaft && !said ? { side, from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, shaft: shaft && said ? { from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, alpha: Math.min(1, p.opacity && alpha >= 0.15 ? Math.max(alpha, 0.85) : alpha), values: own_, spots: spots?.map((q) => apply(m, ...q)) });
     };
     const onMap = p.onMap as ((v: V3, e: Env) => V3) | undefined;
     /** With `fine` a curve gets more points between two that leave it by more than that. */
@@ -795,10 +810,23 @@ export class SceneRunner {
       const c = toneNow() || p.color ? (p.color ? ([...shade((p.color as Fn)(e), [0, 0, 0])] as RGB) : theme.tones[toneNow()!]) : edgeOf(base, theme);
       line(way.flatMap((q) => apply(m, ...q)), alpha, w, false, "ink", undefined, c);
     };
+    // Bound a repeated shaft and head by the distance to the next tail.
+    // Sample the start of the row so the first arrow gets the same width.
+    let gap = Infinity;
+    if (type === "arrow" && !p.r && node.chain.some((n) => n.loops.length)) {
+      let x = NaN, y = NaN, z = NaN, seen = 0;
+      eachCopy(node, e, o.explode ?? 0, (m) => {
+        const d = Math.hypot(m[12] - x, m[13] - y, m[14] - z);
+        if (d > 0) gap = Math.min(gap, d / (Math.hypot(m[0], m[1], m[2]) || 1));
+        x = m[12]; y = m[13]; z = m[14];
+        if (++seen >= 8) return false;
+      });
+    }
     const one = (m: M4, alpha: number) => {
+      if (node.pick) selected = e[node.loops[0].slot] === Math.round(node.pick.index(e));
       whole = alpha || 1;
       if (p.range) [lo, hi] = span(p.range as Fn[], [0, 1]);
-      const a = alpha * (p.opacity ? clamp((p.opacity as Fn)(e), 0, 1) : 1) * baseAlpha;
+      const a = alpha * (node.pick ? (selected ? 1 : 0.42) : 1) * (p.opacity ? clamp((p.opacity as Fn)(e), 0, 1) : 1) * baseAlpha;
       switch (type) {
         case "box": {
           const s = v3(p.size).map(Math.abs) as V3;
@@ -936,14 +964,14 @@ export class SceneRunner {
             for (let j = 0; j <= nv; j += Math.max(1, Math.round(nv / 12))) line(Array.from({ length: nu + 1 }, (_, i) => at(i, j)).flat(), a * 0.35, 1, false, "ink");
           }
           // A surface that has folded up to a line, such as the area between two arrows of one direction, has nothing to name
-          if (!node.label || !broad(pos, nu, nv)) return;
+          if (!(node.label || (selected && node.pick?.label)) || !broad(pos, nu, nv)) return;
           const mid = ((nv >> 1) * (nu + 1) + (nu >> 1)) * 3;
           return words(m, [pos[mid], pos[mid + 1], pos[mid + 2]], a, "center");
         }
         case "arrow": {
           const d = v3(p.vec).map((x) => x * (p.len ? (p.len as Fn)(e) : 1)) as V3;
           const L = len(d);
-          const thick = p.r ? (p.r as Fn)(e) : u * 0.55;
+          const thick = p.r ? (p.r as Fn)(e) : Math.min(u * 0.55, gap * 0.14);
           if (!(L > thick * 0.6) || !Number.isFinite(L)) return;
           const tip = (raw.tip as string | undefined) ?? "cone";
           const large = (raw.tipSize as number | undefined) ?? 1;

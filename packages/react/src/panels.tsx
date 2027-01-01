@@ -829,7 +829,7 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
       <>
         {s.fill && <path d={areaOf(c, i, baseOf(c, i))} data-fill="" clipPath={cut} />}
         {s.inside && !shut && <path d={areaOf(c, i)} data-fill="" />}
-        {time && !shut && <path d={d} data-future="" data-dash={s.pattern ?? (s.dash || undefined)} style={wide} />}
+        {time && !shut && !(pale && plot.y.length >= 2) && <path d={d} data-future="" data-dash={s.pattern ?? (s.dash || undefined)} style={wide} />}
         <path ref={(el) => void (at.lines[i] = el)} d={shut && roams(plot, i) ? "M0 0" : d} data-curve="" data-dash={s.pattern ?? (s.dash || undefined)} clipPath={cut} style={wide} />
         {plot.whole && !s.dash && xs.length <= 60 && [...xs].map((x, n) => {
           const p = spot(c, x, ys[n], i);
@@ -870,7 +870,7 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
           <g key={`r${i}`} data-runs="" data-series={i} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} clipPath={`url(#${clip})`}><path d={strands(plot, curves, runs, i).map((q) => traced({ ...c, curves: { ...q, x: curves.x, y: curves.y, y2: curves.y2 } }, i).d).join("")} /></g>
         ))}
         {pale && plot.y.map((s, i) => !s.band && s.as !== "boxes" && !(shut && (roams(plot, i) || s.as !== "line")) && !alike(c.curves, pale.curves, i) && (
-          <g key={`p${i}`} data-pinned="" data-series={i} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} clipPath={shut ? `url(#${clip})` : undefined}><path d={paleOf(pale, i, env)} data-as={s.as} /></g>
+          <g key={`p${i}`} data-pinned="" data-series={i} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} clipPath={shut ? `url(#${clip})` : undefined}><path style={plot.y.length >= 2 ? { opacity: 0.36, strokeDasharray: "none" } : undefined} d={paleOf(pale, i, env)} data-as={s.as} /></g>
         ))}
         {plot.y.map((s, i) => <g key={i} data-series={i} data-tone={s.tone} style={toned(stem.block.doc, s.tone)}>{draw(i)}</g>)}
         {c.round && <g data-slot="stem-plot-grid" data-over="">{c.round.words.map((q) => <text key={q.s} x={q.x} y={q.y} textAnchor={q.anchor}>{q.s}</text>)}</g>}

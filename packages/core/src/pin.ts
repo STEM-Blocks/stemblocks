@@ -5,6 +5,8 @@
  */
 import type { Block } from "./block.ts";
 import type { Env } from "./expr.ts";
+import { boxOf as projected } from "./frame.ts";
+import type { Camera } from "./camera.ts";
 import type { Frame } from "./frame.ts";
 import { apply, type V3 } from "./math.ts";
 import { Sim } from "./model.ts";
@@ -22,6 +24,7 @@ export type Pinned = {
   by: "reader" | "document";
   /** Whether the document wants it in the scene. By default the scene decides: see `crowded` */
   scene?: boolean;
+  beside?: boolean;
 };
 type Sampled = Omit<Curves, "now">;
 
@@ -51,6 +54,7 @@ export class Pin {
   readonly of: Pinned;
   /** Too much would be drawn twice, so only charts and values show the pin */
   crowded = false;
+  separated = false;
   private readonly block: Block;
   private model: Sim | null = null;
   private runner: SceneRunner | null = null;
@@ -90,9 +94,13 @@ export class Pin {
   // ---------------------------------------------------------------- scene
 
   /** What of the pinned scene is not where the live one is, pale. */
-  items(t: number, live: readonly Item[], o: SceneOptions): Item[] {
+  items(t: number, live: readonly Item[], o: SceneOptions, cam?: Camera): Item[] {
     this.at(t);
     if (!this.runner || this.crowded) return [];
+    if (cam && (this.of.beside || this.separated)) {
+      this.separated = true;
+      return this.runner.items(o);
+    }
     this.drifts ??= this.wander(o);
     const all = this.runner.items(o);
     const near = o.width * 2e-3;
@@ -123,7 +131,21 @@ export class Pin {
       if (!pale.turn || pale.turn.drawn) parts.drawn += n;
       out.push(pale);
     }
-    if (this.of.scene === true) return out;
+    // Compare the footprint of changed solids with their live counterparts. Once
+    // separated they stay apart through the run, including moments of coincidence.
+    if (cam && this.of.beside === undefined && parts.solid + parts.drawn >= 4) {
+      const solids = out.filter((i): i is MeshItem => i.t === "mesh" && !i.mark && !i.turn?.drawn);
+      if (solids.reduce((n, i) => n + i.n, 0) >= 4) {
+        const ids = new Set(solids.map((i) => i.node));
+        const a = projected(solids, cam);
+        const b = projected(live.filter((i) => i.t === "mesh" && ids.has(i.node)), cam);
+        if (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) {
+          this.separated = true;
+          return all;
+        }
+      }
+    }
+    if (this.of.scene === true || this.of.beside === false) return out;
     const flat = o.flat ?? 0;
     const full = { solid: parts.solid > DEEP, drawn: parts.drawn > FLAT };
     // Only a view that stands still settles it. Until then a look with too many parts does not come in

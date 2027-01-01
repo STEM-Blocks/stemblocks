@@ -40,10 +40,10 @@ const toned = (s: Stem, tone: string, theme = s.theme): Ink => {
 export function sceneView(s: Stem, o: Look): { picture: Canvas; words: Placed[] } {
   s.sim.at(s.t);
   const [items, cam, k] = [s.items(), s.camera(), o.width / pageOf(s)];
+  const pale = s.comparison(items, cam);
   // As the page would do it, whatever the size of this picture
   s.arrange(items, cam, pageOf(s), pageOf(s) / cam.aspect);
-  const pale = s.pale(items);
-  const p = toPixels([...s.runs(), ...pale, ...outlines(pale, cam, s.theme), ...items], cam, { width: o.width, theme: s.theme, background: o.background, fade: o.fade, marks: o.marks, stroke: k, ground: s.deep > 0.5 ? s.ground : undefined });
+  const p = toPixels([...s.runs(), ...pale, ...(cam.offset ? [] : outlines(pale, cam, s.theme)), ...items], cam, { width: o.width, theme: s.theme, background: o.background, fade: o.fade, marks: o.marks, stroke: k, ground: s.deep > 0.5 ? s.ground : undefined });
   const picture = new Canvas(p.width, p.height, o.background);
   picture.blit(p, 0, 0);
   const words: Placed[] = [];
@@ -248,6 +248,7 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
       cv.stroke((past < 0 ? run.p : run.p.slice(0, past)).map((p) => at(...p)), 1.25 * k, ink(theme.tones[y.tone]), PALE_CURVE);
     }
   });
+  const many = !!was && plot.y.length >= 2;
   // The pinned setting, dashed. Only lines and the tops of bars, stems and dots, and nothing before a question
   if (was && (!shut || (time && !free))) {
     const pale: Chart = { ...c, curves: { ...was, x: curves.x, y: curves.y, y2: curves.y2 } };
@@ -256,7 +257,7 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
       const tone = ink(theme.tones[y.tone]);
       if (shut && (y.x || y.as !== "line")) return;
       const all = (p: P2[]) => p.map(([x, z]) => at(x, z));
-      if (y.as === "line") for (const run of stretches(pale, i)) cv.stroke(shut ? before(all(run.p), now ? c.X(now.x) * k : 0) : all(run.p), 1.75 * k, tone, 0.75, [3 * k, 4 * k]);
+      if (y.as === "line") for (const run of stretches(pale, i)) cv.stroke(shut ? before(all(run.p), now ? c.X(now.x) * k : 0) : all(run.p), 1.75 * k, tone, many ? 0.36 : 0.75, many ? undefined : [3 * k, 4 * k]);
       else was.ys[i].forEach((v, n) => {
         const [x, z] = spot(pale, was.xss[i][n], v, i);
         if (Number.isFinite(x + z)) cv.stroke([at(x - 4, z), at(x + 4, z)], 1.75 * k, tone, 0.75);
@@ -320,7 +321,7 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
     }
     for (const run of stretches(c, i).filter((r) => r.p.length > 1)) {
       const past = until(run);
-      if (time && !shut) cv.stroke(run.p.map(([x, y]) => at(x, y)), size * k, tone, 0.25, dash);
+      if (time && !shut && !many) cv.stroke(run.p.map(([x, y]) => at(x, y)), size * k, tone, 0.25, dash);
       if (past.length > 1) cv.stroke(past, size * k, tone, 1, dash);
     }
     if (plot.whole && !y.dash && xs.length <= 60) xs.forEach((v, n) => {

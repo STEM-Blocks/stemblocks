@@ -203,17 +203,17 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     stem.sharp = gl ? quality : 1;
     items = stem.items(!gl);
     cam = stem.camera(w / h, host.parentElement?.hasAttribute("data-wide-story"));
+    const pale = stem.comparison(items, cam, !gl);
     shownHandles = stem.focused ? [] : uniqueHandles(stem.handles().flatMap(({ node, param, at }) => {
       const p = put(at);
       return p ? [{ node, param, x: p[0], y: p[1], r: 16 }] : [];
     }));
     arrange(items, cam, { env: stem.env, w, h, letter: phone ? 7.4 : 8.4, locale: stem.locale, memory: sides, handles: shownHandles });
     // Behind the scene of now, and out of reach of hands and names
-    const pale = stem.pale(items, !gl);
     const runs = stem.runs(!gl);
     const ways = tips.items(theme);
     const ruled = measure.items(theme, cam);
-    const all = pale.length || ways.length || ruled.length || runs.length ? [...runs, ...pale, ...(gl ? outlines(pale, cam, theme) : []), ...ways, ...items, ...ruled] : items;
+    const all = pale.length || ways.length || ruled.length || runs.length ? [...runs, ...pale, ...(gl && !cam.offset ? outlines(pale, cam, theme) : []), ...ways, ...items, ...ruled] : items;
     const focus = stem.focused;
     if (gl && ctx) {
       if (canvas.style.display) {
