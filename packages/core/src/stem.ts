@@ -6,7 +6,7 @@ import { tooSoon } from "./early.ts";
 import { beside } from "./beside.ts";
 import { setting } from "./cases.ts";
 import { defaultMode, modesOf } from "./apart.ts";
-import { arrange, type Memory } from "./dodge.ts";
+import { arrange, type Crowd, type HandleSpot, type Memory } from "./dodge.ts";
 import { askedOf, fitting, isDrawn, settingsAt, whole, type Guess } from "./guess.ts";
 import { compileBlock, compiled, inLocale, isStill, StemError, type Block, type Words } from "./block.ts";
 import { cameraOf, lerpPose, orbit, poseOf, type Camera, type Pose } from "./camera.ts";
@@ -26,9 +26,10 @@ import { ownerOf } from "./parts.ts";
 import { applyPatch, type Patch } from "./patch.ts";
 import { Ensemble, valuesOf } from "./ensemble.ts";
 import { around, Pin, type Pinned } from "./pin.ts";
+import { choosePlaces, type Places } from "./places.ts";
 import { themeOf } from "./style.ts";
 import { alike, frameSteps, framesOf, holds, HARDLY, KEEP, KEEP_MOVED, stepped, sidesOf, sideSteps, type Frame } from "./frame.ts";
-import { boundsOf, SceneRunner, type Item, type SceneOptions } from "./scene.ts";
+import { boundsOf, compileScene, SceneRunner, type Item, type SceneOptions, type SceneProgram } from "./scene.ts";
 import { replyOf } from "./story.ts";
 import { choicesOf, showIn, unitsOf, type Showing, type ShownUnits, type UnitRow } from "./shown.ts";
 import { Reach, type Cells } from "./reach.ts";
@@ -97,6 +98,22 @@ export const UNFOCUSED = 0.72;
 const EMPTY_TRIALS: readonly Trial[] = [];
 
 // ------------------------------------------------------------------ one clock for the page
+
+/** How many moments of a run are looked at before its names get their places */
+const GLIMPSES = 16;
+/** A setting or a camera that has not moved for so many milliseconds has come to rest, and names may look for new places */
+const CALM = 120;
+/** So many milliseconds the first picture waits for the places of its names */
+const PATIENT = 1200;
+/** The picture that names stand in, in pixels, and how wide a letter is */
+export type NameRoom = { w: number; h: number; letter: number; handles?: readonly HandleSpot[] };
+/** Nodes keep buffers, so moments that lie ahead are drawn with others. Made once for a block */
+const twins = new WeakMap<Block, SceneProgram>();
+const twinOf = (b: Block): SceneProgram => {
+  let s = twins.get(b);
+  if (!s) twins.set(b, (s = compileScene(b.program)));
+  return s;
+};
 
 const awake = new Set<Stem>();
 /** Milliseconds in each picture for a run that is solved while the page lives */
@@ -1567,8 +1584,9 @@ export class Stem {
       this.frames.forEach((f) => f(this.t));
       if (fresh) this.reads.forEach((f) => f(this.t));
     }
+    const names = seen && this.lookAhead(dt);
     // The camera may have been sent on its way in this very step
-    return busy || works || waits || frames || this.tweens.size > 0;
+    return busy || names || works || waits || frames || this.tweens.size > 0;
   }
   /** Slots of the values that move with time, what each was when the numbers were last written, and its largest size so far */
   private live: readonly number[] = [];
@@ -1636,10 +1654,104 @@ export class Stem {
   private options(coarse: boolean): SceneOptions {
     return { theme: this.theme, explode: this.boom, flat: this.plan, coarse, draft: this.hasty, locale: this.locale, small: this.phone, asking: !!this.asking, width: this.frame().width, sharp: this.sharp };
   }
+  // ---------------------------------------------------------------- places of names
+
+  /** Draws moments that lie ahead, with a model and nodes of its own */
+  private oracle: { of: Block; sim: Sim; runner: SceneRunner } | null = null;
+  /** The places of names, the setting that they are for, and how far the names have come to them */
+  private stood: { key: string; now: Places; was?: Places; part: number } | null = null;
+  private choosing: { key: string; steps: Generator<void, Places> } | null = null;
+  /** The picture that wants places, and since when it is the same */
+  private wanted: { key: string; room: NameRoom; aspect: number; wide: boolean; since: number } | null = null;
+  /** Moments of the run at which names are looked at: some over all of it, and those at which a reader stops. */
+  private glimpses(): { t: number; weight: number }[] {
+    const T = this.duration;
+    if (!T) return [{ t: this.t, weight: 1 }];
+    const rests = new Set(this.beats.flatMap((b) => [b.at, b.until]).filter((t): t is number => t !== undefined && t >= 0 && t <= T));
+    return [...Array.from({ length: GLIMPSES }, (_, k) => ({ t: (T * k) / (GLIMPSES - 1), weight: 1 })), ...[...rests].slice(0, 8).map((t) => ({ t, weight: 2 }))].sort((a, b) => a.t - b.t);
+  }
+  private *choose(room: NameRoom, aspect: number, wide: boolean, was?: Places): Generator<void, Places> {
+    if (this.oracle?.of !== this.block) {
+      // First the nodes: they ask for room in the values of the model
+      const scene = twinOf(this.block);
+      const sim = new Sim(this.block.program, typeof requestAnimationFrame === "undefined" ? 0 : 1);
+      showIn(sim.e, this.shownIn);
+      this.oracle = { of: this.block, sim, runner: new SceneRunner(scene, sim) };
+    }
+    const { runner, sim } = this.oracle;
+    for (const [n, v] of Object.entries(this.snap.params)) sim.set(n, v);
+    const moments: { crowd: Crowd; weight: number }[] = [];
+    const now = this.t;
+    const o = { ...this.options(true), explode: this.snap.explode, flat: +(this.snap.mode === "2d"), draft: false, asking: false };
+    for (const { t, weight } of this.glimpses()) {
+      // Whoever looks in between finds the moment that is shown
+      try {
+        this.t = t;
+        sim.at(t);
+        const items = runner.items(o);
+        const cam = this.shot(this.goal, aspect, this.phone, wide);
+        const pale = this.comparison(items, cam, true);
+        arrange(cam.offset ? [...items, ...pale] : items, cam, { env: sim.e, w: room.w, h: room.h, letter: room.letter, locale: this.locale, handles: room.handles, survey: (crowd) => moments.push({ crowd, weight }) });
+      } finally {
+        this.t = now;
+      }
+      yield;
+    }
+    return yield* choosePlaces(moments, was);
+  }
+  /**
+   * Where the names of this picture stand. They are chosen for the whole run, and again when a setting, the camera or the
+   * size has come to rest. Until then they stay where they are beside their parts. With `once` they are chosen at once.
+   */
+  places(room: NameRoom, once = false, aspect = room.w / room.h, wide = false): { now: Places; was?: Places; part: number } | undefined {
+    // Grains and long runs are not known ahead
+    if (this.sim.live || this.sim.known < this.duration) return undefined;
+    const g = this.goal;
+    const pin = this.pinned;
+    const key = [this.snap.version, Object.values(this.snap.params).join(), this.snap.mode, this.snap.explode, this.locale, this.phone, Math.round(room.w), Math.round(room.h), room.letter.toFixed(1), ...g.center.map((v) => (v / g.width).toFixed(2)), g.width.toPrecision(3), g.yaw.toFixed(2), g.pitch.toFixed(2), wide, pin ? `${pin.of.by}${Object.values(pin.of.params).join()}` : "", this.duration ? "" : this.t].join("|");
+    if (this.stood?.key === key) return this.stood;
+    const at = now();
+    if (this.wanted?.key !== key) this.wanted = { key, room, aspect, wide, since: at };
+    if (once) {
+      this.settleNames(key, finish(this.choose(room, aspect, wide, this.stood?.now)), true);
+      return this.stood!;
+    }
+    wake(this);
+    return this.stood;
+  }
+  /** The first places are still being chosen. Names come when they are there, and need not move then */
+  get nameless(): boolean {
+    return !this.stood && !!this.wanted && now() - this.wanted.since < PATIENT;
+  }
+  private settleNames(key: string, places: Places, once = false): void {
+    const old = this.stood;
+    this.choosing = null;
+    once ||= !old;
+    this.stood = { key, now: places, was: once ? undefined : old?.now, part: once ? 1 : 0 };
+    const { stood } = this;
+    if (once) this.touch();
+    else this.tween("names", 320, (s) => (stood.part = s));
+  }
+  /** Chooses places between two pictures. Returns whether there is more to do. */
+  private lookAhead(dt = 0): boolean {
+    const { wanted } = this;
+    if (!wanted || this.stood?.key === wanted.key) return false;
+    // A hand that turns the scene or moves a setting goes on
+    if (this.hasty || this.held || [...this.tweens.keys()].some((k) => k.startsWith("p:")) || (this.stood && now() - wanted.since < CALM)) return true;
+    if (this.choosing?.key !== wanted.key) this.choosing = { key: wanted.key, steps: this.choose(wanted.room, wanted.aspect, wanted.wide, this.stood?.now) };
+    // The first places are wanted soon, and a page with few frames gets more done in each
+    const end = now() + Math.max(this.stood ? SLICE : LONG / 2, Math.min(40, dt * 400));
+    let q = this.choosing.steps.next();
+    while (!q.done && now() < end) q = this.choosing.steps.next();
+    if (!q.done) return true;
+    this.settleNames(wanted.key, q.value);
+    return false;
+  }
   private readonly sides: Memory = new Map();
   /** Lets the names of arrows keep off lines and other words, in a picture of w by h pixels. */
   arrange(items: readonly Item[], cam: Camera, w: number, h: number): void {
-    arrange(items, cam, { env: this.env, w, h, letter: this.phone ? 7.4 : 8.4, locale: this.locale, memory: this.sides, fade: this.focused ? this.fade : undefined });
+    const letter = this.phone ? 7.4 : 8.4;
+    arrange(items, cam, { env: this.env, w, h, letter, locale: this.locale, memory: this.sides, places: this.places({ w, h, letter }, true, cam.aspect), fade: this.focused ? this.fade : undefined });
   }
   /** A single seat for the story. A close look or a tall trajectory in one beat
    * should not decide the shape for all the others. Each frame covers its whole run. */

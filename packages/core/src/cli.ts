@@ -195,7 +195,7 @@ function picture(s: Stem): void {
       s.sim.at(s.t);
       const [items, cam] = [s.items(true), s.camera()];
       const pale = s.comparison(items, cam, true);
-      writeFileSync(out, toSvg([...pale, ...items], cam, { env: s.env, width: widthOf(shot), theme: s.theme, fade: fadeOf(s), title: pick(doc.title, "en"), labels: !o.plain }));
+      writeFileSync(out, toSvg([...pale, ...items], cam, { env: s.env, width: widthOf(shot), theme: s.theme, fade: fadeOf(s), title: pick(doc.title, "en"), labels: !o.plain, places: s.places({ w: widthOf(shot), h: widthOf(shot) / cam.aspect, letter: 8.4 }, true, cam.aspect) }));
       say(`${out}, ${s.cite()}`);
       return;
     }
