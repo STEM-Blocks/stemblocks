@@ -449,7 +449,7 @@ export class Fit {
     const below = this.mode !== "2d" ? 0 : (d[3] - a[3]) / (a[3] - a[1]);
     const path = this.b.scene.nodes.find((n) => n.type === "trail" && Array.isArray(writtenAt(n.raw.at)));
     if (below > PAST && path) {
-      const y = String((path.raw.at as unknown[])[1] ?? "y");
+      const y = String((writtenAt(path.raw.at) as unknown[])[1] ?? "y");
       out.push({ level: "warning", path: `nodes.${path.id}.at`, message: `This path goes on below the axes, by ${pct(below)} of their height, and the picture shrinks to hold it`, hint: `Its numbers may go on, but stop drawing it there: a \`var\` such as "shownY": "${y} < 0 ? none : ${y}", used in \`at\` of the path, the body and its arrows` });
       return;
     }
@@ -503,7 +503,7 @@ export class Fit {
       const body = typeof to === "string" ? scene.byId.get(to)?.raw : undefined;
       const [at, r] = [body?.at, body?.r];
       if (body && Array.isArray(at) && typeof r === "string" && at.some((x) => new RegExp(`[+-]\\s*${r.replace(/[^\w]/g, "\\$&")}\\s*$`).test(String(x)))) {
-        out.push({ level: "warning", path: `nodes.${raw.at}.at`, message: "This body is moved by its own radius, so its path lies beside the curve it is compared with", hint: `Put its centre on the point itself: take "${r}" out of \`at\`, here and in its arrows` });
+        out.push({ level: "warning", path: `nodes.${to}.at`, message: "This body is moved by its own radius, so its path lies beside the curve it is compared with", hint: `Put its centre on the point itself: take "${r}" out of \`at\`, here and in its arrows` });
       }
     }
   }
