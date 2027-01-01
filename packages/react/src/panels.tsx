@@ -908,7 +908,7 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at, zoom }: { c: Char
             </g>
           );
         })}
-        {pale && <g data-was="">{plot.y.map((s, i) => <circle key={i} data-series={i} ref={(el) => void (at.was[i] = el)} r={3.6} transform=AWAY data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}</g>}
+        {pale && <g data-was="">{plot.y.map((s, i) => <circle key={i} data-series={i} ref={(el) => void (at.was[i] = el)} r={3.6} transform={AWAY} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}</g>}
         <g ref={(el) => void (at.mark = el)} data-now="">
           {!plot.y.some((s) => s.x) && !pathOf(plot) && <line ref={(el) => void (at.rule = el)} {...(c.round ? { x2: c.round.R } : { y1: c.t, y2: c.b })} />}
           {plot.y.map((s, i) => <circle key={i} data-series={i} ref={(el) => void (at.dots[i] = el)} r={ringOf(s, env) ?? (s.x ? 6 : 4)} data-ring={ringOf(s, env) ? "" : undefined} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}
