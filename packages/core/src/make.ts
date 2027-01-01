@@ -3,15 +3,15 @@
  * worked out from these is worked out here: the beats with all their settings, what waits behind a question, what is
  * pale beside what. The result is an ordinary document. `mend` then repairs what has one clear repair.
  */
-import { compileBlock, compiled } from "./block.ts";
+import { asked } from "./asked.ts";
 import { check, type Report } from "./check.ts";
 import { nearest } from "./expr.ts";
-import { Sim } from "./model.ts";
 import { applyPatch, type Patch } from "./patch.ts";
 import { moreErrors, suggestFixes } from "./repair.ts";
 import { repairs } from "./repairs.ts";
 import { NODES } from "./spec.ts";
 import { unitText } from "./text.ts";
+import { Timing } from "./timing.ts";
 import type { Issue, StemDoc } from "./types.ts";
 import { weightOf } from "./weight.ts";
 import { reworded } from "./wording.ts";
@@ -145,23 +145,6 @@ function coloured(nodes: unknown, ideas: readonly Obj[]): string[] {
   return done;
 }
 
-/** When the run is over, with the settings that it starts from. Nothing when that cannot be worked out yet. */
-function lasts(doc: Obj, set: Obj = {}): number | undefined {
-  const own = isObj(doc.time) ? doc.time.duration : undefined;
-  if (typeof own === "number") return own;
-  try {
-    const { story: _, learn: __, ...bare } = doc;
-    // The counter of the beats comes only after them
-    const params = { beat: { value: 0, hidden: true }, ...(isObj(doc.params) ? doc.params : {}) } as Obj;
-    for (const [k, value] of Object.entries(set)) if (isObj(params[k])) params[k] = { ...params[k], value };
-    const b = compileBlock({ ...bare, params } as unknown as StemDoc);
-    const end = compiled(b) ? new Sim(b.program).duration : NaN;
-    return Number.isFinite(end) ? +end.toPrecision(6) : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 /** What the pale case is called: by the control that makes it another one, and not by what an author took it for. */
 function caseName(params: Obj, set: Obj): string {
   const one = ([k, v]: [string, unknown]) => {
@@ -193,7 +176,7 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
   const compare = isObj(l.compare) ? l.compare : undefined;
   const rule: Obj | undefined = isObj(l.rule) ? l.rule : text(l.rule) ? { say: text(l.rule) } : undefined;
   const predict = isObj(l.predict) ? l.predict : undefined;
-  const asks = predict ? Math.min(ideas.length, Math.max(1, Math.round(Number(predict.idea)) || 1)) : 0;
+  let asks = predict ? Math.min(ideas.length, Math.max(1, Math.round(Number(predict.idea)) || 1)) : 0;
 
   // A hidden setting that counts the beats. It ends above all of them, so that outside the story everything is there
   const nodes: Obj = isObj(doc.nodes) ? { ...doc.nodes } : {};
@@ -214,16 +197,16 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
     }
     doc.nodes = nodes;
   }
+  // A case may be called by its name
+  const cases = list(doc.cases).filter(isObj);
+  const setIn = (v: unknown): Obj | undefined => (typeof v === "string" ? setOf(cases.find((c) => c.id === v || c.label === v)) : setOf(v));
   const now = (n: number, own?: Obj) => ({ ...base, ...own, ...(count ? { [count]: n } : {}) });
   const timed = doc.time !== undefined;
+  const { story: _, learn: __, lesson: ___, ...bare } = doc;
+  const timing = new Timing({ ...bare, params } as unknown as StemDoc);
   const span = (x: Obj) => (timed ? { ...(typeof x.at === "number" ? { at: x.at } : { at: 0 }), ...(typeof x.until === "number" ? { until: x.until } : {}) } : {});
-  /** A beat that names no end plays the whole run, so that its words are true where it stands */
-  const whole = (x: Obj, set: Obj) => {
-    const end = timed && typeof x.until !== "number" ? lasts(doc, set) : undefined;
-    return span(end !== undefined && end > (typeof x.at === "number" ? x.at : 0) ? { ...x, until: end } : x);
-  };
   const show = (x: Obj, also: string[] = []) => ({ show: [...new Set([...list(x.show).filter((s): s is string => typeof s === "string"), ...also])] });
-  const ids = new Set(["look", "compare", "rule"]);
+  const ids = new Set(["look", "compare", "rule", "answer"]);
   const idOf = (x: Obj, n: number) => {
     let id = slug(text(x.id) || text(x.title) || short(text(x.idea))).split("-").slice(0, 4).join("-") || `idea-${n + 1}`;
     while (ids.has(id)) id += `-${n + 1}`;
@@ -246,34 +229,116 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
   // What is asked for does not stand there before the question
   if (asks) look.show = shownBy(look).filter((s) => !ideas.some((x) => shownBy(x).includes(s)));
 
-  const story: Obj[] = [{ id: "look", title: text(look.title) || "First look", ...span(look), set: now(0, setOf(look.set)), ...show(look), say: sentence(text(look.say)) }];
+  const wordsIn = (x: Obj) => `${text(x.idea)} ${text(x.say)} ${text(x.because)}`;
+  // The case that the question asks about. The answer shows it, unless its own setting says otherwise
+  const [from, to] = [setIn(predict?.from), setIn(predict?.to)];
+  let about = setIn(predict?.set);
+  let answer = ideas[asks - 1];
+  const ownSet = (x: Obj) => setIn(x.set) ?? {};
+  if (predict && answer && !about && !to) {
+    const given: Obj = { ...base, ...from, ...ownSet(answer) };
+    const said = text(predict.question);
+    let found: Obj = Object.fromEntries(Object.entries(asked(said, params, given)).filter(([k, v]) => !(k in (setIn(answer.set) ?? {})) && given[k] !== v));
+    // The comparison may speak of the same case, and has its setting
+    if (!from && !Object.keys(found).length && compare) {
+      const premise = new Set(said.split(/(?<=[.!?])\s+/).filter((q) => !q.endsWith("?")).flatMap(words));
+      for (const q of text(compare.say).split(/(?<=[.!?])\s+/)) {
+        const same = [...premise].filter((w) => words(q).includes(w)).length;
+        const side = /\bpale\b/i.test(q) ? setIn(compare.against) : /\b(?:strong|dark|solid|bright|bold)\b/i.test(q) ? setIn(compare.set) : undefined;
+        if (side && same >= 3 && same >= 0.6 * premise.size) found = Object.fromEntries(Object.entries({ ...setIn(compare.set), ...side }).filter(([k]) => !(k in ownSet(answer))));
+      }
+    }
+    about = Object.keys(found).length ? { ...from, ...found } : from;
+  }
+  // An idea that shows this very case is the answer. Otherwise the case gets a step of its own, since the words of the
+  // idea are about another one
+  const shows = (x: Obj) => Object.entries(about ?? {}).every(([k, v]) => (ownSet(x)[k] ?? base[k]) === v);
+  if (about && answer && !to && !shows(answer)) {
+    const other = ideas.findIndex((x) => Object.keys(ownSet(x)).some((k) => k in about!) && shows(x));
+    if (other >= 0) [asks, answer] = [other + 1, ideas[other]];
+  }
+  const apart = !!about && !!answer && !to && !shows(answer);
+  // Two shapes with a button each, and an idea about one of them: it plays that one
+  const numbered = cases.filter((c) => /\b(?:\d+|alone|only)\b/i.test(text(c.label)) && setOf(c));
+  const noun = numbered.length > 1 ? words(text(numbered[0].label)).find((w) => w !== "alone" && w !== "only" && numbered.every((c) => words(text(c.label)).includes(w))) : undefined;
+  const single = noun ? ideas.findIndex((x, i) => i + 1 !== asks && x.set === undefined && new RegExp(`\\b(?:one|each|every|single) ${noun}|${noun} alone\\b`, "i").test(wordsIn(x))) : -1;
+  const sets = ideas.map((x, i) => now(i + 1, i === single ? setOf(numbered[0]) : { ...ownSet(x), ...(i + 1 === asks ? to : {}) }));
+  const spans = timed ? moments(ideas, sets, look, now(0, setIn(look.set)), nodes, timing, count) : ideas.map(() => ({}));
+
+  // "{V} in all with {n} discs" cannot mean a value that does not know n, when the one that does stands beside it
+  const vars = isObj(doc.vars) ? doc.vars : {};
+  const exprOf = (n: string) => String(isObj(vars[n]) ? (vars[n] as Obj).expr : vars[n] ?? "");
+  const unitOf = (n: string) => (isObj(vars[n]) ? text((vars[n] as Obj).unit) : "");
+  const behind = (n: string, had = new Set<string>()): Set<string> => {
+    for (const w of exprOf(n).match(/[A-Za-z_]\w*/g) ?? []) if (!had.has(w)) behind(w, had.add(w));
+    return had;
+  };
+  const meant = (say: string) => say.split(/(?<=[.!?])(?=\s)/).map((q) => q.replace(/\{(\w+)((?:[:|][^}]*)?)\}(?=[^{}]*\bwith \{(\w+)[^}]*\})/, (all, name: string, form: string, control: string) => {
+    if (!(name in vars) || !(control in base) || /\b(?:exact|true|real|whole)\b/i.test(q) || behind(name).has(control)) return all;
+    const other = Object.keys(vars).filter((n) => n !== name && n.startsWith(name) && unitOf(n) === unitOf(name) && behind(n).has(control));
+    return other.length === 1 ? `{${other[0]}${form}}` : all;
+  })).join("");
+  /** The question stands beside the case that it asks about, as far as that gives no answer away */
+  const waiting = (p: Obj, because: string): Obj => {
+    const last = text(p.question).split(/(?<=[.!])\s+/).at(-1) ?? "";
+    // In a scene without a run the answer would stand there at once, so the part that is asked for waits
+    const named = !timed && apart && /^(?:what|which|how|where)\b/i.test(last) ? spoken(nodes, last) : [];
+    const hide = named.length < 3 ? named : [];
+    const open = from ?? (timed || hide.length ? about : undefined);
+    return { ...question(p, now(asks - 1, open), because), ...(hide.length ? { hide } : {}) };
+  };
+  const story: Obj[] = [{ id: "look", title: text(look.title) || "First look", ...span(look), set: now(0, setIn(look.set)), ...show(look), say: sentence(text(look.say)) }];
+  /** Two cases, and the rule, are read from what has come out. So the run stands at its end and not at its start */
+  const finished = (x: Obj, set: Obj) => {
+    const end = typeof x.until === "number" ? x.until : typeof x.at === "number" ? x.at : timed ? timing.lasts({ ...base, ...set }) : undefined;
+    return span({ at: typeof x.at === "number" ? x.at : end, until: end });
+  };
   const learn: Obj[] = [];
   for (const [i, x] of ideas.entries()) {
+    if (apart && i + 1 === asks) {
+      const right = isObj(predict!.right) ? predict!.right : { text: predict!.right };
+      const set = now(asks, about);
+      const changed = Object.keys(about!).filter((k) => k in base && about![k] !== base[k]);
+      // The values that the question names and that come out otherwise in this case
+      const names = (v: string) => v.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && !/^(?:the|and|for|its|per)$/.test(w));
+      const heard = new Set(names(text(predict!.question)));
+      const end = { ...base, ...about };
+      const late = timed ? timing.lasts(end) ?? 0 : 0;
+      const told = list(doc.readouts).map((r) => text(isObj(r) ? r.expr : r)).filter((n) => {
+        const label = isObj(vars[n]) ? text((vars[n] as Obj).label) : "";
+        const [a, b] = [timing.value(n, base, late), timing.value(n, end, late)];
+        return names(label).some((w) => heard.has(w)) && a !== undefined && b !== undefined && Math.abs(a - b) > 1e-6 * Math.max(Math.abs(a), Math.abs(b));
+      }).sort((a, b) => a.length - b.length).slice(0, 2);
+      const say = text(right.reply) || text(right.text);
+      story.push({
+        id: "answer", title: short(text(right.text)), ...(timed ? moments([{ parts: partsOf(x, nodes) }], [set], {}, {}, nodes, timing, count)[0] : {}), set,
+        ask: waiting(predict!, text(x.because)), ...show({}, [...shownBy(x), ...drawnIn(x), ...told, ...changed]), say: sentence(say),
+      });
+    }
     const id = idOf(x, i);
     const idea = text(x.idea) || text(x.title) || text(x.say);
     const because = text(x.because);
-    const to = i + 1 === asks ? setOf(predict!.to) : undefined;
-    const set = now(i + 1, { ...setOf(x.set), ...to });
+    const set = sets[i];
     const own = [...list(x.parts), ...list(x.reveal)].filter((p): p is string => typeof p === "string" && Object.hasOwn(nodes, p));
     // What the words speak of must not fade
     const focus = own.length ? [...new Set([...own, ...spoken(nodes, `${idea} ${text(x.say)} ${because}`)])] : [];
     story.push({
-      id, title: text(x.title) || short(idea), ...whole(x, set), set,
-      ...(i + 1 === asks ? { ask: question(predict!, now(i, setOf(predict!.from)), because) } : {}),
+      id, title: text(x.title) || short(idea), ...spans[i], set,
+      ...(i + 1 === asks && !apart ? { ask: waiting(predict!, because) } : {}),
       // Most parts in the light is no light
       ...(focus.length && focus.length < Object.keys(nodes).length ? { focus } : {}),
-      ...show(x, i + 1 >= asks ? drawnIn(x) : []), say: both(text(x.say) || idea, because),
+      ...show(x, i + 1 >= asks ? drawnIn(x) : []), say: both(meant(text(x.say) || idea), because),
     });
     learn.push({ idea: sentence(idea), because: sentence(because), beat: id, ...(x.holds !== undefined ? { holds: x.holds } : {}) });
   }
   if (compare) {
-    const live = setOf(compare.set) ?? {};
-    const other = setOf(compare.against) ?? {};
+    const live = setIn(compare.set) ?? {};
+    const other = setIn(compare.against) ?? {};
     const keys = [...new Set([...Object.keys(live), ...Object.keys(other)])];
     const idea = text(compare.idea);
     const pale = Object.fromEntries(keys.filter((k) => other[k] !== undefined || base[k] !== undefined).map((k) => [k, other[k] ?? base[k]]));
     story.push({
-      id: "compare", title: text(compare.title) || short(idea || "Two cases together"), ...whole(compare, { ...base, ...live }), set: now(ideas.length, live),
+      id: "compare", title: text(compare.title) || short(idea || "Two cases together"), ...finished(compare, live), set: now(ideas.length, live),
       pin: { set: pale, label: caseName(params, Object.fromEntries(Object.entries(pale).filter(([k, v]) => v !== (live[k] ?? base[k])))) || "The other case", ...(typeof compare.beside === "boolean" ? { beside: compare.beside } : {}) },
       ...show(compare, charts(compare)), say: both(text(compare.say) || idea, text(compare.because)),
     });
@@ -287,17 +352,92 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
     const tries = text(rule.try).toLowerCase();
     // The controls that the task for the reader names, or else the first ones
     const named = controls.filter((k) => new RegExp(`(?<![a-z0-9_])${k.toLowerCase()}(?![a-z0-9_])`).test(tries) || words(text((params[k] as Obj).label)).some((w) => tries.includes(w)));
-    // The rule is read from what has come out, so the run stands at its end and not at its start
     const last = ideas.at(-1);
-    const end = typeof rule.at === "number" ? rule.at : typeof last?.until === "number" ? last.until : timed ? lasts(doc, { ...base, ...setOf(last?.set), ...setOf(rule.set) }) : undefined;
-    const until = typeof rule.until === "number" ? rule.until : end;
+    const end = typeof rule.at === "number" ? rule.at : typeof last?.until === "number" ? last.until : undefined;
+    const set: Obj = { ...base, ...(last ? ownSet(last) : {}), ...(asks === ideas.length ? to : {}), ...setIn(rule.set) };
+    // What is to be tried is not what stands there already
+    const goal = Object.entries(asked(text(rule.try), params, set));
+    if (goal.length && goal.every(([k, v]) => set[k] === v)) {
+      const [k, v] = goal[0];
+      const p = params[k] as Obj;
+      const other = [base[k], ...list(p.options).map((o) => (isObj(o) ? o.value : undefined)), p.min, p.max].find((x) => typeof x === "number" && x !== v);
+      if (other !== undefined) set[k] = other;
+    }
+    for (const [k] of goal) if (!named.includes(k)) named.push(k);
+    // The rule is there to be seen. Without one of its own it is an equation of the document
+    const equations = tex || !isObj(doc.equations) ? [] : Object.keys(doc.equations).slice(0, 1);
+    const shown = tex || equations.length || story.some((b) => /\$[^$]*=[^$]*\$/.test(text(b.say)));
+    const kept = (v: string) => (shown ? v : v.split(/(?<=[.!?])\s+/).filter((q, _, all) => !/\b(?:this|the) (?:equation|formula)\b/i.test(q)).join(" "));
     story.push({
-      id: "rule", title: text(rule.title) || "The rule", ...span({ at: end, until }), set: now(ideas.length, { ...setOf(last?.set), ...(predict && asks === ideas.length ? setOf(predict.to) : {}), ...setOf(rule.set) }),
-      ...show(rule, [...charts(rule), ...(named.length ? named : controls).slice(0, 4)]),
-      say: [sentence(text(rule.say)), tex && `$${tex}$.`, means, sentence(text(rule.try))].filter(Boolean).join(" "),
+      id: "rule", title: text(rule.title) || "The rule", ...finished({ ...rule, at: end, until: typeof rule.until === "number" ? rule.until : end }, set), set: now(ideas.length, set),
+      ...show(rule, [...equations, ...charts(rule), ...(named.length ? named : controls).slice(0, 4)]),
+      say: [sentence(kept(text(rule.say))), tex && `$${tex}$.`, means, sentence(kept(text(rule.try)))].filter(Boolean).join(" "),
     });
   }
+  // A case of its own is a case to go back to
+  if (!cases.length) {
+    const own = ideas.flatMap((x, i) => {
+      const diff = Object.fromEntries(Object.entries(ownSet(x)).filter(([k, v]) => k in base && typeof v === "number" && v !== base[k]));
+      return Object.keys(diff).length ? [{ diff, idea: text(x.title) || short(text(x.idea)), i }] : [];
+    }).filter((c, i, all) => all.findIndex((o) => JSON.stringify(o.diff) === JSON.stringify(c.diff)) === i);
+    if (own.length > 1) {
+      const keys = [...new Set(own.flatMap((c) => Object.keys(c.diff)))];
+      const all = (diff: Obj) => Object.fromEntries(keys.map((k) => [k, diff[k] ?? base[k]]));
+      doc.cases = [{ id: "start", label: "As at first", watch: sentence(text(look.say)).replace(/\[([^\]]*)\]\([^)]*\)/g, "$1"), set: all({}) }, ...own.slice(0, 4).map((c) => ({ id: `case-${c.i + 1}`, label: caseName(params, c.diff), watch: sentence(c.idea), set: all(c.diff) }))];
+    }
+  }
+  // A result that never changes would stand there before its part does
+  if (timed) doc.readouts = list(doc.readouts).map((r) => {
+    const name = typeof r === "string" ? r : isObj(r) && r.show === undefined ? text(r.expr) : "";
+    const names = (x: Obj) => shownBy(x).includes(name) || new RegExp(`\\{${name}(?:[:|][^}]*)?\\}`).test(wordsIn(x));
+    const first = /^[A-Za-z_]\w*$/.test(name) && !names(look) ? ideas.findIndex(names) : -1;
+    if (first < 0 || !timing.constant(name, sets[first])) return r;
+    const x = ideas[first];
+    const from = timing.parts(partsOf(x, nodes), sets[first])?.from ?? (typeof x.at === "number" ? x.at : 0);
+    return from > 0 ? { ...(isObj(r) ? r : { expr: name }), show: `t >= ${Math.max(from, (spans[first] as { at?: number }).at ?? 0)}` } : r;
+  });
   return { ...(learn.length ? { learn } : {}), story };
+}
+const partsOf = (x: Obj, nodes: Obj): string[] => [...list(x.parts), ...list(x.reveal)].filter((p): p is string => typeof p === "string" && Object.hasOwn(nodes, p));
+
+/** Words about something that has happened */
+const OVER = /\b(?:once|after|past|have (?:met|landed|stopped|moved)|has (?:landed|stopped|ended)|no longer|any ?more|finished|in the end|at the end)\b/i;
+/**
+ * Which piece of the run each idea plays. An author knows until when, and seldom from when. With the same settings a step
+ * goes on where the one before it ended, and no step starts before its parts are there.
+ */
+function moments(ideas: readonly Obj[], sets: readonly Obj[], look: Obj, first: Obj, nodes: Obj, timing: Timing, count: string): { at: number; until?: number }[] {
+  const alike = (a: Obj, b: Obj) => Object.keys({ ...a, ...b }).every((k) => k === count || a[k] === b[k]);
+  const out: { at: number; until?: number }[] = [];
+  const active = ideas.map((x, i) => timing.parts(partsOf(x, nodes), sets[i]) ?? timing.values([...list(x.show).filter((s): s is string => typeof s === "string"), ...[...text(x.say).matchAll(/\{([A-Za-z_]\w*)/g)].map((m) => m[1])], sets[i]));
+  for (const [i, x] of ideas.entries()) {
+    const set = sets[i];
+    const whole = timing.lasts(set);
+    const own = active[i];
+    // What only stands there is spoken of until the next thing happens
+    const next = own ? undefined : active.slice(i + 1).find((a, k) => a && a.from > 0 && alike(sets[i + 1 + k], set))?.from;
+    // Without an end of its own a step ends when its parts come to rest
+    const until = typeof x.until === "number" ? x.until : typeof x.at === "number" || !own || own.to >= 0.95 * (whole ?? Infinity) || own.to <= own.from ? next ?? whole : own.to;
+    if (until === undefined) {
+      out.push({ at: typeof x.at === "number" ? x.at : 0 });
+      continue;
+    }
+    const near = (whole ?? until) * 0.01;
+    const there = own && own.from > near && own.from < until - near ? own.from : 0;
+    const before = i ? { end: out[i - 1].until, same: alike(sets[i - 1], set) } : { end: typeof look.until === "number" ? look.until : undefined, same: alike(first, set) };
+    let at = there;
+    if (typeof x.at === "number") at = Math.min(x.at, typeof x.until === "number" ? until : x.at);
+    else if (before.same && before.end !== undefined) {
+      // After everything has come to rest there is nothing more to play
+      const over = !!own && own.to < before.end - near;
+      if (i && typeof x.until !== "number" && before.end > until) out.push({ at: before.end, until: before.end });
+      else if (before.end < until - near) at = over && i ? until : Math.max(there, before.end);
+      // The same piece once more. What swings is seen again, and what is over stays as it came out
+      else if (i && before.end <= until + near && !timing.swings(set) && (!there || OVER.test(`${text(x.idea)} ${text(x.say)}`) || (out[i - 1].at ?? 0) >= there)) at = until;
+    }
+    if (out.length === i) out.push(at > until ? { at } : { at, until });
+  }
+  return out;
 }
 function question(p: Obj, set: Obj, because: string): Obj {
   const option = (o: unknown, right: boolean): Obj => {

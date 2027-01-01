@@ -82,7 +82,7 @@ const JOBS = {
       ...hints,
       // A test for an idea changes nothing that a reader sees, and is not worth a call
       // And the rule stands still on purpose: what there is to watch there comes from a control. The pale case names what is changed
-      ...gaps.filter((g) => !g.includes("has `holds`") && !/^Beat "rule" .*watch motion|^Beat "compare" .*without naming it/.test(g)),
+      ...gaps.filter((g) => !g.includes("has `holds`") && !/^Beat "[^"]+" .*watch motion|^Beat "compare" .*without naming it/.test(g)),
       ...warned.filter((i) => i.weight === 2).map((i) => said(doc, i, i.paths)),
       ...(report.issues.some((i) => /^Words |overlap|cover each other/.test(i.message)) ? [] : trouble.slice(0, 2).map((q) => `Words that cannot be read, ${q}`)),
     ];

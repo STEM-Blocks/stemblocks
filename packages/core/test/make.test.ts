@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { check, ends, lessonGaps, mend, relearned, written } from "../src/node.ts";
 import { Stem, type StemDoc } from "../src/index.ts";
+import { asked } from "../src/asked.ts";
+import { Timing } from "../src/timing.ts";
 import { asMaths, unitOnce } from "../src/wording.ts";
 
 const skill = readFileSync(new URL("../../../skills/stemblocks/SKILL.md", import.meta.url), "utf8");
@@ -24,7 +26,7 @@ test("every beat sets every control, and the answer waits behind the question", 
   assert.deepEqual([first.ask!.set!.beat, first.set!.beat, second.set!.beat], [0, 1, 2]);
   // The tank is named in the reason
   assert.deepEqual(first.focus, ["water", "quarter", "tank"]);
-  assert.match(first.say as string, /The level is now \{h\}\. The water above pushes on the hole/);
+  assert.match(first.say as string, /The level is now \{h\}\. The weight of the water above presses on the hole/);
   assert.equal(first.ask!.options!.filter((o) => o.right).length, 1);
   const c = beat(doc, "compare");
   assert.deepEqual([c.set!.d, c.pin!.set, c.focus], [0.08, { d: 0.04 }, undefined]);
@@ -175,4 +177,115 @@ test("a unit stands once, and formulas in the words are maths", () => {
   assert.equal(mend(written(titled).doc).doc.story![1].title, "A slice has the area π r²");
   assert.equal(both("v = F/(1 - b/n) here"), "v = F/(1 - b/n) here", "no piece of a longer formula");
   for (const s of ["g is 9.81 m/s^2, 5 m^2 at 20 mm/s", "a plan B is 1/2 + 1/3 of 8 discs", "$x^2$ and {v^2|m^2/s^2}", "the area R F sin of the angle"]) assert.equal(both(s), s);
+});
+
+/** A film in three parts: a bar that stands, pieces that appear at 4, and a ball that moves from 8 to 12 */
+const film = () => ({
+  title: "How pieces are counted", about: "Watch the pieces.",
+  params: { n: { label: "Number of pieces", value: 4, min: 2, max: 40, step: 1 }, H: { label: "Gap between the plates", value: 2, min: 1, max: 8, unit: "m" } },
+  vars: { Vn: { expr: "n*H", label: "Sum", unit: "m" }, V: { expr: "H*3", label: "Exact", unit: "m" } },
+  time: { duration: 12 },
+  nodes: {
+    bar: { type: "box", at: [0, 0, 0], size: ["H", 1, 1], tone: "muted" },
+    bits: { type: "box", at: [0, 2, 0], size: [1, 1, 1], show: "t >= 4", tone: "accent" },
+    ball: { type: "sphere", at: ["clamp(t - 8, 0, 4)", 4, 0], r: 0.3, tone: "force" },
+  },
+  readouts: ["V", "Vn"],
+  lesson: {
+    look: { say: "A bar.", until: 4 },
+    ideas: [
+      { idea: "The bar is whole.", because: "Nothing cuts it.", until: 4, parts: ["bar"] },
+      { idea: "It is cut into pieces.", because: "A blade goes through.", say: "There are {V} in all with {n} pieces.", parts: ["bits"], until: 8 },
+      { idea: "The ball moves over.", because: "It is pushed.", parts: ["ball"], until: 12 },
+      { idea: "Once it has stopped, all is counted.", because: "Nothing is left.", parts: ["ball"], until: 12 },
+    ],
+    compare: { say: "More pieces.", set: { n: 8 }, against: { n: 2 } },
+    rule: { say: "This equation gives them. Each piece counts once.", try: "Set n to 4. What changes?" },
+  } as Record<string, any>,
+}) as Record<string, any>;
+
+test("steps play one piece of the run after the other, and what is over stays", () => {
+  const { doc } = written(film());
+  const spans = doc.story!.map((b) => [b.at, b.until]);
+  assert.deepEqual(spans, [[0, 4], [0, 4], [4, 8], [8, 12], [12, 12], [12, 12], [12, 12]]);
+  // Without any time from the author the parts tell when
+  const e = film();
+  for (const i of e.lesson.ideas) delete i.until;
+  const free = written(e).doc.story!;
+  assert.deepEqual([free[2].at, free[3].at, free[3].until], [4, 8, 12]);
+  // A moment of the author counts
+  e.lesson.ideas[2].at = 9;
+  assert.equal(written(e).doc.story![3].at, 9);
+  // Another setting is another run
+  const other = film();
+  other.lesson.ideas[2].set = { n: 20 };
+  delete other.lesson.ideas[2].parts;
+  assert.equal(written(other).doc.story![3].at, 0);
+});
+
+test("a result waits for its step, and the value that fits the control is the one that is told", () => {
+  const { doc } = written(film());
+  assert.deepEqual(doc.readouts, [{ expr: "V", show: "t >= 4" }, "Vn"]);
+  assert.match(beat(doc, doc.story![2].id).say as string, /\{Vn\} in all with \{n\} pieces/);
+});
+
+test("the rule promises no equation that is not there, and starts from another setting than the one to try", () => {
+  const r = beat(written(film()).doc, "rule");
+  assert.doesNotMatch(r.say as string, /equation/);
+  assert.notEqual(r.set!.n, 4);
+  assert.ok(r.show!.includes("n"));
+  const e = film();
+  e.equations = { all: { tex: "V = nH" } };
+  const with_ = beat(written(e).doc, "rule");
+  assert.ok(with_.show!.includes("all"));
+  assert.match(with_.say as string, /This equation/);
+});
+
+test("the answer shows the case that was asked", () => {
+  const ask = (question: string, more: object = {}) => ({ question, right: { text: "More", reply: "It grows." }, wrong: [{ text: "Less", reply: "No." }], ...more });
+  const e = film();
+  e.lesson.predict = ask("The gap is doubled. What happens to the sum?");
+  const a = written(e).doc.story![1];
+  assert.deepEqual([a.id, a.set!.H, a.ask!.set!.H, a.say], ["answer", 4, 4, "It grows."]);
+  assert.ok(a.show!.includes("H") && a.show!.includes("Vn"));
+  assert.equal(written(e).doc.story![2].set!.H, 2);
+  // An idea that has this case is asked about itself
+  e.lesson.ideas[1].set = { H: 4 };
+  const moved = written(e).doc.story!;
+  assert.deepEqual([moved.some((b) => b.id === "answer"), !!moved[2].ask, moved[2].set!.H], [false, true, 4]);
+  // The author can name it
+  const f = film();
+  f.lesson.predict = ask("What now?", { set: { n: 12 } });
+  assert.equal(written(f).doc.story![1].set!.n, 12);
+  f.lesson.predict = ask("What now?");
+  assert.ok(!written(f).doc.story!.some((b) => b.id === "answer"));
+});
+
+test("ideas with settings of their own get buttons, and an idea about one shape plays that one", () => {
+  const e = film();
+  e.lesson.ideas[1].set = { n: 2 };
+  e.lesson.ideas[2].set = { n: 20 };
+  assert.deepEqual((written(e).doc.cases as { label: string; set: object }[]).map((c) => [c.label, c.set]), [["As at first", { n: 4 }], ["Number of pieces = 2", { n: 2 }], ["Number of pieces = 20", { n: 20 }]]);
+  const own = film();
+  own.cases = [{ id: "a", label: "Shape 1 alone", watch: "One.", set: { n: 3 } }, { id: "b", label: "Shape 2 alone", watch: "Two.", set: { n: 5 } }];
+  own.lesson.ideas[1].idea = "Each shape keeps its own rate.";
+  own.lesson.ideas[2].set = "b";
+  const s = written(own).doc.story!;
+  assert.deepEqual([s[1].set!.n, s[2].set!.n, s[3].set!.n], [4, 3, 5]);
+});
+
+test("a sentence that names one control and one value is a setting", () => {
+  const params = { N: { label: "Highest harmonic", value: 5, min: 1, max: 40 }, H: { label: "Gap", value: 10, min: 4, max: 30 }, u: { label: "Sideways push", value: 0, min: 0, max: 4 }, wave: { label: "Wave", value: 0, options: [{ value: 0, label: "square" }, { value: 2, label: "triangle: soft" }] }, g: { value: 9.81, hidden: true } };
+  const of = (s: string) => asked(s, params, {});
+  assert.deepEqual(of("Raise N from 5 to 40."), { N: 40 });
+  assert.deepEqual(of("The gap H is doubled. Does it get 2 times or 4 times longer?"), { H: 20 });
+  assert.deepEqual(of("It gets a sideways push of 1.5 m/s."), { u: 1.5 });
+  assert.deepEqual(of("Set the push to zero, then switch to the triangle."), { u: 0, wave: 2 });
+  for (const s of ["Does the gap become 3 times wider?", "The square wave jumps.", "Set N to 400.", "What is the torque?"]) assert.deepEqual(of(s), {}, s);
+});
+
+test("a swing has no end, and a run that does not compile is left alone", () => {
+  const swing = new Timing({ stem: 1, id: "s", title: "S", about: "", params: {}, states: { x: { init: 1, rate: "v", unit: "m" }, v: { init: 0, rate: "-9*x/(1*1)", unit: "m" } }, time: { duration: 20 }, nodes: {} } as never);
+  if (swing.known) assert.equal(swing.swings({}), true);
+  assert.equal(new Timing({ stem: 1, id: "s", title: "S", about: "", nodes: { a: { type: "box", at: ["q", 0, 0] } } } as never).lasts(), undefined);
 });

@@ -368,15 +368,15 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
         ideas: z.array(z.looseObject({
           ...beat, idea: z.string().describe("One sentence that the reader can say afterwards"),
           say: z.string().optional().describe("What to see in the picture now, with live values such as {v}. One or two short sentences"),
-          because: z.string().describe("The cause in steps: what acts, on what, and so what. \"The water above pushes on the hole. In a full tank more water pushes, so the jet is faster\", and not \"pressure and flow balance\". It is shown after say"),
+          because: z.string().describe("The cause in steps: what acts, on what, and so what. \"The weight of the water above presses on the hole. Less water presses less, so the jet slows down\", and not \"pressure and flow balance\". It is shown after say"),
           holds: anything("A comparison that is true at the end of this beat if the picture shows the idea"),
-          set: settingsOf("Controls that differ from their start. All others go back to it"),
+          set: settingsOf("Controls that differ from their start, for an idea about one case. All others go back to it"),
           parts: some("Nodes that this idea is about. The others fade"),
           reveal: some("Nodes that give this idea away. They stay out of sight until this beat"),
         })).optional().describe("Two to four, in the order of the story"),
         predict: z.looseObject({
           question: z.string(), right: anything('{"text", "reply"}'), wrong: anything('[{"text", "reply"}]: what people believe, and what the picture shows instead'),
-          idea: z.number().optional().describe("Before which idea it is asked, 1 by default"), from: settingsOf("The controls while the question waits, when they differ from their start"), to: settingsOf("The controls after the answer"),
+          idea: z.number().optional().describe("Before which idea it is asked, 1 by default"), set: settingsOf("The case that the question asks about. The answer shows it by itself"),
         }).optional().describe("Always send it: one question about what people get wrong. What is asked must not stand on the screen before: not in look, not as a value, and the part that answers it goes in reveal"),
         compare: z.looseObject({ ...beat, say: z.string(), set: settingsOf("The strong case"), against: settingsOf("The pale case"), }).optional().describe("Always send it: one control at two values, seen at the same time, far enough apart to look different"),
         rule: z.looseObject({ ...beat, tex: z.string().optional(), symbols: anything('Each symbol in words: {"m": "the mass"}'), say: z.string().optional().describe("The rule in words, for children instead of tex"), try: z.string().optional().describe("One thing to find out with a control") }).optional(),
