@@ -293,3 +293,19 @@ test("a caption beside a line can leave it without straying from its anchor", ()
   assert.match(l.side, /^(top|bottom)/);
   assert.ok(Math.abs(at(l.at)[1] - at([0, 0, 0])[1]) < 36);
 });
+
+test("while something moves, a name does not leave its place for a line that only passes, and leaves one that stays", () => {
+  const memory = new Map();
+  const live = {};
+  const side = (x: number, now: number) => {
+    const { items, s, cam, w, h, label } = scene({ a: arrow, l: { type: "line", points: [[x, -3, 0], [x, 3, 0]], width: 4 }, m: { type: "line", points: [[x + 0.1, -3, 0], [x + 0.1, 3, 0]] }, k: { type: "line", points: [[2, x === 4 ? 4 : 0, 0], [4, x === 4 ? 4 : 0, 0]], width: 4 } });
+    arrange(items, cam, { env: s.env, w, h, memory, live, now });
+    return label("a").side;
+  };
+  assert.equal(side(4, 0), "right");
+  assert.equal(side(4, 2000), "right");
+  for (const now of [2100, 2300, 2500]) assert.equal(side(2.4, now), "right", `${now}`);
+  assert.equal(side(4, 2600), "right");
+  const ends = [3000, 3300, 3600, 3900].map((now) => side(2.4, now));
+  assert.equal(ends[0], "right");
+});

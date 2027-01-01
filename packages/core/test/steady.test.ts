@@ -141,3 +141,12 @@ test("a path that fades counts as one part, so the pale case beside it is still 
   s.sim.at(s.t);
   assert.ok(s.pale(s.items()).some((i) => i.t === "mesh" && i.node === "ball0"));
 });
+
+test("a slider that needs a little more room gets only that, and the picture does not go back and forth", () => {
+  const s = new Stem(rod([]));
+  const width = () => (s as unknown as { goal: { width: number } }).goal.width;
+  const was = width();
+  const sizes = [2.02, 2.2, 2.02, 2.2, 2, 2.2].map((l) => (s.set({ l }), width()));
+  assert.ok(sizes.every((w) => w <= was * 1.2), sizes.join());
+  assert.ok(sizes.filter((w, i) => w !== (sizes[i - 1] ?? was)).length <= 1, sizes.join());
+});

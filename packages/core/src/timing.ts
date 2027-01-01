@@ -143,6 +143,18 @@ export class Timing {
       return turns >= SWINGS;
     });
   }
+  /** Whether a part of the scene goes on moving all the time between two moments, such as a swing that is looked at half way. */
+  moving(set: Settings, from: number, to: number): boolean {
+    const track = this.track(set);
+    if (!track || !(to > from)) return false;
+    const [a, b] = [from, to].map((t) => track.times.findIndex((v) => v >= t - 1e-9));
+    if (a < 0 || b - a < 4) return false;
+    return [...track.looks.values()].some((seen) => {
+      let moved = 0;
+      for (let k = a + 1; k <= b; k++) if ((seen[k] ?? "") !== (seen[k - 1] ?? "")) moved++;
+      return moved >= 0.9 * (b - a);
+    });
+  }
   /** What a name is at a moment. Nothing when that cannot be worked out. */
   value(name: string, set: Settings, t: number): number | undefined {
     try {
