@@ -10,7 +10,7 @@ description: Write, check, look at and edit StemBlocks documents, the JSON behin
 A block is one JSON document: a model and its scene. Use `pnpm stem <command>` in this repo (or `npx stemblocks`).
 
 1. **Guide, once:** the fields of every node type that you will use.
-2. **`make`, once:** the whole block in one call, as below, always with `predict` and `compare`. It writes the story with all its settings, repairs slips, saves, and shows the end of each beat.
+2. **`make`, once:** it writes the .json file, so use no other tool for that. The whole block in one call, as below, always with `predict` and `compare`. It writes the story with all its settings, repairs slips, saves, and shows the end of each beat.
 3. **Look:** is each idea seen without the words? Is everything there that the task asks for? Send what is missing in one `patch`. At most two.
 4. "Finished": stop and report.
 
@@ -30,15 +30,16 @@ A block is one JSON document: a model and its scene. Use `pnpm stem <command>` i
     "look": { "say": "The [water](water) stands at {h}. Watch the jet.", "until": 10 },
     "predict": { "question": "Half of the time is over. How much water is left?", "right": { "text": "A quarter", "reply": "Most of it leaves early." }, "wrong": [{ "text": "Half", "reply": "The jet would have to stay as fast." }] },
     "ideas": [
-      { "idea": "After half of the time a quarter is left.", "say": "The level is now {h}.", "because": "The full tank pushes hard, so most water leaves early.", "until": 22.6, "parts": ["water"], "reveal": ["quarter"], "show": ["level"], "holds": "abs(h - h0/4) < 0.02*h0" },
+      { "idea": "After half of the time a quarter is left.", "say": "The level is now {h}.", "because": "The water above pushes on the hole. In a full tank more water pushes, so most of it leaves early.", "until": 22.6, "parts": ["water"], "reveal": ["quarter"], "show": ["level"], "holds": "abs(h - h0/4) < 0.02*h0" },
       { "idea": "The jet slows down as the level falls.", "say": "It leaves with {v} now.", "because": "Only the water above the hole pushes, and there is less of it.", "until": 35, "parts": ["jet"], "show": ["v"], "holds": "v < 0.5*sqrt(2*g*h0)" }],
-    "compare": { "say": "The pale tank has a narrow hole. It is still far fuller.", "set": { "d": 0.08 }, "against": { "d": 0.04 }, "label": "Narrow hole", "until": 20 },
+    "compare": { "say": "The pale tank has a narrow hole. It is still far fuller.", "set": { "d": 0.08 }, "against": { "d": 0.04 }, "until": 20 },
     "rule": { "tex": "T = (D/d)^2 \\sqrt{2 h_0/g}", "symbols": { "T": "the time until empty", "D": "the width of the tank", "d": "that of the hole", "h_0": "the first level", "g": "gravity" }, "try": "Widen the hole. How does the time change?" } } }
 ```
 
 - **Model:** motion comes from forces or balances, as `states`. Every quantity has its `unit`. Divide `t` by a hidden time before you use it as a fraction. The run ends where the event ends. One check must not reuse your own formulas.
-- **Scene:** draw the real thing in real lengths on one scale. x is right, y is up. With z up: `"view": { "up": "z" }`. Leave out the rest of `view`. A moving thing leaves its `trail`. Equal parts are one node with `repeat`, and have gaps. Forces share one `len`. Each part has a `tone`, the same one for one quantity. The thing that decides is large. Names only where a reader needs them.
-- **Words:** short, for this reader. Explain each letter, or use a word. Live numbers are `{name}`, never typed. Children get no letters and whole numbers (`"digits": 0`). Nothing in `title`, `about` or `look` gives the answer away: `reveal` hides the parts that do.
+- **Scene:** draw the real thing in real lengths on one scale. x is right, y is up. With z up: `"view": { "up": "z" }`. Leave out the rest of `view`. A moving thing leaves its `trail`. Equal parts are one node with `repeat`, and have gaps. Forces share one `len`. Each part has a `tone`, the same one for one quantity. Names only where a reader needs them.
+- **Clear:** the thing that decides is large and alone in its colour. Before many alike, pick out a single one and draw its measures on it. Each shape or part comes alone first, then all together: buttons in `cases`. A formula stands beside its picture and gains a term with each step. The true shape stays visible, thin or pale, beside what comes close to it.
+- **Words:** short, for this reader. Explain each letter, or use a word. Live numbers are `{name}`, never typed, and bring their unit. `because` tells what acts, on what, and so what. Children get no letters and whole numbers (`"digits": 0`). Nothing in `title`, `about` or `look` gives the answer away: `reveal` hides the parts that do.
 
 ## Guides
 
