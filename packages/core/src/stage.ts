@@ -157,6 +157,9 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   let [w, h] = [host.clientWidth, host.clientHeight];
   const pace = new Pace();
+  /** A page with room makes the names larger. Then they also need more room among themselves */
+  const grown = () => Math.max(1, parseFloat(getComputedStyle(layer).getPropertyValue("--stem-letter")) || 1);
+  let letter = grown();
   /** Draws a picture that has come to rest once more, with all its pixels and with every name where it stands without a past.
       So the same moment looks the same, however the reader came to it */
   let sharpen: ReturnType<typeof setTimeout> | undefined;
@@ -211,7 +214,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     const ways = tips.items(theme);
     const ruled = measure.items(theme, cam);
     const all = pale.length || ways.length || ruled.length || runs.length ? [...runs, ...pale, ...(gl && !cam.offset ? outlines(pale, cam, theme) : []), ...ways, ...items, ...ruled] : items;
-    arrange(cam.offset ? all : items, cam, { env: stem.env, w, h, letter: phone ? 7.4 : 8.4, locale: stem.locale, memory: sides, handles: shownHandles, fade: stem.focused ? stem.fade : undefined, live: full || alone ? undefined : sides });
+    arrange(cam.offset ? all : items, cam, { env: stem.env, w, h, letter: (phone ? 7.4 : 8.4) * letter, locale: stem.locale, memory: sides, handles: shownHandles, fade: stem.focused ? stem.fade : undefined, live: full || alone ? undefined : sides });
     const focus = stem.focused;
     if (gl && ctx) {
       if (canvas.style.display) {
@@ -673,6 +676,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   const off = stem.onFrame(() => draw(performance.now()));
   const size = new ResizeObserver(() => {
     [w, h] = [host.clientWidth, host.clientHeight];
+    letter = grown();
     stem.fit(w);
     paint();
   });

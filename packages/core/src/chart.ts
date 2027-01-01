@@ -128,7 +128,7 @@ const counted = ({ plot, curves }: Sheet) => {
 /** One number alone gives no scale. */
 const few = (lo: number, hi: number) => [3, 4, 5, 6].map((n) => ticks(lo, hi, n)).find((at) => at.length > 1) ?? ticks(lo, hi, 3);
 
-export type ChartLook = { compact?: boolean; /** Less room than the charts would like, as a share of their height. They stay high enough to be read */ share?: number; doc: StemDoc; locale: string; measure?: Measure; /** The values of the running block, which know the units that the reader chose */ env?: Env };
+export type ChartLook = { compact?: boolean; /** Less room than the charts would like, or more, as a share of their height. They stay high enough to be read, and grow up to a height that suits a column */ share?: number; doc: StemDoc; locale: string; measure?: Measure; /** The values of the running block, which know the units that the reader chose */ env?: Env };
 /** The unit of an axis on the screen. Curves stay as they are, and only the round numbers beside them are worked out in this unit. */
 type Scale = { to: (v: number) => number; from: (v: number) => number; unit?: string };
 const unitTold = (t: Text | undefined, unit: string | undefined, locale: string) => unitless(rawPick(t, locale), unit);
@@ -150,6 +150,7 @@ const SIDE = 130;
 function tall(plot: CPlot, o: ChartLook, equal = false): number {
   const { raw } = plot;
   const own = equal ? 300 : o.compact && raw.high === undefined && !plot.polar ? 112 : plot.high;
+  if (o.share !== undefined && o.share > 1) return Math.round(Math.max(own, Math.min(equal || plot.polar ? 360 : 300, own * o.share)));
   return o.share === undefined ? own : Math.round(Math.min(own, Math.max(equal ? MIN.equal : plot.polar ? MIN.round : MIN.high, own * o.share)));
 }
 /** The longer axis is at most this many times the other, for a path that gets one scale by itself */

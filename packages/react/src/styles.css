@@ -523,6 +523,8 @@
   [data-slot="stem-plot-key"] > i[data-as="stems"] { height: 0.8125rem; vertical-align: -0.12em; background: radial-gradient(circle at 50% 3.5px, var(--tone) 3.3px, transparent 3.8px), linear-gradient(var(--tone) 0 0) 50% 100% / 2px 75% no-repeat; }
   [data-slot="stem-plot-key"] > b { display: inline-block; white-space: nowrap; min-width: 4.4em; font-weight: 600; font-variant-numeric: tabular-nums; }
   [data-slot="stem-plot"] svg { display: block; max-width: 100%; touch-action: pan-y; }
+  /* Sizes and curves are there at once, also where motion is reduced to a moment */
+  [data-slot="stem-plot"] :is(svg, svg *) { transition-property: none; }
   [data-slot="stem-plot"] svg[data-pulls] { cursor: ew-resize; }
   /* The line of the reader lies under the chart, so that the real curve runs over it */
   [data-slot="stem-sketch"] { position: relative; }
@@ -751,9 +753,53 @@
     }
     [data-slot="stem-body"][data-story] [data-slot="stem-equation"] > [data-slot="stem-tex"] { font-size: 1.4em; }
   }
+  /* A block that is the main thing on its page fills the window. fill.ts says how large the scene is, and where the rest goes */
+  @container stem (width >= 860px) {
+    [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-body"][data-fill]:has(> [data-slot="stem-desk"]) { display: grid; grid-template-columns: var(--stem-fill-w) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0.875rem 2rem; }
+    [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-body"][data-fill][data-turned]:has(> [data-slot="stem-desk"]) { grid-template-columns: minmax(0, 1fr) var(--stem-fill-w); }
+    [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-body"][data-fill]:has(> [data-slot="stem-desk"]) [data-slot="stem-show"] [data-slot="stem-screen"]:not([data-float]) > [data-slot="stem-stage"] > [data-slot="stem-scene"] { aspect-ratio: auto; height: var(--stem-fill-h); max-height: none; }
+    [data-slot="stem-body"][data-fill] > [data-slot="stem-desk"] { grid-column: 2; grid-row: 1 / -1; }
+    [data-slot="stem-body"][data-fill][data-turned] > [data-slot="stem-desk"] { grid-column: 1; }
+    [data-slot="stem-body"][data-fill][data-turned] > :is([data-slot="stem-show"], [data-slot="stem-under"]) { grid-column: 2; }
+    [data-slot="stem-body"][data-fill="under"]:has(> [data-slot="stem-desk"]) > [data-slot="stem-show"] { position: static; }
+    [data-slot="stem-under"] { min-width: 0; align-self: start; }
+    [data-slot="stem-body"] > [data-slot="stem-under"] [data-slot="stem-plots"] { grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: 0.75rem 1.5rem; }
+    [data-slot="stem-body"] > [data-slot="stem-under"] [data-slot="stem-plots"] > * { grid-column: auto; }
+    [data-slot="stem-body"] > [data-slot="stem-under"] [data-calm] { grid-template-columns: minmax(0, 1fr) fit-content(13rem); grid-auto-rows: max-content; row-gap: 0.25rem; }
+    [data-slot="stem-body"] > [data-slot="stem-under"] [data-calm] > [data-slot="stem-plot-stack"] { grid-column: 1; grid-row: 1 / span 12; }
+    [data-slot="stem-body"] > [data-slot="stem-under"] [data-calm] > [data-slot="button"] { grid-column: 2; }
+    [data-slot="stem-desk"] > [data-slot="stem-dock"] { grid-template-columns: repeat(6, auto) minmax(0, 1fr); border-top: 0; padding: 0; }
+    /* The names fill the row, so the buttons stand below the controls */
+    [data-slot="stem"] [data-slot="stem-desk"] > [data-slot="stem-dock"] > [data-slot="button"] { grid-row: 12; grid-column: 1 / -1; margin: 0.375rem 0 0; }
+    [data-slot="stem"] [data-slot="stem-desk"] > [data-slot="stem-dock"] > [data-slot="button"][data-kind="reset"] { justify-self: start; }
+    [data-slot="stem"] [data-slot="stem-desk"] > [data-slot="stem-dock"] > [data-slot="button"]:is([data-kind="run"], [data-kind="pin"]) { justify-self: end; }
+    [data-slot="stem-desk"] > [data-slot="stem-dock"] > [data-slot="stem-pinned"] { grid-row: 13; }
+    [data-slot="stem"] [data-slot="stem-desk"] > [data-slot="stem-dock"] [data-slot="stem-box"]:not([data-columns]) [data-slot="stem-controls"] { grid-template-columns: minmax(0, 1fr); row-gap: 0.25rem; }
+    [data-slot="stem"] [data-slot="stem-desk"] > [data-slot="stem-dock"] [data-slot="stem-box"]:not([data-columns]) [data-slot="stem-control"] { grid-template-columns: minmax(0, 1fr) auto; min-height: 0; }
+    [data-slot="stem"] [data-slot="stem-desk"] > [data-slot="stem-dock"] [data-slot="stem-box"]:not([data-columns]) [data-slot="stem-control"] > [data-slot="slider"] { grid-column: 1 / -1; grid-row: auto; }
+    [data-slot="stem"] [data-slot="stem-desk"] > [data-slot="stem-dock"] [data-slot="stem-box"]:not([data-columns]) [data-slot="stem-control-value"] { grid-column: 2; }
+    [data-slot="stem-desk"] > [data-slot="stem-dock"] [data-slot="stem-legend"] { grid-template-columns: repeat(auto-fit, minmax(10.25rem, 1fr)); column-gap: 0.75rem; }
+    [data-slot="stem-desk"] > [data-slot="stem-dock"] [data-slot="stem-legend"] i[data-sign] { width: 0.875rem; margin-right: 0; }
+    /* A low wide drawing has the whole width, and the rest stands in columns below it */
+    [data-slot="stem-body"][data-fill="across"]:has(> [data-slot="stem-desk"]) > [data-slot="stem-show"] { display: contents; }
+    [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-body"][data-fill="across"]:has(> [data-slot="stem-desk"]) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: auto; min-height: var(--stem-fill-all, 0); }
+    [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-body"][data-story][data-fill="across"]:has(> [data-slot="stem-desk"]) { grid-template-rows: auto 1fr auto; }
+    [data-slot="stem-body"][data-fill="across"] > [data-slot="stem-show"] > [data-slot="stem-screen"]:not([data-float]) { position: static; grid-column: 1 / -1; box-shadow: none; }
+    [data-slot="stem-body"][data-fill="across"]:not([data-story]) > [data-slot="stem-show"] > [data-slot="stem-dock"] { align-self: start; border-top: 0; padding-inline: 0; }
+    [data-slot="stem-body"][data-fill="across"]:not([data-story]) > [data-slot="stem-desk"] { grid-row: auto; }
+    [data-slot="stem-body"][data-fill="across"][data-story] > [data-slot="stem-desk"] { grid-column: 1 / -1; grid-row: 2; margin-top: 0; }
+    /* At the lower edge, so that neither the words nor the controls go up and down with each other */
+    [data-slot="stem-body"][data-fill="across"][data-story] > [data-slot="stem-show"] > [data-slot="stem-dock"] { grid-column: 1 / -1; grid-row: 3; }
+    [data-slot="stem-body"][data-fill] [data-slot="stem-labels"] { font-size: calc(0.9375rem * var(--stem-letter, 1)); }
+    [data-slot="stem-body"][data-fill] > [data-slot="stem-desk"]:not([data-tight]) { font-size: 1rem; gap: 1.125rem; }
+    [data-slot="stem-body"][data-fill] [data-slot="stem-dock"] [data-slot="stem-box"]:not([data-columns]) [data-slot="stem-control"] { min-height: 1.875rem; }
+  }
+  [data-slot="stem-plots"][data-calm] { gap: 0.5rem; }
+  [data-slot="stem"] [data-slot="stem-plots"][data-calm] > [data-slot="button"] { justify-self: start; max-width: 100%; text-align: start; }
+  [data-slot="stem-plots"][data-calm] > [data-slot="button"] > svg { flex: none; }
   @container charts (width >= 540px) {
-    [data-slot="stem-plots"]:has(> :nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1rem; font-size: 0.875rem; }
-    [data-slot="stem-plots"]:has(> :nth-child(3)) > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
+    [data-slot="stem-plots"]:not([data-calm]):has(> :nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1rem; font-size: 0.875rem; }
+    [data-slot="stem-plots"]:not([data-calm]):has(> :nth-child(3)) > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
     @supports (grid-template-rows: subgrid) {
       [data-slot="stem-plots"]:has(> :nth-child(3)):not(:has([data-slot="stem-plot"]:nth-child(2))) > [data-slot="stem-plot-stack"],
       [data-slot="stem-plots"]:has(> :nth-child(3)):not(:has([data-slot="stem-plot"]:nth-child(2))) > [data-slot="stem-plot-stack"] > [data-slot="stem-plot"] { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
@@ -765,7 +811,7 @@
       [data-slot="stem-plot"][data-slim] > [data-slot="stem-plot-head"] { padding-bottom: 0; }
       [data-slot="stem-plot"][data-slim] > [data-slot="stem-plot-head"] + svg { margin-top: 0; }
     }
-    [data-slot="stem-plots"]:has(> :nth-child(4)) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+    [data-slot="stem-plots"]:not([data-calm]):has(> :nth-child(4)) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   }
   @container stem (width < 860px) {
     /* What gets the focus, or is brought into sight, must not hide under the scene */

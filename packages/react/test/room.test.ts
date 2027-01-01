@@ -41,3 +41,9 @@ test("a chart whose names go beside it when it gets narrow does not chase its ow
   }
   assert.ok(column(share) <= 750, `${share} ${column(share)}`);
 });
+test("in a block that fills the window charts grow into the free height, and stop at their highest share", () => {
+  const next = nextShare({ height: 500, room: 700, charts: 200, most: 2 });
+  assert.ok(next! > 1.9 && next! <= 2, String(next));
+  assert.equal(nextShare({ height: 600, room: 900, charts: 300, share: 2, most: 2 }), null);
+  assert.equal(nextShare({ height: 800, room: 700, charts: 200, share: 0.66, least: 0.66 }), null);
+});
