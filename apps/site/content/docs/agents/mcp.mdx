@@ -137,6 +137,7 @@ The [README of the package](https://github.com/sulurdotdev/stemblocks/blob/main/
 | Tool | What it does |
 | --- | --- |
 | `stem_guide` | Explains the format: a section, a node type, formulas, and the guides of the skill |
+| `stem_plan` | The first step: takes the reader, the ideas and what must be seen for each. It names what is missing, and gives the ready pieces and fields that fit |
 | `stem_blocks` | Finds a bundled block by topic, and reads one or parts of it |
 | `stem_read` | Reads a file of yours, or parts of it |
 | `stem_data` | Finds constants and properties of materials, and converts units. See [Data package](/docs/reference/data) |
@@ -146,7 +147,7 @@ The [README of the package](https://github.com/sulurdotdev/stemblocks/blob/main/
 | `stem_describe` | Says in words what a document holds |
 | `stem_compute` | Works out formulas, for any time and parameters |
 | `stem_patch` | Changes a document if the result passes, and optionally renders it in the same call |
-| `stem_scaffold` | Returns a minimal, valid starter document for an archetype (`ode-2d`, `ode-3d`, `circuit`, `pde-1d`, `statics`, `optics`, `granular`) |
+| `stem_scaffold` | Turns that plan into a document to fill in, or returns a small finished example (`ode-2d`, `ode-3d`, `graph`, `vectors-3d`, `circuit`, `pde-1d`, `statics`, `optics`, `granular`) |
 
 A tool takes the document as a `path`, as the JSON itself (`document`), or as the id of a bundled block (`block`).
 
