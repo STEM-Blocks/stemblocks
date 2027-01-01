@@ -78,23 +78,24 @@ test("`hide` names what waits, and an empty one hides nothing", () => {
   assert.ok(compileBlock(asks({ hide: ["rood"] })).issues.some((i) => i.level === "error"), "a wrong name is an error");
 });
 
+const frameOf = (s: Stem) => (s as unknown as { frame(mode: string): { width: number } }).frame("3d");
 test("the settings before and after a question share one scale", () => {
   const d = doc({ box: { type: "box", size: ["L", 1, 1], about: "Box" } }, { params: { L: { value: 2, min: 1, max: 20, label: "Length" } }, story: [
     { id: "q", title: "Q", say: "Longer.", set: { L: 2.3 }, ask: { question: "How long is it?", set: { L: 2 }, options: [{ text: "2.3", right: true, reply: "Yes." }, { text: "2", reply: "No." }] } },
   ] });
   const s = new Stem(ok(d));
   s.goto("q");
-  const before = s.frame("3d").width;
+  const before = frameOf(s).width;
   s.answer(0);
-  assert.ok(Math.abs(s.frame("3d").width / before - 1) < 1e-6);
+  assert.ok(Math.abs(frameOf(s).width / before - 1) < 1e-6);
   // Ten times as long would leave a dot
   const far = structuredClone(d);
   far.story![0].set = { L: 20 };
   const f = new Stem(ok(far));
   f.goto("q");
-  const near = f.frame("3d").width;
+  const near = frameOf(f).width;
   f.answer(0);
-  assert.ok(f.frame("3d").width > near * 3);
+  assert.ok(frameOf(f).width > near * 3);
 });
 
 const faulty = () => doc({

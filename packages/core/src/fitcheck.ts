@@ -560,7 +560,8 @@ export class Fit {
           : `Make the parts ${+(0.75 / Math.max(dw, dh, 0.1)).toPrecision(2)} times as large, or bring them closer together`;
       }
       out.push({ level: "warning", path: "nodes", message: `Drawn parts fill only ${pct(dw)} of the width and ${pct(dh)} of the height (${pct(area)} of the picture), leaving most of the flat scene empty`, hint });
-    } else if (sp && sp.area < 0.18 && (area < 0.52 || sp.h < 0.22 || sp.w < 0.22)) out.push({
+      // A path alone always starts from a point
+    } else if (sp && !Object.values(doc.nodes).every((n) => n.type === "trail") && sp.area < 0.18 && (area < 0.52 || sp.h < 0.22 || sp.w < 0.22)) out.push({
       level: "warning", path: "nodes",
       message: `At t = ${+sp.t.toPrecision(3)}, drawn parts fill only ${pct(sp.w)} of the width and ${pct(sp.h)} of the height (${pct(sp.area)} of the picture), because the rest is for parts of other moments`,
       hint: "Draw from the start, pale or as an empty frame, where the later parts will stand",

@@ -196,7 +196,7 @@ function counted(doc: StemDoc, out: Repairs): void {
   const rows = b.readouts.map((r, i) => ({ r, i, seen: new Set<number>(), whole: r.digits > 0 && r.step === undefined && (!r.unit || r.unit === "1") && (typeof doc.readouts![i] === "string" || (doc.readouts![i] as { digits?: number }).digits === undefined) }));
   if (b.readouts.length !== doc.readouts?.length || !rows.some((q) => q.whole)) return;
   const sim = new Sim(b.program);
-  for (const s of settings(doc, 14, b.program)) {
+  for (const s of settings(b.doc, 14, b.program)) {
     for (const n in s) sim.set(n, s[n]);
     for (const q of [0, 0.37, 1]) {
       sim.at(q * sim.duration);
@@ -230,7 +230,7 @@ function open(doc: StemDoc, story: readonly Beat[], out: Repairs): void {
   const said = [doc.about, ...story.flatMap((b) => [b.say, b.ask?.question, ...(b.ask?.options ?? []).flatMap((o) => [o.text, o.reply])]), ...Object.values(doc.params ?? {}).map((p) => p.label)].map((x) => pick(x).replace(/\[([^\]]*)\]\([^)]*\)/g, "$1"));
   const found = new Map<string, boolean>();
   for (const s of said) for (const m of s.matchAll(TERMS)) {
-    const key = /det$/.test(m[0]) ? "det(...)" : m[0].toLowerCase();
+    const key = m[0].endsWith("det") ? "det(...)" : m[0].toLowerCase();
     const [before, after] = [s.slice(0, m.index), s.slice(m.index + m[0].length)];
     const plain = /^[^.!?]{0,20}(?:\b(?:is|are|means|says|tells|measures)\b|[:,(]\s*(?:the|a|an|how|that|which|or)\b)/i.test(after) || /(?:\bcalled|\bnamed|\bis|\bare|[(:]|, or) (?:the |a |an )?$/i.test(before);
     found.set(key, found.get(key) || plain);
