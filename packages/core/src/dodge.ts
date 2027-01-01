@@ -419,6 +419,12 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
   if (o.live && lost !== was?.lost) glances.set(o.live, { at: time, lost });
   if (lost.size) for (const l of items) if (l.t === "label" && lost.has(l.node)) l.alpha = 0;
   const { env, w, h, letter = LETTER, memory, handles } = o;
+  // Where names stood beside a second picture says nothing about one that has all the room
+  const two = items.some((i) => i.t === "label" && i.key.startsWith("case:"));
+  if (memory && two !== memory.has("case:")) {
+    memory.clear();
+    if (two) memory.set("case:", { side: "", first: "" });
+  }
   const row = letter * 2.2;
   const m = cam.vp;
   // The last point that was projected

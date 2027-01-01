@@ -118,3 +118,19 @@ test("flat scenes stand one below the other and high ones side by side, each wit
   assert.ok(low.cam.offset![2] > 0.6, String(low.cam.offset));
   assert.deepEqual(names(low).map((l) => (l.text[0] as { s: string }).s.replace(/\s/g, " ")), ["Gap = 1.000 m", "Gap = 0.600 m"]);
 });
+
+test("names forget where they stepped aside for two pictures when there is one again", async () => {
+  const { arrange } = await import("../src/dodge.ts");
+  const { Stem: S } = await import("../src/stem.ts");
+  const s = new S({ stem: 1, id: "x", title: "Test", about: "A test.", nodes: { a: { type: "box", at: [0, 0, 0], size: [1, 1, 1], label: "a" } } } as never, { calm: true });
+  const memory = new Map();
+  const items = s.items(true);
+  const label = items.find((i) => i.t === "label")!;
+  const o = { env: s.env, w: 600, h: 300, memory };
+  arrange([...items, { ...label, key: "case:now" } as never], s.camera(), o);
+  memory.set("a#0", { side: "left", first: "right" });
+  arrange([...items, { ...label, key: "case:now" } as never], s.camera(), o);
+  assert.ok(memory.has("case:"));
+  arrange(items, s.camera(), o);
+  assert.ok(!memory.has("case:"));
+});
