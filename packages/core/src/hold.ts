@@ -8,11 +8,15 @@ import type { Env } from "./expr.ts";
 import { Sim, varOf, type Program } from "./model.ts";
 import { SceneRunner, type Item, type SceneProgram } from "./scene.ts";
 import { light } from "./look.ts";
+import { TURNED } from "./parts.ts";
 import type { StemDoc } from "./types.ts";
+import type { CNode } from "./vocab.ts";
 
 /** Parts that stand for no thing */
 const NO_BODY = new Set(["arrow", "label", "line", "trail", "dimension", "angle", "group", "field", "surface", "axes"]);
 const WORD = /[A-Za-z_]\w*/g;
+/** Whether it is in a group. That which turns a scene with z up does not count */
+const grouped = (n: CNode): boolean => !!n.parent && n.parent.id !== TURNED;
 const STEPS = 48;
 /** This much of a run may be left after its end: a picture or two */
 const TAIL = 0.03;
@@ -34,7 +38,7 @@ const form = (items: readonly Item[]): string =>
 function leaves(doc: StemDoc, scene: SceneProgram): boolean {
   const moving = new Set(Object.keys(doc.states ?? {}));
   return [...scene.byId.values()].some((n) => {
-    if (NO_BODY.has(n.type) || n.loops.length || n.parent || !Array.isArray(n.raw.at)) return false;
+    if (NO_BODY.has(n.type) || n.loops.length || grouped(n) || !Array.isArray(n.raw.at)) return false;
     const place = new Set((n.raw.at as unknown[]).flatMap((x) => [...behind(doc, x)]));
     if (place.has("none")) return true;
     return n.raw.show !== undefined && (String(n.raw.show).match(WORD) ?? []).some((w) => place.has(w) && (moving.has(w) || doc.vars?.[w] !== undefined));
@@ -44,7 +48,7 @@ function leaves(doc: StemDoc, scene: SceneProgram): boolean {
 /** The moment at which the run of these settings is over, or Infinity when it lasts as long as it is written. */
 export function holdOf(doc: StemDoc, program: Program, scene: SceneProgram): ((e: Env) => number) | undefined {
   if (!doc.time || program.fields.length || [...program.runs.values()].some((r) => r.slow) || program.states.some((s) => s.live) || !leaves(doc, scene)) return undefined;
-  const bodies = [...scene.byId.values()].filter((n) => !NO_BODY.has(n.type) && !n.parent && !n.loops.length && n.moves);
+  const bodies = [...scene.byId.values()].filter((n) => !NO_BODY.has(n.type) && !grouped(n) && !n.loops.length && n.moves);
   const moving = new Set([...scene.byId.values()].filter((n) => n.moves && n.type !== "label"));
   const known = new Map<string, number>();
   let sim: Sim | undefined;

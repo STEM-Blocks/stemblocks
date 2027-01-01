@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Stem } from "../src/stem.ts";
+
+const thrown = (more: object = {}, view: object = { mode: "2d", modes: ["2d"] }) => new Stem({
+  stem: 1, id: "x", title: "Test", about: "A test.", time: { duration: 3 }, params: { v: { value: 10, min: 5, max: 12 } }, vars: { x: "4*t", y: "v*t - 5*t^2" }, view,
+  nodes: {
+    ground: { type: "line", points: [[-1, 0, 0], [12, 0, 0]] }, ball: { type: "sphere", at: ["x", "y", 0], r: 0.2, label: "ball" },
+    pull: { type: "arrow", at: ["x", "y", 0], vec: [0, -1, 0] }, path: { type: "trail", at: ["x", "y", 0] }, ...more,
+  },
+} as never, { calm: true });
+
+test("a ball that falls through the ground of the scene lands there, and the run is over", () => {
+  const s = thrown();
+  assert.ok(Math.abs(s.duration - 2) < 0.02, `${s.duration}`);
+  s.set({ v: 5 });
+  assert.ok(Math.abs(s.duration - 1) < 0.02, "the landing follows the setting");
+});
+test("the run goes on for a body that flies longer, and nothing is drawn below the ground", () => {
+  const s = thrown({ other: { type: "sphere", at: ["x", "12*t - 5*t^2", 0], r: 0.2 } });
+  assert.ok(Math.abs(s.duration - 2.4) < 0.03, `${s.duration}`);
+  s.seek(2.3);
+  s.sim.at(s.t);
+  const items = s.items(true) as { t: string; node: string; n: number; p: Float32Array }[];
+  assert.ok(!items.some((i) => i.t === "mesh" && i.n > 0 && ["ball", "pull"].includes(i.node)));
+  for (const i of items) if (i.node === "path" && i.t === "line") for (let k = 1; k < i.p.length; k += 3) assert.ok(i.p[k] > -0.01);
+});
+test("with z up it is the same, and without a ground or with a second one nothing ends", () => {
+  const up = { ground: { type: "line", points: [[-1, 0, 0], [12, 0, 0]] }, ball: { type: "sphere", at: ["x", 0, "y"], r: 0.2 }, pull: undefined, path: undefined };
+  const nodes = Object.fromEntries(Object.entries(up).filter(([, v]) => v));
+  const s = new Stem({ ...thrown().block.doc, view: { up: "z" }, nodes } as never, { calm: true });
+  assert.ok(Math.abs(s.duration - 2) < 0.02, `${s.duration}`);
+  assert.equal(thrown({ ground: { type: "line", points: [[-1, 0, 0], [12, 1, 0]] } }).duration, 3);
+  assert.equal(thrown({ floor: { type: "line", points: [[-1, -2, 0], [12, -2, 0]] } }).duration, 3);
+});

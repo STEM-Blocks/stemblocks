@@ -91,6 +91,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `wording.ts` | The words of a document as a reader needs them: a unit once, and formulas as maths |
 | `timing.ts`, `asked.ts` | What a written lesson looks up: when a part appears, moves and rests in a run; the setting that a question or a task speaks of |
 | `repairs.ts` | What can be put right without asking the author, as one patch: pale copies, symbols at the controls, whole numbers; short hints for the rest |
+| `landed.ts` | Bodies whose formulas go on below the ground that the scene names: they are gone from the landing on, with their arrows and paths |
 | `hold.ts`, `withhold.ts` | The moment at which a run is over, such as a landing; parts that would answer a question and wait for it |
 | `translate.ts` | A document in another language, from a list of its sentences. The lists are in `blocks/id` |
 | `levels.ts` | One block for several school levels: a merge patch for each. The patches are in `blocks/levels` |

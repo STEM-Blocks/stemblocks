@@ -345,8 +345,10 @@ test("a body that is only missing at the start is told, and arrows that go on wi
   const [late, stray] = [told(nodes("v*t - 5*t^2 > 0", "v*t - 5*t^2 > 0")), told(nodes("v*t - 5*t^2 >= 0"))];
   assert.equal(late.length, 1);
   assert.match(late[0], /^nodes\.ball\.show: This body is missing when the block opens/);
-  assert.equal(stray.length, 1);
-  assert.match(stray[0], /^nodes\.W\.show: "W" is still drawn when "ball" is gone/);
+  // Over a ground the arrow goes with the landing by itself. Where none is named it has to be told
+  assert.deepEqual(stray, []);
+  const [bare] = told(Object.fromEntries(Object.entries(nodes("v*t - 5*t^2 >= 0")).map(([id, n]) => [id === "ground" ? "table" : id, { ...(n as object), ...(id === "ground" && { label: "Table", about: "Table" }) }])));
+  assert.match(bare, /^nodes\.W\.show: "W" is still drawn when "ball" is gone/);
   assert.deepEqual(told(nodes("v*t - 5*t^2 >= 0", "v*t - 5*t^2 >= 0")), []);
 });
 test("a stub of a force that is drawn at a smaller scale than another force is told", () => {
@@ -413,10 +415,11 @@ test("a mark that only runs while the page plays is hidden before, in the scene 
   assert.equal(still({ r: { x: "t", y: "sin(t)", show: "t > 0" } }), 0);
   assert.equal(still({ r: { x: 1, y: "sin(1)" } }), 1);
 });
-test("a body that falls through the ground is told, also when its path only shares its place", () => {
-  const through = (at: unknown) => said(doc({ ground: { type: "line", points: [[-2, 0], [30, 0]], about: "Ground" }, ball: { type: "sphere", at: ["4*t", "3*t - 5*t^2"], r: 0.2 }, way: { type: "trail", at } }, { time: { duration: 3 }, view: { mode: "2d" } })).filter((i) => i.includes("falls through")).length;
-  assert.equal(through("ball"), 1);
-  assert.equal(through(["4*t", "3*t - 5*t^2"]), 1);
+test("a body that falls through the ground lands by itself, and one in a group is told", () => {
+  const through = (at: unknown, more: object = {}, group: object = {}) => said(doc({ ...group, ground: { type: "line", points: [[-2, 0], [30, 0]], about: "Ground" }, ball: { type: "sphere", at: ["4*t", "3*t - 5*t^2"], r: 0.2, ...more }, way: { type: "trail", at, ...more } }, { time: { duration: 3 }, view: { mode: "2d" } })).filter((i) => i.includes("falls through")).length;
+  assert.equal(through("ball"), 0);
+  assert.equal(through(["4*t", "3*t - 5*t^2"]), 0);
+  assert.equal(through(["4*t", "3*t - 5*t^2"], { in: "cart" }, { cart: { type: "group", at: [0, 0, 0] } }), 1);
 });
 test("a fixed shape that leaves half of the picture empty is told", () => {
   const low = (view: object) => said(doc({ w: { type: "line", curve: { over: { s: [-6, 6, 60] }, at: ["s", "sin(s)", 0] }, about: "Wave" } }, { view: { mode: "2d", modes: ["2d"], ...view } })).filter((i) => i.startsWith("view.aspect")).length;

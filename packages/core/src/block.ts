@@ -17,6 +17,7 @@ import { compileScene, type SceneProgram } from "./scene.ts";
 import { DOC, fields, validateNode } from "./spec.ts";
 import { hiddenIn, type Hidden } from "./withhold.ts";
 import { holdOf } from "./hold.ts";
+import { landed } from "./landed.ts";
 import { lensOf } from "./lens.ts";
 import { checkUnits, figures, isGap, isWhole, stepOf, type Gap } from "./shown.ts";
 import { compileAsk, compileShow, type CAsk, type Shown } from "./story.ts";
@@ -159,8 +160,10 @@ const nameOf = (q: Readout, about: Info | undefined): Text | undefined => {
 export function compileBlock(source: StemDoc): Block | { issues: Issue[]; doc: StemDoc } {
   const shape = validateDoc(source);
   if (shape.length) return { issues: shape, doc: source };
-  const { doc: flat, trace, given } = expand(source);
-  const program = compileModel(flat);
+  const { doc: whole, trace, given } = expand(source);
+  const program = compileModel(whole);
+  const flat = program.issues.some((i) => i.level === "error") ? whole : landed(whole, program);
+  program.doc = flat;
   const doc = ready(source, program, program.issues);
   const scene = compileScene(program);
   const known = (n: string) => infoOf(doc, n);

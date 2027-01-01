@@ -46,6 +46,12 @@ export type Flat = {
 };
 
 const inners = new WeakMap<object, ReadonlyMap<string, Inner>>();
+/** The same document with other nodes keeps what is known of its own parts */
+export const alikeOf = <T extends object>(from: object, to: T): T => {
+  const q = inners.get(from);
+  if (q) inners.set(to, q);
+  return to;
+};
 /** The names inside own parts, for a flat document. */
 export const innerOf = (doc: object): ReadonlyMap<string, Inner> | undefined => inners.get(doc);
 /** What can stand in a text: maths, a value, or the end of a link */
