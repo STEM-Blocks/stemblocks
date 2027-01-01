@@ -23,7 +23,7 @@ import { uiOf } from "./ui.ts";
 
 /** A page shows a scene about this wide, in pixels. Everything here is that page, larger or smaller. */
 const pageOf = (s: Stem) => (s.small ? 360 : 720);
-export type Look = { width: number; background: string; fade?: (node: string) => number; marks?: Mark[]; /** No words */ plain?: boolean };
+export type Look = { width: number; background: string; fade?: (node: string) => number; marks?: Mark[]; /** No words */ plain?: boolean; /** Without the text of the beat, for a small picture on which nobody can read it */ alone?: boolean };
 /** Words in the picture and the place they take, in pixels. */
 export type Placed = { node: string; s: string; box: [number, number, number, number] };
 
@@ -413,10 +413,10 @@ export function pageView(s: Stem, o: Look, title = ""): { picture: Canvas; words
   const head = title ? line(title, 15 * k, true) : null;
   // A question that waits stands in the place of the text, with its choices
   const asked = s.asking && beat?.ask;
-  const parts = asked ? [asked.question, ...asked.options.map((q) => q.text), ...(asked.guess ? [{ "": [{ t: "text", s: asked.guess.kind === "sketch" ? "The reader draws the curve in the chart below" : "The reader drags the mark in the picture" } as const] }] : [])] : beat ? [beat.words] : [];
+  const parts = o.alone ? [] : asked ? [asked.question, ...asked.options.map((q) => q.text), ...(asked.guess ? [{ "": [{ t: "text", s: asked.guess.kind === "sketch" ? "The reader draws the curve in the chart below" : "The reader drags the mark in the picture" } as const] }] : [])] : beat ? [beat.words] : [];
   const text = parts.flatMap((q, i) => paragraph([...(asked && i && !asked.guess ? [{ t: "text", s: `${String.fromCharCode(64 + i)}. ` } as const] : []), ...inLocale(q, s.locale)], said(s), { size: 14 * k }, o.width - 24 * k));
   // What stands beside the scene in this beat, in a line of words
-  if (beat && !asked && !o.plain) {
+  if (beat && !asked && !o.plain && !o.alone) {
     const { doc, readouts } = s.block;
     const more = [
       ...readouts.filter((r) => beat.show.readouts.includes(r.id)).map((r) => `${pick(r.label, s.locale) || r.id} ${r.show && !(r.show(s.env) > 0) ? "–" : told(r.f(s.env), r.digits, r, s.env, s.locale)}`),

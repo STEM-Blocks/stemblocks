@@ -137,12 +137,13 @@ The [README of the package](https://github.com/sulurdotdev/stemblocks/blob/main/
 | Tool | What it does |
 | --- | --- |
 | `stem_guide` | Explains the format: a section, a node type, formulas, and the guides of the skill |
-| `stem_plan` | The first step: takes the reader, the ideas and what must be seen for each. It names what is missing, and gives the ready pieces and fields that fit |
+| `stem_make` | Writes a new block in one call, from the model, the scene and a short lesson. It writes the story, repairs slips, saves, names at most three things that are left and shows the end of each beat |
+| `stem_plan` | For writing in stages instead: takes the reader, the ideas and what must be seen for each. It names what is missing, and gives the ready pieces and fields that fit |
 | `stem_blocks` | Finds a bundled block by topic, and reads one or parts of it |
 | `stem_read` | Reads a file of yours, or parts of it |
 | `stem_data` | Finds constants and properties of materials, and converts units. See [Data package](/docs/reference/data) |
 | `stem_check` | Checks names, units, physics and layout, and names the formulas that [no check covers](/docs/concepts/checks#find-a-law-that-proves-something) |
-| `stem_review` | The last step: start and end of each beat in pictures, with its words and what was measured in the picture. The assistant answers for each beat what is missing |
+| `stem_review` | For a closer look: start and end of each beat in pictures, with its words and what was measured in the picture. The assistant answers for each beat what is missing |
 | `stem_render` | Draws a moment, a beat, the whole story, or several moments |
 | `stem_describe` | Says in words what a document holds |
 | `stem_compute` | Works out formulas, for any time and parameters |
@@ -158,7 +159,7 @@ There are two prompts, `explain_phenomenon` and `review_block`. The resources ar
 | Option | What it does |
 | --- | --- |
 | `--root <folder>` | The server may read documents inside this folder. You can give it more than once. Without it, that is the folder where the server starts |
-| `--write` | Lets `stem_patch` write files inside these folders, when the call asks for it |
+| `--write` | Lets `stem_make` and `stem_patch` write files inside these folders |
 | `--workspace` | Takes the folder from the assistant with each call, instead of `--root`. The plugin for Codex uses it |
 | `--http <port>` | Streamable HTTP at `http://127.0.0.1:<port>/mcp` instead of stdio |
 | `--timeout <s>` | Maximum seconds for each document, 20 by default |

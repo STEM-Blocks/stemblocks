@@ -42,7 +42,7 @@ test("what is missing has to be repaired, and nobody runs in circles", () => {
   assert.equal(r.done("g", mended), false);
 });
 
-test("the check leads to the review, and the review opens the gate", async () => {
+test("a review is there for who wants one, and no answer demands it", async () => {
   const root = mkdtempSync(join(tmpdir(), "stem-review-"));
   const client = new Client({ name: "test", version: "0" });
   const call = async (name: string, args: Record<string, unknown>) => {
@@ -57,15 +57,14 @@ test("the check leads to the review, and the review opens the gate", async () =>
     writeFileSync(join(root, "a.json"), JSON.stringify(d));
     await client.connect(new StdioClientTransport({ command: process.execPath, args: [fileURLToPath(new URL("../src/cli.ts", import.meta.url)), "--root", root, "--write"], stderr: "ignore" }));
     const saved = await call("stem_patch", { path: "a.json", patch: {}, save_to: "a.json" });
-    assert.match(saved.said, /NOT FINISHED[\s\S]*Your one next call: stem_review with \{"path": "a\.json"\}/);
+    assert.doesNotMatch(saved.said, /stem_review|stem_plan/);
     const seen = await call("stem_review", { path: "a.json" });
     assert.ok(seen.content.filter((c) => c.type === "image").length >= 2, seen.said);
     assert.match(seen.said, /Measured in the picture:[\s\S]*Does the picture show what the words say/);
     const all = d.story!.map((b) => ({ beat: b.id, seen: "the parts move as the words say", missing: "nothing" }));
     assert.equal((await call("stem_review", { path: "a.json", answers: all.slice(1) })).isError, true);
     assert.match((await call("stem_review", { path: "a.json", answers: all })).said, /finished/);
-    assert.doesNotMatch((await call("stem_patch", { path: "a.json", patch: { title: "A new title for it" }, save_to: "a.json" })).said, /stem_review/);
-    assert.doesNotMatch((await call("stem_check", { path: "a.json" })).said, /NOT FINISHED/);
+    assert.doesNotMatch((await call("stem_check", { path: "a.json" })).said, /NOT FINISHED|stem_review/);
   } finally {
     await client.close();
     rmSync(root, { recursive: true, force: true });

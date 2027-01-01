@@ -42,8 +42,7 @@ const COMMON = new Set("how why what when the and its into from with that this f
 export const closest = (title: string): Sample | undefined => rank(fold(title).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && !COMMON.has(w)), true).find((x) => x.hits >= 2)?.s;
 
 /** The skill speaks of the command line of the repository. This says which tool does the same. */
-const HERE = `> You are using StemBlocks through its MCP server. Use the MCP tools instead of \`pnpm stem\`:
-> \`format\`/\`guides/<x>.md\` -> \`stem_guide\`; \`read\` -> \`stem_read\`; \`check\`/\`prove\` -> \`stem_check\`; \`render\` -> \`stem_render\`; \`compute\` -> \`stem_compute\`; \`describe\` -> \`stem_describe\`; \`data\` -> \`stem_data\`; \`blocks/json/<id>\` -> \`stem_blocks\`; \`patch\` -> \`stem_patch\`; the plan -> \`stem_plan\`, then \`stem_scaffold\`.
+const HERE = `> You are using StemBlocks through its MCP server. Use the MCP tools instead of \`pnpm stem\`: \`make\` -> \`stem_make\`, \`patch\` -> \`stem_patch\`, guides and fields -> \`stem_guide\`, numbers in an answer -> \`stem_compute\`, constants and properties -> \`stem_data\`.
 
 `;
 let text: string | undefined;

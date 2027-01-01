@@ -1,9 +1,37 @@
 /** The work of the tools, all of it by the core. It runs in a worker, so a hard document stops nothing else. */
 import { applyPatch, Stem, type Patch, type StemDoc } from "@sulur/stemblocks";
 import { compute, describe, type Question } from "@sulur/stemblocks/agent";
-import { aim, check, draw, moreErrors, png, prove, review, reviewInWords, type Drawn, type Proof, type Report, type Shot } from "@sulur/stemblocks/node";
+import { ranked, aim, check, draw, ends, lessonGaps, mend, moreErrors, pathIn, png, prove, relearned, review, reviewInWords, written, type Drawn, type Proof, type Report, type Shot } from "@sulur/stemblocks/node";
 
 const open = (doc: StemDoc) => new Stem(doc, { calm: true });
+/** What is left for the author after all that could be repaired by itself. */
+/** A change may also be one of the lesson, although the document holds the story that came out of it. */
+function changed(doc: StemDoc, patch: Patch, lesson?: Record<string, unknown>): { doc: StemDoc; lesson?: Record<string, unknown> } {
+  const { lesson: to, ...rest } = patch as Record<string, unknown>;
+  if (typeof to !== "object" || to === null || !lesson) return { doc: applyPatch(doc, to === null ? (rest as Patch) : patch), lesson };
+  const { learn, ...more } = to as Record<string, unknown>;
+  const own = { ...rest, ...(learn === undefined || "learn" in rest ? {} : { learn }) } as Patch;
+  const now = lessonAfter(lesson, more);
+  const { story, learn: ideas, ...model } = own as Record<string, unknown>;
+  const told = Object.keys(more).length ? relearned(applyPatch(doc, model as Patch), lesson, now) : applyPatch(doc, model as Patch);
+  return { lesson: now, doc: applyPatch(told, { ...(isObj(story) || Array.isArray(story) ? { story } : {}), ...(ideas === undefined ? {} : { learn: ideas }) } as Patch) };
+}
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+/** The lesson with its change: ideas go by their place, as all lists without names do. */
+function lessonAfter(lesson: Record<string, unknown>, change: unknown): Record<string, unknown> {
+  const merge = (a: unknown, b: unknown): unknown => {
+    if (!isObj(b)) return b;
+    if (Array.isArray(a)) return a.flatMap((x, i) => (String(i) in b ? (b[i] === null ? [] : [merge(x, b[i])]) : [x]));
+    const out = { ...(isObj(a) ? a : {}) };
+    for (const [k, v] of Object.entries(b)) if (v === null) delete out[k];
+    else out[k] = merge(out[k], v);
+    return out;
+  };
+  return merge(lesson, change) as Record<string, unknown>;
+}
+
+export type Made = { doc: StemDoc; /** What the story came from, for later changes of it */ lesson?: Record<string, unknown>; /** What was changed without asking */ notes: string[]; /** It can be drawn, so it may be saved */ runs: boolean; errors: string[]; /** What a reader would notice, the most important first */ points: string[]; sheet?: Uint8Array };
+const said = (doc: StemDoc, i: { path: string; message: string; hint?: string }, paths = [i.path]) => `${paths.slice(0, 4).map((p) => pathIn(doc, p)).join(", ") || "the document"}${paths.length > 4 ? ` and ${paths.length - 4} more` : ""}: ${i.message}${i.hint ? `. ${i.hint}` : ""}`;
 /** With all its errors, also those that a first one hides */
 const whole = (doc: StemDoc): Report => {
   const r = check(doc);
@@ -29,6 +57,33 @@ const JOBS = {
   review: ({ doc }: { doc: StemDoc }): { text: string; beats: string[]; sheets: { png: Uint8Array; width: number; height: number }[] } => {
     const r = review(open(doc));
     return { text: reviewInWords(r), beats: r.beats.map((b) => b.id), sheets: r.sheets.map((p) => ({ png: png(p), width: p.width, height: p.height })) };
+  },
+  make: ({ input, doc: old, patch, lesson, seconds }: { /** What stem_make got */ input?: Record<string, unknown>; /** Or a document and its change */ doc?: StemDoc; patch?: Patch; /** The lesson that the document was made from */ lesson?: Record<string, unknown>; seconds: number }): Made => {
+    const first = input ? { ...written(input), lesson: isObj(input.lesson) ? input.lesson : undefined } : { ...changed(old!, patch!, lesson), notes: [] };
+    const { doc, notes, hints, report } = mend(first.doc, seconds * 500);
+    const errors = ranked(report.issues.filter((i) => i.level === "error"), 50).now.map((i) => said(doc, i, i.paths));
+    let s: Stem | undefined;
+    try {
+      s = open(doc);
+    } catch {
+      return { doc, lesson: first.lesson, notes: [...first.notes, ...notes], runs: false, errors, points: [] };
+    }
+    const { picture, trouble } = ends(s);
+    const warned = ranked(report.issues.filter((i) => i.level === "warning"), 50).now.filter((i) => i.weight < 3);
+    // In the words of the lesson, which is what the author wrote
+    const gaps = lessonGaps(doc).map((g) => !first.lesson ? g
+      : /^No beat asks for a guess/.test(g) ? 'The lesson has no "predict". Send {"lesson": {"predict": {"question", "right": {"text", "reply"}, "wrong": [{"text", "reply"}]}}}, about what people get wrong'
+      : /^No beat puts two cases/.test(g) ? 'The lesson has no "compare". Send {"lesson": {"compare": {"say", "set": {...}, "against": {...}, "label"}}}, with one control at two values that look different'
+      : g);
+    const points = [
+      ...warned.filter((i) => i.weight === 1).map((i) => said(doc, i, i.paths)),
+      ...hints,
+      // A test for an idea changes nothing that a reader sees, and is not worth a call
+      ...gaps.filter((g) => !g.includes("has `holds`")),
+      ...warned.filter((i) => i.weight === 2).map((i) => said(doc, i, i.paths)),
+      ...(report.issues.some((i) => /^Words |overlap|cover each other/.test(i.message)) ? [] : trouble.slice(0, 2).map((q) => `Words that cannot be read, ${q}`)),
+    ];
+    return { doc, lesson: first.lesson, notes: [...first.notes, ...notes], runs: true, errors, points, sheet: png(picture) };
   },
   patch: ({ doc, patch }: { doc: StemDoc; patch: Patch }): { doc: StemDoc; report: Report } => {
     const next = applyPatch(doc, patch);

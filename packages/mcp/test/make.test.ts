@@ -1,0 +1,71 @@
+/** One call for a whole block, and short answers after it. */
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { skill } from "../src/assets.ts";
+
+const example = () => JSON.parse(/```json\n([\s\S]*?)```/.exec(skill())![1]) as Record<string, any>;
+
+test("one call makes, saves and shows a block, a patch needs no path, and then it says stop", async () => {
+  const root = mkdtempSync(join(tmpdir(), "stem-make-"));
+  const client = new Client({ name: "test", version: "0" });
+  const call = async (name: string, args: Record<string, unknown>) => {
+    const r = (await client.callTool({ name, arguments: args })) as unknown as { isError?: boolean; content: { type: string; text?: string }[] };
+    return { bad: !!r.isError, pictures: r.content.filter((c) => c.type === "image").length, said: r.content.map((c) => c.text ?? "").join("\n") };
+  };
+  const file = () => JSON.parse(readFileSync(join(root, "a.json"), "utf8"));
+  try {
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [fileURLToPath(new URL("../src/cli.ts", import.meta.url)), "--root", root, "--write"], stderr: "ignore" }));
+    const first = await call("stem_make", { ...example(), save_to: "a.json" });
+    assert.deepEqual([first.bad, first.pictures], [false, 1], first.said);
+    assert.match(first.said, /Saved to a\.json[\s\S]*Finished\. Stop here/);
+    assert.ok(first.said.length < 1200, first.said);
+    assert.ok(!("lesson" in file()) && file().story.length === 5);
+    // Two errors at once. The file stays as it was, and only the repair is sent
+    const bad = await call("stem_patch", { patch: { vars: { v: { expr: "sqrt(2*gg*h)" } }, nodes: { jet: { vec: ["vv", 0, 0] } } } });
+    assert.equal(bad.bad, true);
+    assert.match(bad.said, /gg[\s\S]*vv/);
+    assert.equal(file().nodes.jet.vec[0], "v");
+    const good = await call("stem_patch", { path: "a.json", patch: { vars: { v: { expr: "sqrt(2*g*max(h, 0))" } }, nodes: { jet: { vec: ["v", 0, 0], label: "fast jet" } } } });
+    assert.match(good.said, /Saved to a\.json[\s\S]*Finished\. Stop here\./);
+    assert.equal(file().nodes.jet.label, "fast jet");
+    // With the path as well, a refused change is not lost
+    await call("stem_patch", { path: "a.json", patch: { about: "Kept words.", vars: { v: { expr: "sqrt(2*gg*h)" } } } });
+    await call("stem_patch", { path: "a.json", patch: { vars: { v: { expr: "sqrt(2*g*max(h, 0))" } } } });
+    assert.equal(file().about, "Kept words.");
+    // The lesson may be changed after it was written out, and a picture that is asked for changes no answer
+    const told = await call("stem_patch", { path: "a.json", patch: { lesson: { look: { say: "The tank is still full." } } }, render: { review: true } });
+    assert.equal(told.bad, false, told.said);
+    assert.equal(file().story[0].say, "The tank is still full.");
+    assert.equal(file().story.length, 5);
+    assert.equal(file().nodes.jet.label, "fast jet");
+    assert.ok(Object.values(file().nodes as Record<string, { show?: string }>).every((n) => !/beat.*beat/.test(String(n.show))));
+    // At most three things, and nothing that only costs turns
+    const poor = example();
+    for (const i of poor.lesson.ideas) delete i.holds;
+    delete poor.checks;
+    const left = await call("stem_make", { ...poor, save_to: "b.json" });
+    assert.match(left.said, /1\. checks: No physics is checked/);
+    assert.ok(!/^4\. /m.test(left.said));
+    assert.doesNotMatch(left.said, /stem_review|stem_plan|stem_check/);
+    await call("stem_patch", { patch: { title: "How a tank empties" } });
+    assert.match((await call("stem_patch", { patch: { title: "How a tank gets empty" } })).said, /Finished\. Stop here\./);
+    // A refused first call, and a repair that brings a part of the document along
+    const typo = example();
+    typo.vars.v.expr = "sqrt(2*gg*h)";
+    assert.equal((await call("stem_make", { ...typo, save_to: "c.json" })).bad, true);
+    const mended = await call("stem_patch", { document: { title: "How a tank runs dry" }, patch: { vars: { v: { expr: "sqrt(2*g*max(h, 0))" } } } });
+    assert.match(mended.said, /Saved to c\.json/);
+    // A file that somebody else wrote is not written over
+    const other = await call("stem_make", { ...example(), save_to: "../x.json" });
+    assert.equal(other.bad, true);
+  } finally {
+    await client.close();
+    rmSync(root, { recursive: true, force: true });
+  }
+});

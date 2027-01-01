@@ -6,7 +6,7 @@ import { check, lessonGaps } from "../src/node.ts";
 import { atLevel, type LevelFile } from "../src/levels.ts";
 import { sentences, translate } from "../src/translate.ts";
 
-const skill = readFileSync(new URL("../../../skills/stemblocks/SKILL.md", import.meta.url), "utf8");
+const skill = readFileSync(new URL("../../../skills/stemblocks/guides/the-story.md", import.meta.url), "utf8");
 const lesson = JSON.parse(`{${/```json\n("learn": \[[\s\S]*?\n\])\n```/.exec(skill)![1]}}`) as Pick<StemDoc, "learn" | "story">;
 const doc = (learn: unknown = lesson.learn): StemDoc => ({
   stem: 1, id: "cart", title: "How mass slows a swing", about: "A cart swings between two springs.",

@@ -183,6 +183,30 @@ export function draw(s: Stem, o: Shot): Drawn {
   return { picture: contactSheet(pages, look.background, !!o.dark), count: pages.length, marks: [], trouble, ...(beatWords.length ? { beats: beatWords } : {}) };
 }
 
+/** The end of each beat on one small sheet, or the start, middle and end of a block without a story. */
+export function ends(s: Stem, width = 380): { picture: Picture; trouble: string[] } {
+  const look = { width, background: "#ffffff", alone: true };
+  s.theme = light;
+  const trouble = new Set<string>();
+  const add = (title: string, where: string) => {
+    const page = pageView(s, { ...look, fade: fadeOf(s) }, title);
+    for (const q of page.trouble) trouble.add(`${where}: ${q}`);
+    return page.picture;
+  };
+  const pages = s.beats.length
+    ? s.beats.slice(0, 9).map((b, i) => {
+        toBeat(s, b.id);
+        // Without `until` a beat plays to the end of the run
+        s.seek(spanOf(s, b.id)[1]);
+        return add(`${i + 1}. ${b.id}`, b.id);
+      })
+    : (s.block.doc.time ? [0, 0.5, 1] : [0]).map((q) => {
+        s.seek(q * s.duration);
+        return add(`t = ${+s.t.toPrecision(3)}`, `t = ${+s.t.toPrecision(3)}`);
+      });
+  return { picture: contactSheet(pages, look.background, false), trouble: [...trouble] };
+}
+
 /** One beat of a review: what it says and what is really in its picture. */
 export type Reviewed = { id: string; title: string; words: string; /** What the reader shall take from it */ ideas: string[]; facts: string[] };
 /** Two beats stand on one sheet, each with its start and its end, so that the words can be read. */

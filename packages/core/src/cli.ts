@@ -3,7 +3,7 @@
  * The command line: check a block, look at it, ask it, edit it. Made for an agent that writes
  * blocks without a browser, and as useful to a person.
  */
-import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { parseArgs } from "node:util";
 import { parentPort, Worker, workerData } from "node:worker_threads";
@@ -13,7 +13,9 @@ import { proofInWords, prove } from "./proof.ts";
 import { formatList, formatOf, noFormat } from "./format.ts";
 import { applyPatch, partOf, print, type Patch } from "./patch.ts";
 import { moreErrors } from "./repair.ts";
-import { aim, draw, fadeOf, png, review, reviewInWords, widthOf, type Shot } from "./render.ts";
+import { lessonGaps } from "./lesson.ts";
+import { mend, pathIn, written } from "./make.ts";
+import { aim, draw, ends, fadeOf, png, review, reviewInWords, widthOf, type Shot } from "./render.ts";
 import { docSchema } from "./spec.ts";
 import { Stem } from "./stem.ts";
 import { toSvg } from "./svg.ts";
@@ -40,7 +42,9 @@ const HELP = `stemblocks <command>
       --marks                      Numbers on the parts instead, and a list of what they are
       --view 2d|iso|3d  --from front|top|side  --explode 1  --dark  --phone  --width 900  --plain (only the scene, no words)
       --at "stem:id?t=2.4&k=300"   A cited moment
-  review <file> [-o out.png]       The last step: start and end of each story beat in pictures (out-1.png, out-2.png, ...), its words
+  make <file> [-o out.json]        A whole block from its model, its scene and a short lesson, as the skill shows it. Repairs slips
+                                   and draws the end of each beat
+  review <file> [-o out.png]       Start and end of each story beat in pictures (out-1.png, out-2.png, ...), its words
                                    with live numbers, and what was measured in each picture. Then name what is missing in each beat
   describe <file>                  The model, the parts and the story in words
   compute <file> <expr...>         Values of formulas. --t, --set, --over k:0:10:5
@@ -293,6 +297,25 @@ switch (workerData === CHECKER ? CHECKER : o.help ? "help" : cmd) {
       const r = compute(s, { exprs: rest, set: numbers(o.set), t: +(o.t ?? 0), over: name ? { name, from: +from, to: +to, steps: steps ? +steps : undefined } : undefined });
       say(r.columns.map((c, i) => (r.units[i] ? `${c} [${r.units[i]}]` : c)).join("\t"));
       r.rows.forEach((x) => say(x.map((v) => +v.toPrecision(6)).join("\t")));
+    } catch (e) {
+      fail((e as Error).message);
+    }
+    break;
+  }
+  case "make": {
+    if (!file) fail("make needs a file with the model, the nodes and a lesson, as the skill shows it");
+    try {
+      const made = written(read(file) as unknown as Record<string, unknown>);
+      const { doc, notes, hints, report } = mend(made.doc);
+      [...made.notes, ...notes].forEach((n) => say(`repaired  ${n}`));
+      report.issues.forEach((i) => say(show({ ...i, path: pathIn(doc, i.path) })));
+      if (!report.ok) fail("Nothing written");
+      for (const g of [...hints, ...lessonGaps(doc)]) say(`  lesson: ${g}`);
+      const out = (o.out ?? `${doc.id}.json`).replace(/\.(?:json|png)$/, "");
+      if (existsSync(`${out}.json`) && !o.write) fail(`${out}.json exists already. Add --write to replace it`);
+      writeFileSync(`${out}.json`, print(doc));
+      writeFileSync(`${out}.png`, png(ends(new Stem(doc, { calm: true })).picture));
+      say(`Wrote ${out}.json, and the end of each beat to ${out}.png`);
     } catch (e) {
       fail((e as Error).message);
     }

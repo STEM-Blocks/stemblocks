@@ -119,9 +119,19 @@ pnpm stem render blocks/json/coupled-carts.json --times 0,1.2,2.35 -o times.png
 times.png, 3 moments of coupled-carts
 ```
 
+## make
+
+Menulis satu blok utuh dari file yang berisi model, node, dan `lesson` singkat, seperti contoh di skill.
+
+```bash
+pnpm stem make idea.json -o tank.json
+```
+
+Perintah ini menulis cerita beserta semua pengaturannya, memperbaiki salah tulis, dan mencetak setiap perbaikan. Lalu blok disimpan, dan akhir tiap beat digambar di sebelahnya. `--write` menimpa file yang sudah ada.
+
 ## review
 
-Langkah terakhir sebelum sebuah blok selesai.
+Untuk melihat cerita yang sudah jadi dengan lebih teliti.
 
 ```bash
 pnpm stem review blocks/json/rc-circuit.json -o review.png

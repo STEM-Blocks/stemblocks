@@ -75,18 +75,18 @@ after(async () => {
 
 test("tools, resources and prompts are described", async () => {
   const { tools } = await reads.listTools();
-  assert.deepEqual(tools.map((t) => t.name), ["stem_data", "stem_guide", "stem_plan", "stem_blocks", "stem_read", "stem_check", "stem_review", "stem_render", "stem_describe", "stem_compute", "stem_patch", "stem_scaffold"]);
+  assert.deepEqual(tools.map((t) => t.name), ["stem_data", "stem_guide", "stem_make", "stem_plan", "stem_blocks", "stem_read", "stem_check", "stem_review", "stem_render", "stem_describe", "stem_compute", "stem_patch", "stem_scaffold"]);
   for (const t of tools) {
     assert.ok(t.description && t.title && t.annotations?.readOnlyHint, t.name);
     // Long texts are not sent a second time as data
-    assert.equal(!t.outputSchema, ["stem_guide", "stem_plan", "stem_read", "stem_review", "stem_render", "stem_describe", "stem_patch"].includes(t.name), t.name);
+    assert.equal(!t.outputSchema, ["stem_guide", "stem_make", "stem_plan", "stem_read", "stem_review", "stem_render", "stem_describe", "stem_patch"].includes(t.name), t.name);
   }
   const edit = (await writes.listTools()).tools.find((t) => t.name === "stem_patch");
   assert.equal(edit?.annotations?.readOnlyHint, false);
   const { resources } = await reads.listResources();
   assert.ok(resources.some((r) => r.uri === "stemblocks://blocks/slider-crank"));
   const text = async (uri: string) => (await reads.readResource({ uri })).contents[0] as { text: string };
-  assert.match((await text("stemblocks://skill")).text, /stem_guide[\s\S]*Before you write/);
+  assert.match((await text("stemblocks://skill")).text, /stem_guide[\s\S]*How a tank runs empty/);
   assert.equal(JSON.parse((await text("stemblocks://schema")).text).title, "StemBlocks document");
   assert.equal(JSON.parse((await text("stemblocks://blocks/collision")).text).id, "collision");
   await assert.rejects(reads.readResource({ uri: "stemblocks://blocks/nope" }), /not found/i);
@@ -106,7 +106,7 @@ test("physical properties, as a value and as a curve", async () => {
 test("the guide and the bundled blocks", async () => {
   assert.match(words(await reads.callTool({ name: "stem_guide", arguments: {} }) as unknown as Result), /Node types:[\s\S]*spring/);
   const g = words(await call(reads, "stem_guide", { topics: ["states", "spring", "formulas", "skill"] }));
-  for (const w of ["rate", "Radius of the coil", "quantile", "Before you write"]) assert.ok(g.includes(w), w);
+  for (const w of ["rate", "Radius of the coil", "quantile", "How a tank runs empty"]) assert.ok(g.includes(w), w);
   refused(await call(reads, "stem_guide", { topics: ["sprung"] }), /Close to it: spring/);
   assert.match(words(await call(reads, "stem_guide", { topics: ["guides/formulas.md"] })), /^#/);
   const half = await call(reads, "stem_guide", { topics: ["damper", "rod"] });

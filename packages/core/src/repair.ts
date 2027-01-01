@@ -93,6 +93,8 @@ export function moreErrors(doc: StemDoc, first: readonly Issue[]): Issue[] {
     now = errors(checkForm(r.doc as unknown as StemDoc));
     for (const i of now) {
       const [section, key, ...rest] = i.path.split(".");
+      // Too few entries, because some were left out here
+      if (key === undefined && r.from.has(section) && /^Needs /.test(i.message)) continue;
       const at = r.from.get(section)?.[Number(key)];
       const own = at === undefined ? i : { ...i, path: [section, at, ...rest].join(".") };
       const id = `${own.path}\n${own.message}`;
