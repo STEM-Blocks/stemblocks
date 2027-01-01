@@ -10,7 +10,8 @@ import { FACES, facePose, isFace } from "./facing.ts";
 import { aspectOf, USUAL } from "./layout.ts";
 import { light } from "./look.ts";
 import { wordAt } from "./loupe.ts";
-import type { V3 } from "./math.ts";
+import { toldOf } from "./lens.ts";
+import { dot, sub, type V3 } from "./math.ts";
 import { Sim } from "./model.ts";
 import { compileScene, SceneRunner, type Item, type LabelItem } from "./scene.ts";
 import { labelExtent, pick, plain } from "./text.ts";
@@ -199,31 +200,137 @@ function* steps<K extends Mode | Face>(b: Block, apart: boolean, params: Readonl
   }
   return f as Record<K, Frame>;
 }
-/** A picture stays as it is, so that sizes can be compared, until the scene has shrunk to this share of it. */
-export const KEEP = 0.6;
-/** While a hand moves a control it stays longer: what gets smaller must look smaller, or the control seems to do nothing. */
-export const KEEP_MOVED = 0.4;
-/** Whether a new frame still lies inside the old one, and is not lost in it. */
-export const holds = (was: Frame, now: Frame, keep = KEEP): boolean =>
-  now.width * 0.96 + 2 * Math.hypot(...now.center.map((v, i) => v - was.center[i])) <= was.width && now.width > was.width * keep;
-/** When a picture has to change after all, it is by this much or by a power of it. So a part that grew looks larger than before, or the rest smaller. */
-const STEP = 1.4;
-/** A scene that needs only a little more room gets only that, which hardly shows. Otherwise the picture would go back and forth while a slider moves */
-const LITTLE = 1.15;
-/** A picture that is wider than it has to be by less than this is left as it is */
-export const HARDLY = 1.2;
-/** The next picture for a control that moved: in the same place where the scene still fits there, and wider or narrower by whole steps. */
-export function stepped(was: Frame, now: Frame, aspect: number): Frame {
-  const d = Math.hypot(...now.center.map((v, i) => v - was.center[i]));
-  const fit = (need: number, center: V3, off: number): Frame => {
-    const k = need / was.width;
-    const width = was.width * (k > 1 && k <= LITTLE ? LITTLE : STEP ** Math.ceil(Math.log(k) / Math.log(STEP) - 1e-6));
-    // What it takes up of a picture that is larger than it needs
-    return { ...now, center, width, span: Math.min(1, (now.span * now.width + 2 * off) / width), ...(now.rise !== undefined && { rise: Math.min(1, (now.rise * now.width + 2 * off * aspect) / width) }) };
-  };
-  const here = fit(now.width * 0.96 + 2 * d, was.center, d);
-  // In a corner of a picture that is much too large it would be lost
-  return here.width > now.width * STEP * 1.1 ? fit(now.width, now.center, 0) : here;
+/**
+ * The home of a block: one picture that holds what the story and the ends of the controls reach, as long as the opening
+ * keeps a good size in it. Every setting that fits is drawn in it, so a longer rod looks longer and the rest keeps its size.
+ * The opening picture gets at most this much smaller for it. On a phone every pixel counts.
+ */
+const ROOM = { page: 1.6, phone: 1.3 } as const;
+/** An end that needs this many times the opening picture gets a scale of its own, whatever room the home has */
+const FAR = 3;
+/** A scene that takes up less than this share of the home comes closer, but never so far that it looks as large as a larger one */
+const SMALLEST = 0.45;
+/** How much of the difference in size is still seen then: 1 is all, and 0 none */
+const SEEN = 0.35;
+/** What is measured quickly may have been a little larger between two moments. The picture has an edge for that */
+const EDGE = 1.03;
+const QUICK = [0, 0.47, 0.999];
+
+/** The settings that a home is made for: those that the story shows, and the ends of each control by itself. */
+export function endsOf(doc: StemDoc): { told: Record<string, number>[]; ends: Record<string, number>[] } {
+  // A hidden setting, such as the one that counts the beats, brings parts in and moves none of them
+  const seen = new Set<string>();
+  const told = toldOf(doc).filter((s) => {
+    const key = Object.entries(s).filter(([n]) => !doc.params?.[n]?.hidden).map(([, v]) => v).join();
+    return !seen.has(key) && seen.add(key);
+  });
+  const ends = Object.entries(doc.params ?? {}).filter(([, p]) => !p.hidden)
+    .flatMap(([n, p]) => (p.options ? p.options.map((o) => o.value) : [p.min, p.max]).flatMap((v) => (v === undefined || v === p.value ? [] : [{ ...told[0], [n]: v }])));
+  return { told: told.slice(0, ENDS), ends: ends.slice(0, ENDS) };
+}
+/** A run that takes long to solve is not solved for settings that nobody has asked for. */
+export const quick = (b: Pick<Block, "program">): boolean => !b.program.fields.length && ![...b.program.runs.values()].some((r) => r.slow);
+
+/** So many pieces of work on a setting that nobody has asked for. A long run of a swing takes half of them */
+const PIECES = 800;
+/** Goes on with the work piece by piece, and gives up on one that does not end. */
+export function* bounded<T>(work: Generator<void, T>): Generator<void, T> {
+  for (let k = 0; k < PIECES; k++) {
+    const r = work.next();
+    if (r.done) return r.value;
+    yield;
+  }
+  throw new Error("Takes too long");
+}
+const homes = new WeakMap<Block, Map<boolean, Record<Mode, Frame>>>();
+export const homeOf = (b: Block, small = false): Record<Mode, Frame> => finish(homeSteps(b, small));
+/** Works the home out bit by bit, and calls `also` for each setting while its run is at hand. */
+export function* homeSteps(b: Block, small = false, also?: (params: Readonly<Record<string, number>>) => void): Generator<void, Record<Mode, Frame>> {
+  let m = homes.get(b);
+  if (!m) homes.set(b, (m = new Map()));
+  const known = m.get(small);
+  if (known) return known;
+  const first = yield* frameSteps(b, false, {}, small);
+  const { view } = b.doc;
+  const { told, ends } = endsOf(b.doc);
+  const rest = quick(b) && !(view?.center && view.width) ? [...told.slice(1), ...ends] : [];
+  const all: Record<string, Frame>[] = [];
+  for (const s of rest) {
+    try {
+      all.push(yield* bounded(measure(b, false, Object.entries(b.doc.params ?? {}).map(([n, p]) => [n, s[n] ?? p.value] as const), small, MODES, QUICK)));
+      also?.(s);
+    } catch {
+      // A setting that cannot be worked out, or not soon, is told about when somebody goes there. It does not keep the block from opening
+    }
+  }
+  const aspect = aspectOf(b.doc, small);
+  const out = Object.fromEntries(MODES.map((mode) => [mode, joint(first[mode], all.map((f) => f[mode]), cameraOf(poseOf(view, mode), aspect), small ? ROOM.phone : ROOM.page)])) as Record<Mode, Frame>;
+  m.set(small, out);
+  return out;
+}
+/** Half of what a scene takes up in its frame, along the picture and up. */
+const halves = (f: Frame, aspect: number): [number, number] => [(f.span * f.width) / 2, ((f.rise ?? 1) * f.width) / aspect / 2];
+function joint(first: Frame, all: readonly Frame[], cam: Camera, room: number): Frame {
+  const { aspect } = cam;
+  const axes = [cam.right, cam.up];
+  const own = halves(first, aspect);
+  const [lo, hi] = [own.map((v) => -v), [...own]];
+  let parts = false;
+  for (const f of all) {
+    if (!alike(first, f) || f.width > FAR * first.width) continue;
+    const half = halves(f, aspect);
+    const d = sub(f.center, first.center);
+    axes.forEach((a, i) => {
+      lo[i] = Math.min(lo[i], dot(d, a) - half[i]);
+      hi[i] = Math.max(hi[i], dot(d, a) + half[i]);
+    });
+    parts = true;
+  }
+  if (!parts) return first;
+  const need = Math.max(hi[0] - lo[0], (hi[1] - lo[1]) * aspect) / 0.95;
+  // What hardly needs more gets nothing, and the picture is as large as it can be
+  if (need <= first.width * EDGE) return first;
+  const width = Math.min(need, room * first.width);
+  const center = [...first.center] as V3;
+  axes.forEach((a, i) => {
+    // The opening stays whole in it
+    const free = Math.max(0, (width * 0.95) / (i ? aspect : 1) / 2 - own[i]);
+    const by = Math.min(free, Math.max(-free, (lo[i] + hi[i]) / 2));
+    for (let k = 0; k < 3; k++) center[k] += a[k] * by;
+  });
+  const share = (i: number) => Math.min(1, (2 * Math.max(...[lo, hi].map((e) => Math.abs(e[i] - dot(sub(center, first.center), axes[i]))))) / (width / (i ? aspect : 1)));
+  return { ...first, center, width, span: share(0), rise: share(1) };
+}
+/**
+ * The picture of one setting. What fits into the home is drawn in it. What is larger gets the room that it needs, and then
+ * fills its picture, as nothing smaller does. What is much smaller comes closer, but still looks smaller. It follows from
+ * the setting alone, and not from what was moved before.
+ */
+export function steady(home: Frame, best: Frame, cam: Pick<Camera, "right" | "up" | "aspect">): Frame {
+  if (home === best) return home;
+  // Another scene has no scale in common with it
+  if (!alike(home, best)) return best;
+  const least = SMALLEST * home.width;
+  const width = best.width < least ? Math.max(best.width, home.width * (best.width / least) ** (1 - SEEN)) : best.width <= home.width * EDGE ? home.width : best.width;
+  const { aspect } = cam;
+  const d = sub(best.center, home.center);
+  const half = halves(best, aspect);
+  const center = [...home.center] as V3;
+  let moved = false;
+  const off = [cam.right, cam.up].map((a, i) => {
+    const far = dot(d, a);
+    const free = Math.max(0, (width * 0.97) / (i ? aspect : 1) / 2 - half[i]);
+    const by = Math.max(far - free, Math.min(far + free, 0));
+    if (Math.abs(by) > 1e-3 * width) {
+      moved = true;
+      for (let k = 0; k < 3; k++) center[k] += a[k] * by;
+      return Math.abs(far - by);
+    }
+    return Math.abs(far);
+  });
+  if (!moved && width === home.width) return home;
+  const share = (i: number, own: number) => Math.min(1, Math.max(own, (2 * (off[i] + half[i])) / (width / (i ? aspect : 1))));
+  return { ...best, center, width, span: share(0, home.span), rise: share(1, home.rise ?? 1) };
 }
 /** Whether two frames show the same thing. A beat that changes to another scene has no scale in common with the one before. */
 export const alike = (was: Frame, now: Frame): boolean =>
@@ -232,12 +339,15 @@ export const alike = (was: Frame, now: Frame): boolean =>
 export const MOMENTS = [0, 0.1, 0.22, 0.33, 0.47, 0.6, 0.71, 0.86, 0.999];
 const SMALL = 14;
 const BETWEEN = [0.03, 0.065, 0.14, 0.18, 0.26, 0.295, 0.37, 0.42, 0.51, 0.555, 0.64, 0.675, 0.755, 0.805, 0.905, 0.95];
-function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, number])[], small: boolean, from: readonly (Mode | Face)[]): Generator<void, Record<string, Frame>> {
+function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, number])[], small: boolean, from: readonly (Mode | Face)[], few?: readonly number[]): Generator<void, Record<string, Frame>> {
   // What the author framed by hand was framed for the view of the author
   const view = isFace(from[0]) ? { ...b.doc.view, center: undefined, width: undefined } : (b.doc.view ?? {});
   const own = { center: view.center as V3, width: view.width!, span: 1 };
   if (view.center && view.width) return Object.fromEntries(from.map((m) => [m, own]));
   const sim = new Sim(b.program, 2);
+  // To find where a run is over takes longer than all the rest. For a quick look it is taken to be as in the opening
+  const part = few && b.program.held ? sim.duration / (sim.written || 1) : 1;
+  if (few) sim.whole = true;
   for (const [n, v] of picks) sim.set(n, v);
   yield* sim.prepare();
   if (b.scene.arranger) yield* b.scene.arranger.prepare(sim.e, small);
@@ -270,7 +380,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
     above = 0;
   };
   const look = (s: number) => {
-    sim.at(sim.duration * s);
+    sim.at(sim.duration * part * s);
     for (const flat of looks) {
       const items = run.items({ theme: light, coarse: true, width: widths[flat], small, explode: +apart, flat });
       hulls[flat].add(items, s);
@@ -354,13 +464,13 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
     look(0);
   }
   // A small scene is drawn at once, so its quick turns are not missed either
-  const grid = b.scene.nodes.length > SMALL ? MOMENTS : [...MOMENTS, ...BETWEEN].sort((a, b) => a - b);
+  const grid = few ?? (b.scene.nodes.length > SMALL ? MOMENTS : [...MOMENTS, ...BETWEEN].sort((a, b) => a - b));
   if (sim.duration && !apart) for (const t of grid.slice(1)) {
     yield;
     look(t);
   }
   // What turns or flies may have reached further just before or after the moments that were looked at
-  if (sim.duration && !apart) {
+  if (sim.duration && !apart && !few) {
     const near = new Set<number>();
     for (const h of hulls) for (const t of h.peaks()) {
       const i = grid.indexOf(t);

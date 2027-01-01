@@ -216,7 +216,7 @@ const film = () => ({
 test("steps play one piece of the run after the other, and what is over stays", () => {
   const { doc } = written(film());
   const spans = doc.story!.map((b) => [b.at, b.until]);
-  assert.deepEqual(spans, [[0, 4], [0, 4], [4, 8], [8, 12], [12, 12], [9, 12], [12, 12]], "two cases that still move play their last seconds");
+  assert.deepEqual(spans, [[0, 4], [0, 4], [4, 8], [8, 12], [12, 12], [3.96, 12], [12, 12]], "two cases play together from where something begins to move");
   // Without any time from the author the parts tell when
   const e = film();
   for (const i of e.lesson.ideas) delete i.until;

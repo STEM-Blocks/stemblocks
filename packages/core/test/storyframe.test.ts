@@ -15,15 +15,14 @@ const story = (heights: number[]): StemDoc => ({
 test("one stage fits the usual shape across settings, whichever beat opens first", () => {
   const stem = new Stem(story([10, 2, 2]), { calm: true });
   const aspect = stem.storyAspect;
-  assert.ok(aspect > 4);
   stem.goto("step0");
   assert.equal(stem.storyAspect, aspect);
-  assert.ok(stem.camera(aspect, true).width / aspect >= 10);
+  const tall = stem.camera(aspect, true);
+  assert.ok(tall.width >= 10 && tall.width / aspect >= 10, "the tallest bar is whole");
   stem.goto("step2");
   assert.equal(stem.storyAspect, aspect);
-  const wide = stem.camera(aspect, true);
-  assert.ok(wide.width >= 10 && wide.width < 12);
-  assert.ok(stem.camera(aspect).width > wide.width * 2);
+  // The bar is five times lower, and looks it
+  assert.ok(Math.abs(stem.camera(aspect, true).width / tall.width - 1) < 1e-6);
   stem.fit(390);
   assert.equal(stem.camera(1.5, true).width, stem.camera(1.5).width);
 });

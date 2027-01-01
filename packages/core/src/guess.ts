@@ -13,6 +13,7 @@ import type { V3 } from "./math.ts";
 import { Sim, tryCompile, type Program } from "./model.ts";
 import { samplePlot, type CPlot, type Curves } from "./plot.ts";
 import { SceneRunner, type SceneProgram } from "./scene.ts";
+import { steadied } from "./steady.ts";
 import type { Stem } from "./stem.ts";
 import type { Beat, Issue, StemDoc, Text } from "./types.ts";
 
@@ -357,12 +358,12 @@ export function windowOf(s: Stem, plots: readonly CPlot[]): number | undefined {
 }
 export function shownTo(s: Stem, p: CPlot, c: Omit<Curves, "now">, end: number | undefined): Omit<Curves, "now"> {
   const shut = shutIn(s, p);
-  if (end === undefined) return shut ? open(p, c) : c;
+  if (end === undefined) return steadied(s.block, p, shut ? open(p, c) : c);
   const x: [number, number] = [c.x[0], Math.min(c.x[1], c.x[0] + (end - c.x[0]) * 1.04)];
-  if (!shut) return { ...c, x };
+  if (!shut) return steadied(s.block, p, { ...c, x }, false);
   // What comes after the drawing does not press it flat
   const { y, y2 } = open(p, { ...c, ys: c.ys.map((ys, i) => ys.map((v, k) => (c.xss[i][k] > end ? NaN : v))), points: c.points.filter((q) => q.x <= end) });
-  return { ...c, x, y, y2 };
+  return steadied(s.block, p, { ...c, x, y, y2 }, false);
 }
 /** A line in the pixels of a chart, kept inside its field. */
 export const lineIn = (c: Chart, i: number, g: Drawn): [number, number][] => g.sketch.map(([t, v]) => [c.X(t), inside(c, v, i)]);
