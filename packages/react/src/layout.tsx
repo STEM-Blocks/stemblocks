@@ -3,7 +3,8 @@ import type { Stem, Ui, UiBox, UiPart, UiPlace } from "@sulur/stemblocks";
 import { aspectOf, hasPlayback, roomFinder, stacks, uiOf, UI } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { Desk } from "./fit.tsx";
+import { dockOf, goesUnder, tableFits, WIDE } from "./fill.ts";
+import { Desk, useFill } from "./fit.tsx";
 import { StemFold } from "./fold.tsx";
 import { Icon } from "./icons.tsx";
 import { StemControls, StemEquations, StemPin, StemPinned, StemPlots, StemReadouts, StemReset, StemSave } from "./panels.tsx";
@@ -38,13 +39,13 @@ function filled(stem: Stem, part: Folding, only?: readonly string[]): boolean {
   }
   return some(Object.keys(doc[part] ?? {}));
 }
-function inside(part: Folding, only?: readonly string[], large = false): ReactNode {
+function inside(part: Folding, only?: readonly string[], large = false, calm = false): ReactNode {
   if (part === "controls") return <StemControls only={only} />;
   if (part === "legend") return <StemLegend />;
   if (part === "trials") return <StemTrials />;
   if (part === "readouts") return <StemReadouts only={only} />;
   if (part === "units") return <StemUnits />;
-  if (part === "plots") return <StemPlots only={only} large={large} />;
+  if (part === "plots") return <StemPlots only={only} large={large} calm={calm} />;
   return <StemEquations only={only} />;
 }
 const sized = ({ width, height, columns, x, y }: UiBox) => {
@@ -61,7 +62,7 @@ const sized = ({ width, height, columns, x, y }: UiBox) => {
  * One part of the interface with its name, at the place and size you give it. Put it anywhere inside
  * StemRoot. With `place="over"` inside StemStage it floats on the scene, and readers can drag it.
  */
-export function StemPanel({ part, only, runs, place, at, x, y, width, height, size, columns, order: _, open, fold = true, move = true, style, ...props }: { part: Folding; only?: readonly string[]; /** The page also has the table of saved runs: the controls then save a run in place of pinning a setting */ runs?: boolean } & UiBox & Omit<ComponentProps<"div">, "part">) {
+export function StemPanel({ part, only, runs, place, at, x, y, width, height, size, columns, order: _, open, fold = true, move = true, calm, style, ...props }: { part: Folding; /** One chart is open, and the others are a line each */ calm?: boolean; only?: readonly string[]; /** The page also has the table of saved runs: the controls then save a run in place of pinning a setting */ runs?: boolean } & UiBox & Omit<ComponentProps<"div">, "part">) {
   const { stem, words } = useBlock();
   useSnap(stem, (s) => s.doc);
   const own = useSnap(stem, (s) => s.folds[part]);
@@ -69,7 +70,7 @@ export function StemPanel({ part, only, runs, place, at, x, y, width, height, si
   const trialCount = useSnap(stem, () => (part === "trials" ? stem.trials.length : 0));
   // What stands here could answer the question. The legend leaves its values out, and keeps the page still
   if ((waits && part !== "legend") || !filled(stem, part, only)) return null;
-  const body = <>{inside(part, only)}{part === "controls" && place !== "box" && <><StemReset />{runs && filled(stem, "trials") ? <StemSave /> : <StemPin />}</>}</>;
+  const body = <>{inside(part, only, false, calm)}{part === "controls" && place !== "box" && <><StemReset />{runs && filled(stem, "trials") ? <StemSave /> : <StemPin />}</>}</>;
   const word = part === "readouts" ? words.values : words[part];
   const name = word[0].toLocaleUpperCase(stem.locale) + word.slice(1);
   return (
@@ -145,7 +146,7 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
   const body = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState(false);
   useEffect(() => {
-    const observer = new ResizeObserver(([entry]) => setRoom(entry.contentRect.width >= 860));
+    const observer = new ResizeObserver(([entry]) => setRoom(entry.contentRect.width >= WIDE));
     observer.observe(body.current!);
     return () => observer.disconnect();
   }, []);
@@ -164,7 +165,7 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
   const put = (p: UiPart): ReactNode => {
     if (folds(p)) {
       const { free: _, ...box } = at[p];
-      return <StemPanel key={p} part={p} only={only[p]} runs={runs} {...box} />;
+      return <StemPanel key={p} part={p} only={only[p]} runs={runs} {...box} {...(p === "plots" && { calm: calm && at.plots.free })} {...(p === "readouts" && fill && !now && at.readouts.free && box.open === undefined && { open: table })} />;
     }
     const part = {
       title: <Title id={title} data-slot="stem-title"><Named text={doc.title} /></Title>,
@@ -205,9 +206,26 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
   const across = long && shape > 2.6;
   // At rest a low picture gets more of the width, or it would be a strip
   const strip = !now && !scene && aspectOf(doc, false) > 2;
+  // Alone on a page, a block has the height of the window for the scene and its charts. A size from the author or the page goes first
+  const asked = useMemo(() => dockOfStory(stem), [stem.block]);
+  const fill = useFill(body, {
+    on: room && seat.at === "page" && !scene?.height && !scene?.share && beside.length > 0,
+    aspect: shape ?? (now ? stem.storyAspect : aspectOf(doc, false)), dock: now ? asked : undefined, words: now ? 320 : 350, charts: at.plots.free && beside.includes("plots"),
+    of: `${doc.id} ${stem.snap.version} ${!!now}`,
+  });
+  /** The strip with the controls in this step */
+  const strap = !fill ? 0 : now ? dockOf(at.controls.place === "box" ? now.params.length : 0, legendOf(stem), !!stem.pinned) : fill.aside ? 0 : fill.dock;
+  const under = !!fill && !fill.across && at.plots.free && goesUnder(fill.spare, strap) && (now ? side.includes("plots") && filled(stem, "plots", only.plots) : beside.includes("plots"));
+  const calm = !!fill && !now && (!under || stacks(stem.block.plots).length > 2);
+  const aside = !!fill?.aside && !now;
+  const table = !!fill && tableFits({ room: fill.across ? fill.room - fill.height - 60 : fill.room, rows: aside ? Infinity : stem.block.readouts.length, charts: under || !beside.includes("plots") ? 0 : stacks(stem.block.plots).length });
+  const wider = fill ? fill.across : across;
+  const right = under && now ? side.filter((p) => p !== "plots") : side;
+  const letter = fill ? Math.min(fill.letter, 1.2) : 1;
   const top = above.filter((p) => !folds(p));
   const wide = scene?.share ? Math.min(Math.max(scene.share, 0.3), 0.85) : undefined;
   const more = now ? parts("more").filter((p) => p === "units" || !at[p].free) : parts("more");
+  const dock = <StemDock parts={boxed.filter(folds)} only={only} page={ui} runs={runs} />;
   return (
     <figure
       data-slot="stem" data-stem={doc.id} id={doc.id} aria-labelledby={at.title.place === "none" ? undefined : title}
@@ -221,7 +239,7 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
       )}
       {hint && beat === null && <p data-slot="stem-hint">{hint}</p>}
       {above.filter(folds).map(put)}
-      <div ref={body} data-slot="stem-body" data-many={many && !charts.columns && (charts.free || charts.place === "beside") || undefined} data-story={now ? "" : undefined} data-across={across || undefined} data-long={long || undefined} data-low-scene={strip || undefined} style={shape ? { "--stem-story-aspect": shape } as CSSProperties : undefined} data-turned={scene?.side === "right" || undefined}>
+      <div ref={body} data-slot="stem-body" data-many={many && !charts.columns && (charts.free || charts.place === "beside") || undefined} data-story={now ? "" : undefined} data-across={(wider && !!now) || undefined} data-fill={fill ? (fill.across ? "across" : under ? "under" : "beside") : undefined} data-long={long || undefined} data-low-scene={strip || undefined} style={{ ...(shape && { "--stem-story-aspect": shape }), ...(fill && { "--stem-fill-w": `${fill.width}px`, "--stem-fill-h": `${fill.height}px`, "--stem-letter": fill.letter, ...(now && fill.across && { "--stem-fill-all": `${fill.room}px` }) }) } as CSSProperties} data-turned={scene?.side === "right" || undefined}>
         <div data-slot="stem-show" data-frame={scene?.frame === false ? "none" : undefined}>
           {seat.place}
           <div data-slot="stem-screen" ref={seat.screen} {...seat.box}>
@@ -240,13 +258,18 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
               })}
             </div>
           )}
-          <StemDock parts={boxed.filter(folds)} only={only} page={ui} runs={runs} />
+          {!aside && dock}
         </div>
+        {under && (
+          <Desk key={`under ${beat}`} on fill={fill!.below} letter={letter} under>{inside("plots", only.plots, true, calm)}</Desk>
+        )}
         {beside.length + side.length > 0 && (
-          <Desk on={room && beat === null && seat.at !== "full"}>
-            {beside.map(put)}
-            {side.length > 0 && (
-              <div key={beat} data-slot="stem-side">{side.map((p) => <Bare key={p}>{inside(p, only[p], room && !across)}</Bare>)}</div>
+          <Desk on={room && (beat === null || !!fill) && seat.at !== "full"} fill={fill ? fill.below + (fill.across && now ? strap : 0) : undefined} letter={letter} of={`${beat} ${!!fill} ${under}`}>
+            {beside.filter((p) => p === "story").map(put)}
+            {aside && dock}
+            {beside.filter((p) => p !== "story" && !(under && p === "plots")).map(put)}
+            {right.length > 0 && (
+              <div key={beat} data-slot="stem-side">{right.map((p) => <Bare key={p}>{inside(p, only[p], room && !wider)}</Bare>)}</div>
             )}
           </Desk>
         )}
@@ -255,6 +278,11 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
       <More parts={more} put={put} />
     </figure>
   );
+}
+const legendOf = (stem: Stem) => stem.block.legend.length;
+/** The highest strip of controls that a step of the story brings. */
+function dockOfStory(stem: Stem): number {
+  return Math.max(0, ...stem.block.say.map(({ beat, show }) => dockOf(show.params.length, legendOf(stem), !!beat.pin)));
 }
 const Bare = ({ children }: { children: ReactNode }) => children;
 

@@ -5,13 +5,14 @@ import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/react/slider";
-import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type PointerEvent } from "react";
+import { useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type PointerEvent } from "react";
 import { CaseButtons } from "./cases.ts";
+import { Icon } from "./icons.tsx";
 import { unsaid, wholeRows } from "./named.ts";
 import { SketchPad } from "./sketch.tsx";
 import { StemEquations, usePlotLinks } from "./links.tsx";
 import { TrialCurves, TrialDots } from "./trials.tsx";
-import { useShare } from "./fit.tsx";
+import { useLetter, useShare } from "./fit.tsx";
 import { orWait, said, useBlock, useLive, useSnap } from "./root.tsx";
 import { light, Maths, Named, Rich, StemTex, symbolOf, toned, unlight } from "./words.tsx";
 export { StemEquations };
@@ -262,7 +263,7 @@ function Apart({ of: { f, digits, unit, src, show } }: { of: Compared }) {
 }
 
 /** The plots of the block. Those that share an x axis stand below each other. */
-export function StemPlots({ only, large, ...props }: { only?: readonly string[]; large?: boolean } & ComponentProps<"div">) {
+export function StemPlots({ only, large, calm, ...props }: { only?: readonly string[]; large?: boolean; /** One chart is open and large, and each of the others is a line that opens it */ calm?: boolean } & ComponentProps<"div">) {
   const { stem } = useBlock();
   const version = useSnap(stem, (s) => s.version);
   // The same lists for as long as the block stays the same: a new list has all its curves worked out again
@@ -272,7 +273,18 @@ export function StemPlots({ only, large, ...props }: { only?: readonly string[];
     const high = plots.length === 1 ? 260 : 196;
     return stacks(plots.map((p) => large && p.high < high && p.raw.high === undefined ? { ...p, high } : p));
   }, [stem, stem.block, version, wanted, large]);
+  const [open, setOpen] = useState(0);
   if (!all.length) return null;
+  if (calm && all.length > 1) {
+    const at = Math.min(open, all.length - 1);
+    return (
+      <div data-slot="stem-plots" data-calm="" {...props}>
+        {all.map((plots, i) => (i === at
+          ? <PlotStack key={`${plots.map((p) => p.id).join()}${version}`} plots={plots} compact={false} />
+          : <Button key={`${plots.map((p) => p.id).join()} shut`} data-kind="more" aria-expanded={false} onClick={() => setOpen(i)}><Icon name="more" /><span>{plots.map((p) => said(stem, p.raw.title) || p.id).join(", ")}</span></Button>))}
+      </div>
+    );
+  }
   return <div data-slot="stem-plots" {...props}>{all.map((plots) => <PlotStack key={`${plots.map((p) => p.id).join()}${version}`} plots={plots} compact={only === undefined && all.length >= 3} />)}</div>;
 }
 const settingsOf = ({ p, e }: Stem["sim"]) => p.params.map((q) => e[q.slot]).join();
@@ -294,11 +306,22 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
     return q?.guess.kind === "sketch" && plots.includes(q.guess.plot) ? q : null;
   });
   const sketching = !!drawn;
+  // Larger letters come from a smaller drawing that is shown larger. Hands draw in pixels, so a chart for them keeps its size
+  const large = useLetter();
+  const byHand = useSnap(stem, () => {
+    const q = askedOf(stem);
+    return q?.guess.kind === "sketch" && plots.includes(q.guess.plot);
+  });
+  const zoom = byHand ? 1 : large;
   const end = drawn ? windowOf(stem, plots) : undefined;
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(420);
   const [, again] = useState(0);
   const scratch = useMemo(() => new Float64Array(stem.env.length), [stem, plots]);
+  // The first picture has the right width already
+  useLayoutEffect(() => {
+    if (box.current!.clientWidth) setW(Math.max(180, box.current!.clientWidth));
+  }, []);
   useEffect(() => {
     let next = 0;
     // The height follows the width. In the same frame that would call the observer once more, which a browser reports as an error
@@ -338,7 +361,7 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
   const runs = useMemo(() => plots.map((plot) => many?.curves(plot, stem.t) ?? []), [many, plots, stem]);
   const sides = useRef(plots.map(() => new Map<string, Side>()));
   const look = useMemo(() => ({ doc: stem.block.doc, locale: stem.locale, env: stem.env, compact, share }), [stem, stem.block, stem.locale, compact, share]);
-  const charts = useMemo(() => layout(plots.map((plot, i) => ({ plot, curves: shownTo(stem, plot, withTrialRange(spread(held ? wide(curves[i], held[i]) : curves[i], runs[i]), plot, dots[i], timeCurves[i]), end), sides: sides.current[i] })), w, look), [look, plots, units, curves, held, runs, dots, timeCurves, w, ahead, stem, sketching, end]);
+  const charts = useMemo(() => layout(plots.map((plot, i) => ({ plot, curves: shownTo(stem, plot, withTrialRange(spread(held ? wide(curves[i], held[i]) : curves[i], runs[i]), plot, dots[i], timeCurves[i]), end), sides: sides.current[i] })), Math.round(w / zoom), look), [look, plots, units, curves, held, runs, dots, timeCurves, w, zoom, ahead, stem, sketching, end]);
   const pales = useMemo(() => held && charts.map((c, i): Chart => ({ ...c, curves: { ...held[i], x: c.curves.x, y: c.curves.y, y2: c.curves.y2 } })), [held, charts]);
   const parts = useRef<Moving[]>(plots.map(still));
   // What each of them says now: only a change is written. A new drawing starts from nothing
@@ -449,7 +472,7 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
   }, [root]);
   return (
     <div data-slot="stem-plot-stack" ref={hold}>
-      {charts.map((c, k) => <PlotView key={c.plot.id} c={c} pale={pales?.[k]} runs={runs[k]} dots={dots[k]} timeCurves={timeCurves[k]} shut={shuts(c)} at={parts.current[k]} />)}
+      {charts.map((c, k) => <PlotView key={c.plot.id} c={c} pale={pales?.[k]} runs={runs[k]} dots={dots[k]} timeCurves={timeCurves[k]} shut={shuts(c)} at={parts.current[k]} zoom={zoom} />)}
     </div>
   );
 }
@@ -682,7 +705,7 @@ async function copyPlotText(text: string): Promise<boolean> {
   }
 }
 
-function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pale?: Chart; runs: readonly Omit<Chart["curves"], "now">[]; dots: readonly TrialDot[]; timeCurves: readonly { id: number; curve: TrialCurve }[]; shut: boolean; at: Moving }) {
+function PlotView({ c, pale, runs, dots, timeCurves, shut, at, zoom }: { c: Chart; pale?: Chart; runs: readonly Omit<Chart["curves"], "now">[]; dots: readonly TrialDot[]; timeCurves: readonly { id: number; curve: TrialCurve }[]; shut: boolean; at: Moving; zoom: number }) {
   const { stem, words } = useBlock();
   const { plot, curves, w, h } = c;
   const { root: plotRoot, keyProps, svgOver, svgLeave } = usePlotLinks(stem, plot.id, plot.y.length, !!pale || timeCurves.length > 0);
@@ -768,7 +791,7 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
     if (!pulls || (e.type === "pointermove" && !e.buttons)) return;
     hideCross();
     if (e.type === "pointerdown") e.currentTarget.setPointerCapture(e.pointerId);
-    const v = under(c, e.clientX - box.left, e.clientY - box.top, time ? stem.t : stem.snap.params[own!]);
+    const v = under(c, (e.clientX - box.left) / zoom, (e.clientY - box.top) / zoom, time ? stem.t : stem.snap.params[own!]);
     if (time) {
       stem.pause();
       stem.seek(v);
@@ -847,7 +870,7 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
     svgLeave(e);
   };
   const picture = (
-      <svg ref={svgRef} width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={title || plot.id} data-pulls={pulls || undefined} data-shut={shut || undefined} onPointerDown={pull} onPointerMove={pull} onPointerOver={svgOver} onPointerLeave={onLeaveSvg}>
+      <svg ref={svgRef} width={w * zoom} height={h * zoom} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={title || plot.id} data-pulls={pulls || undefined} data-shut={shut || undefined} onPointerDown={pull} onPointerMove={pull} onPointerOver={svgOver} onPointerLeave={onLeaveSvg}>
         {time && <clipPath id={clip}><rect ref={(el) => void (at.past = el)} x={0} y={0} width={0} height={h} /></clipPath>}
         <g data-slot="stem-plot-grid">
           {c.yt.map((q) => <g key={q.v}><line x1={c.l} x2={c.r} y1={q.at} y2={q.at} data-zero={(zero && q.v === 0) || undefined} /><text x={c.l - 7} y={q.at} dy="0.34em" textAnchor="end" {...only(false)}>{q.s}</text></g>)}
