@@ -73,7 +73,7 @@ function whole(doc: StemDoc, src: string | number | Ast): string | undefined {
   const go = (n: Ast, open: readonly string[]): string => {
     if (--room < 0) throw new RangeError();
     switch (n.k) {
-      case "num": return String(n.v);
+      case "num": return n.unit === undefined ? String(n.v) : `${n.v} ${n.unit}`;
       case "sym": {
         const v = doc.vars?.[n.name];
         if (v === undefined || open.includes(n.name)) return n.name;

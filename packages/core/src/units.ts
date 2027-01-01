@@ -173,11 +173,14 @@ export function infer(n: Ast, sym: Lookup, fn: FnLookup): Known {
   };
   const go = (n: Ast, sym: Lookup): Known => {
     switch (n.k) {
-      case "num": return { d: ONE.d, f: 1, lit: true, v: n.v };
+      case "num": {
+        const u = n.unit === undefined ? null : parseUnit(n.unit);
+        return u ? { d: u.d, f: u.f } : { d: ONE.d, f: 1, lit: true, v: n.v };
+      }
       case "sym": {
         if (n.name === "none") return null;
         const k = sym(n.name);
-        return k === undefined ? { d: ONE.d, f: 1 } : k;
+        return k === undefined ? (n.unit && parseUnit(n.name)) || { d: ONE.d, f: 1 } : k;
       }
       case "at": {
         const i = go(n.i, sym);

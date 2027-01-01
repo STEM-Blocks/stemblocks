@@ -349,7 +349,7 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
   });
 
   const settingsOf = (about: string) => z.record(z.string(), z.unknown()).optional().describe(about);
-  const some = (about: string) => z.array(z.string().max(100)).max(12).optional().describe(about);
+  const some = (about: string) => z.array(z.string().max(100)).max(100).optional().describe(about);
   const anything = (about: string) => z.unknown().optional().describe(about);
   // Loose on purpose: a slip in a field is repaired or told with all the others, and the work is not lost
   const beat = { title: z.string().optional(), at: number.optional(), until: number.optional().describe("The moment at which the idea is seen best, such as just before the landing. The run stops there. Without it the run goes to its end"), show: some("Plots, readouts, equations or controls beside the scene in this beat") };
