@@ -58,14 +58,19 @@ function* review(input: unknown, full: boolean, block?: ReturnType<typeof compil
   }
 }
 
+/** Whether the formulas of the checks can be read, with all that is wrong in them. */
+function checksRead(b: Block, out: Issue[]): boolean {
+  const before = out.length;
+  for (const [i, c] of (b.doc.checks ?? []).entries()) for (const k of ["expr", "equals", "scale"] as const) if (c[k] !== undefined) tryCompile(c[k], b.program.scope, `checks.${i}.${k}`, out);
+  return out.length === before;
+}
 /** The errors of names, formulas and units. It runs no model, so it is quick. */
 export function checkForm(input: StemDoc): Issue[] {
   try {
     const b = compileBlock(input);
     if (!compiled(b)) return b.issues;
     const issues = [...b.issues];
-    units(b, issues);
-    for (const [i, c] of (b.doc.checks ?? []).entries()) for (const k of ["expr", "equals", "scale"] as const) if (c[k] !== undefined) tryCompile(c[k], b.program.scope, `checks.${i}.${k}`, issues);
+    if (checksRead(b, issues)) units(b, issues);
     return b.flat === b.doc ? issues : issues.map((i) => (i.path.startsWith("nodes.") ? b.trace(i) : i));
   } catch (e) {
     if (!(e instanceof ExprError)) throw e;
@@ -97,6 +102,7 @@ function* inspect(input: unknown, full: boolean, block?: ReturnType<typeof compi
   yield;
   if (!compiled(b)) return { ok: false, issues: b.issues, laws: [] };
   const issues = [...b.issues];
+  if (!checksRead(b, issues)) return { ok: false, issues: b.flat === b.doc ? issues : issues.map((i) => (i.path.startsWith("nodes.") ? b.trace(i) : i)), laws: [] };
   units(b, issues);
   issues.push(...emptyChecks(b.doc), ...wrongConstants(b.doc));
   yield;

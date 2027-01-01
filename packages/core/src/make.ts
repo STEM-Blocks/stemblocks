@@ -5,8 +5,9 @@
  */
 import { onlyFlat } from "./apart.ts";
 import { asked } from "./asked.ts";
-import { check, type Report } from "./check.ts";
+import { check, checkForm, type Report } from "./check.ts";
 import { nearest } from "./expr.ts";
+import { meant } from "./meant.ts";
 import { applyPatch, type Patch } from "./patch.ts";
 import { moreErrors, suggestFixes } from "./repair.ts";
 import { repairs } from "./repairs.ts";
@@ -522,6 +523,18 @@ const quoted = (s: string) => [...s.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 /** Beats by their names: nobody counts them. */
 const named = (doc: StemDoc, path: string) => path.replace(/^story\.(\d+)/, (all, n: string) => (doc.story?.[+n]?.id ? `story.${doc.story[+n].id}` : all));
 
+/** A hidden setting that is one unit of time. It is made when there is none. */
+function unitOfTime(d: Obj, unit: string): string | undefined {
+  const params = (d.params ??= {}) as Obj;
+  const same = (v: unknown) => isObj(v) && v.hidden === true && v.value === 1 && v.unit === unit;
+  const one = Object.keys(params).find((k) => same(params[k])) ?? ["t_unit", "one_unit_of_time"].find((k) => params[k] === undefined && !(isObj(d.vars) && k in d.vars));
+  if (one !== undefined) params[one] ??= { value: 1, unit, hidden: true };
+  return one;
+}
+/** The time in a formula */
+const TIME = /(?<![\w.])t(?![\w(])/;
+const perUnit = (src: string, one: string) => src.replace(new RegExp(TIME, "g"), `(t/${one})`);
+
 /** The one clear repair of an issue, made on `doc`. It says what it did, or nothing. */
 function repair(doc: StemDoc, { path, message, hint = "" }: Issue): string | undefined {
   const d = doc as unknown as Obj;
@@ -568,14 +581,37 @@ function repair(doc: StemDoc, { path, message, hint = "" }: Issue): string | und
     drop(p);
     return `${at}: "${word}" taken out, because it is a word and no unit`;
   }
+  // `"drag": false` is the same as no `drag`
+  if (message.startsWith("Expected an object") && p.value === false) {
+    drop(p);
+    return `${at}: taken out, because without it there is none`;
+  }
+  // One of a list, without the list around it. Curves may also have names of their own
+  if (message.startsWith("Expected a list") && (typeof p.value === "string" || typeof p.value === "number" || isObj(p.value))) {
+    const all = isObj(p.value) ? Object.values(p.value) : [];
+    (p.in as Obj)[p.key] = all.length && all.every(isObj) ? all : [p.value];
+    return `${at} is now a list`;
+  }
+  // In a check one side lacks the unit of the time. It is the one with which the units agree
+  if (/^checks\.\d+$/.test(path) && isObj(p.value) && (m = /^`t` carries the unit "([^"]+)"/.exec(hint))) {
+    for (const keys of [["equals"], ["expr"], ["expr", "equals"]]) {
+      const next = structuredClone(doc);
+      const check = place(next, path)!.value as Obj;
+      if (!keys.every((k) => typeof check[k] === "string" && TIME.test(check[k]))) continue;
+      const one = unitOfTime(next as unknown as Obj, m[1]);
+      if (one === undefined) return undefined;
+      for (const k of keys) check[k] = perUnit(check[k] as string, one);
+      if (checkForm(next).some((i) => i.level === "error" && (i.path === path || i.path.startsWith(`${path}.`)))) continue;
+      Object.assign(doc, next);
+      return `${at}: t is divided by 1 ${m[1]} there, so that the units agree`;
+    }
+    return undefined;
+  }
   // The same number, without the unit of the time
-  if (typeof p.value === "string" && (m = /^`t` carries the unit "([^"]+)"/.exec(hint)) && /(?<![\w.])t(?![\w(])/.test(p.value)) {
-    const params = (d.params ??= {}) as Obj;
-    const same = (v: unknown) => isObj(v) && v.hidden === true && v.value === 1 && v.unit === m![1];
-    const one = Object.keys(params).find((k) => same(params[k])) ?? ["t_unit", "one_unit_of_time"].find((k) => params[k] === undefined && !(isObj(d.vars) && k in d.vars));
+  if (typeof p.value === "string" && (m = /^`t` carries the unit "([^"]+)"/.exec(hint)) && TIME.test(p.value)) {
+    const one = unitOfTime(d, m[1]);
     if (one === undefined) return undefined;
-    params[one] ??= { value: 1, unit: m[1], hidden: true };
-    (p.in as Obj)[p.key] = p.value.replace(/(?<![\w.])t(?![\w(])/g, `(t/${one})`);
+    (p.in as Obj)[p.key] = perUnit(p.value, one);
     return `${at}: t is divided by 1 ${m[1]} there, so that the units agree`;
   }
   if (/^checks\.\d+\.with\.t$/.test(path)) {
@@ -627,6 +663,33 @@ function repair(doc: StemDoc, { path, message, hint = "" }: Issue): string | und
     if (!free) return undefined;
     (p.in as Obj)[p.key] = free;
     return `${at} is ${free}, because another arrow at the same place has its colour`;
+  }
+  if (path.endsWith(".tone") && /nearly the same colour/.test(message) && (m = /far from it: ([^.]+)/.exec(hint))) {
+    const used = new Set(Object.values(nodes).map((n) => n.tone));
+    const free = m[1].split(/, | or /).find((t) => !used.has(t));
+    if (!free) return undefined;
+    (p.in as Obj)[p.key] = free;
+    return `${at} is ${free}, because its colour was hard to tell from that of another part`;
+  }
+  // A new place for a name that lies on another one is worked out already
+  if (path === "nodes" && /words overlap/i.test(message)) {
+    const moved: string[] = [];
+    for (const [, id, to] of hint.matchAll(/Write "([^"]+)": \{ "at": (\[.*?\]) \}/g)) if (isObj(nodes[id])) {
+      nodes[id].at = JSON.parse(to);
+      moved.push(id);
+    }
+    return moved.length ? `${moved.join(", ")}: moved a little, because the words lay on others` : undefined;
+  }
+  if (typeof p.value === "string" && /^This (?:stems|bars) curve returns 0 in its excluded branch/.test(message)) {
+    (p.in as Obj)[p.key] = p.value.replace(/:\s*0\s*$/, ": none");
+    return `${at}: none instead of 0 where this curve has no value`;
+  }
+  // What a dot is, its author has said already, only not on the picture
+  if (message.startsWith("This point has no label and no legend entry") && isObj(p.value) && typeof p.value.about === "string") {
+    const name = p.value.about.split(/[.,:;(]/)[0].trim();
+    if (!name || name.length > 28) return undefined;
+    p.value.label = name;
+    return `${at}: its name "${name}" stands beside it`;
   }
   // Only in running text. On a label a number can be the length of a scale bar
   if (/^(?:story|about|learn)\b/.test(path) && typeof p.value === "string" && (m = /^"([^"]+)" is typed, and it is wrong/.exec(message)) && /^Write \{[^}]+\}$/.test(hint)) {
@@ -680,9 +743,10 @@ const whole = (doc: StemDoc): Report => {
  */
 export function mend(given: StemDoc, ms = 12_000): { doc: StemDoc; notes: string[]; hints: string[]; report: Report } {
   const end = Date.now() + ms;
-  let doc = given;
+  const first = meant(given);
+  let doc = first.doc;
   let report = whole(doc);
-  const notes: string[] = [];
+  const notes: string[] = [...first.notes];
   const failed = new Set<string>();
   for (let round = 0; round < 6 && Date.now() < end; round++) {
     const todo = report.issues.filter((i) => !failed.has(keyOf(i)));

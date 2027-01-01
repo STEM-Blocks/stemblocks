@@ -2,7 +2,7 @@
  * Words with values and maths in them: "At {t} the force is {F}, so $\ddot{x}$ is zero."
  * Maths is a small part of TeX, drawn with plain elements and read aloud as text.
  */
-import { nearest, type Env, type Fn, type Scope } from "./expr.ts";
+import { BUILTINS, CONSTANTS, nearest, type Env, type Fn, type Scope } from "./expr.ts";
 import { tryCompile } from "./model.ts";
 import { tidy } from "./tidy.ts";
 import { figures, isGap, isTemperature, told, type Gap } from "./shown.ts";
@@ -200,7 +200,10 @@ export type Known = (name: string) => { unit?: string; digits?: number; step?: n
 
 /** Reads `expression:digits|unit`. A colon that belongs to `a ? b : c` stays in the expression. */
 function slot(s: string): { body: string; digits?: number; unit?: string } {
-  const [, left, unit] = /^(.*[^|])\|(?!\|)([^|]*)$/.exec(s) ?? [null, s, undefined];
+  const cut = /^(.*[^|])\|(?!\|)([^|]*)$/.exec(s);
+  // The last bar of |v| closes what the first one opens. It is no start of a unit
+  const open = cut && cut[1].replaceAll("||", "").split("|").length % 2 === 0;
+  const [, left, unit] = cut && !open ? cut : [null, s, undefined];
   const d = /^(.*):\s*(\d)\s*$/.exec(left!);
   const count = (x: string, c: string) => x.split(c).length - 1;
   return d && count(d[1], "?") === count(d[1], ":") ? { body: d[1].trim(), digits: +d[2], unit } : { body: left!.trim(), unit };
@@ -210,7 +213,7 @@ function slot(s: string): { body: string; digits?: number; unit?: string } {
  * Finds the live values in maths: braces that nothing asks for, as in `v = {v}`. The braces of `x_{0}`,
  * `\frac{a}{b}` and `\text{m}` belong to TeX; a value in there has braces of its own, `\frac{{a}}{{b}}`.
  */
-export function liveIn(src: string, put: (body: string) => string): string {
+export function liveIn(src: string, put: (body: string, before: string) => string): string {
   let p = 0;
   const close = () => {
     let depth = 0;
@@ -246,7 +249,7 @@ export function liveIn(src: string, put: (body: string) => string): string {
           p = from + 1;
           out += `{${run("}")}}`;
           p++;
-        } else out += put(body);
+        } else out += put(body, src.slice(0, from));
       } else if (ch === "{") {
         p++;
         out += `{${run("}")}}`;
@@ -262,6 +265,18 @@ export function liveIn(src: string, put: (body: string) => string): string {
     return out;
   };
   return run("");
+}
+
+/**
+ * Braces in maths that hold no value of the model, as in `\\sin{x}` or `{n+1}`, only group what is in them. A longer name that
+ * nothing has is a slip, and so is a letter after an equals sign: both ask for a value.
+ */
+function onlyTex(body: string, before: string, scope: Scope): boolean {
+  const names = body.match(/[A-Za-z_]\w*/g) ?? [];
+  const odd = names.filter((n) => !scope.has(n) && !(n in CONSTANTS) && !(n in BUILTINS) && !scope.fns.has(n));
+  if (!odd.length) return !names.length && !/\d/.test(body);
+  if (names.length === 1 && /[=≈]\s*$/.test(before) && body.trim() === names[0]) return false;
+  return odd.every((n) => n.length === 1 || (n.length === 2 && !nearest(n, scope.names())));
 }
 
 export function richText(src: string, scope: Scope, known: Known, path: string, issues: Issue[]): Part[] {
@@ -284,7 +299,8 @@ export function richText(src: string, scope: Scope, known: Known, path: string, 
     if (m[1]) {
       checkTex(m[1], path, issues);
       const live: ValuePart[] = [];
-      const s = liveIn(m[1], (body) => {
+      const s = liveIn(m[1], (body, before) => {
+        if (onlyTex(body, before, scope)) return `{${body}}`;
         const v = value(body);
         return v ? `\\live{${live.push(v) - 1}}` : "?";
       });

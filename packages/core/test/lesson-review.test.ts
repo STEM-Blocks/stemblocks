@@ -89,7 +89,8 @@ test("lessonGaps catches unexplained math symbol, still watch beat, silent param
   const gaps = lessonGaps(d).join("\n");
   assert.match(gaps, /I_1/);
   assert.match(gaps, /stands still/);
-  assert.match(gaps, /changes `c` without naming it/);
+  // The page says by itself what a beat changed, so one setting more is no request
+  assert.doesNotMatch(gaps, /without naming it/);
   assert.match(gaps, /gives away the right option "Slower"/);
   assert.match(gaps, /last beat "rule".*no control.*"k"/);
   assert.match(gaps, /names two modes.*no `cases`/);

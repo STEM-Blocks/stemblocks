@@ -7,6 +7,7 @@ import { compileBlock, compiled } from "./block.ts";
 import { settings } from "./check.ts";
 import { parse, type Ast } from "./expr.ts";
 import { arrowsOf, figures2, GOOD, toldOf } from "./lens.ts";
+import { unshownControls } from "./lesson.ts";
 import { dark, hex, light } from "./look.ts";
 import { Sim, varOf } from "./model.ts";
 import { applyPatch, type Patch } from "./patch.ts";
@@ -286,6 +287,44 @@ function counted(doc: StemDoc, out: Repairs): void {
   out.did.push(`${good.map((q) => `"${q.r.label ? pick(q.r.label) : q.r.src}"`).join(", ")}: whole numbers without decimals`);
 }
 
+// ------------------------------------------------------------------ controls and counters
+
+/** The last beat asks for a try, so the controls that it names stand beside it. */
+function tries(doc: StemDoc, out: Repairs): void {
+  const lacks = unshownControls(doc);
+  const last = doc.story?.at(-1);
+  // Where no beat shows anything, its author still has to say which chart belongs to the words
+  if (!lacks.length || !last || !doc.story!.some((b) => b.show?.length)) return;
+  put(out.patch as Tree, ["story", last.id, "show"], [...(last.show ?? []), ...lacks]);
+  out.did.push(`story.${last.id}: shows ${lacks.join(", ")}, because it asks the reader to try something`);
+}
+/**
+ * A chart over a counter of its own, as in "M": [1, 40], that stands for a control: its marker is at the control, or it ends
+ * there. The reader knows the letter of the control and not the counter, so the axis is named by the control. A curve that
+ * reads the control itself has another meaning on its axis, and so has a place along a length.
+ */
+function counters(doc: StemDoc, out: Repairs): void {
+  const quantity = (n: string) => [doc.params, doc.vars, doc.states].some((x) => x && Object.hasOwn(x, n));
+  for (const [id, p] of Object.entries(doc.plots ?? {})) {
+    const [name, span] = Object.entries(p.over ?? {})[0] ?? [];
+    if (name === undefined || !span || name.length > 2 || name === "t" || p.x !== undefined || quantity(name)) continue;
+    const marked = doc.params?.[String(p.now ?? "")] !== undefined;
+    const of = String(marked ? p.now : span[1]);
+    const q = doc.params && Object.hasOwn(doc.params, of) ? doc.params[of] : undefined;
+    const counted = q?.step !== undefined && Number.isInteger(q.step) && (!q.unit || q.unit === "1");
+    if (!q || q.hidden || q.options || !(marked || counted)) continue;
+    if (p.y.some((y) => { const ast = read(typeof y === "object" ? y.expr : y); return !ast || names(ast).includes(of); })) continue;
+    const label = p.xLabel ?? "";
+    // A name of the author gets the letter only where the marker shows that both mean the same
+    if (typeof label !== "string" || (label && !marked)) continue;
+    const said: string[] = label.match(/[A-Za-z]\w*/g) ?? [];
+    if (said.includes(name) || said.includes(of) || (q.tex && label.includes(q.tex)) || /[()]/.test(label)) continue;
+    const sign = q.tex ? `$${q.tex}$` : of;
+    put(out.patch as Tree, ["plots", id, "xLabel"], label ? `${label} ${sign}` : sign);
+    out.did.push(`plots.${id}: the axis says ${of}, as the control does, and not ${name}`);
+  }
+}
+
 // ------------------------------------------------------------------ what only the author knows
 
 const CAUSE = /\b(?:because|so|therefore|since|thus|hence|as a result|that is why|which (?:makes|gives|lets|means)|(?:cause|lead|force|pull|make|keep)s?|push(?:es)?|then)\b/i;
@@ -322,6 +361,8 @@ export function repairs(doc: StemDoc): Repairs {
   heads(doc, out);
   lengths(doc, out);
   shades(doc, out);
+  tries(doc, out);
+  counters(doc, out);
   open(doc, doc.story ?? [], out);
   // No repair may break what it repairs
   if (out.did.length && !compiled(compileBlock(applyPatch(doc, out.patch)))) return { patch: {}, did: [], hints: out.hints };

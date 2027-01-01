@@ -226,7 +226,10 @@ function paramMentioned(k: string, p: Param, v: number, text: string, textLow: s
   return false;
 }
 
-/** Beat changes a non-hidden parameter that its words do not name. */
+/**
+ * Beat changes three or more settings, and its words do not name them all. The page itself writes what a beat changes, which is
+ * enough for one or two.
+ */
 function silentParamGaps(doc: StemDoc, story: readonly Beat[], out: string[]): void {
   const params = doc.params ?? {};
   const defaults = Object.fromEntries(Object.entries(params).map(([k, p]) => [k, p.value]));
@@ -250,7 +253,8 @@ function silentParamGaps(doc: StemDoc, story: readonly Beat[], out: string[]): v
         if (b.show?.includes(k)) continue;
         if (!paramMentioned(k, p, v, text, textLow)) silent.push(k);
       }
-      if (silent.length) {
+      const many = Object.entries(b.set).filter(([k, v]) => params[k] && !params[k].hidden && prev[k] !== v).length > 2;
+      if (silent.length && many) {
         out.push(`Beat "${b.id}" (${i + 1}) changes ${silent.map((k) => `\`${k}\``).join(", ")} without naming it in its words. Say what changed, or leave it at its previous value`);
       }
     }
@@ -298,19 +302,24 @@ function aboutSpoilerGaps(doc: StemDoc, story: readonly Beat[], out: string[]): 
   }
 }
 
-/** Last beat asks the reader to try or find a setting, but shows no slider in `show`. */
+/** Last beat asks the reader to try or find a setting, but shows no slider in `show`. `repairs` adds those that it names. */
 const TASK_IMPERATIVE = /(?:^|[.!?]\s+)(?:(?:now|then|next)\s+)?(?:find|try|set|drag|move|change|raise|lower|turn|adjust|slide|pick|choose|pull|push|switch|increase|decrease|double|halve)\b/i;
-function lastBeatSliderGap(doc: StemDoc, story: readonly Beat[], open: [string, Param][], out: string[]): void {
-  if (!open.length || !story.length) return;
+export function unshownControls(doc: StemDoc): string[] {
+  const story = doc.story ?? [];
+  const open = Object.entries(doc.params ?? {}).filter(([, p]) => !p.hidden);
+  if (!open.length || !story.length) return [];
   const last = story.at(-1)!;
   const say = pickEn(last.say);
-  if (!TASK_IMPERATIVE.test(say)) return;
+  if (!TASK_IMPERATIVE.test(say)) return [];
   const show = new Set(last.show ?? []);
-  if (open.some(([k]) => show.has(k))) return;
+  if (open.some(([k]) => show.has(k))) return [];
   const sayLow = say.toLowerCase();
   const named = open.filter(([k, p]) => paramMentioned(k, p, NaN, say, sayLow)).map(([k]) => k);
-  const suggest = named.length ? named.map((k) => `"${k}"`).join(", ") : `"${open[0][0]}"`;
-  out.push(`The last beat "${last.id}" asks the reader to try something, but \`show\` has no control. Add ${suggest} to its \`show\` list`);
+  return named.length ? named : open.map(([k]) => k);
+}
+function lastBeatSliderGap(doc: StemDoc, story: readonly Beat[], out: string[]): void {
+  const lacks = unshownControls(doc);
+  if (lacks.length) out.push(`The last beat "${story.at(-1)!.id}" asks the reader to try something, but \`show\` has no control. Add ${lacks.map((k) => `"${k}"`).join(", ")} to its \`show\` list`);
 }
 
 /** Unexplained symbols in story beat maths (on the RHS of a formula, neither visible nor explained in prose). */
@@ -326,7 +335,8 @@ function unexplainedSymbolGaps(doc: StemDoc, story: readonly Beat[], out: string
     for (const sp of mathSpans(pickEn(b.say))) {
       if (sp.t !== "tex" || !/[=<>≈+\-*/^\\]/.test(sp.s)) continue;
       for (const s of texSyms(sp.s, true)) {
-        if (visible.has(s) || visible.has(s.replace("_", "")) || explainedIn(prose, s)) continue;
+        // r_x is the part along x of an r that the reader knows
+        if ([s, s.replace(/_[xyz]$/, "")].some((q) => visible.has(q) || visible.has(q.replace("_", "")) || explainedIn(prose, q))) continue;
         missing.add(s);
       }
     }
@@ -429,7 +439,7 @@ export function lessonGaps(doc: StemDoc): string[] {
   stillWatchGaps(doc, story, out);
   silentParamGaps(doc, story, out);
   aboutSpoilerGaps(doc, story, out);
-  lastBeatSliderGap(doc, story, open, out);
+  lastBeatSliderGap(doc, story, out);
   modeCasesGap(doc, story, out);
   return out;
 }
