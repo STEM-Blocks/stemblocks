@@ -6,11 +6,12 @@
 import type { Block } from "./block.ts";
 import type { Env } from "./expr.ts";
 import { boxOf as projected } from "./frame.ts";
-import type { Camera } from "./camera.ts";
+import { project, type Camera } from "./camera.ts";
 import type { Frame } from "./frame.ts";
 import { apply, type V3 } from "./math.ts";
 import { Sim } from "./model.ts";
 import { markerOf, samplePlot, type CPlot, type Curves } from "./plot.ts";
+import { Reach } from "./reach.ts";
 import { compileScene, SceneRunner, type Item, type LineItem, type MeshItem, type SceneOptions, type SceneProgram } from "./scene.ts";
 import { showIn, type ShownUnits } from "./shown.ts";
 import type { Text } from "./types.ts";
@@ -60,6 +61,8 @@ export class Pin {
   /** It has a picture of its own beside the live one: see `settle` */
   separated = false;
   settled = false;
+  /** How far both settings reach over the run, when they have two pictures */
+  reach: Reach | null = null;
   private readonly block: Block;
   private model: Sim | null = null;
   private runner: SceneRunner | null = null;
@@ -110,22 +113,39 @@ export class Pin {
    * It is settled once for a pin, so a picture never splits while it plays. What a reader pins stays in one picture,
    * because it would split under the hand.
    */
-  settle(t: number, params: Readonly<Record<string, number>>, o: SceneOptions, cam: Camera): void {
+  settle(t: number, params: Readonly<Record<string, number>>, options: SceneOptions, cam: Camera): void {
+    // Coarse shapes for every painter, so that all of them come to the same answer
+    const o = { ...options, coarse: true };
     const { of, sim, runner } = this;
     if (this.settled || !runner) return;
     if (of.beside !== undefined || of.scene !== undefined || of.by === "reader" || this.block.scene.loupes.size || sim.live || this.same(params)) {
       this.settled = true;
       this.separated = !!of.beside;
+      if (!this.separated || sim.live || sim.known < Infinity) return;
+      const reach = new Reach();
+      for (const values of [params, of.params]) {
+        for (const n in of.params) sim.set(n, values[n] ?? of.params[n]);
+        for (const k of sim.duration ? [0, 0.25, 0.5, 0.75, 1] : [0]) {
+          sim.at(k * sim.duration);
+          reach.add(runner.items(o), sim.e);
+        }
+      }
+      for (const n in of.params) sim.set(n, of.params[n]);
+      this.reach = reach;
+      this.when = NaN;
+      this.at(t);
       return;
     }
     // While a run is worked out in pieces there is nothing to compare yet
     if (sim.known < Infinity) return;
     this.settled = true;
+    const reach = new Reach();
     const shots = (values: Readonly<Record<string, number>>) => {
       for (const n in of.params) sim.set(n, values[n] ?? of.params[n]);
       const { duration } = sim;
       return (duration ? [0.25, 0.5, 0.75, 1] : [0]).map((k) => {
         sim.at(k * duration);
+        reach.add(runner.items(o), sim.e);
         // The next moment writes into the same buffers
         return runner.items(o).map((i) => (i.t === "mesh" ? { ...i, m: i.m.slice(), c: i.c.slice() } : i));
       });
@@ -135,7 +155,9 @@ export class Pin {
     this.at(t);
     const clash = then.filter((all, k) => {
       const live = now[k] ?? now[now.length - 1];
-      const solids = this.changed(all, live, o).out.filter((i): i is MeshItem => i.t === "mesh" && !i.mark && !i.turn?.drawn);
+      const out = this.changed(all, live, o).out;
+      const solids = out.filter((i): i is MeshItem => i.t === "mesh" && !i.mark && !i.turn?.drawn);
+      if (tangled(out, all, live, cam, this.block.scene)) return true;
       // Charges, drops and other beads can lie on each other without hiding anything
       if (solids.reduce((n, i) => n + beads(i, o.width).filter((c) => !c).length, 0) < MANY) return false;
       const ids = new Set(solids.map((i) => i.node));
@@ -144,6 +166,7 @@ export class Pin {
       return a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
     });
     this.separated = clash.length >= Math.min(2, then.length);
+    if (this.separated) this.reach = reach;
     this.when = NaN;
     this.at(t);
   }
@@ -265,6 +288,80 @@ export class Pin {
     if (this.scratch?.length !== this.sim.e.length) this.scratch = new Float64Array(this.sim.e.length);
     return this.scratch!;
   }
+}
+
+/** The picture as a grid of so many cells each way, to see what covers what */
+const CELLS = 60;
+/** The cells that a copy of a solid covers. Its outline is taken without its hollows. */
+function cells(it: MeshItem, cam: Camera, into: Set<number>): void {
+  const { c } = it.geo;
+  const step = Math.max(1, Math.floor(c.length / 3 / 200)) * 3;
+  for (let k = 0; k < it.n; k++) {
+    if (it.c[k * 4 + 3] < 0.05) continue;
+    const m = it.m.subarray(k * 16, k * 16 + 16);
+    const p: [number, number][] = [];
+    for (let i = 0; i < c.length; i += step) {
+      const q = project(cam, ...apply(m as never, c[i], c[i + 1], c[i + 2]));
+      p.push([q[0] * CELLS, q[1] * CELLS]);
+    }
+    p.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const half = (all: [number, number][]) => {
+      const h: [number, number][] = [];
+      for (const q of all) {
+        while (h.length > 1 && (h[h.length - 1][0] - h[h.length - 2][0]) * (q[1] - h[h.length - 2][1]) - (h[h.length - 1][1] - h[h.length - 2][1]) * (q[0] - h[h.length - 2][0]) <= 0) h.pop();
+        h.push(q);
+      }
+      return h;
+    };
+    const [low, high] = [half(p), half([...p].reverse()).reverse()];
+    const at = (h: [number, number][], x: number) => {
+      const i = h.findIndex((q) => q[0] >= x);
+      if (i <= 0) return h[Math.max(0, i)][1];
+      return h[i - 1][1] + ((h[i][1] - h[i - 1][1]) * (x - h[i - 1][0])) / (h[i][0] - h[i - 1][0] || 1);
+    };
+    const [x0, x1] = [Math.max(0, Math.ceil(p[0][0] - 0.5)), Math.min(CELLS - 1, Math.floor(p[p.length - 1][0] - 0.5))];
+    for (let x = x0; x <= x1; x++) {
+      const [a, b] = [at(low, x + 0.5), at(high, x + 0.5)];
+      for (let y = Math.max(0, Math.ceil(a - 0.5)); y <= Math.min(CELLS - 1, b - 0.5); y++) into.add(y * CELLS + x);
+    }
+  }
+}
+/** A part is made anew when its shape, its size or the number of its copies is another. One that only moved or turned can be told from itself. */
+function anew(it: MeshItem, was: MeshItem | undefined): boolean {
+  if (!was || was.n !== it.n) return true;
+  const s = (x: MeshItem) => boxOf(x.geo.c)?.[1].map((v, i) => v * Math.hypot(x.m[i * 4], x.m[i * 4 + 1], x.m[i * 4 + 2])) ?? [x.geo.r * size(x.m, 0)];
+  const [a, b] = [s(it), s(was)];
+  const big = Math.max(...a, ...b);
+  return a.length !== b.length || a.some((v, i) => Math.abs(v - b[i]) > 0.05 * big);
+}
+/** Share of the smaller one that is covered, and how much of the picture it takes */
+const [COVERED, LARGE] = [0.5, 0.015];
+/** So many changed lines and arrows in one place are a tangle */
+const LINES = 7;
+const FEWEST = 3;
+/** Whether both settings in one place could not be read: solids of another shape that cover each other, or a bundle of lines and arrows. */
+function tangled(out: readonly Item[], all: readonly Item[], live: readonly Item[], cam: Camera, scene: SceneProgram): boolean {
+  const ids = new Set(out.map((i) => i.node));
+  const solid = (from: readonly Item[]) => new Map(from.filter((i): i is MeshItem => i.t === "mesh" && !i.arrow && !i.mark && !i.turn?.drawn && ids.has(i.node)).map((i) => [i.node, i]));
+  const [then, now] = [solid(all), solid(live)];
+  const [a, b] = [new Set<number>(), new Set<number>()];
+  for (const [id, it] of then) if (anew(it, now.get(id))) {
+    cells(it, cam, a);
+    if (now.has(id)) cells(now.get(id)!, cam, b);
+  }
+  const lines = out.filter((i) => (i.t === "line" ? scene.byId.get(i.node)?.type === "line" : i.t === "mesh" && !!i.arrow));
+  // An arrow is a shaft and a tip
+  const n = lines.reduce((m, i) => m + (i.t === "mesh" ? i.n / 2 : 1), 0);
+  // One or two parts of another size can still be told from themselves
+  const count = (m: Map<string, MeshItem>) => [...m.values()].reduce((k, i) => k + i.n, 0);
+  const least = Math.max(count(then), count(now)) + n < FEWEST ? 0 : Math.min(a.size, b.size);
+  const both = [...a].filter((v) => b.has(v)).length;
+  if (least > LARGE * CELLS * CELLS && both > COVERED * least) return true;
+  if (n < LINES) return false;
+  const on = new Set(lines.map((i) => i.node));
+  const p = projected(lines, cam), q = projected(live.filter((i) => on.has(i.node)), cam);
+  const cross = Math.max(0, Math.min(p[2], q[2]) - Math.max(p[0], q[0])) * Math.max(0, Math.min(p[3], q[3]) - Math.max(p[1], q[1]));
+  return cross > COVERED * Math.min((p[2] - p[0]) * (p[3] - p[1]), (q[2] - q[0]) * (q[3] - q[1]));
 }
 
 /** The middle of a part, and its size along each of its own axes. A shape may be drawn far from its own origin. */

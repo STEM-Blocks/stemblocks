@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { besideIssues } from "../src/besidecheck.ts";
-import { compileBlock, type Block } from "../src/block.ts";
 import { placeAt } from "../src/loupe.ts";
 import { project, ray } from "../src/camera.ts";
 import { draw } from "../src/render.ts";
@@ -82,13 +80,41 @@ test("the vector picture and the one of pixels show both names", () => {
   assert.ok(draw(s, { width: 300 } as never));
 });
 
-test("a case with a picture of its own is not called pale", () => {
-  const said = (pin: object, say: string) => {
-    const d = doc(pin) as unknown as { story: { say: string }[] };
+test("a case that the text calls pale is pale in its own picture too, and the other stays strong", () => {
+  const said = (say: string) => {
+    const d = doc({}) as unknown as { story: { say: string }[] };
     d.story[0].say = say;
-    return besideIssues(compileBlock(d as unknown as StemDoc) as Block);
+    const { other, items } = shown(d as unknown as StemDoc);
+    const slab = (all: readonly unknown[]) => (all as MeshItem[]).find((i) => i.t === "mesh" && i.node === "slab")!.c[3];
+    return slab(other) / slab(items);
   };
-  assert.match(said({}, "The pale one is low.")[0].hint!, /"Low"/);
-  assert.deepEqual(said({}, "Low stands below."), []);
-  assert.deepEqual(said({ beside: false }, "The pale one is low."), []);
+  assert.ok(said("The pale one is low.") < 0.7);
+  assert.equal(said("Low stands below."), 1);
+});
+
+const pair = (nodes: object, set: object, pin: object, view: object = { mode: "2d" }) => shown({
+  stem: 1, id: "p", title: "P", about: "P.", view,
+  params: { H: { label: "Gap", value: 1, min: 0.2, max: 4, unit: "m" }, n: { value: 4, min: 1, max: 40, step: 1 } },
+  nodes, story: [{ id: "both", title: "Both", say: "Two.", set, pin: { set: pin } }],
+} as unknown as StemDoc);
+
+test("discs of another size in one place, and a bundle of lines, get two pictures. A moved ball and a few curves do not", () => {
+  const discs = { disc: { type: "cylinder", repeat: { i: "n" }, at: ["(i + 0.5)*4/n", 0, 0], axis: "x", r: "1 + i/n", h: "4/n" } };
+  assert.equal(pair(discs, { n: 40 }, { n: 2 }, { mode: "3d" }).s.pinned!.separated, true);
+  const channel = { wall: { type: "line", repeat: { i: 9 }, points: [[0, "(i - 4)*H/8", 0], [6, "(i - 4)*H/8", 0]] } };
+  assert.equal(pair(channel, { H: 1 }, { H: 2 }).s.pinned!.separated, true);
+  assert.equal(pair({ ball: { type: "sphere", at: ["H", 0, 0], r: 0.3 }, path: { type: "line", points: [[0, 0, 0], ["H", 0, 0]] } }, { H: 1 }, { H: 2 }).s.pinned!.separated, false);
+});
+
+test("flat scenes stand one below the other and high ones side by side, each with the setting as its name and as large as they fit", () => {
+  const rows = (w: number, h: number) => ({ bar: { type: "box", repeat: { i: 6 }, at: [0, `(i - 2.5)*${h}*H`, 0], size: [w, `${0.8 * h}*H`, 0.1] } });
+  const low = pair(rows(12, 0.3), { H: 1 }, { H: 0.6 });
+  const high = pair(rows(1, 1), { H: 1 }, { H: 0.6 });
+  const names = (x: typeof low) => x.items.filter((i): i is LabelItem => i.t === "label" && i.key.startsWith("case:"));
+  const at = (x: typeof low) => names(x).map((l) => project(x.cam, ...l.at));
+  const [[a, b], [c, d]] = [at(low), at(high)];
+  assert.ok(Math.abs(a[0] - b[0]) < 1e-6 && b[1] > a[1] + 0.1, "below");
+  assert.ok(Math.abs(c[1] - d[1]) < 1e-6 && d[0] > c[0] + 0.1, "beside");
+  assert.ok(low.cam.offset![2] > 0.6, String(low.cam.offset));
+  assert.deepEqual(names(low).map((l) => (l.text[0] as { s: string }).s.replace(/\s/g, " ")), ["Gap = 1.000 m", "Gap = 0.600 m"]);
 });

@@ -537,7 +537,8 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       ticks.push({ l, box: own, other: q && deep > 0 ? { at: q, box: boxOf(l, l.side, px, py, wide(l), tall(l), [0, 0, 0, 0]) } : undefined });
       continue;
     }
-    if (l.inside || l.split || isAxisName(l) || (l.side === "center" && !l.spots && ownSolid(l.node))) {
+    // The name of a case stands over its picture, and the names in the picture step aside
+    if (l.inside || l.split || isAxisName(l) || l.key.startsWith("case:") || (l.side === "center" && !l.spots && ownSolid(l.node))) {
       taken.push(boxOf(l, l.side, x, y, wide(l), tall(l), [0, 0, 0, 0]));
       continue;
     }

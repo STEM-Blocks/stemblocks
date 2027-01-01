@@ -30,8 +30,9 @@ import { alike, frameSteps, framesOf, holds, KEEP, sidesOf, sideSteps, type Fram
 import { boundsOf, SceneRunner, type Item, type SceneOptions } from "./scene.ts";
 import { replyOf } from "./story.ts";
 import { choicesOf, showIn, unitsOf, type Showing, type ShownUnits, type UnitRow } from "./shown.ts";
-import { plain, unitText } from "./text.ts";
-import { captureTrial, MAX_TRIALS, type Trial } from "./trials.ts";
+import { Reach, type Cells } from "./reach.ts";
+import { pick, plain, unitText } from "./text.ts";
+import { captureTrial, formatTrialParam, MAX_TRIALS, type Trial } from "./trials.ts";
 import type { Beat, BeatAsk, Face, Issue, MeasureTool, Mode, Param, PinSpec, StemDoc, UiPart, View } from "./types.ts";
 import { uiOf } from "./ui.ts";
 
@@ -724,7 +725,42 @@ export class Stem {
     void pin.sim;
     pin.settle(this.t, this.settingsAt(this.beat ? this.beats.indexOf(this.beat) : -1), this.options(coarse), cam);
     if (!pin.settled) return [];
-    return pin.separated ? beside(cam, items, this.open(pin.whole(this.t, this.options(coarse))), pin, this.locale, this.aspect) : this.pale(items, coarse);
+    if (!pin.separated) return this.pale(items, coarse);
+    const other = this.open(pin.whole(this.t, this.options(coarse)));
+    if (!pin.reach) {
+      pin.reach = new Reach();
+      pin.reach.add(items, this.env);
+      pin.reach.add(other, pin.sim.e);
+    }
+    // For the picture as it is when the camera has arrived. A reader who turns it gets a new one, and one who comes closer does not
+    // And a control that makes the live case larger makes room for it
+    if (this.snap.params !== this.cells?.at) pin.reach.add(items, this.env);
+    const key = [pin.reach.size, ...cam.dir.map((v) => v.toFixed(1)), cam.aspect.toFixed(2), this.phone].join();
+    if (this.cells?.of !== pin || this.cells.key !== key) {
+      const goal = this.shot(this.goal, cam.aspect, this.phone, this.wideStory);
+      const ahead = { ...goal, dir: cam.dir, right: cam.right, up: cam.up };
+      this.cells = { of: pin, key, at: this.snap.params, cells: pin.reach.cells(ahead, this.phone) };
+    }
+    // While a setting is on its way there is more to come
+    this.cells.at = [...this.tweens.keys()].some((k) => k.startsWith("p:")) ? null : this.snap.params;
+    return beside(cam, items, other, pin, this.cells.cells, this.caseNames(pin), /\b(pale|pucat)\b/i.test(pick(this.beat?.say, "en")));
+  }
+  private cells: { of: Pin; key: string; at: unknown; cells: Cells } | null = null;
+  private wideStory = false;
+  /** What the live case and the pinned one are called above their pictures. */
+  private caseNames(pin: Pin): [string, string] {
+    const { doc } = this.block;
+    const id = this.locale === "id";
+    const live = this.settingsAt(this.beat ? this.beats.indexOf(this.beat) : -1);
+    const own = Object.keys(doc.params ?? {}).filter((n) => pin.of.params[n] !== (live[n] ?? pin.of.params[n]));
+    const given = pick(pin.of.label, this.locale);
+    const named = (n: string, v: number) => `${pick(doc.params![n].label, this.locale) || n} = ${formatTrialParam(doc.params![n], v, this.locale, this.env)}`;
+    if (own.length !== 1) return [id ? "Sekarang" : "Current", given || (id ? "Pembanding" : "Pinned")];
+    // The reader may have moved it since
+    const now = named(own[0], this.snap.params[own[0]]);
+    // A name of its own stays. One that says the setting gets the other setting beside it
+    const says = !given || given.startsWith(pick(doc.params![own[0]].label, this.locale) || "\0");
+    return [says ? now : id ? "Sekarang" : "Current", given || named(own[0], pin.of.params[own[0]])];
   }
 
   /** What to draw of the pinned setting, behind the items of now. */
@@ -1536,6 +1572,7 @@ export class Stem {
   /** Shows all that the author framed, whatever the shape of the picture. In a tall one the empty sides go. */
   camera(aspect = this.aspect, wideStory = false): Camera {
     if (!this.reach) this.reach = Math.max(boundsOf(this.items()).r * 3, this.frame().width * 1.5);
+    this.wideStory = wideStory;
     return this.shot(this.pose, aspect, this.phone, wideStory);
   }
   /** On a phone a band below the scene belongs to the zoom lenses (`page`), so the camera looks a little lower. */

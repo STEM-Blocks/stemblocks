@@ -72,6 +72,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `algorithms.ts`, `stats.ts` | Steps of sorting, searching and graph algorithms; piles, crowds and fits held by springs |
 | `frame.ts`, `morph.ts`, `hoist.ts` | Where the camera stands by itself; one scene turning into another; work of a formula that is done only once |
 | `pin.ts` | A pinned setting to compare with: its model, its pale parts in the scene and its curves |
+| `beside.ts`, `reach.ts` | Two pictures of one scene for two settings that would cover each other; how far a scene reaches over its run, and where the two stand |
 | `ensemble.ts`, `ensemblecheck.ts` | Many runs of the model beside the live one: their settings, models, curves and pale parts; their checks |
 | `pace.ts` | How many pixels a moving picture gets on a slow device |
 | `behind.ts` | What stands behind a name: something light, or other solids that cover its part, so that the name goes |

@@ -133,7 +133,7 @@ export function unseen(items: readonly Item[], cam: Camera, fade?: (node: string
   const out = new Set<string>();
   /** Where the names stand */
   const names = new Map<string, V3[]>();
-  for (const l of items) if (l.t === "label" && l.node && l.alpha > 0.05 && !l.inside && !l.split) names.set(l.node, [...(names.get(l.node) ?? []), l.at]);
+  for (const l of items) if (l.t === "label" && l.node && !l.key.startsWith("pin:") && l.alpha > 0.05 && !l.inside && !l.split) names.set(l.node, [...(names.get(l.node) ?? []), l.at]);
   if (!names.size) return out;
   const walls: { node: string; geo: Geo; cut: MeshItem["cut"]; m: Float64Array; at: V3; R: number; inv?: ReturnType<typeof invert> }[] = [];
   const own = new Map<string, (LineItem | MeshItem)[]>();
