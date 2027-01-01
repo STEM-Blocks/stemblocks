@@ -129,3 +129,10 @@ test("the speed of a body that has landed ends on the chart with its marker, and
   s.sim.at(s.t);
   assert.ok(drag() > 0.3);
 });
+test("a clock that stands still does not let a ball fall through its ground", () => {
+  const doc = flight().block.doc;
+  const s = new Stem({ ...doc, states: { ...doc.states, clock: { init: "0", rate: "0", live: true } } } as never, { calm: true });
+  s.seek(s.duration);
+  s.sim.at(s.t);
+  assert.ok(s.block.program.land?.length);
+});

@@ -353,7 +353,9 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
   const runs = useMemo(() => plots.map((plot) => many?.curves(plot, stem.t) ?? []), [many, plots, stem]);
   const sides = useRef(plots.map(() => new Map<string, Side>()));
   const look = useMemo(() => ({ doc: stem.block.doc, locale: stem.locale, env: stem.env, compact, share }), [stem, stem.block, stem.locale, compact, share]);
-  const charts = useMemo(() => layout(plots.map((plot, i) => ({ plot, curves: shownTo(stem, plot, withTrialRange(spread(held ? wide(curves[i], held[i]) : curves[i], runs[i]), plot, dots[i], timeCurves[i]), end), sides: sides.current[i] })), Math.round(w / zoom), look), [look, plots, units, curves, held, runs, dots, timeCurves, w, zoom, ahead, stem, sketching, end]);
+  // The axes have room for what the controls of this step can reach
+  const hands = useSnap(stem, () => stem.hands()?.join());
+  const charts = useMemo(() => layout(plots.map((plot, i) => ({ plot, curves: shownTo(stem, plot, withTrialRange(spread(held ? wide(curves[i], held[i]) : curves[i], runs[i]), plot, dots[i], timeCurves[i]), end), sides: sides.current[i] })), Math.round(w / zoom), look), [look, plots, units, curves, held, runs, dots, timeCurves, w, zoom, ahead, stem, sketching, end, hands]);
   const pales = useMemo(() => held && charts.map((c, i): Chart => ({ ...c, curves: { ...held[i], x: c.curves.x, y: c.curves.y, y2: c.curves.y2 } })), [held, charts]);
   const parts = useRef<Moving[]>(plots.map(still));
   // What each of them says now: only a change is written. A new drawing starts from nothing

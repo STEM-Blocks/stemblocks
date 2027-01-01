@@ -23,9 +23,9 @@ const axis = (s: Stem) => {
 };
 
 test("a slider changes the scene and the curve, and not their scale", () => {
-  const s = new Stem(rod(), { calm: true });
+  const s = new Stem(rod({}, 2.6), { calm: true });
   const [k, y] = [scale(s), axis(s)];
-  for (const L of [1.5, 2.5, 3]) {
+  for (const L of [1.5, 2.3, 2.6]) {
     s.set({ L });
     assert.ok(Math.abs(scale(s) / k - 1) < 1e-9, `L = ${L}`);
     assert.deepEqual(axis(s), y, `L = ${L}`);
@@ -48,7 +48,7 @@ test("where one scale is not enough, the larger one still looks at least as larg
   }
   // The opening keeps a good size, however far the slider goes
   const b = new Stem(rod()).block;
-  assert.ok(homeOf(b)["2d"].width <= framesOf(b)["2d"].width * 1.6 + 1e-9);
+  assert.ok(homeOf(b)["2d"].width <= framesOf(b)["2d"].width * 1.35 + 1e-9);
 });
 
 test("steps of a story have one scale, and what an author framed stays", () => {
@@ -108,4 +108,16 @@ test("an end of a slider that cannot be solved does not keep a block from openin
     states: { x: { init: 1, rate: "-k*x + sin(k*t)" } }, nodes: { b: { type: "sphere", r: 0.2, at: ["x", 0, 0] } }, plots: { x: { y: ["x"] } } } as unknown as StemDoc, { calm: true });
   assert.ok(s.settled().width > 0);
   assert.ok(axis(s).every(Number.isFinite));
+});
+
+test("a step without a control has no empty room for it, and one with it keeps its scale while it moves", () => {
+  const story = [{ id: "look", title: "Look", say: "A rod." }, { id: "pull", title: "Pull", say: "Pull it.", show: ["L"] }];
+  const s = new Stem(rod({ story }, 2.6), { calm: true });
+  s.goto("look");
+  const first = scale(s);
+  s.goto("pull");
+  const k = scale(s);
+  assert.ok(first > k * 1.05, `${first} ${k}`);
+  s.set({ L: 2.6 });
+  assert.ok(Math.abs(scale(s) / k - 1) < 1e-9);
 });

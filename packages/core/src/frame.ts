@@ -205,7 +205,7 @@ function* steps<K extends Mode | Face>(b: Block, apart: boolean, params: Readonl
  * keeps a good size in it. Every setting that fits is drawn in it, so a longer rod looks longer and the rest keeps its size.
  * The opening picture gets at most this much smaller for it. On a phone every pixel counts.
  */
-const ROOM = { page: 1.6, phone: 1.3 } as const;
+const ROOM = { page: 1.35, phone: 1.25 } as const;
 /** An end that needs this many times the opening picture gets a scale of its own, whatever room the home has */
 const FAR = 3;
 /** A scene that takes up less than this share of the home comes closer, but never so far that it looks as large as a larger one */
@@ -216,15 +216,15 @@ const SEEN = 0.35;
 const EDGE = 1.03;
 const QUICK = [0, 0.47, 0.999];
 
-/** The settings that a home is made for: those that the story shows, and the ends of each control by itself. */
-export function endsOf(doc: StemDoc): { told: Record<string, number>[]; ends: Record<string, number>[] } {
+/** The settings that a home is made for: those that the story shows, and the ends of each control by itself, or only of the controls `hands` that are there. */
+export function endsOf(doc: StemDoc, hands?: readonly string[]): { told: Record<string, number>[]; ends: Record<string, number>[] } {
   // A hidden setting, such as the one that counts the beats, brings parts in and moves none of them
   const seen = new Set<string>();
   const told = toldOf(doc).filter((s) => {
     const key = Object.entries(s).filter(([n]) => !doc.params?.[n]?.hidden).map(([, v]) => v).join();
     return !seen.has(key) && seen.add(key);
   });
-  const ends = Object.entries(doc.params ?? {}).filter(([, p]) => !p.hidden)
+  const ends = Object.entries(doc.params ?? {}).filter(([n, p]) => !p.hidden && (!hands || hands.includes(n)))
     .flatMap(([n, p]) => (p.options ? p.options.map((o) => o.value) : [p.min, p.max]).flatMap((v) => (v === undefined || v === p.value ? [] : [{ ...told[0], [n]: v }])));
   return { told: told.slice(0, ENDS), ends: ends.slice(0, ENDS) };
 }
@@ -242,30 +242,45 @@ export function* bounded<T>(work: Generator<void, T>): Generator<void, T> {
   }
   throw new Error("Takes too long");
 }
-const homes = new WeakMap<Block, Map<boolean, Record<Mode, Frame>>>();
-export const homeOf = (b: Block, small = false): Record<Mode, Frame> => finish(homeSteps(b, small));
+const homes = new WeakMap<Block, Map<string, Record<Mode, Frame>>>();
+/** What each setting takes up, or nothing when it cannot be worked out. Steps with other controls need the same ones again */
+const reaches = new WeakMap<Block, Map<string, Record<Mode, Frame> | null>>();
+/** `hands` are the controls that the reader has there. Room for one that is not there would only make the picture smaller. */
+export const homeOf = (b: Block, small = false, hands?: readonly string[]): Record<Mode, Frame> => finish(homeSteps(b, small, undefined, hands));
 /** Works the home out bit by bit, and calls `also` for each setting while its run is at hand. */
-export function* homeSteps(b: Block, small = false, also?: (params: Readonly<Record<string, number>>) => void): Generator<void, Record<Mode, Frame>> {
+export function* homeSteps(b: Block, small = false, also?: (params: Readonly<Record<string, number>>) => void, hands?: readonly string[]): Generator<void, Record<Mode, Frame>> {
   let m = homes.get(b);
   if (!m) homes.set(b, (m = new Map()));
-  const known = m.get(small);
+  const name = `${small}|${hands?.join() ?? "*"}`;
+  const known = m.get(name);
   if (known) return known;
   const first = yield* frameSteps(b, false, {}, small);
   const { view } = b.doc;
-  const { told, ends } = endsOf(b.doc);
+  const { told, ends } = endsOf(b.doc, hands);
   const rest = quick(b) && !(view?.center && view.width) ? [...told.slice(1), ...ends] : [];
   const all: Record<string, Frame>[] = [];
+  let had = reaches.get(b);
+  if (!had) reaches.set(b, (had = new Map()));
   for (const s of rest) {
+    const key = `${small}|${JSON.stringify(s)}`;
+    const was = had.get(key);
+    if (was !== undefined) {
+      if (was) all.push(was);
+      continue;
+    }
     try {
-      all.push(yield* bounded(measure(b, false, Object.entries(b.doc.params ?? {}).map(([n, p]) => [n, s[n] ?? p.value] as const), small, MODES, QUICK)));
+      const f = (yield* bounded(measure(b, false, Object.entries(b.doc.params ?? {}).map(([n, p]) => [n, s[n] ?? p.value] as const), small, MODES, QUICK))) as Record<Mode, Frame>;
+      had.set(key, f);
+      all.push(f);
       also?.(s);
     } catch {
       // A setting that cannot be worked out, or not soon, is told about when somebody goes there. It does not keep the block from opening
+      had.set(key, null);
     }
   }
   const aspect = aspectOf(b.doc, small);
   const out = Object.fromEntries(MODES.map((mode) => [mode, joint(first[mode], all.map((f) => f[mode]), cameraOf(poseOf(view, mode), aspect), small ? ROOM.phone : ROOM.page)])) as Record<Mode, Frame>;
-  m.set(small, out);
+  m.set(name, out);
   return out;
 }
 /** Half of what a scene takes up in its frame, along the picture and up. */

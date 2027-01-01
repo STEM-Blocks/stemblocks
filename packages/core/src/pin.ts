@@ -371,6 +371,7 @@ function meetings(a: readonly LineItem[], b: readonly LineItem[], cam: Camera): 
     }
   };
   for (const it of b) walk(it, (c) => on.add(c));
+  const close = (c: number) => [-2, -1, 0, 1, 2].some((v) => [-2, -1, 0, 1, 2].some((u) => on.has(c + v * FINE + u)));
   const met = new Set<number>();
   let n = 0;
   for (const it of a) {
@@ -379,8 +380,9 @@ function meetings(a: readonly LineItem[], b: readonly LineItem[], cam: Camera): 
       const now = on.has(c);
       // A path that goes round comes to the same place again, which is no new one
       if (now && !was && !met.has(c)) n++;
-      if (now) met.add(c);
-      was = now;
+      if (now) [was] = [true, met.add(c)];
+      // Two that run beside each other, as throws from one place do, have not parted yet
+      else if (was && !close(c)) was = false;
     });
   }
   return n;

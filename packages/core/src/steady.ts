@@ -13,8 +13,8 @@ type Range = readonly [number, number];
 type Sampled = Omit<Curves, "now">;
 type Ranges = Pick<Sampled, "x" | "y" | "y2">;
 
-/** The curves of the opening get at least one part in this many of the height */
-const ROOM = 2;
+/** The curves of the opening get at least this share of the height: one over it */
+const ROOM = 1.5;
 /** A setting whose curves need this many times the opening range gets one of its own */
 const FAR = 6;
 /** Curves that take up less than this share come closer, but still look smaller */
@@ -55,12 +55,15 @@ export function rangesAt(b: Block, params: Readonly<Record<string, number>>): Ma
   return out;
 }
 
-const homes = new WeakMap<CPlot, Ranges>();
+const homes = new WeakMap<CPlot, Map<string, Ranges>>();
 /** The axes that hold all of it. */
-function homeOf(b: Block, p: CPlot): Ranges | undefined {
-  const made = homes.get(p);
+function homeOf(b: Block, p: CPlot, hands?: readonly string[]): Ranges | undefined {
+  let m = homes.get(p);
+  if (!m) homes.set(p, (m = new Map()));
+  const key = hands?.join() ?? "*";
+  const made = m.get(key);
   if (made || p.solve) return made;
-  const { told, ends } = endsOf(b.doc);
+  const { told, ends } = endsOf(b.doc, hands);
   const all = (quick(b) ? [...told, ...ends] : told.slice(0, 1)).flatMap((s) => rangesAt(b, s).get(p) ?? []);
   if (!all.length) return undefined;
   const of = (get: (r: Ranges) => Range | undefined, log: boolean): [number, number] | undefined => {
@@ -68,7 +71,7 @@ function homeOf(b: Block, p: CPlot): Ranges | undefined {
     return rs.length ? joint(rs, log) : undefined;
   };
   const home: Ranges = { x: of((r) => r.x, p.log.x)!, y: of((r) => r.y, p.log.y)!, y2: of((r) => r.y2, !!p.right?.log) };
-  homes.set(p, home);
+  m.set(key, home);
   return home;
 }
 const scaled = (log: boolean): [(v: number) => number, (v: number) => number] => (log ? [Math.log10, (v) => 10 ** v] : [(v) => v, (v) => v]);
@@ -99,8 +102,8 @@ function held(own: Range, home: Range | undefined, log: boolean, least: number):
   return [lo < c - slack || k < 1 && lo < c ? from(lo) : k < 1 ? from(c) : home[0], hi > d + slack || k < 1 && hi > d ? from(hi) : k < 1 ? from(d) : home[1]];
 }
 /** The axes of a chart as they are shown. A range that the document wrote stays. */
-export function steadied(b: Block, p: CPlot, c: Sampled, across = true): Sampled {
-  const home = homeOf(b, p);
+export function steadied(b: Block, p: CPlot, c: Sampled, across = true, hands?: readonly string[]): Sampled {
+  const home = homeOf(b, p, hands);
   if (!home) return c;
   return {
     ...c,

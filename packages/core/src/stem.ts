@@ -983,7 +983,7 @@ export class Stem {
       const { doc } = this.block;
       // An author who wrote a width has chosen the scale
       if (!still || doc.view?.width) return best;
-      const home = face || apart ? at({}) : homeOf(this.block, this.phone)[mode];
+      const home = face || apart ? at({}) : homeOf(this.block, this.phone, this.hands())[mode];
       return steady(home, best, cameraOf(face ? facePose(this.view, face, best) : poseOf(this.view, mode, best), aspectOf(doc, this.phone)));
     };
     const whole = of(false);
@@ -1742,6 +1742,14 @@ export class Stem {
     const letter = this.phone ? 7.4 : 8.4;
     arrange(items, cam, { env: this.env, w, h, letter, locale: this.locale, memory: this.sides, places: this.places({ w, h, letter }, true, cam.aspect), fade: this.focused ? this.fade : undefined });
   }
+  private readonly controlsOf = new Map<Beat<number>, string[]>();
+  /** The controls that a step gives the reader. Without a step all of them are there. */
+  hands(beat = this.beat): string[] | undefined {
+    if (!beat) return undefined;
+    let out = this.controlsOf.get(beat);
+    if (!out) this.controlsOf.set(beat, (out = (this.block.say.find((s) => s.beat === beat)?.show.params ?? []).filter((n) => !this.block.doc.params?.[n]?.hidden)));
+    return out;
+  }
   /** A single seat for the story. A close look or a tall trajectory in one beat
    * should not decide the shape for all the others. Each frame covers its whole run. */
   get storyAspect(): number {
@@ -1752,7 +1760,7 @@ export class Stem {
     const shapes = this.beats.map((beat, i) => {
       mode = beat.view?.mode ?? mode;
       const best = framesOf(this.block, !!beat.explode, this.settingsAt(i))[mode];
-      const frame = beat.explode ? best : steady(homeOf(this.block)[mode], best, cameraOf(poseOf(this.view, mode, best), aspect));
+      const frame = beat.explode ? best : steady(homeOf(this.block, false, this.hands(beat))[mode], best, cameraOf(poseOf(this.view, mode, best), aspect));
       return aspect * Math.min(1, frame.span + 0.06) / Math.min(1, (frame.rise ?? 1) + 0.04);
     });
     shapes.sort((a, b) => a - b);

@@ -358,12 +358,12 @@ export function windowOf(s: Stem, plots: readonly CPlot[]): number | undefined {
 }
 export function shownTo(s: Stem, p: CPlot, c: Omit<Curves, "now">, end: number | undefined): Omit<Curves, "now"> {
   const shut = shutIn(s, p);
-  if (end === undefined) return steadied(s.block, p, shut ? open(p, c) : c);
+  if (end === undefined) return steadied(s.block, p, shut ? open(p, c) : c, true, s.hands());
   const x: [number, number] = [c.x[0], Math.min(c.x[1], c.x[0] + (end - c.x[0]) * 1.04)];
-  if (!shut) return steadied(s.block, p, { ...c, x }, false);
+  if (!shut) return steadied(s.block, p, { ...c, x }, false, s.hands());
   // What comes after the drawing does not press it flat
   const { y, y2 } = open(p, { ...c, ys: c.ys.map((ys, i) => ys.map((v, k) => (c.xss[i][k] > end ? NaN : v))), points: c.points.filter((q) => q.x <= end) });
-  return steadied(s.block, p, { ...c, x, y, y2 }, false);
+  return steadied(s.block, p, { ...c, x, y, y2 }, false, s.hands());
 }
 /** A line in the pixels of a chart, kept inside its field. */
 export const lineIn = (c: Chart, i: number, g: Drawn): [number, number][] => g.sketch.map(([t, v]) => [c.X(t), inside(c, v, i)]);

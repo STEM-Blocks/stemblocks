@@ -107,7 +107,7 @@ function namedLevels(doc: StemDoc, same: Same): number[] {
 
 /** The document in which a body lies where it has landed, or the same one when nothing goes through its ground. */
 export function landed(doc: StemDoc, program: Program): StemDoc {
-  if (!doc.time || program.fields.length || [...program.runs.values()].some((r) => r.slow) || program.states.some((s) => s.live)) return doc;
+  if (!doc.time || program.fields.length || [...program.runs.values()].some((r) => r.slow) || program.states.some((s) => s.live && Number(doc.states?.[s.name]?.rate) !== 0)) return doc;
   const moves = new Set([program.t, ...program.states.map((s) => s.slot), ...program.vars.filter((v) => v.moves).map((v) => v.slot)]);
   /** Each height that changes, with the formulas of the place it belongs to */
   const heights = new Map<string, { f: Fn; places: Set<string> }>();

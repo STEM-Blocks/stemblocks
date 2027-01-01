@@ -29,7 +29,7 @@ test("one stage fits the usual shape across settings, whichever beat opens first
 
 test("a single wide beat leaves a mostly square story beside the words", () => {
   const stem = new Stem(story([2, 10, 10]));
-  assert.ok(stem.storyAspect > 0.9 && stem.storyAspect < 1.2);
+  assert.ok(stem.storyAspect > 0.9 && stem.storyAspect < 1.25);
 });
 
 test("the wide stage of a long 3D body shows both of its ends", () => {
