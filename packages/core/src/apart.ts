@@ -69,6 +69,20 @@ export function beside(t: Text, tex: string): Text {
   return mark ? each(t, one) : t;
 }
 
+/** An internal name such as `err` or `uc` is not a symbol beside a label that already names it. */
+export function realTex(src: string, tex: string | undefined, label: Text | undefined): string | undefined {
+  if (!tex || label === undefined) return tex;
+  const raw = tex.trim();
+  if (/^\\(?:text|mathrm)\{[a-z][a-z0-9_]+\}$/.test(raw)) return undefined;
+  const name = src.trim();
+  if (!/^[a-z][a-z0-9_]+$/.test(name)) return tex;
+  try {
+    return texText(raw).trim() === name ? undefined : tex;
+  } catch {
+    return tex;
+  }
+}
+
 /** A number or a letter that counts the members of a family. */
 const INDEX = /^(\d+|[A-Za-z]|[A-Za-z]_\w+)$/;
 /** "Harmonic 1", "Harmonic 2" and "Harmonic N" are one family: "Harmonic 1, 2, N". Nothing when they are not. */

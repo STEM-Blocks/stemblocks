@@ -1,4 +1,5 @@
 /** Curves of the model: over time, over a place, or over a parameter ("what if"). */
+import { realTex } from "./apart.ts";
 import { nearest, Scope, type Env, type Fn } from "./expr.ts";
 import { figures, isGap, type Gap, type Quantity } from "./shown.ts";
 import { compileSide, type Side } from "./side.ts";
@@ -17,6 +18,8 @@ export type CSeries = { f: Fn; /** The same for people: 0 where only rounding is
   /** The author gave this curve its own name, which is then shown next to the symbol */
   named?: boolean;
   tex?: string; unit?: string; /** A difference between two temperatures */ gap?: Gap; tone: Tone; fill: boolean; dash: boolean; /** Another broken line, where a curve of the same colour is dashed already */ pattern?: Pattern; digits: number; step?: number;
+  /** 0 holds the value in the curve key back behind a dash until its moment */
+  show?: Fn;
   /** Its own horizontal value */
   x?: Fn; inside: boolean; mark: boolean;
   /** How it is drawn, and how wide: pixels, or the unit of the axis for bars */
@@ -212,8 +215,11 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
       const yCompiled = tryCompile(q.expr, inner, `${path}.y.${i}${typeof s === "string" ? "" : ".expr"}`, issues);
       yCompiled?.deps.forEach((d) => deps.add(d));
       const sDeps = [...(yCompiled?.deps ?? [])].filter((d) => d !== slot && d !== sample?.slot);
+      const show = q.show === undefined ? undefined : tryCompile(q.show, p.scope, `${path}.y.${i}.show`, issues)?.f;
+      const label = q.label ?? known?.label;
+      const tex = realTex(src, q.tex ?? known?.tex, label);
       return { band, right: q.axis === "right", sample, to: q.to === undefined ? undefined : c(q.to, `y.${i}.to`), between: q.between && [c(q.between[0], `y.${i}.between.0`), c(q.between[1], `y.${i}.between.1`)], err: pair(q.err, "err"), errX: pair(q.errX, "errX"),
-        f: yCompiled?.f ?? (() => NaN), read: yCompiled ? tidy(yCompiled, inner) : () => NaN, deps: sDeps, src, label: q.label ?? known?.label, named: !!q.label, tex: q.tex ?? known?.tex, unit: unitAt(i), ...figures(q.digits, about(src), yCompiled?.ast, unitAt(i), about), gap: isGap(src, unitAt(i), info), tone: (q.tone as Tone) ?? TONES[i % TONES.length], fill: !!q.fill, dash: !!q.dash, as, width: q.width === undefined ? undefined : c(q.width, `y.${i}.width`), x: q.x === undefined ? undefined : c(q.x, `y.${i}.x`), inside: !!q.inside, mark: as !== "boxes" && (q.mark ?? !band) };
+        f: yCompiled?.f ?? (() => NaN), read: yCompiled ? tidy(yCompiled, inner) : () => NaN, deps: sDeps, src, label, named: !!q.label, tex, unit: unitAt(i), ...figures(q.digits, about(src), yCompiled?.ast, unitAt(i), about), gap: isGap(src, unitAt(i), info), show, tone: (q.tone as Tone) ?? TONES[i % TONES.length], fill: !!q.fill, dash: !!q.dash, as, width: q.width === undefined ? undefined : c(q.width, `y.${i}.width`), x: q.x === undefined ? undefined : c(q.x, `y.${i}.x`), inside: !!q.inside, mark: as !== "boxes" && (q.mark ?? !band) };
     });
     tellApart(doc, y, raw.y);
     const second = y.find((s) => s.right);

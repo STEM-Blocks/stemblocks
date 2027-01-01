@@ -473,6 +473,7 @@
   [data-slot="stem-readouts"] dt [data-slot="stem-math"] { color: var(--stem-soft); margin-left: 0.25em; }
   [data-slot="stem-readouts"] dt[data-bare] [data-slot="stem-math"], [data-slot="stem-control-label"][data-bare] [data-slot="stem-math"] { margin-left: 0; }
   [data-slot="stem"] dd { margin: 0; display: inline; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+  [data-slot="stem"] dd[data-held], [data-slot="stem-plot-key"] > b[data-held] { font-weight: 400; color: var(--stem-soft); }
   [data-slot="stem"] dd[data-slot="stem-difference"] { font-weight: 400; color: var(--stem-soft); }
   [data-slot="stem-readouts"] dd[data-slot="stem-difference"] { margin-left: auto; }
   [data-slot="stem-side"] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-content: start; }

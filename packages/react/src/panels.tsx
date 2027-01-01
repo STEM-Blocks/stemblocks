@@ -1,6 +1,6 @@
 "use client";
 import type { Param, Stem } from "@sulur/stemblocks";
-import { alike, askedOf, spread, strands, coveredIn, readAt, restOf, bandOf, bars, baseOf, edges, flight, fmt, infoOf, isBand, lastAt, changeOf, decimals, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, texText, told, topOf, typed, unitless, unitNow, unitText, layout, dotOf, marksOf, markerOf, pathOf, pointsNow, ringOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type CReadout, type Side, type TrialCurve, type TrialDot } from "@sulur/stemblocks/internal";
+import { alike, askedOf, spread, strands, coveredIn, readAt, realTex, restOf, bandOf, bars, baseOf, edges, flight, fmt, infoOf, isBand, lastAt, changeOf, decimals, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, texText, told, topOf, typed, unitless, unitNow, unitText, layout, dotOf, marksOf, markerOf, pathOf, pointsNow, ringOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type CReadout, type Side, type TrialCurve, type TrialDot } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
@@ -133,9 +133,10 @@ function Control({ name, p }: { name: string; p: Param }) {
   const step = stepOf(p);
   const digits = digitsOf(step);
   const text = (v: number) => valueOf(stem, p, v);
+  const tex = realTex(name, p.tex, p.label);
   return (
     <div data-slot="stem-control" data-path={`params.${name}`} onPointerEnter={(e) => e.pointerType === "mouse" && !e.buttons && light(stem, name)} onPointerLeave={() => unlight(stem)}>
-      <span data-slot="stem-control-label" data-bare={bare(label, p.tex)} id={id}><Named text={p.label ?? name} tex={p.tex} /> {p.tex && <StemTex>{p.tex}</StemTex>}</span>
+      <span data-slot="stem-control-label" data-bare={bare(label, tex)} id={id}><Named text={p.label ?? name} tex={tex} /> {tex && <StemTex>{tex}</StemTex>}</span>
       {p.control === "slider"
         ? <output data-slot="stem-control-value">{text(value)}</output>
         : <Field name={name} p={p} step={step} digits={digits} label={label} />}
@@ -215,15 +216,22 @@ const bare = (name: string, tex?: string) => (tex && !unsaid(name, tex) ? "" : u
 const longer = (name: string, tex?: string, unit?: string) => (tex ? unsaid(plainMaths(name), tex) : plainMaths(name)).length + (tex ? texText(tex).length + 1 : 0) + unitText(unit).length > 17;
 function Readout({ r }: { r: CReadout }) {
   const { stem, words } = useBlock();
+  const held = () => !!r.show && !(r.show(stem.env) > 0);
   const text = () => {
+    if (held()) return "–";
     const v = r.f(stem.env);
     return orWait(stem, words, v, told(v, r.digits, r, stem.env, stem.locale));
   };
   const ref = useLive<HTMLElement>(stem, (el) => {
+    const off = held();
     const s = text();
     if (el.textContent !== s) el.textContent = s;
+    el.toggleAttribute("data-held", off);
+    if (off) el.setAttribute("aria-hidden", "true");
+    else el.removeAttribute("aria-hidden");
   }, 100);
-  return <><Difference of={r} /><dd ref={ref} suppressHydrationWarning>{text()}</dd></>;
+  const off = held();
+  return <><Difference of={r} /><dd ref={ref} data-held={off ? "" : undefined} aria-hidden={off || undefined} suppressHydrationWarning>{text()}</dd></>;
 }
 /** How far a value is from the pinned one at the same time. Nothing stands here while nothing is pinned. */
 export function Difference({ of }: { of: Compared }) {
@@ -231,12 +239,12 @@ export function Difference({ of }: { of: Compared }) {
   const on = useSnap(stem, (s) => !!stem.pinned && !stem.pinned.same(s.params));
   return on ? <Apart of={of} /> : null;
 }
-type Compared = { f: (e: Float64Array) => number; digits: number; /** With it the difference follows the unit that the reader chose */ unit?: string; src?: string };
-function Apart({ of: { f, digits, unit, src } }: { of: Compared }) {
+type Compared = { f: (e: Float64Array) => number; digits: number; /** With it the difference follows the unit that the reader chose */ unit?: string; src?: string; show?: (e: Float64Array) => number };
+function Apart({ of: { f, digits, unit, src, show } }: { of: Compared }) {
   const { stem, words } = useBlock();
   const text = () => {
     const pin = stem.pinned;
-    if (!pin) return "";
+    if (!pin || (show && !(show(stem.env) > 0))) return "";
     const [v, was] = [f(stem.env), f(pin.at(stem.t))];
     if (!Number.isFinite(v - was)) return "";
     // As many decimals as the value beside it, and nothing left of rounding
@@ -350,13 +358,12 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
     }
     return own?.tex ? texText(own.tex) : (label || plot.name);
   }), [plots, stem, stem.locale]);
-  const read = useRef(-Infinity);
+  const read = useMemo(() => ({ at: -1 }), [charts]);
   const root = useLive<HTMLDivElement>(stem, (_, s) => {
     if ((lively && key() !== inputs.current) || (drawn && windowOf(s, plots) !== end)) again((n) => n + 1);
-    // Numbers that run are read ten times a second at most. At rest they are exact
-    const now = performance.now();
-    const fresh = !s.snap.playing || now - read.current >= 100;
-    if (fresh) read.current = now;
+    // Numbers refresh on the block's shared rhythm so scene labels, chart keys, legend and readouts stay in step
+    const fresh = read.at !== s.readTick;
+    if (fresh) read.at = s.readTick;
     charts.forEach((c, k) => {
       const { plot } = c;
       const at = parts.current[k];
@@ -417,7 +424,17 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
         const value = told(reading.x, plot.xAs.digits, plot.xAs, s.env, s.locale);
         put(at.cursor, "", covered || !Number.isFinite(reading.x) ? "" : `${cursorNames[k]} = ${value}`);
       }
-      readAt(plot, reading).forEach((v, i) => plot.y[i].mark && !flight(plot) && put(at.vals[i], "", covered || !Number.isFinite(v) ? "" : told(v, plot.y[i].digits, plot.y[i], s.env, s.locale)));
+      readAt(plot, reading).forEach((v, i) => {
+        const y = plot.y[i];
+        if (!y.mark || flight(plot)) return;
+        const el = at.vals[i];
+        if (!el) return;
+        const held = !covered && !!y.show && !(y.show(s.env) > 0);
+        put(el, "", covered ? "" : held ? "–" : Number.isFinite(v) ? told(v, y.digits, y, s.env, s.locale) : "");
+        el.toggleAttribute("data-held", held);
+        if (held) el.setAttribute("aria-hidden", "true");
+        else el.removeAttribute("aria-hidden");
+      });
     });
   });
   const shuts = (c: Chart) => shutIn(stem, c.plot);

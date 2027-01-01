@@ -2,6 +2,7 @@
  * Saved trials: snapshots of settings, moment, readouts, parameter-plot points and pale time curves
  * that the reader records on demand. Nothing here runs automatically or per frame.
  */
+import { realTex } from "./apart.ts";
 import { infoOf, type Block, type CReadout } from "./block.ts";
 import { Scope, type Env } from "./expr.ts";
 import { alike } from "./pin.ts";
@@ -104,7 +105,7 @@ export function compileLog(
       time,
       moves,
       label: q.label ?? about?.label,
-      tex: q.tex ?? about?.tex,
+      tex: realTex(src, q.tex ?? about?.tex, q.label ?? about?.label),
       unit: q.unit ?? about?.unit,
       gap: isGap(src, q.unit ?? about?.unit, known),
       ...figures(q.digits, about, c.ast, q.unit ?? about?.unit, known),

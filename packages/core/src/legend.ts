@@ -3,7 +3,7 @@
  * themselves, from arrows and machines that show a quantity with a unit. `legend` on a node adds or
  * changes its row, and `legend` of the document adds rows.
  */
-import { beside, family, first, kin, onlyFlat, sentence, symbols } from "./apart.ts";
+import { beside, family, first, kin, onlyFlat, realTex, sentence, symbols } from "./apart.ts";
 import { infoOf } from "./block.ts";
 import { parse, type Ast, type Env, type Fn, type Scope } from "./expr.ts";
 import { tryCompile, type Program } from "./model.ts";
@@ -136,7 +136,9 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
     if (!c) return;
     const known = infoOf(doc, String(r.value).replace(/^\s*-|\s/g, ""));
     const label = r.label ?? known?.label ?? base.label ?? String(r.value);
-    own.push({ ...base, sign: r.sign ?? base.sign, tone: r.tone ?? base.tone, label: cap(label), tex: r.tex ?? known?.tex ?? base.tex, unit: r.unit ?? known?.unit ?? unit(String(r.value), node), gap: isGap(String(r.value), r.unit ?? known?.unit ?? unit(String(r.value), node), (n) => infoOf(doc, n)), src: String(r.value).replace(/^\s*-|\s/g, ""), ...figures(r.digits, known, c.ast, r.unit ?? known?.unit, (n) => infoOf(doc, n)), ...value(tidy(c, own_), node) });
+    const src = String(r.value).replace(/^\s*-|\s/g, "");
+    const tex = realTex(src, r.tex ?? known?.tex ?? base.tex, label);
+    own.push({ ...base, sign: r.sign ?? base.sign, tone: r.tone ?? base.tone, label: cap(label), tex, unit: r.unit ?? known?.unit ?? unit(String(r.value), node), gap: isGap(String(r.value), r.unit ?? known?.unit ?? unit(String(r.value), node), (n) => infoOf(doc, n)), src, ...figures(r.digits, known, c.ast, r.unit ?? known?.unit, (n) => infoOf(doc, n)), ...value(tidy(c, own_), node) });
   };
   for (const node of scene.nodes) {
     const raw = node.raw as SceneNode & { label?: Text; legend?: LegendRow | string | number; vec?: unknown[]; tone?: Tone; about?: Text };

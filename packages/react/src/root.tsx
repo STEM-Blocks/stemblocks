@@ -1,6 +1,6 @@
 "use client";
 import { moment, register, Stem, StemError, stemById, stems, onStems, type Issue, type AnyDoc, type Snap, type StemDoc, type Text } from "@sulur/stemblocks";
-import { inLocale, plainMaths, rawPick } from "@sulur/stemblocks/internal";
+import { inLocale, plainMaths, rawPick, READ_MS } from "@sulur/stemblocks/internal";
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { LocaleContext } from "./locale.tsx";
 
@@ -203,28 +203,26 @@ export function useLive<E extends Element>(stem: Stem | undefined, f: (el: E, st
     (el: E | null) => {
       if (!el || !stem) return undefined;
       let last = -Infinity;
-      let late: ReturnType<typeof setTimeout> | undefined;
       const go = () => {
         last = performance.now();
-        late = undefined;
         run.current(el, stem);
       };
       let off: (() => void) | undefined;
       const live = (on: boolean) => {
         if (on === !!off) return;
         if (on) {
-          off = stem.onFrame(() => {
-            const wait = last + every - performance.now();
-            if (wait <= 0) go();
-            else late ??= setTimeout(go, wait);
-          });
+          off = every >= READ_MS
+            ? stem.onRead(go)
+            : every > 0
+              ? stem.onFrame(() => {
+                  if (!stem.snap.playing || performance.now() - last >= every) go();
+                })
+              : stem.onFrame(go);
           stem.sim.at(stem.t);
           go();
         } else {
           off!();
           off = undefined;
-          clearTimeout(late);
-          late = undefined;
         }
       };
       // A block that runs already has its values, so they are here from the first moment

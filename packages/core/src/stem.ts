@@ -82,6 +82,8 @@ type Tween = { key: string; from: number; ms: number; step: (s: number) => void;
 const now = () => (typeof performance === "undefined" ? 0 : performance.now());
 /** How long a setting has to stand still, in milliseconds. */
 const REST = 140;
+/** Shared rhythm for refreshing live numbers while playing, in milliseconds. */
+export const READ_MS = 100;
 /** Opacity of parts outside the focus of a beat or a pointer. */
 export const UNFOCUSED = 0.32;
 const EMPTY_TRIALS: readonly Trial[] = [];
@@ -150,7 +152,12 @@ export class Stem {
   private readonly history: StemDoc[] = [];
   private readonly changes = new Set<() => void>();
   private readonly frames = new Set<(t: number) => void>();
+  private readonly reads = new Set<(t: number) => void>();
   private readonly linkListeners = new Set<() => void>();
+  private readAt = -Infinity;
+  private readCount = 0;
+  private readDirty = true;
+  private readLocale = "";
   /** The part under the last press of the right button. Whoever shows a menu there reads it */
   pointed: string | null = null;
   private hovered: LinkTarget | null = null;
@@ -289,7 +296,18 @@ export class Stem {
     this.touch();
     return () => void this.frames.delete(f);
   }
+  /** Calls f on the shared number-refresh rhythm: together across scene labels, chart keys, legend and readouts, and immediately at rest. */
+  onRead(f: (t: number) => void): () => void {
+    this.reads.add(f);
+    this.touch();
+    return () => void this.reads.delete(f);
+  }
+  /** Increments whenever all live numbers should be refreshed together from the same moment. */
+  get readTick(): number {
+    return this.readCount;
+  }
   private emit(next: Partial<Snap>) {
+    if ("playing" in next || "params" in next || "units" in next || "beat" in next || "answers" in next || "pin" in next || "version" in next) this.readDirty = true;
     this.snap = { ...this.snap, ...next };
     this.changes.forEach((f) => f());
     this.touch();
@@ -325,6 +343,7 @@ export class Stem {
     this.coming = null;
     this.late.clear();
     this.known.clear();
+    this.readDirty = true;
     this.recast();
     const params: Record<string, number> = {};
     for (const [n, p] of Object.entries(doc.params ?? {})) {
@@ -426,6 +445,7 @@ export class Stem {
   private jump(t: number): void {
     this.begun = true;
     this.t = clamp(t, 0, this.duration);
+    this.readDirty = true;
     this.touch();
   }
   /** Opens or closes a part of the interface, such as the legend or the controls. */
@@ -1273,7 +1293,7 @@ export class Stem {
   }
   /** Moves on by dt seconds. Returns false when there is nothing left to move. */
   step(dt: number): boolean {
-    if (!this.shown && !this.frames.size) return false;
+    if (!this.shown && !this.frames.size && !this.reads.size) return false;
     let busy = false;
     let works = false;
     const seen = this.shown > 0;
@@ -1380,7 +1400,16 @@ export class Stem {
     if (busy || this.dirty) {
       this.dirty = false;
       this.sim.at(this.t);
+      const at = now();
+      const fresh = !this.snap.playing || this.readDirty || this.readLocale !== this.locale || at - this.readAt >= READ_MS;
+      if (fresh) {
+        this.readDirty = false;
+        this.readLocale = this.locale;
+        this.readAt = at;
+        this.readCount++;
+      }
       this.frames.forEach((f) => f(this.t));
+      if (fresh) this.reads.forEach((f) => f(this.t));
     }
     // The camera may have been sent on its way in this very step
     return busy || works || waits || frames || this.tweens.size > 0;

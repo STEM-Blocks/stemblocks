@@ -1,5 +1,5 @@
 /** A document, compiled as a whole, with everything that is wrong with it. */
-import { each, first, sentence } from "./apart.ts";
+import { each, first, realTex, sentence } from "./apart.ts";
 import { ready } from "./cases.ts";
 import { nearest, parse, Scope, type Fn } from "./expr.ts";
 import { shapeOf, shapes } from "./frame.ts";
@@ -23,7 +23,7 @@ import { compileLog, type CLogCol } from "./trials.ts";
 import type { Beat, Equation, Issue, Param, Readout, StemDoc, Text } from "./types.ts";
 
 export type Words = Record<string, Part[]>;
-export type CReadout = { id: string; f: Fn; src: string; label?: Text; tex?: string; unit?: string; gap?: Gap; digits: number; step?: number };
+export type CReadout = { id: string; f: Fn; src: string; label?: Text; tex?: string; unit?: string; gap?: Gap; digits: number; step?: number; show?: Fn };
 export type Block = {
   /** As the author wrote it */
   source: StemDoc;
@@ -176,7 +176,10 @@ export function compileBlock(source: StemDoc): Block | { issues: Issue[]; doc: S
     const q: Readout = typeof r === "string" ? { expr: r } : r;
     const about = known(String(q.expr));
     const c = tryCompile(q.expr, new Scope(scope), `readouts.${i}`, issues);
-    return c ? [{ id: String(q.expr), f: tidy(c, scope), src: String(q.expr), label: q.label ?? about?.label ?? nameOf(q, about), tex: q.tex ?? about?.tex, unit: q.unit ?? about?.unit, gap: isGap(String(q.expr), q.unit ?? about?.unit, known), ...figures(q.digits, about, c.ast, q.unit ?? about?.unit, known) }] : [];
+    const show = q.show === undefined ? undefined : tryCompile(q.show, new Scope(scope), `readouts.${i}.show`, issues)?.f;
+    const label = q.label ?? about?.label ?? nameOf(q, about);
+    const tex = realTex(String(q.expr), q.tex ?? about?.tex, label);
+    return c ? [{ id: String(q.expr), f: tidy(c, scope), src: String(q.expr), label, tex, unit: q.unit ?? about?.unit, gap: isGap(String(q.expr), q.unit ?? about?.unit, known), ...figures(q.digits, about, c.ast, q.unit ?? about?.unit, known), show }] : [];
   });
   const moving = new Set([program.t, ...program.states.map((s) => s.slot), ...program.vars.filter((v) => v.moves).map((v) => v.slot)]);
   const log = compileLog(doc, scope, known, issues, moving);

@@ -55,6 +55,7 @@ The block must work for a student alone and for a teacher in front of a class. `
 - Make the decisive moment visible in the scene itself: a marker at the top of a flight, a line at the height that stays, the special setting as a named mark on the chart, the size of an area written on it, a right angle drawn.
 - Write for the reader of the task. A child gets no letters for numbers, no symbols and no units that it has not met: then give `label`s without `tex`, and say "parts", not "denominator", before the word is explained.
 - Time ends where the event ends. Let `duration` follow the run, or hold the last state and say so, so that no chart goes on after the thing has landed.
+- Hold back a readout or curve-key result with `show` (such as `"show": "t >= 8"`) until its moment arrives, so the answer is not given away before the steps reach it.
 
 ## What the reader must see
 

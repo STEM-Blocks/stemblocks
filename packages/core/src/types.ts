@@ -94,7 +94,7 @@ export type View = {
 
 export type SceneNode = { type: string; in?: string; about?: Text; [prop: string]: unknown };
 
-export type Series = { expr: Expr; label?: Text; tex?: string; unit?: string; digits?: number; tone?: string; fill?: boolean; dash?: boolean; x?: Expr; inside?: boolean; mark?: boolean; as?: "line" | "stems" | "bars" | "dots" | "boxes"; width?: Expr;
+export type Series = { expr: Expr; label?: Text; tex?: string; unit?: string; digits?: number; show?: Expr; tone?: string; fill?: boolean; dash?: boolean; x?: Expr; inside?: boolean; mark?: boolean; as?: "line" | "stems" | "bars" | "dots" | "boxes"; width?: Expr;
   /** The other end of a band, a bar, a stem or a residual line */
   to?: Expr; between?: [Expr, Expr]; err?: Expr | [Expr, Expr]; errX?: Expr | [Expr, Expr]; sample?: Record<string, Expr>; axis?: "left" | "right" };
 export type Plot = {
@@ -124,7 +124,7 @@ export type Plot = {
   names?: Text[];
   about?: Text;
 };
-export type Readout = { expr: Expr; label?: Text; tex?: string; unit?: string; digits?: number };
+export type Readout = { expr: Expr; label?: Text; tex?: string; unit?: string; digits?: number; show?: Expr };
 /** A row of the legend. `value` is a name of the model or a formula; "none" leaves the row out. */
 export type LegendRow = { value: Expr; label?: Text; tex?: string; unit?: string; digits?: number; tone?: Tone; sign?: "arrow" | "line" | "dot" | "area" };
 /** The parts of the interface around the scene. */

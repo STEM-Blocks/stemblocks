@@ -255,6 +255,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   type Word = { el: HTMLElement; src: unknown; live: { at: Text | HTMLElement; k: number; was?: string }[]; seen: number; side?: string; /** When it was last asked what lies behind it */ asked?: number };
   const pool = new Map<string, Word>();
   let round = 0;
+  let readTick = -1;
   const put = (at: V3): [number, number] | null => {
     const p = project(cam, ...at);
     return p[2] > 0 && p[0] > -0.1 && p[0] < 1.1 && p[1] > -0.1 && p[1] < 1.1 ? [p[0] * w, p[1] * h] : null;
@@ -298,6 +299,8 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   };
   const words = () => {
     round++;
+    const fresh = readTick !== stem.readTick;
+    if (fresh) readTick = stem.readTick;
     let looked = !theme.dark;
     clearTimeout(grounding);
     grounding = setTimeout(grounds, 120);
@@ -319,6 +322,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       }
       const env: Env = l.values ?? stem.env;
       for (const one of q.live) {
+        if (!fresh && one.was !== undefined) continue;
         const x = l.text[one.k];
         const s = x.t === "tex" ? texNow(x, env, stem.locale) : partText(x, env, stem.locale);
         if (one.was === s) continue;
@@ -659,7 +663,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   const draw = (t: number) => {
     if (pending) cancelAnimationFrame(pending);
     pending = 0;
-    if (t + 0.5 < due) {
+    if (t + 0.5 < due && readTick === stem.readTick) {
       pending = requestAnimationFrame(draw);
       return;
     }

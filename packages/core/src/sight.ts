@@ -120,7 +120,7 @@ class Eye {
     const say = b.say[beat];
     return JSON.stringify([
       say ? plain(inLocale(say.words, "en"), e) : plain(inLocale(b.about, "en"), e),
-      b.readouts.filter((r) => show.readouts.includes(r.id)).map((r) => fmt(r.f(e), r.digits)),
+      b.readouts.filter((r) => show.readouts.includes(r.id)).map((r) => (r.show && !(r.show(e) > 0) ? "–" : fmt(r.f(e), r.digits))),
       b.legend.filter((r) => r.on(e, defaultMode(b.doc) === "2d")).map((r) => fmt(r.f(e), r.digits)),
       b.equations.filter((q) => show.equations.includes(q.id)).map((q) => plain(inLocale(q.words, "en"), e)),
     ]);

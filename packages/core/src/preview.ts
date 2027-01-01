@@ -418,7 +418,7 @@ export function pageView(s: Stem, o: Look, title = ""): { picture: Canvas; words
   if (beat && !asked && !o.plain) {
     const { doc, readouts } = s.block;
     const more = [
-      ...readouts.filter((r) => beat.show.readouts.includes(r.id)).map((r) => `${pick(r.label, s.locale) || r.id} ${told(r.f(s.env), r.digits, r, s.env, s.locale)}`),
+      ...readouts.filter((r) => beat.show.readouts.includes(r.id)).map((r) => `${pick(r.label, s.locale) || r.id} ${r.show && !(r.show(s.env) > 0) ? "–" : told(r.f(s.env), r.digits, r, s.env, s.locale)}`),
       ...beat.show.params.map((n) => `the control of ${pick(doc.params![n].label, s.locale) || n}`),
       ...beat.show.equations.map((n) => `the equation ${n}`),
     ];

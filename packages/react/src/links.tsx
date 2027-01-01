@@ -286,12 +286,8 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
     if (!el) return;
     let inView = false;
     let offFrame: (() => void) | undefined;
-    let last = -Infinity;
-    let late: ReturnType<typeof setTimeout> | undefined;
 
     const tick = () => {
-      last = performance.now();
-      late = undefined;
       if (showNumbers) writeNumbers(equations);
       const active = stem.linked;
       if (active) writeStatus(active);
@@ -300,17 +296,11 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
       const need = inView && (showNumbers || stem.linked !== null);
       if (need === !!offFrame) return;
       if (need) {
-        offFrame = stem.onFrame(() => {
-          const wait = last + 100 - performance.now();
-          if (wait <= 0) tick();
-          else late ??= setTimeout(tick, wait);
-        });
+        offFrame = stem.onRead(tick);
         tick();
       } else {
         offFrame?.();
         offFrame = undefined;
-        clearTimeout(late);
-        late = undefined;
       }
     };
     const onLink = () => {
@@ -332,7 +322,6 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
       offLink();
       offNear();
       offFrame?.();
-      clearTimeout(late);
     };
   }, [stem, equations, showNumbers, syncLinks, writeNumbers, writeStatus]);
 
