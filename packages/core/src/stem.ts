@@ -1505,6 +1505,9 @@ export class Stem {
     const rise = wideStory && !this.phone && !this.snap.turned && !this.view.width && !this.view.center
       ? Math.min(1, (p.rise ?? 1) + 0.04) : 1;
     const fit = Math.max(shape * rise / aspectOf(this.block.doc, this.phone), Math.min(1, (p.span ?? 1) + 0.06));
+    // The wide stage is a part cut out of the measured picture, so the eye stays where it was. At the same
+    // opening angle it would come nearer, and what is close to it would grow out of the picture.
+    if (wideStory) p = { ...p, fov: 2 * Math.atan((Math.tan(p.fov / 2) * fit * aspectOf(this.block.doc, this.phone)) / aspect) };
     const now = cameraOf({ ...p, width: p.width * fit }, aspect, this.reach * (1 + this.boom));
     return band ? cameraOf({ ...p, width: now.width, center: p.center.map((v, i) => v - now.up[i] * now.width * (1 / aspect - 1 / shape) * 0.5) as V3 }, aspect, this.reach * (1 + this.boom)) : now;
   }
