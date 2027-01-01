@@ -134,3 +134,12 @@ test("names forget where they stepped aside for two pictures when there is one a
   arrange(items, s.camera(), o);
   assert.ok(!memory.has("case:"));
 });
+
+test("the second picture keeps changed readings and drops repeated captions", () => {
+  const d = doc({ beside: true });
+  const { s, items, other, cam } = shown({ ...d, nodes: { ...d.nodes, caption: { type: "label", at: [2, 0, 0], text: "Stack" } } } as StemDoc);
+  s.arrange([...items, ...other], cam, 700, 700 / cam.aspect);
+  const held = (id: string) => items.find((i): i is LabelItem => i.t === "label" && i.key.startsWith("pin:" + id))!;
+  assert.equal(held("caption").alpha, 0);
+  assert.ok(held("top").alpha > 0);
+});

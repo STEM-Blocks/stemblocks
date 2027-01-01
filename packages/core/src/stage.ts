@@ -206,12 +206,12 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       const p = put(at);
       return p ? [{ node, param, x: p[0], y: p[1], r: 16 }] : [];
     }));
-    arrange(items, cam, { env: stem.env, w, h, letter: phone ? 7.4 : 8.4, locale: stem.locale, memory: sides, handles: shownHandles, fade: stem.focused ? stem.fade : undefined, live: full || alone ? undefined : sides });
     // Behind the scene of now, and out of reach of hands and names
     const runs = stem.runs(!gl);
     const ways = tips.items(theme);
     const ruled = measure.items(theme, cam);
     const all = pale.length || ways.length || ruled.length || runs.length ? [...runs, ...pale, ...(gl && !cam.offset ? outlines(pale, cam, theme) : []), ...ways, ...items, ...ruled] : items;
+    arrange(cam.offset ? all : items, cam, { env: stem.env, w, h, letter: phone ? 7.4 : 8.4, locale: stem.locale, memory: sides, handles: shownHandles, fade: stem.focused ? stem.fade : undefined, live: full || alone ? undefined : sides });
     const focus = stem.focused;
     if (gl && ctx) {
       if (canvas.style.display) {

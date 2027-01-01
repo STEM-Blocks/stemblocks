@@ -28,7 +28,7 @@ const glances = new WeakMap<object, { at: number; lost: Set<string> }>();
 const GLANCE = 150;
 const LETTER = 8.4;
 /** How badly a name may stand while things move, in heights of its letters */
-const BEARS = 5;
+const BEARS = 6;
 /** The same once everything is at rest */
 const RESTS = 3;
 const HANDLE_R = 13;
@@ -493,7 +493,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
   const maxBodyW = w * 0.55;
   const maxBodyH = h * 0.55;
   for (const it of items) {
-    if (it.t !== "mesh" || it.glass || it.pale || !it.geo.solid || it.n > 64) continue;
+    if (it.t !== "mesh" || it.glass || (it.pale && !two) || !it.geo.solid || it.n > 64) continue;
     const gb = boundsOf(it.geo);
     const cx = (gb[0] + gb[3]) * 0.5;
     const cy = (gb[1] + gb[4]) * 0.5;
@@ -607,7 +607,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       }
       if (!ok) continue;
       const [bw, bh] = [maxX - minX, maxY - minY];
-      if (bw >= 12 && bh >= 12 && bw < maxBodyW && bh < maxBodyH) {
+      if (bw >= 6 && bh >= 6 && bw < maxBodyW && bh < maxBodyH) {
         const j = ns * 4;
         solids[j] = minX;
         solids[j + 1] = minY;
@@ -651,7 +651,22 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     for (let j = 0; j < ns * 4; j += 4) if (b[0] >= solids[j] && b[1] >= solids[j + 1] && b[2] <= solids[j + 2] && b[3] <= solids[j + 3]) return true;
     return large.some((q) => b[0] >= q[0] && b[1] >= q[1] && b[2] <= q[2] && b[3] <= q[3]);
   };
-  const isAxisName = (l: LabelItem): boolean => /#\d+n[012]$/.test(l.key);
+  // A short mark at the centre of a tile belongs to that tile, even before
+  // enough copies have appeared to recognise a whole row.
+  const centred = (l: LabelItem, x: number, y: number): boolean => {
+    if (l.side !== "center" || l.spots || l.free || l.shaft) return false;
+    const width = wide(l), height = tall(l);
+    if (width > 3 * height) return false;
+    let fit = 0;
+    for (let j = 0; j < ns * 4; j += 4) {
+      if (Math.abs(solids[j] + solids[j + 2] - 2 * x) > 4 || Math.abs(solids[j + 1] + solids[j + 3] - 2 * y) > 4) continue;
+      fit = Math.max(fit, Math.min((solids[j + 2] - solids[j]) / width, (solids[j + 3] - solids[j + 1]) / height));
+    }
+    if (!fit) return false;
+    if (fit < SMALLEST) l.alpha = 0;
+    else if (fit < 1) l.size = (l.size ?? 1) * fit;
+    return true;
+  };
 
   // Screen-space pixel scale along cam.right and cam.up for exact world-space shifting of l.at
   const rxClip = (m[0] * cr0 + m[4] * cr1 + m[8] * cr2) * 0.5 * w;
@@ -674,7 +689,28 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     see(l.at[0], l.at[1], l.at[2]);
     if (!(deep > 0)) continue;
     const [x, y, d] = [px, py, deep];
-    if (counted.has(l)) {
+    if ((x < 0 || x > w || y < 0 || y > h) && ownSolid(l.node)) {
+      let visible = false;
+      for (let i = 0; i < ns; i++) {
+        const j = i * 4;
+        if (solidNodes[i] === l.node && solids[j] <= w && solids[j + 2] >= 0 && solids[j + 1] <= h && solids[j + 3] >= 0) visible = true;
+      }
+      if (!visible) {
+        l.alpha = 0;
+        continue;
+      }
+    }
+    const marked = counted.has(l) || (!l.inside && !l.split && !isAxisNumber(l) && centred(l, x, y));
+    if (two && !marked && l.key.startsWith("pin:") && !isAxisNumber(l)) {
+      const key = l.key.slice(4);
+      const live = items.find((q): q is LabelItem => q.t === "label" && q.key === key && q.alpha >= 0.2);
+      if (live && plain(live.text, live.values ?? env, o.locale) === plain(l.text, l.values ?? env, o.locale)) {
+        l.alpha = 0;
+        continue;
+      }
+    }
+    if (marked) {
+      if (!l.alpha) continue;
       taken.push(boxOf(l, l.side, x, y, wide(l), tall(l), [0, 0, 0, 0]));
       continue;
     }
@@ -686,14 +722,19 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       continue;
     }
     // The name of a case stands over its picture, and the names in the picture step aside
-    if (l.inside || l.split || isAxisName(l) || l.key.startsWith("case:") || (l.side === "center" && !l.spots && ownSolid(l.node))) {
+    if (l.inside || l.split || l.key.startsWith("case:") || (l.side === "center" && !l.spots && ownSolid(l.node))) {
       taken.push(boxOf(l, l.side, x, y, wide(l), tall(l), [0, 0, 0, 0]));
       continue;
     }
-    if (l.free) {
-      l.side = l.free.side;
-      const [a, b] = [at(l.free.from), at(l.free.to)];
-      if (n < MOST && a[2] > 0 && b[2] > 0) {
+    const shaft = l.free ?? l.shaft;
+    if (shaft) {
+      const [a, b] = [at(shaft.from), at(shaft.to)];
+      if (Math.max(a[0], b[0]) < 0 || Math.min(a[0], b[0]) > w || Math.max(a[1], b[1]) < 0 || Math.min(a[1], b[1]) > h) {
+        l.alpha = 0;
+        continue;
+      }
+      if (l.free && n < MOST && a[2] > 0 && b[2] > 0) {
+        segNodes[n] = l.node;
         segWeight[n] = 1;
         const i = n++ * 4;
         segs[i] = a[0];
@@ -701,6 +742,9 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
         segs[i + 2] = b[0];
         segs[i + 3] = b[1];
       }
+    }
+    if (l.free) {
+      l.side = l.free.side;
       freeNames.push({ l, x, y, deep: d, fixedSide: false });
     } else {
       fixedNames.push({ l, x, y, deep: d, fixedSide: !l.autoSide || (l.side === "center" && !l.spots && onBody(l, x, y)) });
@@ -714,6 +758,8 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
   /** Curves that have a name. Where two of them meet, a name could be that of either */
   const named = new Set(fixedNames.filter((q) => q.l.spots?.length).map((q) => q.l.node));
 
+  const cellW = two && cam.across ? w / 2 : w;
+  const cellH = two && cam.across === false ? h / 2 : h;
   const box: Box = [0, 0, 0, 0];
   for (const name of names) {
     const { l, fixedSide } = name;
@@ -733,10 +779,12 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     };
 
     // Words that an author put on a machine stand there on purpose. They only leave a handle or other words
+    const own = l.free ?? l.shaft;
+    const anchored = fixedSide && (!!own || l.side === "center");
     let moved = false;
     const solidPenalty = (b: Box): number => {
       // Once it leaves its place it does not go onto another part
-      if (fixedSide && !moved) return 0;
+      if (anchored && !moved) return 0;
       let p = 0;
       for (let i = 0; i < ns; i++) {
         if (solidNodes[i] === l.node) continue;
@@ -753,7 +801,6 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       return p;
     };
 
-    const own = l.free ?? l.shaft;
     const labelPenalty = (b: Box): number => {
       let p = 0;
       for (const t of taken) {
@@ -765,11 +812,10 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     };
 
     const rodPenalty = (b: Box): number => {
-      if (fixedSide && !own) return 0;
+      if (anchored && !own) return 0;
       let p = 0;
       for (let i = 0; i < nm; i++) {
-        // Where the author has put a name it only leaves arrows
-        if (fixedSide && !meshSegArrow[i]) continue;
+        if (anchored && !meshSegArrow[i]) continue;
         const j = i * 4;
         // Up to the skin of the rod, and not only to its middle. Keep clear of an arrow's own cone too
         const r = own && meshSegNodes[i] === l.node ? meshSegHalf[i] + 1 : meshSegHalf[i] + BREATH;
@@ -799,10 +845,15 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     const [outX, outY] = [Math.min(Math.max(x, 0), w) - x, Math.min(Math.max(y, 0), h) - y];
     // Words that the author placed by a side may stand close to the edge, among others that were placed with them
     const air = fixedSide && !own ? 0 : AIR;
-    const slide = (b: Box): [number, number] => [
-      long + 2 * AIR < w ? Math.max(0, air - b[0] - outX) - Math.max(0, b[2] + outX - w + air) : 0,
-      high + 2 * AIR < h ? Math.max(0, air - b[1] - outY) - Math.max(0, b[3] + outY - h + air) : 0,
-    ];
+    const pin = l.key.startsWith("pin:");
+    const left = pin ? w - cellW : 0;
+    const top = pin ? h - cellH : 0;
+    let slideX = 0;
+    let slideY = 0;
+    const slide = (b: Box) => {
+      slideX = long + 2 * AIR < cellW ? Math.max(0, left + air - b[0] - outX) - Math.max(0, b[2] + outX - left - cellW + air) : 0;
+      slideY = high + 2 * AIR < cellH ? Math.max(0, top + air - b[1] - outY) - Math.max(0, b[3] + outY - top - cellH + air) : 0;
+    };
     /** How long the lines are that run through a box, up to `most` */
     const drawnOver = (x0: number, y0: number, x1: number, y1: number, most: number): number => {
       let c = 0;
@@ -818,7 +869,8 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     const cost = (side: string, cx: number, cy: number, most: number): number => {
       boxOf(l, side, cx, cy, long, high, box);
       // It is judged where it would end up, and a side where it need not slide is better
-      const [sx, sy] = slide(box);
+      slide(box);
+      const sx = slideX, sy = slideY;
       box[0] += sx;
       box[2] += sx;
       box[1] += sy;
@@ -828,32 +880,36 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       if (c >= most) return c;
       for (const tk of ticks) c += coverPad(box, tk.box[0], tk.box[1], tk.box[2], tk.box[3], 1) * 0.35;
       if (c >= most) return c;
-      const [x0, y0, x1, y1] = [box[0] - 3, box[1] + high * 0.15, box[2] + 3, box[3] - high * 0.05];
+      const [x0, y0, x1, y1] = [box[0] - 3, box[1] - 1, box[2] + 3, box[3] + 1];
       if (own) c += strangePenalty(box);
       if (l.spots?.length && named.size > 1 && meets(cx, cy)) c += high;
       c += rodPenalty(box);
-      if (fixedSide) return c;
+      if (anchored) return c;
       return c + drawnOver(x0, y0, x1, y1, most - c);
     };
 
     const first: string = l.free?.side ?? l.autoSide ?? l.side;
     const last = memory?.get(l.key);
     // An arrow that turns has another first side every eighth of a turn. Its name goes along only when it has to
-    const was = last && (last.first === first || (o.live && own && last.first !== "center" && !last.step && turns(last.side, first) < 2)) ? last : undefined;
+    const was = last && (last.first === first || (o.live && own && last.first !== "center" && turns(last.side, first) <= 2)) ? last : undefined;
     let side = was?.side ?? first;
     const placeOf = (s: string, k?: number) => `${s}${k ?? ""}`;
     const worn = (s: string, k?: number) => (o.live ? high * BEARS * (last?.worn?.[placeOf(s, k)] ?? 0) : 0);
     let c = cost(side, x, y, Infinity);
     const threshold = fixedSide && !own ? 0.5 : high * 0.3;
     // While something moves, a name that is there already bears more: a line that passes disturbs less than a name that hops
-    const bears = was ? Math.max(threshold, high * (o.live ? BEARS * (1 + Math.min(4, was.moves ?? 0) / 2) : RESTS)) : threshold;
+    const bears = was && (was.step || labelPenalty(box) < high) ? Math.max(threshold, high * (o.live ? BEARS * (1 + Math.min(4, was.moves ?? 0) / 2) : RESTS)) : threshold;
     // A step is a part of its place
     const stood = was?.gone ? undefined : was?.step;
+    let stays = false;
     if (stood) {
       const v = cost(side, x + stood[0], y + stood[1], Infinity);
-      if (v <= bears) c = v;
+      if (v <= bears && labelPenalty(box) < high) {
+        c = v;
+        stays = true;
+      }
     }
-    const stays = !!stood && c <= bears;
+
     if (c > bears) {
       const order = side === first ? NEXT[first] : [first, ...NEXT[first]];
       moved = true;
@@ -899,12 +955,12 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     let stepped = false;
     const step = was?.step;
     // The name of a point among curves goes to free paper nearby
-    const among = !fixedSide && !own && spot === undefined && drawnOver(box[0] - 3, box[1] + high * 0.15, box[2] + 3, box[3] - high * 0.05, Infinity) > 10;
+    const among = !anchored && spot === undefined && drawnOver(box[0] - 3, box[1] - 1, box[2] + 3, box[3] + 1, Infinity) > 3;
     const crowded = among || rodPenalty(box) > 1 || (!!own && strangePenalty(box) > high * 0.3);
     // A step that still helps stays, so that a name beside something that moves does not hop
     const hardHit = handlePenalty(box) > 0 || solidPenalty(box) > high * 0.5 || labelPenalty(box) > 0;
     if (stays) {
-      [bestDx, bestDy] = stood;
+      [bestDx, bestDy] = stood!;
       stepped = true;
     } else if (was && !was.gone && c <= bears) {
       // It stands well enough where it is
@@ -916,9 +972,12 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       let bestSide = side;
       const tryPush = (candSide: string, dx: number, dy: number) => {
         const dist = Math.hypot(dx, dy);
-        if (dist > (fixedSide ? 60 : 140)) return;
+        if (dist > 3 * high) return;
+        // A wide name can slide along a line while its edge stays near the anchor.
+        boxOf(l, candSide, x + dx, y + dy, long, high, box);
+        if (Math.hypot(Math.max(0, box[0] - x, x - box[2]), Math.max(0, box[1] - y, y - box[3])) > 2 * high) return;
         moved = true;
-        const sc = cost(candSide, x + dx, y + dy, bestScore) + dist * 0.12;
+        const sc = cost(candSide, x + dx, y + dy, bestScore) + dist * 0.22;
         moved = false;
         if (sc < bestScore) {
           bestScore = sc;
@@ -998,7 +1057,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
         }
       }
       // Push around any overlapping solid body
-      for (let i = 0; i < (fixedSide ? 0 : ns); i++) {
+      for (let i = 0; i < (anchored ? 0 : ns); i++) {
         if (solidNodes[i] === l.node) continue;
         const j = i * 4;
         if (coverPad(box, solids[j], solids[j + 1], solids[j + 2], solids[j + 3], CLEAR) > 0) {
@@ -1018,7 +1077,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       } else bestDx = bestDy = 0;
     }
     boxOf(l, side, x + bestDx, y + bestDy, long, high, box);
-    const [slideX, slideY] = slide(box);
+    slide(box);
     if (stepped) l.step = [bestDx, bestDy];
     const kept: [number, number] = [bestDx, bestDy];
     bestDx += slideX;
@@ -1031,7 +1090,8 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
 
     const end = boxOf(l, side, x + bestDx, y + bestDy, long, high, [0, 0, 0, 0]);
     // Words on words cannot be read. What is placed later is the less important one. It comes back when there is clearly room
-    const over = fixedSide ? 0 : Math.max(0, ...taken.map((t) => coverPad(end, t[0], t[1], t[2], t[3], 0))) / (long * high);
+    let over = 0;
+    for (const t of taken) over = Math.max(over, cover(end, t) / (long * high));
     const gone = over > (was?.gone ? 0.02 : 0.12);
     const went = !!last && (last.side !== side || last.spot !== spot || !last.step !== !stepped || (!!last.step && Math.hypot(last.step[0] - kept[0], last.step[1] - kept[1]) > 4));
     memory?.set(l.key, { side, first, spot, ...(stepped && { step: kept }), ...(gone && { gone }), ...(o.live && { moves: (last?.moves ?? 0) + +went, worn: went && last ? { ...last.worn, [placeOf(last.side, last.spot)]: (last.worn?.[placeOf(last.side, last.spot)] ?? 0) + 1 } : last?.worn }) });

@@ -13,8 +13,9 @@ const PALE = 0.55;
  * shift by a constant fraction of clip w, also for points nearer the eye.
  * The text may call the other case pale. Then it is, though nothing lies under it.
  * `cells` says where the two stand, and `names` what they are called. */
-export function beside(cam: Camera, live: Item[], other: Item[], pin: Pin, { scale, live: [dx, dy], step, top }: Cells, names: readonly string[], pale: boolean): Item[] {
+export function beside(cam: Camera, live: Item[], other: Item[], pin: Pin, { scale, live: [dx, dy], step, top, across }: Cells, names: readonly string[], pale: boolean): Item[] {
   const gone = unseen(other, cam);
+  cam.across = across;
   cam.offset = [dx, dy, scale];
   cam.width /= scale;
   const { vp, right, up, width, dist } = cam;

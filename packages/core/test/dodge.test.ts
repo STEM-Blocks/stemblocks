@@ -261,3 +261,35 @@ test("the numbers of a row of parts go into their own parts where the rows are c
   rows(0.55);
   assert.ok(rows(1.4) > 0.3, "with room between the rows they stand where they were put");
 });
+
+test("the first number on a small tile shrinks in place or disappears", () => {
+  const number = (size: number) => scene({
+    tile: { type: "box", size: [size, size, 0.02] },
+    digit: { type: "label", text: "1", at: [0, 0, 0.02] },
+    seam: { type: "line", points: [[0, -1, 0], [0, 1, 0]] },
+  }).label("digit");
+  const digit = number(0.23);
+  assert.equal(digit.side, "center");
+  assert.ok(digit.alpha > 0 && digit.size! < 1);
+  assert.equal(number(0.14).alpha, 0);
+});
+
+test("names leave the picture with their arrows and bodies", () => {
+  const { label } = scene({
+    far: { ...arrow, at: [8, 0, 0] },
+    block: { type: "box", size: [1, 1, 1], at: [-8, 0, 0], label: "Block" },
+  });
+  assert.equal(label("far").alpha, 0);
+  assert.equal(label("block").alpha, 0);
+});
+
+test("a caption beside a line can leave it without straying from its anchor", () => {
+  const { label, at } = scene({
+    caption: { type: "label", text: "Speed", at: [0, 0, 0], side: "right" },
+    trace: { type: "line", points: [[-4, 0, 0], [4, 0, 0]] },
+  });
+  const l = label("caption");
+  assert.ok(l.alpha > 0);
+  assert.match(l.side, /^(top|bottom)/);
+  assert.ok(Math.abs(at(l.at)[1] - at([0, 0, 0])[1]) < 36);
+});
