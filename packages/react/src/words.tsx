@@ -9,6 +9,7 @@ import { Icon } from "./icons.tsx";
 import { StemControls } from "./panels.tsx";
 import { goalsOf, lowOf, roomOf, type Goal } from "./reach.ts";
 import { unsaid } from "./named.ts";
+import { changedSettings, unexplained } from "./storyNotes.ts";
 import { tied } from "./tied.ts";
 import { lacks, sentences } from "./waiting.ts";
 
@@ -75,6 +76,32 @@ function Telling({ parts }: { parts: readonly Part[] }) {
       <small data-slot="stem-wait" hidden={!now.includes(true)} suppressHydrationWarning>{words.countingAll}</small>
     </p>
   );
+}
+
+function Changes() {
+  const { stem, words } = useBlock();
+  useSnap(stem, (s) => s.units);
+  useSnap(stem, (s) => s.changes);
+  const items = changedSettings(stem);
+  return items.length ? <small data-slot="stem-note">{words.changed}: {items.join(" · ")}</small> : null;
+}
+
+export function Where({ tex, linked }: { tex: string; linked: readonly string[] }) {
+  const { stem, words } = useBlock();
+  const beat = useSnap(stem, (s) => s.beat);
+  const waits = useSnap(stem, () => !!stem.asking);
+  const version = useSnap(stem, (s) => s.version);
+  const names = useMemo(() => unexplained(stem, tex, linked), [stem, beat, waits, version, tex, linked]);
+  if (!names.length) return null;
+  return <small data-slot="stem-note">{words.where} {names.map((name, i) => {
+    const symbol = symbolOf(stem, name);
+    return <Fragment key={name}>{i > 0 && " · "}<StemTex>{symbol}</StemTex> <Named text={infoOf(stem.block.doc, name)?.label} tex={symbol} /> = <StemValue name={name} /></Fragment>;
+  })}</small>;
+}
+
+function InlineEquation({ parts }: { parts: readonly Part[] }) {
+  const tex = parts.flatMap((p) => p.t === "tex" && p.s.includes("=") ? [p.s] : []).join(" ");
+  return tex ? <Where tex={tex} linked={Array.from(tex.matchAll(/\\sym\{(\w+)\}/g), (m) => m[1])} /> : null;
 }
 
 /** An own colour of the document, where the page needs it. */
@@ -375,7 +402,12 @@ export function StemStory(props: ComponentProps<"div">) {
             <>
               {now.ask?.guess ? <Guessing ask={now.ask} guess={now.ask.guess} keep={keep} /> : now.ask && <Question ask={now.ask} chosen={chosen} skip={() => { keep(); stem.answer("skipped"); }} />}
               {/* The title says what the reader will understand, so it comes after the choice */}
-              {!waits && <div data-slot="stem-say"><p data-slot="stem-panel-title"><Named text={now.beat.title} /></p><Telling parts={inLocale(now.words, stem.locale)} /></div>}
+              {!waits && <div data-slot="stem-say">
+                <p data-slot="stem-panel-title"><Named text={now.beat.title} /></p>
+                <Telling parts={inLocale(now.words, stem.locale)} />
+                <Changes />
+                {!now.show.equations.length && <InlineEquation parts={inLocale(now.words, stem.locale)} />}
+              </div>}
               {/* On a phone the question and the reply have pushed the steps out of sight */}
               {!waits && now.ask && at < beats.length - 1 && <Button data-kind="main" data-of="on" onClick={() => stem.next()}>{words.next}</Button>}
             </>

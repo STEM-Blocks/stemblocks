@@ -406,6 +406,7 @@
 
   /* ---------------------------------------------------------------- words, controls, plots */
   [data-slot="stem-desk"] { display: grid; gap: 1.5rem; margin-top: 1rem; }
+  [data-slot="stem-note"] { display: block; margin-top: 0.375rem; color: var(--stem-soft); font-size: 0.875rem; line-height: 1.5; }
   [data-slot="stem-story"] { display: grid; gap: 0.75rem; align-content: start; max-width: 62ch; }
   [data-slot="stem-story-stage"] { min-height: 0; overflow: clip; overflow-clip-margin: 4px; transition: height var(--stem-step) var(--stem-both); }
   [data-slot="stem-panel"] { display: grid; gap: 1rem; text-wrap: pretty; }
@@ -703,7 +704,7 @@
     [data-slot="stem-rest"]:not([hidden]) { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
     [data-slot="stem-rest"] > [data-slot="stem-plots"] { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
   }
-  /* The words stand beside the scene, at rest and in the story, so opening the story moves nothing. A long text scrolls past the scene */
+  /* The words stand beside the scene, at rest and in the story. A long text scrolls past the scene */
   @container stem (width >= 860px) {
     [data-slot="stem-body"]:has(> [data-slot="stem-desk"]) { display: grid; grid-template-columns: minmax(0, var(--stem-share, var(--stem-default-share, 1.6fr))) minmax(0, var(--stem-rest, 1fr)); column-gap: 2.5rem; align-items: start; padding-top: 0.5rem; }
     [data-slot="stem-body"]:has(> [data-slot="stem-desk"]) > [data-slot="stem-show"] { position: sticky; top: calc(var(--stem-top, 0px) + 0.5rem); }
@@ -726,6 +727,16 @@
     [data-slot="stem-body"] { --stem-default-share: 1.8fr; }
     [data-slot="stem-body"][data-many] { --stem-default-share: 1.45fr; }
     [data-slot="stem-body"]:not([data-story]) [data-place="beside"][data-part="plots"]:not([data-columns]) { container: charts / inline-size; }
+  }
+  @container stem (width >= 860px) {
+    /* Reserve the same room for the player and key throughout the story. */
+    [data-slot="stem-body"][data-story] { --stem-default-share: 1.35fr; }
+    [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-body"][data-story] [data-slot="stem-screen"]:not([data-float]) > [data-slot="stem-stage"]:not([data-high]) > [data-slot="stem-scene"] {
+      aspect-ratio: auto;
+      max-height: none;
+      height: clamp(20rem, 100svh - var(--stem-top, 0px) - 13rem, 105cqw);
+    }
+    [data-slot="stem-body"][data-story] [data-slot="stem-equation"] > [data-slot="stem-tex"] { font-size: 1.4em; }
   }
   @container charts (width >= 540px) {
     [data-slot="stem-plots"]:has(> :nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1rem; font-size: 0.875rem; }

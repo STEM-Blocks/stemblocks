@@ -38,13 +38,13 @@ function filled(stem: Stem, part: Folding, only?: readonly string[]): boolean {
   }
   return some(Object.keys(doc[part] ?? {}));
 }
-function inside(part: Folding, only?: readonly string[]): ReactNode {
+function inside(part: Folding, only?: readonly string[], large = false): ReactNode {
   if (part === "controls") return <StemControls only={only} />;
   if (part === "legend") return <StemLegend />;
   if (part === "trials") return <StemTrials />;
   if (part === "readouts") return <StemReadouts only={only} />;
   if (part === "units") return <StemUnits />;
-  if (part === "plots") return <StemPlots only={only} />;
+  if (part === "plots") return <StemPlots only={only} large={large} />;
   return <StemEquations only={only} />;
 }
 const sized = ({ width, height, columns, x, y }: UiBox) => {
@@ -149,7 +149,7 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
     observer.observe(body.current!);
     return () => observer.disconnect();
   }, []);
-  // Keep the scene the same width when a reader folds the plots or enters a beat.
+  // Folding the plots leaves the width of the scene alone.
   const many = useMemo(() => stacks(stem.block.plots).length >= 3, [stem.block]);
   const playback = useMemo(() => hasPlayback(stem.block), [stem.block]);
   const at = Object.fromEntries(UI.map((p) => [p, hide.includes(p) || (p === "player" && !playback) ? { place: "none" as const, free: false } : uiOf(doc, p, ui, room && beat === null)])) as Record<UiPart, ReturnType<typeof uiOf>>;
@@ -239,7 +239,7 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
           <Desk on={room && beat === null && seat.at !== "full"}>
             {beside.map(put)}
             {side.length > 0 && (
-              <div key={beat} data-slot="stem-side">{side.map((p) => <Bare key={p}>{inside(p, only[p])}</Bare>)}</div>
+              <div key={beat} data-slot="stem-side">{side.map((p) => <Bare key={p}>{inside(p, only[p], room)}</Bare>)}</div>
             )}
           </Desk>
         )}

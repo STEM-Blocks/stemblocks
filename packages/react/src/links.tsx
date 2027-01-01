@@ -4,7 +4,7 @@ import { infoOf, isGap, math, sameTarget, seriesKey, termReadings, told, topOf, 
 import { Toggle } from "@ui-sdk/react/toggle";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { inLocale, nearBlock, said, useBlock, useSnap } from "./root.tsx";
-import { Rich, symbolOf } from "./words.tsx";
+import { Rich, symbolOf, Where } from "./words.tsx";
 
 /** Keeps one document-level tap-elsewhere listener per Stem while a link is pinned. */
 const dismissers = new WeakMap<Stem, { count: number; stop: () => void }>();
@@ -405,6 +405,7 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
         <div key={q.id} data-slot="stem-equation" data-eq-id={q.id} data-path={`equations.${q.id}`}>
           <span data-slot="stem-tex" dangerouslySetInnerHTML={{ __html: html }} />
           {q.terms.some((t) => !!t.f) && <p data-slot="stem-eq-sub" aria-live="polite" />}
+          <Where tex={q.raw.tex} linked={q.allSyms} />
           {q.raw.about && <p><Rich parts={inLocale(q.words, stem.locale)} /></p>}
         </div>
       ))}

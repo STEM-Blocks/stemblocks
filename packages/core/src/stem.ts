@@ -54,6 +54,8 @@ export type Snap = {
   miniOpen: boolean | null;
   explode: number;
   beat: string | null;
+  /** Settings on arrival, before a reader moves any controls in the step. */
+  changes?: readonly { name: string; from: number; to: number }[];
   /** What the reader chose at each question of the story: the number of the option, from 0, or their drawing or mark */
   answers: Readonly<Record<string, Answer>>;
   /** A drawing or a mark that is not handed in yet */
@@ -85,7 +87,7 @@ const REST = 140;
 /** Shared rhythm for refreshing live numbers while playing, in milliseconds. */
 export const READ_MS = 100;
 /** Opacity of parts outside the focus of a beat or a pointer. */
-export const UNFOCUSED = 0.32;
+export const UNFOCUSED = 0.56;
 const EMPTY_TRIALS: readonly Trial[] = [];
 
 // ------------------------------------------------------------------ one clock for the page
@@ -194,7 +196,7 @@ export class Stem {
     this.locale = o.locale ?? "en";
     this.calm = !!o.calm;
     const mode = defaultMode(doc);
-    this.snap = { doc, version: 0, playing: false, speed: 1, params: {}, mode, face: null, turned: false, mini: doc.view?.mini ?? "top", miniOpen: null, explode: 0, beat: null, answers: {}, draft: null, touring: false, focus: [], selected: null, canUndo: false, folds: {}, pin: null, trials: [], units: {}, measure: null };
+    this.snap = { doc, version: 0, playing: false, speed: 1, params: {}, mode, face: null, turned: false, mini: doc.view?.mini ?? "top", miniOpen: null, explode: 0, beat: null, changes: undefined, answers: {}, draft: null, touring: false, focus: [], selected: null, canUndo: false, folds: {}, pin: null, trials: [], units: {}, measure: null };
     this.load(doc, {}, o.block?.doc === doc ? o.block : undefined);
     this.plan = +(mode === "2d");
     if (!o.lazy) this.start();
@@ -361,7 +363,7 @@ export class Stem {
     const folds = Object.fromEntries(Object.entries(this.snap.folds).filter(([p]) => uiOf(doc, p as UiPart).open === uiOf(this.snap.doc, p as UiPart).open));
     const own = this.snap.pin?.by === "reader" && this.snap.doc.id === doc.id ? this.snap.pin : null;
     const mini = doc.view?.mini && doc.view.mini !== this.snap.doc.view?.mini ? other("own", this.snap.face ?? "own", doc.view.mini) : this.snap.mini;
-    this.snap = { ...this.snap, activeCase: undefined, doc, params, answers, draft, folds, mini, trials: [], units: this.inUnits(this.snap.units, doc), measure: scaleOf(doc) ? this.snap.measure : null };
+    this.snap = { ...this.snap, activeCase: undefined, doc, params, changes: undefined, answers, draft, folds, mini, trials: [], units: this.inUnits(this.snap.units, doc), measure: scaleOf(doc) ? this.snap.measure : null };
     // A pin of the reader goes on to the edited model, with what it still has of the old settings
     this.hold(own ? { ...own, params: Object.fromEntries(Object.entries(doc.params ?? {}).map(([n, p]) => [n, fits(p, own.params[n]) ? own.params[n] : p.value])) } : this.given());
     return b.issues;
@@ -643,7 +645,7 @@ export class Stem {
     this.look(this.view.mode ?? "3d");
     this.recast();
     this.clearLink(true);
-    this.emit({ beat: null, answers: {}, draft: null, touring: false, focus: [], selected: null, speed: 1 });
+    this.emit({ beat: null, changes: undefined, answers: {}, draft: null, touring: false, focus: [], selected: null, speed: 1 });
     this.repin(this.given());
   }
 
@@ -1103,7 +1105,7 @@ export class Stem {
     this.recast();
     if (at < 0) {
       this.clearLink(true);
-      this.emit({ beat: null, answers: {}, draft: null, touring: false, focus: [] });
+      this.emit({ beat: null, changes: undefined, answers: {}, draft: null, touring: false, focus: [] });
       // What the reader has pinned stays, as the settings do
       if (this.snap.pin?.by !== "reader") this.repin(this.given());
       return;
@@ -1125,7 +1127,8 @@ export class Stem {
     this.view = view;
     const ms = this.snap.beat === null && at === 0 ? 500 : 800;
     // The pin of a beat is its own, whatever was pinned before. The camera flies further down
-    this.snap = { ...this.snap, beat: beat.id };
+    const before = this.snap.params;
+    this.snap = { ...this.snap, beat: beat.id, changes: undefined };
     this.hold(this.given());
     this.set(values, ms);
     this.seat = this.snap.params;
@@ -1148,7 +1151,18 @@ export class Stem {
     this.keptLink = null;
     this.beatLook = !waits && beat.look ? this.block.links.resolveLook(beat.look) : null;
     this.linkListeners.forEach((f) => f());
-    this.emit({ beat: beat.id, draft: null, touring: tour, mode, focus: beat.focus ?? [], selected: null, playing: moves && !(this.calm && !tour) });
+    const changes = Object.entries(this.snap.params)
+      .filter(([name, to]) => before[name] !== to && !doc.params?.[name]?.hidden)
+      .slice(0, 3).map(([name, to]) => ({ name, from: before[name], to }));
+    const focus = new Set(beat.focus);
+    const line = this.block.say[at];
+    const words = waits ? line.ask?.question : line.words;
+    if (focus.size && words) {
+      for (const p of inLocale(words, this.locale)) {
+        if (p.t === "ref" && this.block.flat.nodes[p.to]) focus.add(p.to);
+      }
+    }
+    this.emit({ beat: beat.id, changes, draft: null, touring: tour, mode, focus: [...focus], selected: null, playing: moves && !(this.calm && !tour) });
   }
   /** Plays the whole story, from this beat or from the start. */
   tour(): void {

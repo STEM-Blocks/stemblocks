@@ -263,12 +263,16 @@ function Apart({ of: { f, digits, unit, src, show } }: { of: Compared }) {
 }
 
 /** The plots of the block. Those that share an x axis stand below each other. */
-export function StemPlots({ only, ...props }: { only?: readonly string[] } & ComponentProps<"div">) {
+export function StemPlots({ only, large, ...props }: { only?: readonly string[]; large?: boolean } & ComponentProps<"div">) {
   const { stem } = useBlock();
   const version = useSnap(stem, (s) => s.version);
   // The same lists for as long as the block stays the same: a new list has all its curves worked out again
   const wanted = only?.join();
-  const all = useMemo(() => stacks(stem.block.plots.filter((p) => wanted === undefined || wanted.split(",").includes(p.id))), [stem, stem.block, version, wanted]);
+  const all = useMemo(() => {
+    const plots = stem.block.plots.filter((p) => wanted === undefined || wanted.split(",").includes(p.id));
+    const high = plots.length === 1 ? 260 : 196;
+    return stacks(plots.map((p) => large && p.high < high && p.raw.high === undefined ? { ...p, high } : p));
+  }, [stem, stem.block, version, wanted, large]);
   if (!all.length) return null;
   return <div data-slot="stem-plots" {...props}>{all.map((plots) => <PlotStack key={`${plots.map((p) => p.id).join()}${version}`} plots={plots} compact={only === undefined && all.length >= 3} />)}</div>;
 }
