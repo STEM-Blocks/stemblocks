@@ -99,7 +99,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 
 `packages/react/src` has the components, one file for each kind of part. `blocks/json` has the documents.
 
-`packages/studio/src` is the Studio. The site (`apps/site/src/studio.tsx`) and the desktop app (`apps/desktop`) show it, and give it what they have through `host/host.ts`. So a change to the Studio is made once. Never import from `apps` there.
+`packages/studio/src` is the Studio. The site (`apps/site/src/studio.tsx`) and the desktop app (`apps/desktop`) show it, and give it what they have through `host/host.ts`. So a change to the Studio is made once. Never import from `apps` there. Its assistant has no `stem_make`, so it works in stages and has its own first page, `ai/SKILL.md`; the guides are those of the skill.
 
 `apps/mobile` is the app for phones. It is for using blocks, not for making them, so it has its own screens and shows `StemBlock` from `packages/react`. Its [README](apps/mobile/README.md) says what is in it.
 

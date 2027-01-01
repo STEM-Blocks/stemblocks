@@ -25,7 +25,7 @@ import { TEMPLATES } from "../src/model/templates.ts";
 
 const home = new URL("../../../skills/stemblocks/", import.meta.url);
 const files = Object.fromEntries(readdirSync(new URL("guides/", home)).map((f) => [f, readFileSync(new URL(`guides/${f}`, home), "utf8")]));
-const main = readFileSync(new URL("SKILL.md", home), "utf8");
+const main = readFileSync(new URL("../src/ai/SKILL.md", import.meta.url), "utf8");
 const skill = readSkill(wholeSkill(main, files));
 
 // ------------------------------------------------------------------ a small provider on this computer

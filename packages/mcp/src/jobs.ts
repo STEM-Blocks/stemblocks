@@ -72,8 +72,8 @@ const JOBS = {
     const warned = ranked(report.issues.filter((i) => i.level === "warning"), 50).now.filter((i) => i.weight < 3);
     // In the words of the lesson, which is what the author wrote
     const gaps = lessonGaps(doc).map((g) => !first.lesson ? g
-      : /^No beat asks for a guess/.test(g) ? 'The lesson has no "predict". Send {"lesson": {"predict": {"question", "right": {"text", "reply"}, "wrong": [{"text", "reply"}]}}}, about what people get wrong'
-      : /^No beat puts two cases/.test(g) ? 'The lesson has no "compare". Send {"lesson": {"compare": {"say", "set": {...}, "against": {...}, "label"}}}, with one control at two values that look different'
+      : g.startsWith("No beat asks for a guess") ? 'The lesson has no "predict". Send {"lesson": {"predict": {"question", "right": {"text", "reply"}, "wrong": [{"text", "reply"}]}}}, about what people get wrong'
+      : g.startsWith("No beat puts two cases") ? 'The lesson has no "compare". Send {"lesson": {"compare": {"say", "set": {...}, "against": {...}, "label"}}}, with one control at two values that look different'
       : g);
     const points = [
       ...warned.filter((i) => i.weight === 1).map((i) => said(doc, i, i.paths)),

@@ -255,7 +255,7 @@ function repair(doc: StemDoc, { path, message, hint = "" }: Issue): string | und
   const at = named(doc, path);
   const nodes = d.nodes as Record<string, Obj>;
   let m: RegExpExecArray | null;
-  if (/^Unknown field "/.test(message)) {
+  if (message.startsWith('Unknown field "')) {
     if (!(p.key in p.in)) return undefined;
     // The test of an idea stands with the idea, not with its beat
     if (/^story\.\d+\.holds$/.test(path)) {
@@ -276,12 +276,12 @@ function repair(doc: StemDoc, { path, message, hint = "" }: Issue): string | und
     return `${at}: taken out, because the format has no such field`;
   }
   // A test that cannot fail is none. The idea itself stays
-  if (/^learn\.\d+\.holds$/.test(path) && /^Proves nothing/.test(message)) {
+  if (/^learn\.\d+\.holds$/.test(path) && message.startsWith("Proves nothing")) {
     drop(p);
     return `${at}: taken out, because it cannot fail`;
   }
   // A counted thing, such as "parts", is a word and no unit
-  if (/\.unit$/.test(path) && /^The unit "[a-z]{4,}" is not known/i.test(message)) {
+  if (path.endsWith(".unit") && /^The unit "[a-z]{4,}" is not known/i.test(message)) {
     const word = p.value as string;
     drop(p);
     return `${at}: "${word}" taken out, because it is a word and no unit`;
@@ -308,7 +308,7 @@ function repair(doc: StemDoc, { path, message, hint = "" }: Issue): string | und
     (p.in as Obj)[p.key] = p.value.replaceAll(`[${m[1]}](${m[2]})`, close ? `[${m[1]}](${close})` : m[1]);
     return `${at}: the link to "${m[2]}" ${close ? `goes to "${close}"` : "is plain words, because there is no such part"}`;
   }
-  if (/^There is no plot, equation, readout or parameter/.test(message) && typeof p.value === "string" && Array.isArray(p.in)) {
+  if (message.startsWith("There is no plot, equation, readout or parameter") && typeof p.value === "string" && Array.isArray(p.in)) {
     const name = p.value;
     if ([d.vars, d.states].some((x) => isObj(x) && Object.hasOwn(x, name))) {
       const had = list(d.readouts);
@@ -321,13 +321,13 @@ function repair(doc: StemDoc, { path, message, hint = "" }: Issue): string | und
     else drop(p);
     return `${at}: "${name}" ${close ? `is now "${close}"` : "taken out, because nothing has that name"}`;
   }
-  if (/\.focus(?:\.\d+)?$/.test(path) && /^There is no node/.test(message)) {
+  if (/\.focus(?:\.\d+)?$/.test(path) && message.startsWith("There is no node")) {
     const beat = place(d, path.replace(/\.focus.*$/, ""))!.value as Obj;
     beat.focus = list(beat.focus).filter((n) => typeof n === "string" && Object.hasOwn(nodes, n));
     if (!(beat.focus as unknown[]).length) delete beat.focus;
     return `${at}: names without a part taken out`;
   }
-  if (/^There is no time in this document/.test(message)) {
+  if (message.startsWith("There is no time in this document")) {
     for (const b of (d.story ?? []) as Obj[]) for (const k of ["at", "until"]) delete b[k];
     return "story: moments taken out, because nothing runs in time";
   }
@@ -339,7 +339,7 @@ function repair(doc: StemDoc, { path, message, hint = "" }: Issue): string | und
     for (const n of all) nodes[n].len = len;
     return `${all.join(", ")}: len is ${JSON.stringify(len)}, so that the arrows can be read at every setting`;
   }
-  if (/\.tone$/.test(path) && /same colour/.test(message) && (m = /another `tone`, such as ([^.]+)/.exec(hint))) {
+  if (path.endsWith(".tone") && /same colour/.test(message) && (m = /another `tone`, such as ([^.]+)/.exec(hint))) {
     const used = new Set(Object.values(nodes).map((n) => n.tone));
     const free = m[1].split(/, | or /).find((t) => !used.has(t));
     if (!free) return undefined;
