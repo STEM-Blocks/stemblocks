@@ -1,5 +1,5 @@
 "use client";
-import { createContext, use, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createContext, use, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { fillOf, roomFor, type Fill } from "./fill.ts";
 import { useBlock } from "./root.tsx";
 import { LEAST, MOST, nextShare, READ } from "./room.ts";
@@ -12,6 +12,8 @@ type Fitted = { tight: boolean; share?: number };
 /** How much larger the letters of charts are */
 const Letter = createContext(1);
 export const useLetter = (): number => use(Letter);
+/** Charts outside of a column, with the same letters */
+export const Larger = ({ letter, children }: { letter: number; children: ReactNode }) => <Letter value={letter}>{children}</Letter>;
 const noStart = { tight: false } satisfies Fitted;
 /** Height of the window that is left from the top of the column on, when the reader looks at the block from its start. */
 function roomBelow(el: HTMLElement): number {
@@ -38,7 +40,7 @@ function chartRows(el: HTMLElement): number {
  * In a block that fills the window (`fill`, with the height that other things need below it) the charts also grow, and the
  * words get smaller only where low charts are not enough.
  */
-export function Desk({ on, fill, under, of, letter = 1, children }: { on: boolean; /** Another step of the story starts from the usual sizes */ of?: string; letter?: number; fill?: number; /** Stands below the scene */ under?: boolean; children: ReactNode }) {
+export function Desk({ on, fill, under, columns, of, letter = 1, children }: { on: boolean; /** Another step of the story starts from the usual sizes */ of?: string; letter?: number; fill?: number; /** Stands below the scene */ under?: boolean; /** Charts beside each other */ columns?: number; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<Fitted>(noStart);
   const now = useRef(state);
@@ -126,7 +128,7 @@ export function Desk({ on, fill, under, of, letter = 1, children }: { on: boolea
   }, [look]);
   return (
     <Letter value={letter}><Share value={state.tight ? (state.share ?? 1) : on && fill !== undefined ? state.share : undefined}>
-      <div data-slot={under ? "stem-under" : "stem-desk"} data-tight={state.tight || undefined} ref={root}>{children}</div>
+      <div data-slot={under ? "stem-under" : "stem-desk"} data-tight={state.tight || undefined} data-columns={columns} style={columns ? { "--stem-cols": columns } as CSSProperties : undefined} ref={root}>{children}</div>
     </Share></Letter>
   );
 }
@@ -150,32 +152,36 @@ function boxed(el: HTMLElement): boolean {
   for (let at = el.parentElement; at && at !== document.body; at = at.parentElement) if (/auto|scroll/.test(getComputedStyle(at).overflowY)) return true;
   return false;
 }
-/** Height of the rows below the scene and its column. One that is open counts as shut, because the reader opens it. */
+/** Height of the rows below the scene and its column. One that is open counts as shut, because the reader opens it. Charts below the window do not count. */
 function rowsBelow(body: HTMLElement): number {
   let sum = 0;
   for (let at = body.nextElementSibling as HTMLElement | null; at; at = at.nextElementSibling as HTMLElement | null) {
+    if (at.dataset.slot === "stem-further") continue;
     const shown = at.dataset.slot === "stem-more" ? (at.querySelector<HTMLElement>("[data-slot=collapsible-trigger]") ?? at) : at;
     if (shown.offsetHeight) sum += shown.offsetHeight + (parseFloat(getComputedStyle(at).marginTop) || 0);
   }
   return sum;
 }
-export type Filled = Fill & { /** The strip, as it is or as the story needs it */ dock: number; /** Height for all of it, and what has to stay free below */ room: number; below: number };
+export type Filled = Fill & { /** The strip, as it is or as the story needs it */ dock: number; /** Width of all of it */ all: number; /** Height for all of it, and what has to stay free below */ room: number; below: number };
 export type Wish = {
   on: boolean;
   /** Width over height of the drawing */
   aspect: number;
   /** In the story the strip with the controls comes and goes, so its largest height is kept free from the first step on */
   dock?: number;
-  words: number; charts: boolean;
+  strap?: number; words: number; column: number;
+  /** The charts that need a place, as in fill.ts */
+  charts: readonly number[];
   /** When this changes, everything is measured again. Otherwise only a new size of the window does that, so nothing moves under a hand */
   of: string;
 };
 /**
  * The size of the scene in a block that fills the window, or null where the page decides. Only the room that there is counts.
  */
-export function useFill(body: RefObject<HTMLDivElement | null>, { on, aspect, dock, words, charts, of }: Wish): Filled | null {
+export function useFill(body: RefObject<HTMLDivElement | null>, { on, aspect, dock, strap, words, column, charts, of }: Wish): Filled | null {
   const { stem } = useBlock();
   const [fill, setFill] = useState<Filled | null>(null);
+  const units = charts.join();
   const was = useRef({ key: "", dock: 0, player: 0, below: 0, folds: stem.snap.folds, n: 0 });
   const look = useCallback(() => {
     const el = body.current;
@@ -201,9 +207,9 @@ export function useFill(body: RefObject<HTMLDivElement | null>, { on, aspect, do
     const room = Math.floor(whole - (el.getBoundingClientRect().top - fig.getBoundingClientRect().top) - q.below - (parseFloat(getComputedStyle(el).paddingTop) || 0));
     // The names of moments below the time bar come and go. The scene does not change its size with them
     q.player = Math.max(q.player, scene.closest<HTMLElement>("[data-slot=stem-screen]")!.offsetHeight - scene.offsetHeight);
-    const next = { ...fillOf({ width: el.clientWidth, room, aspect, player: q.player, dock: q.dock, words, stacked: dock !== undefined, charts }), dock: q.dock, room, below: Math.ceil(after + q.below) };
+    const next = { ...fillOf({ width: el.clientWidth, room, aspect, player: q.player, dock: q.dock, strap, words, column, stacked: dock !== undefined, charts: units ? units.split(",").map(Number) : [] }), dock: q.dock, all: el.clientWidth, room, below: Math.ceil(after + q.below) };
     setFill((old) => (old && (Object.keys(next) as (keyof Filled)[]).every((k) => old[k] === next[k]) ? old : next));
-  }, [body, stem, on, aspect, dock, words, charts, of, fill]);
+  }, [body, stem, on, aspect, dock, strap, words, column, units, of, fill]);
   useLayoutEffect(look, [look]);
   useEffect(() => {
     let next = 0;

@@ -337,7 +337,7 @@
   [data-slot="stem-legend"] > [data-last] { order: 1; }
   [data-slot="stem-legend"] > [data-gone], [data-slot="stem-legend"]:not(:has(> :not([data-gone]))),
   [data-slot="stem-box"][data-part="legend"]:has([data-slot="stem-legend"]):not(:has([data-slot="stem-legend"] > :not([data-gone]))) { display: none; }
-  [data-slot="stem-legend"] dt { display: flex; align-items: baseline; gap: 0.3em; min-width: 0; color: var(--stem-soft); }
+  [data-slot="stem-legend"] dt { display: flex; align-items: baseline; gap: 0.3em; min-width: min-content; color: var(--stem-soft); }
   [data-slot="stem-legend"] dd { margin: 0; flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
   [data-slot="stem-legend"] i[data-sign] { flex: none; align-self: center; width: 1.125rem; height: 0.625rem; margin-right: 0.25rem; background: var(--tone); clip-path: polygon(0 38%, 58% 38%, 58% 0, 100% 50%, 58% 100%, 58% 62%, 0 62%); }
   [data-slot="stem-legend"] i[data-sign="line"] { clip-path: inset(36% 0); }
@@ -744,6 +744,9 @@
     [data-slot="stem-body"][data-across] > [data-slot="stem-desk"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); margin-top: 1rem; column-gap: 2.5rem; }
     [data-across] [data-slot="stem-desk"] > * { grid-column: 1; }
     [data-across] [data-slot="stem-desk"] > [data-slot="stem-side"] { grid-column: 2; grid-row: 1; }
+    [data-slot="stem-body"][data-trio]:has(> [data-slot="stem-desk"]) > [data-slot="stem-desk"] { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); grid-template-rows: repeat(3, auto) 1fr; column-gap: 2rem; }
+    [data-trio] > [data-slot="stem-desk"] > * { grid-column: 1; }
+    [data-trio] > [data-slot="stem-desk"] > [data-part="plots"] { grid-column: 2; grid-row: 1 / -1; }
     [data-across] [data-slot="stem-side"] [data-slot="stem-plots"]:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     [data-slot="stem-body"][data-across] { --stem-story-height: 38svh; }
     [data-slot="stem-body"][data-across] :is([data-slot="stem-desk"], [data-slot="stem-dock"]) :is(button, input, [data-slot="stem-control"], [tabindex], [data-slot="stem-story"], [data-slot="stem-ask"], [data-slot="stem-ask"] > [data-slot="stem-plots"], [data-slot="stem-reply"], [data-slot="stem-say"]) { scroll-margin-block: var(--stem-clear, calc(38svh + 6rem)) 0.5rem; }
@@ -763,13 +766,19 @@
     [data-slot="stem-body"][data-fill] > [data-slot="stem-desk"] { grid-column: 2; grid-row: 1 / -1; }
     [data-slot="stem-body"][data-fill][data-turned] > [data-slot="stem-desk"] { grid-column: 1; }
     [data-slot="stem-body"][data-fill][data-turned] > :is([data-slot="stem-show"], [data-slot="stem-under"]) { grid-column: 2; }
-    [data-slot="stem-body"][data-fill="under"]:has(> [data-slot="stem-desk"]) > [data-slot="stem-show"] { position: static; }
+    /* Charts stand directly below the scene, in the same place in every step, and the strip with the controls below them */
+    [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-body"][data-fill="under"]:has(> [data-slot="stem-desk"]) { grid-template-rows: repeat(4, auto) 1fr; row-gap: 0; }
+    [data-slot="stem-body"][data-fill="under"]:has(> [data-slot="stem-desk"]) > [data-slot="stem-show"] { display: contents; }
+    [data-slot="stem-body"][data-fill="under"] > [data-slot="stem-show"]:not([data-frame="none"]) > [data-slot="stem-screen"]:not([data-float]) { border-radius: var(--stem-corner); box-shadow: inset 0 0 0 1px var(--stem-line); }
+    [data-slot="stem-body"][data-fill="under"] > [data-slot="stem-show"] > * { grid-column: 1; grid-row: 1; min-width: 0; }
+    [data-slot="stem-body"][data-fill="under"] > [data-slot="stem-under"] { grid-row: 2; margin-top: 0.875rem; }
+    [data-slot="stem-body"][data-fill="under"] > [data-slot="stem-show"] > [data-slot="stem-low"] { grid-row: 3; }
+    [data-slot="stem-body"][data-fill="under"] > [data-slot="stem-show"] > [data-slot="stem-dock"] { grid-row: 4; margin-top: 0.5rem; }
+    [data-slot="stem-body"][data-fill="under"][data-turned] > [data-slot="stem-show"] > * { grid-column: 2; }
     [data-slot="stem-under"] { min-width: 0; align-self: start; }
-    [data-slot="stem-body"] > [data-slot="stem-under"] [data-slot="stem-plots"] { grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: 0.75rem 1.5rem; }
+    [data-slot="stem-body"] > [data-slot="stem-under"] [data-slot="stem-plots"] { grid-template-columns: repeat(var(--stem-cols, 1), minmax(0, 1fr)); gap: 0.75rem 1.5rem; }
     [data-slot="stem-body"] > [data-slot="stem-under"] [data-slot="stem-plots"] > * { grid-column: auto; }
-    [data-slot="stem-body"] > [data-slot="stem-under"] [data-calm] { grid-template-columns: minmax(0, 1fr) fit-content(13rem); grid-auto-rows: max-content; row-gap: 0.25rem; }
-    [data-slot="stem-body"] > [data-slot="stem-under"] [data-calm] > [data-slot="stem-plot-stack"] { grid-column: 1; grid-row: 1 / span 12; }
-    [data-slot="stem-body"] > [data-slot="stem-under"] [data-calm] > [data-slot="button"] { grid-column: 2; }
+    [data-slot="stem-body"] > [data-slot="stem-under"][data-columns="2"] [data-slot="stem-plots"] > :last-child:nth-child(odd) { grid-column: 1 / -1; }
     [data-slot="stem-desk"] > [data-slot="stem-dock"] { grid-template-columns: repeat(6, auto) minmax(0, 1fr); border-top: 0; padding: 0; }
     /* The names fill the row, so the buttons stand below the controls */
     [data-slot="stem"] [data-slot="stem-desk"] > [data-slot="stem-dock"] > [data-slot="button"] { grid-row: 12; grid-column: 1 / -1; margin: 0.375rem 0 0; }
@@ -780,12 +789,13 @@
     [data-slot="stem"] [data-slot="stem-desk"] > [data-slot="stem-dock"] [data-slot="stem-box"]:not([data-columns]) [data-slot="stem-control"] { grid-template-columns: minmax(0, 1fr) auto; min-height: 0; }
     [data-slot="stem"] [data-slot="stem-desk"] > [data-slot="stem-dock"] [data-slot="stem-box"]:not([data-columns]) [data-slot="stem-control"] > [data-slot="slider"] { grid-column: 1 / -1; grid-row: auto; }
     [data-slot="stem"] [data-slot="stem-desk"] > [data-slot="stem-dock"] [data-slot="stem-box"]:not([data-columns]) [data-slot="stem-control-value"] { grid-column: 2; }
-    [data-slot="stem-desk"] > [data-slot="stem-dock"] [data-slot="stem-legend"] { grid-template-columns: repeat(auto-fit, minmax(10.25rem, 1fr)); column-gap: 0.75rem; }
+    [data-slot="stem-desk"] > [data-slot="stem-dock"] [data-slot="stem-legend"] { /* One row each: in half of this column a number would run into the name */ grid-template-columns: minmax(0, 1fr); }
     [data-slot="stem-desk"] > [data-slot="stem-dock"] [data-slot="stem-legend"] i[data-sign] { width: 0.875rem; margin-right: 0; }
     /* A low wide drawing has the whole width, and the rest stands in columns below it */
     [data-slot="stem-body"][data-fill="across"]:has(> [data-slot="stem-desk"]) > [data-slot="stem-show"] { display: contents; }
     [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-body"][data-fill="across"]:has(> [data-slot="stem-desk"]) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: auto; min-height: var(--stem-fill-all, 0); }
     [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-body"][data-story][data-fill="across"]:has(> [data-slot="stem-desk"]) { grid-template-rows: auto 1fr auto; }
+    [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-body"][data-trio]:has(> [data-slot="stem-desk"]) { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
     [data-slot="stem-body"][data-fill="across"] > [data-slot="stem-show"] > [data-slot="stem-screen"]:not([data-float]) { position: static; grid-column: 1 / -1; box-shadow: none; }
     [data-slot="stem-body"][data-fill="across"]:not([data-story]) > [data-slot="stem-show"] > [data-slot="stem-dock"] { align-self: start; border-top: 0; padding-inline: 0; }
     [data-slot="stem-body"][data-fill="across"]:not([data-story]) > [data-slot="stem-desk"] { grid-row: auto; }
@@ -796,12 +806,15 @@
     [data-slot="stem-body"][data-fill] > [data-slot="stem-desk"]:not([data-tight]) { font-size: 1rem; gap: 1.125rem; }
     [data-slot="stem-body"][data-fill] [data-slot="stem-dock"] [data-slot="stem-box"]:not([data-columns]) [data-slot="stem-control"] { min-height: 1.875rem; }
   }
-  [data-slot="stem-plots"][data-calm] { gap: 0.5rem; }
-  [data-slot="stem"] [data-slot="stem-plots"][data-calm] > [data-slot="button"] { justify-self: start; max-width: 100%; text-align: start; }
-  [data-slot="stem-plots"][data-calm] > [data-slot="button"] > svg { flex: none; }
+  /* Charts that found no room in the window. They start below its edge, so that none is cut there */
+  [data-slot="stem-body"][data-fill] { min-height: var(--stem-fill-all, 0); }
+  [data-slot="stem-further"] { margin-top: 2rem; scroll-margin-block: 1rem; }
+  [data-slot="stem-further"] > [data-slot="stem-plots"] { grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr)); }
+  [data-slot="stem"] [data-slot="button"][data-of="further"] { justify-self: start; justify-content: start; max-width: 100%; height: auto; padding-inline: 0.125rem 0.375rem; text-align: start; white-space: normal; }
+  [data-slot="stem"] [data-slot="button"][data-of="further"] > svg { flex: none; rotate: 90deg; }
   @container charts (width >= 540px) {
-    [data-slot="stem-plots"]:not([data-calm]):has(> :nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1rem; font-size: 0.875rem; }
-    [data-slot="stem-plots"]:not([data-calm]):has(> :nth-child(3)) > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
+    [data-slot="stem-plots"]:has(> :nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1rem; font-size: 0.875rem; }
+    [data-slot="stem-plots"]:has(> :nth-child(3)) > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
     @supports (grid-template-rows: subgrid) {
       [data-slot="stem-plots"]:has(> :nth-child(3)):not(:has([data-slot="stem-plot"]:nth-child(2))) > [data-slot="stem-plot-stack"],
       [data-slot="stem-plots"]:has(> :nth-child(3)):not(:has([data-slot="stem-plot"]:nth-child(2))) > [data-slot="stem-plot-stack"] > [data-slot="stem-plot"] { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; }
@@ -813,7 +826,7 @@
       [data-slot="stem-plot"][data-slim] > [data-slot="stem-plot-head"] { padding-bottom: 0; }
       [data-slot="stem-plot"][data-slim] > [data-slot="stem-plot-head"] + svg { margin-top: 0; }
     }
-    [data-slot="stem-plots"]:not([data-calm]):has(> :nth-child(4)) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+    [data-slot="stem-plots"]:has(> :nth-child(4)) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   }
   @container stem (width < 860px) {
     /* What gets the focus, or is brought into sight, must not hide under the scene */

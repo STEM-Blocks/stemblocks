@@ -4,6 +4,7 @@ import { beside, figures, infoOf, inLocale, isGap, math, mathSpans, partText, pl
 import { Button } from "@ui-sdk/react/button";
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { askOf, orWait, said, useBlock, useLive, useMaybeSnap, useSnap, useStem } from "./root.tsx";
+import { zoomOf } from "./seat.tsx";
 import { Guessing } from "./guess.tsx";
 import { Icon } from "./icons.tsx";
 import { StemControls } from "./panels.tsx";
@@ -352,7 +353,8 @@ export function StemStory(props: ComponentProps<"div">) {
     const frame = stage.current!;
     const panel = frame.firstElementChild!;
     const measure = () => {
-      frame.style.height = panel.getBoundingClientRect().height + "px";
+      // In the whole window the words are drawn larger, and the height here is in their own pixels
+      frame.style.height = panel.getBoundingClientRect().height / zoomOf(panel) + "px";
     };
     measure();
     const observer = new ResizeObserver(measure);
