@@ -382,6 +382,8 @@ const MORE = 2 * N;
 /** Stems and bars where nothing says how many */
 const FEW = 24;
 const single = (s: CSeries) => s.as !== "line";
+/** Formulas that came after a model was made give a later one more names, so its values may need more room */
+const roomFor = (given: Env, e: Env): Env => (given.length < e.length ? copyEnv(e) : given);
 const copyInto = (into: Env, from: Env) => {
   into.set(from);
   into.fields = from.fields;
@@ -397,9 +399,10 @@ const copyInto = (into: Env, from: Env) => {
   into.flat = from.flat;
 };
 /** Works out the curves of a plot, and where the marker is now. */
-export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves, "now"> {
+export function samplePlot(c: CPlot, sim: Sim, given: Env, n = N): Omit<Curves, "now"> {
   sim.ready();
   const { e, p } = sim;
+  const scratch = roomFor(given, e);
   copyInto(scratch, e);
   const t = e[p.t];
   const [from, b] = [c.from(e), c.to(e)];
@@ -703,7 +706,7 @@ const place = (c: CPlot, q: Env) => {
   return { x, xs: c.y.map((s) => (s.x ? s.x(q) : x)), y: c.y.map((s) => (s.mark && !(s.between && !(q[c.slot] >= s.between[0](q) && q[c.slot] <= s.between[1](q))) ? s.read(q) : NaN)) };
 };
 /** The marker: the state of the model right now, on its own curve. */
-export function markerOf(c: CPlot, sim: Sim, scratch: Env, paused = false): Curves["now"] {
+export function markerOf(c: CPlot, sim: Sim, given: Env, paused = false): Curves["now"] {
   const { e, p } = sim;
   if (c.kind === "local" && !c.now) return null;
   if (c.now && c.solve) {
@@ -713,6 +716,7 @@ export function markerOf(c: CPlot, sim: Sim, scratch: Env, paused = false): Curv
     return place(c, q);
   }
   sim.ready();
+  const scratch = roomFor(given, e);
   copyInto(scratch, e);
   if (c.now) {
     const probe = paused && c.probe ? c.probe(e) : NaN;

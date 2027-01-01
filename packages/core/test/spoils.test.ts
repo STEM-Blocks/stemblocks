@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { samplePlot } from "../src/plot.ts";
 import { Stem } from "../src/stem.ts";
 import type { StemDoc } from "../src/types.ts";
 
@@ -36,4 +37,9 @@ test("while a step glides to its settings the curves know them already", () => {
   s.answer(0);
   const slot = s.sim.p.params.find((p) => p.name === "H")!.slot;
   assert.equal(s.arriving?.e[slot] ?? s.sim.e[slot], 20);
+});
+test("curves of a model with more names than the room that the page keeps for them", () => {
+  const s = new Stem({ stem: 1, id: "x", title: "Test", about: "A test.", params: { k: { value: 2, min: 1, max: 3 } }, nodes: { a: { type: "sphere", r: 0.1 } }, plots: { c: { over: { x: [0, 1] }, y: ["k*x"] } } } as never, { calm: true });
+  const c = samplePlot(s.block.plots[0], s.sim, new Float64Array(s.env.length - 1));
+  assert.equal(c.ys[0].at(-1), 2);
 });
