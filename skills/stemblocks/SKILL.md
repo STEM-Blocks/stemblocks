@@ -33,9 +33,9 @@ The block must work for a student alone and for a teacher in front of a class. `
 
 1. **Look:** the start settings, a still or short beat. Name the main part and what to watch.
 2. **Predict:** `ask` about what people get wrong, then run to the decisive moment.
-3. **Why:** the cause in steps ("... so ..., and therefore ..."), with the one chart or equation in `show` and `focus` on the part.
+3. **Why:** the cause in steps ("... so ..., and therefore ..."), with the one chart or equation in `show` and `focus` on the part. Stop (`until`) at the moment that decides, not at the end of the run. Give the physical reason; "because of drag" alone is none.
 4. **Compare:** change one parameter in `set`, keep the other case in `pin`, and say what differs. The pale one is always the case in `pin`.
-5. **Rule:** the conclusion in one sentence, then one thing to find out with a named slider.
+5. **Rule:** the formula or rule, the meaning of each symbol in it, and why each quantity pushes the result that way. Then one thing to find out with a slider in `show`, and last the answer to look for.
 
 ```json
 "story": [
@@ -47,13 +47,17 @@ The block must work for a student alone and for a teacher in front of a class. `
     "say": "One swing now takes {T}.", "show": ["x"] },
   { "id": "why", "title": "The same push, more to move", "at": 0, "until": 1, "set": { "m": 4 }, "focus": ["cart", "spring"], "show": ["period"], "say": "The springs push as before. So the heavy cart gains speed more slowly, and therefore each swing takes longer." },
   { "id": "compare", "title": "Light and heavy together", "at": 0, "until": 4, "set": { "m": 4 }, "pin": { "set": { "m": 1 }, "label": "Light cart" }, "show": ["x"], "say": "The pale cart is the light one. It makes two swings in the time of one." },
-  { "id": "rule", "title": "Mass slows, stiffness speeds up", "at": 0, "until": 4, "set": { "m": 1 }, "show": ["k", "period"], "say": "$T = 2\\pi\\sqrt{m/k}$. Now find the stiffness $k$ that brings the heavy cart back to the old period." }
+  { "id": "rule", "title": "Mass slows, stiffness speeds up", "at": 0, "until": 4, "set": { "m": 1 }, "show": ["k", "period"], "say": "$T = 2\\pi\\sqrt{m/k}$. Here $m$ is the mass and $k$ the stiffness: a stiffer spring pulls harder, so the swing is shorter. Try four times the stiffness: the period halves." }
 ]
 ```
 
 - Set every parameter that a beat relies on. In `ask.set` put the values from before the change. Only the answer may use numbers of the result.
 - Make the decisive moment visible in the scene itself: a marker at the top of a flight, a line at the height that stays, the special setting as a named mark on the chart, the size of an area written on it, a right angle drawn.
-- Write for the reader of the task. A child gets no letters for numbers, no symbols and no units that it has not met: then give `label`s without `tex`, and say "parts", not "denominator", before the word is explained.
+- Name one of many. Of discs, slices, layers or parts, pick out a single one in a strong colour, with its own dimensions and its value, and let the sum grow beside it. Of a mixture, offer each pure part as a case, and draw the parts beside the sum.
+- A control must change the scene, not only a number. Draw in real units with a fixed scale, or write on the scene what is scaled.
+- Let a change happen slowly enough to follow: cut, move and count one part after the other over 1 to 2 s each, never in one jump.
+- When a beat goes to another setting or time, its words say so first ("Now with 5 kg").
+- Write for the reader of the task. A university student gets the equation that is solved, the named effect and the size of it; a child gets fractions as $\frac{3}{6}$ and no formula. A child gets no letters for numbers, no symbols and no units that it has not met: then give `label`s without `tex`, and say "parts", not "denominator", before the word is explained.
 - Time ends where the event ends. Let `duration` follow the run, or hold the last state and say so, so that no chart goes on after the thing has landed.
 - Hold back a readout or curve-key result with `show` (such as `"show": "t >= 8"`) until its moment arrives, so the answer is not given away before the steps reach it.
 
