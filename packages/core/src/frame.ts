@@ -204,6 +204,20 @@ export const KEEP = 0.6;
 /** Whether a new frame still lies inside the old one, and is not lost in it. */
 export const holds = (was: Frame, now: Frame): boolean =>
   now.width * 0.96 + 2 * Math.hypot(...now.center.map((v, i) => v - was.center[i])) <= was.width && now.width > was.width * KEEP;
+/** When a picture has to change after all, it is by this much or by a power of it. So a part that grew looks larger than before, or the rest smaller. */
+const STEP = 1.4;
+/** The next picture for a control that moved: in the same place where the scene still fits there, and wider or narrower by whole steps. */
+export function stepped(was: Frame, now: Frame, aspect: number): Frame {
+  const d = Math.hypot(...now.center.map((v, i) => v - was.center[i]));
+  const fit = (need: number, center: V3, off: number): Frame => {
+    const width = was.width * STEP ** Math.ceil(Math.log(need / was.width) / Math.log(STEP) - 1e-6);
+    // What it takes up of a picture that is larger than it needs
+    return { ...now, center, width, span: Math.min(1, (now.span * now.width + 2 * off) / width), ...(now.rise !== undefined && { rise: Math.min(1, (now.rise * now.width + 2 * off * aspect) / width) }) };
+  };
+  const here = fit(now.width * 0.96 + 2 * d, was.center, d);
+  // In a corner of a picture that is much too large it would be lost
+  return here.width > now.width * STEP * 1.1 ? fit(now.width, now.center, 0) : here;
+}
 /** Whether two frames show the same thing. A beat that changes to another scene has no scale in common with the one before. */
 export const alike = (was: Frame, now: Frame): boolean =>
   !was.parts || !now.parts || [...now.parts].filter((n) => was.parts!.has(n)).length * 2 >= now.parts.size;

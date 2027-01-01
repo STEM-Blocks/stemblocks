@@ -26,7 +26,7 @@ import { applyPatch, type Patch } from "./patch.ts";
 import { Ensemble, valuesOf } from "./ensemble.ts";
 import { around, Pin, type Pinned } from "./pin.ts";
 import { themeOf } from "./style.ts";
-import { alike, frameSteps, framesOf, holds, KEEP, sidesOf, sideSteps, type Frame } from "./frame.ts";
+import { alike, frameSteps, framesOf, holds, KEEP, stepped, sidesOf, sideSteps, type Frame } from "./frame.ts";
 import { boundsOf, SceneRunner, type Item, type SceneOptions } from "./scene.ts";
 import { replyOf } from "./story.ts";
 import { choicesOf, showIn, unitsOf, type Showing, type ShownUnits, type UnitRow } from "./shown.ts";
@@ -601,7 +601,7 @@ export class Stem {
       this.reframe(() => {
         this.seat = params;
         this.emit({ params, activeCase: undefined });
-      }, Math.max(ms, 700));
+      }, Math.max(ms, 700), false, true);
   }
   /** Gives the model a setting, or keeps it for later when the page would stand still until the run is solved. */
   private give(n: string, v: number): void {
@@ -825,6 +825,7 @@ export class Stem {
   look(mode: Mode, ms = 900): void {
     this.start();
     // A setting that made no difference from the front may well do so from the side
+    this.roomy = null;
     this.seat = this.snap.params;
     this.leave();
     this.fly(poseOf(this.view, mode, this.frame(mode)), ms);
@@ -842,6 +843,7 @@ export class Stem {
     if (deep !== mode) this.look(deep, ms);
     if (!this.snap.face) this.mine = this.goal;
     this.slid = [0, 0, 0];
+    this.roomy = null;
     this.seat = this.snap.params;
     this.turned(face, false);
     this.fly(this.aim(), ms);
@@ -905,6 +907,14 @@ export class Stem {
     return this.shot({ ...this.near, width: this.near.width * 1.12 }, aspect);
   }
   private frame(mode: Mode = this.snap.mode, face: Face | null = this.snap.face): Frame {
+    const best = this.fitting(mode, face);
+    const { roomy } = this;
+    return roomy && roomy.of === best && roomy.seat === this.seat ? roomy.frame : best;
+  }
+  /** The picture after a control moved, as long as nothing else changes: see `stepped` */
+  private roomy: { of: Frame; seat: unknown; frame: Frame } | null = null;
+  /** The frame in which a scene is as large as it can be. */
+  private fitting(mode: Mode, face: Face | null): Frame {
     const k = this.block.scene.explodes ? this.snap.explode : 0;
     const { pinned } = this;
     // Both settings stay in the picture
@@ -1030,14 +1040,18 @@ export class Stem {
   }
   private stage?: { of: Block; aspect: number };
   /** Steps back or closer when a change needs another picture, but keeps the direction the reader chose. */
-  private reframe(change: () => void, ms: number, exact = false): void {
+  private reframe(change: () => void, ms: number, exact = false, steps = false): void {
     this.start();
     const was = this.frame();
     const { seat } = this;
     change();
-    const now = this.frame();
+    let now = this.frame();
     if (now === was) return;
     if (!exact && this.stays(was, now)) return void (this.seat = seat);
+    if (steps && !this.view.width && !this.view.center) {
+      this.roomy = { of: now, seat: this.seat, frame: stepped(was, now, aspectOf(this.block.doc, this.phone)) };
+      now = this.roomy.frame;
+    }
     const { center, width, span, rise } = this.aim(now);
     this.fly({ ...this.goal, center, span, rise, width: (width * this.goal.width) / was.width }, ms);
   }
@@ -1198,6 +1212,7 @@ export class Stem {
     this.hold(this.given());
     const { seat } = this;
     this.set(values, ms);
+    this.roomy = null;
     this.seat = this.snap.params;
     // Without motion the end of the run answers the question
     const still = this.calm && !!beat.ask && !waits;
@@ -1479,7 +1494,7 @@ export class Stem {
       while (more && now() < end) more = !this.framing.next().done;
       if (!more) {
         this.framing = null;
-        this.reframe(() => (this.seat = this.snap.params), 700);
+        this.reframe(() => (this.seat = this.snap.params), 700, false, true);
       }
     }
     const frames = !!this.framing;

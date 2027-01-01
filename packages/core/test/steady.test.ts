@@ -92,6 +92,19 @@ test("a shorter rod looks shorter, until little of the picture is left", () => {
   assert.ok(wide() < was * 0.6);
 });
 
+test("a picture that gets too small for its scene grows by whole steps, so a longer rod looks longer until then", () => {
+  const s = new Stem(rod([]));
+  const goal = () => (s as unknown as { goal: { width: number; center: number[] } }).goal;
+  const was = goal().width;
+  const sizes = [2.75, 2.8, 2.9].map((l) => (s.set({ l }), l / goal().width));
+  assert.ok(goal().width > was);
+  assert.ok(sizes.slice(1).every((v, i) => v > sizes[i] * 1.01), sizes.join());
+  const steps = Math.log(goal().width / was) / Math.log(1.4);
+  assert.ok(Math.abs(steps - Math.round(steps)) < 1e-6, String(steps));
+  s.reset();
+  assert.ok(Math.abs(goal().width - was) < 1e-6, "the opening picture comes back as it was");
+});
+
 test("beats of one story keep their scale, and another scene gets its own", () => {
   const s = new Stem(rod([beat("long", { l: 2 }), beat("short", { l: 1.5 }), beat("tiny", { l: 0.5 }), beat("again", { l: 2, other: 0 }), beat("else", { l: 1.5, other: 1 })], { disc: { type: "sphere", at: [0.75, 0, 0], r: 0.68, show: "other > 0.5" } }));
   const wide = (id: string) => (s.goto(id), (s as unknown as { goal: { width: number } }).goal.width);
