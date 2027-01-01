@@ -33,7 +33,7 @@ import { choicesOf, showIn, unitsOf, type Showing, type ShownUnits, type UnitRow
 import { Reach, type Cells } from "./reach.ts";
 import { pick, plain, rawPick, unitText, valuesOf as written } from "./text.ts";
 import { captureTrial, formatTrialParam, MAX_TRIALS, type Trial } from "./trials.ts";
-import type { Beat, BeatAsk, Face, Issue, MeasureTool, Mode, Param, PinSpec, StemDoc, UiPart, View } from "./types.ts";
+import type { Beat, BeatAsk, Face, Issue, MeasureTool, Mode, Param, PinSpec, StemDoc, Text, UiPart, View } from "./types.ts";
 import { uiOf } from "./ui.ts";
 
 /** What changes at a click, not at every frame. A new object each time. */

@@ -21,7 +21,7 @@ test("the run goes on for a body that flies longer, and nothing is drawn below t
   assert.ok(Math.abs(s.duration - 2.4) < 0.03, `${s.duration}`);
   s.seek(2.3);
   s.sim.at(s.t);
-  const items = s.items(true) as { t: string; node: string; n: number; p: Float32Array }[];
+  const items = s.items(true) as unknown as { t: string; node: string; n: number; p: Float32Array }[];
   assert.ok(!items.some((i) => i.t === "mesh" && i.n > 0 && ["ball", "pull"].includes(i.node)));
   for (const i of items) if (i.node === "path" && i.t === "line") for (let k = 1; k < i.p.length; k += 3) assert.ok(i.p[k] > -0.01);
 });
