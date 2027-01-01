@@ -17,7 +17,7 @@ import { labelExtent, pick, plain } from "./text.ts";
 import type { Face, Mode, StemDoc } from "./types.ts";
 
 /** `span` is the share of the width that the scene takes up, from whichever side it is seen. `base` is the height that the scene stands on, for shadows without a `view.ground`. What hangs or flies has none. */
-export type Frame = { center: V3; width: number; span: number; /** Height occupied, as a fraction of the frame, including labels. */ rise?: number; base?: number };
+export type Frame = { center: V3; width: number; span: number; /** Height occupied, as a fraction of the frame, including labels. */ rise?: number; base?: number; /** All the parts that are seen in it during the run */ parts?: ReadonlySet<string> };
 export type Box = [x0: number, y0: number, x1: number, y1: number];
 const MODES: readonly Mode[] = ["2d", "iso", "3d"];
 /** Words keep their size while a picture gets narrower, so a phone has a frame of its own: width, one letter, one line, in pixels. */
@@ -199,9 +199,14 @@ function* steps<K extends Mode | Face>(b: Block, apart: boolean, params: Readonl
   }
   return f as Record<K, Frame>;
 }
+/** A picture stays as it is, so that sizes can be compared, until the scene has shrunk to this share of it. */
+export const KEEP = 0.6;
 /** Whether a new frame still lies inside the old one, and is not lost in it. */
 export const holds = (was: Frame, now: Frame): boolean =>
-  now.width * 0.96 + 2 * Math.hypot(...now.center.map((v, i) => v - was.center[i])) <= was.width && now.width > was.width * 0.72;
+  now.width * 0.96 + 2 * Math.hypot(...now.center.map((v, i) => v - was.center[i])) <= was.width && now.width > was.width * KEEP;
+/** Whether two frames show the same thing. A beat that changes to another scene has no scale in common with the one before. */
+export const alike = (was: Frame, now: Frame): boolean =>
+  !was.parts || !now.parts || [...now.parts].filter((n) => was.parts!.has(n)).length * 2 >= now.parts.size;
 // Uneven, so that a part that turns is not always met on the same side
 export const MOMENTS = [0, 0.1, 0.22, 0.33, 0.47, 0.6, 0.71, 0.86, 0.999];
 const SMALL = 14;
@@ -236,6 +241,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
   let above = 0;
   let words: { l: LabelItem; ext: { chars: number; rows: number } }[][] = [];
   let widths = looks.map(() => 6);
+  const parts = new Set<string>();
   const start = () => {
     hulls = looks.map(() => new Hull(poses.map((p) => cameraOf(p, aspect))));
     words = looks.map(() => []);
@@ -248,6 +254,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
     for (const flat of looks) {
       const items = run.items({ theme: light, coarse: true, width: widths[flat], small, explode: +apart, flat });
       hulls[flat].add(items, s);
+      for (const it of items) if (it.t !== "label") parts.add(it.node);
       if (flat === 0) {
         let low = Infinity;
         const lowest = new Map<string, number>();
@@ -344,7 +351,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
       look(t);
     }
   }
-  return Object.fromEntries(from.map((m, i) => [m, fit(poses[i], m === "2d")]));
+  return Object.fromEntries(from.map((m, i) => [m, { ...fit(poses[i], m === "2d"), parts }]));
 }
 /** The tallest and the lowest picture that a scene gets by itself. */
 const SHAPES = [1.4, 3.2] as const;

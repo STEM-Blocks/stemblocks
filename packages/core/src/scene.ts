@@ -338,6 +338,8 @@ export function compileScene(p: Program): SceneProgram {
   toneArrows(nodes, unitsOf(doc, scope));
   for (const v of new Set(nodes.map((n) => n.vocab))) v?.link?.(nodes, { program: p, unitOf, uses });
   for (const n of nodes) {
+    // Worked out from the scene, and so known only after it
+    if (n.type === "arrow" && n.raw.len === undefined) n.p.len = () => p.lens?.get(n.id) ?? 1;
     // A path shows other moments too. A setting can change those and leave this one as it is
     if (n.type === "trail" || n.type === "ghosts") n.deps = [...new Set([...n.deps, ...p.params.map((q) => q.slot)])];
     n.deps = n.deps.filter((d) => inputs.has(d));

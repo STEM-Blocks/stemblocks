@@ -26,7 +26,7 @@ import { applyPatch, type Patch } from "./patch.ts";
 import { Ensemble, valuesOf } from "./ensemble.ts";
 import { around, Pin, type Pinned } from "./pin.ts";
 import { themeOf } from "./style.ts";
-import { frameSteps, framesOf, holds, sidesOf, sideSteps, type Frame } from "./frame.ts";
+import { alike, frameSteps, framesOf, holds, KEEP, sidesOf, sideSteps, type Frame } from "./frame.ts";
 import { boundsOf, SceneRunner, type Item, type SceneOptions } from "./scene.ts";
 import { replyOf } from "./story.ts";
 import { choicesOf, showIn, unitsOf, type Showing, type ShownUnits, type UnitRow } from "./shown.ts";
@@ -983,6 +983,16 @@ export class Stem {
     this.tween("explode", ms, (s) => (this.boom = mix(from, to, s)));
     this.reframe(() => this.emit({ explode: to }), ms, true);
   }
+  /** Whether the picture can stay as it was. On the wide stage of a story the height decides, and a low scene gets lost there sooner. */
+  private stays(was: Frame, now: Frame): boolean {
+    if (!holds(was, now)) return false;
+    if (this.phone || was.width === now.width) return true;
+    if (this.stage?.of !== this.block) this.stage = { of: this.block, aspect: this.storyAspect };
+    const { aspect } = this.stage;
+    const wide = (f: Frame) => f.width * Math.max((aspect / aspectOf(this.block.doc, false)) * Math.min(1, (f.rise ?? 1) + 0.04), Math.min(1, f.span + 0.06));
+    return wide(now) > wide(was) * KEEP;
+  }
+  private stage?: { of: Block; aspect: number };
   /** Steps back or closer when a change needs another picture, but keeps the direction the reader chose. */
   private reframe(change: () => void, ms: number, exact = false): void {
     this.start();
@@ -991,7 +1001,7 @@ export class Stem {
     change();
     const now = this.frame();
     if (now === was) return;
-    if (!exact && holds(was, now)) return void (this.seat = seat);
+    if (!exact && this.stays(was, now)) return void (this.seat = seat);
     const { center, width, span, rise } = this.aim(now);
     this.fly({ ...this.goal, center, span, rise, width: (width * this.goal.width) / was.width }, ms);
   }
@@ -1147,8 +1157,10 @@ export class Stem {
     const ms = this.snap.beat === null && at === 0 ? 500 : 800;
     // The pin of a beat is its own, whatever was pinned before. The camera flies further down
     const before = this.snap.params;
+    const was = this.snap.beat !== null && !this.snap.face ? this.snap.mode : null;
     this.snap = { ...this.snap, beat: beat.id, changes: undefined };
     this.hold(this.given());
+    const { seat } = this;
     this.set(values, ms);
     this.seat = this.snap.params;
     // Without motion the end of the run answers the question
@@ -1158,6 +1170,13 @@ export class Stem {
     this.explode(waits ? 0 : (beat.explode ?? 0), ms + 200);
     const mode = view.mode ?? defaultMode(doc);
     this.leave();
+    // The picture of the beat before stays where it holds this one too, so that a part that grows is seen to grow
+    if (was === mode && !view.zoom && !view.at) {
+      const best = this.frame(mode);
+      this.seat = seat;
+      const old = this.frame(mode);
+      if (!alike(old, best) || !this.stays(old, best)) this.seat = this.snap.params;
+    }
     const pose = poseOf(view, mode, this.frame(mode));
     if (view.zoom) pose.width = this.frame(mode).width / view.zoom;
     pose.center = (view.at && this.placeOf(view.at)) || pose.center;
@@ -1493,7 +1512,7 @@ export class Stem {
   private readonly sides: Memory = new Map();
   /** Lets the names of arrows keep off lines and other words, in a picture of w by h pixels. */
   arrange(items: readonly Item[], cam: Camera, w: number, h: number): void {
-    arrange(items, cam, { env: this.env, w, h, letter: this.phone ? 7.4 : 8.4, locale: this.locale, memory: this.sides });
+    arrange(items, cam, { env: this.env, w, h, letter: this.phone ? 7.4 : 8.4, locale: this.locale, memory: this.sides, fade: this.focused ? this.fade : undefined });
   }
   /** A single seat for the story. A close look or a tall trajectory in one beat
    * should not decide the shape for all the others. Each frame covers its whole run. */

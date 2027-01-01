@@ -74,6 +74,8 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `pin.ts` | A pinned setting to compare with: its model, its pale parts in the scene and its curves |
 | `ensemble.ts`, `ensemblecheck.ts` | Many runs of the model beside the live one: their settings, models, curves and pale parts; their checks |
 | `pace.ts` | How many pixels a moving picture gets on a slow device |
+| `behind.ts` | What stands behind a name: something light, or other solids that cover its part, so that the name goes |
+| `lens.ts` | How long arrows are: a length for each unit that the scene has none for, when the document sets none |
 | `outline.ts` | The dashed edge of a pinned part where the live scene covers it |
 | `facing.ts`, `mini.ts` | Looks from the front, the top and the side; the small second picture, its names and its eye |
 | `cuttab.ts`, `cuthands.ts` | A cut that is pulled by a tab on its rim: from the plane back to its parameter, and its checks; the pointer, the keys and the words |

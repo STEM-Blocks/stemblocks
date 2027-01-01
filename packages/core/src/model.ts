@@ -44,6 +44,8 @@ export type Program = {
   duration: Fn;
   /** When the run is over before that: see `hold.ts` */
   held?: (e: Env) => number;
+  /** Lengths of arrows without `len`: see `lens.ts` */
+  lens?: ReadonlyMap<string, number>;
   /** The same as it was written, which can be zero or no number. For the checker */
   length: Fn;
 };

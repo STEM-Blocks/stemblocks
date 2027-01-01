@@ -3,6 +3,7 @@
  * itself it stands past the tip. Where it would cover other words or lie on a line, and another side
  * is clearly free, it goes there, and stays until that side gets worse.
  */
+import { unseen } from "./behind.ts";
 import { project, type Camera } from "./camera.ts";
 import type { Env } from "./expr.ts";
 import type { Geo } from "./geo.ts";
@@ -20,8 +21,11 @@ type Box = [number, number, number, number];
 export type Memory = Map<string, { side: string; first: string; /** How far it stepped away from a rod, in pixels */ step?: readonly [number, number]; /** Which of its other places it took */ spot?: number }>;
 /** A round drag handle on the screen, in pixels */
 export type HandleSpot = { x: number; y: number; r?: number };
-export type Room = { env: Env; /** Size of the picture in pixels */ w: number; h: number; /** Of a letter, in pixels */ letter?: number; locale?: string; memory?: Memory; handles?: readonly HandleSpot[] };
+export type Room = { env: Env; /** Size of the picture in pixels */ w: number; h: number; /** Of a letter, in pixels */ letter?: number; locale?: string; memory?: Memory; handles?: readonly HandleSpot[]; /** How much is left of a part beside those in focus */ fade?: (node: string) => number; /** The page that shows this while it moves. What is covered is then looked up a few times a second */ live?: object };
 
+/** What is covered, for each page that moves, and when it was looked up */
+const glances = new WeakMap<object, { at: number; lost: Set<string> }>();
+const GLANCE = 150;
 const LETTER = 8.4;
 const HANDLE_R = 13;
 const CLEAR = 4;
@@ -295,6 +299,12 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     }
   }
   if (!labelCount) return;
+  // The name of what stands wholly behind other solids goes with it
+  const was = o.live && glances.get(o.live);
+  const time = o.live ? performance.now() : 0;
+  const lost = was && time - was.at < GLANCE ? was.lost : unseen(items, cam, o.fade);
+  if (o.live && lost !== was?.lost) glances.set(o.live, { at: time, lost });
+  if (lost.size) for (const l of items) if (l.t === "label" && lost.has(l.node)) l.alpha = 0;
   const { env, w, h, letter = LETTER, memory, handles } = o;
   const row = letter * 2.2;
   const m = cam.vp;

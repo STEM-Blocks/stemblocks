@@ -8,6 +8,7 @@ import { cameraOf, poseOf, type Camera } from "./camera.ts";
 import { finish } from "./expr.ts";
 import { boxOf, each, floorsOf, framesOf, PAGE, shapes, shapesOf, wordBox, type Box } from "./frame.ts";
 import { aspectOf } from "./layout.ts";
+import { arrowsOf, toldOf } from "./lens.ts";
 import { light } from "./look.ts";
 import { dot, len, sub, unit, type V3 } from "./math.ts";
 import { Sim } from "./model.ts";
@@ -687,12 +688,17 @@ export class Fit {
       // A stub in a quarter of the run is one that a reader meets
       return [id, { ...some[some.length >> 1], low: some[some.length >> 2] }] as const;
     }));
-    const scaleOf = (id: string) => JSON.stringify((nodes[id] as { len?: unknown } | undefined)?.len ?? 1);
+    /** As the document says it, or as the library chose it */
+    const lenOf = (id: string) => (nodes[id] as { len?: number | string } | undefined)?.len ?? this.b.program.lens?.get(id) ?? 1;
+    const scaleOf = (id: string) => JSON.stringify(lenOf(id));
     for (const [id, { free, long, body, low, deep }] of usual) {
       if (this.small(id, low.free, low.long, [...usual].filter(([o]) => scaleOf(o) === scaleOf(id)).map(([o, q]) => [o, q.long]), out) || this.unlike(id, low.free, low.long, out)) continue;
       if (free >= LOST * pixel && deep > 0 && long < STUB * deep && !id.includes("/")) {
-        const { len: scale = 1 } = nodes[id] as SceneNode & { len?: number | string };
+        const scale = lenOf(id);
         const k = +((2 * STUB * deep) / long).toPrecision(2);
+        // Longer, it would cross the whole scene in a setting of the story. So it is short here because it is small here
+        const { size, arrows } = arrowsOf(this.b.flat, this.b.program, this.b.scene, toldOf(this.b.doc));
+        if (typeof scale === "number" && arrows.some((a) => a.id === id && a.most * scale * k > size)) continue;
         const family = [...usual.keys()].filter((o) => scaleOf(o) === scaleOf(id));
         const all = this.lenFor(family, k, scale);
         const own = all ?? this.lenFor([id], k, scale);
@@ -709,7 +715,7 @@ export class Fit {
         out.push({ level: "warning", path: `nodes.${id}`, message: "One arrow scale cannot show this range clearly", hint: `Keep the arrow and fix its length: ${unitVec((nodes[id] as { vec?: unknown }).vec)}, give it \`"len": ${this.fixedLen(long - free + 1.5 * CLEAR * pixel)}\`, and \`"show"\` it only while its size is above 0. Its number stands in the legend: \`"legend": "<the quantity>"\`` });
         continue;
       }
-      const { len: scale = 1 } = nodes[id] as SceneNode & { len?: number | string };
+      const scale = lenOf(id);
       const longer = Number.isFinite(+scale) ? `\`len\` ${up(+scale * k)} would do: write \`"len": ${up(+scale * k)}\`` : `Write \`"len": ${JSON.stringify(`${up(k)}*(${scale})`)}\``;
       out.push({ level: "warning", path: `nodes.${id}`, message: body ? `This arrow is mostly hidden in "${body}" at the values the block opens with` : `This arrow is only about ${Math.max(1, Math.round(long / pixel))} pixels long at the values the block opens with, too short to see`, hint: buried ? `${longer}. Or start it outside "${body}", with an offset in \`at\`` : `${longer}. Arrows that a reader compares need the same \`len\`, so change them all, or say in \`about\` that this one has its own scale` });
     }
@@ -720,7 +726,7 @@ export class Fit {
     for (const [id, { share, with: when }] of this.bigArrow) {
       // One repair of its scale does for both
       if (told.has(id) || out.some((i) => i.path === `nodes.${id}.len` && i.hint?.includes('"len"'))) continue;
-      const scale = (nodes[id] as { len?: number | string } | undefined)?.len ?? 1;
+      const scale = lenOf(id);
       const family = [...new Set([id, ...this.shares.keys()])].filter((o) => scaleOf(o) === scaleOf(id));
       family.forEach((o) => told.add(o));
       const fits = this.lenFor(family, 1, scale);
@@ -747,7 +753,7 @@ export class Fit {
     if (!worst && this.fixed && !b.doc.ensemble && !b.doc.pin) this.wide(out);
     this.flatFill(out);
     for (const [id, over] of this.crowd) {
-      const scale = (nodes[id] as { len?: number | string } | undefined)?.len ?? 1;
+      const scale = lenOf(id);
       const k = +(0.85 / over).toPrecision(2);
       const next = Number.isFinite(+scale) ? `\`"len": ${+(+scale * k).toPrecision(2)}\`` : `multiply \`len\` by ${k} (e.g. \`"len": "${k}*(${scale})"\`)`;
       out.push({

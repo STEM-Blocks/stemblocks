@@ -6,10 +6,14 @@
 import { compileBlock, compiled } from "./block.ts";
 import { settings } from "./check.ts";
 import { parse, type Ast } from "./expr.ts";
+import { arrowsOf, figures2, GOOD, toldOf } from "./lens.ts";
+import { dark, hex, light } from "./look.ts";
 import { Sim, varOf } from "./model.ts";
 import { applyPatch, type Patch } from "./patch.ts";
+import { apartFrom } from "./style.ts";
 import { pick } from "./text.ts";
-import type { Beat, SceneNode, StemDoc, Text } from "./types.ts";
+import { parseUnit, sameDim } from "./units.ts";
+import type { Beat, SceneNode, StemDoc, Text, Tone } from "./types.ts";
 
 export type Repairs = { /** For `applyPatch`. Empty when there is nothing to do */ patch: Patch; /** What it does, one short line each */ did: string[]; /** What only the author can mend, one short line each */ hints: string[] };
 type Tree = Record<string, unknown>;
@@ -187,6 +191,74 @@ function nameless(doc: StemDoc, out: Repairs): void {
   if (open.length) out.hints.push(`A text uses a name that no reader sees: ${open.slice(0, 3).join(", ")}. Say that instead`);
 }
 
+// ------------------------------------------------------------------ arrows
+
+type Arrow = SceneNode & { len?: unknown; vec?: unknown; head?: unknown; at?: unknown; color?: unknown };
+const arrowsIn = (doc: StemDoc) => Object.entries(doc.nodes).filter((n): n is [string, Arrow] => n[1].type === "arrow");
+/**
+ * `head` says that the tip stands at `at`, as for a push. Where every arrow has it, somebody wanted heads on them, which they
+ * have anyway, and a torque then ends at the bolt instead of starting there.
+ */
+function heads(doc: StemDoc, out: Repairs): void {
+  const all = arrowsIn(doc);
+  if (all.length < 2 || !all.every(([, n]) => n.head === true)) return;
+  // A force or a pressure may push with its tip. A torque or a speed never does
+  const b = compileBlock(doc);
+  if (!compiled(b) || !arrowsOf(b.flat, b.program, b.scene, []).arrows.some((a) => !PUSHES.some((d) => sameDim(parseUnit(a.unit)!.d, d)))) return;
+  for (const [id] of all) put(out.patch as Tree, ["nodes", id, "head"], null);
+  out.did.push("The arrows start at their `at`. `head` had turned them round, and they have a head without it");
+}
+const PUSHES = ["N", "Pa", "N/m"].map((u) => parseUnit(u)!.d);
+/** Words that name the scale of an arrow. Another length would make them wrong. */
+const SCALED = /\d[^.]{0,12}(?:\btimes\b|\bper\b|×)|(?:\btimes\b|\bper\b|×)[^.]{0,12}\d/i;
+/** Longer than the scene is no arrow in it, and shorter than this beside another one is a stub. */
+const [LONG, SHORT, CLEAR] = [1, 0.12, 0.2];
+function lengths(doc: StemDoc, out: Repairs): void {
+  const plain = arrowsIn(doc).filter(([, n]) => typeof n.len === "number" && n.len > 0);
+  if (!plain.length) return;
+  const b = compileBlock(doc);
+  if (!compiled(b) || [...b.program.runs.values()].some((r) => r.slow) || b.program.fields.length) return;
+  const { size, arrows } = arrowsOf(b.flat, b.program, b.scene, toldOf(b.doc));
+  if (!(size > 0)) return;
+  const fixed = new Map(plain);
+  const free = (id: string) => fixed.has(id) && !SCALED.test([fixed.get(id)!.label, fixed.get(id)!.about].map((x) => pick(x as Text)).join(" "));
+  const give = (ids: readonly string[], k: number, why: string) => {
+    for (const id of ids) put(out.patch as Tree, ["nodes", id, "len"], figures2((fixed.get(id)!.len as number) * k));
+    out.did.push(`${ids.map((i) => `"${i}"`).join(", ")}: ${why}`);
+  };
+  const most = (all: readonly { most: number }[]) => Math.max(0, ...all.map((a) => a.most));
+  const done = new Set<string>();
+  // One scale that is too large: all that share it get a smaller one
+  for (const key of new Set(arrows.map((a) => `${a.unit}|${a.len}`))) {
+    const same = arrows.filter((a) => `${a.unit}|${a.len}` === key);
+    if (most(same) <= LONG * size || !same.every((a) => free(a.id))) continue;
+    give(same.map((a) => a.id), (0.5 * size) / most(same), "shorter, since it was longer than the scene and made everything else small");
+    for (const a of same) done.add(a.id);
+  }
+  // A unit whose largest arrow is a stub beside that of another unit. They need no common length
+  for (const unit of new Set(arrows.map((a) => a.unit))) {
+    const same = arrows.filter((a) => a.unit === unit);
+    const top = most(same);
+    if (!(top > 0) || top >= SHORT * size || most(arrows.filter((a) => a.unit !== unit)) < CLEAR * size || !same.every((a) => free(a.id) && !done.has(a.id))) continue;
+    give(same.map((a) => a.id), (GOOD * size) / top, `longer, since ${unit} needs no common length with the other arrows`);
+  }
+}
+/** Of an arrow and its part from the same place, in one tone, the part gets another shade. */
+function shades(doc: StemDoc, out: Repairs): void {
+  const all = arrowsIn(doc).filter(([, n]) => Array.isArray(n.vec) && n.tone !== undefined && n.color === undefined);
+  const s = (v: unknown) => String(v).replace(/\s/g, "");
+  for (const [id, n] of all) {
+    const vec = (n.vec as unknown[]).map(s);
+    const whole = all.find(([o, x]) => o !== id && x.tone === n.tone && x.in === n.in && JSON.stringify(x.at) === JSON.stringify(n.at) && vec.some((v, i) => v === "0" && s((x.vec as unknown[])[i]) !== "0") && vec.every((v, i) => v === "0" || v === s((x.vec as unknown[])[i])));
+    const tone = String(n.tone);
+    if (!whole || !Object.hasOwn(light.tones, tone)) continue;
+    const name = `${tone}_part`;
+    if (!doc.tones?.[name]) put(out.patch as Tree, ["tones", name], { light: hex(apartFrom(light.tones[tone as Tone], "light")), dark: hex(apartFrom(dark.tones[tone as Tone], "dark")) });
+    put(out.patch as Tree, ["nodes", id, "tone"], name);
+    out.did.push(`"${id}" has another shade than "${whole[0]}", which it lies on`);
+  }
+}
+
 // ------------------------------------------------------------------ counted things
 
 /** Readouts that are whole in every setting, and would be written as 6.00. */
@@ -247,6 +319,9 @@ export function repairs(doc: StemDoc): Repairs {
   unveil(doc, out);
   nameless(doc, out);
   counted(doc, out);
+  heads(doc, out);
+  lengths(doc, out);
+  shades(doc, out);
   open(doc, doc.story ?? [], out);
   // No repair may break what it repairs
   if (out.did.length && !compiled(compileBlock(applyPatch(doc, out.patch)))) return { patch: {}, did: [], hints: out.hints };

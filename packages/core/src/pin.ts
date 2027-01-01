@@ -161,6 +161,7 @@ export class Pin {
     const out: Item[] = [];
     // On the way from 3D to 2D both looks are there. Each is counted by itself, as when it is alone
     const parts = { solid: 0, drawn: 0 };
+    const paths = new Set<string>();
     for (const it of all) {
       if (it.t === "label" || it.t === "loupe") continue;
       const key = it.t + it.node;
@@ -172,7 +173,10 @@ export class Pin {
       const pale = it.t === "line" ? paleLine(it, was as LineItem | undefined, near) : paleMesh(it, was as MeshItem | undefined, near, alone);
       if (!pale) continue;
       if (pale.t === "mesh" && pale.geo.round === "sphere" && pale.n > DOTS) continue;
-      const n = pale.t === "mesh" ? pale.n : 1;
+      // A path that fades with age is drawn in bands, and is one path all the same
+      const path = pale.t === "line" && this.block.scene.byId.get(it.node)?.type === "trail";
+      const n = pale.t === "mesh" ? pale.n : +!(path && paths.has(it.node));
+      if (path) paths.add(it.node);
       if (!pale.turn?.drawn) parts.solid += n;
       if (!pale.turn || pale.turn.drawn) parts.drawn += n;
       out.push(pale);

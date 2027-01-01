@@ -69,7 +69,7 @@ export function toSvg(items: readonly Item[], cam: Camera, o: SvgOptions): strin
     const inside = draw(flatten(it.items, within(cam), side, side, { theme, fade: o.fade, wires: true }), side, side, within(cam).width * 1e-3);
     return `<g${op(alpha)}>${lead}${ring(x, y, r, "none", 0, page)}<g transform="translate(${n1(x - side / 2)} ${n1(y - side / 2)})" clip-path="url(#${id})">${inside}</g>${ring(x, y, r, ink, RIM)}</g>`;
   }).join("");
-  if (o.labels !== false) arrange(items, cam, { env: o.env, w: W, h: H, letter: 8.4, locale: o.locale });
+  if (o.labels !== false) arrange(items, cam, { env: o.env, w: W, h: H, letter: 8.4, locale: o.locale, fade: o.fade });
   const words = o.labels === false ? "" : items.filter((i): i is LabelItem => i.t === "label").map((l) => {
     const v = cam.vp;
     const [x, y, z] = l.at;

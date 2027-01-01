@@ -144,6 +144,17 @@ export const contrast = (a: RGB, b: RGB): number => {
 };
 /** The grounds that a scene stands on */
 const GROUNDS = { light: rgb("#f6f6f6"), dark: rgb("#1b1b1c") };
+/** The same colour in another shade, as far from it as it can be and still be read on its page. */
+export function apartFrom(c: RGB, page: "light" | "dark"): RGB {
+  const to = page === "light" ? 1 : 0;
+  for (let k = 0.6; k > 0.1; k -= 0.05) {
+    const q = c.map((v) => v + (to - v) * k) as RGB;
+    if (contrast(q, GROUNDS[page]) >= READ) return q;
+  }
+  return c.map((v) => v * (page === "light" ? 0.4 : 1) + (page === "light" ? 0 : 0.35)) as RGB;
+}
+/** Names and arrows can be read from this contrast on */
+const READ = 3;
 /** Own colours that would be hard to see. */
 export function faint(doc: StemDoc): Issue[] {
   return Object.entries(doc.tones ?? {}).flatMap(([name, t]) => (["light", "dark"] as const).flatMap((page): Issue[] => {

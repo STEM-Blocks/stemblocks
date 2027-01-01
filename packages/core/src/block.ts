@@ -17,6 +17,7 @@ import { compileScene, type SceneProgram } from "./scene.ts";
 import { DOC, fields, validateNode } from "./spec.ts";
 import { hiddenIn, type Hidden } from "./withhold.ts";
 import { holdOf } from "./hold.ts";
+import { lensOf } from "./lens.ts";
 import { checkUnits, figures, isGap, isWhole, stepOf, type Gap } from "./shown.ts";
 import { compileAsk, compileShow, type CAsk, type Shown } from "./story.ts";
 import { checkTex, richText, unitText, type Part } from "./text.ts";
@@ -209,7 +210,10 @@ export function compileBlock(source: StemDoc): Block | { issues: Issue[]; doc: S
   const keys = Object.entries(nodes).flatMap(([id, n]) => (n.key ? [{ id, paint: gradientOf((n.map as MapName | undefined) ?? "thermal"), ends: (n.key as Text[]).map((k, i) => words(k, `nodes.${id}.key.${i}`)) }] : []))
     // Parts that share their colours and words share one key
     .filter((k, i, all) => all.findIndex((o) => o.paint === k.paint && String(nodes[o.id].key) === String(nodes[k.id].key)) === i);
-  if (!issues.some((i) => i.level === "error")) program.held = holdOf(flat, program, scene);
+  if (!issues.some((i) => i.level === "error")) {
+    program.held = holdOf(flat, program, scene);
+    program.lens = lensOf(flat, program, scene);
+  }
   const legend = compileLegend(flat, program, scene, issues);
   const seen = new Set<string>();
   // The length of the run may follow the settings, and each beat has its own
