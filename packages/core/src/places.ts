@@ -35,14 +35,14 @@ const LEAST = 11;
 /** One bad moment counts no more than so many heights of the letters. Most of the run decides */
 const WORST = 10;
 /** What it costs to leave a place that it already has, in heights of the letters */
-const KEEPS = 1.5;
+const KEEPS = 2.5;
 /** Air between a name and the edge of the picture */
 const AIR = 7;
 
 /** How far a point is from a box */
 const gap = (b: Box, x: number, y: number): number => Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - y, 0, y - b[3]));
-const shared = (a: Box, x0: number, y0: number, x1: number, y1: number, pad: number): number =>
-  Math.max(0, Math.min(a[2], x1 + pad) - Math.max(a[0], x0 - pad)) * Math.max(0, Math.min(a[3], y1 + pad) - Math.max(a[1], y0 - pad));
+const shared = (a: Box, x0: number, y0: number, x1: number, y1: number, pad: number, padX = pad): number =>
+  Math.max(0, Math.min(a[2], x1 + padX) - Math.max(a[0], x0 - padX)) * Math.max(0, Math.min(a[3], y1 + pad) - Math.max(a[1], y0 - pad));
 
 /** The box of a name at its place, before it slides along the edge of the picture. */
 export function placed(p: Place, n: Pick<Named, "x" | "y" | "wide" | "high" | "shaft" | "spots">, out: Box): Box {
@@ -115,11 +115,11 @@ function bad(s: Seen, p: Place, b: Box, lead: Box | undefined, others: Iterable<
   const { w, h } = c;
   let v = 0;
   for (const q of c.handles) v += shared(b, q.x - (q.r ?? 13), q.y - (q.r ?? 13), q.x + (q.r ?? 13), q.y + (q.r ?? 13), 6) * 4;
-  for (const t of c.words) v += shared(b, t[0], t[1], t[2], t[3], 2) * 3;
+  for (const t of c.words) v += shared(b, t[0], t[1], t[2], t[3], 2, 7) * 3;
   for (const o of others) {
     const t = o.boxes[k];
     if (t) {
-      v += shared(b, t[0], t[1], t[2], t[3], 2) * 3;
+      v += shared(b, t[0], t[1], t[2], t[3], 2, 7) * 3;
       if (lead) v += crossing(t[0], t[1], t[2], t[3], lead[0], lead[1], lead[2], lead[3]) * 3;
     }
     const q = o.leads[k];

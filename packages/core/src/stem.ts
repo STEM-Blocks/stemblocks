@@ -1717,7 +1717,7 @@ export class Stem {
       return this.stood!;
     }
     wake(this);
-    return this.stood;
+    return this.stood ?? undefined;
   }
   /** The first places are still being chosen. Names come when they are there, and need not move then */
   get nameless(): boolean {
