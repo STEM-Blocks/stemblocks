@@ -521,8 +521,13 @@ function place(c: Chart, { locale, measure = about, env = NOTHING }: ChartLook, 
     return { ...at, tx: at.tx + dx, ty: at.ty + dy, box: [x0 + dx, y0 + dy, x1 + dx, y1 + dy] as Box, moved: Math.abs(dx) + Math.abs(dy) };
   };
   const done: (PointName & { box: Box })[] = [];
+  /** How far a point stands off a word */
+  const away = (b: Box, x: number, y: number) => Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - y, 0, y - b[3]));
   const cost = (at: ReturnType<typeof keep>, x: number, y: number, rule: boolean) => {
     let n = at.moved * 0.4;
+    // A name that stands closer to another point would be read as the name of that one
+    const own = away(at.box, x, y);
+    if (pts.some((p) => Math.hypot(p.x - x, p.y - y) > 4 && away(at.box, p.x, p.y) < own + 3)) n += 40;
     const box: Box = [at.box[0] - 2, at.box[1] - 1, at.box[2] + 2, at.box[3] + 1];
     for (const d of done) if (d.s) n += overlap(box, d.box) * 1.5;
     for (const p of pts) n += overlap(box, p.x === x && p.y === y ? [x - 3.5, y - 3.5, x + 3.5, y + 3.5] : [p.x - 5, p.y - 5, p.x + 5, p.y + 5]) * (p.x === x && p.y === y ? 1 : 0.6);

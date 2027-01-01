@@ -402,3 +402,10 @@ test("a sum against its number of terms is drawn as points at whole numbers, and
   const c = layout([{ plot: picks, curves: samplePlot(picks, s.sim, copyEnv(s.env)) }], 500, { doc: s.block.doc, locale: "en" })[0];
   assert.deepEqual(Array.from({ length: 20 }, (_, n) => restOf(c, 1, n)).map((q, n) => (q ? 0 : n + 1)).filter(Boolean), [4]);
 });
+test("the name of a point never stands closer to another point than to its own", () => {
+  const y = [{ expr: "0.8 - 0.6*u", mark: false }, { expr: "0.6*u - 0.8", mark: false, dash: true }, { expr: "0.4 - 0.3*u", mark: false }];
+  const { charts: [c] } = make({ a: { over: { u: [0, 3] }, range: [-1.15, 1.15], y, points: { a: { x: 0.5, y: 0, label: "spring 1" }, b: { x: 1.33, y: 0, label: "still point" } } } }, {}, 260);
+  const [a, b] = c.points;
+  const mid = (q: typeof a) => q.tx + (q.anchor === "start" ? 25 : q.anchor === "end" ? -25 : 0);
+  assert.ok(Math.abs(mid(a) - a.x) < Math.abs(mid(a) - b.x), `${mid(a)}, ${a.x}, ${b.x}`);
+});
