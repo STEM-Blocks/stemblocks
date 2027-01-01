@@ -235,3 +235,29 @@ test("axis tick numbers step aside or hide when covered by a point dot or crosse
   assert.ok(tick1, "tick at y=1 exists");
   assert.ok(tick1.side !== "left" || tick1.alpha === 0, `tick at y=1 stayed on left over dot/line: side=${tick1.side} alpha=${tick1.alpha}`);
 });
+
+test("the numbers of a row of parts go into their own parts where the rows are close, and none goes to another part", () => {
+  const rows = (pitch: number) => {
+    const r = { i: 6, j: 3 };
+    const { items, at, w } = scene({
+      part: { type: "box", at: ["i", `-j*${pitch}`, 0], size: [0.95, 0.5, 0.2], repeat: r },
+      count: { type: "label", at: ["i", `0.55 - j*${pitch}`, 0], text: "$i + 6*j + 1$", repeat: r },
+      row: { type: "label", at: [-0.6, `-j*${pitch}`, 0], side: "left", text: "Row $j + 1$", repeat: { j: 3 } },
+    }, 500);
+    const shown = items.filter((i): i is LabelItem => i.t === "label" && i.node === "count");
+    assert.equal(shown.length, 18);
+    shown.forEach((l, k) => {
+      if (l.alpha === 0) return;
+      const [x, y] = at(l.at);
+      const own = at([Math.floor(k / 3), -(k % 3) * pitch, 0]);
+      const other = at([k % 6, -Math.floor(k / 6) * pitch, 0]);
+      const near = Math.min(Math.hypot(x - own[0], y - own[1]), Math.hypot(x - other[0], y - other[1]));
+      assert.ok(near < (w / 10) * 0.6, `number ${k} is ${near} px from its part`);
+    });
+    const names = items.filter((i): i is LabelItem => i.t === "label" && i.node === "row");
+    names.forEach((l) => assert.ok(Math.abs(l.at[0] + 0.6) < 1e-9, "the name of a row stays beside it"));
+    return Math.max(...shown.map((l) => Math.abs(((l.at[1] / pitch) % 1))));
+  };
+  rows(0.55);
+  assert.ok(rows(1.4) > 0.3, "with room between the rows they stand where they were put");
+});

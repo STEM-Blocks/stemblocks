@@ -276,6 +276,117 @@ function letters(l: LabelItem, env: Env, locale?: string): number {
   return q.n;
 }
 
+/** The copies of the parts that are drawn more than twice, as boxes on the screen */
+function copiesOf(items: readonly Item[], at: (p: ArrayLike<number>) => [number, number, number]): Box[] {
+  const count = new Map<string, number>();
+  for (const i of items) if (i.t === "mesh" && !i.arrow && !i.mark) count.set(i.node, (count.get(i.node) ?? 0) + i.n);
+  const out: Box[] = [];
+  for (const i of items) {
+    if (i.t !== "mesh" || i.arrow || i.mark || !(count.get(i.node)! > 2)) continue;
+    const g = boundsOf(i.geo);
+    for (let k = 0; k < i.n && out.length < 400; k++) {
+      if (i.c[k * 4 + 3] < 0.15) continue;
+      const q = i.m.subarray(k * 16, k * 16 + 16);
+      const b: Box = [Infinity, Infinity, -Infinity, -Infinity];
+      for (let c = 0; c < 8; c++) {
+        const [x, y, z] = [g[c & 1 ? 3 : 0], g[c & 2 ? 4 : 1], g[c & 4 ? 5 : 2]];
+        const s = at([q[0] * x + q[4] * y + q[8] * z + q[12], q[1] * x + q[5] * y + q[9] * z + q[13], q[2] * x + q[6] * y + q[10] * z + q[14]]);
+        b[0] = Math.min(b[0], s[0]);
+        b[1] = Math.min(b[1], s[1]);
+        b[2] = Math.max(b[2], s[0]);
+        b[3] = Math.max(b[3], s[1]);
+      }
+      if (b[2] - b[0] > 6 && b[3] - b[1] > 6) out.push(b);
+    }
+  }
+  return out;
+}
+
+/** So much of its size a number keeps at least, when it has to go inside its part */
+const SMALLEST = 0.62;
+/**
+ * Numbers that an author put at the copies of a part, one at each. Where they would lie on other copies, all of them go
+ * into the middle of their own, a little smaller, and those that do not fit there are not drawn. Which copy is their own
+ * follows from the way that leads from every number to a part. They never step aside, as the next place is another part.
+ */
+function inCopies(items: readonly Item[], at: (p: ArrayLike<number>) => [number, number, number], back: (dx: number, dy: number, from: V3) => V3, wide: (l: LabelItem) => number, tall: (l: LabelItem) => number): Set<LabelItem> {
+  const out = new Set<LabelItem>();
+  const rows = new Map<string, LabelItem[]>();
+  for (const l of items) if (l.t === "label" && l.alpha >= 0.2 && l.node && !l.inside && !l.split && !l.spots && !l.free && !l.shaft && !isAxisNumber(l) && (!l.autoSide || l.autoSide === "center")) {
+    // The second of two pictures has its own numbers and parts
+    const of = `${l.key.startsWith("pin:") ? "pin:" : ""}${l.node}`;
+    const q = rows.get(of);
+    if (q) q.push(l);
+    else rows.set(of, [l]);
+  }
+  const both: Record<number, Box[]> = {};
+  for (const all of rows.values()) {
+    const { node } = all[0];
+    const pale = all[0].key.startsWith("pin:");
+    if (all.length < 3 || all.some((l) => l.side !== "center")) continue;
+    const parts = (both[+pale] ??= copiesOf(items.filter((i) => i.t === "mesh" && !!i.pale === pale), at));
+    if (parts.length < 3 || items.some((i) => i.t === "mesh" && i.node === node)) continue;
+    const places = all.map((l) => at(l.at));
+    const middle = (b: Box) => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+    // The way to its part is the same for all of them. The one that the most of them share counts, and of those the shortest
+    const own = (dx: number, dy: number) => places.map((p) => parts.find((b) => Math.abs(middle(b)[0] - p[0] - dx) < 3 && Math.abs(middle(b)[1] - p[1] - dy) < 3));
+    let best: (Box | undefined)[] = [];
+    let [most, short] = [0, Infinity];
+    for (const p of [places[0], places[all.length - 1]]) for (const b of parts) {
+      const [dx, dy] = [middle(b)[0] - p[0], middle(b)[1] - p[1]];
+      const far = Math.hypot(dx, dy);
+      if (far > 1.6 * Math.max(b[2] - b[0], b[3] - b[1])) continue;
+      const found = own(dx, dy);
+      const n = found.filter(Boolean).length;
+      if (n > most || (n === most && far < short)) [best, most, short] = [found, n, far];
+    }
+    if (most < all.length * 0.9) continue;
+    const boxes = all.map((l, i) => boxOf(l, l.side, places[i][0], places[i][1], wide(l), tall(l), [0, 0, 0, 0]));
+    const bad = boxes.some((b, i) => parts.some((q) => q !== best[i] && coverPad(b, q[0], q[1], q[2], q[3], 0) > 0.15 * (b[2] - b[0]) * (b[3] - b[1])) || boxes.some((q, j) => j > i && coverPad(b, q[0], q[1], q[2], q[3], 0) > 0.1 * (b[2] - b[0]) * (b[3] - b[1])));
+    for (const l of all) out.add(l);
+    if (!bad) continue;
+    // One size for all, that of the widest
+    const k = Math.min(1, ...all.flatMap((l, i) => (best[i] ? [(best[i]![2] - best[i]![0]) / wide(l), (1.25 * (best[i]![3] - best[i]![1])) / tall(l)] : [])));
+    all.forEach((l, i) => {
+      const b = best[i];
+      if (!b || k < SMALLEST) return void (l.alpha = 0);
+      const [x, y] = middle(b);
+      const s = back(x - places[i][0], y - places[i][1], l.at);
+      l.at = s;
+      l.size = (l.size ?? 1) * k;
+      l.tone = "ink";
+    });
+  }
+  return out;
+}
+
+/**
+ * Names that an author put beside the rows of a list, by one node and one side. Each belongs to its row, so none steps
+ * aside. Where the rows are closer than the letters are high, all of them are written smaller.
+ */
+function besideRows(items: readonly Item[], at: (p: ArrayLike<number>) => [number, number, number], tall: (l: LabelItem) => number, out: Set<LabelItem>): void {
+  const rows = new Map<string, LabelItem[]>();
+  for (const l of items) if (l.t === "label" && l.alpha >= 0.2 && !l.autoSide && (l.side === "left" || l.side === "right") && !l.inside && !l.split && !l.spots && !l.free && !l.shaft && !isAxisNumber(l)) {
+    const of = `${l.key.startsWith("pin:") ? "pin:" : ""}${l.node}`;
+    const q = rows.get(of);
+    if (q) q.push(l);
+    else rows.set(of, [l]);
+  }
+  for (const all of rows.values()) {
+    if (all.length < 2) continue;
+    const ys = all.map((l) => at(l.at)).sort((a, b) => a[1] - b[1]);
+    const gap = Math.min(...ys.slice(1).map((q, i) => q[1] - ys[i][1]));
+    // Not one below the other
+    if (ys.some((q) => Math.abs(q[0] - ys[0][0]) > 3) || gap < 1) continue;
+    const k = Math.min(1, gap / (0.85 * Math.max(...all.map(tall))));
+    if (k < SMALLEST) continue;
+    for (const l of all) {
+      if (k < 1) l.size = (l.size ?? 1) * k;
+      out.add(l);
+    }
+  }
+}
+
 /** Chooses the sides of names so they stand clear of arrows, solids, handles and each other. Works with flat buffers because it runs every frame. */
 export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
   let labelCount = 0;
@@ -530,6 +641,15 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
   // Screen-space pixel scale along cam.right and cam.up for exact world-space shifting of l.at
   const rxClip = (m[0] * cr0 + m[4] * cr1 + m[8] * cr2) * 0.5 * w;
   const uyClip = -(m[1] * cu0 + m[5] * cu1 + m[9] * cu2) * 0.5 * h;
+  /** The place in the scene that is so many pixels from another one */
+  const shifted = (dx: number, dy: number, q: V3): V3 => {
+    const d = at(q)[2];
+    const [du, dv] = [rxClip ? (dx * d) / rxClip : 0, uyClip ? (dy * d) / uyClip : 0];
+    return [q[0] + du * cr0 + dv * cu0, q[1] + du * cr1 + dv * cu1, q[2] + du * cr2 + dv * cu2];
+  };
+
+  const counted = inCopies(items, at, shifted, wide, tall);
+  besideRows(items, at, tall, counted);
   /** Parts that are only drawn as lines. Their names have the most room, and go first when there is none */
   const thin = new Set<string>();
   for (const i of items) if (i.t === "line") thin.add(i.node);
@@ -539,6 +659,10 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     see(l.at[0], l.at[1], l.at[2]);
     if (!(deep > 0)) continue;
     const [x, y, d] = [px, py, deep];
+    if (counted.has(l)) {
+      taken.push(boxOf(l, l.side, x, y, wide(l), tall(l), [0, 0, 0, 0]));
+      continue;
+    }
     if (isAxisNumber(l)) {
       const own = boxOf(l, l.side, x, y, wide(l), tall(l), [0, 0, 0, 0]);
       const q = l.spots?.[0];
