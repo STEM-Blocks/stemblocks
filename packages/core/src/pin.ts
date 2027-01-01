@@ -8,7 +8,7 @@ import type { Env } from "./expr.ts";
 import { boxOf as projected } from "./frame.ts";
 import { project, type Camera } from "./camera.ts";
 import type { Frame } from "./frame.ts";
-import { apply, type V3 } from "./math.ts";
+import { apply, mix, type V3 } from "./math.ts";
 import { Sim } from "./model.ts";
 import { markerOf, samplePlot, type CPlot, type Curves } from "./plot.ts";
 import { Reach } from "./reach.ts";
@@ -193,7 +193,7 @@ export class Pin {
       const was = at.get(key)?.[k];
       const alone = drifts.has(it.node) ? beads(it, o.width) : null;
       if (it.t === "line" && alone?.[0]) continue;
-      const pale = it.t === "line" ? paleLine(it, was as LineItem | undefined, near) : paleMesh(it, was as MeshItem | undefined, near, alone);
+      const pale = it.t === "line" ? paleLine(it, was as LineItem | undefined, near, o.theme.dark) : paleMesh(it, was as MeshItem | undefined, near, alone);
       if (!pale) continue;
       if (pale.t === "mesh" && pale.geo.round === "sphere" && pale.n > DOTS) continue;
       // A path that fades with age is drawn in bands, and is one path all the same
@@ -393,9 +393,10 @@ const apart = (a: ArrayLike<number>, b: ArrayLike<number>, near: number): boolea
   for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > near) return true;
   return false;
 };
-function paleLine(it: LineItem, was: LineItem | undefined, near: number): LineItem | null {
+/** The pieces of a dense path lie over each other, so a path that is see-through adds up to a strong one. It gets a pale colour instead. */
+function paleLine(it: LineItem, was: LineItem | undefined, near: number, dark: boolean): LineItem | null {
   if (it.c[3] < 0.05 * (it.turn?.by ?? 1) || (was && !apart(it.p, was.p, near))) return null;
-  return { ...it, c: [it.c[0], it.c[1], it.c[2], it.c[3] * PALE_LINE], pale: true };
+  return { ...it, c: [...([0, 1, 2] as const).map((i) => mix(dark ? 0.01 : 1, it.c[i], PALE_LINE)), it.c[3]] as LineItem["c"], ...(it.col && { col: it.col.map((v) => mix(dark ? 0.01 : 1, v, PALE_LINE)) }), pale: true };
 }
 /** The copies that are at another place, or have another shape. One that only has another colour stays out: it would hide the live one. */
 function paleMesh(it: MeshItem, was: MeshItem | undefined, near: number, alone: readonly unknown[] | null): MeshItem | null {

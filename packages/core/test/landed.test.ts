@@ -39,3 +39,6 @@ test("flat axes that begin at 0 are the ground of what keeps falling, and of not
   assert.equal(axes(-8), 3);
   assert.equal(axes(0, "4*sin(1.9*t)"), 3, "a swing that comes back up is no fall");
 });
+test("the hatched ground stops a fall as well", () => {
+  assert.ok(Math.abs(thrown({ ground: { type: "ground", from: [-1, 0, 0], to: [12, 0, 0] } }).duration - 2) < 0.02);
+});

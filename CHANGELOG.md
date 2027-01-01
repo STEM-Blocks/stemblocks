@@ -52,7 +52,9 @@ What is new in StemBlocks, month by month. The site and the Studio on it change 
 ### Repaired
 
 - **Format:** `\frac12` and `\tfrac12 \rho` are a half, as in TeX. They were written as 12 over what came next. (1 Jan)
+- **Format, Agents:** What falls also lands on a part of the type `ground`. Marks for bold in a text, such as `**right**`, no longer show their stars. (1 Jan)
 - **Blocks:** Short marks stay inside their pieces. Names stay closer to arrows and curves, and the second picture in a comparison leaves out repeated captions while keeping changed readings. (1 Jan)
+- **Blocks, Format:** The path of a pinned case is pale along all of its length. Where its points stood close together, its pieces added up to a strong line, and nobody could tell it from the live one. (1 Jan)
 - **Site:** A name that starts with its symbol, such as "M, size of the torque", no longer shows the symbol twice. (1 Jan)
 - **Site, Format:** The sentence under a starting setting may hold values such as `{a1}`. They were shown as they are written. (1 Jan)
 

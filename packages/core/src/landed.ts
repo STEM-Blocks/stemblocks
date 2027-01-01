@@ -33,12 +33,16 @@ function levelOf(doc: StemDoc): number | undefined {
     const raw = n as unknown as Raw;
     const up = upOf(n);
     const label = raw.label as Text | undefined;
-    if (!up || raw.rot !== undefined || raw.show !== undefined || !(NAME.test(id) || (label && NAME.test(pick(label))))) return [];
+    if (!up || raw.rot !== undefined || raw.show !== undefined || !(n.type === ("ground" as string) || NAME.test(id) || (label && NAME.test(pick(label))))) return [];
     if (n.type === "line" && Array.isArray(raw.points) && raw.points.length === 2) {
       const [a, b] = (raw.points as unknown[]).map((q) => Number(Array.isArray(q) ? (q[up] ?? 0) : NaN));
       return a === b ? [a] : [];
     }
     const [at, size] = [numbers([(raw.at as unknown[] | undefined)?.[up] ?? 0]), numbers([(raw.size as unknown[] | undefined)?.[up]])];
+    if (n.type === ("ground" as string)) {
+      const [a, b] = [raw.from, raw.to].map((q) => Number(Array.isArray(q) ? (q[up] ?? 0) : NaN));
+      return a === b ? [a] : [];
+    }
     return n.type === "box" && at && size ? [at[0] + size[0] / 2] : [];
   });
   return found.length === 1 && Number.isFinite(found[0]) ? found[0] : undefined;

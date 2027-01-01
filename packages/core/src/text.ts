@@ -266,6 +266,8 @@ export function liveIn(src: string, put: (body: string) => string): string {
 
 export function richText(src: string, scope: Scope, known: Known, path: string, issues: Issue[]): Part[] {
   const out: Part[] = [];
+  // Marks for bold that come from habit are no part of the words
+  src = src.replace(/\*\*(?=\S)([^*{}$]+?)\*\*/g, "$1");
   const re = new RegExp(`${MATHS}|\\{([^{}]+)\\}|\\[([^\\]]+)\\]\\(([^)\\s]+)\\)|(${LETTER}_\\{[^{}]+\\})`, "g");
   let last = 0;
   const value = (s: string): ValuePart | null => {
