@@ -404,6 +404,8 @@ function learnGaps(doc: StemDoc, story: readonly Beat[], out: string[]): void {
     if (wordCount(because) < 6) out.push(`The reason in ${at} ("${because}") only names a cause. Say how it works: what acts on what, and why that gives the result`);
     else if (why.size && [...why].every((w) => about.has(w))) out.push(`The reason in ${at} only repeats its idea. Say what causes it, and how`);
   }
+  const sure = learn.filter((l) => l.holds !== undefined).length;
+  if (sure < Math.min(2, learn.length)) out.push(`${sure ? "Only one entry" : "No entry"} of \`learn\` has \`holds\`, so nothing tests that the picture shows the idea. Give ${sure ? "one more" : "two of them"} a comparison that must be true at the end of the beat, such as "holds": "speed(0) < 0.01*vmax" for "it stands still at the wall". Take it from the task or from common knowledge, and do not repeat a formula of the model`);
 }
 
 /** Gaps in the lesson, each with what to write. Empty when the story leads from a first look to a rule. */

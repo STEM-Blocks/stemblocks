@@ -122,10 +122,12 @@ export function flatten(items: readonly Item[], cam: Camera, W: number, H: numbe
     return [q[0] * W, q[1] * H, q[2]] as V3;
   };
   const scale = W / cam.width;
+  // As far as the page pulls a line (`uPull` in `webgl.ts`), so that a picture hides the same lines as the page does
+  const pull = (0.0006 * (cam.far - cam.near)) / (2 * cam.far * cam.near);
   const line = (node: string, pts: V3[], c: C3, alpha: number, r: number, dash: boolean | number = false, dashOff = 0) => {
     const q = pts.map(at);
     // Pulled a little towards the eye, so a line on a surface is not half inside it
-    out.push({ k: "line", node, p: [q.map((v) => [v[0], v[1]])], iw: q.map((v) => 1 / (v[2] - cam.width * 0.004)), z: q.reduce((s, v) => s + v[2], 0) / q.length, c, alpha, r, dash, dashOff });
+    out.push({ k: "line", node, p: [q.map((v) => [v[0], v[1]])], iw: q.map((v) => 1 / v[2] + pull), z: q.reduce((s, v) => s + v[2], 0) / q.length, c, alpha, r, dash, dashOff });
     let d = 0;
     for (let i = 1; i < q.length; i++) d += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]);
     return d;

@@ -30,8 +30,8 @@ const base = (): StemDoc => ({
   },
   checks: [{ about: "Period formula", expr: "T", equals: "2*pi*sqrt(m/k)" }],
   learn: [
-    { idea: "A heavier cart swings more slowly.", because: "The same spring pushes more mass, so the cart gains speed more slowly.", beat: "why" },
-    { idea: "The light cart swings faster.", because: "It needs less push for the same gain in speed, so it turns round sooner.", beat: "compare" },
+    { idea: "A heavier cart swings more slowly.", because: "The same spring pushes more mass, so the cart gains speed more slowly.", beat: "why", holds: "T > 4" },
+    { idea: "The light cart swings faster.", because: "It needs less push for the same gain in speed, so it turns round sooner.", beat: "compare", holds: "T > 4" },
   ],
   story: [
     { id: "look", title: "First look", at: 0, until: 4, set: { m: 2 }, show: ["disp"], say: "The cart swings back and forth." },

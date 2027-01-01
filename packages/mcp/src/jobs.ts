@@ -1,7 +1,7 @@
 /** The work of the tools, all of it by the core. It runs in a worker, so a hard document stops nothing else. */
 import { applyPatch, Stem, type Patch, type StemDoc } from "@sulur/stemblocks";
 import { compute, describe, type Question } from "@sulur/stemblocks/agent";
-import { aim, check, draw, moreErrors, png, prove, type Drawn, type Proof, type Report, type Shot } from "@sulur/stemblocks/node";
+import { aim, check, draw, moreErrors, png, prove, review, reviewInWords, type Drawn, type Proof, type Report, type Shot } from "@sulur/stemblocks/node";
 
 const open = (doc: StemDoc) => new Stem(doc, { calm: true });
 /** With all its errors, also those that a first one hides */
@@ -25,6 +25,10 @@ const JOBS = {
     aim(s, shot);
     const { picture, ...rest } = draw(s, shot);
     return { ...rest, png: png(picture), width: picture.width, height: picture.height, address: s.cite() };
+  },
+  review: ({ doc }: { doc: StemDoc }): { text: string; beats: string[]; sheets: { png: Uint8Array; width: number; height: number }[] } => {
+    const r = review(open(doc));
+    return { text: reviewInWords(r), beats: r.beats.map((b) => b.id), sheets: r.sheets.map((p) => ({ png: png(p), width: p.width, height: p.height })) };
   },
   patch: ({ doc, patch }: { doc: StemDoc; patch: Patch }): { doc: StemDoc; report: Report } => {
     const next = applyPatch(doc, patch);

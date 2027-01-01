@@ -8,10 +8,11 @@ import { fileURLToPath } from "node:url";
 import * as z from "zod/v4";
 import pkg from "../package.json" with { type: "json" };
 import { guide as guideOf, guides, closest, samples, search, skill } from "./assets.ts";
-import { mayWrite, readText, rootsOf, writeText, type Roots } from "./files.ts";
+import { fileOf, mayWrite, readText, rootsOf, writeText, type Roots } from "./files.ts";
 import type { Pool } from "./pool.ts";
 import { PIECES, pieceList, pieceText } from "./pieces.ts";
 import { early, FIELDS, piecesFor, planFields, planGaps, skeleton, stage, type Plan } from "./plan.ts";
+import { Reviews } from "./review.ts";
 import { ARCHETYPES, scaffold } from "./scaffold.ts";
 
 export const VERSION: string = pkg.version;
@@ -25,7 +26,8 @@ To write a block, go in stages. Each stage is one call, and you look at the resu
 3. Model: stem_patch with vars, states and checks, without nodes.
 4. Scene: stem_patch with the nodes of the first idea and render in the same call. Look. Then one idea after the other in the same way.
 5. Story: the words of each beat, with render: {"beats": true}.
-6. Review: stem_check, then look at stem_render with review: true and beats: true as the reader would. "It passes" means that nothing is broken. It does not mean that the ideas can be seen.
+6. Review: when the check finds no fault, call stem_review. It shows each beat at its start and end, with what was measured in the picture. Answer for each beat what you saw and what is missing, and repair it. "It passes" means that nothing is broken. It does not mean that the ideas can be seen.
+7. Look once at the ends of the controls with stem_render (review: true), and check every item that the task asked for.
 Every answer names the next stage. Always pass save_to. Ask stem_guide only for a field that you still lack, and never guess one.
 
 Keep the document in a .json file and pass its path. Take numbers in an answer from stem_compute, not from memory.`;
@@ -66,6 +68,8 @@ const keep = (d: { doc: StemDoc; path?: string; text?: string }): string => {
   if (drafts.size > 8) drafts.delete(drafts.keys().next().value!);
   return id;
 };
+/** Which files were looked at beat by beat. They live as long as the server, because over HTTP each call has a server of its own. */
+const reviews = new Reviews();
 type Source = { path?: string; document?: Record<string, unknown> | string; block?: string };
 const number = z.number().finite();
 const settings = z.record(z.string(), number).optional();
@@ -195,6 +199,14 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
       return { doc: parse(s, `"${a.path}"`), text: s };
     }
     return { doc: parse(typeof a.document === "string" ? a.document : JSON.stringify(a.document), "The document") };
+  };
+
+  /** What is left when the check finds no fault: one look at each beat. Undefined when that is done, or when there is no file to remember it for. */
+  const unseen = async (path: string | undefined, doc: StemDoc): Promise<string | undefined> => {
+    if (path === undefined || !Object.keys(doc.nodes ?? {}).length) return undefined;
+    const file = await fileOf(folders(), path);
+    if (reviews.done(file, doc)) return undefined;
+    return `NOT FINISHED: ${reviews.again(file) ? "the scene or the model has changed since your review" : "nobody has compared the pictures with the words yet"}. Your one next call: stem_review with {"path": ${JSON.stringify(path)}}`;
   };
 
   server.registerTool("stem_data", {
@@ -420,12 +432,17 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
       const left = unfinished(r);
       const lesson = bare || !r.laws.length ? undefined : unled(doc, r.ok);
       const step = r.ok ? stage(doc) : undefined;
-      const next = !r.ok ? "Fix the errors, then check again. stem_guide gives the fields of a section or node type"
+      const clean = r.ok && !step && !r.issues.length && !proof?.open.length && !proof?.left;
+      const look = clean && !lesson && r.laws.length ? await unseen(a.path, doc) : undefined;
+      const seen = clean && !lesson && !look && a.path !== undefined && reviews.done(await fileOf(folders(), a.path), doc);
+      const next = look ? `The check passes. ${look}`
+        : seen ? "The check passes and every beat was reviewed. The block is finished. Compare it once with the list of the task, then report"
+        : !r.ok ? "Fix the errors, then check again. stem_guide gives the fields of a section or node type"
         : step ? `${step}${left ? `. ${left}` : ""}`
         : !r.laws.length ? "No law was tested. Add checks that would fail if the physics were wrong"
         : bare ? "The model holds. Now add nodes, and look at them with stem_render (review: true)"
         : !r.issues.length && !proof?.open.length && !proof?.left ? "Checks pass. Before finishing: (1) call stem_render with review: true (and beats: true if there is a story) to inspect start, middle, end and the ends of the controls; (2) check the task's list: every requested item and every member of a set is drawn, every control matches the task's name/range/start, and every visible mark/dot/line is explained in a label or legend."
-        : `${proof?.open.length ? "Add checks for the formulas that none covers. " : proof?.left ? "Check once with prove: true to try all formulas. " : ""}Inspect with stem_render (review: true, and beats: true if there is a story), and check every item the task asked for${left ? `. ${left}` : ""}`;
+        : `${proof?.open.length ? "Add checks for the formulas that none covers. " : proof?.left ? "Check once with prove: true to try all formulas. " : ""}Inspect with stem_render (review: true, and beats: true if there is a story), and check every item the task asked for${left ? `. ${left}${a.path !== undefined && !reviews.done(await fileOf(folders(), a.path), doc) ? ". After that, stem_review is still to come" : ""}` : ""}`;
       return { content: [text([r.ok ? "It passes." : "It does not pass.", ...inWords(r), ...(proof ? [proofInWords(proof)] : []), next, ...(lesson ? [lesson] : [])].join("\n"))], structuredContent: { ...r, ...(proof ? { proof } : {}), next: lesson ? `${next}${/[.]$/.test(next) ? "" : "."} ${lesson}` : next } };
     } catch (e) {
       return failed(e);
@@ -461,6 +478,36 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
     ];
     return { image: { type: "image" as const, data: Buffer.from(r.png).toString("base64"), mimeType: "image/png" }, notes };
   };
+
+  server.registerTool("stem_review", {
+    title: "Review the finished block, beat by beat",
+    description: "The last step, after the check passes. First call it with path alone: it shows the start and the end of each story beat in pictures, the words with live numbers, the idea of the beat, and what was measured in the picture (what moved and how far, rows of arrows, covered parts). Compare the words with the facts. Then call it again with answers, one for each beat: what you saw, what is missing, how you repaired it. Answers that name something missing are accepted only after stem_patch has changed the document.",
+    inputSchema: z.strictObject({
+      path: z.string().max(1000).describe("The saved .json file"),
+      answers: z.array(z.strictObject({
+        beat: z.string().max(100).describe("The id of the beat"),
+        seen: z.string().max(1000).describe("What you saw in its two pictures: the parts by name, and how they changed"),
+        missing: z.string().max(1000).describe('What the words say and the picture does not show, or shows otherwise. "nothing" when all is there'),
+        fix: z.string().max(1000).optional().describe("What you changed for it"),
+      })).min(1).max(16).optional().describe("Only in the second call"),
+    }),
+    annotations: READS,
+  }, async ({ path, answers }, ctx) => {
+    try {
+      const { doc } = await load({ path });
+      const file = await fileOf(folders(), path);
+      if (answers) return { content: [text(reviews.answer(file, doc, answers, path))] };
+      const r = await pool.run("review", { doc }, ctx.mcpReq.signal);
+      reviews.show(file, doc, r.beats);
+      const like = JSON.stringify({ path, answers: r.beats.slice(0, 1).map((beat) => ({ beat, seen: "...", missing: "nothing, or what is missing", fix: "..." })) });
+      return { content: [
+        ...r.sheets.filter((p) => p.png.length < 3_700_000).map((p) => ({ type: "image" as const, data: Buffer.from(p.png).toString("base64"), mimeType: "image/png" })),
+        text(`Each beat at its start and its end. The facts are measured in the picture. Where they contradict the words, the picture or the words are wrong.\n\n${r.text}\nAnswer for every beat (${r.beats.join(", ")}). If something is missing, repair it first with one stem_patch. Then your one next call: stem_review with ${like}`),
+      ] };
+    } catch (e) {
+      return failed(e);
+    }
+  });
 
   // Several clients show the model only `structuredContent` when there is one, and then the picture is
   // lost. So this tool has no output schema.
@@ -565,16 +612,20 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
       if (drawn) {
         const { image, notes } = drawn;
         const head = save_to !== undefined ? `Saved to ${save_to}.` : write && path !== undefined ? "It passes, but nothing was saved because save_to was omitted. Pass save_to to write the file." : "It passes. No file was written.";
-        const lesson = unled(doc, r.ok);
         const step = stage(doc);
+        const lesson = unled(doc, r.ok) ?? (save_to !== undefined && !step && !r.issues.length && r.laws.length ? await unseen(save_to, doc) : undefined);
         const content: CallToolResult["content"] = [image, text([head, ...inWords(r), ...notes, ...(lesson ? [lesson] : []), ...(step ? [step] : [])].join("\n"))];
         if (echo) content.push({ type: "text", text: print(doc) });
         return { content };
       }
       if (save_to !== undefined) {
-        const unseen = patch.nodes ? "You have not seen this change yet. Look at it with stem_render before you go on, and pass render with the next patch" : undefined;
-        const step = [unseen, stage(doc)].filter((x) => x !== undefined).join(". ");
-        return { content: [text([`Saved to ${save_to}.`, ...inWords(r), ...(!r.issues.length && r.laws.length ? ["Inspect with stem_render (review: true) and verify the task's list before finishing."] : []), ...(r.laws.length && unled(doc, r.ok) ? [unled(doc, r.ok)!] : []), ...(step ? [step] : [])].join("\n"))], structuredContent: { ...todo(r), ...(step ? { stage: step } : {}), ...r, saved: save_to } };
+        const blind = patch.nodes ? "You have not seen this change yet. Look at it with stem_render before you go on, and pass render with the next patch" : undefined;
+        const stageNow = stage(doc);
+        const step = [blind, stageNow].filter((x) => x !== undefined).join(". ");
+        const lesson = r.laws.length ? unled(doc, r.ok) : undefined;
+        // One next step at a time: the faults, the stage, the lesson, then the look at it
+        const look = !r.issues.length && r.laws.length && !lesson && !stageNow ? await unseen(save_to, doc) : undefined;
+        return { content: [text([`Saved to ${save_to}.`, ...inWords(r), ...(look ? [look] : []), ...(lesson ? [lesson] : []), ...(step && !look ? [step] : [])].join("\n"))], structuredContent: { ...todo(r), ...(look ? { next: look } : {}), ...(step && !look ? { stage: step } : {}), ...r, saved: save_to } };
       }
       if (!echo) {
         return { content: [text(["It passes, but nothing was saved because save_to was omitted. Pass save_to to write the file.", ...inWords(r)].join("\n"))], structuredContent: { ...todo(r), ...r } };

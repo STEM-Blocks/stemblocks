@@ -10,8 +10,8 @@ const skill = readFileSync(new URL("../../../skills/stemblocks/SKILL.md", import
 const lesson = JSON.parse(`{${/```json\n("learn": \[[\s\S]*?\n\])\n```/.exec(skill)![1]}}`) as Pick<StemDoc, "learn" | "story">;
 const doc = (learn: unknown = lesson.learn): StemDoc => ({
   stem: 1, id: "cart", title: "How mass slows a swing", about: "A cart swings between two springs.",
-  params: { m: { value: 1, min: 1, max: 9, label: "Mass", unit: "kg" }, k: { value: 10, min: 1, max: 40, label: "Stiffness", unit: "N/m" } },
-  vars: { T: { expr: "2*pi*sqrt(m/k)", unit: "s", label: "Period" }, x: { expr: "cos(2*pi*t/T)", unit: "m", label: "Place" } }, time: { duration: 4 },
+  params: { x0: { value: 1, hidden: true, unit: "m" }, m: { value: 1, min: 1, max: 9, label: "Mass", unit: "kg" }, k: { value: 10, min: 1, max: 40, label: "Stiffness", unit: "N/m" } },
+  vars: { T: { expr: "2*pi*sqrt(m/k)", unit: "s", label: "Period" }, x: { expr: "x0*cos(2*pi*t/T)", unit: "m", label: "Place" } }, time: { duration: 4 },
   nodes: { cart: { type: "box", at: ["x", 0, 0], size: [0.4, 0.3, 0.3], label: "Cart" }, spring: { type: "spring", from: [-2, 0, 0], to: ["x - 0.2", 0, 0] } },
   plots: { x: { y: ["x"] }, period: { over: { m: [1, 9] }, y: ["T"] } },
   checks: [{ about: "The period grows with the root of the mass", expr: "T^2*k", equals: "4*pi^2*m" }],

@@ -53,8 +53,8 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Period matches 2*pi*sqrt(m/k)", expr: "T^2*k/m", equals: "4*pi^2", scale: "4*pi^2" },
     ],
     learn: [
-      { idea: "A heavier mass swings more slowly.", because: "The spring pulls as hard as before, so a larger mass gains speed more slowly and needs longer for each swing.", beat: "why" },
-      { idea: "Four times the mass doubles the period.", because: "Each swing covers the same path at half the speed, because the same energy $\\frac{1}{2}mv^2$ is shared by four times the mass.", beat: "predict" },
+      { idea: "A heavier mass swings more slowly.", because: "The spring pulls as hard as before, so a larger mass gains speed more slowly and needs longer for each swing.", beat: "why", holds: "abs(x) < 0.05*x0" },
+      { idea: "Four times the mass doubles the period.", because: "Each swing covers the same path at half the speed, because the same energy $\\frac{1}{2}mv^2$ is shared by four times the mass.", beat: "predict", holds: "abs(x - x0) < 0.01*x0" },
     ],
     story: [
       {
@@ -174,8 +174,8 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Peak height matches kinetic energy converted to potential", expr: "hMax", equals: "0.5*(v0^2 - vx0^2)/g", scale: "v0^2/g" },
     ],
     learn: [
-      { idea: "A low and a steep launch can land at the same distance.", because: "The steep ball moves sideways more slowly but stays in the air longer by the same factor, so the product of the two is equal.", beat: "predict" },
-      { idea: "A steeper launch climbs higher.", because: "More of the speed points upward, so gravity needs more time to stop the climb.", beat: "why" },
+      { idea: "A low and a steep launch can land at the same distance.", because: "The steep ball moves sideways more slowly but stays in the air longer by the same factor, so the product of the two is equal.", beat: "predict", holds: "abs(x - v0^2*sin(pi/3)/g) < 0.01*range" },
+      { idea: "A steeper launch climbs higher.", because: "More of the speed points upward, so gravity needs more time to stop the climb.", beat: "why", holds: "y > 2*(v0*sin(pi/6))^2/(2*g)" },
     ],
     story: [
       {
@@ -276,8 +276,8 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "A quarter is left after 4 h with a half-life of 2 h", expr: "after", equals: "0.25", with: { h: 2, tq: 4 } },
     ],
     learn: [
-      { idea: "Every half-life leaves half of what was there.", because: "Each atom has the same chance to decay in a given time, so the loss is always the same share of what is left.", beat: "look" },
-      { idea: "Twice the half-life leaves much more than twice the share at a late time.", because: "The sample is halved half as often, and each halving that is left out doubles what remains.", beat: "why" },
+      { idea: "Every half-life leaves half of what was there.", because: "Each atom has the same chance to decay in a given time, so the loss is always the same share of what is left.", beat: "look", holds: "abs(after - 0.5) < 0.01" },
+      { idea: "Twice the half-life leaves much more than twice the share at a late time.", because: "The sample is halved half as often, and each halving that is left out doubles what remains.", beat: "why", holds: "after > 2*left(tq, h/2)" },
     ],
     story: [
       {
@@ -362,8 +362,8 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Pulls of 20, 40 and 40 N add up to 60 N", expr: "R", equals: "60", with: { Fx: 20, Fy: 40, Fz: 40 } },
     ],
     learn: [
-      { idea: "Pulls at right angles add up to less than their plain sum.", because: "None of them points along the diagonal, so only a part of each pull acts in the direction of the total.", beat: "predict" },
-      { idea: "The combined force leans toward the strongest pull.", because: "The force is the diagonal of a box, and a longer edge turns the diagonal toward itself.", beat: "compare" },
+      { idea: "Pulls at right angles add up to less than their plain sum.", because: "None of them points along the diagonal, so only a part of each pull acts in the direction of the total.", beat: "predict", holds: "R < 0.9*(Fx + Fy + Fz)" },
+      { idea: "The combined force leans toward the strongest pull.", because: "The force is the diagonal of a box, and a longer edge turns the diagonal toward itself.", beat: "compare", holds: "Fx/R > 0.8" },
     ],
     story: [
       {
@@ -464,8 +464,8 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Capacitor voltage follows 1 - exp(-t/RC)", expr: "vC", equals: "V*(1 - exp(-t/tc))", scale: "V" },
     ],
     learn: [
-      { idea: "More resistance slows the charging but leaves the final voltage the same.", because: "The resistor limits how fast charge arrives, yet charge flows until the capacitor pushes back as hard as the battery.", beat: "predict" },
-      { idea: "The charging gets slower and slower.", because: "The charge already on the capacitor pushes back, so less voltage is left to drive current through the resistor.", beat: "why" },
+      { idea: "More resistance slows the charging but leaves the final voltage the same.", because: "The resistor limits how fast charge arrives, yet charge flows until the capacitor pushes back as hard as the battery.", beat: "predict", holds: "vC > 0.95*V" },
+      { idea: "The charging gets slower and slower.", because: "The charge already on the capacitor pushes back, so less voltage is left to drive current through the resistor.", beat: "why", holds: "I < 0.5*V/R" },
     ],
     story: [
       {
@@ -577,8 +577,8 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Midpoint temperature matches exact first-mode decay", expr: "Tmid", equals: "Tref", scale: "T0", tol: 0.02 },
     ],
     learn: [
-      { idea: "The middle cools quickly at first and slowly later.", because: "Heat flows because of the slope in temperature, and the flow itself flattens that slope.", beat: "predict" },
-      { idea: "A higher diffusivity makes the hot middle fade faster.", because: "The same slope then moves more heat to the cold ends each second, so the slope is used up sooner.", beat: "compare" },
+      { idea: "The middle cools quickly at first and slowly later.", because: "Heat flows because of the slope in temperature, and the flow itself flattens that slope.", beat: "predict", holds: "(T0 - Tmid)/t < 0.8*alpha*pi^2/L^2*T0" },
+      { idea: "A higher diffusivity makes the hot middle fade faster.", because: "The same slope then moves more heat to the cold ends each second, so the slope is used up sooner.", beat: "compare", holds: "Tmid < 0.3*T0" },
     ],
     story: [
       {
@@ -683,8 +683,8 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Moments about A balance", expr: "Rb*L", equals: "F*xLoad", scale: "F*L" },
     ],
     learn: [
-      { idea: "The support closer to the load carries more.", because: "Around the load both supports must turn the beam equally hard, so the one with the shorter arm has to push harder.", beat: "predict" },
-      { idea: "Both supports together always carry the whole load.", because: "The beam does not move up or down, so the upward pushes must cancel the load exactly.", beat: "why" },
+      { idea: "The support closer to the load carries more.", because: "Around the load both supports must turn the beam equally hard, so the one with the shorter arm has to push harder.", beat: "predict", holds: "Rb > 2*Ra" },
+      { idea: "Both supports together always carry the whole load.", because: "The beam does not move up or down, so the upward pushes must cancel the load exactly.", beat: "why", holds: "abs(Ra + Rb - F) < 0.001*F" },
     ],
     story: [
       {
@@ -775,8 +775,8 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Traced image matches thin-lens equation", expr: "rays_imageDist()", equals: "dImg", scale: "f", tol: 0.02 },
     ],
     learn: [
-      { idea: "A closer object forms its image farther away.", because: "Its rays spread more steeply, so the lens uses more of its fixed bending to straighten them and less is left to bring them together.", beat: "why" },
-      { idea: "The image is upside down.", because: "Rays from the top of the object cross the axis at the lens and meet again below it.", beat: "look" },
+      { idea: "A closer object forms its image farther away.", because: "Its rays spread more steeply, so the lens uses more of its fixed bending to straighten them and less is left to bring them together.", beat: "why", holds: "dImg > 2*f" },
+      { idea: "The image is upside down.", because: "Rays from the top of the object cross the axis at the lens and meet again below it.", beat: "look", holds: "-dImg/dObj < 0" },
     ],
     story: [
       {
@@ -838,7 +838,7 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       roll: { value: 0.3, min: 0.1, max: 0.5, step: 0.1, label: "Rolling resistance", tex: "\\mu_r" },
     },
     vars: {
-      moved: { expr: "soil_moved(t)", label: "Mean shift", unit: "m" },
+      moved: { expr: "soil_shift(t)", label: "Mean shift", unit: "m" },
       slope: { expr: "soil_angle(t)*180/pi", label: "Slope angle", tex: "\\theta", unit: "deg" },
     },
     time: { duration: 1.5 },
@@ -875,8 +875,8 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
       { about: "Mean grain shift is non-negative", expr: "moved >= 0" },
     ],
     learn: [
-      { idea: "Slippery grains settle to a flatter slope.", because: "Friction at the contacts has to hold each grain against its weight, and a weak grip can only do so on a gentle slope.", beat: "why" },
-      { idea: "With less friction the sand moves farther.", because: "Less of the energy of the fall is lost where grains rub, so they keep sliding for longer.", beat: "compare" },
+      { idea: "Slippery grains settle to a flatter slope.", because: "Friction at the contacts has to hold each grain against its weight, and a weak grip can only do so on a gentle slope.", beat: "why", holds: "slope < 27" },
+      { idea: "With less friction the sand moves farther.", because: "Less of the energy of the fall is lost where grains rub, so they keep sliding for longer.", beat: "compare", holds: "moved > 0.3" },
     ],
     story: [
       {

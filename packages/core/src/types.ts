@@ -279,7 +279,7 @@ export type StemDoc<T extends Expr = Expr> = {
   equations?: Record<string, Equation>;
   cases?: { id: string; label: Text; set: Record<string, Expr>; watch: Text }[];
   /** What a reader can say afterwards, each with its reason and the beat that shows it */
-  learn?: { idea: Text; because: Text; beat: string }[];
+  learn?: { idea: Text; because: Text; beat: string; /** A comparison that is true at the end of that beat */ holds?: string | number }[];
   story?: Beat<T>[];
   checks?: Check[];
 };

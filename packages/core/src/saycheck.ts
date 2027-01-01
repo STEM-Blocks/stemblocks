@@ -2,9 +2,11 @@
  * The check of numbers in the story: "it settles at {h}" while h still moves shows a wrong number until the run is over.
  * It reads English only, and only where the words before the number say that something ends there.
  */
-import { isStill, type Block } from "./block.ts";
+import { beatSpan, isStill, type Block } from "./block.ts";
+import { parse } from "./expr.ts";
 import { settingsAt } from "./guess.ts";
-import { Sim } from "./model.ts";
+import { Sim, tryCompile } from "./model.ts";
+import { comparisons, emptyHolds } from "./proof.ts";
 import { partText, type Part } from "./text.ts";
 import type { Issue } from "./types.ts";
 
@@ -31,7 +33,36 @@ export function endsIn(words: readonly Part[]): Extract<Part, { t: "value" }>[] 
   })));
 }
 
+/** Each `holds` is true at the end of its beat, with the settings of that beat. */
+function* holdsIssues(b: Block, out: Issue[]): Generator<void, void> {
+  for (const [i, l] of (b.doc.learn ?? []).entries()) {
+    const at = b.say.findIndex((s) => s.beat.id === l.beat);
+    const f = b.learn[i]?.holds;
+    if (l.holds === undefined || !f || at < 0) continue;
+    const path = `learn.${i}.holds`;
+    const ast = parse(l.holds);
+    const empty = emptyHolds(b.doc, ast);
+    if (empty) {
+      out.push({ level: "error", path, message: empty, hint: 'Compare a value of the model with what the task or common knowledge says, such as "speed(0) < 0.01*vmax" for "it stands still at the wall"' });
+      continue;
+    }
+    const sim = new Sim(b.program);
+    for (const [n, v] of Object.entries(settingsAt(b.doc, at))) sim.set(n, v);
+    yield* sim.prepare();
+    const end = beatSpan(b.say[at].beat, b.doc.time ? sim.duration : 0)[1];
+    sim.at(end);
+    if (f(sim.e) > 0) continue;
+    const say = (v: number) => (Number.isNaN(v) ? "no number" : String(+v.toPrecision(4)));
+    const value = (a: Parameters<typeof tryCompile>[0]) => tryCompile(a, b.program.scope, path, [])?.f(sim.e) ?? NaN;
+    const wrong = comparisons(ast)?.find((c) => !(value(c.all) > 0));
+    const all = wrong?.all;
+    const exact = all !== undefined && all.k === "bin" && all.op === "==";
+    out.push({ level: "error", path, message: `"${l.holds}" is false at the end of beat "${l.beat}"${b.doc.time ? ` (t = ${+end.toPrecision(4)})` : ""}${wrong ? `: the left side is ${say(value(wrong.a))}, the right side is ${say(value(wrong.b))}` : ""}. So the picture of this beat does not show the idea`, hint: exact ? 'Two worked out numbers are hardly ever equal to the last digit. Write "abs(a - b) < 0.01*abs(b)"' : "Repair the model or the settings of the beat. Change `holds` only if it says something else than the idea" });
+  }
+}
+
 export function* sayIssues(b: Block, out: Issue[]): Generator<void, void> {
+  yield* holdsIssues(b, out);
   if (!b.doc.time) return;
   for (const [i, { beat, words, ask }] of b.say.entries()) {
     if (isStill(beat) || (beat.play === false && !ask)) continue;

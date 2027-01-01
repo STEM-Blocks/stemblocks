@@ -131,6 +131,7 @@ The server then speaks Streamable HTTP at `http://127.0.0.1:3900/mcp`.
 | `stem_read` | Reads a file, or parts of it |
 | `stem_data` | Finds constants and properties of materials, and converts units |
 | `stem_check` | Checks names, units, numbers, physics and layout. Then it makes each formula 10 % wrong, one at a time, and names those that no check notices |
+| `stem_review` | The last step: start and end of each story beat in pictures, with its words and what was measured in the picture. The assistant answers for each beat what is missing |
 | `stem_render` | Draws a moment, a story beat, the whole story or several moments, as an image |
 | `stem_describe` | Tells in words what a document holds |
 | `stem_compute` | Works out formulas of the model, for any time and any parameters |

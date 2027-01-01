@@ -75,11 +75,11 @@ after(async () => {
 
 test("tools, resources and prompts are described", async () => {
   const { tools } = await reads.listTools();
-  assert.deepEqual(tools.map((t) => t.name), ["stem_data", "stem_guide", "stem_plan", "stem_blocks", "stem_read", "stem_check", "stem_render", "stem_describe", "stem_compute", "stem_patch", "stem_scaffold"]);
+  assert.deepEqual(tools.map((t) => t.name), ["stem_data", "stem_guide", "stem_plan", "stem_blocks", "stem_read", "stem_check", "stem_review", "stem_render", "stem_describe", "stem_compute", "stem_patch", "stem_scaffold"]);
   for (const t of tools) {
     assert.ok(t.description && t.title && t.annotations?.readOnlyHint, t.name);
     // Long texts are not sent a second time as data
-    assert.equal(!t.outputSchema, ["stem_guide", "stem_plan", "stem_read", "stem_render", "stem_describe", "stem_patch"].includes(t.name), t.name);
+    assert.equal(!t.outputSchema, ["stem_guide", "stem_plan", "stem_read", "stem_review", "stem_render", "stem_describe", "stem_patch"].includes(t.name), t.name);
   }
   const edit = (await writes.listTools()).tools.find((t) => t.name === "stem_patch");
   assert.equal(edit?.annotations?.readOnlyHint, false);

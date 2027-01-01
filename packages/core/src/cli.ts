@@ -13,7 +13,7 @@ import { proofInWords, prove } from "./proof.ts";
 import { formatList, formatOf, noFormat } from "./format.ts";
 import { applyPatch, partOf, print, type Patch } from "./patch.ts";
 import { moreErrors } from "./repair.ts";
-import { aim, draw, fadeOf, png, widthOf, type Shot } from "./render.ts";
+import { aim, draw, fadeOf, png, review, reviewInWords, widthOf, type Shot } from "./render.ts";
 import { docSchema } from "./spec.ts";
 import { Stem } from "./stem.ts";
 import { toSvg } from "./svg.ts";
@@ -40,6 +40,8 @@ const HELP = `stemblocks <command>
       --marks                      Numbers on the parts instead, and a list of what they are
       --view 2d|iso|3d  --from front|top|side  --explode 1  --dark  --phone  --width 900  --plain (only the scene, no words)
       --at "stem:id?t=2.4&k=300"   A cited moment
+  review <file> [-o out.png]       The last step: start and end of each story beat in pictures (out-1.png, out-2.png, ...), its words
+                                   with live numbers, and what was measured in each picture. Then name what is missing in each beat
   describe <file>                  The model, the parts and the story in words
   compute <file> <expr...>         Values of formulas. --t, --set, --over k:0:10:5
   read <file> [section or entry...] Parts of a document, as in: read block.json params nodes.spring story.start
@@ -258,6 +260,20 @@ switch (workerData === CHECKER ? CHECKER : o.help ? "help" : cmd) {
   case "render":
     picture(open());
     break;
+  case "review": {
+    const s = open();
+    try {
+      const r = review(s, { width: o.width ? +o.width : undefined });
+      const out = (o.out ?? `${s.id}-review.png`).replace(/\.png$/, "");
+      r.sheets.forEach((p, i) => writeFileSync(`${out}-${i + 1}.png`, png(p)));
+      say(reviewInWords(r));
+      say(`Pictures, two beats on each: ${r.sheets.map((_, i) => `${out}-${i + 1}.png`).join(", ")}`);
+      say("Look at them, and write down for each beat what you see, what is missing, and how you repair it. The block is finished when nothing is missing.");
+    } catch (e) {
+      fail((e as Error).message);
+    }
+    break;
+  }
   case "read":
     if (!file) fail("read needs a file");
     try {

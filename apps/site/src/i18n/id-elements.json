@@ -1440,6 +1440,7 @@
   "Unit of the term, checked against `expr`": "Satuan suku, diperiksa terhadap `expr`",
   "A guided run, like the chapters of a video": "Simulasi terpandu seperti bab dalam video",
   "What the reader takes along. The page lists it after the last beat, and a press on an idea goes to its beat": "Kesimpulan untuk pembaca. Halaman menampilkannya setelah langkah terakhir, dan menekan sebuah gagasan membuka langkahnya",
+  "True at the end of `beat`, with its settings, if the picture shows the idea: a comparison such as 'prof(H) < 0.01*uc' for 'the liquid at the wall stands still'. Take it from the task or from common knowledge, and do not repeat a formula of the model": "Benar di akhir `beat`, dengan pengaturannya, jika gambar menunjukkan gagasan itu: perbandingan seperti 'prof(H) < 0.01*uc' untuk 'cairan di dinding diam'. Ambil dari tugas atau pengetahuan umum, dan jangan mengulang rumus model",
   "One sentence that a reader can say afterwards. Live values, maths and links work as in `say`": "Satu kalimat yang dapat dikatakan pembaca setelahnya. Nilai terkini, matematika, dan tautan berlaku seperti pada `say`",
   "The physical or mathematical reason, in one or two sentences: how the cause leads to it, not only its name": "Alasan fisika atau matematikanya dalam satu atau dua kalimat: bagaimana penyebab menghasilkannya, bukan hanya namanya",
   "The id of the story beat in which the reader sees it": "Id langkah cerita tempat pembaca melihatnya",

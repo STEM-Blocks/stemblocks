@@ -25,12 +25,11 @@ The answer has the fields and the ready pieces that you need. Take a piece, then
 2. **Scene for the first idea:** only its nodes. `patch` with `render` checks, saves and draws in one step.
 3. **Each further idea** in the same way, one patch for each.
 4. **Story:** the words of each beat, then look with `beats: true`.
-5. **Review:** look with `review: true` (start, middle, end, ends of the controls) and answer for each picture, from the picture alone:
-   - Is the idea SEEN? Point at the part that shows it. If you cannot, change the scene and not the text.
-   - Does each sentence agree with what is drawn: up or down, left or right, larger or smaller, both sides or one?
+5. **Review:** `review` (`stem_review`) shows each beat at its start and end, with what was measured in the picture. Compare these facts with the words, answer for every beat what you saw and what is missing, and repair it in the scene and not in the text:
+   - Do words and picture agree: up or down, left or right, larger or smaller, both sides or one?
    - Is a shape whole: both halves of a profile, the finished solid, the gaps between parts that were cut?
    - Is everything that the task asks for there, and every member of a set?
-   Repair what you find, and look again. Then `check` with `prove`: add a check for each formula that none covers.
+   Look once at the ends of the controls too (`render` with `review: true`). Then `check` with `prove`: add a check for each formula that none covers.
 
 "It passes" means that nothing is broken. It does not mean that it is finished. When two hints contradict each other, leave the setting out and look at the picture.
 
@@ -58,7 +57,7 @@ The answer has the fields and the ready pieces that you need. Take a piece, then
 
 ## The lesson
 
-`about` says what this is and what to try first, not the answer. `learn` holds the ideas of the plan, each with the `beat` in which it is seen. The `story` has four to six beats with at most three short sentences each:
+`about` says what this is and what to try first, not the answer. `learn` holds the ideas of the plan, each with the `beat` in which it is seen. `holds` is a comparison that is true at the end of that beat if the picture shows the idea. Take it from the task or from common knowledge, not from your own formulas, such as `speed(H) < 0.01*vmax` for "the liquid stands still at both walls". Give at least two. The `story` has four to six beats with at most three short sentences each:
 
 1. **Look:** the start. Name the main part and what to watch.
 2. **Predict:** `ask` about what people get wrong, then run to the moment that decides.
@@ -68,8 +67,8 @@ The answer has the fields and the ready pieces that you need. Take a piece, then
 
 ```json
 "learn": [
-  { "idea": "A heavier cart swings more slowly.", "because": "The springs push as hard as before, so a larger mass gains speed more slowly and each swing takes longer.", "beat": "why" },
-  { "idea": "Four times the mass doubles the period.", "because": "The same energy moves four times the mass, so the cart covers the same path at half the speed.", "beat": "guess" }
+  { "idea": "A heavier cart swings more slowly.", "because": "The springs push as hard as before, so a larger mass gains speed more slowly and each swing takes longer.", "beat": "why", "holds": "abs(x) < 0.05*x0" },
+  { "idea": "Four times the mass doubles the period.", "because": "The same energy moves four times the mass, so the cart covers the same path at half the speed.", "beat": "guess", "holds": "abs(x - x0) < 0.02*x0" }
 ],
 "story": [
   { "id": "look", "title": "A cart between two springs", "at": 0, "until": 4, "set": { "m": 1 }, "show": [], "say": "The [cart](cart) is pulled aside and held. Watch how long one swing takes." },

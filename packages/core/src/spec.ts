@@ -440,6 +440,7 @@ export const DOC: Fields = {
     idea: req(text("One sentence that a reader can say afterwards. Live values, maths and links work as in `say`")),
     because: req(text("The physical or mathematical reason, in one or two sentences: how the cause leads to it, not only its name")),
     beat: req(f("string", "The id of the story beat in which the reader sees it")),
+    holds: expr("True at the end of `beat`, with its settings, if the picture shows the idea: a comparison such as 'prof(H) < 0.01*uc' for 'the liquid at the wall stands still'. Take it from the task or from common knowledge, and do not repeat a formula of the model"),
   }), "What the reader takes along. The page lists it after the last beat, and a press on an idea goes to its beat", { min: 2, max: 5 }),
   story: list(obj({
     id: req(f("string")), title: req(text()), say: req(text("What to notice. {name} is a live value, $...$ is maths, [words](node) points at a part")),

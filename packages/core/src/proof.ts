@@ -62,7 +62,7 @@ export const momentsOf = (T: number, n = 25): number[] => (T ? Array.from({ leng
 // ------------------------------------------------------------------ checks that cannot fail
 
 /** A formula with the variables in it written out, as text. Undefined when it gets too long. */
-function whole(doc: StemDoc, src: string | number): string | undefined {
+function whole(doc: StemDoc, src: string | number | Ast): string | undefined {
   let room = 4000;
   const go = (n: Ast, open: readonly string[]): string => {
     if (--room < 0) throw new RangeError();
@@ -86,7 +86,7 @@ function whole(doc: StemDoc, src: string | number): string | undefined {
     }
   };
   try {
-    return go(parse(src), []);
+    return go(typeof src === "object" ? src : parse(src), []);
   } catch (e) {
     if (e instanceof RangeError || e instanceof ExprError) return undefined;
     throw e;
@@ -117,6 +117,31 @@ export function emptyChecks(doc: StemDoc): Issue[] {
     else if (literal(c.expr) && (c.equals === undefined || literal(c.equals))) say(i, "Proves nothing: it uses no part of the model", other);
   }
   return out;
+}
+
+/** Comparisons in a `holds`, each on its own: "a < b && b < c" is two. Undefined when it compares nothing. */
+export function comparisons(n: Ast): { a: Ast; b: Ast; all: Ast }[] | undefined {
+  if (n.k !== "bin") return undefined;
+  if (n.op === "&&") {
+    const [a, b] = [comparisons(n.a), comparisons(n.b)];
+    return a && b && [...a, ...b];
+  }
+  return ["<", ">", "<=", ">=", "==", "!="].includes(n.op) ? [{ a: n.a, b: n.b, all: n }] : undefined;
+}
+/** Why a `holds` would be true whatever the picture shows. */
+export function emptyHolds(doc: StemDoc, n: Ast): string | undefined {
+  const all = comparisons(n);
+  if (!all) return n.k === "bin" && n.op === "||" ? undefined : "It compares nothing";
+  const twice = (x: Ast): boolean => {
+    if (x.k === "bin" && ["-", "/", "<", ">", "<=", ">=", "=="].includes(x.op)) {
+      const a = whole(doc, x.a);
+      if (a !== undefined && a === whole(doc, x.b)) return true;
+    }
+    return x.k === "bin" ? twice(x.a) || twice(x.b) : x.k === "un" ? twice(x.a) : x.k === "call" ? x.args.some(twice) : false;
+  };
+  if (all.some((c) => twice(c.all))) return "Proves nothing: both sides are the same formula";
+  const model = [...symbols(n)].filter((s) => !(s in CONSTANTS) && s !== "t" && !Object.hasOwn(doc.params ?? {}, s));
+  return model.length ? undefined : "Proves nothing: it uses only numbers and the settings, and no value that the model works out";
 }
 
 // ------------------------------------------------------------------ constants

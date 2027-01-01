@@ -5,46 +5,70 @@ description: Write, check, look at and edit StemBlocks documents, the JSON behin
 
 # StemBlocks
 
-A block is one JSON document (model + scene). Use `pnpm stem <command>` in this repo (or `npx stemblocks`).
+A block is one JSON document: a model and its scene. Use `pnpm stem <command>` in this repo (or `npx stemblocks`).
+Work in stages, one call each, and look at the result of each. Never write the whole document at once.
 
-## Before you write
+## Before you write: the plan
 
-Plan in one line each: reader (age, what they know, what they get wrong), the decisive moment or setting, mechanism (`title` names it, never a question), best picture (3D body/machine on a `ground` or stand; flat `axes` for pure graphs), visible quantity, `check`, `data`.
+Write down, or send to `stem_plan`:
 
-## Order of work
+- **Reader:** what they know, what they get wrong today, which words and symbols are new to them.
+- **Ideas:** two to four sentences that they can say afterwards, each with its cause: what acts on what, and why that gives the result.
+- **What is SEEN for each idea:** which part, doing what, from what to what. "The ring of arrows gets shorter at both walls", not "the flow is shown". An idea that only the words tell is not taught.
+- **Everything that the task asks for,** with the part, control or idea that answers it. Names, ranges and start values as given.
 
-1. **Look up once:** Pick domain types from Guides below; call `format` (`stem_guide`) once for all needed sections and node types, with `"nodes"` and `"paint"` (do not ask for `"skill"` again). Never guess a field; only use paint fields listed on the node type. Optionally read one close block with `only: ["nodes", "view", "plots"]`.
-2. **Start clean:** Use `stem_scaffold` (`ode-2d`, `ode-3d`, `graph`, `vectors-3d`, `circuit`, `pde-1d`, `statics`, `optics`, `granular`) or write `params`, `states`/`vars`, `checks` and `"nodes": {}`; run `check` until physics holds.
-3. **Build scene and plots:** Add `nodes`, `plots`, `readouts`, `equations`. Iterate with `patch` (always pass `save_to` for files; add `render` to check, save and look in one step).
-4. **Write the lesson:** Always add a `story`, as below. Sliders alone teach nobody.
-5. **Inspect the pictures:** Run `render` with `review: true` (shows start, middle, end and the ends of the controls on one sheet), and once with `beats: true`. Fix every error, every warning (its hint says what to write; "passes" with a warning left is not finished), and any oversized, tiny, hidden or crowded part.
-6. **Prove and check the task's list:** Run `prove` (`stem_check` with `prove: true`) and add checks for uncovered formulas. Before finishing, re-read the task and verify:
-   - Every control name, range, step and start value matches the task.
-   - Every requested object and **every member of a set** is drawn (use `repeat`, not only the first and last).
-   - Every visible mark, dot, dashed line or colour is explained in its label or legend.
-   - Static models omit `time` (never add a dummy moving arrow; only if playback is required, move one small named point along a curve with `"show": "t > 0"`).
+The answer has the fields and the ready pieces that you need. Take a piece, then change its names, numbers and formulas. `stem_scaffold` turns the plan into the file.
+
+## The stages
+
+1. **Model:** `vars`, `states`, `time`, `checks`, without nodes. Run `check` until the science holds.
+2. **Scene for the first idea:** only its nodes. `patch` with `render` checks, saves and draws in one step.
+3. **Each further idea** in the same way, one patch for each.
+4. **Story:** the words of each beat, then look with `beats: true`.
+5. **Review:** `review` (`stem_review`) shows each beat at its start and end, with what was measured in the picture. Compare these facts with the words, answer for every beat what you saw and what is missing, and repair it in the scene and not in the text:
+   - Do words and picture agree: up or down, left or right, larger or smaller, both sides or one?
+   - Is a shape whole: both halves of a profile, the finished solid, the gaps between parts that were cut?
+   - Is everything that the task asks for there, and every member of a set?
+   Look once at the ends of the controls too (`render` with `review: true`). Then `check` with `prove`: add a check for each formula that none covers.
+
+"It passes" means that nothing is broken. It does not mean that it is finished. When two hints contradict each other, leave the setting out and look at the picture.
+
+## The model
+
+- Motion comes from forces, as `states` with `init` and `rate`. Take a closed form only for a case that you can prove.
+- At least one check must not reuse your own formulas: energy or mass that stays, a limit that is known, an exact solution.
+- Give every quantity a `unit`. Angles are in radians. Divide `t` by a hidden parameter with the unit s before you use it as a fraction. `hidden: true` is for constants.
+- The run ends where the event ends: `duration` can be a formula. Without a change over time, leave `time` out.
+- Joined bodies: `sum F = M a` and `sum M = I alpha` about the centre of mass of all of them.
+- Constants and properties come from `data`, numbers in an answer from `compute`.
+
+## The scene
+
+- x is right and y is up. With z up in the task: `"view": { "up": "z" }`, and every place as `[x, y, z]`.
+- Draw the real thing on a `ground`, a base or a `support`, with a `material`. Only for a graph or a function is the graph itself the scene: `axes` with `line` on it.
+- Draw in real lengths on one scale, so that a control changes the scene and not only a number. A movement too small to see is drawn larger, and a label says how many times.
+- A moving thing leaves its trace: `trail` for a path, a `surface` up to the running angle for a sweep. A level or a place of rest is a dashed line with its name.
+- Many equal parts are one node with `repeat`. `pick` draws one of them strongly, with its name. Parts that are cut need gaps.
+- Every vector of the task is an `arrow` with its symbol. Forces share one `len`, or the label says that they do not. Arrows stay long enough to read at every setting.
+- Let a change take 1 to 2 s, one part after the other, and never jump.
+- `tone` has one meaning in the whole block. The same quantity has the same tone in the scene and in the chart.
+- `label` is for names that the reader needs, and `"legend": "none"` for helpers. `about` of a node starts with its name.
+- Leave out `view.aspect`, `view.center`, `view.width`, `view.mode` and `ui`. The picture frames itself.
 
 ## The lesson
 
-For starts worth comparing, give 2–6 top-level `cases`, each like `{"id":"one","label":"Shape one","set":{"a2":"a1*ratio1"},"watch":"Watch the ends rise together."}`.
-Each press reads the current settings once and restarts the run. See [the story](guides/the-story.md) for formulas in cases and beats.
+`about` says what this is and what to try first, not the answer. `learn` holds the ideas of the plan, each with the `beat` in which it is seen. `holds` is a comparison that is true at the end of that beat if the picture shows the idea. Take it from the task or from common knowledge, not from your own formulas, such as `speed(H) < 0.01*vmax` for "the liquid stands still at both walls". Give at least two. The `story` has four to six beats with at most three short sentences each:
 
-The block must work for a student alone and for a teacher in front of a class. `about` is two or three short sentences: what this is, each technical word in plain words, and what to try first. It does not give away the answer to the question below.
-
-Write `learn` FIRST, from the task, and then the story with one beat for each entry. `learn` has two to five entries: `idea` is one sentence that the reader can say afterwards, `because` is how the cause leads to it (what acts on what, and why that gives the result), `beat` is the step in which it is SEEN. Both take live values and maths. The page lists them after the last beat as "In short".
-
-The `story` has four to six beats, each one idea, `say` at most three short sentences:
-
-1. **Look:** the start settings, a short beat. Let it run (`until` after `at`) when the words say what moves. Name the main part and what to watch.
-2. **Predict:** `ask` about what people get wrong, then run to the decisive moment.
-3. **Why:** the cause in steps ("... so ..., and therefore ..."), with the one chart or equation in `show` and `focus` on the part. Stop (`until`) at the moment that decides, not at the end of the run. Give the physical reason; "because of drag" alone is none.
-4. **Compare:** change one parameter in `set`, keep the other case in `pin`, and say what differs. The pale one is always the case in `pin`. When many solid parts change, such as discs or bars, the case stands beside it as a second picture with its own name (`"beside": true` asks for it). Then call it by that name, not "pale".
-5. **Rule:** the formula or rule, the meaning of each symbol in it, and why each quantity pushes the result that way. Then one thing to find out with a slider in `show`, and last the answer to look for.
+1. **Look:** the start. Name the main part and what to watch.
+2. **Predict:** `ask` about what people get wrong, then run to the moment that decides.
+3. **Why:** the cause in steps ("... so ..., and therefore ..."), with `focus` on the part and one chart or equation in `show`.
+4. **Compare:** change one thing in `set`, and keep the other case in `pin`. For many solid parts, `"beside": true` in `pin` puts that case in a picture of its own.
+5. **Rule:** the formula or the rule, each symbol in words, and one thing to find out with a control.
 
 ```json
 "learn": [
-  { "idea": "A heavier cart swings more slowly.", "because": "The springs push as hard as before, so a larger mass gains speed more slowly and each swing takes longer.", "beat": "why" },
-  { "idea": "Four times the mass doubles the period.", "because": "The same energy moves four times the mass, so the cart covers the same path at half the speed.", "beat": "guess" }
+  { "idea": "A heavier cart swings more slowly.", "because": "The springs push as hard as before, so a larger mass gains speed more slowly and each swing takes longer.", "beat": "why", "holds": "abs(x) < 0.05*x0" },
+  { "idea": "Four times the mass doubles the period.", "because": "The same energy moves four times the mass, so the cart covers the same path at half the speed.", "beat": "guess", "holds": "abs(x - x0) < 0.02*x0" }
 ],
 "story": [
   { "id": "look", "title": "A cart between two springs", "at": 0, "until": 4, "set": { "m": 1 }, "show": [], "say": "The [cart](cart) is pulled aside and held. Watch how long one swing takes." },
@@ -59,37 +83,13 @@ The `story` has four to six beats, each one idea, `say` at most three short sent
 ]
 ```
 
-- Set every parameter that a beat relies on. In `ask.set` put the values from before the change. Only the answer may use numbers of the result.
-- Make the decisive moment visible in the scene itself: a marker at the top of a flight, a line at the height that stays, the special setting as a named mark on the chart, the size of an area written on it, a right angle drawn.
-- Name one of many. Of discs, slices, layers or parts, pick out a single one in a strong colour, with its own dimensions and its value, and let the sum grow beside it. On a node with one `repeat`, `"pick": { "i": "k", "label": "disc {k + 1}" }` draws copy `k`, counted from 0, in a strong colour with its name, and leaves the others quiet. Of a mixture, offer each pure part as a case, and draw the parts beside the sum.
-- A control must change the scene, not only a number. Draw in real units with a fixed scale, or write on the scene what is scaled.
-- Let a change happen slowly enough to follow: cut, move and count one part after the other over 1 to 2 s each, never in one jump.
-- When a beat goes to another setting or time, its words say so first ("Now with 5 kg").
-- When the model has distinct modes, regimes or shapes, give each a button in `cases`. Give every quantity in an equation a `tex`.
-- Write for the reader of the task. A university student gets the equation that is solved, the named effect and the size of it; a child gets fractions as $\frac{3}{6}$ and no formula. A child gets no letters for numbers, no symbols and no units that it has not met: then give `label`s without `tex`, and say "parts", not "denominator", before the word is explained.
-- Time ends where the event ends. Let `duration` follow the run, or hold the last state and say so, so that no chart goes on after the thing has landed.
-- Hold back a readout or curve-key result with `show` (such as `"show": "t >= 8"`) until its moment arrives, so the answer is not given away before the steps reach it.
-
-## What the reader must see
-
-- Draw an `arrow` for every vector the task names (also one that lies along a rod) and every force on a body, with its symbol as `label` ("W", "T", "v") and a tone of its own.
-- Clip what leaves the picture (`"shownY": "y < 0 ? none : y"` for a landed ball; numbers go on). Keep moving bodies at least 14 px wide and arrows on a body 4 or more times its radius long, and scale body `r` and arrow `len` with a scene-size formula when slider ranges vary widely, so nothing shrinks to a dot or blows up at the low end. Hide fixed-length arrows with `show` while 0.
-- Compared items share origin and scale (`at` is body centre, never lifted by radius).
-- Start each path or body's `about` with its name for the legend. Reserve scene `label` for names the reader needs; never label helpers. Number a family alike ("Mode 1", "Mode 2"): it shares one row.
-- Draw physical lengths in real units on a fixed scale (never normalised to $x/L_e$ or $y/H$) so moving a slider visibly changes the scene, not only readouts. Keep repeated arrow profiles shorter than the gap to the next profile. Keep flat 2D scenes full (short labels close to shapes; use `"size": 2` and `$\frac{{a}}{{b}}$` on `label` for large classroom equations with real fraction bars).
-- Graph/function task: the graph itself is the scene (`axes` + `line` with `curve`, `repeat` for families); `plots` stand small beside it and formulas go to `equations`. Omit `view.aspect` and axes `size`: x and y get a scale of their own. Ranges follow the parameters, not the largest slider value: `"x": [0, "1.1*reach"]`. What stands in values of other axes says `"on": "<axes>"`. In `stems`/`bars` with `now`, return `none` (not `0`) when excluded. Show the whole result at `t = 0`.
-- x right, y up in the picture. Only when the task gives three coordinates with z up: set `"view": { "up": "z" }` and write every position, vector and `axes` as `[x, y, z]` (no swapped coordinates, no `up: "z"` on `axes` alone, no swapped axis names).
-- Syntax: `"readouts":["u",{"expr":"2*u","label":"Double"}]`; plot `"points":{"p":{"x":"a","y":"b"}}`; plain numbers in check `with`; divide `t` by a hidden duration param (`unit: "s"`) before using it as a fraction; write `{u}` alone (it includes its unit).
-- Significant figures (`check` enforces): 3 figures by default (leave `digits` out); whole counts use `digits: 0` or `{n:0}`; never type model values (`{m}`, not `"2 kg"`); never round in formulas; use a larger unit from 1000 on.
-
-## The model
-
-- `states` (ODE `init`/`rate`), `events`, `vars` (any order), `fns` (functions/tables), `lists`, `fields` (1D PDE). Give every quantity a `unit` (`"1"` for visible ratios). Radians, `*` for products, `^` for powers; `hidden: true` hides constants.
-- Omit `view.mode`/`view.modes`: physical scenes open in 3D with a 2D toggle, pure graphs stay 2D. Omit `view.center`/`view.width` (auto-fit); use `view.mini` only when 3D depth is easily confused.
-- `group` moves children (`"in": "<group>"`, never `"children"`). `cylinder` uses `from`/`to` or `at`+`h`+`axis`, not both.
-- Give bodies a `material` (`steel`, `copper`, `brass`, `wood`, `concrete`, `glass`, `graphite`) on a `ground` slab, base or `support`. Prefer rich parts (`ground`, `spring`, `damper`, `wheel`, `piston`, `bucket`, `joint`, `support`, `member`, `extrude`, `lathe`, `cut`) over bare boxes/rods. `tone` = meaning; `color`+`map`+`range`+`key` = field; `"legend": "none"` hides helpers. Omit `ui`.
-- Integrate motion as `states` from forces; a closed form only for a case you can prove. When bodies are joined, take `sum F = M a` and `sum M = I alpha` about the centre of mass of ALL of them, not of one. Then add a check that does not reuse your own formulas: kinetic plus potential energy stays constant without damping.
-- Take prose numbers from `compute` (`{name}` in text), constants/properties from `data`.
+- Set every parameter that a beat relies on, and in `ask.set` the values from before the change. A beat that goes to another setting says so first.
+- Run (`until`) to the moment that the words are about, so that the picture shows what they say.
+- Distinct kinds, shapes or regimes get buttons, two to six: `"cases": [{ "id": "one", "label": "Only the first", "set": { "b": 0 }, "watch": "Both ends rise together." }]`.
+- A sum is drawn beside its parts, and grows with each part that is added.
+- Live numbers are `{name}`, with their unit already in them. Never type a number that the model has.
+- A child gets no letters for numbers, no symbols and no units that it has not met: give `label` without `tex`, and say "parts", not "denominator". A university student gets the equation that is solved and the size of the effect.
+- A readout that gives the answer away waits: `"show": "t >= 8"`.
 
 ## Guides (ask by topic; call without topics for all node types)
 

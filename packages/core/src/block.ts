@@ -40,7 +40,7 @@ export type Block = {
   readouts: CReadout[];
   log?: CLogCol[];
   /** The conclusions: what each one says, why, and the beat that shows it */
-  learn: { idea: Words; because: Words; beat: string }[];
+  learn: { idea: Words; because: Words; beat: string; /** Whether the idea is true, at the end of its beat */ holds?: Fn }[];
   say: { beat: Beat<number>; words: Words; ask?: CAsk; show: Shown }[];
   about: Words;
   equations: CEquation[];
@@ -126,6 +126,11 @@ export class StemError extends Error {
   }
 }
 
+/** From when to when a beat plays. */
+export const beatSpan = (b: Beat, duration: number): [from: number, to: number] => {
+  const from = Math.min(b.at ?? 0, duration);
+  return [from, isStill(b) || (b.play === false && b.until === undefined) ? from : Math.min(b.until ?? duration, duration)];
+};
 /** Nothing plays in such a beat: it ends where it starts */
 export const isStill = (b: Beat | undefined): boolean => b?.until !== undefined && b.until === (b.at ?? 0);
 
@@ -253,7 +258,7 @@ export function compileBlock(source: StemDoc): Block | { issues: Issue[]; doc: S
       const near = nearest(l.beat, [...seen]);
       err(`learn.${i}.beat`, `There is no beat "${l.beat}"`, near ? `Did you mean "${near}"?` : "Use the id of the beat in `story` that shows it");
     }
-    return { idea: words(l.idea, `learn.${i}.idea`), because: words(l.because, `learn.${i}.because`), beat: l.beat };
+    return { idea: words(l.idea, `learn.${i}.idea`), because: words(l.because, `learn.${i}.because`), beat: l.beat, holds: l.holds === undefined ? undefined : tryCompile(l.holds, scope, `learn.${i}.holds`, issues)?.f };
   });
   for (const [i, c] of (doc.checks ?? []).entries()) for (const k in c.with) if (!doc.params?.[k]) err(`checks.${i}.with.${k}`, `"${k}" is not a parameter`);
   const many = (spec: Beat["ensemble"], path: string) => compileEnsemble(spec, path, doc, program, scene, issues);

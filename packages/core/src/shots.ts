@@ -4,10 +4,11 @@
  */
 import type { Canvas } from "./canvas.ts";
 import { dark, light } from "./look.ts";
+import { factsOf, GRAVE, spanOf } from "./facts.ts";
 import { contactSheet, pageView } from "./preview.ts";
 import { marksOf } from "./raster.ts";
 import { parseCite, UNFOCUSED, type Stem } from "./stem.ts";
-import { pick, plain, withUnit } from "./text.ts";
+import { pick, plain, withUnit, type Part } from "./text.ts";
 import type { Face, Mode } from "./types.ts";
 
 export type Aim = {
@@ -90,7 +91,7 @@ export function draw(s: Stem, o: Shot): Drawn {
   }
   const pages: Canvas[] = [];
   const beatWords: string[] = [];
-  const wordsOf = (w: Record<string, import("./text.ts").Part[]>) => plain(w[s.locale] ?? w.en ?? w[""] ?? Object.values(w)[0] ?? [], s.env, s.locale);
+  const wordsOf = (w: Record<string, Part[]>) => plain(w[s.locale] ?? w.en ?? w[""] ?? Object.values(w)[0] ?? [], s.env, s.locale);
   const add = (title: string, where: string) => {
     const page = pageView(s, { ...look, plain: o.plain }, title);
     trouble.push(...page.trouble.map((q) => `${where}: ${q}`));
@@ -181,3 +182,65 @@ export function draw(s: Stem, o: Shot): Drawn {
   }
   return { picture: contactSheet(pages, look.background, !!o.dark), count: pages.length, marks: [], trouble, ...(beatWords.length ? { beats: beatWords } : {}) };
 }
+
+/** One beat of a review: what it says and what is really in its picture. */
+export type Reviewed = { id: string; title: string; words: string; /** What the reader shall take from it */ ideas: string[]; facts: string[] };
+/** Two beats stand on one sheet, each with its start and its end, so that the words can be read. */
+const ON_SHEET = 4;
+/** The most beats of a review. A good story has four to six. */
+const BEATS = 8;
+/**
+ * The whole story for somebody who judges it: start and end of each beat in pictures, its words with live numbers,
+ * and the facts of its picture. A block without a story is one beat called "scene".
+ */
+export function review(s: Stem, o: { width?: number; /** Without the pictures */ bare?: boolean } = {}): { sheets: Picture[]; beats: Reviewed[]; trouble: string[]; /** Beats that were left out */ more: number } {
+  const { doc } = s.block;
+  const look = { width: o.width ?? 560, background: "#ffffff" };
+  const sheets: Canvas[][] = [[]];
+  const beats: Reviewed[] = [];
+  const trouble = new Set<string>();
+  const told = new Set<string>();
+  const say = (w: Record<string, Part[]>) => plain(w[s.locale] ?? w.en ?? w[""] ?? Object.values(w)[0] ?? [], s.env, s.locale);
+  const all = s.beats.length ? s.beats.slice(0, BEATS) : [undefined];
+  s.theme = light;
+  for (const [i, b] of all.entries()) {
+    if (b) toBeat(s, b.id);
+    const span: readonly [number, number] = b ? spanOf(s, b.id) : [0, doc.time ? s.duration : 0];
+    const title = b ? pick(b.title, s.locale) : pick(doc.title, s.locale);
+    // What was said of an earlier beat is said again only when it is mostly a fault
+    const facts = factsOf(s, b?.id, span).filter(({ line, weight }) => {
+      const same = line.replace(/ ?\(?at t = [\d.e+-]+\)?/g, "");
+      const known = told.has(same);
+      told.add(same);
+      return !known || weight >= GRAVE;
+    }).map((f) => f.line);
+    if (!o.bare) {
+      const ends = span[1] > span[0] ? [...span] : [span[0]];
+      if (sheets[sheets.length - 1].length + ends.length > ON_SHEET) sheets.push([]);
+      for (const [k, t] of ends.entries()) {
+        s.seek(t);
+        const clock = doc.time ? `t = ${withUnit(String(+t.toPrecision(4)), doc.time.unit ?? "s")}` : "";
+        const page = pageView(s, { ...look, fade: fadeOf(s) }, [`${i + 1}. ${title}`, ends.length > 1 ? (k ? "end" : "start") : "", clock].filter(Boolean).join(", "));
+        sheets[sheets.length - 1].push(page.picture);
+        for (const q of page.trouble) trouble.add(`${b?.id ?? "scene"}: ${q}`);
+      }
+    } else s.seek(span[1]);
+    const said = b && s.block.say[i];
+    beats.push({
+      id: b?.id ?? "scene", title, words: said ? say(said.words) : say(s.block.about), facts,
+      ideas: b ? s.block.learn.flatMap((l, k) => (l.beat === b.id ? [`${say(l.idea)}${l.holds ? ` (tested: ${doc.learn![k].holds})` : " (no `holds`, so nothing tests it)"}`] : [])) : [],
+    });
+  }
+  return { sheets: sheets.filter((p) => p.length).map((p) => contactSheet(p, look.background, false)), beats, trouble: [...trouble], more: Math.max(0, s.beats.length - BEATS) };
+}
+/** The question for each beat. */
+export const ASKED = "Does the picture show what the words say? Name what is missing.";
+/** A review in words, for an assistant. */
+export const reviewInWords = (r: ReturnType<typeof review>): string => [
+  ...r.beats.flatMap((b) => [
+    `## Beat "${b.id}": ${b.title}`, `Words: ${b.words}`, ...b.ideas.map((q) => `Idea: ${q}`),
+    "Measured in the picture:", ...b.facts.map((f) => `- ${f}`), ASKED, "",
+  ]),
+  ...(r.trouble.length ? ["Words that cannot be read well:", ...r.trouble.slice(0, 8).map((q) => `- ${q}`), ""] : []),
+  ...(r.more ? [`${r.more} more beats are left out. A good story has four to six.`, ""] : []),
+].join("\n");
