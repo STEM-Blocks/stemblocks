@@ -733,12 +733,15 @@
   @container stem (width >= 860px) {
     /* Keep the same columns even while a question hides its chart. */
     [data-slot="stem-body"][data-across]:has(> [data-slot="stem-desk"]) { display: block; }
-    [data-slot="stem-body"][data-across]:has(> [data-slot="stem-desk"]) > [data-slot="stem-show"] { position: static; }
+    /* The scene stays in sight above the words, as on a phone */
+    [data-slot="stem-body"][data-across]:has(> [data-slot="stem-desk"]) > [data-slot="stem-show"] { display: contents; }
+    [data-slot="stem-body"][data-across] > [data-slot="stem-show"] > [data-slot="stem-screen"]:not([data-float]) { position: sticky; top: var(--stem-top, 0px); z-index: 2; background: var(--stem-page); box-shadow: 0 1px 0 var(--stem-line); }
     [data-slot="stem-body"][data-across] > [data-slot="stem-desk"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); margin-top: 1rem; column-gap: 2.5rem; }
     [data-across] [data-slot="stem-desk"] > * { grid-column: 1; }
     [data-across] [data-slot="stem-desk"] > [data-slot="stem-side"] { grid-column: 2; grid-row: 1; }
     [data-across] [data-slot="stem-side"] [data-slot="stem-plots"]:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    [data-slot="stem-body"][data-across] { --stem-story-height: 46svh; }
+    [data-slot="stem-body"][data-across] { --stem-story-height: 38svh; }
+    [data-slot="stem-body"][data-across] :is([data-slot="stem-desk"], [data-slot="stem-dock"]) :is(button, input, [data-slot="stem-control"], [tabindex], [data-slot="stem-story"], [data-slot="stem-ask"], [data-slot="stem-ask"] > [data-slot="stem-plots"], [data-slot="stem-reply"], [data-slot="stem-say"]) { scroll-margin-block: var(--stem-clear, calc(38svh + 6rem)) 0.5rem; }
     [data-slot="stem-body"][data-story] { --stem-default-share: 1.35fr; }
     [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-body"][data-story] [data-slot="stem-screen"]:not([data-float]) > [data-slot="stem-stage"]:not([data-high]) > [data-slot="stem-scene"] {
       aspect-ratio: var(--stem-story-aspect, var(--stem-aspect));

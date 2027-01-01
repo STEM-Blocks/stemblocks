@@ -200,7 +200,9 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
   const away = seat.at === "float";
   const automatic = room && !!now && !scene && at.story.free;
   const shape = useMemo(() => automatic ? stem.storyAspect : undefined, [automatic, stem, doc]);
-  const across = shape !== undefined && shape > 1.7;
+  // A wide stage loses the empty bands above and below. Only a very long one goes over the words: beside them it would be a strip
+  const long = shape !== undefined && shape > 1.7;
+  const across = long && shape > 2.6;
   const top = above.filter((p) => !folds(p));
   const wide = scene?.share ? Math.min(Math.max(scene.share, 0.3), 0.85) : undefined;
   const more = now ? parts("more").filter((p) => p === "units" || !at[p].free) : parts("more");
@@ -222,7 +224,7 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
           {seat.place}
           <div data-slot="stem-screen" ref={seat.screen} {...seat.box}>
             {seat.bar}
-            <StemStage data-wide-story={across && seat.at === "page" || undefined} data-high={scene?.height ? "" : undefined}>
+            <StemStage data-wide-story={long && seat.at === "page" || undefined} data-high={scene?.height ? "" : undefined}>
               {over.length > 0 && !away && <Over parts={over} at={at} put={put} low={low} setLow={setLow} />}
               <StemHome />
             </StemStage>
