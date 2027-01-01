@@ -110,7 +110,7 @@ function moving(b: Block): ReadonlySet<string> {
 function happened(b: Block, values: readonly Extract<Part, { t: "value" }>[], e: Env, end: Env): boolean {
   const all = [...b.program.params, ...b.program.states, ...b.program.vars];
   const near = (x: number, y: number) => Math.abs(x - y) <= 1e-3 * Math.max(Math.abs(y), 1e-12);
-  const unitOf = (n: string) => b.doc.vars?.[n]?.unit ?? b.doc.states?.[n]?.unit ?? b.doc.params?.[n]?.unit;
+  const unitOf = (n: string) => (b.doc.vars?.[n] as { unit?: string } | undefined)?.unit ?? b.doc.states?.[n]?.unit ?? b.doc.params?.[n]?.unit;
   const told = values.flatMap(({ src }) => all.filter((s) => s.name === src).flatMap(({ name, slot }) => {
     if (moving(b).has(name)) return [near(e[slot], end[slot])];
     const unit = unitOf(name);

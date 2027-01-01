@@ -9,7 +9,7 @@ import { settingsAt } from "./guess.ts";
 import { Sim, tryCompile } from "./model.ts";
 import { comparisons, emptyHolds } from "./proof.ts";
 import { partText, pick, type Part } from "./text.ts";
-import type { Issue } from "./types.ts";
+import type { Issue, Text } from "./types.ts";
 
 /** Each `holds` is true at the end of its beat, with the settings of that beat. */
 function* holdsIssues(b: Block, out: Issue[]): Generator<void, void> {
@@ -54,7 +54,7 @@ function* extremeIssues(b: Block, out: Issue[]): Generator<void, void> {
     if (!m || beat.until === undefined || beat.play === false) continue;
     const word = /^(?:slow|fast)est$/i.test(m[2] ?? m[3]) ? /speed|velocity/i : new RegExp(`\\b${m[1]}\\b`, "i");
     // The value is named by itself, as {speed}, and its label has the word of the title
-    const src = (words[""] ?? words.en ?? []).flatMap((p) => (p.t === "value" && word.test(`${p.src} ${pick(b.doc.vars?.[p.src]?.label ?? b.doc.states?.[p.src]?.label ?? "")}`) ? [p] : []))[0];
+    const src = (words[""] ?? words.en ?? []).flatMap((p) => (p.t === "value" && word.test(`${p.src} ${pick((b.doc.vars?.[p.src] as { label?: Text } | undefined)?.label ?? b.doc.states?.[p.src]?.label ?? "")}`) ? [p] : []))[0];
     if (!src) continue;
     const sim = new Sim(b.program);
     for (const [n, v] of Object.entries(settingsAt(b.doc, i))) sim.set(n, v);
