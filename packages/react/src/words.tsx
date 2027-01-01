@@ -73,6 +73,7 @@ function Telling({ parts }: { parts: readonly Part[] }) {
     now.forEach((on, i) => {
       const one = el.children[i] as HTMLElement;
       one.hidden = on;
+      one.ariaHidden = early[i] ? "true" : null;
       if (early[i]) one.dataset.soon = "";
       else delete one.dataset.soon;
     });
@@ -82,7 +83,7 @@ function Telling({ parts }: { parts: readonly Part[] }) {
   const early = soon(stem);
   return (
     <p ref={ref}>
-      {all.map((x, i) => <span key={i} data-slot="stem-sentence" data-soon={early[i] ? "" : undefined} hidden={now[i]} suppressHydrationWarning><Rich parts={x} /></span>)}
+      {all.map((x, i) => <span key={i} data-slot="stem-sentence" data-soon={early[i] ? "" : undefined} aria-hidden={early[i] || undefined} hidden={now[i]} suppressHydrationWarning><Rich parts={x} /></span>)}
       <small data-slot="stem-wait" hidden={!now.includes(true)} suppressHydrationWarning>{words.countingAll}</small>
     </p>
   );

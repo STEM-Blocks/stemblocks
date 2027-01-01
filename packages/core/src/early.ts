@@ -16,6 +16,8 @@ const ENDS = new RegExp(`\\b(?:${[
 ].join("|")}) (?:only |about |just )?$`, "i");
 /** Something has happened: "the layers met at 40 mm". Before that it is wrong */
 const DONE = /\b(?:has|have|had) (?:now )?(?:all )?(?:met|landed|stopped|settled|come to rest|swept|gone (?:all the way|once) (?:round|around))\b|\b(?:met|landed|stopped|came down|came to rest) (?:at|after)\b/i;
+/** The same of a value that still grows: "it comes down after {range}". A fixed one is a forecast, and may stand there */
+const DOWN = /\bcomes? down (?:only )?(?:at|after)\b/i;
 /** The author says that it is the value of now */
 const NOW = /\b(?:now|so far|by then|at this moment|already)\b/i;
 
@@ -91,7 +93,8 @@ export function tooSoon(b: Block, beat: Beat | undefined, sentence: readonly Par
     // It is counted to its end within this step, but not yet
     if (slot !== undefined && !now && later && tallies.get(slot)?.some((s) => s.rate((end ??= later(to))) === 0 && Math.abs(end[s.slot] - e[s.slot]) > 1e-3 * Math.abs(end[s.slot]))) return true;
   }
-  if (!now && later && DONE.test(sentence.map((p) => ("s" in p ? p.s : "0")).join("")) && !happened(b, valuesIn(sentence), e, (end ??= later(to)))) return true;
+  const said = sentence.map((p) => ("s" in p ? p.s : "0")).join("");
+  if (!now && later && (DONE.test(said) || (DOWN.test(said) && valuesIn(sentence).some((v) => moving(b).has(v.src)))) && !happened(b, valuesIn(sentence), e, (end ??= later(to)))) return true;
   return endsIn(sentence).some((v) => names(v.src).some((n) => moving(b).has(n)));
 }
 

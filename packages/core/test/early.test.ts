@@ -108,3 +108,18 @@ test("what has happened is told when it has, and not at the start of its step", 
     assert.deepEqual(all.map((x) => s.tooSoon(x)), want, `at ${t} s`);
   }
 });
+
+test("where a ball comes down is told when it is down", () => {
+  const { events: _, cases: __, ...rest } = ball;
+  const fly = { ...rest, vars: { far: { expr: "9*v0*1", unit: "m/s" } }, states: { y: { init: "h", rate: "-v0", unit: "m" }, range: { init: 0, rate: "y > 0 ? v0 : 0", unit: "m" } }, params: { ...ball.params, h: { label: "Height", value: 2, min: 1, max: 9, unit: "m" } }, time: { duration: 3 },
+    story: [{ id: "way", title: "The way", at: 0, until: 3, say: "The ball comes down after {range}. One without air comes down after {far}." }] };
+  const s = new Stem(fly as unknown as StemDoc, { calm: true });
+  const values = inLocale(s.block.say[0].words, "en").filter((p) => p.t === "value");
+  const all = values.map((v) => [{ t: "text" as const, s: "It comes down after " }, v]);
+  s.goto("way");
+  for (const [t, want] of [[1, [true, false]], [2.2, [false, false]]] as const) {
+    s.seek(t);
+    s.sim.at(s.t);
+    assert.deepEqual(all.map((x) => s.tooSoon(x)), want, `at ${t} s`);
+  }
+});
