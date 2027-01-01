@@ -88,7 +88,9 @@ test("a shorter rod looks shorter, until little of the picture is left", () => {
   const was = wide();
   s.set({ l: 1.3 });
   assert.equal(wide(), was);
-  s.set({ l: 0.6 });
+  s.set({ l: 0.8 });
+  assert.equal(wide(), was);
+  s.set({ l: 0.3 });
   assert.ok(wide() < was * 0.6);
 });
 

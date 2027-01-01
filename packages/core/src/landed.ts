@@ -69,8 +69,10 @@ export function landed(doc: StemDoc, program: Program): StemDoc {
     return [...heights.values()].map((f) => f(sim.e));
   });
   // It starts on the ground or above it, goes far below it, and is there at the end
-  // It is gone only a hair below the ground, so that an event at the landing has been and its values are there when the run ends
-  const hair = Math.max(...rows.flat().filter(Number.isFinite).map((y) => y - level)) * 1e-6;
+  // It is gone only a hair below the ground, so that an event at the landing has been and its values are there when the run ends.
+  // A body whose own `show` watches its height goes at the ground itself, and its arrows with it
+  const own = Object.values(doc.nodes).some((n) => typeof n.show === "string" && [...heights.keys()].some((h) => (n.show as string).includes(h)));
+  const hair = own ? 0 : Math.max(...rows.flat().filter(Number.isFinite).map((y) => y - level)) * 1e-6;
   const through = new Set([...heights.keys()].filter((_, i) => {
     const ys = rows.map((r) => r[i]);
     const first = ys.findIndex((y) => y < level);

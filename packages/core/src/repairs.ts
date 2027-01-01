@@ -288,7 +288,7 @@ function counted(doc: StemDoc, out: Repairs): void {
 
 // ------------------------------------------------------------------ what only the author knows
 
-const CAUSE = /\b(?:because|so|therefore|since|thus|hence|as a result|that is why|which (?:makes|gives|lets|means)|(?:cause|lead|force|push|pull|make|keep)s?|then)\b/i;
+const CAUSE = /\b(?:because|so|therefore|since|thus|hence|as a result|that is why|which (?:makes|gives|lets|means)|(?:cause|lead|force|pull|make|keep)s?|push(?:es)?|then)\b/i;
 const count = (s: string) => s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 const TERMS = /\b(?:azimuth|cross product|eigen(?:value|vector|problem|mode)s?|heave|root mean square|partial sums?|centripetal force|lowest terms|common denominator|kinematic viscosity|drag coefficient|adiabatic|isentropic|determinant)\b|\\?\bdet(?=\s*\()/gi;
 function open(doc: StemDoc, story: readonly Beat[], out: Repairs): void {
