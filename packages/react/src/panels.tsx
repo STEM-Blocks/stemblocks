@@ -234,13 +234,13 @@ function Readout({ r }: { r: CReadout }) {
   const off = held();
   return <><Difference of={r} /><dd ref={ref} data-held={off ? "" : undefined} aria-hidden={off || undefined} suppressHydrationWarning>{text()}</dd></>;
 }
-/** How far a value is from the pinned one at the same time. Nothing stands here while nothing is pinned. */
+/** The value of the pinned setting at the same time. Nothing stands here while nothing is pinned, or while both are the same. */
 export function Difference({ of }: { of: Compared }) {
   const { stem } = useBlock();
   const on = useSnap(stem, (s) => !!stem.pinned && !stem.pinned.same(s.params));
   return on ? <Apart of={of} /> : null;
 }
-type Compared = { f: (e: Float64Array) => number; digits: number; /** With it the difference follows the unit that the reader chose */ unit?: string; src?: string; show?: (e: Float64Array) => number };
+type Compared = { f: (e: Float64Array) => number; digits: number; /** With it the number follows the unit that the reader chose */ unit?: string; src?: string; show?: (e: Float64Array) => number };
 function Apart({ of: { f, digits, unit, src, show } }: { of: Compared }) {
   const { stem, words } = useBlock();
   const text = () => {
@@ -249,18 +249,16 @@ function Apart({ of: { f, digits, unit, src, show } }: { of: Compared }) {
     const [v, was] = [f(stem.env), f(pin.at(stem.t))];
     if (!Number.isFinite(v - was)) return "";
     // As many decimals as the value beside it, and nothing left of rounding
-    const k = changeOf({ unit, gap: true }, stem.env)?.k ?? 1;
-    const most = Math.max(topOf(src, v, stem.env), Math.abs(v), Math.abs(was)) * k;
-    const d = Math.abs(v - was) * k < most * 1e-6 ? 0 : (v - was) * k;
-    const s = fmt(Math.abs(d), digits, stem.locale, most);
-    return `Δ\u202f${/[1-9]/.test(s) ? (d < 0 ? "−" : "+") : ""}${s}`;
+    const { k, b } = changeOf({ unit }, stem.env) ?? { k: 1, b: 0 };
+    const most = Math.max(topOf(src, v, stem.env), Math.abs(v), Math.abs(was));
+    return Math.abs(v - was) <= most * 1e-6 ? "" : `${words.pinned.toLowerCase()} ${fmt(was * k + b, digits, stem.locale, most * k)}`;
   };
   const ref = useLive<HTMLElement>(stem, (el) => {
     const s = text();
     const at = el.lastChild!;
     if (at.textContent !== s) at.textContent = s;
   }, 100);
-  return <dd ref={ref} data-slot="stem-difference" suppressHydrationWarning><span data-slot="stem-said">{words.difference} </span><span suppressHydrationWarning>{text()}</span></dd>;
+  return <dd ref={ref} data-slot="stem-difference" suppressHydrationWarning><span suppressHydrationWarning>{text()}</span></dd>;
 }
 
 /** The plots of the block. Those that share an x axis stand below each other. */

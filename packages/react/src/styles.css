@@ -743,6 +743,7 @@
     [data-slot="stem-body"][data-across] { --stem-story-height: 38svh; }
     [data-slot="stem-body"][data-across] :is([data-slot="stem-desk"], [data-slot="stem-dock"]) :is(button, input, [data-slot="stem-control"], [tabindex], [data-slot="stem-story"], [data-slot="stem-ask"], [data-slot="stem-ask"] > [data-slot="stem-plots"], [data-slot="stem-reply"], [data-slot="stem-say"]) { scroll-margin-block: var(--stem-clear, calc(38svh + 6rem)) 0.5rem; }
     [data-slot="stem-body"][data-story] { --stem-default-share: 1.35fr; }
+    [data-slot="stem-body"][data-story][data-long] { --stem-default-share: 1.75fr; }
     [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-body"][data-story] [data-slot="stem-screen"]:not([data-float]) > [data-slot="stem-stage"]:not([data-high]) > [data-slot="stem-scene"] {
       aspect-ratio: var(--stem-story-aspect, var(--stem-aspect));
       max-height: var(--stem-story-height, max(20rem, 100svh - var(--stem-top, 0px) - 13rem));

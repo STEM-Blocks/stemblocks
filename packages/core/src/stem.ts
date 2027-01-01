@@ -10,7 +10,7 @@ import { arrange, type Memory } from "./dodge.ts";
 import { askedOf, fitting, isDrawn, settingsAt, whole, type Guess } from "./guess.ts";
 import { compileBlock, compiled, inLocale, isStill, StemError, type Block, type Words } from "./block.ts";
 import { cameraOf, lerpPose, orbit, poseOf, type Camera, type Pose } from "./camera.ts";
-import { finish, type Env, type Fn } from "./expr.ts";
+import { copyEnv, finish, type Env, type Fn } from "./expr.ts";
 import { FACES, facePose, other, samePose, type Shown } from "./facing.ts";
 import { aspectOf, pageAspect } from "./layout.ts";
 import { bandOf } from "./loupe.ts";
@@ -1165,7 +1165,7 @@ export class Stem {
   }
   /** Whether a sentence of this beat speaks of something that is still to come. */
   tooSoon(sentence: readonly Part[]): boolean {
-    return !this.asking && tooSoon(this.block, this.beat, sentence, this.env, this.duration);
+    return !this.asking && tooSoon(this.block, this.beat, sentence, this.env, this.duration, (t) => this.sim.fill(copyEnv(this.env), t));
   }
   /** Nothing can move, because the run is not solved up to this moment. */
   get stuck(): boolean {
@@ -1215,6 +1215,8 @@ export class Stem {
     const ms = this.snap.beat === null && at === 0 ? 500 : 800;
     // The pin of a beat is its own, whatever was pinned before. The camera flies further down
     const before = this.snap.params;
+    // The answer to a question comes to the same beat again: what has changed since the beat before is still worth a line
+    const since = this.snap.beat === beat.id ? new Map(this.snap.changes?.map((c) => [c.name, c.from])) : undefined;
     const was = this.snap.beat !== null && !this.snap.face ? this.snap.mode : null;
     this.snap = { ...this.snap, beat: beat.id, changes: undefined };
     this.hold(this.given());
@@ -1249,8 +1251,8 @@ export class Stem {
     this.beatLook = !waits && beat.look ? this.block.links.resolveLook(beat.look) : null;
     this.linkListeners.forEach((f) => f());
     const changes = Object.entries(this.snap.params)
-      .filter(([name, to]) => before[name] !== to && !doc.params?.[name]?.hidden)
-      .slice(0, 3).map(([name, to]) => ({ name, from: before[name], to }));
+      .map(([name, to]) => ({ name, from: since?.get(name) ?? before[name], to }))
+      .filter(({ name, from, to }) => from !== to && !doc.params?.[name]?.hidden).slice(0, 3);
     const focus = new Set(beat.focus);
     const line = this.block.say[at];
     const words = waits ? line.ask?.question : line.words;

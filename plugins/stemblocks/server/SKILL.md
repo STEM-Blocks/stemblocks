@@ -35,9 +35,9 @@ A block is one JSON document: a model and its scene. Use `pnpm stem <command>` i
 ```
 
 - **Model:** motion comes from forces or balances, as `states`. Every quantity has its `unit`. Divide `t` by a hidden time before you use it as a fraction. The run ends where the event ends. One check must not reuse your own formulas.
-- **Scene:** draw the real thing in real lengths on one scale. x is right, y is up. With z up: `"view": { "up": "z" }`. Leave out the rest of `view`. A moving thing leaves its `trail`. Equal parts are one node with `repeat`, and have gaps. Forces share one `len`. Each part has a `tone`, the same one for one quantity. Names only where a reader needs them.
+- **Scene:** draw the real thing in real lengths on one scale, never divided by something that a control changes: what gets longer must look longer. x is right, y is up. With z up: `"view": { "up": "z" }`. Leave out the rest of `view`. A moving thing leaves its `trail`. Equal parts are one node with `repeat`, and have gaps. Forces share one `len`. Each part has a `tone`, the same one for one quantity. Names only where a reader needs them.
 - **Clear:** the thing that decides is large and alone in its colour. Before many alike, pick out a single one and draw its measures on it. Each part comes alone first, in an idea with its own `set`, then all. A formula stands beside its picture and gains a term with each step. The true shape stays visible, thin or pale, beside what comes close to it.
-- **Words:** short, for this reader. Explain each letter, or use a word. Live numbers are `{name}`, never typed, and bring their unit. `because` tells what acts, on what, and so what. Children get no letters and whole numbers (`"digits": 0`). Nothing in `title`, `about` or `look` gives the answer away: `reveal` hides the parts that do.
+- **Words:** short, for this reader. Explain each letter and each term of the field where it first stands ("harmonic: a sine that fits n times"), or use a plain word. Live numbers are `{name}`, never typed, and bring their unit. `because` tells what acts, on what, and so what. Where a curve turns or comes to a limit, it tells why. Children get no letters and whole numbers (`"digits": 0`). Nothing in `title`, `about` or `look` gives the answer away: `reveal` hides the parts that do.
 
 ## Guides
 

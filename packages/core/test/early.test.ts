@@ -43,6 +43,31 @@ test("a fraction without braces takes one digit for each part", () => {
   assert.notEqual(parseTex("x^{10}"), undefined);
 });
 
+test("what is counted during a part of the run waits until it is counted", () => {
+  const { events: _, cases: __, ...rest } = ball;
+  const up = { ...rest, params: { g: { value: 10, hidden: true } }, time: { duration: 3 },
+    states: { y: { init: 0, rate: "v" }, v: { init: 10, rate: "-g" }, top: { init: 0, rate: "v > 0 ? 3 : 0" }, all: { init: 0, rate: "3" } },
+    story: [{ id: "fall", title: "The way up", at: 0, until: 2, say: "It went {top} forward while rising. So far it went {top}. It goes {all}." }] };
+  const s = new Stem(up as unknown as StemDoc, { calm: true });
+  const words = inLocale(s.block.say[0].words, "en");
+  const of = (k: number, text: string) => [{ t: "text" as const, s: text }, words.filter((p) => p.t === "value")[k]];
+  const all = () => [of(0, "It went "), of(1, "So far it went "), of(2, "It goes ")].map((x) => s.tooSoon(x));
+  s.goto("fall");
+  for (const [t, want] of [[0.5, [true, false, false]], [1.2, [false, false, false]]] as const) {
+    s.seek(t);
+    s.sim.at(s.t);
+    assert.deepEqual(all(), want, `at ${t} s`);
+  }
+});
+test("the change of a setting is still told after the answer", () => {
+  const two = { ...ball, story: [{ id: "a", title: "A", at: 0, set: { h: 3 }, say: "One." }, { id: "b", title: "B", at: 0, set: { h: 7 }, say: "Two.", ask: { question: "Which?", set: { h: 7 }, options: [{ text: "x", right: true, reply: "Yes." }, { text: "y", reply: "No." }] } }] };
+  const s = new Stem(two as unknown as StemDoc, { calm: true });
+  s.goto("a");
+  s.goto("b");
+  s.answer(0);
+  assert.deepEqual(s.snap.changes, [{ name: "h", from: 3, to: 7 }]);
+});
+
 const lesson = (predict: object, ideas: object[]) => ({
   stem: 1, id: "two", title: "How two waves add", about: "Two waves and their sum.",
   params: { n: { label: "Number of waves", value: 5, min: 1, max: 40, step: 1 }, a: { label: "Push", value: 0, min: -5, max: 5, step: 0.1 } },

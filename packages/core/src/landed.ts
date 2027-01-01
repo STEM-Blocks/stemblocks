@@ -9,7 +9,7 @@ import { alikeOf, TURNED } from "./parts.ts";
 import { pick } from "./text.ts";
 import type { SceneNode, StemDoc, Text } from "./types.ts";
 
-const NAME = /^(the |level )?(ground|floor|tanah|lantai)\b/i;
+const NAME = /^(the |level )?(ground|floor|turf|grass|lawn|field|tanah|lantai|rumput)\b/i;
 /** Kinds that fall, and paths of what falls */
 const FALLS = new Set(["sphere", "box", "cylinder", "trail"]);
 const STEPS = 90;
@@ -18,6 +18,14 @@ type Raw = Record<string, unknown>;
 const numbers = (q: unknown): number[] | undefined => (Array.isArray(q) && q.every((v) => Number.isFinite(Number(v)) && v !== "") ? q.map(Number) : undefined);
 /** Which of the three numbers of its place is the height, for a node that is in no group. */
 const upOf = (n: SceneNode): 1 | 2 | undefined => (n.on !== undefined || n.repeat ? undefined : n.in === undefined ? 1 : n.in === TURNED ? 2 : undefined);
+
+/** The lowest height of flat axes that begin at 0: a path that is drawn in them starts and ends on that line. */
+function baseOf(doc: StemDoc): number | undefined {
+  const all = Object.values(doc.nodes).filter((n) => n.type === "axes");
+  const [raw] = all as unknown as Raw[];
+  if (all.length !== 1 || upOf(all[0]) !== 1 || raw.rot !== undefined || raw.z !== undefined || !Array.isArray(raw.y) || Number(raw.y[0]) !== 0) return undefined;
+  return numbers([(raw.at as unknown[] | undefined)?.[1] ?? 0])?.[0];
+}
 
 /** The height of the ground that the scene names, if it has just one. */
 function levelOf(doc: StemDoc): number | undefined {
@@ -39,7 +47,8 @@ function levelOf(doc: StemDoc): number | undefined {
 /** The document in which what has landed is gone, or the same one when nothing goes through its ground. */
 export function landed(doc: StemDoc, program: Program): StemDoc {
   if (!doc.time || program.fields.length || [...program.runs.values()].some((r) => r.slow) || program.states.some((s) => s.live)) return doc;
-  const level = levelOf(doc);
+  const named = levelOf(doc);
+  const level = named ?? baseOf(doc);
   if (level === undefined) return doc;
   const moves = new Set([program.t, ...program.states.map((s) => s.slot), ...program.vars.filter((v) => v.moves).map((v) => v.slot)]);
   const heights = new Map<string, (e: Sim["e"]) => number>();
@@ -60,7 +69,9 @@ export function landed(doc: StemDoc, program: Program): StemDoc {
     const ys = rows.map((r) => r[i]);
     const first = ys.findIndex((y) => y < level);
     const reach = Math.max(...ys) - level;
-    return ys.every(Number.isFinite) && ys[0] >= level && reach > 0 && first > 0 && ys.slice(first).every((y) => y < level) && ys[STEPS] < level - 0.05 * reach;
+    return ys.every(Number.isFinite) && ys[0] >= level && reach > 0 && first > 0 && ys.slice(first).every((y) => y < level) && ys[STEPS] < level - 0.05 * reach
+      // Without a ground by name, only what keeps falling
+      && (named !== undefined || ys.slice(first).every((y, k) => k === 0 || y < ys[first + k - 1]));
   }));
   if (!through.size) return doc;
   const nodes = Object.fromEntries(Object.entries(doc.nodes).map(([id, n]) => {

@@ -33,3 +33,9 @@ test("with z up it is the same, and without a ground or with a second one nothin
   assert.equal(thrown({ ground: { type: "line", points: [[-1, 0, 0], [12, 1, 0]] } }).duration, 3);
   assert.equal(thrown({ floor: { type: "line", points: [[-1, -2, 0], [12, -2, 0]] } }).duration, 3);
 });
+test("flat axes that begin at 0 are the ground of what keeps falling, and of nothing else", () => {
+  const axes = (y: number, at = "v*t - 5*t^2") => thrown({ ground: { type: "axes", x: [0, 12], y: [y, 8] }, ball: { type: "sphere", at: ["x", at, 0], r: 0.2 } }).duration;
+  assert.ok(Math.abs(axes(0) - 2) < 0.02);
+  assert.equal(axes(-8), 3);
+  assert.equal(axes(0, "4*sin(1.9*t)"), 3, "a swing that comes back up is no fall");
+});

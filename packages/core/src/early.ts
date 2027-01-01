@@ -32,6 +32,23 @@ export function endsIn(words: readonly Part[]): Extract<Part, { t: "value" }>[] 
   })));
 }
 
+type Tally = { slot: number; init: (e: Env) => number; rate: (e: Env) => number };
+/** A rate that is 0 outside of one part of the run: "vy > 0 ? vx : 0" counts the way forward until the top */
+const PART = /\?[^?:]*:\s*0\s*$|\?\s*0\s*:/;
+const tallied = new WeakMap<Program, Map<number, Tally[]>>();
+/** States that count something during a part of the run, for each value that is made of them. */
+function tallyOf(p: Program): Map<number, Tally[]> {
+  let out = tallied.get(p);
+  if (out) return out;
+  tallied.set(p, (out = new Map()));
+  for (const s of p.states) if (PART.test(String((p.doc.states?.[s.name] as { rate?: unknown } | undefined)?.rate ?? ""))) out.set(s.slot, [s]);
+  for (const v of p.vars) {
+    const all = [...v.deps].flatMap((d) => out.get(d) ?? []);
+    if (all.length) out.set(v.slot, all);
+  }
+  return out;
+}
+
 type Kept = { slot: number; init: (e: Env) => number };
 const known = new WeakMap<Program, Map<number, Kept[]>>();
 
@@ -53,19 +70,25 @@ function keptOf(p: Program): Map<number, Kept[]> {
 const valuesIn = (ps: readonly Part[]) => ps.flatMap((p) => (p.t === "value" ? [p] : p.t === "tex" ? (p.live ?? []) : []));
 
 /** Whether a sentence of this beat speaks of something that has not happened at the moment of `e`. */
-export function tooSoon(b: Block, beat: Beat | undefined, sentence: readonly Part[], e: Env, duration: number): boolean {
+export function tooSoon(b: Block, beat: Beat | undefined, sentence: readonly Part[], e: Env, duration: number, later?: (t: number) => Env): boolean {
   if (!beat || !b.doc.time) return false;
   const [from, to] = beatSpan(beat, duration);
   const t = e[b.program.t];
   // At the end of a step all of it is said
   if (!(to > from) || t >= to - (to - from) * 0.005) return false;
   const kept = keptOf(b.program);
+  const tallies = tallyOf(b.program);
+  // The author says that it is the value of now
+  const now = NOW.test(sentence.map((p) => ("s" in p ? p.s : "")).join(""));
+  let end: Env | undefined;
   const slots = [...b.program.states, ...b.program.vars];
   const moves = new Set([...b.program.states, ...b.program.vars.filter((v) => v.moves)].map((s) => s.name));
   const names = (src: string) => src.match(/[A-Za-z_]\w*/g) ?? [];
   for (const v of valuesIn(sentence)) for (const n of names(v.src)) {
     const slot = slots.find((s) => s.name === n)?.slot;
     if (slot !== undefined && kept.get(slot)?.some((s) => e[s.slot] === s.init(e))) return true;
+    // It is counted to its end within this step, but not yet
+    if (slot !== undefined && !now && later && tallies.get(slot)?.some((s) => s.rate((end ??= later(to))) === 0 && Math.abs(end[s.slot] - e[s.slot]) > 1e-3 * Math.abs(end[s.slot]))) return true;
   }
   return endsIn(sentence).some((v) => names(v.src).some((n) => moves.has(n)));
 }

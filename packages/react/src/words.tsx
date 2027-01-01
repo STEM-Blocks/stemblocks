@@ -299,6 +299,9 @@ function InShort({ go }: { go: (beat: string) => void }) {
   const id = useId();
   const { learn } = stem.block;
   if (!learn.length) return null;
+  const textOf = (w: Parameters<typeof inLocale>[0]) => inLocale(w, stem.locale).map((p) => ("s" in p ? p.s : "")).join("").trim();
+  // A reason that its step has told word for word is not told again: a list of one line each leaves room for the chart
+  const told = new Map(stem.block.say.map((s) => [s.beat.id, textOf(s.words)]));
   return (
     <section data-slot="stem-short" aria-labelledby={id} style={{ fontSize: "0.875rem", lineHeight: 1.4 }}>
       <p id={id} data-slot="stem-panel-title">{words.inShort}</p>
@@ -306,7 +309,7 @@ function InShort({ go }: { go: (beat: string) => void }) {
         {learn.map((l, i) => (
           <li key={i}>
             <button type="button" data-slot="stem-ref" style={IDEA} onClick={() => go(l.beat)}><Rich parts={inLocale(l.idea, stem.locale)} flat /></button>
-            <Rich parts={inLocale(l.because, stem.locale)} />
+            {!told.get(l.beat)?.includes(textOf(l.because)) && <Rich parts={inLocale(l.because, stem.locale)} />}
           </li>
         ))}
       </ul>

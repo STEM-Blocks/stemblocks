@@ -219,7 +219,7 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
       )}
       {hint && beat === null && <p data-slot="stem-hint">{hint}</p>}
       {above.filter(folds).map(put)}
-      <div ref={body} data-slot="stem-body" data-many={many && !charts.columns && (charts.free || charts.place === "beside") || undefined} data-story={now ? "" : undefined} data-across={across || undefined} style={shape ? { "--stem-story-aspect": shape } as CSSProperties : undefined} data-turned={scene?.side === "right" || undefined}>
+      <div ref={body} data-slot="stem-body" data-many={many && !charts.columns && (charts.free || charts.place === "beside") || undefined} data-story={now ? "" : undefined} data-across={across || undefined} data-long={long || undefined} style={shape ? { "--stem-story-aspect": shape } as CSSProperties : undefined} data-turned={scene?.side === "right" || undefined}>
         <div data-slot="stem-show" data-frame={scene?.frame === false ? "none" : undefined}>
           {seat.place}
           <div data-slot="stem-screen" ref={seat.screen} {...seat.box}>
