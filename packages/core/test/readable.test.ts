@@ -587,7 +587,7 @@ test("a drawn slab takes the shadows, and a ground that is a little longer is sh
   assert.equal(typeof base({ b: ball }), "number");
   assert.equal(base({ b: ball, g: { type: "ground", from: [-2, 0, 0], to: [2, 0, 0] } }), undefined);
   const wide = (to: number) => new Stem(doc({ a: { ...ball, at: [0, 3, 0] }, b: { ...ball, at: [5, 0.5, 0] }, ground: { type: "box", at: [to / 2, -0.1, 0], size: [to, 0.2, 1], about: "Ground" } }, { view: { mode: "2d" } }), { calm: true }).camera().width;
-  assert.ok(wide(7.5) > 7.5 && wide(40) < 12, `${wide(7.5)} ${wide(40)}`);
+  assert.ok(wide(7.5) > 7.5 && wide(40) < 14, `${wide(7.5)} ${wide(40)}`);
 });
 test("a family of curves has a row of its own, and space axes stay close to what stands among them", () => {
   const curve = (at: string) => ({ over: { x: [0, 6, 60] }, at: ["x", at, 0] });

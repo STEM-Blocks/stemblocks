@@ -113,10 +113,10 @@ function visibleSymbols(doc: StemDoc): Set<string> {
     }
   }
   for (const n of Object.values(doc.nodes ?? {})) {
-    if (n.label) for (const sp of mathSpans(pickEn(n.label))) if (sp.t === "tex") addTex(sp.s);
+    if (n.label) for (const sp of mathSpans(pickEn(n.label as Text))) if (sp.t === "tex") addTex(sp.s);
   }
   for (const l of doc.legend ?? []) {
-    if (l.label) for (const sp of mathSpans(pickEn(l.label))) if (sp.t === "tex") addTex(sp.s);
+    if (typeof l === "object" && l.label) for (const sp of mathSpans(pickEn(l.label))) if (sp.t === "tex") addTex(sp.s);
   }
   for (const b of doc.story ?? []) {
     for (const s of b.show ?? []) {

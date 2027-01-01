@@ -83,7 +83,7 @@ const named = (name: string, unit: string | undefined, p: number) => {
 const isJustUnit = (s: string, unit: string | undefined): boolean => {
   if (!unit || unit === "1") return false;
   const flat = (u: string) => unitText(u.trim()).replace(/[\s·\u202f]+/g, "·");
-  const bare = s.trim().replace(/^[(\[](.+)[)\]]$/, "$1");
+  const bare = s.trim().replace(/^[([](.+)[)\]]$/, "$1");
   return flat(bare) === flat(unit);
 };
 

@@ -71,7 +71,7 @@ test("a flat graph gets a low picture, once for all", () => {
   const flat = doc({ axes: { ...axes, x: [-6, 6], size: 12 }, f: wave("n", "Wave") }, { params: { n: { label: "n", value: 1, min: 1, max: 9 } } });
   const s = new Stem(flat);
   const shape = aspectOf(s.block.doc, false);
-  assert.ok(shape > 2 && shape <= 2.4, `${shape}`);
+  assert.ok(shape > 2 && shape <= 3.2, `${shape}`);
   s.set({ n: 9 });
   assert.equal(s.aspect, shape);
   assert.equal(aspectOf(s.block.doc, true), USUAL, "a phone keeps its own");

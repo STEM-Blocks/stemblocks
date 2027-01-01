@@ -252,6 +252,16 @@ export function addEntry(doc: StemDoc, section: string): Made {
       readouts: any,
       log: any,
     };
+    if (section === "cases") {
+      // A case needs a setting to change
+      if (!Object.values(doc.params ?? {}).some((q) => !q.hidden)) return addEntry(addEntry(doc, "params").doc, section);
+      // One button alone is no choice, so the first comes with a second
+      const [name, p] = Object.entries(doc.params!).find(([, q]) => !q.hidden)!;
+      const one = (id: string, v: number) => ({ id, label: say(id === "start" ? "Start" : "Another case"), set: { [name]: v }, watch: say("Say what to watch.") });
+      const more = list.length ? [one(freeName((n) => list.some((x) => isObj(x) && x.id === n), "case"), p.value)] : [one("start", p.value), one("case", p.max ?? p.value)];
+      const next = { ...doc, cases: [...list, ...more] } as StemDoc;
+      return { doc: list.length ? next : ordered(next), at: `cases.${list.length}` };
+    }
     const next = { ...doc, [section]: [...list, made[section] ?? blank(f.of!)] };
     return { doc: Object.hasOwn(doc, section) ? next : ordered(next), at: `${section}.${list.length}` };
   }

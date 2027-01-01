@@ -8,7 +8,7 @@ import { cameraOf, poseOf, type Camera } from "./camera.ts";
 import { boxOf, each, floorsOf, framesOf, PAGE, shapeOf, shapes, wordBox, type Box } from "./frame.ts";
 import { aspectOf } from "./layout.ts";
 import { light } from "./look.ts";
-import { dot, len, sub, unit } from "./math.ts";
+import { dot, len, sub, unit, type V3 } from "./math.ts";
 import type { Sim } from "./model.ts";
 import { bodiesAt } from "./onbody.ts";
 import type { Item, SceneRunner } from "./scene.ts";
@@ -488,7 +488,7 @@ export class Fit {
   }
   /** Checks whether arrows of a repeated family run through the tails of neighbouring arrows. */
   private crowded(run: SceneRunner): void {
-    const groups = new Map<string, { from: readonly [number, number, number]; d: readonly [number, number, number] }[]>();
+    const groups = new Map<string, { from: V3; d: V3 }[]>();
     for (const v of run.repeatedVectors()) {
       const list = groups.get(v.id);
       if (list) list.push(v);
