@@ -1,5 +1,5 @@
 /** The tools, resources and prompts. The core does the work, and `Pool` keeps it in bounds. */
-import { conversion, print, type Issue, type Patch, type StemDoc } from "@sulur/stemblocks";
+import { applyPatch, conversion, print, type Issue, type Patch, type StemDoc } from "@sulur/stemblocks";
 import { defaultMode, nearest } from "@sulur/stemblocks/internal";
 import { docSchema, formatList, formatOf, lessonGaps, noFormat, NODE_TYPES, partOf, proofInWords, ranked, SECTIONS, tooLarge, type Proof } from "@sulur/stemblocks/node";
 import { completable, McpServer, ResourceNotFoundError, ResourceTemplate, type CallToolResult } from "@modelcontextprotocol/server";
@@ -19,13 +19,14 @@ import { ARCHETYPES, scaffold } from "./scaffold.ts";
 export const VERSION: string = pkg.version;
 export type Setup = { roots: Roots; pool: Pool; /** Files may be written */ write?: boolean; /** The app says with each call in which folder it works, and that one counts */ workspace?: boolean };
 
-const INSTRUCTIONS = `StemBlocks turns a JSON document into an interactive physics model. These tools write, check, look at and edit such documents.
+const INSTRUCTIONS = `StemBlocks turns a JSON document into an interactive physics model. stem_make writes the .json file of a new block. Use it in place of a file tool such as Write: it adds the story, and what it writes passes the check.
 
 To write a block:
 1. stem_guide once, with topics ["skill", and every node type that you will use].
 2. stem_make once, with everything: the model, the nodes, the plots and a short lesson. It writes the story, sets every beat, repairs slips, saves the file and shows the end of each beat in one picture.
 3. Look at the picture. Does each beat show its idea, and is everything there that the task asks for? Send what is missing and what the answer names in one stem_patch, with only what changes. At most two patches.
 4. When it says "Finished. Stop here", stop and report. No further checks, pictures or reviews.
+A file that has no story yet needs one call more: stem_make with its path and only the lesson.
 Never send a whole document twice. Ask the guide only for a field that you still lack, and never guess one.
 
 Keep the document in a .json file and pass its path. Take numbers in an answer from stem_compute, not from memory.`;
@@ -144,7 +145,8 @@ const unfinished = (r: ReturnType<typeof plainReport>): string | undefined => {
 };
 const todo = (r: ReturnType<typeof plainReport>) => { const next = unfinished(r); return next ? { next } : {}; };
 /** What the document still lacks for a reader who is alone with it. Said last, when the model holds, because the lesson comes after it. */
-const unled = (doc: StemDoc, ok: boolean): string | undefined => {
+const unled = (doc: StemDoc, ok: boolean, path?: string): string | undefined => {
+  if (ok && !stage(doc) && !doc.story?.length && Object.keys(doc.nodes ?? {}).length) return `NOT A LESSON YET, because it has no story. Your one next call adds it and saves the file: stem_make with {${path === undefined ? '"save_to": "...", the same document' : `"path": ${JSON.stringify(path)}`}, "lesson": {"look": {"say"}, "ideas": [{"idea", "say", "because", "parts", "show"}], "predict": {"question", "right": {"text", "reply"}, "wrong": [{"text", "reply"}]}, "compare": {"say", "set", "against"}, "rule": {"tex", "symbols", "try"}}}. Leave it out only when the user asked for a bare figure`;
   const gaps = ok && !stage(doc) ? lessonGaps(doc) : [];
   return gaps.length ? `NOT A LESSON YET: ${gaps.join(". ")}. Send it with stem_patch and look at it with stem_render (beats: true). Leave it out only when the user asked for a bare figure` : undefined;
 };
@@ -353,20 +355,20 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
   const beat = { title: z.string().optional(), at: number.optional(), until: number.optional().describe("The moment at which the idea is seen best, such as just before the landing. The run stops there. Without it the run goes to its end"), show: some("Plots, readouts, equations or controls beside the scene in this beat") };
   server.registerTool("stem_make", {
     title: "Write a new block in one call",
-    description: `Makes a whole block from its model, its scene and a short lesson. Write only what is special here. It writes the story with all its settings, keeps parts out of sight until their idea, sets up the question and the comparison, repairs slips, checks, ${write ? "saves, " : ""}and shows the end of each beat in one picture. Then change it with stem_patch. The sections are those of the format (stem_guide); only lesson is special.`,
+    description: `Writes the .json file of a block, in place of a file tool: from its model, its scene and a short lesson. For a file that exists already give its path and only the lesson. Write only what is special here. It writes the story with all its settings, keeps parts out of sight until their idea, sets up the question and the comparison, repairs slips, checks, ${write ? "saves, " : ""}and shows the end of each beat in one picture. Then change it with stem_patch. The sections are those of the format (stem_guide); only lesson is special.`,
     inputSchema: z.looseObject({
       title: z.string().optional().describe('The mechanism, as in "How a capacitor charges". Not a question'),
       about: z.string().optional().describe("Two sentences: what this is, and what to try first. Not the answer"),
       params: anything("The controls: names, ranges, start values and units exactly as in the task. Constants with hidden: true"),
       vars: anything("Formulas, each with unit and label"), fns: anything("Functions"), states: anything("init and rate"), time: anything("duration. Leave it out when nothing runs"),
-      nodes: anything("The scene"), plots: anything("Charts"), readouts: anything("Names of the values that the task asks for"), equations: anything("Equations"), view: anything('Mostly left out. {"up": "z"} for a task with z up'),
+      nodes: anything("The scene"), plots: anything("Charts"), readouts: anything("Names of the values that the task asks for"), equations: anything("Equations"), cases: anything('Buttons, when there are several shapes or parts, each alone first and then together: [{"id", "label", "watch", "set"}]'), view: anything('Mostly left out. {"up": "z"} for a task with z up'),
       checks: anything("Two or more that would fail if the science were wrong. One must not reuse your own formulas"),
       lesson: z.looseObject({
         look: z.looseObject({ ...beat, say: z.string(), set: settingsOf("Controls that differ from their start") }).optional().describe("The start: names the main part and what to watch. No result yet"),
         ideas: z.array(z.looseObject({
           ...beat, idea: z.string().describe("One sentence that the reader can say afterwards"),
           say: z.string().optional().describe("What to see in the picture now, with live values such as {v}. One or two short sentences"),
-          because: z.string().describe("The cause: what acts on what, and why that gives the result. It is shown after say"),
+          because: z.string().describe("The cause in steps: what acts, on what, and so what. \"The water above pushes on the hole. In a full tank more water pushes, so the jet is faster\", and not \"pressure and flow balance\". It is shown after say"),
           holds: anything("A comparison that is true at the end of this beat if the picture shows the idea"),
           set: settingsOf("Controls that differ from their start. All others go back to it"),
           parts: some("Nodes that this idea is about. The others fade"),
@@ -375,21 +377,33 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
         predict: z.looseObject({
           question: z.string(), right: anything('{"text", "reply"}'), wrong: anything('[{"text", "reply"}]: what people believe, and what the picture shows instead'),
           idea: z.number().optional().describe("Before which idea it is asked, 1 by default"), from: settingsOf("The controls while the question waits, when they differ from their start"), to: settingsOf("The controls after the answer"),
-        }).optional().describe("Always send it: one question about what people get wrong, before the answer is seen"),
-        compare: z.looseObject({ ...beat, say: z.string(), set: settingsOf("The strong case"), against: settingsOf("The pale case"), label: z.string().optional().describe("Name of the pale case") }).optional().describe("Always send it: one control at two values, seen at the same time, far enough apart to look different"),
+        }).optional().describe("Always send it: one question about what people get wrong. What is asked must not stand on the screen before: not in look, not as a value, and the part that answers it goes in reveal"),
+        compare: z.looseObject({ ...beat, say: z.string(), set: settingsOf("The strong case"), against: settingsOf("The pale case"), }).optional().describe("Always send it: one control at two values, seen at the same time, far enough apart to look different"),
         rule: z.looseObject({ ...beat, tex: z.string().optional(), symbols: anything('Each symbol in words: {"m": "the mass"}'), say: z.string().optional().describe("The rule in words, for children instead of tex"), try: z.string().optional().describe("One thing to find out with a control") }).optional(),
       }).optional(),
+      path: z.string().max(1000).optional().describe("A block file that exists. Send the lesson with it, and sections only when they change"),
       save_to: z.string().max(1000).optional().describe(write ? "The new .json file" : "Not available: the server was started without --write"),
     }),
     annotations: write ? { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } : READS,
-  }, async ({ save_to, ...input }, ctx) => {
+  }, async ({ path: from, save_to: target, ...given }, ctx) => {
     try {
+      let [input, save_to, old]: [Record<string, unknown>, string | undefined, string | undefined] = [given, target ?? (write ? from : undefined), undefined];
+      // Only a lesson means the file that stands there, under whichever name it comes
+      const file = given.nodes === undefined && given.document === undefined ? from ?? target ?? last : undefined;
+      if (file !== undefined && given.lesson !== undefined) {
+        const { doc, text: was } = await load({ path: file });
+        const { story: _, learn: __, ...rest } = doc as unknown as Record<string, unknown>;
+        // The parts change one by one, and the story is the one of the lesson
+        input = { ...applyPatch(rest as unknown as StemDoc, Object.fromEntries(Object.entries(given).filter(([k]) => k !== "lesson")) as Patch), lesson: given.lesson };
+        old = was;
+        save_to = write ? target ?? file : undefined;
+      }
       if (save_to !== undefined && !write) throw new Error('This server may not write files. Leave out "save_to" and store the returned document with your own file tools, or ask the user to start the server with --write');
       const big = tooLarge(input);
       if (big) throw new Error(`The block: ${big}`);
       const to = save_to ?? (write && folders().length ? last ?? "block.json" : undefined);
       // Only a file that this tool wrote is written anew
-      const again = to !== undefined && made.has(await fileOf(folders(), to));
+      const again = to !== undefined && (made.has(await fileOf(folders(), to)) || (old !== undefined && to === file));
       if (to !== undefined) await mayWrite(folders(), to, again ? to : undefined);
       const m = await pool.run("make", { input, seconds: pool.seconds }, ctx.mcpReq.signal);
       return await deliver(m, to, again ? { path: to!, text: await readText(folders(), to!) } : undefined);
@@ -520,10 +534,11 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
         if (prove || ctx.mcpReq.signal.aborted) throw e;
       }
       const left = unfinished(r);
-      const lesson = bare || !r.laws.length ? undefined : unled(doc, r.ok);
+      const lesson = bare || (!r.laws.length && doc.story?.length) ? undefined : unled(doc, r.ok, a.path);
       const step = r.ok ? stage(doc) : undefined;
       const clean = r.ok && !step && !r.issues.length && !proof?.open.length && !proof?.left;
-      const next = !r.ok ? "Fix the errors, then check again. stem_guide gives the fields of a section or node type"
+      const next = lesson && !doc.story?.length ? `${proof?.open.length ? "Add checks for the formulas that none covers. " : ""}${left ?? "The model holds."}`
+        : !r.ok ? "Fix the errors, then check again. stem_guide gives the fields of a section or node type"
         : step ? `${step}${left ? `. ${left}` : ""}`
         : !r.laws.length ? "No law was tested. Add checks that would fail if the physics were wrong"
         : bare ? "The model holds. Now add nodes, and look at them with stem_render (review: true)"
@@ -719,7 +734,7 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
         const { image, notes } = drawn;
         const head = save_to !== undefined ? `Saved to ${save_to}.` : write && path !== undefined ? "It passes, but nothing was saved because save_to was omitted. Pass save_to to write the file." : "It passes. No file was written.";
         const step = stage(doc);
-        const lesson = unled(doc, r.ok);
+        const lesson = unled(doc, r.ok, save_to ?? path);
         const content: CallToolResult["content"] = [image, text([head, ...inWords(r), ...notes, ...(lesson ? [lesson] : []), ...(step ? [step] : [])].join("\n"))];
         if (echo) content.push({ type: "text", text: print(doc) });
         return { content };
@@ -728,11 +743,12 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
         const blind = patch.nodes ? "You have not seen this change yet. Look at it with stem_render before you go on, and pass render with the next patch" : undefined;
         const stageNow = stage(doc);
         const step = [blind, stageNow].filter((x) => x !== undefined).join(". ");
-        const lesson = r.laws.length ? unled(doc, r.ok) : undefined;
+        const lesson = r.laws.length || !doc.story?.length ? unled(doc, r.ok, save_to) : undefined;
         return { content: [text([`Saved to ${save_to}.`, ...inWords(r), ...(lesson ? [lesson] : []), ...(step ? [step] : [])].join("\n"))], structuredContent: { ...todo(r), ...(step ? { stage: step } : {}), ...r, saved: save_to } };
       }
       if (!echo) {
-        return { content: [text(["It passes, but nothing was saved because save_to was omitted. Pass save_to to write the file.", ...inWords(r)].join("\n"))], structuredContent: { ...todo(r), ...r } };
+        const lesson = doc.story?.length ? undefined : unled(doc, r.ok, path);
+        return { content: [text(["It passes, but nothing was saved because save_to was omitted. Pass save_to to write the file.", ...inWords(r), ...(lesson ? [`After it is saved: ${lesson}`] : [])].join("\n"))], structuredContent: { ...todo(r), ...r } };
       }
       // The document last and alone, so that it can be copied
       return { content: [text(["It passes. The new document follows. No file was written.", ...inWords(r)].join("\n")), { type: "text", text: print(doc) }], structuredContent: { ...r, document: doc as unknown as Record<string, unknown> } };

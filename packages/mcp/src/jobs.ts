@@ -73,7 +73,7 @@ const JOBS = {
     // In the words of the lesson, which is what the author wrote
     const gaps = lessonGaps(doc).map((g) => !first.lesson ? g
       : g.startsWith("No beat asks for a guess") ? 'The lesson has no "predict". Send {"lesson": {"predict": {"question", "right": {"text", "reply"}, "wrong": [{"text", "reply"}]}}}, about what people get wrong'
-      : g.startsWith("No beat puts two cases") ? 'The lesson has no "compare". Send {"lesson": {"compare": {"say", "set": {...}, "against": {...}, "label"}}}, with one control at two values that look different'
+      : g.startsWith("No beat puts two cases") ? 'The lesson has no "compare". Send {"lesson": {"compare": {"say", "set": {...}, "against": {...}}}}, with one control at two values that look different'
       : g);
     const points = [
       ...warned.filter((i) => i.weight === 1).map((i) => said(doc, i, i.paths)),

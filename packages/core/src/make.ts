@@ -3,21 +3,25 @@
  * worked out from these is worked out here: the beats with all their settings, what waits behind a question, what is
  * pale beside what. The result is an ordinary document. `mend` then repairs what has one clear repair.
  */
+import { compileBlock, compiled } from "./block.ts";
 import { check, type Report } from "./check.ts";
 import { nearest } from "./expr.ts";
+import { Sim } from "./model.ts";
 import { applyPatch, type Patch } from "./patch.ts";
 import { moreErrors, suggestFixes } from "./repair.ts";
 import { repairs } from "./repairs.ts";
 import { NODES } from "./spec.ts";
+import { unitText } from "./text.ts";
 import type { Issue, StemDoc } from "./types.ts";
 import { weightOf } from "./weight.ts";
+import { reworded } from "./wording.ts";
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
 const list = (v: unknown): unknown[] => (v === undefined || v === null ? [] : Array.isArray(v) ? v : isObj(v) && !("say" in v || "idea" in v || "text" in v) ? Object.values(v) : [v]);
 const text = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 /** A symbol without its dollars. A Greek letter that is written as a word becomes the letter. */
-const maths = (s: string) => s.replace(/^\$+|\$+$/g, "").replace(/^(?:alpha|beta|gamma|delta|epsilon|zeta|eta|theta|kappa|lambda|mu|nu|xi|rho|sigma|tau|phi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Sigma|Phi|Psi|Omega)(?![a-zA-Z])/, "\\$&");
+const maths = (s: string) => s.replace(/^\$+|\$+$/g, "").replace(/^(?:alpha|beta|gamma|delta|epsilon|zeta|eta|theta|kappa|lambda|mu|nu|xi|pi|rho|sigma|tau|phi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Sigma|Phi|Psi|Omega)(?![a-zA-Z])/, "\\$&").replace(/^([A-Z])([a-z]{1,3})$/, "$1_{$2}");
 /** With a full stop, so that the next sentence can follow */
 const sentence = (s: string) => (s && !/[.!?:]$/.test(s) ? `${s}.` : s);
 const slug = (s: string) => s.normalize("NFD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48).replace(/-+$/, "");
@@ -73,6 +77,14 @@ export function written(given: Obj): { doc: StemDoc; notes: string[] } {
     // Names as one text, or a map where the format has a list
     if (typeof v === "string") doc[k] = v.split(/\s*,\s*/).filter(Boolean);
     else if (isObj(v)) doc[k] = "expr" in v || "when" in v ? [v] : Object.entries(v).map(([n, x]) => (k !== "readouts" || !known(n) ? x : isObj(x) ? { expr: n, ...x } : n));
+  }
+  // `equations` are shown formulas. A text there is a helper value, and belongs to the model
+  if (isObj(doc.equations) && Object.values(doc.equations).some((x) => typeof x === "string")) {
+    const helpers = Object.entries(doc.equations).filter(([, x]) => typeof x === "string");
+    const shown = Object.fromEntries(Object.entries(doc.equations).filter(([, x]) => typeof x !== "string"));
+    doc.vars = { ...Object.fromEntries(helpers.filter(([n]) => !known(n)).map(([n, expr]) => [n, { expr }])), ...(isObj(doc.vars) ? doc.vars : {}) };
+    if (Object.keys(shown).length) doc.equations = shown; else delete doc.equations;
+    notes.push(`equations.${helpers.map(([n]) => n).join(", ")}: moved to vars, because they are formulas of the model`);
   }
   const params: Obj = isObj(doc.params) ? { ...doc.params } : {};
   for (const [k, v] of Object.entries(params)) if (typeof v === "number") params[k] = { value: v, hidden: true };
@@ -133,11 +145,51 @@ function coloured(nodes: unknown, ideas: readonly Obj[]): string[] {
   return done;
 }
 
+/** When the run is over, with the settings that it starts from. Nothing when that cannot be worked out yet. */
+function lasts(doc: Obj, set: Obj = {}): number | undefined {
+  const own = isObj(doc.time) ? doc.time.duration : undefined;
+  if (typeof own === "number") return own;
+  try {
+    const { story: _, learn: __, ...bare } = doc;
+    // The counter of the beats comes only after them
+    const params = { beat: { value: 0, hidden: true }, ...(isObj(doc.params) ? doc.params : {}) } as Obj;
+    for (const [k, value] of Object.entries(set)) if (isObj(params[k])) params[k] = { ...params[k], value };
+    const b = compileBlock({ ...bare, params } as unknown as StemDoc);
+    const end = compiled(b) ? new Sim(b.program).duration : NaN;
+    return Number.isFinite(end) ? +end.toPrecision(6) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** What the pale case is called: by the control that makes it another one, and not by what an author took it for. */
+function caseName(params: Obj, set: Obj): string {
+  const one = ([k, v]: [string, unknown]) => {
+    const p = isObj(params[k]) ? params[k] : {};
+    const option = list(p.options).find((o) => isObj(o) && o.value === v) as Obj | undefined;
+    if (option && text(option.label)) return text(option.label);
+    const unit = text(p.unit);
+    return `${text(p.label).split(/\s*[(:,]/)[0] || k} = ${String(v)}${!unit || unit === "1" ? "" : unit === "deg" ? "°" : ` ${unitText(unit)}`}`;
+  };
+  // Two controls say enough
+  return Object.entries(set).slice(0, 2).map(one).join(", ");
+}
+
+/** Words that name the same arrow */
+const SAME: Record<string, string> = { gravity: "weight", weight: "gravity" };
+/** The parts that the words speak of: by a link, by their name on the picture or by their name in the document. */
+function spoken(nodes: Obj, said: string): string[] {
+  const links = new Set([...said.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]));
+  const bare = ` ${said.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\$[^$]*\$|\{[^}]*\}/g, " ").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ")} `;
+  const heard = (name: string) => name.length > 2 && [name, `${name}s`, name.replace(/s$/, ""), SAME[name]].some((n) => n && bare.includes(` ${n} `));
+  return Object.entries(nodes).filter(([id, n]) => links.has(id) || (isObj(n) && [id.replace(/([a-z])([A-Z])/g, "$1 $2"), text(n.label).replace(/\$[^$]*\$|\{[^}]*\}/g, " ")].some((x) => heard(x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim())))).map(([id]) => id);
+}
+
 /** Story and ideas from the lesson. It adds to `params` and to the `show` of nodes what keeps an answer out of sight. */
 function told(l: Obj, params: Obj, doc: Obj): Obj {
   const base: Obj = Object.fromEntries(Object.entries(params).filter(([, p]) => isObj(p) && !p.hidden && typeof p.value === "number").map(([k, p]) => [k, (p as Obj).value]));
   const ideas = list(l.ideas).filter(isObj);
-  const look: Obj = isObj(l.look) ? l.look : { say: text(l.look) };
+  const look: Obj = isObj(l.look) ? { ...l.look } : { say: text(l.look) };
   const compare = isObj(l.compare) ? l.compare : undefined;
   const rule: Obj | undefined = isObj(l.rule) ? l.rule : text(l.rule) ? { say: text(l.rule) } : undefined;
   const predict = isObj(l.predict) ? l.predict : undefined;
@@ -165,6 +217,11 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
   const now = (n: number, own?: Obj) => ({ ...base, ...own, ...(count ? { [count]: n } : {}) });
   const timed = doc.time !== undefined;
   const span = (x: Obj) => (timed ? { ...(typeof x.at === "number" ? { at: x.at } : { at: 0 }), ...(typeof x.until === "number" ? { until: x.until } : {}) } : {});
+  /** A beat that names no end plays the whole run, so that its words are true where it stands */
+  const whole = (x: Obj, set: Obj) => {
+    const end = timed && typeof x.until !== "number" ? lasts(doc, set) : undefined;
+    return span(end !== undefined && end > (typeof x.at === "number" ? x.at : 0) ? { ...x, until: end } : x);
+  };
   const show = (x: Obj, also: string[] = []) => ({ show: [...new Set([...list(x.show).filter((s): s is string => typeof s === "string"), ...also])] });
   const ids = new Set(["look", "compare", "rule"]);
   const idOf = (x: Obj, n: number) => {
@@ -174,6 +231,21 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
     return id;
   };
 
+  const plots = isObj(doc.plots) ? doc.plots : {};
+  /** The chart of a quantity that an idea shows comes with it */
+  const drawnIn = (x: Obj) => {
+    const names = shownBy(x);
+    if (names.some((s) => Object.hasOwn(plots, s))) return [];
+    const has = (p: unknown) => isObj(p) && list(p.y).some((y) => names.includes(text(isObj(y) ? y.expr : y)));
+    return Object.keys(plots).filter((k) => has(plots[k])).slice(0, 1);
+  };
+  const shownBy = (x: unknown) => (isObj(x) ? list(x.show) : []).filter((s): s is string => typeof s === "string");
+  /** The charts that the ideas stood beside. They stay for the comparison and the rule, unless these name others */
+  const used = [...new Set(ideas.flatMap((x) => [...shownBy(x), ...drawnIn(x)]).filter((s) => Object.hasOwn(plots, s)))];
+  const charts = (x: Obj) => (shownBy(x).some((s) => Object.hasOwn(plots, s)) ? [] : (used.length ? used : Object.keys(plots).slice(0, 1)).slice(-2));
+  // What is asked for does not stand there before the question
+  if (asks) look.show = shownBy(look).filter((s) => !ideas.some((x) => shownBy(x).includes(s)));
+
   const story: Obj[] = [{ id: "look", title: text(look.title) || "First look", ...span(look), set: now(0, setOf(look.set)), ...show(look), say: sentence(text(look.say)) }];
   const learn: Obj[] = [];
   for (const [i, x] of ideas.entries()) {
@@ -182,13 +254,15 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
     const because = text(x.because);
     const to = i + 1 === asks ? setOf(predict!.to) : undefined;
     const set = now(i + 1, { ...setOf(x.set), ...to });
-    const focus = [...new Set([...list(x.parts), ...list(x.reveal)])].filter((p): p is string => typeof p === "string" && Object.hasOwn(nodes, p));
+    const own = [...list(x.parts), ...list(x.reveal)].filter((p): p is string => typeof p === "string" && Object.hasOwn(nodes, p));
+    // What the words speak of must not fade
+    const focus = own.length ? [...new Set([...own, ...spoken(nodes, `${idea} ${text(x.say)} ${because}`)])] : [];
     story.push({
-      id, title: text(x.title) || short(idea), ...span(x), set,
+      id, title: text(x.title) || short(idea), ...whole(x, set), set,
       ...(i + 1 === asks ? { ask: question(predict!, now(i, setOf(predict!.from)), because) } : {}),
       // Most parts in the light is no light
       ...(focus.length && focus.length < Object.keys(nodes).length ? { focus } : {}),
-      ...show(x), say: both(text(x.say) || idea, because),
+      ...show(x, i + 1 >= asks ? drawnIn(x) : []), say: both(text(x.say) || idea, because),
     });
     learn.push({ idea: sentence(idea), because: sentence(because), beat: id, ...(x.holds !== undefined ? { holds: x.holds } : {}) });
   }
@@ -197,10 +271,11 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
     const other = setOf(compare.against) ?? {};
     const keys = [...new Set([...Object.keys(live), ...Object.keys(other)])];
     const idea = text(compare.idea);
+    const pale = Object.fromEntries(keys.filter((k) => other[k] !== undefined || base[k] !== undefined).map((k) => [k, other[k] ?? base[k]]));
     story.push({
-      id: "compare", title: text(compare.title) || short(idea || "Two cases together"), ...span(compare), set: now(ideas.length, live),
-      pin: { set: Object.fromEntries(keys.filter((k) => other[k] !== undefined || base[k] !== undefined).map((k) => [k, other[k] ?? base[k]])), label: text(compare.label) || "The other case", ...(typeof compare.beside === "boolean" ? { beside: compare.beside } : {}) },
-      ...show(compare), say: both(text(compare.say) || idea, text(compare.because)),
+      id: "compare", title: text(compare.title) || short(idea || "Two cases together"), ...whole(compare, { ...base, ...live }), set: now(ideas.length, live),
+      pin: { set: pale, label: caseName(params, Object.fromEntries(Object.entries(pale).filter(([k, v]) => v !== (live[k] ?? base[k])))) || "The other case", ...(typeof compare.beside === "boolean" ? { beside: compare.beside } : {}) },
+      ...show(compare, charts(compare)), say: both(text(compare.say) || idea, text(compare.because)),
     });
     if (idea && text(compare.because) && learn.length < 5) learn.push({ idea: sentence(idea), because: sentence(text(compare.because)), beat: "compare", ...(compare.holds !== undefined ? { holds: compare.holds } : {}) });
   }
@@ -212,9 +287,13 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
     const tries = text(rule.try).toLowerCase();
     // The controls that the task for the reader names, or else the first ones
     const named = controls.filter((k) => new RegExp(`(?<![a-z0-9_])${k.toLowerCase()}(?![a-z0-9_])`).test(tries) || words(text((params[k] as Obj).label)).some((w) => tries.includes(w)));
+    // The rule is read from what has come out, so the run stands at its end and not at its start
+    const last = ideas.at(-1);
+    const end = typeof rule.at === "number" ? rule.at : typeof last?.until === "number" ? last.until : timed ? lasts(doc, { ...base, ...setOf(last?.set), ...setOf(rule.set) }) : undefined;
+    const until = typeof rule.until === "number" ? rule.until : end;
     story.push({
-      id: "rule", title: text(rule.title) || "The rule", ...span(rule), set: now(ideas.length, setOf(rule.set)),
-      ...show(rule, (named.length ? named : controls).slice(0, 4)),
+      id: "rule", title: text(rule.title) || "The rule", ...span({ at: end, until }), set: now(ideas.length, { ...setOf(last?.set), ...(predict && asks === ideas.length ? setOf(predict.to) : {}), ...setOf(rule.set) }),
+      ...show(rule, [...charts(rule), ...(named.length ? named : controls).slice(0, 4)]),
       say: [sentence(text(rule.say)), tex && `$${tex}$.`, means, sentence(text(rule.try))].filter(Boolean).join(" "),
     });
   }
@@ -264,6 +343,13 @@ function repair(doc: StemDoc, { path, message, hint = "" }: Issue): string | und
       if (idea) idea.holds ??= p.value;
       drop(p);
       return `${at}: ${idea ? "moved to the idea in learn" : "taken out, because no idea belongs to this beat"}`;
+    }
+    // Beats have `set`, and checks have `with` for the same
+    if (/^checks\.\d+\.set$/.test(path) && isObj(p.value)) {
+      const c = p.in as Obj;
+      c.with = { ...p.value, ...(isObj(c.with) ? c.with : {}) };
+      drop(p);
+      return `${at} is now with`;
     }
     const close = /^Did you mean "([^"]+)"/.exec(hint)?.[1];
     if (close && !(close in p.in)) {
@@ -331,7 +417,7 @@ function repair(doc: StemDoc, { path, message, hint = "" }: Issue): string | und
     for (const b of (d.story ?? []) as Obj[]) for (const k of ["at", "until"]) delete b[k];
     return "story: moments taken out, because nothing runs in time";
   }
-  if ((m = /^Write `"len": ("[^"]+"|[\d.e+-]+)`(?: in (.+?))?(?:, all of them|, and |\.|$)/.exec(hint))) {
+  if ((m = /^Write `"len": ("[^"]+"|[\d.e+-]+)`(?: in (.+?))?(?: here too)?(?:, all of them|, and |, so that |\.|$)/.exec(hint))) {
     const len = JSON.parse(m[1]) as unknown;
     const own = /^nodes\.([^.]+)/.exec(path)?.[1];
     const all = (m[2] && !/this arrow/.test(m[2]) ? quoted(m[2]) : [own!]).filter((n) => isObj(nodes[n]));
@@ -442,6 +528,14 @@ export function mend(given: StemDoc, ms = 12_000): { doc: StemDoc; notes: string
       failed.add(keyOf(i));
     }
     if (!any) break;
+  }
+  if (report.ok) {
+    const { doc: next, did } = reworded(doc);
+    const after = did.length ? whole(next) : report;
+    if (did.length && after.ok) {
+      [doc, report] = [next, after];
+      notes.push(...did);
+    }
   }
   const more = report.ok ? repairs(doc) : undefined;
   if (more) {

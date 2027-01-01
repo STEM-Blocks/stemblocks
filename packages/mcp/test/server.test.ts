@@ -389,7 +389,8 @@ test("the checks are tested as well", async () => {
   assert.match(weak.structuredContent!.next, /^Add checks for the formulas/);
   assert.equal((await call(reads, "stem_check", { document: poor, prove: false })).structuredContent!.proof, undefined);
   assert.doesNotMatch(good.structuredContent!.next, /Good enough\. Stop here/);
-  assert.match(good.structuredContent!.next, /review: true/);
+  // Without a story the one call that is missing is named, and nothing beside it
+  assert.match(good.structuredContent!.next, /one next call[^\n]*stem_make/);
 });
 
 test("stem_guide aliases common names, stem_blocks avoids substring traps, and stem_render supports review", async () => {

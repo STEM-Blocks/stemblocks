@@ -1,6 +1,6 @@
 /** One call for a whole block, and short answers after it. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -61,6 +61,17 @@ test("one call makes, saves and shows a block, a patch needs no path, and then i
     assert.equal((await call("stem_make", { ...typo, save_to: "c.json" })).bad, true);
     const mended = await call("stem_patch", { document: { title: "How a tank runs dry" }, patch: { vars: { v: { expr: "sqrt(2*g*max(h, 0))" } } } });
     assert.match(mended.said, /Saved to c\.json/);
+    // A file without a story: the one call that is missing is named, and it needs the lesson alone
+    const { lesson, ...plain } = example();
+    writeFileSync(join(root, "d.json"), JSON.stringify({ stem: 1, id: "d", ...plain }));
+    for (const [tool, args] of [["stem_check", {}], ["stem_patch", { patch: { title: "How a tank gets dry" }, save_to: "d.json" }]] as const) {
+      const said = (await call(tool, { path: "d.json", ...args })).said;
+      assert.match(said, /stem_make[^\n]*path[^\n]*d\.json[^\n]*lesson/, said);
+    }
+    const led = await call("stem_make", { path: "d.json", lesson });
+    assert.deepEqual([led.bad, led.pictures], [false, 1], led.said);
+    const full = JSON.parse(readFileSync(join(root, "d.json"), "utf8"));
+    assert.deepEqual([full.story.length, full.title], [5, "How a tank gets dry"]);
     // A file that somebody else wrote is not written over
     const other = await call("stem_make", { ...example(), save_to: "../x.json" });
     assert.equal(other.bad, true);

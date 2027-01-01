@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { check, ends, lessonGaps, mend, relearned, written } from "../src/node.ts";
 import { Stem, type StemDoc } from "../src/index.ts";
+import { asMaths, unitOnce } from "../src/wording.ts";
 
 const skill = readFileSync(new URL("../../../skills/stemblocks/SKILL.md", import.meta.url), "utf8");
 const example = () => JSON.parse(/```json\n([\s\S]*?)```/.exec(skill)![1]) as Record<string, any>;
@@ -21,8 +22,9 @@ test("every beat sets every control, and the answer waits behind the question", 
   for (const b of doc.story!) assert.deepEqual(Object.keys(b.set!).sort(), ["beat", "d", "h0"], b.id);
   const [, first, second] = doc.story!;
   assert.deepEqual([first.ask!.set!.beat, first.set!.beat, second.set!.beat], [0, 1, 2]);
-  assert.deepEqual(first.focus, ["water", "quarter"]);
-  assert.match(first.say as string, /The level is now \{h\}\. The full tank pushes hard/);
+  // The tank is named in the reason
+  assert.deepEqual(first.focus, ["water", "quarter", "tank"]);
+  assert.match(first.say as string, /The level is now \{h\}\. The water above pushes on the hole/);
   assert.equal(first.ask!.options!.filter((o) => o.right).length, 1);
   const c = beat(doc, "compare");
   assert.deepEqual([c.set!.d, c.pin!.set, c.focus], [0.08, { d: 0.04 }, undefined]);
@@ -106,11 +108,11 @@ test("what has one clear repair is repaired and told, and nothing else", () => {
   e.lesson.look.say = "The [tank](tankk) is full, and [this](nothing_like_it) too.";
   e.lesson.ideas[0].show = ["level", "T", "no_such_thing"];
   e.readouts = [{ id: "h", expr: "h" }, "v"];
-  e.checks.push({ about: "It starts full", expr: "h", equals: "h0", with: { t: 0 } });
+  e.checks.push({ about: "It starts full", expr: "h", equals: "h0", with: { t: 0 } }, { about: "A full tank at first", expr: "h", equals: "h0", set: { h0: 1.2 }, at: 0 });
   const { doc, notes, report } = mend(written(e).doc);
   assert.equal(report.ok, true, JSON.stringify(report.issues));
   const said = notes.join("\n");
-  for (const part of [/nodes\.water\.note/, /"tankk" goes to "tank"/, /"nothing_like_it" is plain words/, /readouts: "T" added/, /"no_such_thing" taken out/, /checks\.1: the moment/]) assert.match(said, part);
+  for (const part of [/nodes\.water\.note/, /"tankk" goes to "tank"/, /"nothing_like_it" is plain words/, /readouts: "T" added/, /"no_such_thing" taken out/, /checks\.1: the moment/, /checks\.2\.set is now with/]) assert.match(said, part);
   assert.match(doc.story![0].say as string, /^The \[tank\]\(tank\) is full, and this too\.$/);
   // `t` where a pure number is meant, and a word for a unit
   const time = example();
@@ -132,4 +134,44 @@ test("what has one clear repair is repaired and told, and nothing else", () => {
   const after = mend(written(wrong).doc);
   assert.equal(after.report.ok, false);
   assert.equal(after.doc.states!.h.rate, "-2*(d/D)^2*v");
+});
+
+test("the pale case has the name of its setting, charts stay, and the rule stands at the end of the run", () => {
+  const e = example();
+  e.lesson.compare.label = "Wide hole";
+  e.lesson.look.show = ["level", "T"];
+  const { doc } = written(e);
+  const c = beat(doc, "compare"), r = beat(doc, "rule");
+  assert.equal(c.pin!.label, "Width of the hole = 0.04 m");
+  assert.deepEqual([c.show, r.show!.includes("level"), r.at, r.until], [["level"], true, 35, 35]);
+  assert.deepEqual(doc.story![0].show, ["T"], "what an idea leads to is not there before the question");
+  // Without `until` the run is measured, also when its length is a formula
+  delete e.lesson.ideas[1].until;
+  assert.ok(Math.abs((beat(written(e).doc, "rule").at as number) - 45.15) < 0.1);
+  // and an idea plays to the end, with the chart of what it shows
+  const idea = written(e).doc.story![2];
+  assert.ok(Math.abs((idea.until as number) - 45.15) < 0.1);
+  e.lesson.ideas[1].show = ["h"];
+  assert.deepEqual(written(e).doc.story![2].show, ["h", "level"]);
+  // Helpers that were written as shown formulas
+  const helped = example();
+  helped.equations = { half: "h0/2", v: "sqrt(2*g*h)" };
+  const moved = written(helped).doc;
+  assert.deepEqual([moved.equations, (moved.vars!.half as { expr: string }).expr, (moved.vars!.v as { expr: string }).expr], [undefined, "h0/2", "sqrt(2*g*max(h, 0))"]);
+  // A choice goes by the name of its button
+  e.params.d.options = [{ value: 0.04, label: "Narrow hole" }, { value: 0.06, label: "Hole" }, { value: 0.08, label: "Wide hole" }];
+  assert.equal(beat(written(e).doc, "compare").pin!.label, "Narrow hole");
+});
+
+test("a unit stands once, and formulas in the words are maths", () => {
+  const unit = (n: string) => ({ M: "N*m", angle: "deg", v: "m/s" })[n];
+  assert.equal(unitOnce("{angle} degrees, {M} N m, {v:2} m/s. {2*v|m/s} m/s, {v} metres", unit), "{angle}, {M}, {v:2}. {2*v|m/s}, {v} metres");
+  const known = new Set(["b", "n", "R", "F", "H", "v"]);
+  const both = (s: string) => asMaths(s, known);
+  assert.equal(both("area pi f(x)^2, width b/n. The line x/2."), "area $\\pi f(x)^{2}$, width $b/n$. The line $x/2$.");
+  assert.equal(both("r x F is R F sin(angle)"), "$r \\times F$ is $R F \\sin(\\text{angle})$");
+  const titled = example();
+  titled.lesson.ideas[0].title = "A slice has the area pi r^2";
+  assert.equal(mend(written(titled).doc).doc.story![1].title, "A slice has the area π r²");
+  for (const s of ["g is 9.81 m/s^2, 5 m^2 at 20 mm/s", "a plan B is 1/2 + 1/3 of 8 discs", "$x^2$ and {v^2|m^2/s^2}", "the area R F sin of the angle"]) assert.equal(both(s), s);
 });

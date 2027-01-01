@@ -87,6 +87,7 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `check.ts`, `sight.ts` | The checker; whether play and each control change what a reader sees |
 | `repair.ts` | All errors of a document at once, also those that a first one hides |
 | `make.ts` | A whole document from a model, a scene and a short lesson: the beats with all their settings, what waits for its idea, the comparison. `mend` repairs every slip that has one clear repair |
+| `wording.ts` | The words of a document as a reader needs them: a unit once, and formulas as maths |
 | `repairs.ts` | What can be put right without asking the author, as one patch: pale copies, symbols at the controls, whole numbers; short hints for the rest |
 | `hold.ts`, `withhold.ts` | The moment at which a run is over, such as a landing; parts that would answer a question and wait for it |
 | `translate.ts` | A document in another language, from a list of its sentences. The lists are in `blocks/id` |
