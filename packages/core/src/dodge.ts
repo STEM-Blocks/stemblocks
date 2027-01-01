@@ -29,8 +29,8 @@ const GLANCE = 150;
 const LETTER = 8.4;
 /** How badly a name may stand while things move, in heights of its letters */
 const BEARS = 6;
-/** The same once everything is at rest */
-const RESTS = 3;
+/** The same once everything is at rest. Then nothing hops any more, so a name leaves a line that runs through it */
+const RESTS = 1;
 const HANDLE_R = 13;
 const CLEAR = 4;
 /** Horizontal and vertical breathing room between two labels (accounts for 4 px text casing). */
