@@ -1,3 +1,4 @@
+import { unpressed } from "../src/make.ts";
 /** A whole block from a model, a scene and a short lesson. */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -297,4 +298,10 @@ test("a swing has no end, and a run that does not compile is left alone", () => 
   const swing = new Timing({ stem: 1, id: "s", title: "S", about: "", params: {}, states: { x: { init: 1, rate: "v", unit: "m" }, v: { init: 0, rate: "-9*x/(1*1)", unit: "m" } }, time: { duration: 20 }, nodes: {} } as never);
   if (swing.known) assert.equal(swing.swings({}), true);
   assert.equal(new Timing({ stem: 1, id: "s", title: "S", about: "", nodes: { a: { type: "box", at: ["q", 0, 0] } } } as never).lasts(), undefined);
+});
+test("the opening plays by itself, so its words do not ask to press play", () => {
+  assert.equal(unpressed("Two springs hold the beam. Press play and watch both springs."), "Two springs hold the beam. Watch both springs.");
+  assert.equal(unpressed("A flat region. Press play: it turns once."), "A flat region. It turns once.");
+  assert.equal(unpressed("Drag the scene to turn it, and press play."), "Drag the scene to turn it.");
+  assert.equal(unpressed("A ball is thrown."), "A ball is thrown.");
 });

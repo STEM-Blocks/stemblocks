@@ -252,7 +252,7 @@ function Apart({ of: { f, digits, unit, src, show } }: { of: Compared }) {
     // As many decimals as the value beside it, and nothing left of rounding
     const { k, b } = changeOf({ unit }, stem.env) ?? { k: 1, b: 0 };
     const most = Math.max(topOf(src, v, stem.env), Math.abs(v), Math.abs(was));
-    return Math.abs(v - was) <= most * 1e-6 ? "" : `${words.pinned.toLowerCase()} ${fmt(was * k + b, digits, stem.locale, most * k)}`;
+    return Math.abs(v - was) <= most * 1e-6 ? "" : `${(pin.separated ? words.compared : words.pinned).toLowerCase()} ${fmt(was * k + b, digits, stem.locale, most * k)}`;
   };
   const ref = useLive<HTMLElement>(stem, (el) => {
     const s = text();

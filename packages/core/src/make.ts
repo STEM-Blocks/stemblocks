@@ -54,6 +54,11 @@ const both = (say: string, because: string): string => {
   return !because || (b.length > 0 && b.filter((w) => a.has(w)).length / b.length > 0.6) ? sentence(say) : `${sentence(say)} ${sentence(because)}`.trim();
 };
 
+/** The opening plays by itself, so its words do not ask for it: "Press play and watch the ball." is "Watch the ball." */
+export const unpressed = (s: string): string => s
+  .replace(/(^|[.!?]\s+)press play(?:\s+(?:and|to)\s+|[:,]\s*(?:and\s+)?)(\S)/gi, (_, a: string, c: string) => a + c.toUpperCase())
+  .replace(/(?:,?\s*(?:and|then|and then))\s+press play(?=[.!])/gi, "")
+  .replace(/(^|[.!?]\s+)press play[.!]\s*/gi, "$1").trim();
 /** The document that an author means. `notes` tells what was changed on the way. */
 export function written(given: Obj): { doc: StemDoc; notes: string[] } {
   const notes: string[] = [];
@@ -198,6 +203,7 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
   const base: Obj = Object.fromEntries(Object.entries(params).filter(([, p]) => isObj(p) && !p.hidden && typeof p.value === "number").map(([k, p]) => [k, (p as Obj).value]));
   const ideas = list(l.ideas).filter(isObj);
   const look: Obj = isObj(l.look) ? { ...l.look } : { say: text(l.look) };
+  look.say = unpressed(text(look.say));
   const compare = isObj(l.compare) ? l.compare : undefined;
   const rule: Obj | undefined = isObj(l.rule) ? l.rule : text(l.rule) ? { say: text(l.rule) } : undefined;
   const predict = isObj(l.predict) ? l.predict : undefined;
