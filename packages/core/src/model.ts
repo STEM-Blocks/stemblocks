@@ -42,6 +42,8 @@ export type Program = {
   fieldVars: Program["vars"];
   /** Length of the run, which may follow the settings */
   duration: Fn;
+  /** When the run is over before that: see `hold.ts` */
+  held?: (e: Env) => number;
   /** The same as it was written, which can be zero or no number. For the checker */
   length: Fn;
 };
@@ -834,6 +836,10 @@ export class Sim {
   /** Phases of flows, kept by whoever plays the model */
   live: Float64Array | null = null;
   private span = 0;
+  /** The run as the document writes it. The model is solved up to there, also where the page holds before */
+  private length = 0;
+  /** Goes to the written end, for whoever looks for the real one */
+  whole = false;
   /** A setting changed since the formulas that stand still were worked out */
   private stale = true;
   private readonly y: Float64Array;
@@ -890,7 +896,8 @@ export class Sim {
     e.work = 12 * LIMIT;
     this.mark(e);
     for (const v of p.vars) if (!v.moves) e[v.slot] = v.f(e);
-    this.span = p.duration(e);
+    this.length = this.span = p.duration(e);
+    if (p.held && !this.whole) this.span = Math.min(this.span, p.held(e));
     e.work = work;
     this.stale = false;
   }
@@ -929,15 +936,15 @@ export class Sim {
     for (const v of p.vars) if (!v.moves) e[v.slot] = v.f(e);
     this.fields = [];
     for (const f of p.fields) {
-      const key = `${this.duration}|${[...f.deps].map((s) => e[s]).join()}`;
-      this.fields.push(yield* recall(f, key, () => fieldSteps(f, e, this.duration, (t) => {
+      const key = `${this.length}|${[...f.deps].map((s) => e[s]).join()}`;
+      this.fields.push(yield* recall(f, key, () => fieldSteps(f, e, this.length, (t) => {
         e[p.t] = t;
         for (const v of p.fieldVars) e[v.slot] = v.f(e);
       })));
     }
     e[p.t] = 0;
     e.fields = this.fields;
-    this.run = this.y.length ? yield* recall(p, `${this.duration}|${p.params.filter((s) => p.solves.has(s.slot)).map((s) => e[s.slot]).join()}`, () => solveSteps(p, e, this.duration, looseness(p.doc.time?.tol))) : null;
+    this.run = this.y.length ? yield* recall(p, `${this.length}|${p.params.filter((s) => p.solves.has(s.slot)).map((s) => e[s.slot]).join()}`, () => solveSteps(p, e, this.length, looseness(p.doc.time?.tol))) : null;
     e.reach = this.run?.reach(p.states.filter((s) => !s.live).map((s) => s.slot));
     this.dirty = false;
   }

@@ -1408,6 +1408,8 @@ export class SceneRunner {
         for (let i = 0; i < 3; i++) out[k + i] = NaN;
         return;
       }
+      // A place that is no number, such as that of a ball that has landed, has no copy, and is no point of the path
+      for (let i = 0; i < 3; i++) out[k + i] = NaN;
       eachCopy(node, probe, o.explode ?? 0, (m) => {
         for (let i = 0; i < 3; i++) out[k + i] = m[12 + i];
         return false;
@@ -1440,7 +1442,12 @@ export class SceneRunner {
     const pts: number[] = [];
     const cols: number[] | undefined = hasCol ? [] : undefined;
     const ts: number[] | undefined = fadeAmt > 0 ? [] : undefined;
+    /** Where the path goes on after a gap: nothing is drawn across it */
+    const cuts: number[] = [];
+    let gone = false;
     const pushPt = (x: number, y: number, z: number, t: number, r?: number, g?: number, b?: number) => {
+      if (gone && pts.length) cuts.push(pts.length / 3);
+      gone = false;
       pts.push(x, y, z);
       if (ts) ts.push(t);
       if (cols && r !== undefined) cols.push(r, g!, b!);
@@ -1452,29 +1459,32 @@ export class SceneRunner {
     for (let k = Math.floor(from / gap) + 1; k * gap < now && k <= n; k++) {
       ensure(k);
       if (Number.isFinite(way.p[k * 3])) pushPt(way.p[k * 3], way.p[k * 3 + 1], way.p[k * 3 + 2], k * gap, way.c?.[k * 3], way.c?.[k * 3 + 1], way.c?.[k * 3 + 2]);
+      else gone = true;
     }
     if (now > from) {
       tmpP[0] = NaN;
       at(now, tmpP, 0, tmpC, 0);
       if (Number.isFinite(tmpP[0])) pushPt(tmpP[0], tmpP[1], tmpP[2], now, tmpC?.[0], tmpC?.[1], tmpC?.[2]);
     }
-    if (pts.length >= 6) {
+    for (let c = 0; c <= cuts.length && pts.length >= 6; c++) {
+      const [i0, i1] = [cuts[c - 1] ?? 0, cuts[c] ?? pts.length / 3];
+      if (i1 - i0 < 2) continue;
       if (!(fadeAmt > 0)) {
-        line(pts, alpha, width, dash, tone, cols ? Float32Array.from(cols) : undefined);
+        line(cuts.length ? pts.slice(i0 * 3, i1 * 3) : pts, alpha, width, dash, tone, cols ? Float32Array.from(cuts.length ? cols.slice(i0 * 3, i1 * 3) : cols) : undefined);
       } else {
         // Split into smooth opacity bands along age so WebGL, SVG and PNG all render the fade alike
-        const count = pts.length / 3;
+        const count = i1 - i0;
         const bands = Math.min(12, count - 1);
         const spanT = Number.isFinite(last) ? Math.max(last, 1e-6) : Math.max(now - from, 1e-6);
         for (let b = 0; b < bands; b++) {
-          const i0 = Math.floor((b * (count - 1)) / bands);
-          const i1 = Math.floor(((b + 1) * (count - 1)) / bands);
-          if (i1 <= i0) continue;
-          const midT = (ts![i0] + ts![i1]) * 0.5;
+          const k0 = i0 + Math.floor((b * (count - 1)) / bands);
+          const k1 = i0 + Math.floor(((b + 1) * (count - 1)) / bands);
+          if (k1 <= k0) continue;
+          const midT = (ts![k0] + ts![k1]) * 0.5;
           const age = clamp((now - midT) / spanT, 0, 1);
           const a = alpha * (1 - fadeAmt * 0.9 * age * (0.4 + 0.6 * age));
-          const seg = pts.slice(i0 * 3, (i1 + 1) * 3);
-          const segC = cols ? Float32Array.from(cols.slice(i0 * 3, (i1 + 1) * 3)) : undefined;
+          const seg = pts.slice(k0 * 3, (k1 + 1) * 3);
+          const segC = cols ? Float32Array.from(cols.slice(k0 * 3, (k1 + 1) * 3)) : undefined;
           line(seg, a, width, dash, tone, segC);
         }
       }

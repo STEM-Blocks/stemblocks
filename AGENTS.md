@@ -84,6 +84,8 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `onbody.ts`, `fitcheck.ts` | Arrows that start inside a body: on top of it in 2D; checks of what a reader sees: arrows too short, hidden or alike, and fixed views that lose parts or are too wide |
 | `check.ts`, `sight.ts` | The checker; whether play and each control change what a reader sees |
 | `repair.ts` | All errors of a document at once, also those that a first one hides |
+| `repairs.ts` | What can be put right without asking the author, as one patch: pale copies, symbols at the controls, whole numbers; short hints for the rest |
+| `hold.ts`, `withhold.ts` | The moment at which a run is over, such as a landing; parts that would answer a question and wait for it |
 | `translate.ts` | A document in another language, from a list of its sentences. The lists are in `blocks/id` |
 | `levels.ts` | One block for several school levels: a merge patch for each. The patches are in `blocks/levels` |
 | `patch.ts`, `format.ts` | Merge patches and parts of a document; the format in short, for agents |

@@ -149,16 +149,51 @@ export function isFlatGraph(doc: StemDoc): boolean {
   return hasAxes || hasCurve;
 }
 
-/** Opening view of a document: an explicit author choice always wins; otherwise physical scenes open in 3d and pure flat graphs stay in 2d. */
-export function defaultMode(doc: StemDoc): Mode {
-  return doc.view?.mode ?? doc.view?.modes?.[0] ?? (isFlatGraph(doc) ? "2d" : "3d");
+/** Bodies that a drawing from the front shows whole, when they all stand in one plane. A spring, a joint or a surface has a shape of its own. */
+const FRONT_TYPES = new Set([...FLAT_GRAPH_TYPES, "box", "ground", "bars"]);
+/**
+ * Whether all that a scene shows lies in one plane: rows of bars, a channel between two walls, a flight over the ground.
+ * Perspective only makes equal lengths unequal there. A body alone, or one on springs, is a thing and stays solid.
+ */
+export function inOnePlane(doc: StemDoc): boolean {
+  if (doc.view?.up === "z") return false;
+  const nodes = Object.values(doc.nodes ?? {});
+  let sign = false;
+  let deep = 0;
+  const heights = [0];
+  /** One depth for all of the run, as a plain number */
+  const level = (v: unknown): boolean => {
+    if (!Array.isArray(v) || isZero(v[2])) return true;
+    const z = Number(v[2]);
+    return Number.isFinite(z) && !!heights.push(z);
+  };
+  for (const n of nodes) {
+    if (!FRONT_TYPES.has(n.type)) return false;
+    if (n.type === "axes" && (n.z !== undefined || (Array.isArray(n.names) && n.names.length >= 3))) return false;
+    if (n.cut !== undefined || n.explode !== undefined) return false;
+    const curve = (n.curve as { at?: unknown } | undefined)?.at;
+    if (![n.at, n.from, n.to, n.offset, curve, ...(Array.isArray(n.points) ? n.points : [])].every(level) || vecHasZ(n.vec)) return false;
+    if (Array.isArray(n.rot) && (!isZero(n.rot[0]) || !isZero(n.rot[1]))) return false;
+    if (n.type === "box") {
+      const z = Array.isArray(n.size) ? Number(n.size[2]) : NaN;
+      if (Number.isFinite(z)) deep = Math.max(deep, z);
+    }
+    sign ||= n.type === "trail" || n.type === "bars" || (n.type === "box" && n.repeat !== undefined) || (n.type === "line" && n.curve !== undefined);
+  }
+  return sign && Math.max(...heights) - Math.min(...heights) <= deep;
 }
 
-/** Views offered to the reader: explicit `view.modes` always wins; otherwise a 3d/iso scene also offers 2d, and a flat scene stays 2d. */
+/** Opening view of a document: an explicit author choice always wins; otherwise physical scenes open in 3d, and what lies in one plane is seen straight from the front. */
+export function defaultMode(doc: StemDoc): Mode {
+  return doc.view?.mode ?? doc.view?.modes?.[0] ?? (isFlatGraph(doc) || inOnePlane(doc) ? "2d" : "3d");
+}
+
+/** Views offered to the reader: explicit `view.modes` always wins; otherwise a 3d/iso scene also offers 2d, one that lies in a plane also offers 3d, and a flat graph stays 2d. */
 export function modesOf(doc: StemDoc): readonly Mode[] {
   if (doc.view?.modes?.length) return doc.view.modes;
   const mode = defaultMode(doc);
-  return mode === "2d" ? ["2d"] : [mode, "2d"];
+  if (mode === "2d") return doc.view?.mode || isFlatGraph(doc) ? ["2d"] : ["2d", "3d"];
+  return [mode, "2d"];
 }
 
 /** Whether a document is only ever seen as a flat drawing. */

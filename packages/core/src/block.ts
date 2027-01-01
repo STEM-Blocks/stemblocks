@@ -15,6 +15,8 @@ import { compileModel, counts, Sim, tryCompile, type Program } from "./model.ts"
 import { compilePlots, type CPlot } from "./plot.ts";
 import { compileScene, type SceneProgram } from "./scene.ts";
 import { DOC, fields, validateNode } from "./spec.ts";
+import { hiddenIn, type Hidden } from "./withhold.ts";
+import { holdOf } from "./hold.ts";
 import { checkUnits, figures, isGap, isWhole, stepOf, type Gap } from "./shown.ts";
 import { compileAsk, compileShow, type CAsk, type Shown } from "./story.ts";
 import { checkTex, richText, unitText, type Part } from "./text.ts";
@@ -41,7 +43,7 @@ export type Block = {
   log?: CLogCol[];
   /** The conclusions: what each one says, why, and the beat that shows it */
   learn: { idea: Words; because: Words; beat: string; /** Whether the idea is true, at the end of its beat */ holds?: Fn }[];
-  say: { beat: Beat<number>; words: Words; ask?: CAsk; show: Shown }[];
+  say: { beat: Beat<number>; hide: Hidden; words: Words; ask?: CAsk; show: Shown }[];
   about: Words;
   equations: CEquation[];
   links: LinkGraph;
@@ -207,10 +209,13 @@ export function compileBlock(source: StemDoc): Block | { issues: Issue[]; doc: S
   const keys = Object.entries(nodes).flatMap(([id, n]) => (n.key ? [{ id, paint: gradientOf((n.map as MapName | undefined) ?? "thermal"), ends: (n.key as Text[]).map((k, i) => words(k, `nodes.${id}.key.${i}`)) }] : []))
     // Parts that share their colours and words share one key
     .filter((k, i, all) => all.findIndex((o) => o.paint === k.paint && String(nodes[o.id].key) === String(nodes[k.id].key)) === i);
+  if (!issues.some((i) => i.level === "error")) program.held = holdOf(flat, program, scene);
   const legend = compileLegend(flat, program, scene, issues);
   const seen = new Set<string>();
   // The length of the run may follow the settings, and each beat has its own
   const run = new Sim(program, 2);
+  // A beat may be written for the whole run, also where the page holds before its end
+  run.whole = true;
   const lasts = (values: Readonly<Record<string, number>> | undefined) => {
     for (const n in values) run.set(n, values[n]);
     return issues.some((i) => i.level === "error") ? Infinity : run.duration;
@@ -237,6 +242,11 @@ export function compileBlock(source: StemDoc): Block | { issues: Issue[]; doc: S
       const near = nearest(id, nodeIds);
       err(`${path}.focus`, `There is no node "${id}"`, near && `Did you mean "${near}"?`);
     }
+    for (const id of beat.ask?.hide ?? []) {
+      if (nodes[id]) continue;
+      const near = nearest(id, nodeIds);
+      err(`${path}.ask.hide`, `There is no node "${id}"`, near && `Did you mean "${near}"?`);
+    }
     if (beat.look !== undefined) checkBeatLook(beat.look, `${path}.look`, links, doc, issues);
     const at = beat.view?.at;
     if (at !== undefined && !nodes[at]) {
@@ -251,7 +261,7 @@ export function compileBlock(source: StemDoc): Block | { issues: Issue[]; doc: S
     if (beat.until !== undefined && beat.at !== undefined && beat.until < beat.at) err(`${path}.until`, "Cannot come before `at`", "The same moment as `at` makes a still beat");
     const still = !doc.time || isStill(beat);
     const guess = beat.ask && compileGuess(beat, `${path}.ask`, { doc: flat, program, scene, plots, still, out: issues, words: (x, at, own, units) => wordsIn(own, (n) => (units.has(n) ? { name: n, kind: "var", unit: units.get(n) } : known(n)))(x, at) });
-    return { beat, words: words(beat.say, `${path}.say`), ask: compileAsk(beat, `${path}.ask`, !still, words, issues, guess), show: compileShow(doc, readouts, i, `${path}.show`, issues) };
+    return { beat, hide: hiddenIn(doc, i, scene), words: words(beat.say, `${path}.say`), ask: compileAsk(beat, `${path}.ask`, !still, words, issues, guess), show: compileShow(doc, readouts, i, `${path}.show`, issues) };
   });
   const learn = (doc.learn ?? []).map((l, i) => {
     if (!seen.has(l.beat)) {

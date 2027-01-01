@@ -241,7 +241,7 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
     const out: CPlot = {
       id, raw, slot, name, kind, whole: run && counts(run) ? { step: run.step!, from: run.min ?? 0 } : undefined,
       from: ends ? c(ends[0], `over.${name}.0`) : () => 0,
-      to: ends ? c(ends[1], `over.${name}.1`) : p.duration,
+      to: ends ? c(ends[1], `over.${name}.1`) : (e) => Math.min(p.duration(e), p.held?.(e) ?? Infinity),
       steps: ends?.[2] === undefined ? undefined : c(ends[2], `over.${name}.2`),
       log: { x: raw.log === "x" || raw.log === "both", y: raw.log === "y" || raw.log === "both" }, under: raw.under,
       x: raw.x === undefined ? (e) => e[slot] : (xMade?.f ?? (() => NaN)),

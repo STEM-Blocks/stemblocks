@@ -1446,6 +1446,7 @@
   "The id of the story beat in which the reader sees it": "Id langkah cerita tempat pembaca melihatnya",
   "What to notice. {name} is a live value, $...$ is maths, [words](node) points at a part": "Hal yang perlu diperhatikan. {name} adalah nilai terkini, $...$ untuk matematika, [teks](node) menunjuk komponen",
   "Asks first, with `options`, `sketch` or `place`. The scene waits at `at`, or at 0, and plays on once the reader has answered or skipped": "Ajukan pertanyaan dahulu dengan `options`, `sketch`, atau `place`. Gambar berhenti di `at` atau 0, lalu bergerak lagi setelah kamu menjawab atau melewati pertanyaan",
+  "Nodes that would give the answer away, such as the arrow that the question asks about. They are not in the picture until the reader has answered or skipped": "Node yang membocorkan jawaban, seperti panah yang ditanyakan. Node ini baru muncul di gambar setelah kamu menjawab atau melewati pertanyaan",
   "What the reader predicts before the scene runs. It must be answerable from the picture": "Hal yang kamu perkirakan sebelum gambar bergerak. Pertanyaan harus bisa dijawab dari gambar",
   "The choices, as { \"text\", \"reply\" }. The right one also has \"right\": true. Or let the reader draw or point: `sketch`, `place`": "Pilihan dalam bentuk { \"text\", \"reply\" }. Pilihan benar juga memuat \"right\": true. Untuk jawaban berupa gambar atau penunjukan posisi, gunakan `sketch` atau `place`",
   "What the reader may expect": "Perkiraan yang mungkin kamu buat",

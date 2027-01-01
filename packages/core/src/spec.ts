@@ -466,6 +466,7 @@ export const DOC: Fields = {
         right: f("bool", "True where the idea is right"),
       }), "Answers to a sketch or a mark. The first one that is true is read, and the last one has no `when`", { min: 2, max: 8 }),
       set: map(expr(), "Parameters while the question waits. Name every one that the question says will change, with its value before: what stands only in the `set` of the beat is there already while the reader thinks"),
+      hide: list(f("string"), "Nodes that would give the answer away, such as the arrow that the question asks about. They are not in the picture until the reader has answered or skipped"),
     }, "Asks first, with `options`, `sketch` or `place`. The scene waits at `at`, or at 0, and plays on once the reader has answered or skipped"),
     show: list(f("string"), "Plots, equations, parameters and readouts to show during this beat, by name. A readout goes by its formula. Without `show`: the controls of the parameters that the beat changes"),
     set: map(expr(), "Parameters move to these values"),

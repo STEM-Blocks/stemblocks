@@ -474,7 +474,7 @@ export class Stem {
    * the beat plays no row moves. A row that has nothing to say in this beat is `gone` and takes no place.
    */
   rowState(r: CLegend): { seen: boolean; away: boolean; last: boolean; gone: boolean } {
-    const seen = r.on(this.env, this.snap.mode === "2d");
+    const seen = r.on(this.env, this.snap.mode === "2d") && !(r.node !== undefined && this.withheld(r.node));
     const away = this.ahead && !seen;
     const { beat } = this.snap;
     if (beat !== null && this.known.get(r) !== beat) {
@@ -643,7 +643,7 @@ export class Stem {
     this.view = this.block.doc.view ?? {};
     this.seek(0);
     this.explode(0);
-    this.look(this.view.mode ?? "3d");
+    this.look(this.view.mode ?? defaultMode(this.block.doc));
     this.recast();
     this.clearLink(true);
     this.emit({ beat: null, changes: undefined, answers: {}, draft: null, touring: false, focus: [], selected: null, speed: 1 });
@@ -724,14 +724,14 @@ export class Stem {
     void pin.sim;
     pin.settle(this.t, this.settingsAt(this.beat ? this.beats.indexOf(this.beat) : -1), this.options(coarse), cam);
     if (!pin.settled) return [];
-    return pin.separated ? beside(cam, items, pin.whole(this.t, this.options(coarse)), pin, this.locale, this.aspect) : this.pale(items, coarse);
+    return pin.separated ? beside(cam, items, this.open(pin.whole(this.t, this.options(coarse))), pin, this.locale, this.aspect) : this.pale(items, coarse);
   }
 
   /** What to draw of the pinned setting, behind the items of now. */
   pale(items: readonly Item[], coarse = false): Item[] {
     const { pinned } = this;
     if (!pinned || pinned.crowded || pinned.of.scene === false) return [];
-    const out = pinned.items(this.t, items, this.options(coarse));
+    const out = this.open(pinned.items(this.t, items, this.options(coarse)));
     // The camera has made room for it, and the interface says where it is shown
     if (pinned.crowded) queueMicrotask(() => pinned === this.kept && this.reframe(() => this.emit({}), 700));
     return out;
@@ -873,9 +873,17 @@ export class Stem {
     const { pinned } = this;
     // Both settings stay in the picture
     const beside = pinned && !pinned.crowded && pinned.of.scene !== false ? pinned.of.params : null;
+    // So do those before and after a question, which the reader compares from memory
+    const { beat } = this;
+    const other = beat?.ask?.set && Object.keys(beat.ask.set).length ? { ...this.settingsAt(this.beats.indexOf(beat)), ...(this.asking ? {} : beat.ask.set) } : null;
     const of = (apart: boolean) => {
       const at = (p: Readonly<Record<string, number>>) => (face ? sidesOf(this.block, apart, p, this.phone)[face] : framesOf(this.block, apart, p, this.phone)[mode]);
-      return beside ? around(at(this.seat), at(beside)) : at(this.seat);
+      const own = beside ? around(at(this.seat), at(beside)) : at(this.seat);
+      if (!other) return own;
+      const both = around(own, at(other));
+      // One scale is worth some size, but not a picture too small to read: then each has its own
+      const [asked, after] = this.asking ? [own, at(other)] : [at(other), own];
+      return both.width <= asked.width * 1.5 && both.width <= after.width * 1.3 ? both : own;
     };
     const whole = of(false);
     if (k <= 0) return whole;
@@ -1148,7 +1156,7 @@ export class Stem {
     const from = still ? (beat.until ?? beat.at) : beat.at;
     if (from !== undefined || beat.ask) this.jump(from ?? 0);
     this.explode(waits ? 0 : (beat.explode ?? 0), ms + 200);
-    const mode = view.mode ?? "3d";
+    const mode = view.mode ?? defaultMode(doc);
     this.leave();
     const pose = poseOf(view, mode, this.frame(mode));
     if (view.zoom) pose.width = this.frame(mode).width / view.zoom;
@@ -1462,7 +1470,22 @@ export class Stem {
   items(coarse = false): Item[] {
     this.start();
     const items = this.runner.items(this.options(coarse));
-    return this.old ? blend(this.old.items, items, this.old.s) : items;
+    return this.open(this.old ? blend(this.old.items, items, this.old.s) : items);
+  }
+  /** Without what would answer the question. */
+  private open(items: Item[]): Item[] {
+    return this.withholds.length ? items.filter((i) => !this.withheld(i.node)) : items;
+  }
+  /** Nodes that would answer a question that waits or still lies ahead. Before its beat only those that no beat has named. */
+  private get withholds(): readonly string[] {
+    const at = this.beats.findIndex((b) => b.id === this.snap.beat);
+    if (at < 0) return [];
+    return this.block.say.slice(at).flatMap(({ beat, hide }, k) => (!beat.ask || Object.hasOwn(this.snap.answers, beat.id) ? [] : k ? hide.before : hide.asked));
+  }
+  /** Whether a node, or the group that it is in, would answer a question. */
+  withheld(id: string): boolean {
+    const hide = this.withholds;
+    return hide.length > 0 && (hide.includes(id) || !!this.block.scene.byId.get(id)?.chain.some((c) => hide.includes(c.id)));
   }
   private options(coarse: boolean): SceneOptions {
     return { theme: this.theme, explode: this.boom, flat: this.plan, coarse, draft: this.hasty, locale: this.locale, small: this.phone, asking: !!this.asking, width: this.frame().width, sharp: this.sharp };
@@ -1478,7 +1501,7 @@ export class Stem {
     const { doc } = this.block;
     const aspect = aspectOf(doc, false);
     if (doc.view?.width || !this.beats.length) return aspect;
-    let mode = doc.view?.mode ?? "3d";
+    let mode = defaultMode(doc);
     const shapes = this.beats.map((beat, i) => {
       mode = beat.view?.mode ?? mode;
       const frame = framesOf(this.block, !!beat.explode, this.settingsAt(i))[mode];

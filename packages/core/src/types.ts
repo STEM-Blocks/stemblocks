@@ -196,6 +196,8 @@ export type BeatAsk<T extends Expr = Expr> = {
   replies?: { when?: Expr; text: Text; right?: boolean }[];
   /** Parameters while the question waits */
   set?: Record<string, T>;
+  /** Nodes that would give the answer away. They come into the picture with it */
+  hide?: string[];
 };
 /** Another setting that stays beside the live one: pale in the scene, dashed in the charts. */
 export type PinSpec<T extends Expr = Expr> = {
