@@ -1,6 +1,6 @@
 "use client";
 import type { Param, Stem } from "@sulur/stemblocks";
-import { alike, askedOf, spread, strands, coveredIn, readAt, restOf, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, lastAt, changeOf, decimals, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, texText, told, topOf, typed, unitless, unitNow, unitText, layout, dotOf, marksOf, markerOf, pathOf, pointsNow, ringOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type CReadout, type Side, type TrialCurve, type TrialDot } from "@sulur/stemblocks/internal";
+import { alike, askedOf, spread, strands, coveredIn, readAt, restOf, bandOf, bars, baseOf, edges, flight, fmt, infoOf, isBand, lastAt, changeOf, decimals, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, texText, told, topOf, typed, unitless, unitNow, unitText, layout, dotOf, marksOf, markerOf, pathOf, pointsNow, ringOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type CReadout, type Side, type TrialCurve, type TrialDot } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
@@ -405,7 +405,7 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
         const value = told(reading.x, plot.xAs.digits, plot.xAs, s.env, s.locale);
         put(at.cursor, "", covered || !Number.isFinite(reading.x) ? "" : `${cursorNames[k]} = ${value}`);
       }
-      readAt(plot, reading).forEach((v, i) => plot.y[i].mark && put(at.vals[i], "", covered || !Number.isFinite(v) ? "" : told(v, plot.y[i].digits, plot.y[i], s.env, s.locale)));
+      readAt(plot, reading).forEach((v, i) => plot.y[i].mark && !flight(plot) && put(at.vals[i], "", covered || !Number.isFinite(v) ? "" : told(v, plot.y[i].digits, plot.y[i], s.env, s.locale)));
     });
   });
   const shuts = (c: Chart) => shutIn(stem, c.plot);
@@ -896,7 +896,7 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
           return (
             <span key={i} data-slot="stem-plot-key" data-tone={s.tone} style={toned(stem.block.doc, s.tone)} {...keyProps(i)}>
               <i aria-hidden="true" data-dash={s.pattern ?? (s.dash || undefined)} data-as={s.band ? "band" : s.as === "line" ? undefined : s.as} />
-              {s.label && (!s.tex || s.named) && !(plot.y.length === 1 && labelPlain === title) && <Named text={s.label} tex={s.tex} />} {(s.tex || !s.label) && <StemTex title={labelPlain}>{symbolOf(stem, s.src, s.tex)}</StemTex>} {s.mark && <b ref={(el) => void (at.vals[i] = el)} />}
+              {s.label && (!s.tex || s.named) && !(plot.y.length === 1 && labelPlain === title) && <Named text={s.label} tex={s.tex} />} {(s.tex || !s.label) && <StemTex title={labelPlain}>{symbolOf(stem, s.src, s.tex)}</StemTex>} {s.mark && !flight(plot) && <b ref={(el) => void (at.vals[i] = el)} />}
             </span>
           );
         })}

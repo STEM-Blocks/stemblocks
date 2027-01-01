@@ -81,6 +81,8 @@ function inSpace(raw: Plot, y: readonly CSeries[], xUnit?: string, yUnit?: strin
   const [a, b, m] = [xUnit, yUnit, "m"].map((u) => (u ? parseUnit(u) : undefined));
   return !!a && !!b && !!m && sameDim(a.d, m.d) && sameDim(b.d, m.d) && Math.abs(a.f / b.f - 1) < 1e-9 && y.every((s) => s.unit === undefined || s.unit === yUnit);
 }
+/** A path that a body takes: the height alone beside its name would be read as the length of the path. */
+export const flight = (plot: CPlot): boolean => plot.raw.x !== undefined && plot.equal !== false && plot.kind === "time";
 const TONES: Tone[] = ["velocity", "force", "reaction", "acceleration", "moment", "muted"];
 
 /** How far two colours are apart for the eye, in OKLab. Black and white are 1 apart. */

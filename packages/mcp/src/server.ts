@@ -1,7 +1,7 @@
 /** The tools, resources and prompts. The core does the work, and `Pool` keeps it in bounds. */
 import { conversion, print, type Issue, type Patch, type StemDoc } from "@sulur/stemblocks";
 import { defaultMode, nearest } from "@sulur/stemblocks/internal";
-import { docSchema, formatList, formatOf, noFormat, NODE_TYPES, partOf, proofInWords, SECTIONS, tooLarge, type Proof } from "@sulur/stemblocks/node";
+import { docSchema, formatList, formatOf, lessonGaps, noFormat, NODE_TYPES, partOf, proofInWords, SECTIONS, tooLarge, type Proof } from "@sulur/stemblocks/node";
 import { completable, McpServer, ResourceNotFoundError, ResourceTemplate, type CallToolResult } from "@modelcontextprotocol/server";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { fileURLToPath } from "node:url";
@@ -22,7 +22,8 @@ To write a block:
 2. Ask stem_guide once for all sections and node types you need, with "nodes" and "paint", and never guess a field.
 3. Start from stem_scaffold (ode-2d, ode-3d, graph, vectors-3d, circuit, pde-1d, statics, optics, granular) or write params, states/vars and checks first and run stem_check.
 4. Iterate with stem_patch (always pass save_to for files; pass render to check, save and look in one call). Fix every error and visible warning.
-5. Before finishing, call stem_render with review: true (and beats: true if there is a story) to inspect start, middle, end and the ends of the controls, and check every item the task asked for.
+5. Write the lesson: a story of four to six beats that leads the reader (look, predict, why, compare, rule). A model with sliders alone teaches nobody.
+6. Before finishing, call stem_render with review: true and once more with beats: true to inspect start, middle, end and the ends of the controls, and check every item the task asked for.
 
 Keep the document in a .json file and pass its path. Take numbers in an answer from stem_compute, not from memory.`;
 
@@ -128,6 +129,11 @@ const unfinished = (r: ReturnType<typeof plainReport>): string | undefined => {
   return r.ok && n ? `NOT FINISHED: a reader sees ${n === 1 ? "the fault" : `the ${n} faults`} below. Each hint says what to write. Send ${n === 1 ? "it" : "them all"} with stem_patch before you build or report. Leave one only when its hint cannot apply here` : undefined;
 };
 const todo = (r: ReturnType<typeof plainReport>) => { const next = unfinished(r); return next ? { next } : {}; };
+/** What the document still lacks for a reader who is alone with it. Said last, when the model holds, because the lesson comes after it. */
+const unled = (doc: StemDoc, ok: boolean): string | undefined => {
+  const gaps = ok ? lessonGaps(doc) : [];
+  return gaps.length ? `NOT A LESSON YET: ${gaps.join(". ")}. Send it with stem_patch and look at it with stem_render (beats: true). Leave it out only when the user asked for a bare figure` : undefined;
+};
 const inWords = (r: ReturnType<typeof plainReport>) => {
   const left = unfinished(r);
   const out = [...(left ? [`${left}:`] : []), ...r.issues.map((i) => line(i)), ...(r.more ? [`and ${r.more} more`] : [])];
@@ -359,12 +365,13 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
         if (prove || ctx.mcpReq.signal.aborted) throw e;
       }
       const left = unfinished(r);
+      const lesson = bare || !r.laws.length ? undefined : unled(doc, r.ok);
       const next = !r.ok ? "Fix the errors, then check again. stem_guide gives the fields of a section or node type"
         : !r.laws.length ? "No law was tested. Add checks that would fail if the physics were wrong"
         : bare ? "The model holds. Now add nodes, and look at them with stem_render (review: true)"
         : !r.issues.length && !proof?.open.length && !proof?.left ? "Checks pass. Before finishing: (1) call stem_render with review: true (and beats: true if there is a story) to inspect start, middle, end and the ends of the controls; (2) check the task's list: every requested item and every member of a set is drawn, every control matches the task's name/range/start, and every visible mark/dot/line is explained in a label or legend."
         : `${proof?.open.length ? "Add checks for the formulas that none covers. " : proof?.left ? "Check once with prove: true to try all formulas. " : ""}Inspect with stem_render (review: true, and beats: true if there is a story), and check every item the task asked for${left ? `. ${left}` : ""}`;
-      return { content: [text([r.ok ? "It passes." : "It does not pass.", ...inWords(r), ...(proof ? [proofInWords(proof)] : []), next].join("\n"))], structuredContent: { ...r, ...(proof ? { proof } : {}), next } };
+      return { content: [text([r.ok ? "It passes." : "It does not pass.", ...inWords(r), ...(proof ? [proofInWords(proof)] : []), next, ...(lesson ? [lesson] : [])].join("\n"))], structuredContent: { ...r, ...(proof ? { proof } : {}), next: lesson ? `${next}${/[.]$/.test(next) ? "" : "."} ${lesson}` : next } };
     } catch (e) {
       return failed(e);
     }
@@ -491,12 +498,13 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
       if (drawn) {
         const { image, notes } = drawn;
         const head = save_to !== undefined ? `Saved to ${save_to}.` : write && path !== undefined ? "It passes, but nothing was saved because save_to was omitted. Pass save_to to write the file." : "It passes. No file was written.";
-        const content: CallToolResult["content"] = [image, text([head, ...inWords(r), ...notes].join("\n"))];
+        const lesson = unled(doc, r.ok);
+        const content: CallToolResult["content"] = [image, text([head, ...inWords(r), ...notes, ...(lesson ? [lesson] : [])].join("\n"))];
         if (echo) content.push({ type: "text", text: print(doc) });
         return { content };
       }
       if (save_to !== undefined) {
-        return { content: [text([`Saved to ${save_to}.`, ...inWords(r), ...(!r.issues.length && r.laws.length ? ["Inspect with stem_render (review: true) and verify the task's list before finishing."] : [])].join("\n"))], structuredContent: { ...todo(r), ...r, saved: save_to } };
+        return { content: [text([`Saved to ${save_to}.`, ...inWords(r), ...(!r.issues.length && r.laws.length ? ["Inspect with stem_render (review: true) and verify the task's list before finishing."] : []), ...(r.laws.length && unled(doc, r.ok) ? [unled(doc, r.ok)!] : [])].join("\n"))], structuredContent: { ...todo(r), ...r, saved: save_to } };
       }
       if (!echo) {
         return { content: [text(["It passes, but nothing was saved because save_to was omitted. Pass save_to to write the file.", ...inWords(r)].join("\n"))], structuredContent: { ...todo(r), ...r } };
@@ -567,7 +575,7 @@ Readers: ${readers || "first-year students of science or engineering"}.
 2. Say in one line each: what these readers get wrong today, the real object that shows it, the quantity that must be visible, and the law that would fail if the model were wrong.
 3. Write the model with its checks and run stem_check until the physics holds.
 4. Add the parts. Look at them with stem_render in each view, and at the first, a middle and the last moment.
-5. Add the story, with one question that asks for a prediction. Render it with beats: true and read it as a student would.
+5. Add the story as the skill says under "The lesson": look, predict, why, compare, rule. Render it with beats: true and read it as a student would.
 6. Run stem_check with prove: true, which tries every formula. Add checks for the formulas that none covers, and fix what is left. ${file ? `Keep the document in ${file}.` : "Give me the finished document."}
 Then tell me in a few sentences what the block shows and which changes are worth trying, with numbers from stem_compute.`));
   server.registerPrompt("review_block", {

@@ -1,7 +1,7 @@
 /** Internal helpers shared by `@sulur/stemblocks-react`, `@sulur/stemblocks-mcp` and workspace apps. For the library itself; can change without notice. */
 export { compiled, infoOf, inLocale, type CReadout, type Info, type Words } from "./block.ts";
 export type { CLegend, Sign } from "./legend.ts";
-export { lastAt, markerOf, samplePlot, stacks, ticks, ticksAcross, type CPlot, type Curves } from "./plot.ts";
+export { flight, lastAt, markerOf, samplePlot, stacks, ticks, ticksAcross, type CPlot, type Curves } from "./plot.ts";
 export { bars, baseOf, dotOf, edges, inside, layout, open, pathOf, pointsNow, readAt, restOf, ringOf, seen, spot, under, sizeOf, stretches, type Chart, type PointName } from "./chart.ts";
 export { bandOf, isBand, marksOf, stemOf, type ChartMark } from "./marking.ts";
 export type { Side } from "./side.ts";

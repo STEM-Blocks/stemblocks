@@ -9,19 +9,49 @@ A block is one JSON document (model + scene). Use `pnpm stem <command>` in this 
 
 ## Before you write
 
-Plan in one line each: mechanism (`title` names it, never a question; `about` says how it works then what is shown), best picture (3D body/machine on a `ground` or stand; flat `axes` for pure graphs), visible quantity, `check`, `data`.
+Plan in one line each: reader (age, what they know, what they get wrong), the decisive moment or setting, mechanism (`title` names it, never a question), best picture (3D body/machine on a `ground` or stand; flat `axes` for pure graphs), visible quantity, `check`, `data`.
 
 ## Order of work
 
 1. **Look up once:** Pick domain types from Guides below; call `format` (`stem_guide`) once for all needed sections and node types, with `"nodes"` and `"paint"` (do not ask for `"skill"` again). Never guess a field; only use paint fields listed on the node type. Optionally read one close block with `only: ["nodes", "view", "plots"]`.
 2. **Start clean:** Use `stem_scaffold` (`ode-2d`, `ode-3d`, `graph`, `vectors-3d`, `circuit`, `pde-1d`, `statics`, `optics`, `granular`) or write `params`, `states`/`vars`, `checks` and `"nodes": {}`; run `check` until physics holds.
-3. **Build scene and plots:** Add `nodes`, `plots`, `readouts`, `equations`, `story`. Iterate with `patch` (always pass `save_to` for files; add `render` to check, save and look in one step).
-4. **Inspect the pictures:** Run `render` with `review: true` (shows start, middle, end and the ends of the controls on one sheet), plus `beats: true` if there is a story. Fix every error, every warning (its hint says what to write; "passes" with a warning left is not finished), and any oversized, tiny, hidden or crowded part.
-5. **Prove and check the task's list:** Run `prove` (`stem_check` with `prove: true`) and add checks for uncovered formulas. Before finishing, re-read the task and verify:
+3. **Build scene and plots:** Add `nodes`, `plots`, `readouts`, `equations`. Iterate with `patch` (always pass `save_to` for files; add `render` to check, save and look in one step).
+4. **Write the lesson:** Always add a `story`, as below. Sliders alone teach nobody.
+5. **Inspect the pictures:** Run `render` with `review: true` (shows start, middle, end and the ends of the controls on one sheet), and once with `beats: true`. Fix every error, every warning (its hint says what to write; "passes" with a warning left is not finished), and any oversized, tiny, hidden or crowded part.
+6. **Prove and check the task's list:** Run `prove` (`stem_check` with `prove: true`) and add checks for uncovered formulas. Before finishing, re-read the task and verify:
    - Every control name, range, step and start value matches the task.
    - Every requested object and **every member of a set** is drawn (use `repeat`, not only the first and last).
    - Every visible mark, dot, dashed line or colour is explained in its label or legend.
    - Static models omit `time` (never add a dummy moving arrow; only if playback is required, move one small named point along a curve with `"show": "t > 0"`).
+
+## The lesson
+
+The block must work for a student alone and for a teacher in front of a class. `about` is two or three short sentences: what this is, each technical word in plain words, and what to try first. It does not give away the answer to the question below. The `story` has four to six beats, each one idea, `say` at most three short sentences:
+
+1. **Look:** the start settings, a still or short beat. Name the main part and what to watch.
+2. **Predict:** `ask` about what people get wrong, then run to the decisive moment.
+3. **Why:** the cause in steps ("... so ..., and therefore ..."), with the one chart or equation in `show` and `focus` on the part.
+4. **Compare:** change one parameter in `set`, keep the other case in `pin`, and say what differs.
+5. **Rule:** the conclusion in one sentence, then one thing to find out with a named slider.
+
+```json
+"story": [
+  { "id": "look", "title": "A cart between two springs", "at": 0, "until": 0, "set": { "m": 1 }, "show": [], "say": "The [cart](cart) is pulled aside and held. Watch how long one swing takes." },
+  { "id": "guess", "title": "A heavy cart swings more slowly", "at": 0, "until": 4, "set": { "m": 4 },
+    "ask": { "question": "The cart gets four times as heavy. How long does a swing take now?", "set": { "m": 1 }, "options": [
+      { "text": "Four times as long", "reply": "More mass does slow it, but the period grows only with the root of the mass." },
+      { "text": "Twice as long", "right": true, "reply": "The root of four is two." } ] },
+    "say": "One swing now takes {T}.", "show": ["x"] },
+  { "id": "why", "title": "The same push, more to move", "at": 0, "until": 1, "set": { "m": 4 }, "focus": ["cart", "spring"], "show": ["period"], "say": "The springs push as before. So the heavy cart gains speed more slowly, and therefore each swing takes longer." },
+  { "id": "compare", "title": "Light and heavy together", "at": 0, "until": 4, "set": { "m": 4 }, "pin": { "set": { "m": 1 }, "label": "Light cart" }, "show": ["x"], "say": "The pale cart is the light one. It makes two swings in the time of one." },
+  { "id": "rule", "title": "Mass slows, stiffness speeds up", "at": 0, "until": 4, "set": { "m": 1 }, "show": ["k", "period"], "say": "$T = 2\\pi\\sqrt{m/k}$. Now find the stiffness $k$ that brings the heavy cart back to the old period." }
+]
+```
+
+- Set every parameter that a beat relies on. In `ask.set` put the values from before the change. Only the answer may use numbers of the result.
+- Make the decisive moment visible in the scene itself: a marker at the top of a flight, a line at the height that stays, the special setting as a named mark on the chart, the size of an area written on it, a right angle drawn.
+- Write for the reader of the task. A child gets no letters for numbers, no symbols and no units that it has not met: then give `label`s without `tex`, and say "parts", not "denominator", before the word is explained.
+- Time ends where the event ends. Let `duration` follow the run, or hold the last state and say so, so that no chart goes on after the thing has landed.
 
 ## What the reader must see
 

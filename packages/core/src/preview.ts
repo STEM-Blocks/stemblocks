@@ -13,7 +13,7 @@ import { bars, baseOf, dotOf, edges, layout, pathOf, readAt, restOf, ringOf, siz
 import { bandOf, isBand, marksOf, stemOf } from "./marking.ts";
 import { alike, wide } from "./pin.ts";
 import { PALE_CURVE, spread, strands } from "./ensemble.ts";
-import { markerOf, samplePlot, stacks, type CPlot } from "./plot.ts";
+import { flight, markerOf, samplePlot, stacks, type CPlot } from "./plot.ts";
 import { toPixels, type Mark } from "./raster.ts";
 import type { LabelItem } from "./scene.ts";
 import type { Stem } from "./stem.ts";
@@ -163,7 +163,7 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
     const tex = twice ? "" : y.tex || !y.label ? (y.tex ?? infoOf(s.block.doc, y.src)?.tex ?? `\\text{${y.src}}`) : "";
     const parts = [...(showLabel ? [...mathSpans(labelRaw), { t: "text" as const, s: " " }] : []), ...(tex ? [{ t: "tex" as const, s: tex }, { t: "text" as const, s: " " }] : [])];
     const words = typeset(parts, said(s), { size: 14 * k });
-    return { y, words, gone: !!covered?.[i] && (own!.guess as { curve: number }).curve !== i, value: line(nowVals && y.mark && !covered && Number.isFinite(nowVals[i]) ? told(nowVals[i], y.digits, y, s.env, locale) : "", 14 * k, true) };
+    return { y, words, gone: !!covered?.[i] && (own!.guess as { curve: number }).curve !== i, value: line(nowVals && y.mark && !flight(plot) && !covered && Number.isFinite(nowVals[i]) ? told(nowVals[i], y.digits, y, s.env, locale) : "", 14 * k, true) };
   });
   const seen = keys.filter((q) => !q.gone);
   const rows: { x: number; row: number }[] = [];
