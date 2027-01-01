@@ -88,7 +88,8 @@ test("a case that the text calls pale is pale in its own picture too, and the ot
     const slab = (all: readonly unknown[]) => (all as MeshItem[]).find((i) => i.t === "mesh" && i.node === "slab")!.c[3];
     return slab(other) / slab(items);
   };
-  assert.ok(said("The pale one is low.") < 0.7);
+  const faint = said("The pale one is low.");
+  assert.ok(faint < 0.9 && faint > 0.6, `${faint}`);
   assert.equal(said("Low stands below."), 1);
 });
 
@@ -135,7 +136,7 @@ test("names forget where they stepped aside for two pictures when there is one a
   assert.ok(!memory.has("case:"));
 });
 
-test("the second picture keeps changed readings and drops repeated captions", () => {
+test("the second picture names its parts and its changed readings, and does not repeat a caption", () => {
   const d = doc({ beside: true });
   const { s, items, other, cam } = shown({ ...d, nodes: { ...d.nodes, caption: { type: "label", at: [2, 0, 0], text: "Stack" } } } as StemDoc);
   s.arrange([...items, ...other], cam, 700, 700 / cam.aspect);

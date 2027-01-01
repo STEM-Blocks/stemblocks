@@ -687,6 +687,9 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
   const thin = new Set<string>();
   for (const i of items) if (i.t === "line") thin.add(i.node);
   for (const i of items) if (i.t === "mesh") thin.delete(i.node);
+  /** What is drawn in both of two pictures keeps its name in both. A caption that belongs to no part is there once */
+  const drawn = new Set<string>();
+  if (two) for (const i of items) if (i.t !== "label") drawn.add(i.node);
   for (const l of items) {
     if (l.t !== "label" || l.alpha < 0.2) continue;
     see(l.at[0], l.at[1], l.at[2]);
@@ -704,7 +707,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       }
     }
     const marked = counted.has(l) || (!l.inside && !l.split && !isAxisNumber(l) && centred(l, x, y));
-    if (two && !marked && l.key.startsWith("pin:") && !isAxisNumber(l)) {
+    if (two && !marked && l.key.startsWith("pin:") && !drawn.has(l.node) && !isAxisNumber(l)) {
       const key = l.key.slice(4);
       const live = items.find((q): q is LabelItem => q.t === "label" && q.key === key && q.alpha >= 0.2);
       if (live && plain(live.text, live.values ?? env, o.locale) === plain(l.text, l.values ?? env, o.locale)) {

@@ -7,7 +7,7 @@ import type { Pin } from "./pin.ts";
 import { wordScale, type Cells } from "./reach.ts";
 
 /** How much of its colour a case keeps that the text calls pale */
-const PALE = 0.55;
+const PALE = 0.75;
 /** Fit two identical projections into one viewport. The live model stays in
  * its own coordinates, so handles and rays still work. For the other model
  * shift by a constant fraction of clip w, also for points nearer the eye.
@@ -43,9 +43,13 @@ export function beside(cam: Camera, live: Item[], other: Item[], pin: Pin, { sca
       for (let k = 0; k < p.length; k += 3) move(p, k, true);
       out.push({ ...it, p, ...(pale && { c: [it.c[0], it.c[1], it.c[2], it.c[3] * PALE], pale }) });
     } else if (it.t === "label" && !it.inside && !gone.has(it.node)) {
-      const w = project(cam, ...it.at)[2];
-      const at = it.at.map((x, j) => x + shift[j] * w) as V3;
-      labels.push({ ...it, key: "pin:" + it.key, at, size: (it.size ?? 1) * k, alpha: it.alpha * (pale ? 0.75 : 1), values: it.values ?? pin.sim.e, free: undefined, shaft: undefined, spots: undefined, split: undefined });
+      const over = (q: V3) => {
+        const w = project(cam, ...q)[2];
+        return q.map((x, j) => x + shift[j] * w) as V3;
+      };
+      const at = over(it.at);
+      const along = <T extends { from: V3; to: V3 }>(q?: T): T | undefined => q && { ...q, from: over(q.from), to: over(q.to) };
+      labels.push({ ...it, key: "pin:" + it.key, at, size: (it.size ?? 1) * k, values: it.values ?? pin.sim.e, free: along(it.free), shaft: along(it.shaft), spots: undefined, split: undefined });
     }
   }
   for (const [i, s] of names.entries()) {

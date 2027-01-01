@@ -31,7 +31,7 @@ export type Pinned = {
 type Sampled = Omit<Curves, "now">;
 
 /** How much of its colour a pinned part keeps */
-const PALE = 0.34;
+const PALE = 0.44;
 const PALE_LINE = 0.5;
 /** Dots that flow or drift are at other places all the time, and tell nothing twice */
 const DOTS = 10;
