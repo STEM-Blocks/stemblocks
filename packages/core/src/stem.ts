@@ -1251,7 +1251,7 @@ export class Stem {
     this.beatLook = !waits && beat.look ? this.block.links.resolveLook(beat.look) : null;
     this.linkListeners.forEach((f) => f());
     const changes = Object.entries(this.snap.params)
-      .map(([name, to]) => ({ name, from: since?.get(name) ?? before[name], to }))
+      .map(([name, to]) => ({ name, from: before[name] !== to ? before[name] : (since?.get(name) ?? to), to }))
       .filter(({ name, from, to }) => from !== to && !doc.params?.[name]?.hidden).slice(0, 3);
     const focus = new Set(beat.focus);
     const line = this.block.say[at];

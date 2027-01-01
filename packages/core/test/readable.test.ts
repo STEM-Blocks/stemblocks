@@ -577,7 +577,9 @@ test("faults that make a page look unfinished are named, with what to write", ()
   assert.doesNotMatch(said(axes([0, 11], [0, 4])), /empty grid/);
   const time = { time: { duration: 4 } };
   const fall = (y: string) => ({ a: { type: "axes", x: [0, 5], y: [0, 2], names: ["x", "y"] }, p: { type: "trail", at: ["t", y, 0], about: "Way" } });
-  assert.match(said(fall("2*t - t^2"), time), /goes on below the axes/);
+  assert.match(said(fall("2*sin(1.4*t)"), time), /goes on below the axes/);
+  // What falls lands by itself
+  assert.doesNotMatch(said(fall("2*t - t^2"), time), /goes on below the axes/);
   assert.doesNotMatch(said(fall("2*t - t^2 < 0 ? none : 2*t - t^2"), time), /goes on below the axes/);
   assert.match(said(axes([0, 11], [0, 4]), { about: "The blue curve is the way" }), /nothing in the scene has that colour/);
   assert.doesNotMatch(said(axes([0, 11], [0, 4]), { about: "The red curve is the way" }), /nothing in the scene has that colour/);
