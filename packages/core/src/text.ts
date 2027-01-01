@@ -309,7 +309,20 @@ export function richText(src: string, scope: Scope, known: Known, path: string, 
     else out.push({ t: "ref", s: dollars(m[3]), to: m[4] });
   }
   if (last < src.length) out.push(...bare(dollars(src.slice(last))));
-  return out;
+  return once(out);
+}
+/** A value brings its unit along, so the same unit behind it, as in "{v} m/s", is not said twice. */
+function once(ps: Part[]): Part[] {
+  ps.forEach((p, i) => {
+    const next = ps[i + 1];
+    if (p.t !== "value" || !p.unit || p.unit === "1" || next?.t !== "text") return;
+    const room = /^[\s\u202f\u00a0]*/.exec(next.s)![0].length;
+    for (const u of [p.unit, unitText(p.unit)]) if (next.s.startsWith(u, room) && !/^[\p{L}\d_/^·*²³⁻⁰¹]/u.test(next.s.slice(room + u.length))) {
+      ps[i + 1] = { ...next, s: next.s.slice(room + u.length) };
+      return;
+    }
+  });
+  return ps;
 }
 /** All live values of a text, also those inside its maths. */
 export const valuesOf = (ps: readonly Part[]): ValuePart[] => ps.flatMap((p) => (p.t === "value" ? [p] : p.t === "tex" ? (p.live ?? []) : []));

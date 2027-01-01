@@ -3,17 +3,18 @@
  * sliders, a view that is far too wide, and arrows that are too short, hidden, or alike.
  */
 import { defaultMode } from "./apart.ts";
-import type { Block } from "./block.ts";
+import { compileBlock, compiled, type Block } from "./block.ts";
 import { cameraOf, poseOf, type Camera } from "./camera.ts";
-import { boxOf, each, floorsOf, framesOf, PAGE, shapeOf, shapes, wordBox, type Box } from "./frame.ts";
+import { finish } from "./expr.ts";
+import { boxOf, each, floorsOf, framesOf, PAGE, shapes, shapesOf, wordBox, type Box } from "./frame.ts";
 import { aspectOf } from "./layout.ts";
 import { light } from "./look.ts";
 import { dot, len, sub, unit, type V3 } from "./math.ts";
-import type { Sim } from "./model.ts";
+import { Sim } from "./model.ts";
 import { bodiesAt } from "./onbody.ts";
-import type { Item, SceneRunner } from "./scene.ts";
+import { SceneRunner, type Item } from "./scene.ts";
 import { pick } from "./text.ts";
-import type { Issue, Mode, SceneNode, Text, Tone } from "./types.ts";
+import type { Issue, Mode, SceneNode, StemDoc, Text, Tone } from "./types.ts";
 import type { CNode } from "./vocab.ts";
 
 /** An arrow with less than this to see, in pixels of a page, is lost. The second is a length that can be read. */
@@ -38,12 +39,27 @@ const SEEN = 1 / 2.2;
 const FULL = 0.6;
 /** So many times wider or higher than the drawing a picture is half empty */
 const LOW = 1.4;
+/** A picture that is longer than this is a strip on a page, whatever it shows. */
+const STRIP = 3.5;
+/** A drawing that reaches this far across its picture is as large as it can be. */
+const ACROSS = 0.9;
+/** An arrow longer than this share of the scene crosses the drawing, and a repair leaves it below the second. */
+const CROSSES = 0.9;
+const ROOM = 0.85;
 
 /** What to do about a scene without a picture */
 export const GRAPH = 'For a graph draw the graph itself, large: `axes`, and a `line` for each curve, such as { "type": "line", "curve": { "over": { "s": [0, "L", 200] }, "at": ["s", "f(s)"] } }';
 
+/** What to take out of a view that somebody framed by hand. A flat drawing then also gets its own shape. */
+export const unframed = ({ view, ...rest }: StemDoc): string =>
+  view?.aspect && shapes({ ...rest, view: { ...view, aspect: undefined, center: undefined, width: undefined } } as StemDoc) ? "Leave out view.center and view.width, and view.aspect with them" : "Leave out view.center and view.width";
 const join = (a: Box, b: Box): Box => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
 const over = (b: Box) => Math.max(-b[0], -b[1], b[2] - 1, b[3] - 1);
+/** Two figures, never less than it was. */
+const up = (v: number) => {
+  const p = 10 ** (Math.floor(Math.log10(v)) - 1);
+  return +(Math.ceil(v / p - 1e-9) * p).toPrecision(2);
+};
 const pct = (v: number) => `${Math.round(v * 100)} %`;
 
 /** The usual letters of what arrows show, by the word that tells it. The first that fits is taken. */
@@ -117,7 +133,7 @@ export class Fit {
   private readonly sunk = new Map<string, { floor: string; t: number }>();
   /** How high each body that starts on the ground was at the last moment, and those still coming down at the end */
   private readonly air = new Map<string, number>();
-  private readonly hangs = new Map<string, string>();
+  private readonly hangs = new Map<string, { with: string; sets: Record<string, number>[] }>();
   /** Arrows that start at a body, or at the same point as it, by the body */
   private readonly riders = new Map<string, string[]>();
   /** Arrows that go on when their body is gone, with the moment, and bodies that are only missing at the very start */
@@ -129,7 +145,12 @@ export class Fit {
   private readonly baseArrow = new Map<string, number>();
   private readonly bigBody = new Map<string, { share: number; with: string }>();
   private readonly bigArrow = new Map<string, { share: number; with: string }>();
-  private readonly doubled = new Map<string, string>();
+  /** How long each arrow is beside a scene that a setting made small, with the parameters that differ there */
+  private readonly spans: { span: number; set: Record<string, number> }[] = [];
+  private readonly shares = new Map<string, { share: number; set: Record<string, number> }[]>();
+  /** Bodies at one place, and at how many moments they were drawn and stood there */
+  private readonly doubled = new Map<string, { id: string; other: string; same: number; both: number }>();
+  private looks = 0;
   private first = true;
   private frameOfAxes?: Box;
   private drawnOnAxes?: Box;
@@ -215,7 +236,7 @@ export class Fit {
           each(it, (x, y) => { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); });
         }
       }
-      if (this.floors.length && T) this.flies(items, q, setting);
+      if (this.floors.length && T) this.flies(items, q, setting, sim);
       for (const { id, d } of run.vectors()) {
         const length = len(d);
         if (!(length > 1e-12)) continue;
@@ -253,6 +274,7 @@ export class Fit {
         for (const [id, sz] of bodySize) this.baseBody.set(id, sz / span);
         for (const [id, sz] of arrowSize) this.baseArrow.set(id, sz / span);
       } else if (this.baseSpan > 0 && span < this.baseSpan * 0.5) {
+        this.spans.push({ span, set: this.changed(sim) });
         for (const [id, sz] of bodySize) {
           const raw = this.b.flat.nodes[id] as { r?: unknown } | undefined;
           const share = sz / span;
@@ -263,7 +285,8 @@ export class Fit {
         for (const [id, sz] of arrowSize) {
           const raw = this.b.flat.nodes[id] as { len?: unknown } | undefined;
           const share = sz / span;
-          if ((raw?.len === undefined || typeof raw.len === "number") && (this.baseArrow.get(id) ?? 1) < 0.4 && share > 0.9 && share > (this.bigArrow.get(id)?.share ?? 0)) {
+          this.shares.set(id, [...(this.shares.get(id) ?? []), { share, set: this.changed(sim) }]);
+          if ((raw?.len === undefined || typeof raw.len === "number") && (this.baseArrow.get(id) ?? 1) < 0.4 && share > CROSSES && share > (this.bigArrow.get(id)?.share ?? 0)) {
             this.bigArrow.set(id, { share, with: setting });
           }
         }
@@ -282,20 +305,70 @@ export class Fit {
     }
   }
   /** Bodies that leave the ground and are on their way down, but not there yet, when the run ends. */
-  private flies(items: readonly Item[], q: number, setting: string): void {
+  private flies(items: readonly Item[], q: number, setting: string, sim: Sim): void {
     const tall = tallIn(items);
     const ground = Math.max(...this.floors.map((f) => tall(f).high));
     if (q === 0) this.air.clear();
     for (const id of this.bodies.keys()) {
-      if (this.hangs.has(id)) continue;
       const { low, high } = tall(id);
       const up = (low + high) / 2 - ground;
       const was = this.air.get(id);
       if (q === 0) {
         if (up < (high - low) * 0.8) this.air.set(id, 0);
       } else if (was !== undefined && q < 1) this.air.set(id, up || 0);
-      else if (was !== undefined && up < was && up > high - low) this.hangs.set(id, setting);
+      else if (was !== undefined && up < was && up > high - low) this.hangs.set(id, { with: this.hangs.get(id)?.with ?? setting, sets: [...(this.hangs.get(id)?.sets ?? []), this.changed(sim)] });
     }
+  }
+  /** The parameters that are not at the values the block opens with. */
+  private changed(sim: Sim): Record<string, number> {
+    return Object.fromEntries(Object.entries(this.b.doc.params ?? {}).flatMap(([n, p]) => (sim.read(n) === p.value ? [] : [[n, sim.read(n)]])));
+  }
+  /** A length of the run with which every body lands, and none goes on below the ground. */
+  private landing(): number | undefined {
+    const { doc, source } = this.b;
+    const T = doc.time?.duration;
+    if (typeof T !== "number" || !source.time) return undefined;
+    const sets = [...this.hangs.values()].flatMap((h) => h.sets).slice(0, 12);
+    for (const k of [1.1, 1.25, 1.5, 2, 3]) {
+      const duration = +(T * k).toPrecision(2);
+      const b = compileBlock({ ...source, time: { ...source.time, duration } });
+      if (!compiled(b)) return undefined;
+      const sim = new Sim(b.program);
+      const run = new SceneRunner(b.scene, sim);
+      const fit = new Fit(b);
+      for (const set of [{}, ...sets]) {
+        for (const [n, p] of Object.entries(doc.params ?? {})) sim.set(n, (set as Record<string, number>)[n] ?? p.value);
+        finish(sim.prepare());
+        finish(fit.look(sim, run, ""));
+      }
+      if (fit.sunk.size) return undefined;
+      if (!fit.hangs.size) return duration;
+    }
+    return undefined;
+  }
+  /**
+   * A `len` that makes arrows `k` times as long and keeps them inside the scene at every setting. Where a slider
+   * makes the whole scene smaller, the arrows follow it. Undefined when no simple formula does both.
+   */
+  private lenFor(ids: readonly string[], k: number, scale: number | string): string | undefined {
+    const plain = Number.isFinite(+scale) ? +(+scale * k).toPrecision(2) : k === 1 ? scale : `${+k.toPrecision(2)}*(${scale})`;
+    return this.follow(ids.flatMap((id) => this.shares.get(id) ?? []), k, plain, k === 1 && typeof plain === "string" ? `(${plain})` : String(plain));
+  }
+  /** The same for an arrow of one length. */
+  private fixedLen(long: number): string {
+    const plain = +long.toPrecision(2);
+    return this.follow(this.spans.map(({ span, set }) => ({ share: plain / span, set })), 1, plain, String(plain)) ?? String(plain);
+  }
+  private follow(all: readonly { share: number; set: Record<string, number> }[], k: number, plain: number | string, before: string): string | undefined {
+    const long = (q: { share: number }) => q.share * k > ROOM;
+    if (!all.some(long)) return JSON.stringify(plain);
+    const { params } = this.b.doc;
+    for (const name of Object.keys(all.filter(long)[0].set)) {
+      const start = params![name].value;
+      if (!(start > 0) || !all.every((q) => !long(q) || (q.set[name] > 0 && (q.share * k * q.set[name]) / start <= ROOM))) continue;
+      return JSON.stringify(`${before}*${name}/${start}`);
+    }
+    return undefined;
   }
   /** The vectors of a cross product that the scene names. When one of them is an arrow, the others are arrows too. */
   private rods(out: Issue[]): void {
@@ -319,19 +392,29 @@ export class Fit {
   /** Compare actual copies after show and repeat. Touching caps alone do not count. */
   private duplicates(items: readonly Item[]): void {
     const places = new Map<object, Map<string, string>>();
+    const drawn = new Set<string>();
+    const pairs = new Map<string, [string, string]>();
     for (const it of items) {
       if (it.t !== "mesh" || !it.geo.solid || it.cut || it.pale || !it.n) continue;
       const node = this.b.flat.nodes[it.node];
       if (!node || !["box", "sphere", "cylinder", "lathe", "cone", "extrude"].includes(node.type)) continue;
       let at = places.get(it.geo);
       if (!at) places.set(it.geo, at = new Map());
+      drawn.add(it.node);
       for (let k = 0; k < it.n; k++) {
         const key = it.b[k] + "," + it.m.subarray(k * 16, k * 16 + 16).join(",");
         const other = at.get(key);
-        if (other) this.doubled.set(it.node, other);
+        if (other) pairs.set(`${it.node}|${other}`, [it.node, other]);
         else at.set(key, it.node);
       }
     }
+    // Two balls that start together and part later are two balls
+    for (const [key, [id, other]] of pairs) if (!this.doubled.has(key)) this.doubled.set(key, { id, other, same: 0, both: this.looks && -1 });
+    for (const [key, q] of this.doubled) if (drawn.has(q.id) && drawn.has(q.other)) {
+      q.both++;
+      if (pairs.has(key)) q.same++;
+    }
+    this.looks++;
   }
   /** Axes that reach for the largest setting of a slider, so that what is drawn on them is small at all others. */
   private spread(items: readonly Item[]): void {
@@ -452,39 +535,47 @@ export class Fit {
   }
   /** Warns when a flat scene's drawn shapes fill only a small part of the picture. */
   private flatFill(out: Issue[]): void {
+    const { doc } = this.b;
     if (this.mode !== "2d" || !this.flatDrawn) return;
-    if (out.some((i) => i.path === "view" || (i.path.startsWith("nodes.") && i.message.includes("empty grid")))) return;
+    // Another shape of the picture, or none that is fixed, comes first. Then this may be gone
+    if (out.some((i) => i.path === "view" || i.path === "view.aspect" || (i.path.startsWith("nodes.") && i.message.includes("empty grid")))) return;
     const d = this.flatDrawn;
     const [dw, dh] = [d[2] - d[0], d[3] - d[1]];
     const area = dw * dh;
     const w = this.flatWords ?? d;
-    const [ww, wh] = [w[2] - w[0], w[3] - w[1]];
+    const gap = Math.max(w[2] - w[0] - dw, w[3] - w[1] - dh);
     const sp = this.flatSparse;
-    const overallSmall = area < 0.32 || (dw < 0.55 && dh < 0.55);
-    const momentSmall = !!sp && sp.area < 0.18 && (area < 0.52 || sp.h < 0.22 || sp.w < 0.22);
-    if (!overallSmall && !momentSmall) return;
-    const wordGapX = ww - dw;
-    const wordGapY = wh - dh;
-    if (overallSmall) {
-      const k = +(0.75 / Math.max(dw, dh, 0.1)).toPrecision(2);
-      const hint = wordGapX > 0.22 || wordGapY > 0.22
-        ? `Words (especially "${this.flatStretch?.id ?? "label"}") hold the frame open by ${pct(Math.max(wordGapX, wordGapY))}. Shorten or move them above/below the shapes or into \`about\`, or make the shapes ${k}× larger`
-        : `Bring parts closer together (drawn parts fill ${pct(dw)} × ${pct(dh)}) or set a tighter \`view.aspect\` (about ${+(dw / Math.max(dh, 0.1) * aspectOf(this.b.doc, false)).toPrecision(2)})`;
-      out.push({
-        level: "warning",
-        path: "nodes",
-        message: `Drawn parts fill only ${pct(dw)} of the width and ${pct(dh)} of the height (${pct(area)} of the picture), leaving most of the flat scene empty`,
-        hint,
-      });
-    } else if (sp) {
-      const emptyY = Math.max(0, 1 - sp.h);
-      out.push({
-        level: "warning",
-        path: "nodes",
-        message: `At t = ${+sp.t.toPrecision(3)}, drawn parts fill only ${pct(sp.w)} of the width and ${pct(sp.h)} of the height (${pct(sp.area)} of the picture), leaving a large empty gap`,
-        hint: `Keep parts and text closer together (cut the ${pct(emptyY)} empty vertical room by about half) so the picture stays full throughout the run`,
-      });
-    }
+    const aspect = aspectOf(doc, false);
+    if (area < 0.32 || (dw < 0.55 && dh < 0.55)) {
+      const words = gap > 0.22;
+      let hint: string;
+      if (words) hint = this.aside(w, d);
+      else if (this.fixed) hint = `${unframed(doc)}. The camera then fits the drawing by itself`;
+      else {
+        // A picture that has its own shape can do no more for a strip that fills it from side to side
+        if (Math.max(dw, dh) >= ACROSS && shapes({ ...doc, view: { ...doc.view, aspect: undefined } })) return;
+        const good = Math.min(3.2, Math.max(1, (aspect * dw) / Math.max(dh, 0.01)));
+        const share = good > aspect ? (area * good) / aspect : (area * aspect) / good;
+        hint = Math.max(dw, dh) >= ACROSS && share >= 0.34 ? `Write "view": { "aspect": ${+good.toPrecision(2)} }, the shape of the drawing`
+          : `Make the parts ${+(0.75 / Math.max(dw, dh, 0.1)).toPrecision(2)} times as large, or bring them closer together`;
+      }
+      out.push({ level: "warning", path: "nodes", message: `Drawn parts fill only ${pct(dw)} of the width and ${pct(dh)} of the height (${pct(area)} of the picture), leaving most of the flat scene empty`, hint });
+    } else if (sp && sp.area < 0.18 && (area < 0.52 || sp.h < 0.22 || sp.w < 0.22)) out.push({
+      level: "warning", path: "nodes",
+      message: `At t = ${+sp.t.toPrecision(3)}, drawn parts fill only ${pct(sp.w)} of the width and ${pct(sp.h)} of the height (${pct(sp.area)} of the picture), because the rest is for parts of other moments`,
+      hint: "Draw from the start, pale or as an empty frame, where the later parts will stand",
+    });
+  }
+  /** Where the word that holds the picture open stands better: above the drawing, in its middle. */
+  private aside(w: Box, d: Box): string {
+    const id = this.flatStretch?.id ?? "label";
+    const raw = this.b.flat.nodes[id] as { type?: string; at?: unknown; in?: unknown } | undefined;
+    const wide = w[2] - w[0] - (d[2] - d[0]);
+    const { cam } = this;
+    const [x, y] = [cam.center[0] + ((d[0] + d[2]) / 2 - 0.5) * cam.width, cam.center[1] + ((0.5 - d[1]) * cam.width) / cam.aspect];
+    const free = raw?.type === "label" && raw.in === undefined && Array.isArray(raw.at) && raw.at.every((v) => typeof v === "number") && cam.up[1] > 0.99;
+    const say = `"${id}" holds the picture open by ${pct(Math.max(wide, w[3] - w[1] - (d[3] - d[1])))}. `;
+    return free && wide > 0.22 ? `${say}Write it above the drawing: "${id}": { "at": [${+x.toPrecision(3)}, ${+y.toPrecision(3)}, 0], "side": "top" }` : `${say}Move it above or below the shapes, or take it out and say it in \`about\``;
   }
   /** Checks whether arrows of a repeated family run through the tails of neighbouring arrows. */
   private crowded(run: SceneRunner): void {
@@ -543,11 +634,20 @@ export class Fit {
   issues(out: Issue[]): void {
     const { b, width } = this;
     const { nodes } = b.flat;
+    // In a picture of the wrong shape all is small. What is told about sizes there is wrong as soon as it has another
+    if (this.shape(out)) {
+      this.seen.clear();
+      this.bodies.clear();
+      this.bigArrow.clear();
+      this.bigBody.clear();
+      this.gone.clear();
+      this.home.clear();
+    }
     this.paths(out);
-    for (const [id, other] of this.doubled) out.push({
+    for (const { id, other, same, both } of this.doubled.values()) if (same === both) out.push({
       level: "warning", path: `nodes.${id}`,
       message: id === other ? "Two copies of this body occupy the same place" : `This body occupies the same place as "${other}" and has the same shape`,
-      hint: "Draw the body once. To highlight one slice, leave it out of the stack with `show: i != selected` and draw it separately, or change its tone.",
+      hint: id === other ? "Draw it once: lower the number in `repeat`, or let its place follow the number of the copy" : `Take "${id}" out: "${id}": null. To highlight one slice of a stack, leave it out of the stack with \`"show": "i != selected"\``,
     });
     for (const [id, { floor, t }] of this.sunk) {
       const { at } = nodes[id] as { at?: unknown };
@@ -555,11 +655,13 @@ export class Fit {
       out.push({ level: "warning", path: `nodes.${id}.at`, message: `This body falls through "${floor}": at t = ${+t.toPrecision(3)} it is below it, and the picture shrinks to hold its way down`, hint: `If the motion ends there, end the run there: a formula for \`time.duration\`. Otherwise stop drawing it there. Make a \`var\` such as "shownY": "${y} < 0 ? none : ${y}" (with the height of the ground for 0) and use it in \`at\` of the body and of its arrows. What is at \`none\` is not drawn, and its path ends there. Do the same for a second body` });
     }
     const hasStates = Object.keys(b.doc.states ?? {}).length > 0;
-    for (const [id, when] of [...this.hangs].slice(0, 1)) out.push({
+    const lands = this.hangs.size ? this.landing() : undefined;
+    for (const [id, { with: when }] of [...this.hangs].slice(0, 1)) out.push({
       level: "warning",
       path: "time.duration",
       message: `With ${when} the run ends while "${id}" is still coming down, so its path breaks off in the air`,
-      hint: hasStates
+      hint: lands !== undefined ? `Write "time": { "duration": ${lands} }: then it lands at every setting that was tried. If the task fixes the length of the run, leave this as it is`
+        : hasStates
         ? "Let `time.duration` reach the landing at every setting (or write it as a formula of the parameters). If the task fixes the duration, keep it and clip the drawn position at the ground"
         : "Let the duration reach the landing at every setting. When the duration is given, draw the whole path up to the landing as a `line` with a `curve`, in place of the `trail`",
     });
@@ -590,26 +692,41 @@ export class Fit {
       if (free >= LOST * pixel && deep > 0 && long < STUB * deep && !id.includes("/")) {
         const { len: scale = 1 } = nodes[id] as SceneNode & { len?: number | string };
         const k = +((2 * STUB * deep) / long).toPrecision(2);
-        out.push({ level: "warning", path: `nodes.${id}.len`, message: `This arrow is no longer than its body is wide, so a reader sees only a stub of it`, hint: `Make it ${k} times as long: \`"len": ${Number.isFinite(+scale) ? +(+scale * k).toPrecision(2) : JSON.stringify(`${k}*(${scale})`)}\`, and the same for the other arrows with this \`len\`. Or draw the body smaller` });
+        const family = [...usual.keys()].filter((o) => scaleOf(o) === scaleOf(id));
+        const all = this.lenFor(family, k, scale);
+        const own = all ?? this.lenFor([id], k, scale);
+        out.push({ level: "warning", path: `nodes.${id}.len`, message: `This arrow is no longer than its body is wide, so a reader sees only a stub of it`, hint: own === undefined ? `Draw the body smaller: make its size ${+(1 / k).toPrecision(2)} times as large. A longer arrow would cross the whole drawing at the ends of the sliders` : `Write \`"len": ${own}\`${all === undefined ? ' in this arrow only, and "drawn at its own scale" in its `about`' : family.length > 1 ? ` in ${family.map((o) => `"${o}"`).join(", ")}, all of them` : ""}` });
         continue;
       }
       if (free >= LOST * pixel) continue;
       const range = this.range.get(id)!;
-      const k = Math.max((long - free + CLEAR * pixel) / long, LOST * pixel / range.min);
+      // Also long enough not to be told as a stub the next time
+      const k = Math.max((long - free + CLEAR * pixel) / long, LOST * pixel / range.min, (1.1 * STUB * deep) / long);
       // When the arrow itself is long enough and only buried inside a solid body, report that instead of suggesting a fixed length
       const buried = !!body && long >= LOST * pixel;
       if (!buried && (range.max / range.min > 15 || k * range.max > width)) {
-        out.push({ level: "warning", path: `nodes.${id}`, message: "One arrow scale cannot show this range clearly", hint: `Keep the arrow and fix its length: ${unitVec((nodes[id] as { vec?: unknown }).vec)}, give it \`"len": ${+(long - free + 1.5 * CLEAR * pixel).toPrecision(2)}\`, and \`"show"\` it only while its size is above 0. Its number stands in the legend: \`"legend": "<the quantity>"\`` });
+        out.push({ level: "warning", path: `nodes.${id}`, message: "One arrow scale cannot show this range clearly", hint: `Keep the arrow and fix its length: ${unitVec((nodes[id] as { vec?: unknown }).vec)}, give it \`"len": ${this.fixedLen(long - free + 1.5 * CLEAR * pixel)}\`, and \`"show"\` it only while its size is above 0. Its number stands in the legend: \`"legend": "<the quantity>"\`` });
         continue;
       }
       const { len: scale = 1 } = nodes[id] as SceneNode & { len?: number | string };
-      const longer = Number.isFinite(+scale) ? `\`len\` ${+(+scale * k).toPrecision(2)} would do` : `Make its \`len\` ${+k.toPrecision(2)} times as large`;
-      out.push({ level: "warning", path: `nodes.${id}`, message: body ? `This arrow is mostly hidden in "${body}" at the values the block opens with` : `This arrow is only about ${Math.max(1, Math.round(long / pixel))} pixels long at the values the block opens with, too short to see`, hint: buried ? `Start it outside "${body}" (offset \`at\`), make "${body}" thinner/shorter, or ${longer}` : `${longer}. Arrows that a reader compares need the same \`len\`, so change them all, or say in \`about\` that this one has its own scale` });
+      const longer = Number.isFinite(+scale) ? `\`len\` ${up(+scale * k)} would do: write \`"len": ${up(+scale * k)}\`` : `Write \`"len": ${JSON.stringify(`${up(k)}*(${scale})`)}\``;
+      out.push({ level: "warning", path: `nodes.${id}`, message: body ? `This arrow is mostly hidden in "${body}" at the values the block opens with` : `This arrow is only about ${Math.max(1, Math.round(long / pixel))} pixels long at the values the block opens with, too short to see`, hint: buried ? `${longer}. Or start it outside "${body}", with an offset in \`at\`` : `${longer}. Arrows that a reader compares need the same \`len\`, so change them all, or say in \`about\` that this one has its own scale` });
     }
     for (const [id, { share, with: when }] of this.bigBody) {
       out.push({ level: "warning", path: `nodes.${id}.r`, message: `With ${when}, this body grows to ${pct(share)} of the scene, too large for this setting`, hint: 'Scale `r` with a formula of the scene size (e.g. a variable like `"sc": "max(range, 5)"` and `"r": "0.02*sc"`) instead of a fixed number' });
     }
+    const told = new Set<string>();
     for (const [id, { share, with: when }] of this.bigArrow) {
+      // One repair of its scale does for both
+      if (told.has(id) || out.some((i) => i.path === `nodes.${id}.len` && i.hint?.includes('"len"'))) continue;
+      const scale = (nodes[id] as { len?: number | string } | undefined)?.len ?? 1;
+      const family = [...new Set([id, ...this.shares.keys()])].filter((o) => scaleOf(o) === scaleOf(id));
+      family.forEach((o) => told.add(o));
+      const fits = this.lenFor(family, 1, scale);
+      if (fits !== undefined) {
+        out.push({ level: "warning", path: `nodes.${id}.len`, message: `With ${when}, this arrow grows to ${pct(share)} of the scene, crossing the drawing`, hint: `Write \`"len": ${fits}\`${family.length > 1 ? ` in ${family.map((o) => `"${o}"`).join(", ")}, all of them` : ""}. The arrows then follow the size of the scene` });
+        continue;
+      }
       out.push({ level: "warning", path: `nodes.${id}.len`, message: `With ${when}, this arrow grows to ${pct(share)} of the scene, crossing the drawing`, hint: 'Scale `len` with a formula of the scene size (shared across arrows that are compared) instead of a fixed number' });
     }
     for (const [id, { long, with: when }] of this.idle) {
@@ -623,11 +740,10 @@ export class Fit {
     const [worst] = [...this.gone].sort((x, y) => y[1].by - x[1].by);
     if (worst) {
       const more = this.gone.size - 1;
-      out.push({ level: "warning", path: "view", message: `"${worst[0]}"${more ? ` and ${more} more leave` : " leaves"} the picture in the ${this.mode} view, by ${pct(worst[1].by)} of it, with ${worst[1].with}`, hint: "Leave out view.center and view.width" });
+      out.push({ level: "warning", path: "view", message: `"${worst[0]}"${more ? ` and ${more} more leave` : " leaves"} the picture in the ${this.mode} view, by ${pct(worst[1].by)} of it, with ${worst[1].with}`, hint: unframed(b.doc) });
     }
     // A view that holds many runs, or a pinned one, is wide for them
     if (!worst && this.fixed && !b.doc.ensemble && !b.doc.pin) this.wide(out);
-    this.shape(out);
     this.flatFill(out);
     for (const [id, over] of this.crowd) {
       const scale = (nodes[id] as { len?: number | string } | undefined)?.len ?? 1;
@@ -702,7 +818,8 @@ export class Fit {
     // At the values that the block opens with, and at the ends of the sliders, where it may be a rare one
     const longest = Math.max(...others.flatMap(([o]) => this.seen.get(o)!.map((q) => q.long)));
     const rare = Math.max(...others.map(([o]) => this.range.get(o)?.max ?? 0));
-    const value = Number.isFinite(+scale) ? +(+scale * k).toPrecision(2) : JSON.stringify(`${+k.toPrecision(2)}*(${scale})`);
+    const fits = this.lenFor(others.map(([o]) => o), k, scale);
+    const value = fits ?? this.lenFor([id], k, scale) ?? JSON.stringify(Number.isFinite(+scale) ? +(+scale * k).toPrecision(2) : `${+k.toPrecision(2)}*(${scale})`);
     const names = others.map(([o]) => `"${o}"`).join(", ");
     // Newtons and newton metres on one scale mean nothing, so the short one may simply be drawn larger
     const unitOf = (n: string) => this.b.legend.find((r) => r.node === n && !r.bare)?.unit;
@@ -712,7 +829,7 @@ export class Fit {
     out.push({
       level: "warning", path: `nodes.${id}.len`, message: `For a part of the run this arrow is only about ${Math.max(1, Math.round(long / pixel))} pixels long, and "${top}" with the same scale is ${Math.round(most / long)} times as long`,
       hint: other ? `Write \`"len": ${larger}\` in ${own}, and the same number where an \`about\` tells the scale. "${top}" has another unit (${unitOf(top)}), so it keeps its own`
-        : longest * k <= MOST * this.width && rare * k <= this.width ? `Write \`"len": ${value}\` in ${names}, all of them, and the same number where an \`about\` tells the scale`
+        : fits !== undefined && longest * k <= MOST * this.width && rare * k <= this.width ? `Write \`"len": ${value}\` in ${names}, all of them, and the same number where an \`about\` tells the scale`
         : `Write \`"len": ${value}\` in this arrow only, and "drawn at its own scale" in its \`about\`. The others keep theirs`,
     });
     return true;
@@ -787,18 +904,27 @@ export class Fit {
     const q = rest.reduce(join);
     const [w, h] = [q[2] - q[0], q[3] - q[1]];
     if (Math.max(w, h) >= FULL) return;
-    out.push({ level: "warning", path: "view", message: `At the values the page opens with, the drawing uses only ${pct(w)} of the width and ${pct(h)} of the height of the picture, over the whole run. A reader sees a small drawing in an empty box`, hint: "Leave out view.center and view.width. The camera then fits each setting by itself and stands still while it plays. It need not hold the ends of the sliders, so do not fix it for them" });
+    out.push({ level: "warning", path: "view", message: `At the values the page opens with, the drawing uses only ${pct(w)} of the width and ${pct(h)} of the height of the picture, over the whole run. A reader sees a small drawing in an empty box`, hint: unframed(this.b.doc) + ". The camera then fits each setting by itself and stands still while it plays. It need not hold the ends of the sliders, so do not fix it for them" });
   }
   /** A shape that somebody typed, and that leaves half of the picture empty around a flat drawing. */
-  private shape(out: Issue[]): void {
+  private shape(out: Issue[]): boolean {
     const { view, ...rest } = this.b.doc;
-    if (!view?.aspect || view.width || view.center) return;
+    if (!view?.aspect) return false;
+    const strip = view.aspect < 1 / STRIP || view.aspect > STRIP;
+    if ((view.width || view.center) && !strip) return false;
     const { aspect: _a, ...free } = view;
     const doc = { ...rest, view: free };
-    if (!shapes(doc)) return;
-    const own = shapeOf({ doc, program: this.b.program });
-    if (Math.max(own / view.aspect, view.aspect / own) < LOW) return;
-    out.push({ level: "warning", path: "view.aspect", message: `The drawing is ${+own.toPrecision(2)} times as wide as high, and \`aspect\` gives it a picture of ${view.aspect}, so a large part of that stays empty`, hint: "Leave out view.aspect. A flat drawing then gets a picture of its own shape" });
+    if (!shapes(doc)) {
+      if (!strip) return false;
+      out.push({ level: "warning", path: "view.aspect", message: `\`aspect\` ${view.aspect} makes the picture a strip, so all in it is small and a large part stays empty`, hint: 'Leave out view.aspect: "view": { "aspect": null }' });
+      return true;
+    }
+    const { own, opening } = shapesOf({ doc, program: this.b.program });
+    // The shape that suits all settings is right, and so is that of the picture the page opens with
+    const [low, high] = [Math.min(own, opening), Math.max(own, opening)];
+    if (view.aspect >= low / LOW && view.aspect <= high * LOW) return false;
+    out.push({ level: "warning", path: "view.aspect", message: `The drawing is about ${+own.toPrecision(2)} times as wide as high, and \`aspect\` gives it a picture of ${view.aspect}, so a large part of that stays empty`, hint: 'Leave out view.aspect: "view": { "aspect": null }. A flat drawing then gets a picture of its own shape' });
+    return true;
   }
   /** Two curves, or two dots, in tones that can hardly be told from each other, such as accent and hot. */
   private near(out: Issue[]): void {

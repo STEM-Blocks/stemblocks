@@ -3,14 +3,14 @@
  * each control change anything? Both stop at the first difference, so a good block costs a few drawings.
  */
 import { defaultMode, modesOf } from "./apart.ts";
-import { inLocale, type Block } from "./block.ts";
+import { infoOf, inLocale, type Block } from "./block.ts";
 import { cameraOf, poseOf, project, type Camera } from "./camera.ts";
 import { copyEnv, type Env } from "./expr.ts";
 import { framesOf } from "./frame.ts";
 import { aspectOf } from "./layout.ts";
 import { light } from "./look.ts";
 import { within } from "./loupe.ts";
-import { Sim, snapped } from "./model.ts";
+import { Sim, snapped, varOf } from "./model.ts";
 import { markerOf, samplePlot } from "./plot.ts";
 import { SceneRunner, type Item } from "./scene.ts";
 import type { Shown } from "./story.ts";
@@ -315,9 +315,29 @@ export function* unseen(b: Block, others: readonly Settings[], out: Issue[]): Ge
           level: "warning",
           path: `params.${name}`,
           message: "Moving this control clearly changes the readouts, but changes almost nothing in the main scene",
-          hint: "draw it in real units on a fixed scale, so that the change is seen",
+          hint: divided(b, name) ?? "draw it in real units on a fixed scale, so that the change is seen",
         });
       }
     }
   }
+}
+
+/** A formula in the scene that divides by something which follows a control, so that its change is lost. With the value of the start in its place it is seen. */
+function divided(b: Block, control: string): string | undefined {
+  const { doc } = b;
+  const follows = (src: unknown, open: readonly string[] = []): boolean => (String(src).match(/[A-Za-z_]\w*/g) ?? []).some((w) => w === control || (!open.includes(w) && doc.vars?.[w] !== undefined && follows(varOf(doc.vars[w]).expr, [...open, w])));
+  const scene = JSON.stringify(Object.values(doc.nodes).map(({ about: _a, ...n }) => n));
+  const sim = new Sim(b.program);
+  for (const [n, v] of Object.entries(doc.vars ?? {})) {
+    const src = String(varOf(v).expr);
+    const by = /\/\s*([A-Za-z_]\w*)(?!\w|\s*\()/.exec(src);
+    if (!by || !new RegExp(`\\b${n}\\b`).test(scene) || !follows(by[1])) continue;
+    const value = b.program.scope.find(by[1]) === undefined ? NaN : sim.read(by[1]);
+    if (!Number.isFinite(value) || !value) continue;
+    const fixed = `${n}0`;
+    if (b.program.scope.find(fixed) !== undefined) continue;
+    const unit = infoOf(doc, by[1])?.unit;
+    return `"${n}" divides by ${by[1]}, which follows this control, so the change is lost. Divide by a fixed length, its value at the start: "params": { "${fixed}": { "value": ${+value.toPrecision(3)}, ${unit ? `"unit": "${unit}", ` : ""}"hidden": true } }, "vars": { "${n}": { "expr": ${JSON.stringify(src.replace(by[0], by[0].replace(by[1], fixed)))} } }`;
+  }
+  return undefined;
 }

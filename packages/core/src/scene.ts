@@ -121,7 +121,7 @@ export function compileScene(p: Program): SceneProgram {
     const deps = new Set<number>();
     const local = new Set<number>();
     const bind = (name: string, at: string): number => {
-      if (own.has(name) || name in { t: 1, pi: 1, tau: 1, none: 1, px: 1, py: 1, pz: 1 }) err(at, `"${name}" already means something else here`, "Pick another name for the running variable");
+      if (own.has(name) || name in { t: 1, pi: 1, tau: 1, none: 1, px: 1, py: 1, pz: 1 }) err(at, `"${name}" already means something else here`, `Pick another name, such as "${name}_i", here and in the formulas of this node`);
       const s = own.add(name);
       local.add(s);
       return s;

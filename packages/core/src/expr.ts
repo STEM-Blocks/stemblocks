@@ -108,8 +108,8 @@ export const BUILTINS = table<Builtin>({
   ceil: { n: [1, 1], f: Math.ceil, doc: "round up" },
   round: { n: [1, 1], f: Math.round, doc: "nearest integer" },
   fract: { n: [1, 1], f: (x) => x - Math.floor(x), doc: "x minus floor(x)" },
-  min: { n: [2, 8], f: Math.min, doc: "smallest" },
-  max: { n: [2, 8], f: Math.max, doc: "largest" },
+  min: { n: [2, 64], f: Math.min, doc: "smallest" },
+  max: { n: [2, 64], f: Math.max, doc: "largest" },
   hypot: { n: [2, 3], f: Math.hypot, doc: "length of a vector" },
   clamp: { n: [3, 3], f: clamp, doc: "clamp(x, low, high)" },
   mix: { n: [3, 3], f: (a, b, s) => a + (b - a) * s, doc: "mix(a, b, s): a at s = 0, b at s = 1" },
@@ -367,7 +367,8 @@ export function nearest(name: string, all: Iterable<string>): string | undefined
   let low = Math.max(1, Math.floor(name.length / 3)) + 1;
   for (const c of all) {
     const d = distance(name.toLowerCase(), c.toLowerCase());
-    if (d < low) [low, best] = [d, c];
+    // One letter for another is no slip
+    if (d < low && d < name.length) [low, best] = [d, c];
   }
   return best;
 }

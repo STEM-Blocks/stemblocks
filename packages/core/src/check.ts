@@ -8,7 +8,7 @@ import { setting } from "./cases.ts";
 import { compileBlock, compiled, type Block, type Words } from "./block.ts";
 import { cameraOf, poseOf, project, type Camera } from "./camera.ts";
 import { arrange } from "./dodge.ts";
-import { CONSTANTS, copyEnv, ExprError, finish, parse, rand } from "./expr.ts";
+import { CONSTANTS, copyEnv, ExprError, finish, parse, rand, type Ast } from "./expr.ts";
 import { aspectOf } from "./layout.ts";
 import { checkEquationSums, checkEquationUnits } from "./links.ts";
 import { light } from "./look.ts";
@@ -18,7 +18,7 @@ import { samplePlot } from "./plot.ts";
 import { Figures, typedIssues } from "./figurecheck.ts";
 import { boxOf, framesOf, frameSteps, wordBox } from "./frame.ts";
 import { pick as pointed, SceneRunner, type Item, type LabelItem, type MeshItem } from "./scene.ts";
-import { Fit, GRAPH } from "./fitcheck.ts";
+import { Fit, GRAPH, unframed } from "./fitcheck.ts";
 import { emptyChecks, errorOf, lawsOf, momentsOf, wrongConstants, type Kept } from "./proof.ts";
 import { besideIssues } from "./besidecheck.ts";
 import { endIssues } from "./endcheck.ts";
@@ -217,10 +217,24 @@ function unitsAs(b: Block, out: Issue[], /** Names without a unit that count as 
       : /\bm·s\^-1\b|\bm·s\^-2\b/.test(msg) && /\*\s*\d/.test(String(src))
         ? `A bare number has no unit; multiply rates by \`t\` (or a param with "unit": "${timeUnit}")`
         : undefined;
+  /** Whether a formula is a pure number as soon as the time in it is counted in its own unit. */
+  const seconds = (src: string | number): boolean => {
+    if (typeof src !== "string" || !/\bt\b/.test(src)) return false;
+    try {
+      if (!alone(parse(src))) return false;
+      const k = infer(parse(src), (n) => (n === "t" ? { d: ONE.d, f: null } : sym(n)), fn);
+      return !!k && sameDim(k.d, ONE.d);
+    } catch (e) {
+      if (!(e instanceof UnitError)) throw e;
+      return false;
+    }
+  };
   const test = (src: string | number, want: Known | undefined, path: string, what: string) => {
     try {
       const k = infer(parse(src), sym, fn);
       if (!want || !k || k.lit) return;
+      // In clamp((t - 2)/3, 0, 1) the bare numbers are seconds too
+      if (!sameDim(k.d, want.d) && sameDim(want.d, ONE.d) && seconds(src)) return;
       if (!sameDim(k.d, want.d)) {
         const msg = `${what} is in ${dimName(want.d)}, but the formula gives ${dimName(k.d)}`;
         say(path, msg, timeHint(src, msg));
@@ -278,13 +292,7 @@ function unitsAs(b: Block, out: Issue[], /** Names without a unit that count as 
       parts.forEach((p, i) => {
         if (p.t !== "value") return;
         const next = parts[i + 1];
-        if (p.unit !== undefined) {
-          const suffix = next?.t === "text" ? next.s.trimStart() : "";
-          if (p.unit && p.unit !== "1" && suffix.startsWith(p.unit) && !/[\w/^·]/.test(suffix[p.unit.length] ?? "")) {
-            out.push({ level: "warning", path, message: `{${p.src}} already prints ${p.unit} and the unit appears twice`, hint: `Remove the ${p.unit} after the closing brace` });
-          }
-          return;
-        }
+        if (p.unit !== undefined) return;
         let k: Known = null;
         try {
           k = infer(parse(p.src), sym, fn);
@@ -328,6 +336,16 @@ function unitsAs(b: Block, out: Issue[], /** Names without a unit that count as 
   b.learn.forEach((l, i) => (bare(l.idea, `learn.${i}.idea`), bare(l.because, `learn.${i}.because`)));
   for (const n of b.scene.nodes) bare(n.label, `nodes.${n.id}.${n.type === "label" ? "text" : "label"}`);
 }
+
+/** Whether only numbers multiply and divide the time. A rate with a name, as in k*t, has to bring its own unit. */
+function alone(n: Ast): boolean {
+  const named = (q: Ast): boolean => q.k === "at" || (q.k === "sym" ? q.name !== "t" && !(q.name in CONSTANTS) : inside(q).some(named));
+  // What comes out of clamp(t/3, 0, 1) is a share, not a time
+  const timed = (q: Ast): boolean => (q.k === "sym" ? q.name === "t" : q.k !== "call" && inside(q).some(timed));
+  if (n.k === "bin" && (n.op === "*" || n.op === "/") && ((timed(n.a) && named(n.b)) || (timed(n.b) && named(n.a)))) return false;
+  return inside(n).every(alone);
+}
+const inside = (n: Ast): readonly Ast[] => (n.k === "bin" ? [n.a, n.b] : n.k === "un" || n.k === "keep" ? [n.a] : n.k === "cond" ? [n.c, n.a, n.b] : n.k === "call" ? n.args : n.k === "at" ? [n.i] : []);
 
 /** Whether a text goes on with a unit, as in "{x} m" or "{x} metres". */
 function spells(s: string): boolean {
@@ -523,12 +541,20 @@ function* physics(b: Block, out: Issue[], figures: Figures): Generator<void, Rep
   }
   for (const c of checks) {
     if (c.f && !c.seen && !c.failed && !bad.has("run")) out.push(c.raw.at === undefined ? { level: "error", path: c.path, message: "Was never tested" } : { level: "warning", path: `${c.path}.at`, message: `Looks at t = ${c.raw.at}, and no run is that long. What it tests is the last moment of the run`, hint: "Choose a moment inside `time.duration`, or write a formula for the end that does not need the run" });
-    if (c.doubt !== undefined && !c.failed && c.peak < 1e-9) out.push({ level: "error", path: c.path, message: `Does not hold: ${c.raw.about}. ${c.doubt}`, hint: "Both sides are very small. If this is only rounding, give `scale`: the size of the terms that are added" });
+    if (c.doubt !== undefined && !c.failed && c.peak < 1e-9 && c.peak > 1e-12 * smallest(doc)) out.push({ level: "error", path: c.path, message: `Does not hold: ${c.raw.about}. ${c.doubt}`, hint: "Both sides are very small. If this is only rounding, give `scale`: the size of the terms that are added" });
   }
   for (const c of checks) if (c.g && c.s && !c.failed && c.nearest > 0.5 && Number.isFinite(c.nearest)) {
     out.push({ level: "error", path: `${c.path}.scale`, message: `Hides that the two sides never agree: they are at least ${Math.round(c.nearest * 100)} % apart, and only the scale makes that look small`, hint: "Take `scale` out, or give the size of the terms that are added" });
   }
   return checks.map((c) => ({ about: c.raw.about, settings: c.runs, worst: c.worst }));
+}
+
+/** The smallest number that a model starts from, at most 1. What is a million million times smaller is only rounding. */
+function smallest(doc: StemDoc): number {
+  const src = JSON.stringify([Object.values(doc.params ?? {}).map((p) => p.hidden ? [p.value] : [p.value, p.min, p.max, p.options?.map((o) => o.value)]), doc.states, doc.vars, doc.lists, doc.fns, doc.checks?.map((c) => [c.expr, c.equals, c.with])]);
+  // max(x, 1e-9) only keeps a division from zero
+  const all = [...src.replace(/,\s*1e-\d+\s*\)/g, ")").matchAll(/(?<![\w.])\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi)].map((m) => +m[0]).filter((v) => v > 0);
+  return Math.min(1, ...all);
 }
 
 const MOMENTS = [0.05, 0.12, 0.2, 0.28, 0.45, 0.54, 0.62, 0.7, 0.78, 0.86, 0.94, 1];
@@ -649,6 +675,54 @@ function* veiled(b: Block, behind: Map<string, string>, wanted: Set<string>, mod
   for (const [id, over] of behind) out.push({ level: "warning", path: `nodes.${id}`, message: `Is always hidden inside or behind "${over}", though a label or the legend names it`, hint: `Give "${over}" an \`opacity\` below 0.9, the material glass or a \`cut\`, or move one of them` });
 }
 
+/** Words that cover each other, or that stand over the edge: which, when, and on what screen. */
+class Clashes {
+  private readonly pairs = new Map<string, { a: string; b: string; t: number; small: boolean; high: number }>();
+  private readonly out = new Map<string, { t: number; small: boolean }>();
+  /** `high` is how far they lie over each other in height, in the units of the scene */
+  meet(a: string, b: string, t: number, small: boolean, high: number): void {
+    const was = this.pairs.get(`${a}|${b}`);
+    if (!was) this.pairs.set(`${a}|${b}`, { a, b, t, small, high });
+    else if (high > was.high && was.small === small) was.high = high;
+  }
+  leave(id: string, t: number, small: boolean): void {
+    if (!this.out.has(id)) this.out.set(id, { t, small });
+  }
+  issues(b: Block, mode: Mode, out: Issue[]): void {
+    const when = (q: { t: number; small: boolean }) => `${q.small ? " on a phone" : ""}${b.doc.time ? ` at t = ${+q.t.toPrecision(3)}` : ""}`;
+    const nodeOf = (id: string) => b.flat.nodes[id] as { type?: string; at?: unknown; in?: unknown; label?: Text } | undefined;
+    const quiet = (id: string) => `"${id}": { "label": null }, with the name at the start of its \`about\`: the legend then shows it`;
+    const fixes: string[] = [];
+    const moved = new Set<string>();
+    for (const q of this.pairs.values()) {
+      if (moved.has(q.a) || moved.has(q.b)) continue;
+      const [a, o] = [nodeOf(q.a), nodeOf(q.b)];
+      const free = (n: typeof a) => n?.type === "label" && n.in === undefined && Array.isArray(n.at) && n.at.length > 1 && typeof n.at[1] === "number";
+      const id = free(o) ? q.b : free(a) ? q.a : o?.label !== undefined ? q.b : a?.label !== undefined ? q.a : undefined;
+      if (id === undefined) {
+        fixes.push(q.a === q.b ? `Let "${q.a}" have fewer words` : `Move "${q.b}" away from "${q.a}"`);
+        continue;
+      }
+      moved.add(id);
+      const n = nodeOf(id)!;
+      if (!free(n)) fixes.push(`Write ${quiet(id)}`);
+      else {
+        const at = [...(n.at as (number | string)[])];
+        const other = nodeOf(id === q.b ? q.a : q.b);
+        const below = free(other) && (other!.at as number[])[1] > (at[1] as number);
+        // A little more than what they share
+        const y = (at[1] as number) + (below ? -1 : 1) * q.high * (q.small ? 1.1 : 1.3);
+        fixes.push(mode === "2d" ? `Write "${id}": { "at": ${JSON.stringify([at[0], +y.toPrecision(4), ...at.slice(2)])} }` : `Move "${id}" away from the other, or take it out`);
+      }
+    }
+    // A phone is narrow, so names that only meet there are less of a fault
+    const wide = [...this.pairs.values()].some((q) => !q.small);
+    if (this.pairs.size) out.push({ level: "warning", path: "nodes", message: `${wide ? "Words overlap" : "Only on a phone words overlap"}: ${[...this.pairs.values()].slice(0, 4).map((q) => `"${q.a}" and ${q.a === q.b ? "itself" : `"${q.b}"`}${when(q)}`).join("; ")}`, hint: fixes.slice(0, 4).join(". ") });
+    const lost = [...this.out].filter(([id]) => !moved.has(id));
+    if (lost.length) out.push({ level: "warning", path: "nodes", message: `Words leave the picture: ${lost.slice(0, 4).map(([id, q]) => `"${id}"${when(q)}`).join("; ")}`, hint: b.doc.view?.center || b.doc.view?.width ? "Leave out view.center and view.width. The camera then holds the words too" : lost.slice(0, 4).map(([id]) => (nodeOf(id)?.type === "label" ? `Shorten the text of "${id}"` : `Write ${quiet(id)}`)).join(". ") });
+  }
+}
+
 const MANY = 14;
 /** Is the scene in the picture, large enough, and can the words be read? */
 function* composition(b: Block, out: Issue[]) {
@@ -665,7 +739,7 @@ function* composition(b: Block, out: Issue[]) {
   // Parts that are named, until one of the pictures shows them
   const named = new Set([...b.scene.nodes.filter((n) => n.label && n.type !== "label").map((n) => n.id), ...b.legend.flatMap((r) => (r.node ? [r.node] : []))]);
   const behind = new Map<string, string>();
-  const collisions = new Set<string>();
+  const words = new Clashes();
   for (const small of [false, true]) {
     const frame = framesOf(b, false, {}, small)[mode];
     const { width } = frame;
@@ -691,20 +765,20 @@ function* composition(b: Block, out: Issue[]) {
             const ox = Math.min(x1, o.box[2]) - Math.max(x0, o.box[0]);
             const oy = Math.min(y1, o.box[3]) - Math.max(y0, o.box[1]);
             const a2 = Math.max(0, o.box[2] - o.box[0]) * Math.max(0, o.box[3] - o.box[1]);
-            if (ox > 0.008 && oy > 0.008 && ox * oy > Math.min(a1, a2) * 0.35) collisions.add(l.id).add(o.id);
+            if (ox > 0.008 && oy > 0.008 && ox * oy > Math.min(a1, a2) * 0.35) words.meet(l.id, o.id, t, small, (oy * width) / aspect);
           }
         });
       }
       arrange(items, cam, { env: sim.e, w: small ? 360 : 720, h: (small ? 360 : 720) / cam.aspect, letter: small ? 7.4 : 8.4 });
       unveil(items, cam, named, behind);
       const box = boxOf(items, cam);
-      if (!small && view.center && view.width && Number.isFinite(box[0]) && !out.some((i) => i.path === "view")) {
+      if (!small && view.center && view.width && Number.isFinite(box[0]) && !out.some((i) => i.path === "view" || i.path === "view.aspect")) {
         const [x0, y0, x1, y1] = box;
         const pct = (v: number) => `${Math.round(v * 100)}%`;
         const need = Math.max(x1 - 0.5, 0.5 - x0, y1 - 0.5, 0.5 - y0) * 2;
         if (need > 1.06) {
           said.add("size");
-          out.push({ level: "warning", path: "view", message: `Parts leave the picture in the ${mode} view at t = ${+t.toPrecision(3)}: the scene spans ${pct(x0)} to ${pct(x1)} across and ${pct(y0)} to ${pct(y1)} down`, hint: "Leave out view.center and view.width" });
+          out.push({ level: "warning", path: "view", message: `Parts leave the picture in the ${mode} view at t = ${+t.toPrecision(3)}: the scene spans ${pct(x0)} to ${pct(x1)} across and ${pct(y0)} to ${pct(y1)} down`, hint: unframed(doc) });
         }
       }
       const labels = items.filter((i): i is LabelItem => i.t === "label" && i.alpha > 0.3 && !i.inside?.of.below).map((l) => ({ id: l.node, ...wordBox(l, cam, sim.e, small) }));
@@ -718,14 +792,17 @@ function* composition(b: Block, out: Issue[]) {
       }
       labels.forEach((l, i) => {
         const [x0, y0, x1, y1] = l.box;
-        if (x0 < -0.01 || x1 > 1.01 || y0 < -0.01 || y1 > 1.01) collisions.add(l.id);
+        if (x0 < -0.01 || x1 > 1.01 || y0 < -0.01 || y1 > 1.01) words.leave(l.id, t, small);
         for (const o of labels.slice(i + 1)) {
-          if (Math.min(x1, o.box[2]) - Math.max(x0, o.box[0]) > 0.008 && Math.min(y1, o.box[3]) - Math.max(y0, o.box[1]) > 0.008) collisions.add(l.id).add(o.id);
+          // On a phone less than a letter is not seen, and the numbers of one scale stand close
+          if (small && o.id === l.id) continue;
+          const high = Math.min(y1, o.box[3]) - Math.max(y0, o.box[1]);
+          if (Math.min(x1, o.box[2]) - Math.max(x0, o.box[0]) > (small ? 0.021 : 0.008) && high > 0.008) words.meet(l.id, o.id, t, small, (high * width) / aspect);
         }
       });
     }
   }
-  if (collisions.size) out.push({ level: "warning", path: "nodes", message: `Words overlap or leave the picture on ${[...collisions].join(", ")}`, hint: "Shorten the names or remove helper labels. Start about with the name for the legend" });
+  words.issues(b, mode, out);
   for (const id of behind.keys()) if (!named.has(id)) behind.delete(id);
   // What pulls apart shows its inside
   if (behind.size && !b.scene.explodes) yield* veiled(b, behind, new Set(behind.keys()), modes, out);

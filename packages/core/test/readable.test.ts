@@ -7,6 +7,7 @@ import { check } from "../src/check.ts";
 import { boxOf, framesOf } from "../src/frame.ts";
 import { light } from "../src/look.ts";
 import { Sim } from "../src/model.ts";
+import { plain } from "../src/text.ts";
 import { pageView } from "../src/preview.ts";
 import { SceneRunner, type MeshItem } from "../src/scene.ts";
 import { Stem } from "../src/stem.ts";
@@ -229,7 +230,8 @@ test("the view that comes by itself holds a quick turn between its moments, for 
 test("the checker explains the vertical axis and repeated units", () => {
   const s = said(doc({ weight: arrow("Weight", { vec: [0, 0, "-W"] }) }, { params, about: "The speed at the start is {v} m/s." })).join();
   assert.match(s, /y up/);
-  assert.match(s, /already prints m\/s/);
+  const twice = block(doc({ weight: arrow("Weight") }, { params, about: "The speed at the start is {v} m/s, and {v} m/s^2 is no speed." }));
+  assert.equal(plain(twice.about[""], new Sim(twice.program).e).replace(/\s/g, " "), "The speed at the start is 3.00 m/s, and 3.00 m/s m/s^2 is no speed.", "a unit that is typed again is said once");
 });
 
 test("one fixed view gets one repair", () => {
@@ -511,9 +513,11 @@ test("a long arrow buried inside a cylinder is told it is hidden, not that its r
   assert.ok(got.some((s) => /nodes\.mz: This arrow is mostly hidden in "bolt"/.test(s)), got.join("\n"));
   assert.ok(!got.some((s) => /One arrow scale cannot show this range/.test(s)), got.join("\n"));
 });
-test("time unit mismatch gives an exact hint about dividing t by a duration param", () => {
+test("bare numbers beside t are in its unit, and a real mismatch gives an exact hint", () => {
+  const pure = check(doc({ b: { type: "sphere", at: ["x", 0, 0], r: 0.2 } }, { vars: { x: { expr: "1 + clamp((t - 2)/8, 0, 1)", unit: "1" } }, time: { duration: 8 } }));
+  assert.ok(pure.ok, JSON.stringify(pure.issues));
   const r = check(doc({ b: { type: "sphere", at: ["x", 0, 0], r: 0.2 } }, {
-    vars: { x: { expr: "1 + fract(t/8)", unit: "1" } },
+    vars: { x: { expr: "v*t", unit: "1" } }, params: { v: { value: 1, unit: "1", hidden: true } },
     time: { duration: 8 },
   }));
   const e = r.issues.find((i) => i.path === "vars.x.expr");

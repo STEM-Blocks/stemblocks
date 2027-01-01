@@ -53,7 +53,7 @@ export function ready(doc: StemDoc, program: Program, issues: Issue[]): StemDoc<
     const count = issues.length;
     const values = setting(program, c.set, current, path + ".set", issues);
     if (issues.length === count && Object.entries(values).every(([n, x]) => current[n] === x))
-      issues.push({ level: "warning", path: path + ".set", message: "This case gives the start settings", hint: "Choose a different setting or let Reset take the reader back to the start" });
+      issues.push({ level: "warning", path: path + ".set", message: "This case gives the start settings", hint: "Take this case out, since Reset does the same, or give it another setting" });
   }
   // Preserve the original document (and its identity) for numeric stories.
   const formula = (s?: Record<string, Expr>) => Object.values(s ?? {}).some((x) => typeof x === "string");

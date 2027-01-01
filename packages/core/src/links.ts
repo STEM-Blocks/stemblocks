@@ -177,13 +177,22 @@ export function compileEquations(
   ];
   const err = (path: string, message: string, hint?: string) => issues.push({ level: "error", path, message, hint });
 
-  return Object.entries(doc.equations ?? {}).map(([id, raw]): CEquation => {
+  // \\sym{L_e} is meant for the quantity whose symbol is L_e, when only one has it
+  const signs = new Map<string, string | undefined>();
+  for (const all of [doc.params, doc.states, doc.vars, doc.lists, doc.fields]) for (const [n, q] of Object.entries(all ?? {})) {
+    const sign = typeof q === "object" ? q.tex : undefined;
+    if (sign && !known(sign) && !nodes[sign]) signs.set(sign, signs.has(sign) ? undefined : n);
+  }
+  const named = (tex: string) => [...signs].reduce((s, [sign, n]) => (n === undefined ? s : s.split(`\\sym{${sign}}`).join(`\\sym{${n}}`)), tex);
+
+  return Object.entries(doc.equations ?? {}).map(([id, given]): CEquation => {
+    const raw = { ...given, tex: named(given.tex) };
     const tree = parseTex(raw.tex);
     const { termSyms, standaloneSyms, allSyms, termOrder } = scanTex(tree);
     for (const name of allSyms) {
       if (known(name) || nodes[name]) continue;
       const near = nearest(name, scope.names());
-      err(`equations.${id}.tex`, `\\sym{${name}} is not in the model`, near && `Did you mean "${near}"?`);
+      err(`equations.${id}.tex`, `\\sym{${name}} is not in the model`, near ? `Did you mean "${near}"?` : `Write it without \\sym, as ${name}, or put the name of a parameter, state or variable between the braces`);
     }
     const rawTerms = raw.terms ?? {};
     for (const tid of termOrder) {

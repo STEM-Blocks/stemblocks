@@ -41,7 +41,9 @@ test("a case reads once, retains continuous precision, snaps counts and restarts
 test("case diagnostics point to the assignment or duplicate id", () => {
   const issues = compileBlock({ ...doc, cases: doc.cases!.map((c, i): typeof c => ({ ...c, id: "same", set: i ? { a: 1 } : { missing: 1, b: "noSuchName", a: "t" } })) }).issues;
   for (const p of ["0.set.missing", "0.set.b", "0.set.a", "1.id", "1.set"]) assert.ok(issues.some((x) => x.path === "cases." + p), JSON.stringify(issues));
-  assert.ok(compileBlock({ ...doc, cases: doc.cases!.slice(0, 1) }).issues.some((x) => x.path === "cases"));
+  // One is enough: the checker tells to take a needless second one out
+  assert.ok(!compileBlock({ ...doc, cases: doc.cases!.slice(0, 1) }).issues.some((x) => x.path === "cases"));
+  assert.ok(compileBlock({ ...doc, cases: Array.from({ length: 7 }, (_, i) => ({ ...doc.cases![0], id: `c${i}` })) }).issues.some((x) => x.path === "cases"));
 });
 
 test("story formulas follow prior beats and overlays see the beat's settings", () => {

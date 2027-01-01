@@ -435,7 +435,7 @@ export const DOC: Fields = {
   cases: list(obj({
     id: req(f("string")), label: req(text("Button name")), watch: req(text("One short sentence on what to watch")),
     set: req({ ...map(expr(), "Parameters to change together. Formulas read the current settings and variables independent of time"), min: 1 }),
-  }), "Buttons to try a setting and restart the run", { min: 2, max: 6 }),
+  }), "Buttons to try a setting and restart the run", { min: 1, max: 6 }),
   learn: list(obj({
     idea: req(text("One sentence that a reader can say afterwards. Live values, maths and links work as in `say`")),
     because: req(text("The physical or mathematical reason, in one or two sentences: how the cause leads to it, not only its name")),
@@ -531,6 +531,8 @@ export function validate(v: unknown, x: Field, path: string, out: Issue[], doc?:
     }
     case "list":
       if (!Array.isArray(v)) return bad();
+      // A section without entries is the same as none
+      if (!v.length && !x.req && !path.includes(".")) return;
       if (v.length < (x.min ?? 0) || v.length > (x.max ?? Infinity)) err(`Needs ${x.min === x.max ? x.min : x.max ? `${x.min ?? 0} to ${x.max}` : `at least ${x.min}`} entries, has ${v.length}`, x.doc);
       return v.forEach((e, i) => validate(e, x.of!, `${path}.${i}`, out, doc));
     case "map":
@@ -547,13 +549,22 @@ export function validate(v: unknown, x: Field, path: string, out: Issue[], doc?:
       return fields(v, x.fields!, path, out, doc);
   }
 }
+/** Fields that authors expect, and that are not needed: where, which, and why not. */
+const NEEDLESS: readonly (readonly [RegExp, string, string])[] = [
+  [/^vars\.[^.]+$/, "hidden", "a variable is shown only where a readout, a chart or a text names it"],
+  [/^vars\.[^.]+$/, "digits", "the place that shows it has the digits, as in {name:2} or a readout with `digits`"],
+  [/^params\.[^.]+$/, "digits", "`step` says how many digits it has"],
+];
+/** A patch for one place. */
+const nest = (path: string, v: unknown): unknown => path.split(".").reduceRight((q, k) => ({ [k]: q }), v);
 export function fields(v: Record<string, unknown>, x: Fields, path: string, out: Issue[], doc?: unknown): void {
   const at = (k: string) => (path ? `${path}.${k}` : k);
   for (const k in v) {
     if (Object.hasOwn(x, k)) validate(v[k], x[k], at(k), out, doc);
     else {
       const near = nearest(k, Object.keys(x));
-      out.push({ level: "error", path: at(k), message: `Unknown field "${k}"`, hint: near ? `Did you mean "${near}"?` : `Known fields: ${Object.keys(x).join(", ")}` });
+      const gone = NEEDLESS.find(([of, field]) => field === k && of.test(path));
+      out.push({ level: "error", path: at(k), message: `Unknown field "${k}"`, hint: gone ? `Take it out${doc ? `, as in ${JSON.stringify(nest(at(k), null))}` : ""}: ${gone[2]}` : near ? `Did you mean "${near}"?` : `Known fields: ${Object.keys(x).join(", ")}` });
     }
   }
   for (const k in x) if (x[k].req && !(k in v)) out.push({ level: "error", path: at(k), message: `Missing "${k}"`, hint: x[k].doc });
@@ -573,6 +584,8 @@ export function validateNode(v: unknown, path: string, out: Issue[], doc?: unkno
   // One shape can be given in several ways, but only in one at a time. After a patch the old way may still be there
   for (const ways of kind.oneOf ?? []) {
     const has = ways.filter((w) => w in rest);
+    // A bar from one end to the other has its direction, whatever else is there
+    if (has.length > 1 && ways[0] === "axis" && "from" in rest && "to" in rest) continue;
     if (has.length > 1) out.push({ level: "error", path: `${path}.${has[1]}`, message: `Has ${has.join(" and ")}, which say the same thing twice`, hint: `Keep one. In a patch, set the other to null` });
   }
 }

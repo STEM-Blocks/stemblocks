@@ -11,13 +11,18 @@ import { parseUnit, sameDim } from "./units.ts";
 
 // ------------------------------------------------------------------ one check, over a run
 
-export type Law = { raw: Check; condition: string; path: string; f?: (e: Sim["e"]) => number; g?: (e: Sim["e"]) => number; s?: (e: Sim["e"]) => number; worst: number; runs: number; failed: boolean; /** Moments at which it was looked at */ seen: number; /** The largest size of its two sides */ peak: number; /** A gap between two sides that are both nearly 0. It is only rounding when they are larger elsewhere */ doubt?: string; /** The smallest gap between the two sides, without `scale` */ nearest: number };
+export type Law = { raw: Check; condition: string; path: string; f?: (e: Sim["e"]) => number; g?: (e: Sim["e"]) => number; s?: (e: Sim["e"]) => number; worst: number; runs: number; failed: boolean; /** Moments at which it was looked at */ seen: number; /** The largest size of its two sides */ peak: number; /** A gap between two sides that are both nearly 0. It is only rounding when they are larger elsewhere */ doubt?: string; /** The smallest gap between the two sides, without `scale` */ nearest: number; /** What a typed number may be off, as it was rounded */ slack: number };
+/** 3.21 stands for all from 3.205 to 3.215. With fewer figures a number is taken as it is. */
+function slackOf(v: unknown): number {
+  const m = /^-?(\d+)(?:\.(\d+))?$/.exec(String(v ?? "").trim());
+  return m && `${m[1]}${m[2] ?? ""}`.replace(/^0+/, "").length >= 3 && m[2] ? 0.5001 * 10 ** -m[2].length : 0;
+}
 
 export const lawsOf = ({ doc, program: p }: Block, issues: Issue[]): Law[] => (doc.checks ?? []).map((raw, i) => ({
   raw, condition: JSON.stringify(raw.with ?? {}), path: `checks.${i}`, f: tryCompile(raw.expr, p.scope, `checks.${i}.expr`, issues)?.f,
   g: raw.equals === undefined ? undefined : tryCompile(raw.equals, p.scope, `checks.${i}.equals`, issues)?.f,
   s: raw.scale === undefined ? undefined : tryCompile(raw.scale, p.scope, `checks.${i}.scale`, issues)?.f,
-  worst: 0, runs: 0, failed: false, seen: 0, peak: 0, nearest: Infinity,
+  worst: 0, runs: 0, failed: false, seen: 0, peak: 0, nearest: Infinity, slack: slackOf(raw.equals),
 }));
 
 /** What one run remembers of a check that stays `constant`. */
@@ -35,7 +40,8 @@ export function errorOf(c: Law, e: Sim["e"], kept: Kept): { err: number; text: s
   if (c.g) {
     const w = c.g(e);
     if (!Number.isFinite(w)) return { err: Infinity, text: `${say(v)} against ${Number.isNaN(w) ? "no number" : w}` };
-    const gap = Math.abs(v - w);
+    const off = Math.abs(v - w);
+    const gap = off <= c.slack ? 0 : off;
     const big = Math.max(Math.abs(v), Math.abs(w));
     c.peak = Math.max(c.peak, big);
     // A remainder that is compared with 0 needs its scale
@@ -110,7 +116,7 @@ export function emptyChecks(doc: StemDoc): Issue[] {
   const other = "Compare two ways to the same value: a balance, a conserved quantity, a known limit, or the solution in closed form against the one from the solver";
   for (const [i, c] of (doc.checks ?? []).entries()) {
     if (c.constant && c.at !== undefined) say(i, "Looks at one moment only, so it cannot tell whether the value stays constant", "Take out `at`");
-    if (c.tol !== undefined && !(c.tol >= 0 && c.tol < 1) && (c.equals !== undefined || c.constant)) say(i, `Allows an error of ${+(c.tol * 100).toPrecision(3)} %, so it can hardly fail`, "`tol` is relative: 0.01 is one percent");
+    if (c.tol !== undefined && !(c.tol >= 0 && c.tol < 1) && (c.equals !== undefined || c.constant)) say(i, `Allows an error of ${+(c.tol * 100).toPrecision(3)} %, so it can hardly fail`, `\`tol\` is relative: 0.01 is one percent${c.tol >= 1 && c.tol <= 20 ? `. For ${c.tol} % write "tol": ${c.tol / 100}` : ""}`);
     const a = whole(doc, c.expr);
     const b = c.equals === undefined ? undefined : whole(doc, c.equals);
     if (a !== undefined && a === b) say(i, "Proves nothing: both sides are the same formula", other);

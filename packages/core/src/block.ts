@@ -243,7 +243,7 @@ export function compileBlock(source: StemDoc): Block | { issues: Issue[]; doc: S
       const near = nearest(at, nodeIds);
       err(`${path}.view.at`, `There is no node "${at}"`, near && `Did you mean "${near}"?`);
     }
-    if ((beat.at !== undefined || beat.until !== undefined) && !doc.time) err(`${path}.at`, "There is no time in this document");
+    if ((beat.at !== undefined || beat.until !== undefined) && !doc.time) err(`${path}.at`, "There is no time in this document", `Take it out: { "story": { ${JSON.stringify(beat.id)}: { "at": null, "until": null } } }`);
     if (doc.time) {
       const long = lasts(beat.set);
       for (const k of ["at", "until"] as const) if (beat[k] !== undefined && (beat[k]! < 0 || beat[k]! > long * (1 + 1e-9))) err(`${path}.${k}`, `${beat[k]} is outside the run of ${+long.toPrecision(5)}${typeof doc.time.duration === "string" ? " with the settings of this beat" : ""}`);
@@ -260,7 +260,7 @@ export function compileBlock(source: StemDoc): Block | { issues: Issue[]; doc: S
     }
     return { idea: words(l.idea, `learn.${i}.idea`), because: words(l.because, `learn.${i}.because`), beat: l.beat, holds: l.holds === undefined ? undefined : tryCompile(l.holds, scope, `learn.${i}.holds`, issues)?.f };
   });
-  for (const [i, c] of (doc.checks ?? []).entries()) for (const k in c.with) if (!doc.params?.[k]) err(`checks.${i}.with.${k}`, `"${k}" is not a parameter`);
+  for (const [i, c] of (doc.checks ?? []).entries()) for (const k in c.with) if (!doc.params?.[k]) err(`checks.${i}.with.${k}`, `"${k}" is not a parameter`, k === "t" ? `Take t out of \`with\`, and write "at": ${c.with![k]} beside it: the check then looks at that moment` : undefined);
   const many = (spec: Beat["ensemble"], path: string) => compileEnsemble(spec, path, doc, program, scene, issues);
   const ensembles = doc.ensemble || doc.story?.some((b) => b.ensemble) ? { doc: many(doc.ensemble, "ensemble"), beats: (doc.story ?? []).map((b, i) => many(b.ensemble, `story.${i}.ensemble`)) } : undefined;
   // What a part is given is tested where it is given, also when nothing in the part reads it

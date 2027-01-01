@@ -8,3 +8,4 @@ export { docSchema } from "./spec.ts";
 export { TEXTS } from "./translate.ts";
 export { moreErrors } from "./repair.ts";
 export { partOf, tooLarge } from "./patch.ts";
+export { AT_ONCE, ranked, weightOf, type Finding, type Told, type Weight } from "./weight.ts";

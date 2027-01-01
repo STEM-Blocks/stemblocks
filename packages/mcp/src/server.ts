@@ -1,7 +1,7 @@
 /** The tools, resources and prompts. The core does the work, and `Pool` keeps it in bounds. */
 import { conversion, print, type Issue, type Patch, type StemDoc } from "@sulur/stemblocks";
 import { defaultMode, nearest } from "@sulur/stemblocks/internal";
-import { docSchema, formatList, formatOf, lessonGaps, noFormat, NODE_TYPES, partOf, proofInWords, SECTIONS, tooLarge, type Proof } from "@sulur/stemblocks/node";
+import { docSchema, formatList, formatOf, lessonGaps, noFormat, NODE_TYPES, partOf, proofInWords, ranked, SECTIONS, tooLarge, type Proof } from "@sulur/stemblocks/node";
 import { completable, McpServer, ResourceNotFoundError, ResourceTemplate, type CallToolResult } from "@modelcontextprotocol/server";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { fileURLToPath } from "node:url";
@@ -77,6 +77,7 @@ const issue = z.object({ level: z.enum(["error", "warning"]), path: z.string().d
 const report = {
   ok: z.boolean().describe("No errors. There may be warnings"),
   issues: z.array(issue), more: z.number().optional().describe("Further issues that are not in the list"),
+  optional: z.string().optional().describe("Polish, only when nothing else is left"),
   laws: z.array(z.object({ about: z.string(), settings: z.number(), worst: z.number().nullable() })).describe("The checks of the document: over how many settings each was tested, and the largest error"),
 };
 const READS = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -112,30 +113,31 @@ const parse = (s: string, what: string): StemDoc => {
   if (big) throw new Error(`${what}: ${big}. Remove what a reader does not need, and use repeat for parts that are alike`);
   return v as StemDoc;
 };
-const priority = (i: Issue) => i.level === "error" ? 0
-  : /already prints|vertical arrow|leave[s]? the picture|never drawn|always hidden|overlap|arrow scale|too short|mostly hidden|line up with the axes|point the wrong way|grows to|no label and no legend|returns 0 in its excluded/.test(i.message) ? 1
-  : /is not used|^Draws |points typed by hand|labelled objects stand|^Says little|font of a PNG/.test(i.message) ? 3 : 2;
 const plainReport = (doc: StemDoc, full: { ok: boolean; issues: Issue[]; laws: { about: string; settings: number; worst: number }[] }) => {
-  const issues = full.issues.filter((i) => priority(i) < 3 && !early(doc, i)).sort((a, b) => priority(a) - priority(b));
-  const r = { ...full, issues };
-  return {
-  ok: r.ok,
-  // Errors first, so that none is cut
-  issues: r.issues.slice(0, MANY).map(({ level, path, message, hint }) => {
+  const { now, more, polish } = ranked(full.issues.filter((i) => !early(doc, i)).map(({ level, path, message, hint }) => {
     if (path === "readouts" || (path.startsWith("readouts.") && message.startsWith("Unknown name"))) hint = 'Use ["v", {"expr":"2*v","label":"Double"}]. Define each name in params, vars or states';
     if (/^plots\.[^.]+\.points$/.test(path)) hint = 'Use {"p":{"x":"angle","y":"M"}}';
-    if (/^checks\.\d+\.with\./.test(path)) hint = "Use plain numbers in with. Put formulas in expr or equals";
+    if (/^checks\.\d+\.with\./.test(path) && !path.endsWith(".t")) hint = "Use plain numbers in with. Put formulas in expr or equals";
     if (path.endsWith(".side") && message.startsWith("Unknown field")) hint = "Remove side. Names move automatically";
     return { level, path, message, ...(hint ? { hint } : {}) };
-  }),
-  ...(r.issues.length > MANY ? { more: r.issues.length - MANY } : {}),
-  laws: r.laws.map((l) => ({ about: l.about, settings: l.settings, worst: Number.isFinite(l.worst) ? l.worst : null })),
+  }));
+  return {
+    ok: full.ok,
+    issues: now.flatMap(({ paths, level, message, hint }) => paths.map((path) => ({ level, path, message, ...(hint ? { hint } : {}) }))).slice(0, MANY),
+    ...(more ? { more } : {}),
+    ...(polish.length ? { optional: `Optional polish, one attempt is enough: ${polish.map((i) => `${i.path}: ${i.message}${i.hint ? `. ${i.hint}` : ""}`).join(" | ")}` } : {}),
+    laws: full.laws.map((l) => ({ about: l.about, settings: l.settings, worst: Number.isFinite(l.worst) ? l.worst : null })),
   };
 };
 /** What is still wrong for a reader, first of all that is said. "It passes" alone is read as "it is finished". */
 const unfinished = (r: ReturnType<typeof plainReport>): string | undefined => {
-  const n = r.issues.filter((i) => i.level === "warning").length + (r.more ?? 0);
-  return r.ok && n ? `NOT FINISHED: a reader sees ${n === 1 ? "the fault" : `the ${n} faults`} below. Each hint says what to write. Send ${n === 1 ? "it" : "them all"} with stem_patch before you build or report. Leave one only when its hint cannot apply here` : undefined;
+  if (!r.ok || !r.issues.length) return undefined;
+  const { now } = ranked(r.issues);
+  const n = now.filter((i) => i.weight === 1).length;
+  const rest = now.length - n + (r.more ?? 0);
+  const send = "Each hint says what to write. Send the repairs with stem_patch and save_to";
+  if (!n) return `The model is right. ${now.length + (r.more ?? 0) === 1 ? "One thing is" : `${now.length + (r.more ?? 0)} things are`} hard to read. ${send}. If a repair does not help at the second attempt, leave it`;
+  return `NOT FINISHED: a reader sees ${n === 1 ? "the fault" : `the ${n} faults`} below${rest ? `, first in the list, and ${rest === 1 ? "one thing is" : `${rest} things are`} hard to read` : ""}. ${send}, before you build or report. Leave one only when its hint cannot apply here`;
 };
 const todo = (r: ReturnType<typeof plainReport>) => { const next = unfinished(r); return next ? { next } : {}; };
 /** What the document still lacks for a reader who is alone with it. Said last, when the model holds, because the lesson comes after it. */
@@ -145,7 +147,7 @@ const unled = (doc: StemDoc, ok: boolean): string | undefined => {
 };
 const inWords = (r: ReturnType<typeof plainReport>) => {
   const left = unfinished(r);
-  const out = [...(left ? [`${left}:`] : []), ...r.issues.map((i) => line(i)), ...(r.more ? [`and ${r.more} more`] : [])];
+  const out = [...(left ? [`${left}:`] : []), ...ranked(r.issues).now.map(({ paths, ...i }) => line({ ...i, path: paths.length > 5 ? `${paths.slice(0, 5).join(", ")} and ${paths.length - 5} more places` : paths.join(", ") })), ...(r.more ? [`and ${r.more} more, told when these are repaired`] : []), ...(r.optional ? [r.optional] : [])];
   if (r.ok && r.laws.length === 1) {
     const l = r.laws[0];
     out.push(`tested: ${l.about} (${l.settings} settings, largest error ${l.worst === null ? "not a number" : +l.worst.toPrecision(2)})`);

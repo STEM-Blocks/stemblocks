@@ -346,8 +346,10 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
   }
   return Object.fromEntries(from.map((m, i) => [m, fit(poses[i], m === "2d")]));
 }
-/** The flattest and the tallest picture that a scene gets by itself. */
+/** The tallest and the lowest picture that a scene gets by itself. */
 const SHAPES = [1.4, 3.2] as const;
+/** So many times longer than its picture, a drawing at the opening setting leaves two thirds of it empty. */
+const THIN = 3;
 /** More ends of sliders than this are not looked at. */
 const ENDS = 16;
 /** Whether the shape of the picture may follow the scene: a flat drawing that nobody framed, quick to work out. */
@@ -358,13 +360,16 @@ export const shapes = (doc: StemDoc): boolean => {
 /**
  * The shape that suits a flat scene. A graph that is wide and low gets a low picture, so that no half
  * of it is empty. The ends of the sliders are looked at too: where one of them needs the usual shape, the
- * picture goes only as far from it as that end allows. So nothing is ever smaller than in the usual shape.
+ * picture goes only as far from it as that end allows. So nothing is ever smaller than in the usual shape,
+ * unless the drawing would be a thin strip in it when the page opens.
  */
-export function shapeOf(b: Pick<Block, "doc" | "program">): number {
+export const shapeOf = (b: Pick<Block, "doc" | "program">): number => shapesOf(b).own;
+/** The same, and the shape of the drawing alone when the page opens. */
+export function shapesOf(b: Pick<Block, "doc" | "program">): { own: number; opening: number } {
   const { program, doc } = b;
   const scene = compileScene(program);
   const wraps = Object.values(doc.nodes).some((n) => n.type === "group" && (n.wrap === true || (n.layout === "grid" && n.columns === undefined)));
-  if (scene.issues.some((i) => i.level === "error") || (scene.arranger && wraps) || scene.nodes.some((n) => n.vocab?.screen?.(n))) return USUAL;
+  if (scene.issues.some((i) => i.level === "error") || (scene.arranger && wraps) || scene.nodes.some((n) => n.vocab?.screen?.(n))) return { own: USUAL, opening: USUAL };
   const sim = new Sim(program, 2);
   const run = new SceneRunner(scene, sim);
   const pose = poseOf(doc.view, "2d");
@@ -418,15 +423,18 @@ export function shapeOf(b: Pick<Block, "doc" | "program">): number {
     return fit()?.shape ?? USUAL;
   };
   const within = (s: number) => Math.min(SHAPES[1], Math.max(scene.arranger ? USUAL : SHAPES[0], s));
-  let best = within(shape(MOMENTS));
+  const opening = shape(MOMENTS);
+  let best = within(opening);
   const ends = Object.entries(doc.params ?? {}).filter(([, p]) => !p.hidden).flatMap(([n, p]) => (p.options ? p.options.map((o) => o.value) : [p.min, p.max]).flatMap((v) => (v === undefined || v === p.value ? [] : [[n, v, p.value] as const])));
   for (const [n, v, back] of ends.slice(0, ENDS)) {
-    if (Math.abs(best / USUAL - 1) < 0.08) return USUAL;
+    if (Math.abs(best / USUAL - 1) < 0.08) break;
     sim.set(n, v);
     const s = shape(MOMENTS.filter((_, i) => i % 2 === 0));
     best = best > USUAL ? Math.max(USUAL, Math.min(best, s)) : Math.min(USUAL, Math.max(best, s));
     sim.set(n, back);
   }
-  return Math.abs(best / USUAL - 1) < 0.08 ? USUAL : Math.round(best * 100) / 100;
+  // An end of a slider may be a little smaller, so that the opening picture is not a strip in an empty box
+  if (opening > best * THIN) best = Math.min(SHAPES[1], opening / 2);
+  return { own: Math.abs(best / USUAL - 1) < 0.08 ? USUAL : Math.round(best * 100) / 100, opening };
 }
 const NOWHERE: Frame = { center: [0, 0, 0], width: 6, span: 1 };
