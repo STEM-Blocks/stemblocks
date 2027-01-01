@@ -184,7 +184,7 @@ export type Equation = {
   sum?: Expr;
 };
 /** A question that comes before a beat runs. */
-export type BeatAsk = {
+export type BeatAsk<T extends Expr = Expr> = {
   question: Text;
   /** The reader chooses. Exactly one of `options`, `sketch` and `place` is there */
   options?: { text: Text; reply: Text; right?: boolean }[];
@@ -195,26 +195,26 @@ export type BeatAsk = {
   /** What a drawing or a mark is answered with: the first one that is true */
   replies?: { when?: Expr; text: Text; right?: boolean }[];
   /** Parameters while the question waits */
-  set?: Record<string, number>;
+  set?: Record<string, T>;
 };
 /** Another setting that stays beside the live one: pale in the scene, dashed in the charts. */
-export type PinSpec = {
+export type PinSpec<T extends Expr = Expr> = {
   /** Parameters that differ from the setting of the document, or of the beat */
-  set?: Record<string, number>;
+  set?: Record<string, T>;
   label?: Text;
   /** false keeps it out of the scene, true shows it there also when it is crowded */
   scene?: boolean;
 };
 /** The same model run many times, with other values of a few parameters. `k` is the number of the run. */
 export type EnsembleSpec = { runs: number; vary: Record<string, Expr>; nodes?: string[]; label?: Text };
-export type Beat = {
+export type Beat<T extends Expr = Expr> = {
   id: string;
   title: Text;
   say: Text;
-  ask?: BeatAsk;
+  ask?: BeatAsk<T>;
   /** Plots, equations, parameters and readouts that stand beside the scene during this beat */
   show?: string[];
-  set?: Record<string, number>;
+  set?: Record<string, T>;
   at?: number;
   until?: number;
   play?: boolean;
@@ -224,7 +224,7 @@ export type Beat = {
   look?: string;
   explode?: number;
   hold?: number;
-  pin?: PinSpec;
+  pin?: PinSpec<T>;
   ensemble?: EnsembleSpec;
 };
 export type Check = {
@@ -241,7 +241,7 @@ export type Check = {
 /** A document from a JSON file. TypeScript widens every value in such a file, so its details are checked when it runs. */
 export type AnyDoc = StemDoc | { stem: number; id: string; title: unknown; about: unknown; nodes: object };
 
-export type StemDoc = {
+export type StemDoc<T extends Expr = Expr> = {
   $schema?: string;
   stem: 1;
   id: string;
@@ -257,7 +257,7 @@ export type StemDoc = {
   events?: StemEvent[];
   time?: Time;
   view?: View;
-  pin?: PinSpec;
+  pin?: PinSpec<T>;
   ensemble?: EnsembleSpec;
   nodes: Record<string, SceneNode>;
   plots?: Record<string, Plot>;
@@ -275,7 +275,8 @@ export type StemDoc = {
   tones?: Record<string, OwnTone>;
   maps?: Record<string, OwnMap>;
   equations?: Record<string, Equation>;
-  story?: Beat[];
+  cases?: { id: string; label: Text; set: Record<string, Expr>; watch: Text }[];
+  story?: Beat<T>[];
   checks?: Check[];
 };
 

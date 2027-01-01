@@ -1,5 +1,9 @@
 ## The story
 
+Offer 2–6 `cases` above the sliders when a comparison needs a precise start. Give each a distinct `id`, a short `label`, a `set` and one `watch` sentence. A press applies every change together and plays from zero.
+In `set`, numbers or formulas read parameters and time-independent variables before the change. Cases clamp to range and snap options and whole-step unitless counts. Continuous values keep full precision between ticks so a pure mode stays pure.
+Story `set` reads the settings left by earlier beats. Its `ask.set` and `pin.set` read the resulting settings independently. A top-level `pin.set` reads the defaults.
+
 - Four to six beats. Each has one idea: what to look at, what happens, why.
 - `{name}` is a live value with three significant figures. `{name:4}` has four, and `{name:0}` is a counted number, whole. A formula works too: `{60*f|rpm}`.
 - A formula in a text has no unit of its own: `{top - h0:2|m}`, not `{top - h0:2}`. The checker warns.

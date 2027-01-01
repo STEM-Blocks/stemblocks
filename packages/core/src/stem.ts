@@ -2,6 +2,7 @@
  * A block that runs: time, settings, view, story and edits in one place. Interfaces, articles
  * and agents all use these same methods, so whatever a reader can do, an agent can do.
  */
+import { setting } from "./cases.ts";
 import { defaultMode, modesOf } from "./apart.ts";
 import { arrange, type Memory } from "./dodge.ts";
 import { askedOf, fitting, isDrawn, settingsAt, whole, type Guess } from "./guess.ts";
@@ -40,6 +41,7 @@ export type Snap = {
   version: number;
   playing: boolean;
   speed: number;
+  activeCase?: string;
   /** Where the parameters are, or are on their way to */
   params: Readonly<Record<string, number>>;
   mode: Mode;
@@ -340,7 +342,7 @@ export class Stem {
     const folds = Object.fromEntries(Object.entries(this.snap.folds).filter(([p]) => uiOf(doc, p as UiPart).open === uiOf(this.snap.doc, p as UiPart).open));
     const own = this.snap.pin?.by === "reader" && this.snap.doc.id === doc.id ? this.snap.pin : null;
     const mini = doc.view?.mini && doc.view.mini !== this.snap.doc.view?.mini ? other("own", this.snap.face ?? "own", doc.view.mini) : this.snap.mini;
-    this.snap = { ...this.snap, doc, params, answers, draft, folds, mini, trials: [], units: this.inUnits(this.snap.units, doc), measure: scaleOf(doc) ? this.snap.measure : null };
+    this.snap = { ...this.snap, activeCase: undefined, doc, params, answers, draft, folds, mini, trials: [], units: this.inUnits(this.snap.units, doc), measure: scaleOf(doc) ? this.snap.measure : null };
     // A pin of the reader goes on to the edited model, with what it still has of the old settings
     this.hold(own ? { ...own, params: Object.fromEntries(Object.entries(doc.params ?? {}).map(([n, p]) => [n, fits(p, own.params[n]) ? own.params[n] : p.value])) } : this.given());
     return b.issues;
@@ -530,6 +532,20 @@ export class Stem {
 
   // ---------------------------------------------------------------- settings
 
+  /** Apply a complete case or leave the run unchanged if a formula is undefined. */
+  tryCase(id: string): boolean {
+    const c = this.block.doc.cases?.find((x) => x.id === id);
+    if (!c || this.snap.beat !== null) return false;
+    const issues: Issue[] = [];
+    const values = setting(this.block.program, c.set, this.snap.params, "set", issues);
+    if (issues.length) return false;
+    this.set({ ...this.snap.params, ...values });
+    this.seek(0);
+    this.emit({ activeCase: id });
+    if (this.block.doc.time) this.play();
+    return true;
+  }
+
   /** Moves parameters. Unknown names are ignored, values are kept inside their limits. */
   set(values: Record<string, number>, ms = 0): void {
     this.start();
@@ -556,11 +572,11 @@ export class Stem {
       }
     }
     this.within();
-    if (wait) this.emit({ params });
+    if (wait) this.emit({ params, activeCase: undefined });
     else
       this.reframe(() => {
         this.seat = params;
-        this.emit({ params });
+        this.emit({ params, activeCase: undefined });
       }, Math.max(ms, 700));
   }
   /** Gives the model a setting, or keeps it for later when the page would stand still until the run is solved. */
@@ -646,7 +662,7 @@ export class Stem {
   /** What the document pins here: a beat only its own, and the block without a beat that of the document. */
   private given(): Pinned | null {
     const { beat } = this;
-    const spec: PinSpec | undefined = beat ? beat.pin : this.block.doc.pin;
+    const spec: PinSpec<number> | undefined = beat ? beat.pin : this.block.doc.pin;
     if (!spec) return null;
     return { params: { ...this.settingsAt(beat ? this.beats.indexOf(beat) : -1), ...spec.set }, by: "document", label: spec.label, scene: spec.scene };
   }
@@ -999,10 +1015,10 @@ export class Stem {
 
   // ---------------------------------------------------------------- story
 
-  get beats(): readonly Beat[] {
+  get beats(): readonly Beat<number>[] {
     return this.block.doc.story ?? [];
   }
-  private get beat(): Beat | undefined {
+  private get beat(): Beat<number> | undefined {
     return this.snap.beat === null ? undefined : this.beats.find((b) => b.id === this.snap.beat);
   }
   /** The moment that the question of this beat asks about. */
@@ -1010,7 +1026,7 @@ export class Stem {
     return this.beat?.at ?? 0;
   }
   /** The question of this beat while it waits for an answer. */
-  get asking(): BeatAsk | null {
+  get asking(): BeatAsk<number> | null {
     const { beat } = this;
     return (beat && !Object.hasOwn(this.snap.answers, beat.id) && beat.ask) || null;
   }
@@ -1143,7 +1159,7 @@ export class Stem {
   /** Check units, composition and changed physics before applying. Reject new errors and stale edits. */
   async patchChecked(p: Patch): Promise<Edit> {
     const { block } = this;
-    const doc = structuredClone(applyPatch(block.doc, p));
+    const doc = structuredClone(applyPatch(block.source, p));
     const { checkEdit } = await import("./check.ts");
     const next = compileBlock(doc);
     if (!compiled(next)) return { ok: false, issues: next.issues };
@@ -1156,7 +1172,7 @@ export class Stem {
 
   /** Compile only. Use patchChecked to test units and laws as well. */
   patch(p: Patch): Edit {
-    return this.replace(applyPatch(this.block.doc, p));
+    return this.replace(applyPatch(this.block.source, p));
   }
   /** Replace after compilation only, without testing units or laws. */
   replace(doc: StemDoc): Edit {
@@ -1166,15 +1182,15 @@ export class Stem {
     return { ok: true, issues: b.issues };
   }
   private install(b: Block) {
-    const was = this.block.doc;
+    const was = this.block.source;
     this.history.push(was);
     if (this.history.length > 50) this.history.shift();
-    this.swap(b.doc, was, b);
+    this.swap(b.source, was, b);
   }
   undo(): boolean {
     const doc = this.history.pop();
     if (!doc) return false;
-    this.swap(doc, this.block.doc);
+    this.swap(doc, this.block.source);
     return true;
   }
   private swap(doc: StemDoc, was: StemDoc, block?: Block) {

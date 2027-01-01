@@ -6,6 +6,7 @@ import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } fro
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/react/slider";
 import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type PointerEvent } from "react";
+import { CaseButtons } from "./cases.ts";
 import { unsaid, wholeRows } from "./named.ts";
 import { SketchPad } from "./sketch.tsx";
 import { StemEquations, usePlotLinks } from "./links.tsx";
@@ -17,6 +18,16 @@ export { StemEquations };
 
 const isControllable = (p: Param): boolean => !!p.options || (p.min !== undefined && p.max !== undefined);
 
+function Cases() {
+  const { stem, words } = useBlock();
+  const active = useSnap(stem, (s) => s.activeCase);
+  const params = useSnap(stem, (s) => s.params);
+  const [failed, setFailed] = useState<typeof params>();
+  const choices = stem.snap.doc.cases!.map(({ id, label, watch }) => ({ id, label: said(stem, label), watch: said(stem, watch) }));
+  return <CaseButtons choices={choices} active={active} name={words.cases} error={failed === params ? words.caseError : undefined}
+    choose={(id) => setFailed(stem.tryCase(id) ? undefined : params)} />;
+}
+
 /** A control for every parameter the reader may change, or for the ones named in `only`. */
 export function StemControls({ only, hiddenOnly, ...props }: { only?: readonly string[]; hiddenOnly?: boolean } & ComponentProps<"div">) {
   const { stem, words } = useBlock();
@@ -26,7 +37,7 @@ export function StemControls({ only, hiddenOnly, ...props }: { only?: readonly s
   const visible = entries.filter(([n, p]) => (only ? only.includes(n) : !p.hidden));
   const hiddenExtras = only ? [] : entries.filter(([, p]) => p.hidden && isControllable(p));
   if (hiddenOnly) {
-    if (visible.length > 0 || !hiddenExtras.length) return null;
+    if (doc.cases || visible.length > 0 || !hiddenExtras.length) return null;
     return (
       <div data-slot="stem-explore" {...props}>
         <Button data-kind="explore" aria-expanded={exploreAll} onClick={() => setExploreAll((v) => !v)}>
@@ -42,9 +53,10 @@ export function StemControls({ only, hiddenOnly, ...props }: { only?: readonly s
     );
   }
   const all = exploreAll ? [...visible, ...hiddenExtras] : visible;
-  if (!all.length && !hiddenExtras.length) return null;
+  if (!all.length && !hiddenExtras.length && !doc.cases) return null;
   return (
     <div data-slot="stem-controls" role="group" aria-label={words.settings} {...props}>
+      {!only && doc.cases && <Cases />}
       {all.map(([n, p]) => <Control key={n} name={n} p={p} />)}
       {hiddenExtras.length > 0 && (
         <div data-slot="stem-explore-row">

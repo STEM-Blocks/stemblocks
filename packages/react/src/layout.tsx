@@ -29,7 +29,7 @@ function filled(stem: Stem, part: Folding, only?: readonly string[]): boolean {
   if (part === "units") return stem.units().length > 0;
   if (part === "legend") return legend.length > 0;
   if (part === "readouts") return some(readouts.map((r) => r.id));
-  if (part === "controls") return some(Object.entries(doc.params ?? {}).filter(([, p]) => !p.hidden).map(([n]) => n));
+  if (part === "controls") return (!only && !!doc.cases) || some(Object.entries(doc.params ?? {}).filter(([, p]) => !p.hidden).map(([n]) => n));
   if (part === "trials") {
     const params = doc.params ?? {};
     if (!Object.keys(params).length) return false;

@@ -4,6 +4,7 @@
  */
 import { defaultMode } from "./apart.ts";
 import { checkGuesses, guessUnits } from "./guess.ts";
+import { setting } from "./cases.ts";
 import { compileBlock, compiled, type Block, type Words } from "./block.ts";
 import { cameraOf, poseOf, project, type Camera } from "./camera.ts";
 import { arrange } from "./dodge.ts";
@@ -104,7 +105,7 @@ function* inspect(input: unknown, full: boolean, block?: ReturnType<typeof compi
   yield* checkGuesses(b, issues);
   yield* composition(b, issues);
   // What does not hold is mended first
-  if (full && !issues.some((i) => i.level === "error")) yield* unseen(b, settings(b.doc, 4), issues);
+  if (full && !issues.some((i) => i.level === "error")) yield* unseen(b, settings(b.doc, 4, b.program), issues);
   yield* lensIssues(b, issues);
   yield* ensembleIssues(b, issues);
   yield* sayIssues(b, issues);
@@ -334,12 +335,13 @@ function spells(s: string): boolean {
 // ------------------------------------------------------------------ numbers and physics
 
 /** The defaults, both ends of every slider, every option, and settings from all over the range. */
-export function settings(doc: StemDoc, extra = 14): Record<string, number>[] {
+export function settings(doc: StemDoc<number>, extra = 14, program?: Block["program"]): Record<string, number>[] {
   const ps = Object.entries(doc.params ?? {}).filter(([n, p]) => !p.hidden || ((p.options || (p.min !== undefined && p.max !== undefined)) && doc.story?.some((b) => b.show?.includes(n))));
   if (ps.reduce((n, [, p]) => n + (p.options?.length ?? 2), 0) > 1024) throw new ExprError("Too many settings to check", 0);
   const base = Object.fromEntries(Object.entries(doc.params ?? {}).map(([n, p]) => [n, p.value]));
   const out = [base];
   for (const [n, p] of ps) for (const v of p.options ? p.options.map((o) => o.value) : [p.min!, p.max!]) if (v !== p.value) out.push({ ...base, [n]: v });
+  if (program) for (const c of doc.cases ?? []) out.push({ ...base, ...setting(program, c.set, base, "set", []) });
   // What the story shows has to be right as well
   if (doc.pin?.set) out.push({ ...base, ...doc.pin.set });
   const told = { ...base };
@@ -369,12 +371,12 @@ function* physics(b: Block, out: Issue[], figures: Figures): Generator<void, Rep
   const fit = new Fit(b);
   const ranges = new Ranges(b);
   // The values that the block opens with, and the ends of the sliders
-  const ends = settings(doc, 0).length;
+  const ends = settings(doc, 0, p).length;
   const bad = new Set<string>();
   // A law under a condition gets runs of its own, with that condition on
   const held = [...new Set(checks.map((c) => c.condition))].filter((w) => w !== "{}");
   // Runs that take a second each are tried at fewer places in between
-  const every = settings(doc, [...p.runs.values()].some((r) => r.slow) ? 4 : 14).map((s) => ({ s, w: "{}" }));
+  const every = settings(doc, [...p.runs.values()].some((r) => r.slow) ? 4 : 14, p).map((s) => ({ s, w: "{}" }));
   if (every.length * (held.length + 1) > 1024) throw new ExprError("Too many combinations of settings to check", 0);
   for (const w of held) for (const { s } of every.filter((x) => x.w === "{}")) every.push({ s: { ...s, ...JSON.parse(w) }, w });
   const width = framesOf(b)["3d"].width;
@@ -624,7 +626,7 @@ function unveil(items: readonly Item[], cam: Camera, wanted: Set<string>, behind
 function* veiled(b: Block, behind: Map<string, string>, wanted: Set<string>, modes: readonly Mode[], out: Issue[]) {
   const sim = new Sim(b.program);
   const run = new SceneRunner(b.scene, sim);
-  for (const s of settings(b.doc, 4)) {
+  for (const s of settings(b.doc, 4, b.program)) {
     for (const n in s) sim.set(n, s[n]);
     yield* sim.prepare();
     for (const t of sim.duration ? [0, 0.1, 0.37, 0.8, 1].map((q) => q * sim.duration) : [0]) {

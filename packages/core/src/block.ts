@@ -1,5 +1,6 @@
 /** A document, compiled as a whole, with everything that is wrong with it. */
 import { each, first, sentence } from "./apart.ts";
+import { ready } from "./cases.ts";
 import { nearest, parse, Scope, type Fn } from "./expr.ts";
 import { shapeOf, shapes } from "./frame.ts";
 import { shapeBy } from "./layout.ts";
@@ -25,7 +26,9 @@ export type Words = Record<string, Part[]>;
 export type CReadout = { id: string; f: Fn; src: string; label?: Text; tex?: string; unit?: string; gap?: Gap; digits: number; step?: number };
 export type Block = {
   /** As the author wrote it */
-  doc: StemDoc;
+  source: StemDoc;
+  /** Story settings evaluated in reading order. */
+  doc: StemDoc<number>;
   /** The same with its own parts and styles written out, which is what is drawn. Without any it is `doc` itself */
   flat: StemDoc;
   /** Leads a finding about `flat` back to `doc` */
@@ -36,7 +39,7 @@ export type Block = {
   plots: CPlot[];
   readouts: CReadout[];
   log?: CLogCol[];
-  say: { beat: Beat; words: Words; ask?: CAsk; show: Shown }[];
+  say: { beat: Beat<number>; words: Words; ask?: CAsk; show: Shown }[];
   about: Words;
   equations: CEquation[];
   links: LinkGraph;
@@ -143,11 +146,12 @@ const nameOf = (q: Readout, about: Info | undefined): Text | undefined => {
   return first(about.about) ?? each(about.about, sentence);
 };
 /** Compiles a document. Check `issues`: with an error in it, the block cannot run. */
-export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: StemDoc } {
-  const shape = validateDoc(doc);
-  if (shape.length) return { issues: shape, doc };
-  const { doc: flat, trace, given } = expand(doc);
+export function compileBlock(source: StemDoc): Block | { issues: Issue[]; doc: StemDoc } {
+  const shape = validateDoc(source);
+  if (shape.length) return { issues: shape, doc: source };
+  const { doc: flat, trace, given } = expand(source);
   const program = compileModel(flat);
+  const doc = ready(source, program, program.issues);
   const scene = compileScene(program);
   const known = (n: string) => infoOf(doc, n);
   const { plots, issues: plotIssues } = compilePlots(program, known);
@@ -256,7 +260,7 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     issues.push(...bad);
   }
   if (shapes(doc) && !issues.some((i) => i.level === "error")) shapeBy(doc, () => shapeOf({ doc, program }));
-  return { doc, flat, trace, given, program, scene, plots, readouts, log, say, about, equations, links, legend, keys, ensembles, issues: flat === doc ? issues : once(issues.map(trace)) };
+  return { source, doc, flat, trace, given, program, scene, plots, readouts, log, say, about, equations, links, legend, keys, ensembles, issues: flat === doc ? issues : once(issues.map(trace)) };
 }
 export const compiled = (b: ReturnType<typeof compileBlock>): b is Block => "program" in b && !b.issues.some((i) => i.level === "error");
 

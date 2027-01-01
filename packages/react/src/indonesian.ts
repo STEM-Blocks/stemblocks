@@ -13,6 +13,7 @@ export const indonesian: Strings = {
   measure: "Ukur", ruler: "Penggaris", protractor: "Busur derajat", rulerStart: "Awal penggaris", rulerEnd: "Ujung penggaris", protractorVertex: "Titik sudut busur", protractorArmA: "Kaki pertama", protractorArmB: "Kaki kedua", planeXY: "bidang xy", planeXZ: "bidang xz", planeYZ: "bidang yz", snappedTo: "menempel pada {part}",
   arrow: "Panah", limit: "batas", arrowRight: "ke kanan", arrowLeft: "ke kiri", arrowUp: "ke atas", arrowDown: "ke bawah", arrowNear: "ke arahmu", arrowAway: "menjauhimu", and: "dan", above: "di atas garis datar", below: "di bawah garis datar", long: "panjang",
   counting: "sedang dihitung", countingAll: "Butirannya masih dihitung. Nilainya segera muncul.",
+  cases: "Pilihan awal", caseError: "Nilai ini tidak terdefinisi. Coba geser salah satu penggeser dulu.",
   settings: "Pengaturan", downloadSvg: "Unduh SVG", copyCsv: "Salin CSV", allParams: "Tampilkan semua parameter", lessParams: "Sembunyikan parameter tambahan", broken: "Ada kesalahan di blok ini",
   moments: "Peristiwa", prevMoment: "Peristiwa sebelumnya", nextMoment: "Peristiwa berikutnya", slow: "Lambat", showNumbers: "Tampilkan angka",
   full: "Layar penuh", unfull: "Keluar dari layar penuh", float: "Biarkan gambar tetap terlihat", floatBack: "Kembalikan gambar", floatAway: "Gambarnya ada di sudut jendela. Pengaturan di sini tetap mengendalikannya.",

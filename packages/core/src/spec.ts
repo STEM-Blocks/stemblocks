@@ -268,7 +268,7 @@ const PART_ROW: Field = { ...ROW, fields: { ...ROW.fields, tone: { ...ROW.fields
 
 /** Compared with the setting around it */
 const PIN = (doc: string) => obj({
-  set: map(f("number"), "Parameters that differ from the setting it is compared with. Without it, the pin is that setting itself, and the controls move away from it"),
+  set: map(expr(), "Parameters that differ from the setting it is compared with. Without it, the pin is that setting itself, and the controls move away from it"),
   label: text("What this setting is called, such as \"Thin wall\". By default its values are named"),
   scene: f("bool", "false: only in the charts and beside the values. true: in the scene even when many parts change. By default a crowded scene leaves it out"),
 }, doc);
@@ -426,6 +426,10 @@ export const DOC: Fields = {
       series: list(f("string", 'Plot curves this term belongs to: "Ec", "energy.Ec", or a single-curve plot id')),
     }), "Terms marked with \\term{id}{...} in `tex`"),
   })),
+  cases: list(obj({
+    id: req(f("string")), label: req(text("Button name")), watch: req(text("One short sentence on what to watch")),
+    set: req({ ...map(expr(), "Parameters to change together. Formulas read the current settings and variables independent of time"), min: 1 }),
+  }), "Buttons to try a setting and restart the run", { min: 2, max: 6 }),
   story: list(obj({
     id: req(f("string")), title: req(text()), say: req(text("What to notice. {name} is a live value, $...$ is maths, [words](node) points at a part")),
     ask: obj({
@@ -449,10 +453,10 @@ export const DOC: Fields = {
         text: req(text("What the reader reads then. For a wrong idea: where it comes from, and what the scene shows. {miss:2} and the other numbers work here")),
         right: f("bool", "True where the idea is right"),
       }), "Answers to a sketch or a mark. The first one that is true is read, and the last one has no `when`", { min: 2, max: 8 }),
-      set: map(f("number"), "Parameters while the question waits. Name every one that the question says will change, with its value before: what stands only in the `set` of the beat is there already while the reader thinks"),
+      set: map(expr(), "Parameters while the question waits. Name every one that the question says will change, with its value before: what stands only in the `set` of the beat is there already while the reader thinks"),
     }, "Asks first, with `options`, `sketch` or `place`. The scene waits at `at`, or at 0, and plays on once the reader has answered or skipped"),
     show: list(f("string"), "Plots, equations, parameters and readouts to show during this beat, by name. A readout goes by its formula. Without `show`: the controls of the parameters that the beat changes"),
-    set: map(f("number"), "Parameters move to these values"),
+    set: map(expr(), "Parameters move to these values"),
     at: f("number", "Jumps to this time"), until: f("number", "Plays to this time and stops. The same number as `at` keeps the scene still"), play: f("bool"),
     view: obj({ mode: one(["2d", "iso", "3d"]), at: f("string", "Node to look at, for this beat"), zoom: f("number", "How much closer than the full view, for this beat"), yaw: f("number"), pitch: f("number"), center: list(f("number"), undefined, { min: 3, max: 3 }), width: f("number") }),
     focus: list(f("string"), "Nodes that stay bright while the rest fades"),

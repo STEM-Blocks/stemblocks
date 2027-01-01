@@ -26,6 +26,9 @@ Plan in one line each: reader (age, what they know, what they get wrong), the de
 
 ## The lesson
 
+For starts worth comparing, give 2–6 top-level `cases`, each like `{"id":"one","label":"Shape one","set":{"a2":"a1*ratio1"},"watch":"Watch the ends rise together."}`.
+Each press reads the current settings once and restarts the run. See [the story](guides/the-story.md) for formulas in cases and beats.
+
 The block must work for a student alone and for a teacher in front of a class. `about` is two or three short sentences: what this is, each technical word in plain words, and what to try first. It does not give away the answer to the question below. The `story` has four to six beats, each one idea, `say` at most three short sentences:
 
 1. **Look:** the start settings, a still or short beat. Name the main part and what to watch.

@@ -28,6 +28,7 @@ export function describe(b: Block, locale = "en"): string {
   const list = (head: string, rows: string[]) => rows.length && out.push("", `${head}:`, ...rows.map((r) => `- ${r}`));
   const say = (x: { label?: unknown; about?: unknown } | undefined) => [pick(x?.label as string, locale), pick(x?.about as string, locale)].filter(Boolean).join(". ");
   list("Parameters", Object.entries(doc.params ?? {}).map(([n, p]) => `${n} = ${p.value}${p.unit ? " " + p.unit : ""}${p.options ? ` one of ${p.options.map((o) => `${o.value} (${pick(o.label, locale)})`).join(", ")}` : p.hidden ? " fixed" : ` from ${p.min} to ${p.max}`}. ${say(p)}`));
+  list("Cases", (doc.cases ?? []).map((c) => `${pick(c.label, locale)} (${c.id}): ${Object.entries(c.set).map(([n, x]) => n + " = " + x).join(", ")}. ${pick(c.watch, locale)}`));
   list("Follow from equations over time", Object.entries(doc.states ?? {}).map(([n, s]) => `d(${n})/dt = ${s.rate}, starts at ${s.init}${s.unit ? `, in ${s.unit}` : ""}. ${say(s)}`));
   list("Lists, worked out once for each setting", Object.entries(doc.lists ?? {}).map(([n, l]) => `${n}[${l.index ?? "i"}] = ${l.expr} for ${l.index ?? "i"} from 0 to ${l.count - 1}${l.unit ? `, in ${l.unit}` : ""}. ${say(l)}`));
   list("Fields along a line", Object.entries(doc.fields ?? {}).map(([n, f]) => `${n}, ${f.kind} over ${Object.entries(f.over).map(([x, [a, z]]) => `${x} from ${a} to ${z}`)}${f.unit ? `, in ${f.unit}` : ""}, read as ${READS[f.kind].map((r) => `${n}${r.end}(x)`).join(", ")}. ${say(f)}`));
@@ -109,7 +110,7 @@ export function stemTools(source: () => readonly Stem[] = stems): StemTool[] {
       inputSchema: obj({ block: BLOCK, what: { type: "string", enum: ["moment", "model", "document"] } }, ["what"]),
       execute: guard((a) => {
         const s = find(a.block);
-        return a.what === "document" ? JSON.stringify(s.block.doc) : a.what === "model" ? describe(s.block, s.locale) : `${moment(s)}${source().length > 1 ? `\nOther blocks on the page: ${source().filter((x) => x !== s).map((x) => x.id).join(", ")}` : ""}`;
+        return a.what === "document" ? JSON.stringify(s.block.source) : a.what === "model" ? describe(s.block, s.locale) : `${moment(s)}${source().length > 1 ? `\nOther blocks on the page: ${source().filter((x) => x !== s).map((x) => x.id).join(", ")}` : ""}`;
       }),
     },
     {

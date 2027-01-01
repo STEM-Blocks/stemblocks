@@ -7,7 +7,7 @@ import type { AnyDoc, StemDoc } from "./types.ts";
 export type Dictionary = Readonly<Record<string, string>>;
 
 /** The fields that hold words for a reader. A test compares them with the table of the format. */
-export const TEXTS: ReadonlySet<string> = new Set(["title", "about", "say", "question", "text", "reply", "name", "names", "key", "label", "labels", "angles", "feet", "basisNames", "partNames"]);
+export const TEXTS: ReadonlySet<string> = new Set(["title", "about", "watch", "say", "question", "text", "reply", "name", "names", "key", "label", "labels", "angles", "feet", "basisNames", "partNames"]);
 /** The fields whose keys are names that the author chose. A formula may be called `label` too. A test compares them with the format. */
 export const NAMED: ReadonlySet<string> = new Set(["params", "vars", "fns", "states", "fields", "lists", "nodes", "plots", "points", "parts", "inputs", "ports", "styles", "tones", "maps", "equations", "terms", "units", "repeat", "let", "vary", "set", "with", "over", "sample", "mix", "mixTones", "vapour", "permeate"]);
 const holds = (k: string) => TEXTS.has(k) || k.endsWith("Label");

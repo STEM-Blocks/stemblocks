@@ -20,6 +20,7 @@ export const strings = {
   measure: "Measure", ruler: "Ruler", protractor: "Protractor", rulerStart: "Ruler start", rulerEnd: "Ruler end", protractorVertex: "Protractor vertex", protractorArmA: "First arm", protractorArmB: "Second arm", planeXY: "xy plane", planeXZ: "xz plane", planeYZ: "yz plane", snappedTo: "snapped to {part}",
   arrow: "Arrow", limit: "limit", arrowRight: "right", arrowLeft: "left", arrowUp: "up", arrowDown: "down", arrowNear: "towards you", arrowAway: "away from you", and: "and", above: "above level", below: "below level", long: "length",
   counting: "being calculated", countingAll: "The grains are still being calculated. Their numbers follow in a moment.",
+  cases: "Starting settings", caseError: "This setting is undefined. Try moving a slider first.",
   settings: "Settings", downloadSvg: "Download SVG", copyCsv: "Copy CSV", allParams: "Explore all parameters", lessParams: "Hide extra parameters", broken: "This block has an error",
   moments: "Moments", prevMoment: "Previous moment", nextMoment: "Next moment", slow: "Slow", showNumbers: "Show numbers",
   full: "Full screen", unfull: "Leave full screen", float: "Keep the picture in sight", floatBack: "Put the picture back", floatAway: "The picture is in a corner of the window. The settings here still drive it.",
@@ -67,13 +68,13 @@ export function StemRoot({ doc: any, stem: running, locale: chosen, strings: own
   });
   const { stem } = made;
   // One that ran before may still have an older document
-  const given = useRef(stem?.block.doc ?? doc);
+  const given = useRef(stem?.block.source ?? doc);
   const save = useRef(onDocChange);
   save.current = onDocChange;
   useEffect(() => {
     if (!stem || given.current === doc) return;
     given.current = doc;
-    if (JSON.stringify(doc) !== JSON.stringify(stem.block.doc)) stem.replace(doc);
+    if (JSON.stringify(doc) !== JSON.stringify(stem.block.source)) stem.replace(doc);
   }, [stem, doc]);
   useEffect(() => {
     if (!stem) return;
@@ -85,7 +86,7 @@ export function StemRoot({ doc: any, stem: running, locale: chosen, strings: own
     const off = stem.subscribe(() => {
       if (stem.snap.version === version) return;
       version = stem.snap.version;
-      if (stem.block.doc !== given.current) save.current?.(stem.block.doc);
+      if (stem.block.source !== given.current) save.current?.(stem.block.source);
     });
     const gone = register(stem);
     return () => {
