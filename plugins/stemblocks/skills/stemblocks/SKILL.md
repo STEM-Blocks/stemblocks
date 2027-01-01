@@ -32,15 +32,23 @@ Plan in one line each: reader (age, what they know, what they get wrong), the de
 For starts worth comparing, give 2–6 top-level `cases`, each like `{"id":"one","label":"Shape one","set":{"a2":"a1*ratio1"},"watch":"Watch the ends rise together."}`.
 Each press reads the current settings once and restarts the run. See [the story](guides/the-story.md) for formulas in cases and beats.
 
-The block must work for a student alone and for a teacher in front of a class. `about` is two or three short sentences: what this is, each technical word in plain words, and what to try first. It does not give away the answer to the question below. The `story` has four to six beats, each one idea, `say` at most three short sentences:
+The block must work for a student alone and for a teacher in front of a class. `about` is two or three short sentences: what this is, each technical word in plain words, and what to try first. It does not give away the answer to the question below.
+
+Write `learn` FIRST, from the task, and then the story with one beat for each entry. `learn` has two to five entries: `idea` is one sentence that the reader can say afterwards, `because` is how the cause leads to it (what acts on what, and why that gives the result), `beat` is the step in which it is SEEN. Both take live values and maths. The page lists them after the last beat as "In short".
+
+The `story` has four to six beats, each one idea, `say` at most three short sentences:
 
 1. **Look:** the start settings, a short beat. Let it run (`until` after `at`) when the words say what moves. Name the main part and what to watch.
 2. **Predict:** `ask` about what people get wrong, then run to the decisive moment.
 3. **Why:** the cause in steps ("... so ..., and therefore ..."), with the one chart or equation in `show` and `focus` on the part. Stop (`until`) at the moment that decides, not at the end of the run. Give the physical reason; "because of drag" alone is none.
-4. **Compare:** change one parameter in `set`, keep the other case in `pin`, and say what differs. The pale one is always the case in `pin`.
+4. **Compare:** change one parameter in `set`, keep the other case in `pin`, and say what differs. The pale one is always the case in `pin`. When many solid parts change, such as discs or bars, the case stands beside it as a second picture with its own name (`"beside": true` asks for it). Then call it by that name, not "pale".
 5. **Rule:** the formula or rule, the meaning of each symbol in it, and why each quantity pushes the result that way. Then one thing to find out with a slider in `show`, and last the answer to look for.
 
 ```json
+"learn": [
+  { "idea": "A heavier cart swings more slowly.", "because": "The springs push as hard as before, so a larger mass gains speed more slowly and each swing takes longer.", "beat": "why" },
+  { "idea": "Four times the mass doubles the period.", "because": "The same energy moves four times the mass, so the cart covers the same path at half the speed.", "beat": "guess" }
+],
 "story": [
   { "id": "look", "title": "A cart between two springs", "at": 0, "until": 4, "set": { "m": 1 }, "show": [], "say": "The [cart](cart) is pulled aside and held. Watch how long one swing takes." },
   { "id": "guess", "title": "A heavy cart swings more slowly", "at": 0, "until": 4, "set": { "m": 4 },
@@ -56,7 +64,7 @@ The block must work for a student alone and for a teacher in front of a class. `
 
 - Set every parameter that a beat relies on. In `ask.set` put the values from before the change. Only the answer may use numbers of the result.
 - Make the decisive moment visible in the scene itself: a marker at the top of a flight, a line at the height that stays, the special setting as a named mark on the chart, the size of an area written on it, a right angle drawn.
-- Name one of many. Of discs, slices, layers or parts, pick out a single one in a strong colour, with its own dimensions and its value, and let the sum grow beside it. Of a mixture, offer each pure part as a case, and draw the parts beside the sum.
+- Name one of many. Of discs, slices, layers or parts, pick out a single one in a strong colour, with its own dimensions and its value, and let the sum grow beside it. On a node with one `repeat`, `"pick": { "i": "k", "label": "disc {k + 1}" }` draws copy `k`, counted from 0, in a strong colour with its name, and leaves the others quiet. Of a mixture, offer each pure part as a case, and draw the parts beside the sum.
 - A control must change the scene, not only a number. Draw in real units with a fixed scale, or write on the scene what is scaled.
 - Let a change happen slowly enough to follow: cut, move and count one part after the other over 1 to 2 s each, never in one jump.
 - When a beat goes to another setting or time, its words say so first ("Now with 5 kg").
@@ -83,6 +91,7 @@ The block must work for a student alone and for a teacher in front of a class. `
 - Omit `view.mode`/`view.modes`: physical scenes open in 3D with a 2D toggle, pure graphs stay 2D. Omit `view.center`/`view.width` (auto-fit); use `view.mini` only when 3D depth is easily confused.
 - `group` moves children (`"in": "<group>"`, never `"children"`). `cylinder` uses `from`/`to` or `at`+`h`+`axis`, not both.
 - Give bodies a `material` (`steel`, `copper`, `brass`, `wood`, `concrete`, `glass`, `graphite`) on a `ground` slab, base or `support`. Prefer rich parts (`ground`, `spring`, `damper`, `wheel`, `piston`, `bucket`, `joint`, `support`, `member`, `extrude`, `lathe`, `cut`) over bare boxes/rods. `tone` = meaning; `color`+`map`+`range`+`key` = field; `"legend": "none"` hides helpers. Omit `ui`.
+- Integrate motion as `states` from forces; a closed form only for a case you can prove. When bodies are joined, take `sum F = M a` and `sum M = I alpha` about the centre of mass of ALL of them, not of one. Then add a check that does not reuse your own formulas: kinetic plus potential energy stays constant without damping.
 - Take prose numbers from `compute` (`{name}` in text), constants/properties from `data`.
 
 ## Guides (ask by topic; call without topics for all node types)

@@ -8,9 +8,15 @@ What is new in StemBlocks, month by month. The site and the Studio on it change 
 
 ## January 2027
 
+### New
+
+- **Format:** A case to compare with can stand beside the live one as a second picture, at the same scale and with its own name. It comes by itself when many solid parts would cover each other, and `beside` on a pin decides it. `pick` draws one copy of many in a strong colour with its name and leaves the others quiet. Charts with several curves are calmer while they compare. Arrows that stand close are thin, and a name across the edge of a body steps off it. The checker names a run that goes on after its body is gone. (1 Jan)
+- **Format:** A document can say what its reader takes along: `learn` holds two to five ideas, each with its reason and the step that shows it. The page lists them as "In short" after the last step, and a press on one goes back to its step. The reply to a right answer no longer starts with "Right. Right." (1 Jan)
+
 ### Better
 
 - **Agents:** Assistants now write a lesson and not only a model with sliders. The skill shows how a story leads the reader: look, predict, why, compare, and a rule to take home. The tools say what is still missing, such as a question or two cases beside each other, until the lesson is whole. In a chart of a path through space the height no longer stands beside the name, where it was read as the length of the path. (1 Jan)
+- **Agents:** Assistants write the conclusions of a lesson first and one step for each. They are told when a lesson has none, when a reason only names or repeats, and when a step does not show what it should. All starters have conclusions. (1 Jan)
 - **Format:** Wide, low 2D scenes now get flatter frames (up to 3.2, also with `layout`), and `label` nodes accept `size` and draw real TeX fraction bars in SVG as well as PNG and the browser. The checker now catches overlapping authored labels (including tall fractions and mid-run labels), flat scenes whose drawn parts fill only a small part of the picture, repeated arrow profiles that pierce the next row's tails, and controls that change readouts while leaving the main scene unchanged. (1 Jan)
 - **Agents:** The lesson checker catches more faults in a story: a pale case named backwards, unexplained symbols in maths, a beat that tells the reader to watch while standing still, silent parameter changes, an introduction that gives away a question, a last task without its slider, and two modes without `cases`. `stem_render` with `beats: true` now prints each beat's live words and five review questions below the sheet. Axis labels that only repeat the unit are no longer doubled, and `\sym{word}` no longer splits into a subscript. (1 Jan)
 - **Format:** A model can offer two to six buttons above its controls. Each starts a run and tells the reader what to watch. A button can set several sliders together using formulas that follow the current settings. Story steps, questions and pinned comparisons can use formulas too. (1 Jan)
@@ -18,6 +24,7 @@ What is new in StemBlocks, month by month. The site and the Studio on it change 
 - **Agents:** All nine `stem_scaffold` starters now include a five-beat lesson (look, predict with `ask`, why, compare with `pin`, rule) that passes `check` and `lessonGaps` with no warnings. The story and ask guides are shorter and add guidance for primary-school readers. (1 Jan)
 - **Blocks:** On a wide screen the story gives more room to the scene, charts and equations. Each step names up to three settings that changed. Equations explain labelled symbols with live values. Parts linked from the words stay bright, and the rest of the picture is easier to see. The comparison key says which case is pale. (1 Jan)
 - **Blocks:** Live numbers in scene labels, chart keys, the legend, readouts and equations now refresh together on one shared rhythm while playing, and update immediately when paused. Readouts and curve keys also take an optional `show` formula to hold a result behind a quiet dash until its moment arrives, and internal variable names like `err` are no longer printed as maths beside a label. (1 Jan)
+- **Site:** In a guided story, a wide scene such as a flight, a beam or a channel now takes the whole width of the block, with the words and the chart below it. It is drawn about twice as large. Other scenes stay beside the words, in a box of their own shape, without the large empty areas above and below. The place is the same for all steps. (1 Jan)
 
 ## December 2026
 

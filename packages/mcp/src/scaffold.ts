@@ -924,7 +924,7 @@ const BUILDERS: Record<Archetype, () => StemDoc> = {
         set: { mu: 0.2, roll: 0.3 },
         pin: { set: { mu: 0.8, roll: 0.3 }, label: "High friction" },
         show: ["motion"],
-        say: "The pale curve is the high-friction pile. Slicker grains shift farther as the [sand](soil) slumps.",
+        say: "The second pile keeps the high friction. Slicker grains shift farther as the [sand](soil) slumps.",
       },
       {
         id: "rule",
