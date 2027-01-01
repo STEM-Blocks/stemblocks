@@ -2149,5 +2149,10 @@
   "Buttons to try a setting and restart the run": "Tombol untuk mencoba satu pengaturan dan memulai ulang simulasi",
   "Button name": "Nama tombol",
   "One short sentence on what to watch": "Satu kalimat pendek tentang apa yang perlu diperhatikan",
-  "Parameters to change together. Formulas read the current settings and variables independent of time": "Parameter yang berubah bersama. Rumusnya membaca pengaturan saat ini dan variabel yang tidak bergantung pada waktu"
+  "Parameters to change together. Formulas read the current settings and variables independent of time": "Parameter yang berubah bersama. Rumusnya membaca pengaturan saat ini dan variabel yang tidak bergantung pada waktu",
+  "Which copy, counted from 0. A formula, such as the name of a parameter or floor(t)": "Salinan yang mana, dihitung dari 0. Berupa rumus, misalnya nama parameter atau floor(t)",
+  "Its tone. By default accent": "Warnanya. Bawaannya accent",
+  "Its name. It can read the name of the loop and let, such as \"disc {i + 1}\"": "Namanya. Bisa membaca nama perulangan dan let, misalnya \"cakram {i + 1}\"",
+  "One of many: { \"i\": \"k\", \"label\": \"disc {k + 1}\" } draws copy k of one repeat in a strong colour with its own name, and leaves the others quiet": "Satu dari banyak: { \"i\": \"k\", \"label\": \"cakram {k + 1}\" } menggambar salinan ke-k dari satu repeat dengan warna kuat dan namanya sendiri, sedangkan yang lain tetap samar",
+  "true: this setting gets a second picture of its own beside the live one, same scale and view, each with its name. false: pale in the same picture. By default two pictures when four or more solid parts change and would cover each other. Good for stacks, bars, slices and machines. Call it by its name in the text then, not \"the pale one\"": "true: pengaturan ini mendapat gambar kedua di sebelah gambar utama, dengan skala dan sudut pandang yang sama, masing-masing dengan namanya. false: samar di gambar yang sama. Bawaannya dua gambar kalau empat atau lebih bagian padat berubah dan akan saling menutupi. Cocok untuk tumpukan, batang, irisan, dan mesin. Kalau begitu, sebut dengan namanya di teks, bukan \"yang pucat\""
 }

@@ -810,36 +810,60 @@ export class SceneRunner {
       const c = toneNow() || p.color ? (p.color ? ([...shade((p.color as Fn)(e), [0, 0, 0])] as RGB) : theme.tones[toneNow()!]) : edgeOf(base, theme);
       line(way.flatMap((q) => apply(m, ...q)), alpha, w, false, "ink", undefined, c);
     };
-    // Bound a repeated shaft and head by the distance to the next tail.
-    // Sample the start of the row so the first arrow gets the same width.
+    // Repeated arrows closer than a few pixels would run into one block. So a shaft is at most a seventh of the way
+    // to the next one, across the arrow: one that only follows along its own line is not in the way
     let gap = Infinity;
     if (type === "arrow" && !p.r && node.chain.some((n) => n.loops.length)) {
-      let x = NaN, y = NaN, z = NaN, seen = 0;
+      let last: V3 | null = null;
+      let seen = 0;
       eachCopy(node, e, o.explode ?? 0, (m) => {
-        const d = Math.hypot(m[12] - x, m[13] - y, m[14] - z);
-        if (d > 0) gap = Math.min(gap, d / (Math.hypot(m[0], m[1], m[2]) || 1));
-        x = m[12]; y = m[13]; z = m[14];
+        const at: V3 = [m[12], m[13], m[14]];
+        const way = sub(apply(m, ...v3(p.vec)), at);
+        const long = len(way);
+        if (last && long > 0) {
+          const step = sub(at, last);
+          const along = (step[0] * way[0] + step[1] * way[1] + step[2] * way[2]) / long;
+          const aside = Math.sqrt(Math.max(0, len(step) ** 2 - along ** 2));
+          if (aside > 0.02 * len(step)) gap = Math.min(gap, aside / (Math.hypot(m[0], m[1], m[2]) || 1));
+        }
+        last = at;
+        // The first few show how close they stand
         if (++seen >= 8) return false;
       });
     }
+    // At its side the name of a picked copy would lie on the next one of a row. So it stands above, unless the copies are stacked
+    let stacked = false;
+    if (node.pick) {
+      const at: V3[] = [];
+      eachCopy(node, e, o.explode ?? 0, (m) => {
+        const q = type === "cylinder" && p.from ? v3(p.from) : [0, 0, 0] as V3;
+        at.push(apply(m, ...q));
+        if (at.length > 1) return false;
+      });
+      if (at.length > 1) stacked = Math.abs(at[1][1] - at[0][1]) > Math.hypot(at[1][0] - at[0][0], at[1][2] - at[0][2]);
+    }
+    const titled = (m: M4, beside: V3, above: V3, alpha: number) => (node.pick && !stacked ? words(m, above, alpha, "top") : words(m, beside, alpha));
     const one = (m: M4, alpha: number) => {
       if (node.pick) selected = e[node.loops[0].slot] === Math.round(node.pick.index(e));
       whole = alpha || 1;
       if (p.range) [lo, hi] = span(p.range as Fn[], [0, 1]);
-      const a = alpha * (node.pick ? (selected ? 1 : 0.42) : 1) * (p.opacity ? clamp((p.opacity as Fn)(e), 0, 1) : 1) * baseAlpha;
+      // The picked copy is as solid as it can be, also among glass
+      const own = p.opacity ? clamp((p.opacity as Fn)(e), 0, 1) : 1;
+      const solidity = selected && own > 0.02 ? Math.max(own, 0.92) : own;
+      const a = alpha * (node.pick && !selected ? 0.42 : 1) * solidity * baseAlpha;
       switch (type) {
         case "box": {
           const s = v3(p.size).map(Math.abs) as V3;
           if (Math.min(...s) < 1e-7) return;
           const edge = Math.min(p.round ? (p.round as Fn)(e) : Math.min(...s) * 0.08, Math.min(...s) * 0.499);
           put(edge > 0 ? G.box() : G.cube(), scaled(m, s[0], s[1], s[2], SIZED), a, edge);
-          return words(m, [s[0] / 2, 0, 0], a);
+          return titled(m, [s[0] / 2, 0, 0], [0, s[1] / 2, 0], a);
         }
         case "sphere": {
           const r = (p.r as Fn)(e);
           if (!(r > 1e-7)) return;
           put(G.ball(beads(r)), scaled(m, 2 * r, 2 * r, 2 * r, SIZED), a);
-          return words(m, [r, 0, 0], a);
+          return titled(m, [r, 0, 0], [0, r, 0], a);
         }
         case "cylinder": {
           const r = (p.r as Fn)(e);
@@ -860,7 +884,7 @@ export class SceneRunner {
               : [[0, -h / 2], [r - k, -h / 2], [r, -h / 2 + k], [r, h / 2 - k], [r - k, h / 2], [0, h / 2]];
             put(G.lathe(k ? prof : prof.filter((v, i) => !i || v[0] !== prof[i - 1][0] || v[1] !== prof[i - 1][1]), s, w, seg), mul(m, along(mid, d, 1, [1, 1, 1])), a);
           } else put(G.rod(seg), mul(m, along(mid, d, 1, [2 * r, h, 2 * r])), a, Math.min(r, h) * 0.08);
-          return words(m, [mid[0] + r, mid[1], mid[2]], a);
+          return titled(m, [mid[0] + r, mid[1], mid[2]], [mid[0], mid[1] + Math.abs(d[1]) / 2 + r * Math.sqrt(Math.max(0, 1 - (d[1] / h) ** 2)), mid[2]], a);
         }
         case "lathe": {
           const prof = (Array.isArray(p.profile) ? (p.profile as Fn[][]).map((q) => [q[0](e), q[1](e)]) : curve(p.profile as Curve, 2)) as [number, number][];

@@ -49,10 +49,10 @@ export const COMMON: Fields = {
   outline: f("bool", "false leaves out the edge that a basic shape has in the 2d view. For shapes of one colour that together make one thing, such as the bones of a hand. A group passes it on"),
   repeat: map(expr(), 'Copies: { "i": 12 } makes i run from 0 to 11. Two names make a grid'),
   pick: obj({
-    i: req(expr("Index from zero in a single repeat")),
-    tone: one(TONES, "Tone of the selected copy, accent by default"),
-    label: text("Name on the selected copy"),
-  }, "Highlight one copy and mute the others"),
+    i: req(expr("Which copy, counted from 0. A formula, such as the name of a parameter or floor(t)")),
+    tone: one(TONES, "Its tone. By default accent"),
+    label: text("Its name. It can read the name of the loop and let, such as \"disc {i + 1}\""),
+  }, 'One of many: { "i": "k", "label": "disc {k + 1}" } draws copy k of one repeat in a strong colour with its own name, and leaves the others quiet'),
   let: map(expr(), "Helper values for each copy, in order"),
   explode: vec("How far it moves when the reader takes the model apart"),
   cut: {
