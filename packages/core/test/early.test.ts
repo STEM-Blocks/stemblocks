@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { inLocale } from "../src/block.ts";
+import { written } from "../src/make.ts";
+import { Stem } from "../src/stem.ts";
+import { parseTex, texText } from "../src/text.ts";
+import type { StemDoc } from "../src/types.ts";
+
+const ball = {
+  stem: 1, id: "ball", title: "How a ball falls", about: "A ball falls to the ground.",
+  params: { h: { label: "Height", value: 5, min: 1, max: 10, step: 1, unit: "m" }, v0: { value: 1, hidden: true, unit: "m/s" }, g: { value: 9.81, hidden: true, unit: "m/s^2" } },
+  states: { y: { init: "h", rate: "v", unit: "m" }, v: { init: 0, rate: "-g", unit: "m/s" }, hit: { init: 0, rate: 0, unit: "s" }, reach: { init: 0, rate: "2*v0", unit: "m" } },
+  events: [{ when: "y", dir: "down", set: { hit: "t" } }],
+  time: { duration: 2 },
+  nodes: { ball: { type: "sphere", at: [0, "max(y, 0)", 0], r: 0.2 } },
+  cases: [{ id: "high", label: "High", watch: "It starts at {h}.", set: { h: 9 } }],
+  story: [{ id: "fall", title: "The fall", at: 0, until: 2, say: "The speed is {v} now. The time of the fall is {hit}. It lands after {reach}." }],
+};
+
+test("a sentence about what has not happened yet waits for it", () => {
+  const s = new Stem(ball as unknown as StemDoc, { calm: true });
+  const words = inLocale(s.block.say[0].words, "en");
+  const values = words.filter((p) => p.t === "value");
+  const of = (i: number) => [{ t: "text" as const, s: ["The speed is ", "The time is ", "It lands after "][i] }, values[i]];
+  s.goto("fall");
+  s.seek(0.5);
+  s.sim.at(s.t);
+  assert.deepEqual([0, 1, 2].map((i) => s.tooSoon(of(i))), [false, true, true]);
+  s.seek(1.5);
+  s.sim.at(s.t);
+  assert.deepEqual([0, 1, 2].map((i) => s.tooSoon(of(i))), [false, false, true], "the event has come, the end of the step has not");
+  s.seek(2);
+  s.sim.at(s.t);
+  assert.deepEqual([0, 1, 2].map((i) => s.tooSoon(of(i))), [false, false, false]);
+});
+test("what to watch in a case may hold values", () => {
+  const s = new Stem(ball as unknown as StemDoc, { calm: true });
+  assert.ok(inLocale(s.block.watch.get("high")!, "en").some((p) => p.t === "value"));
+});
+test("a fraction without braces takes one digit for each part", () => {
+  assert.equal(texText("\\tfrac12 \\rho v^2"), texText("\\tfrac{1}{2} \\rho v^2"));
+  assert.equal(texText("\\frac 34"), texText("\\frac{3}{4}"));
+  assert.notEqual(parseTex("x^{10}"), undefined);
+});
+
+const lesson = (predict: object, ideas: object[]) => ({
+  stem: 1, id: "two", title: "How two waves add", about: "Two waves and their sum.",
+  params: { n: { label: "Number of waves", value: 5, min: 1, max: 40, step: 1 }, a: { label: "Push", value: 0, min: -5, max: 5, step: 0.1 } },
+  vars: { h: "1 + 1/n + a" }, nodes: { bar: { type: "box", at: [0, 0, 0], size: [1, "h", 1] } },
+  lesson: { look: { say: "A bar." }, ideas, predict: { right: { text: "As high", reply: "The overshoot stays." }, wrong: [{ text: "It is gone", reply: "It only gets narrower." }], ...predict } },
+});
+const asks = (doc: object) => {
+  const { doc: d } = written(doc as never) as unknown as { doc: StemDoc };
+  return d.story!.find((b) => b.ask)!;
+};
+const ideas = [
+  { idea: "Each wave adds detail.", say: "More detail.", because: "It is faster.", set: { n: 9 } },
+  { idea: "The overshoot beside a jump stays.", say: "The overshoot stays as high.", because: "The last waves meet there.", set: { n: 39 } },
+  { idea: "A smooth curve needs few waves.", say: "Few do.", because: "It has no corner.", set: { n: 5, a: 2 } },
+];
+test("a question goes to the idea that has its words, and its start setting is no answer", () => {
+  const b = asks(lesson({ question: "With 40 waves instead of 5, how high is the overshoot?", set: { n: 5 } }, ideas));
+  assert.match(String(b.title), /overshoot/i);
+});
+test("a question that names the setting of one idea is answered by that idea", () => {
+  const b = asks(lesson({ question: "Take n = 5 and a = 2. How will it look?" }, ideas));
+  assert.equal(b.set!.a, 2);
+});

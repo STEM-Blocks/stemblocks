@@ -1,6 +1,6 @@
-import { createElement as h } from "react";
+import { createElement as h, type ReactNode } from "react";
 
-type Choice = { id: string; label: string; watch: string };
+type Choice = { id: string; label: string; watch: ReactNode };
 
 export function CaseButtons({ choices, active, name, choose, error }: {
   choices: Choice[];

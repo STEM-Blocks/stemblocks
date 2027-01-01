@@ -376,7 +376,7 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
         })).optional().describe("Two to four, in the order of the story"),
         predict: z.looseObject({
           question: z.string(), right: anything('{"text", "reply"}'), wrong: anything('[{"text", "reply"}]: what people believe, and what the picture shows instead'),
-          idea: z.number().optional().describe("Before which idea it is asked, 1 by default"), set: settingsOf("The case that the question asks about. The answer shows it by itself"),
+          idea: z.number().optional().describe("Before which idea it is asked. By default the one that the question is about"), set: settingsOf("The case that the question asks about. The answer shows it by itself"),
         }).optional().describe("Always send it: one question about what people get wrong. What is asked must not stand on the screen before: not in look, not as a value, and the part that answers it goes in reveal"),
         compare: z.looseObject({ ...beat, say: z.string(), set: settingsOf("The strong case"), against: settingsOf("The pale case"), }).optional().describe("Always send it: one control at two values, seen at the same time, far enough apart to look different"),
         rule: z.looseObject({ ...beat, tex: z.string().optional(), symbols: anything('Each symbol in words: {"m": "the mass"}'), say: z.string().optional().describe("The rule in words, for children instead of tex"), try: z.string().optional().describe("One thing to find out with a control") }).optional(),

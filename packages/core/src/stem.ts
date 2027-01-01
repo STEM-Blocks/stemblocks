@@ -2,6 +2,7 @@
  * A block that runs: time, settings, view, story and edits in one place. Interfaces, articles
  * and agents all use these same methods, so whatever a reader can do, an agent can do.
  */
+import { tooSoon } from "./early.ts";
 import { beside } from "./beside.ts";
 import { setting } from "./cases.ts";
 import { defaultMode, modesOf } from "./apart.ts";
@@ -31,7 +32,7 @@ import { boundsOf, SceneRunner, type Item, type SceneOptions } from "./scene.ts"
 import { replyOf } from "./story.ts";
 import { choicesOf, showIn, unitsOf, type Showing, type ShownUnits, type UnitRow } from "./shown.ts";
 import { Reach, type Cells } from "./reach.ts";
-import { pick, plain, rawPick, unitText, valuesOf as written } from "./text.ts";
+import { pick, plain, rawPick, unitText, valuesOf as written, type Part } from "./text.ts";
 import { captureTrial, formatTrialParam, MAX_TRIALS, type Trial } from "./trials.ts";
 import type { Beat, BeatAsk, Face, Issue, MeasureTool, Mode, Param, PinSpec, StemDoc, Text, UiPart, View } from "./types.ts";
 import { uiOf } from "./ui.ts";
@@ -1161,6 +1162,10 @@ export class Stem {
   /** A run of the model, such as that of grains, is still being solved. Values of moments that it has not reached are not numbers yet. */
   get counting(): boolean {
     return this.sim.known < Infinity;
+  }
+  /** Whether a sentence of this beat speaks of something that is still to come. */
+  tooSoon(sentence: readonly Part[]): boolean {
+    return !this.asking && tooSoon(this.block, this.beat, sentence, this.env, this.duration);
   }
   /** Nothing can move, because the run is not solved up to this moment. */
   get stuck(): boolean {

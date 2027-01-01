@@ -184,10 +184,8 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   const rested = () => {
     if (watching || grab) sharpen = setTimeout(rested, REST);
-    else {
-      sides.clear();
-      paint(true);
-    }
+    // Names stay where they stood in the last picture. Only those that stand badly there look for another place
+    else paint(true);
   };
   const paint = (full = false) => {
     clearTimeout(sharpen);

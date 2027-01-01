@@ -18,7 +18,7 @@ export const isAxisNumber = (l: { key: string }): boolean => l.key.includes(":ti
 
 type Box = [number, number, number, number];
 /** The side of each name, and the one it would have had when it was chosen */
-export type Memory = Map<string, { side: string; first: string; /** How far it stepped away from a rod, in pixels */ step?: readonly [number, number]; /** Which of its other places it took */ spot?: number; /** There was no room, so it is not drawn */ gone?: boolean }>;
+export type Memory = Map<string, { side: string; first: string; /** How far it stepped away from a rod, in pixels */ step?: readonly [number, number]; /** Which of its other places it took */ spot?: number; /** There was no room, so it is not drawn */ gone?: boolean; /** How often it has moved since things were at rest */ moves?: number; /** Places that it had to leave since then. Something comes by there, and will again */ worn?: Record<string, number> }>;
 /** A round drag handle on the screen, in pixels */
 export type HandleSpot = { x: number; y: number; r?: number };
 export type Room = { env: Env; /** Size of the picture in pixels */ w: number; h: number; /** Of a letter, in pixels */ letter?: number; locale?: string; memory?: Memory; handles?: readonly HandleSpot[]; /** How much is left of a part beside those in focus */ fade?: (node: string) => number; /** The page that shows this while it moves. What is covered is then looked up a few times a second */ live?: object };
@@ -27,6 +27,10 @@ export type Room = { env: Env; /** Size of the picture in pixels */ w: number; h
 const glances = new WeakMap<object, { at: number; lost: Set<string> }>();
 const GLANCE = 150;
 const LETTER = 8.4;
+/** How badly a name may stand while things move, in heights of its letters */
+const BEARS = 5;
+/** The same once everything is at rest */
+const RESTS = 3;
 const HANDLE_R = 13;
 const CLEAR = 4;
 /** Horizontal and vertical breathing room between two labels (accounts for 4 px text casing). */
@@ -53,6 +57,11 @@ const NEXT: Record<string, readonly string[]> = {
 /** Where a name can step to when it is crowded on every side: ways round it, each with the side that is nearest, and how far. */
 const ROUND = ["right", "bottom-right", "bottom", "bottom-left", "left", "top-left", "top", "top-right"] as const;
 const WAYS: readonly (readonly [string, number, number])[] = Array.from({ length: 16 }, (_, k) => [ROUND[Math.round(k / 2) % 8], Math.cos((k * Math.PI) / 8), Math.sin((k * Math.PI) / 8)]);
+/** How many eighths of a turn lie between two sides */
+const turns = (a: string, b: string): number => {
+  const d = Math.abs((ROUND as readonly string[]).indexOf(a) - (ROUND as readonly string[]).indexOf(b));
+  return Math.min(d, 8 - d);
+};
 const STEPS = [18, 25, 32, 40] as const;
 const FAR = [25, 32, 40, 50, 60] as const;
 /** Pieces of lines that are looked at. A longer line is taken in larger steps */
@@ -828,17 +837,30 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     };
 
     const first: string = l.free?.side ?? l.autoSide ?? l.side;
-    const was = memory?.get(l.key);
-    let side = was && was.first === first ? was.side : first;
+    const last = memory?.get(l.key);
+    // An arrow that turns has another first side every eighth of a turn. Its name goes along only when it has to
+    const was = last && (last.first === first || (o.live && own && last.first !== "center" && !last.step && turns(last.side, first) < 2)) ? last : undefined;
+    let side = was?.side ?? first;
+    const placeOf = (s: string, k?: number) => `${s}${k ?? ""}`;
+    const worn = (s: string, k?: number) => (o.live ? high * BEARS * (last?.worn?.[placeOf(s, k)] ?? 0) : 0);
     let c = cost(side, x, y, Infinity);
     const threshold = fixedSide && !own ? 0.5 : high * 0.3;
-    if (c > threshold) {
+    // While something moves, a name that is there already bears more: a line that passes disturbs less than a name that hops
+    const bears = was ? Math.max(threshold, high * (o.live ? BEARS * (1 + Math.min(4, was.moves ?? 0) / 2) : RESTS)) : threshold;
+    // A step is a part of its place
+    const stood = was?.gone ? undefined : was?.step;
+    if (stood) {
+      const v = cost(side, x + stood[0], y + stood[1], Infinity);
+      if (v <= bears) c = v;
+    }
+    const stays = !!stood && c <= bears;
+    if (c > bears) {
       const order = side === first ? NEXT[first] : [first, ...NEXT[first]];
       moved = true;
       for (const s of order) {
         // Clearly better, or so much better that it does not matter how full it is everywhere
         const limit = fixedSide ? c * 0.5 : Math.max(c * 0.35, c - high * 4);
-        const dCost = cost(s, x, y, limit);
+        const dCost = cost(s, x, y, limit) + worn(s);
         if (dCost < limit) [side, c] = [s, dCost];
       }
       moved = false;
@@ -848,7 +870,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     let spot: number | undefined;
     if (l.spots?.length && !fixedSide && !own) {
       const [x0, y0, d0] = [x, y, d];
-      const kept = was && was.first === first ? was.spot : undefined;
+      const kept = was?.spot;
       const go = (k: number, limit: number): boolean => {
         const q = l.spots![k];
         see(q[0], q[1], q[2]);
@@ -856,14 +878,14 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
         const [qx, qy, qd] = [px, py, deep];
         let found = false;
         for (const s of first === "center" ? MIDDLE : ALL_SIDES) {
-          const v = cost(s, qx, qy, limit);
+          const v = cost(s, qx, qy, limit) + (k === kept && s === was?.side ? 0 : worn(s, k));
           if (v < limit) [limit, c, side, spot, x, y, d, found] = [v, v, s, k, qx, qy, qd, true];
         }
         return found;
       };
       // The place it had is kept while it is good, so that the name of a moving curve does not hop
-      if (kept !== undefined && kept < l.spots.length) go(kept, Math.max(threshold, c * 0.8));
-      if (c > threshold) {
+      if (kept !== undefined && kept < l.spots.length) go(kept, Math.max(bears, c * 0.8));
+      if (c > bears) {
         for (let k = 0; k < l.spots.length && c > threshold * 0.3; k++) go(k, c * 0.6);
       }
       if (spot !== undefined) l.at = [...l.spots[spot]];
@@ -875,13 +897,18 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     let bestDx = 0;
     let bestDy = 0;
     let stepped = false;
-    const step = was && was.first === first ? was.step : undefined;
+    const step = was?.step;
     // The name of a point among curves goes to free paper nearby
     const among = !fixedSide && !own && spot === undefined && drawnOver(box[0] - 3, box[1] + high * 0.15, box[2] + 3, box[3] - high * 0.05, Infinity) > 10;
     const crowded = among || rodPenalty(box) > 1 || (!!own && strangePenalty(box) > high * 0.3);
     // A step that still helps stays, so that a name beside something that moves does not hop
     const hardHit = handlePenalty(box) > 0 || solidPenalty(box) > high * 0.5 || labelPenalty(box) > 0;
-    if (crowded && step && cost(side, x + step[0], y + step[1], c) < c * 0.35) {
+    if (stays) {
+      [bestDx, bestDy] = stood;
+      stepped = true;
+    } else if (was && !was.gone && c <= bears) {
+      // It stands well enough where it is
+    } else if (crowded && step && cost(side, x + step[0], y + step[1], c) < c * 0.35) {
       [bestDx, bestDy] = step;
       stepped = true;
     } else if (crowded || hardHit) {
@@ -987,7 +1014,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
 
       if (bestScore < c * (hardHit || rodPenalty(box) > 1 ? 0.92 : 0.75) && bestScore < c - 1.5) {
         side = bestSide;
-        stepped = crowded;
+        stepped = bestDx !== 0 || bestDy !== 0;
       } else bestDx = bestDy = 0;
     }
     boxOf(l, side, x + bestDx, y + bestDy, long, high, box);
@@ -1006,8 +1033,8 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     // Words on words cannot be read. What is placed later is the less important one. It comes back when there is clearly room
     const over = fixedSide ? 0 : Math.max(0, ...taken.map((t) => coverPad(end, t[0], t[1], t[2], t[3], 0))) / (long * high);
     const gone = over > (was?.gone ? 0.02 : 0.12);
-    if (memory && side === first && !stepped && spot === undefined && !gone) memory.delete(l.key);
-    else memory?.set(l.key, { side, first, spot, ...(stepped && { step: kept }), ...(gone && { gone }) });
+    const went = !!last && (last.side !== side || last.spot !== spot || !last.step !== !stepped || (!!last.step && Math.hypot(last.step[0] - kept[0], last.step[1] - kept[1]) > 4));
+    memory?.set(l.key, { side, first, spot, ...(stepped && { step: kept }), ...(gone && { gone }), ...(o.live && { moves: (last?.moves ?? 0) + +went, worn: went && last ? { ...last.worn, [placeOf(last.side, last.spot)]: (last.worn?.[placeOf(last.side, last.spot)] ?? 0) + 1 } : last?.worn }) });
     l.side = side;
     if (gone) l.alpha = 0;
     else taken.push(end);

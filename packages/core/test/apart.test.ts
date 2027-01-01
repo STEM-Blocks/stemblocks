@@ -1,7 +1,7 @@
 /** What stands inside the scene can be told apart and read: tones, rows, numbers on a graph, the ground, the shape of the picture. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { defaultMode, family, isFlatGraph, modesOf, onlyFlat, symbols } from "../src/apart.ts";
+import { beside, defaultMode, family, isFlatGraph, modesOf, onlyFlat, symbols } from "../src/apart.ts";
 import { compileBlock, type Block } from "../src/block.ts";
 import { cameraOf, project } from "../src/camera.ts";
 import { arrange } from "../src/dodge.ts";
@@ -162,4 +162,10 @@ test("ground slab respects material and works with z up, and 3d scenes infer a s
   // Explicit view.ground always wins
   const explicit = new Stem({ ...zDoc, view: { up: "z", ground: -2.5 } } as StemDoc, { calm: true });
   assert.equal(explicit.ground, -2.5);
+});
+
+test("a name that starts with its symbol does not say it twice", () => {
+  assert.equal(beside("M, size of the torque", "M"), "Size of the torque");
+  assert.equal(beside("$k_1$: stiffness of the left spring", "k_1"), "Stiffness of the left spring");
+  assert.equal(beside("Mass, in all", "m"), "Mass, in all");
 });

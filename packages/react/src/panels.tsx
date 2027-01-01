@@ -1,6 +1,6 @@
 "use client";
 import type { Param, Stem } from "@sulur/stemblocks";
-import { alike, askedOf, spread, strands, coveredIn, readAt, realTex, restOf, bandOf, bars, baseOf, edges, flight, fmt, infoOf, isBand, lastAt, changeOf, decimals, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, texText, told, topOf, typed, unitless, unitNow, unitText, layout, dotOf, marksOf, markerOf, pathOf, pointsNow, ringOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type CReadout, type Side, type TrialCurve, type TrialDot } from "@sulur/stemblocks/internal";
+import { alike, askedOf, spread, strands, coveredIn, readAt, realTex, restOf, bandOf, bars, baseOf, edges, flight, fmt, infoOf, inLocale, isBand, lastAt, changeOf, decimals, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, texText, told, topOf, typed, unitless, unitNow, unitText, layout, dotOf, marksOf, markerOf, pathOf, pointsNow, ringOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type CReadout, type Side, type TrialCurve, type TrialDot } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
@@ -13,7 +13,7 @@ import { StemEquations, usePlotLinks } from "./links.tsx";
 import { TrialCurves, TrialDots } from "./trials.tsx";
 import { useShare } from "./fit.tsx";
 import { orWait, said, useBlock, useLive, useSnap } from "./root.tsx";
-import { light, Maths, Named, StemTex, symbolOf, toned, unlight } from "./words.tsx";
+import { light, Maths, Named, Rich, StemTex, symbolOf, toned, unlight } from "./words.tsx";
 export { StemEquations };
 
 const isControllable = (p: Param): boolean => !!p.options || (p.min !== undefined && p.max !== undefined);
@@ -23,7 +23,7 @@ function Cases() {
   const active = useSnap(stem, (s) => s.activeCase);
   const params = useSnap(stem, (s) => s.params);
   const [failed, setFailed] = useState<typeof params>();
-  const choices = stem.snap.doc.cases!.map(({ id, label, watch }) => ({ id, label: said(stem, label), watch: said(stem, watch) }));
+  const choices = stem.snap.doc.cases!.map(({ id, label, watch }) => ({ id, label: said(stem, label), watch: <Rich parts={inLocale(stem.block.watch.get(id) ?? { "": [{ t: "text", s: said(stem, watch) }] }, stem.locale)} /> }));
   return <CaseButtons choices={choices} active={active} name={words.cases} error={failed === params ? words.caseError : undefined}
     choose={(id) => setFailed(stem.tryCase(id) ? undefined : params)} />;
 }

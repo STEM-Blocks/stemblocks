@@ -406,6 +406,11 @@ export function parseTex(src: string, symTex: (name: string) => string | undefin
     }
     return atom() ?? { t: "row", c: [] };
   };
+  /** One of the two parts of a fraction. Without braces it is a single digit: \frac12 is a half */
+  const half = (): Tex => {
+    while (src[p] === " ") p++;
+    return /\d/.test(src[p] ?? "") ? { t: "n", v: src[p++] } : group();
+  };
   const word = (): string => {
     if (src[p] !== "{") return src[p++] ?? "";
     let depth = 0;
@@ -437,7 +442,7 @@ export function parseTex(src: string, symTex: (name: string) => string | undefin
     const cmd = /^([A-Za-z]+|.)/.exec(src.slice(p))?.[0] ?? "";
     p += cmd.length;
     if (cmd in GAPS) return { t: "gap", w: GAPS[cmd] };
-    if (FRACS.has(cmd)) return { t: "frac", a: group(), b: group() };
+    if (FRACS.has(cmd)) return { t: "frac", a: half(), b: half() };
     if (cmd === "sqrt") return { t: "root", a: group() };
     if (WORDS.has(cmd)) return { t: "w", v: dollars(word()) };
     if (GROUPED.has(cmd)) return group();

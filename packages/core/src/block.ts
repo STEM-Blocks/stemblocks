@@ -45,6 +45,8 @@ export type Block = {
   log?: CLogCol[];
   /** The conclusions: what each one says, why, and the beat that shows it */
   learn: { idea: Words; because: Words; beat: string; /** Whether the idea is true, at the end of its beat */ holds?: Fn }[];
+  /** What to watch in each case, by its id */
+  watch: ReadonlyMap<string, Words>;
   say: { beat: Beat<number>; hide: Hidden; words: Words; ask?: CAsk; show: Shown }[];
   about: Words;
   equations: CEquation[];
@@ -270,6 +272,7 @@ export function compileBlock(source: StemDoc): Block | { issues: Issue[]; doc: S
     const guess = beat.ask && compileGuess(beat, `${path}.ask`, { doc: flat, program, scene, plots, still, out: issues, words: (x, at, own, units) => wordsIn(own, (n) => (units.has(n) ? { name: n, kind: "var", unit: units.get(n) } : known(n)))(x, at) });
     return { beat, hide: hiddenIn(doc, i, scene), words: words(beat.say, `${path}.say`), ask: compileAsk(beat, `${path}.ask`, !still, words, issues, guess), show: compileShow(doc, readouts, i, `${path}.show`, issues) };
   });
+  const watch = new Map((doc.cases ?? []).map((c, i) => [c.id, words(c.watch, `cases.${i}.watch`)]));
   const learn = (doc.learn ?? []).map((l, i) => {
     if (!seen.has(l.beat)) {
       const near = nearest(l.beat, [...seen]);
@@ -294,7 +297,7 @@ export function compileBlock(source: StemDoc): Block | { issues: Issue[]; doc: S
     issues.push(...bad);
   }
   if (shapes(doc) && !issues.some((i) => i.level === "error")) shapeBy(doc, () => shapeOf({ doc, program }));
-  return { source, doc, flat, trace, given, program, scene, plots, readouts, log, say, learn, about, equations, links, legend, keys, ensembles, issues: flat === doc ? issues : once(issues.map(trace)) };
+  return { source, doc, flat, trace, given, program, scene, plots, readouts, log, watch, say, learn, about, equations, links, legend, keys, ensembles, issues: flat === doc ? issues : once(issues.map(trace)) };
 }
 export const compiled = (b: ReturnType<typeof compileBlock>): b is Block => "program" in b && !b.issues.some((i) => i.level === "error");
 

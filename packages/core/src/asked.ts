@@ -19,6 +19,12 @@ export function asked(said: string, params: Obj, now: Obj): Record<string, numbe
   const controls = Object.entries(params).filter((e): e is [string, Obj] => isObj(e[1]) && !e[1].hidden);
   const plain = said.replace(/\\[a-zA-Z]+/g, (m) => m.slice(1)).replace(/\$|\{[^}]*\}/g, " ").replace(/\]\([^)]*\)|\[/g, " ").replace(/\b(zero|two|three|four|five|six|eight|ten)\b/gi, (w) => DIGITS[w.toLowerCase()]);
   for (const sentence of plain.split(/(?<=[.!?;])\s+/)) {
+    // "a1 = 30 mm and a2 = 0" says it of each
+    for (const [k, p] of controls) {
+      const m = new RegExp(`(?<![\\w'’])${escaped(k)}\\s*=\\s*(-?\\d+(?:\\.\\d+)?)(?![\\d.]*\\d)`).exec(sentence);
+      const v = m ? Number(m[1]) : NaN;
+      if (Number.isFinite(v) && (typeof p.min !== "number" || v >= p.min) && (typeof p.max !== "number" || v <= p.max)) out[k] ??= v;
+    }
     // The control with the most of its words in the sentence, when it is only one
     const heard = wordsOf(sentence);
     const scored = controls.filter(([, p]) => !p.options).map(([k, p]) => {

@@ -419,6 +419,8 @@
   /* The signs around a pointer or maths stay on its line. Long words in it may still break */
   [data-slot="stem-tied"] { white-space: nowrap; }
   [data-slot="stem-tied"] > * { white-space: normal; }
+  [data-slot="stem-sentence"] { transition: opacity var(--stem-step) var(--stem-out), visibility var(--stem-step); }
+  [data-slot="stem-sentence"][data-soon] { opacity: 0; visibility: hidden; }
   [data-slot="stem-wait"]:not([hidden]) { display: block; margin-top: 0.375rem; font-size: inherit; color: var(--stem-soft); }
   [data-slot="stem-chosen"] { display: none; margin-bottom: 0.25rem; font-size: 0.875rem; color: var(--stem-soft); }
   [data-slot="stem-ask"][data-apart] [data-slot="stem-chosen"] { display: block; }

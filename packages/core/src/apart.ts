@@ -51,6 +51,9 @@ export function beside(t: Text, tex: string): Text {
   const mark = plain(tex);
   const one = (s: string): string => {
     const is = (q: string) => q.trim() !== "" && plain(q) === mark;
+    // "M, size of the torque" beside M
+    const head = /^(\S+)[,:]\s+(?=\p{L}{3})/u.exec(s);
+    if (head && is(head[1].replace(/^\$|\$$/g, ""))) return s[head[0].length].toUpperCase() + s.slice(head[0].length + 1);
     // Taken out together with the space before it
     const left = s.replace(/\$([^$]+)\$/g, (all, q: string) => (is(q.split("=")[0]) ? "\0" : all)).split("\0");
     let out = left.map((x, i) => (i < left.length - 1 ? x.trimEnd() : x)).join("");

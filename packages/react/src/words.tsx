@@ -59,21 +59,30 @@ function LivePart({ p }: { p: Part & { t: "value" } }) {
 }
 /**
  * The words of a beat. While a slow run has not reached the moment that they tell about, the sentences with its
- * numbers wait, and one line says why.
+ * numbers wait, and one line says why. A sentence about something that is still to come, such as a landing, waits
+ * too, and its room is kept so that nothing below it moves.
  */
 function Telling({ parts }: { parts: readonly Part[] }) {
   const { stem, words } = useBlock();
   const all = useMemo(() => sentences(parts), [parts]);
   const waits = (s: Stem) => (s.counting ? all.map((x) => lacks(x, s.env)) : all.map(() => false));
+  const soon = (s: Stem) => all.map((x) => s.tooSoon(x));
   const ref = useLive<HTMLParagraphElement>(stem, (el, s) => {
     const now = waits(s);
-    now.forEach((on, i) => ((el.children[i] as HTMLElement).hidden = on));
+    const early = soon(s);
+    now.forEach((on, i) => {
+      const one = el.children[i] as HTMLElement;
+      one.hidden = on;
+      if (early[i]) one.dataset.soon = "";
+      else delete one.dataset.soon;
+    });
     (el.lastElementChild as HTMLElement).hidden = !now.includes(true);
   }, 100);
   const now = waits(stem);
+  const early = soon(stem);
   return (
     <p ref={ref}>
-      {all.map((x, i) => <span key={i} hidden={now[i]} suppressHydrationWarning><Rich parts={x} /></span>)}
+      {all.map((x, i) => <span key={i} data-slot="stem-sentence" data-soon={early[i] ? "" : undefined} hidden={now[i]} suppressHydrationWarning><Rich parts={x} /></span>)}
       <small data-slot="stem-wait" hidden={!now.includes(true)} suppressHydrationWarning>{words.countingAll}</small>
     </p>
   );
@@ -322,7 +331,7 @@ export function StemStory(props: ComponentProps<"div">) {
     const parts = inLocale(w, stem.locale);
     const all = sentences(right ? afterRight(parts, words.right) : parts);
     const there = stem.counting ? all.filter((x) => !lacks(x, stem.env)) : all;
-    return there.map((x) => plain(x, stem.env, stem.locale)).join("") + (there.length < all.length ? ` ${words.countingAll}` : "");
+    return there.filter((x) => !stem.tooSoon(x)).map((x) => plain(x, stem.env, stem.locale)).join("") + (there.length < all.length ? ` ${words.countingAll}` : "");
   };
   const reply = now?.ask && replyOf(stem);
 

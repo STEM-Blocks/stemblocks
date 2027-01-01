@@ -1,0 +1,71 @@
+/**
+ * Sentences that come too soon. "The ball lands 50.1 m away" is wrong while the ball still flies, and so is "the top is
+ * at 0 m" before there is a top. Such a sentence waits until it is true: until the event that writes its value has
+ * happened, or until the end of the step when the words themselves name an end.
+ */
+import { beatSpan, type Block } from "./block.ts";
+import type { Env } from "./expr.ts";
+import type { Program } from "./model.ts";
+import type { Part } from "./text.ts";
+import type { Beat } from "./types.ts";
+
+/** Words that name an end, right before the number */
+const ENDS = new RegExp(`\\b(?:${[
+  "(?:comes? to )?rests? (?:only )?at", "(?:settle|stop|land|end|finish|crack|let go)(?:e?s)? (?:up )?(?:only )?(?:at|with|near|after)",
+  "(?:climb|rise|drop|fall|cool|warm|shrink|sink)s? (?:only )?(?:down |up )?to", "heats? up to", "only (?:reaches|gets to)", "drops? from [^.]*? to", "falls? from [^.]*? to", "went (?:down|up) to",
+].join("|")}) (?:only |about |just )?$`, "i");
+/** The author says that it is the value of now */
+const NOW = /\b(?:now|so far|by then|at this moment|already)\b/i;
+
+/** The end of a sentence. A point inside a number is none. */
+const parts = (s: string) => s.split(/(?<=[.!?])\s+/);
+
+/** Live numbers that stand as an end, with the sentence they are in. */
+export function endsIn(words: readonly Part[]): Extract<Part, { t: "value" }>[] {
+  // One string with a mark for each value, so that a sentence can be cut out of it
+  const text = words.map((p, i) => (p.t === "value" ? `\ue000${i}\ue001` : p.t === "tex" ? "x" : p.s)).join("");
+  return parts(text).flatMap((s) => (NOW.test(s) ? [] : [...s.matchAll(/\ue000(\d+)\ue001/g)].flatMap((m) => {
+    const p = words[+m[1]];
+    // A number before it is part of the sentence: "falls from 3 to"
+    const before = s.slice(0, m.index).replace(/\ue000\d+\ue001/g, "0");
+    return p.t === "value" && ENDS.test(before) ? [p] : [];
+  })));
+}
+
+type Kept = { slot: number; init: (e: Env) => number };
+const known = new WeakMap<Program, Map<number, Kept[]>>();
+
+/** States that only an event writes, for each value that is made of them. */
+function keptOf(p: Program): Map<number, Kept[]> {
+  let out = known.get(p);
+  if (out) return out;
+  known.set(p, (out = new Map()));
+  const written = new Set(p.events.flatMap((v) => v.set.map((x) => x.slot)));
+  for (const s of p.states) if (written.has(s.slot) && String((p.doc.states?.[s.name] as { rate?: unknown } | undefined)?.rate ?? "0").trim() === "0") out.set(s.slot, [s]);
+  // Each variable comes after those that it needs
+  for (const v of p.vars) {
+    const all = [...v.deps].flatMap((d) => out.get(d) ?? []);
+    if (all.length) out.set(v.slot, all);
+  }
+  return out;
+}
+
+const valuesIn = (ps: readonly Part[]) => ps.flatMap((p) => (p.t === "value" ? [p] : p.t === "tex" ? (p.live ?? []) : []));
+
+/** Whether a sentence of this beat speaks of something that has not happened at the moment of `e`. */
+export function tooSoon(b: Block, beat: Beat | undefined, sentence: readonly Part[], e: Env, duration: number): boolean {
+  if (!beat || !b.doc.time) return false;
+  const [from, to] = beatSpan(beat, duration);
+  const t = e[b.program.t];
+  // At the end of a step all of it is said
+  if (!(to > from) || t >= to - (to - from) * 0.005) return false;
+  const kept = keptOf(b.program);
+  const slots = [...b.program.states, ...b.program.vars];
+  const moves = new Set([...b.program.states, ...b.program.vars.filter((v) => v.moves)].map((s) => s.name));
+  const names = (src: string) => src.match(/[A-Za-z_]\w*/g) ?? [];
+  for (const v of valuesIn(sentence)) for (const n of names(v.src)) {
+    const slot = slots.find((s) => s.name === n)?.slot;
+    if (slot !== undefined && kept.get(slot)?.some((s) => e[s.slot] === s.init(e))) return true;
+  }
+  return endsIn(sentence).some((v) => names(v.src).some((n) => moves.has(n)));
+}

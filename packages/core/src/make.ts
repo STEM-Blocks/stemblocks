@@ -168,6 +168,23 @@ function spoken(nodes: Obj, said: string): string[] {
   return Object.entries(nodes).filter(([id, n]) => links.has(id) || (isObj(n) && [id.replace(/([a-z])([A-Z])/g, "$1 $2"), text(n.label).replace(/\$[^$]*\$|\{[^}]*\}/g, " ")].some((x) => heard(x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim())))).map(([id]) => id);
 }
 
+/** Words that say nothing about what a question is about */
+const PLAIN = new Set("the and for are its with that this will what how when where which from than then not one only does into your you each they them their there but has have more most all any can same other first still".split(" "));
+/**
+ * The idea that a question is answered by, when the author names none: the one that has most of its words in common with
+ * the question and the right answer. Words that several ideas share count less. Without a clear one it is the first.
+ */
+function answering(predict: Obj, ideas: readonly Obj[]): number {
+  const stem = (w: string) => w.replace(/(?:ing|ed|es|s)$/, "");
+  const own = (s: string) => new Set(s.replace(/\{[^}]*\}|\]\([^)]*\)/g, " ").toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 2 && !PLAIN.has(w)).map(stem));
+  const right = isObj(predict.right) ? `${text(predict.right.text)} ${text(predict.right.reply)}` : text(predict.right);
+  const said = own(`${text(predict.question)} ${right}`);
+  const all = ideas.map((x) => own(`${text(x.idea)} ${text(x.title)} ${text(x.say)} ${text(x.because)}`));
+  const scores = all.map((mine) => [...said].reduce((n, w) => n + (mine.has(w) ? 1 / all.filter((o) => o.has(w)).length : 0), 0));
+  const best = Math.max(...scores);
+  return best >= 1 && best >= 1.5 * scores[0] ? scores.indexOf(best) + 1 : 1;
+}
+
 /** Story and ideas from the lesson. It adds to `params` and to the `show` of nodes what keeps an answer out of sight. */
 function told(l: Obj, params: Obj, doc: Obj): Obj {
   const base: Obj = Object.fromEntries(Object.entries(params).filter(([, p]) => isObj(p) && !p.hidden && typeof p.value === "number").map(([k, p]) => [k, (p as Obj).value]));
@@ -176,7 +193,7 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
   const compare = isObj(l.compare) ? l.compare : undefined;
   const rule: Obj | undefined = isObj(l.rule) ? l.rule : text(l.rule) ? { say: text(l.rule) } : undefined;
   const predict = isObj(l.predict) ? l.predict : undefined;
-  let asks = predict ? Math.min(ideas.length, Math.max(1, Math.round(Number(predict.idea)) || 1)) : 0;
+  let asks = predict ? Math.min(ideas.length, Math.max(1, Math.round(Number(predict.idea)) || answering(predict, ideas))) : 0;
 
   // A hidden setting that counts the beats. It ends above all of them, so that outside the story everything is there
   const nodes: Obj = isObj(doc.nodes) ? { ...doc.nodes } : {};
@@ -231,10 +248,20 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
 
   const wordsIn = (x: Obj) => `${text(x.idea)} ${text(x.say)} ${text(x.because)}`;
   // The case that the question asks about. The answer shows it, unless its own setting says otherwise
-  const [from, to] = [setIn(predict?.from), setIn(predict?.to)];
-  let about = setIn(predict?.set);
-  let answer = ideas[asks - 1];
   const ownSet = (x: Obj) => setIn(x.set) ?? {};
+  let about = setIn(predict?.set);
+  // "With 40 harmonics instead of 5", and the setting is that of the 5: the question starts there, and the answer does not stand there
+  const starts = !!about && !predict?.from && Object.entries(about).every(([k, v]) => base[k] === v) && !Object.entries(asked(text(predict?.question), params, base)).every(([k, v]) => base[k] === v);
+  const [from, to] = [setIn(predict?.from) ?? (starts ? about : undefined), setIn(predict?.to)];
+  if (starts) about = undefined;
+  // The question names the very setting of one idea, and the idea that it was given to has another one
+  if (predict && !to && !about && !starts) {
+    const named = Object.entries(asked(text(predict.question), params, {}));
+    const fits = (x: Obj) => named.every(([k, v]) => (ownSet(x)[k] ?? base[k]) === v);
+    const other = named.length > 1 && !fits(ideas[asks - 1] ?? {}) ? ideas.findIndex(fits) : -1;
+    if (other >= 0) asks = other + 1;
+  }
+  let answer = ideas[asks - 1];
   if (predict && answer && !about && !to) {
     const given: Obj = { ...base, ...from, ...ownSet(answer) };
     const said = text(predict.question);
@@ -248,7 +275,7 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
         if (side && same >= 3 && same >= 0.6 * premise.size) found = Object.fromEntries(Object.entries({ ...setIn(compare.set), ...side }).filter(([k]) => !(k in ownSet(answer))));
       }
     }
-    about = Object.keys(found).length ? { ...from, ...found } : from;
+    about = Object.keys(found).length ? { ...from, ...found } : starts ? undefined : from;
   }
   // An idea that shows this very case is the answer. Otherwise the case gets a step of its own, since the words of the
   // idea are about another one
