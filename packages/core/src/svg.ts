@@ -13,16 +13,17 @@ import { FAINT, fadeOf, groundOf, inkOf, LEAD, leadsOf, RIM, roundOf, within } f
 import { hex, light, type Theme } from "./look.ts";
 import { unit } from "./math.ts";
 import type { Item, LabelItem } from "./scene.ts";
-import { casingOf, esc, partText } from "./text.ts";
+import { casingOf, drawn, esc, parseTex, partText, ROOMY, texNow, type Part, type Tex } from "./text.ts";
 
 export type SvgOptions = { width?: number; theme?: Theme; env: Env; locale?: string; fade?: (n: string) => number; title?: string; background?: string; labels?: boolean };
+
+const n1 = (v: number) => (Math.round(v * 10) / 10).toString();
 
 export function toSvg(items: readonly Item[], cam: Camera, o: SvgOptions): string {
   const W = Number(o.width ?? 800);
   const H = Math.round(W / cam.aspect);
   const theme = o.theme ?? light;
   const defs = new Map<string, string>();
-  const n1 = (v: number) => (Math.round(v * 10) / 10).toString();
   const path = (l: [number, number][]) => {
     // Relative steps are shorter to write than absolute places
     let [px, py] = [0, 0];
@@ -74,27 +75,115 @@ export function toSvg(items: readonly Item[], cam: Camera, o: SvgOptions): strin
     const [x, y, z] = l.at;
     const w = v[3] * x + v[7] * y + v[11] * z + v[15] || 1e-9;
     const [px, py] = [(0.5 + (v[0] * x + v[4] * y + v[8] * z + v[12]) / w / 2) * W, (0.5 - (v[1] * x + v[5] * y + v[9] * z + v[13]) / w / 2) * H];
-    const [dx, anchor, dy] = SIDES[l.side] ?? SIDES.right;
-    const s = l.text.map((q) => partText(q, l.values ?? o.env, o.locale ?? "en")).join("");
+    const env = l.values ?? o.env;
+    const locale = o.locale ?? "en";
+    const s = l.text.map((q) => partText(q, env, locale)).join("");
+    const font = 15 * (l.size ?? 1);
     // Over something light a name takes the colour that it has on a light page
     const day = theme.dark && l.tone in light.tones && overLight(items, cam, l, W, H, s.length * 8 * (l.size ?? 1));
+    const fill = hex((day ? light : theme).tones[l.tone]);
     const halo = day ? PALE_EDGE : (o.background ?? groundOf(theme));
     const sw = n1(casingOf(l.size));
-    return `<text${l.size ? ` font-size="${n1(15*l.size)}"` : ""} x="${n1(px + dx)}" y="${n1(py + dy)}" text-anchor="${anchor}" fill="${hex((day ? light : theme).tones[l.tone])}" stroke="${esc(halo)}" stroke-width="${sw}" paint-order="stroke" stroke-linejoin="round"${op(l.alpha * (o.fade?.(l.node) ?? 1))}>${esc(s)}</text>`;
+    const alpha = op(l.alpha * (o.fade?.(l.node) ?? 1));
+    if (l.text.some((q) => q.t === "tex" && /\\(?:[dt]?frac|sqrt)\b/.test(q.s))) return svgRichLabel(l.text, l.side, px, py, font, fill, halo, sw, alpha, env, locale);
+    const [dx, anchor, dy] = sideOffset(l.side, font);
+    return `<text${l.size ? ` font-size="${n1(font)}"` : ""} x="${n1(px + dx)}" y="${n1(py + dy)}" text-anchor="${anchor}" fill="${fill}" stroke="${esc(halo)}" stroke-width="${sw}" paint-order="stroke" stroke-linejoin="round"${alpha}>${esc(s)}</text>`;
   }).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img"${o.title ? ` aria-label="${esc(o.title)}"` : ""}>${defs.size ? `<defs>${[...defs.values()].join("")}</defs>` : ""}${o.background ? `<rect width="${W}" height="${H}" fill="${esc(o.background)}"/>` : ""}<g stroke-linejoin="round">${shapes}${round}</g>${words ? `<g font-family='B612, "STIX Two Text", system-ui, sans-serif' font-size="15" font-weight="600">${words}</g>` : ""}</svg>`;
 }
-const SIDES: Record<string, readonly [number, string, number]> = {
-  left: [-9, "end", 5],
-  right: [9, "start", 5],
-  top: [0, "middle", -9],
-  bottom: [0, "middle", 20],
-  "top-right": [7, "start", -7],
-  "top-left": [-7, "end", -7],
-  "bottom-right": [7, "start", 18],
-  "bottom-left": [-7, "end", 18],
-  center: [0, "middle", 5],
+const sideOffset = (side: string, font: number): readonly [number, string, number] => {
+  const up = font * 0.72;
+  const down = font * 0.2;
+  const mid = (up - down) / 2;
+  switch (side) {
+    case "left": return [-9, "end", mid];
+    case "right": return [9, "start", mid];
+    case "top": return [0, "middle", -6 - down];
+    case "bottom": return [0, "middle", 7 + up];
+    case "top-right": return [7, "start", -5 - down];
+    case "top-left": return [-7, "end", -5 - down];
+    case "bottom-right": return [7, "start", 6 + up];
+    case "bottom-left": return [-7, "end", 6 + up];
+    case "center": return [0, "middle", mid];
+    default: return [9, "start", mid];
+  }
 };
+type SvgBox = { w: number; up: number; down: number; out: (x: number, y: number) => string };
+const charW = (s: string, size: number) => {
+  let n = 0;
+  for (const ch of s) n += /[MWmw]/.test(ch) ? 0.85 : /[ilI1.,:;!| ]/.test(ch) ? 0.34 : 0.58;
+  return n * size;
+};
+function svgRichLabel(parts: readonly Part[], side: string, px: number, py: number, font: number, fill: string, halo: string, sw: string, alpha: string, env: Env, locale: string): string {
+  const textBox = (s: string, size: number, italic = false): SvgBox => ({
+    w: charW(s, size), up: size * 0.76, down: size * 0.2,
+    out: (x, y) => `<text x="${n1(x)}" y="${n1(y)}" font-size="${n1(size)}"${italic ? ' font-style="italic"' : ""} text-anchor="start">${esc(s)}</text>`,
+  });
+  const joinBoxes = (bs: SvgBox[]): SvgBox => {
+    let w = 0, up = 0, down = 0;
+    const offsets: number[] = [];
+    for (const b of bs) {
+      offsets.push(w);
+      w += b.w;
+      up = Math.max(up, b.up);
+      down = Math.max(down, b.down);
+    }
+    return { w, up, down, out: (x, y) => bs.map((b, i) => b.out(x + offsets[i], y)).join("") };
+  };
+  const texBox = (node: Tex, size: number): SvgBox => {
+    switch (node.t) {
+      case "i": return textBox(node.v, size, true);
+      case "n": case "w": return textBox(node.v, size);
+      case "o": return textBox(/^[=<>≈≤≥≠+−±×→⇒∝≡]$/.test(node.v) || ROOMY.includes(node.v) ? ` ${drawn(node.v)} ` : node.v, size);
+      case "gap": return { w: node.w * size, up: 0, down: 0, out: () => "" };
+      case "row": return joinBoxes(node.c.map((c) => texBox(c, size)));
+      case "sym": case "term": return texBox(node.a, size);
+      case "over": {
+        const a = texBox(node.a, size);
+        const v = { "˙": ".", "¨": "..", "→": "→", "^": "^", "¯": "–", "~": "~" }[node.v] ?? node.v;
+        const m = textBox(v, size * (v === "→" ? 0.6 : 0.9));
+        const dy = v[0] === "." ? -a.up : v === "→" ? -a.up * 0.78 : v === "–" ? -a.up * 0.6 : -a.up * 0.4;
+        return { w: a.w, up: a.up * 1.2, down: a.down, out: (x, y) => a.out(x, y) + m.out(x + (a.w - m.w) / 2, y + dy) };
+      }
+      case "root": {
+        const sign = textBox("√", size), a = texBox(node.a, size);
+        const up = Math.max(sign.up, a.up) + size * 0.15;
+        const barW = Math.max(1, size * 0.065);
+        return {
+          w: sign.w + a.w, up, down: Math.max(sign.down, a.down),
+          out: (x, y) => `${sign.out(x, y)}${a.out(x + sign.w, y)}<line x1="${n1(x + sign.w * 0.9)}" y1="${n1(y - up + size * 0.06)}" x2="${n1(x + sign.w + a.w)}" y2="${n1(y - up + size * 0.06)}" stroke="${fill}" stroke-width="${n1(barW)}"/>`,
+        };
+      }
+      case "frac": {
+        const a = texBox(node.a, size * 0.82), b = texBox(node.b, size * 0.82);
+        const w = Math.max(a.w, b.w) + size * 0.24;
+        const mid = -size * 0.3;
+        const ay = mid - a.down - size * 0.08;
+        const by = mid + b.up + size * 0.1;
+        const barW = Math.max(1.2, size * 0.07);
+        return {
+          w, up: a.up - ay, down: b.down + by,
+          out: (x, y) => `${a.out(x + (w - a.w) / 2, y + ay)}${b.out(x + (w - b.w) / 2, y + by)}<line x1="${n1(x)}" y1="${n1(y + mid)}" x2="${n1(x + w)}" y2="${n1(y + mid)}" stroke="${esc(halo)}" stroke-width="${n1(barW + Number(sw))}"/><line x1="${n1(x)}" y1="${n1(y + mid)}" x2="${n1(x + w)}" y2="${n1(y + mid)}" stroke="${fill}" stroke-width="${n1(barW)}"/>`,
+        };
+      }
+      case "script": {
+        const a = texBox(node.a, size);
+        const lo = node.sub ? texBox(node.sub, size * 0.7) : null;
+        const hi = node.sup ? texBox(node.sup, size * 0.7) : null;
+        return {
+          w: a.w + Math.max(lo?.w ?? 0, hi?.w ?? 0) + size * 0.04,
+          up: Math.max(a.up, hi ? hi.up + size * 0.36 : 0),
+          down: Math.max(a.down, lo ? lo.down + size * 0.2 : 0),
+          out: (x, y) => a.out(x, y) + (lo ? lo.out(x + a.w, y + size * 0.2) : "") + (hi ? hi.out(x + a.w, y - size * 0.36) : ""),
+        };
+      }
+    }
+  };
+  const whole = joinBoxes(parts.map((q) => (q.t === "tex" ? texBox(parseTex(texNow(q, env, locale)), font * 1.05) : textBox(partText(q, env, locale), font))));
+  const left = side === "left" ? px - whole.w - 9 : side === "right" ? px + 9 : side.endsWith("-left") ? px - whole.w - 7 : side.endsWith("-right") ? px + 7 : px - whole.w / 2;
+  const base = side === "top" ? py - 6 - whole.down : side === "bottom" ? py + 7 + whole.up : side.startsWith("top-") ? py - 5 - whole.down : side.startsWith("bottom-") ? py + 6 + whole.up : py + (whole.up - whole.down) / 2;
+  return `<g fill="${fill}" stroke="${esc(halo)}" stroke-width="${sw}" paint-order="stroke" stroke-linejoin="round"${alpha}>${whole.out(left, base)}</g>`;
+}
 const op = (a: number) => (a < 0.985 ? ` opacity="${Math.max(0, Math.round(a * 100) / 100)}"` : "");
 
 /**

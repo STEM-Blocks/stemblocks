@@ -621,7 +621,7 @@ export class SceneRunner {
     let copies = 0;
     /** Opacity of this copy as a whole. A part that fades has lost its edge half way */
     let whole = 1;
-    const big = raw.labelSize as number | undefined;
+    const big = node.type === "label" && p.size ? (p.size as Fn)(e) : (raw.labelSize as number | undefined);
     const dash = (raw.dash as boolean | number | undefined) ?? false;
     const v3 = (f: Fn[]): V3 => [f[0](e), f[1](e), f[2](e)];
 
@@ -1269,6 +1269,19 @@ export class SceneRunner {
       const d = turn(m, ...(vec.map((f) => f(e) * (scale ? scale(e) : 1)) as V3));
       const at: V3 = [m[12], m[13], m[14]];
       if (alpha > 0.3) out.push({ id: node.id, from: node.raw.head ? sub(at, d) : at, d });
+    });
+    return out;
+  }
+
+  /** Copies of repeated arrows in the picture now, for checking whether neighbouring profiles run into each other. */
+  repeatedVectors(): { id: string; from: V3; d: V3 }[] {
+    const { e } = this.sim;
+    const out: { id: string; from: V3; d: V3 }[] = [];
+    for (const node of this.s.nodes) if (node.type === "arrow" && !this.inside.has(node) && node.chain.some((c) => c.loops.length)) eachCopy(node, e, 0, (m, alpha) => {
+      const { vec, len: scale } = node.p as { vec: Fn[]; len?: Fn };
+      const d = turn(m, ...(vec.map((f) => f(e) * (scale ? scale(e) : 1)) as V3));
+      const at: V3 = [m[12], m[13], m[14]];
+      if (alpha > 0.15) out.push({ id: node.id, from: node.raw.head ? sub(at, d) : at, d });
     });
     return out;
   }

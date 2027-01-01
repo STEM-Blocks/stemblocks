@@ -669,11 +669,29 @@ function* composition(b: Block, out: Issue[]) {
     const aspect = aspectOf(doc, small);
 
     const pose = poseOf(view, mode, frame);
-    for (const t of !T ? [0] : [0, T]) {
+    for (const t of !T ? [0] : [0, T * 0.5, T]) {
       yield;
       sim.at(t);
       const items = run.items({ theme: light, coarse: true, width, small, flat: +(mode === "2d") });
       const cam = cameraOf(pose, aspect);
+      // Static authored `label` nodes placed squarely on top of each other on desktop must be caught before dodging moves them
+      if (!small) {
+        const isStaticLabel = (id: string) => {
+          const n = b.flat.nodes[id];
+          return n?.type === "label" && Array.isArray(n.at) && n.at.every((v) => typeof v === "number");
+        };
+        const authored = items.filter((i): i is LabelItem => i.t === "label" && i.alpha > 0.3 && !i.inside?.of.below && isStaticLabel(i.node)).map((l) => ({ id: l.node, ...wordBox(l, cam, sim.e, false) }));
+        authored.forEach((l, i) => {
+          const [x0, y0, x1, y1] = l.box;
+          const a1 = Math.max(0, x1 - x0) * Math.max(0, y1 - y0);
+          for (const o of authored.slice(i + 1)) {
+            const ox = Math.min(x1, o.box[2]) - Math.max(x0, o.box[0]);
+            const oy = Math.min(y1, o.box[3]) - Math.max(y0, o.box[1]);
+            const a2 = Math.max(0, o.box[2] - o.box[0]) * Math.max(0, o.box[3] - o.box[1]);
+            if (ox > 0.008 && oy > 0.008 && ox * oy > Math.min(a1, a2) * 0.35) collisions.add(l.id).add(o.id);
+          }
+        });
+      }
       arrange(items, cam, { env: sim.e, w: small ? 360 : 720, h: (small ? 360 : 720) / cam.aspect, letter: small ? 7.4 : 8.4 });
       unveil(items, cam, named, behind);
       const box = boxOf(items, cam);

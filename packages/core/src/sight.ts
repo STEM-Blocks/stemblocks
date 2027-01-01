@@ -28,8 +28,8 @@ const COLOUR = 50;
 /** Moments of a run. They keep no beat, or a wheel would be seen after whole turns only */
 const MOMENTS = [0, 0.37, 0.071, 0.19, 0.533, 0.717, 0.893, 1];
 
-export const same = (a: Sight, b: Sight): boolean =>
-  a.n.length === b.n.length && a.names.length === b.names.length && a.names.every((s, i) => s === b.names[i]) && a.n.every((v, i) => v === b.n[i] || Math.abs(v - b.n[i]) < 1 || (v !== v && b.n[i] !== b.n[i]));
+export const same = (a: Sight, b: Sight, tol = 1): boolean =>
+  a.n.length === b.n.length && a.names.length === b.names.length && a.names.every((s, i) => s === b.names[i]) && a.n.every((v, i) => v === b.n[i] || Math.abs(v - b.n[i]) < tol || (v !== v && b.n[i] !== b.n[i]));
 
 /** The scene as numbers. They are copied, because the next drawing may use the same buffers. */
 export function sight(items: readonly Item[], cam: Camera, e: Env, words: boolean): Sight {
@@ -282,6 +282,42 @@ export function* unseen(b: Block, others: readonly Settings[], out: Issue[]): Ge
       }
       if (seen) break;
     }
-    if (!seen) out.push({ level: "warning", path: `params.${name}`, message: "This control changes nothing you can see: the scene, the charts and the texts stay the same over its whole range", hint: "Use it in a formula of something that is drawn, or give it `hidden: true`, or take it out" });
+    if (!seen) {
+      out.push({ level: "warning", path: `params.${name}`, message: "This control changes nothing you can see: the scene, the charts and the texts stay the same over its whole range", hint: "Use it in a formula of something that is drawn, or give it `hidden: true`, or take it out" });
+      continue;
+    }
+    // A slider that clearly changes readouts while changing almost nothing in the main scene (e.g. drawn normalised as x/Le)
+    if (!p.hidden && !p.options && p.min !== undefined && p.max !== undefined && b.readouts.length) {
+      yield* eye.put({ ...base, [name]: p.min });
+      yield* twin.put({ ...base, [name]: p.max });
+      const [T, U] = [eye.sim.duration, twin.sim.duration];
+      const qs = T > 0 && U > 0 ? [0, 0.37, 0.71, 1] : [0];
+      let readoutMoved = false;
+      let sceneMoved = false;
+      for (const q of qs) {
+        yield;
+        eye.sim.at(q * T);
+        twin.sim.at(q * U);
+        if (!readoutMoved) {
+          for (const r of b.readouts) {
+            const va = r.f(eye.sim.e), vb = r.f(twin.sim.e);
+            if (Number.isFinite(va) && Number.isFinite(vb) && Math.abs(va - vb) > 0.05 * Math.max(Math.abs(va), Math.abs(vb), 1e-9)) {
+              readoutMoved = true;
+              break;
+            }
+          }
+        }
+        if (!sceneMoved && modes.some((m) => !same(eye.scene(m, false), twin.scene(m, false), 3))) sceneMoved = true;
+        if (sceneMoved) break;
+      }
+      if (readoutMoved && !sceneMoved) {
+        out.push({
+          level: "warning",
+          path: `params.${name}`,
+          message: "Moving this control clearly changes the readouts, but changes almost nothing in the main scene",
+          hint: "draw it in real units on a fixed scale, so that the change is seen",
+        });
+      }
+    }
   }
 }

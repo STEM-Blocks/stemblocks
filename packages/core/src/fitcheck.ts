@@ -5,10 +5,10 @@
 import { defaultMode } from "./apart.ts";
 import type { Block } from "./block.ts";
 import { cameraOf, poseOf, type Camera } from "./camera.ts";
-import { boxOf, each, floorsOf, framesOf, PAGE, shapeOf, shapes, type Box } from "./frame.ts";
+import { boxOf, each, floorsOf, framesOf, PAGE, shapeOf, shapes, wordBox, type Box } from "./frame.ts";
 import { aspectOf } from "./layout.ts";
 import { light } from "./look.ts";
-import { len, unit } from "./math.ts";
+import { dot, len, sub, unit } from "./math.ts";
 import type { Sim } from "./model.ts";
 import { bodiesAt } from "./onbody.ts";
 import type { Item, SceneRunner } from "./scene.ts";
@@ -133,6 +133,13 @@ export class Fit {
   private first = true;
   private frameOfAxes?: Box;
   private drawnOnAxes?: Box;
+  /** Flat-scene fill tracking over the opening run */
+  private flatDrawn?: Box;
+  private flatWords?: Box;
+  private flatStretch?: { id: string; by: number };
+  private flatSparse?: { t: number; w: number; h: number; area: number };
+  /** Repeated arrow families whose arrows run through the tails of the next row */
+  private readonly crowd = new Map<string, number>();
   constructor(b: Block) {
     this.b = b;
     const view = b.doc.view ?? {};
@@ -187,6 +194,8 @@ export class Fit {
         if (this.mode !== "2d") this.duplicates(items);
         this.spread(items);
         this.arrows(run, items);
+        this.crowded(run);
+        if (this.mode === "2d") this.measureFlat(sim, items, q * T);
         if (this.riders.size) this.rides(sim, run, items, q);
         for (const [id, was] of this.bodies) {
           const box = boxOf(items.filter((i) => i.node === id && i.t === "mesh"), this.cam);
@@ -419,6 +428,99 @@ export class Fit {
     const name = /\{([a-zA-Z_]\w*)(:\d+)?\}/.exec(label === undefined ? "" : pick(label))?.[1];
     return name && this.b.program.scope.find(name) !== undefined ? Math.abs(sim.read(name)) : undefined;
   }
+  /** Measures how much of a 2D picture is filled by drawn shapes vs empty room / words. */
+  private measureFlat(sim: Sim, items: readonly Item[], t: number): void {
+    const shapesOnly = items.filter((i) => i.t !== "label" && !this.floors.includes(i.node));
+    const mb = boxOf(shapesOnly, this.cam);
+    if (!Number.isFinite(mb[0] + mb[1] + mb[2] + mb[3])) return;
+    const clamped: Box = [Math.max(0, mb[0]), Math.max(0, mb[1]), Math.min(1, mb[2]), Math.min(1, mb[3])];
+    const [mw, mh] = [Math.max(0, clamped[2] - clamped[0]), Math.max(0, clamped[3] - clamped[1])];
+    this.flatDrawn = this.flatDrawn ? join(this.flatDrawn, clamped) : clamped;
+    let wb: Box = [...clamped];
+    for (const it of items) {
+      if (it.t !== "label" || !(it.alpha > 0.3) || it.inside?.of.below) continue;
+      const { s, box } = wordBox(it, this.cam, sim.e, false);
+      if (!s.trim()) continue;
+      const cb: Box = [Math.max(0, box[0]), Math.max(0, box[1]), Math.min(1, box[2]), Math.min(1, box[3])];
+      wb = join(wb, cb);
+      const ext = Math.max(clamped[0] - cb[0], cb[2] - clamped[2], clamped[1] - cb[1], cb[3] - clamped[3]);
+      if (ext > (this.flatStretch?.by ?? 0)) this.flatStretch = { id: it.node, by: ext };
+    }
+    this.flatWords = this.flatWords ? join(this.flatWords, wb) : wb;
+    const area = mw * mh;
+    if (mw > 0 && mh > 0 && (!this.flatSparse || area < this.flatSparse.area)) this.flatSparse = { t, w: mw, h: mh, area };
+  }
+  /** Warns when a flat scene's drawn shapes fill only a small part of the picture. */
+  private flatFill(out: Issue[]): void {
+    if (this.mode !== "2d" || !this.flatDrawn) return;
+    if (out.some((i) => i.path === "view" || (i.path.startsWith("nodes.") && i.message.includes("empty grid")))) return;
+    const d = this.flatDrawn;
+    const [dw, dh] = [d[2] - d[0], d[3] - d[1]];
+    const area = dw * dh;
+    const w = this.flatWords ?? d;
+    const [ww, wh] = [w[2] - w[0], w[3] - w[1]];
+    const sp = this.flatSparse;
+    const overallSmall = area < 0.32 || (dw < 0.55 && dh < 0.55);
+    const momentSmall = !!sp && sp.area < 0.18 && (area < 0.52 || sp.h < 0.22 || sp.w < 0.22);
+    if (!overallSmall && !momentSmall) return;
+    const wordGapX = ww - dw;
+    const wordGapY = wh - dh;
+    if (overallSmall) {
+      const k = +(0.75 / Math.max(dw, dh, 0.1)).toPrecision(2);
+      const hint = wordGapX > 0.22 || wordGapY > 0.22
+        ? `Words (especially "${this.flatStretch?.id ?? "label"}") hold the frame open by ${pct(Math.max(wordGapX, wordGapY))}. Shorten or move them above/below the shapes or into \`about\`, or make the shapes ${k}× larger`
+        : `Bring parts closer together (drawn parts fill ${pct(dw)} × ${pct(dh)}) or set a tighter \`view.aspect\` (about ${+(dw / Math.max(dh, 0.1) * aspectOf(this.b.doc, false)).toPrecision(2)})`;
+      out.push({
+        level: "warning",
+        path: "nodes",
+        message: `Drawn parts fill only ${pct(dw)} of the width and ${pct(dh)} of the height (${pct(area)} of the picture), leaving most of the flat scene empty`,
+        hint,
+      });
+    } else if (sp) {
+      const emptyY = Math.max(0, 1 - sp.h);
+      out.push({
+        level: "warning",
+        path: "nodes",
+        message: `At t = ${+sp.t.toPrecision(3)}, drawn parts fill only ${pct(sp.w)} of the width and ${pct(sp.h)} of the height (${pct(sp.area)} of the picture), leaving a large empty gap`,
+        hint: `Keep parts and text closer together (cut the ${pct(emptyY)} empty vertical room by about half) so the picture stays full throughout the run`,
+      });
+    }
+  }
+  /** Checks whether arrows of a repeated family run through the tails of neighbouring arrows. */
+  private crowded(run: SceneRunner): void {
+    const groups = new Map<string, { from: readonly [number, number, number]; d: readonly [number, number, number] }[]>();
+    for (const v of run.repeatedVectors()) {
+      const list = groups.get(v.id);
+      if (list) list.push(v);
+      else groups.set(v.id, [v]);
+    }
+    const px = this.width / PAGE[0];
+    for (const [id, all] of groups) {
+      if (all.length < 2 || all.length > 160) continue;
+      let worst = this.crowd.get(id) ?? 0;
+      for (let i = 0; i < all.length; i++) {
+        const a = all[i];
+        const La = len(a.d);
+        if (!(La > 1e-9)) continue;
+        const ua = unit(a.d);
+        for (let j = 0; j < all.length; j++) {
+          if (i === j) continue;
+          const b = all[j];
+          const Lb = len(b.d);
+          if (!(Lb > 1e-9)) continue;
+          const w = sub(b.from, a.from);
+          const along = dot(w, ua);
+          if (along <= La * 0.05 || along >= La * 0.98) continue;
+          const perp = Math.hypot(w[0] - along * ua[0], w[1] - along * ua[1], w[2] - along * ua[2]);
+          if (perp >= Math.max(along * 0.06, px * 3)) continue;
+          if (dot(ua, unit(b.d)) <= 0.3) continue;
+          const over = La / along;
+          if (over > worst) worst = over;
+        }
+      }
+      if (worst > 1.02) this.crowd.set(id, worst);
+    }
+  }
   private arrows(run: SceneRunner, items: readonly Item[]): void {
     for (const { id, from, d } of run.vectors()) {
       const L = len(d);
@@ -526,6 +628,18 @@ export class Fit {
     // A view that holds many runs, or a pinned one, is wide for them
     if (!worst && this.fixed && !b.doc.ensemble && !b.doc.pin) this.wide(out);
     this.shape(out);
+    this.flatFill(out);
+    for (const [id, over] of this.crowd) {
+      const scale = (nodes[id] as { len?: number | string } | undefined)?.len ?? 1;
+      const k = +(0.85 / over).toPrecision(2);
+      const next = Number.isFinite(+scale) ? `\`"len": ${+(+scale * k).toPrecision(2)}\`` : `multiply \`len\` by ${k} (e.g. \`"len": "${k}*(${scale})"\`)`;
+      out.push({
+        level: "warning",
+        path: `nodes.${id}.len`,
+        message: `Arrows of "${id}" run through the tails of the next profile (up to ${+over.toPrecision(2)}× the spacing between them)`,
+        hint: `Reduce the arrow scale: ${next}, or widen the spacing between profiles so arrows stay shorter than the gap`,
+      });
+    }
     this.alike(out);
     this.nameless(out);
     this.barePoints(out);

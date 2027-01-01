@@ -10,7 +10,7 @@ import { wordAt } from "./loupe.ts";
 import { crossing, mix, type V3 } from "./math.ts";
 import type { Item, LabelItem } from "./scene.ts";
 import { shownBy, type ShownUnits } from "./shown.ts";
-import { plain, valuesOf, type Part } from "./text.ts";
+import { labelExtent, plain, valuesOf, type Part } from "./text.ts";
 
 /** Whether a label is a tick number on an axis (marked by axes.ts). */
 export const isAxisNumber = (l: { key: string }): boolean => l.key.includes(":tick:");
@@ -307,7 +307,11 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     px = (0.5 + (m[0] * x + m[4] * y + m[8] * z + m[12]) / deep / 2) * w;
     py = (0.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / deep / 2) * h;
   };
-  const wide = (l: LabelItem) => Math.max(14, letters(l, env, o.locale) * letter + 2) * (l.size ?? 1);
+  const wide = (l: LabelItem) => {
+    const ext = l.text.some((p) => p.t === "tex") ? labelExtent(l.text, l.values ?? env, o.locale).chars : letters(l, env, o.locale);
+    return Math.max(14, ext * letter + 2) * (l.size ?? 1);
+  };
+  const tall = (l: LabelItem) => row * (l.text.some((p) => p.t === "tex") ? labelExtent(l.text, l.values ?? env, o.locale).rows : 1) * (l.size ?? 1);
   const at = (p: ArrayLike<number>): [number, number, number] => {
     const q = project(cam, p[0], p[1], p[2]);
     return [q[0] * w, q[1] * h, q[2]];
@@ -487,7 +491,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     }
     return p;
   };
-  for (const l of items) if (l.t === "label" && l.split) open(l, l.split, at, wide(l) / 2 + 5, row * (l.size ?? 1) * 0.5 + 1, w, h, dimHit);
+  for (const l of items) if (l.t === "label" && l.split) open(l, l.split, at, wide(l) / 2 + 5, tall(l) * 0.5 + 1, w, h, dimHit);
 
   // Partition labels into: fixed (inside/split/own-solid-centered), fixed-side names, free arrow names, and axis tick numbers
   const taken: Box[] = [];
@@ -509,14 +513,14 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     if (!(deep > 0)) continue;
     const [x, y, d] = [px, py, deep];
     if (isAxisNumber(l)) {
-      const own = boxOf(l, l.side, x, y, wide(l), row * (l.size ?? 1), [0, 0, 0, 0]);
+      const own = boxOf(l, l.side, x, y, wide(l), tall(l), [0, 0, 0, 0]);
       const q = l.spots?.[0];
       if (q) see(q[0], q[1], q[2]);
-      ticks.push({ l, box: own, other: q && deep > 0 ? { at: q, box: boxOf(l, l.side, px, py, wide(l), row * (l.size ?? 1), [0, 0, 0, 0]) } : undefined });
+      ticks.push({ l, box: own, other: q && deep > 0 ? { at: q, box: boxOf(l, l.side, px, py, wide(l), tall(l), [0, 0, 0, 0]) } : undefined });
       continue;
     }
     if (l.inside || l.split || isAxisName(l) || (l.side === "center" && !l.spots && ownSolid(l.node))) {
-      taken.push(boxOf(l, l.side, x, y, wide(l), row * (l.size ?? 1), [0, 0, 0, 0]));
+      taken.push(boxOf(l, l.side, x, y, wide(l), tall(l), [0, 0, 0, 0]));
       continue;
     }
     if (l.free) {
@@ -549,7 +553,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     const { l, fixedSide } = name;
     let { x, y, deep: d } = name;
     const long = wide(l);
-    const high = row * (l.size ?? 1);
+    const high = tall(l);
 
     const handlePenalty = (b: Box): number => {
       if (!hCount) return 0;

@@ -190,7 +190,7 @@ export const NODES: Record<string, NodeType> = {
   },
   angle: { doc: "An arc that shows an angle or a turning moment, in the local x-y plane.", fields: { from: req(expr("Radians from the x axis")), to: req(expr("Radians")), r: req(expr("Radius")), arrow: f("bool", "Arrowhead at the end"), width: f("number"), tone: freeTone(), opacity: expr() } },
   dimension: { doc: "A dimension line with end marks, as on a drawing.", fields: { ...ENDS, offset: vec("Moves the line away from what it measures"), tone: freeTone(), opacity: expr() } },
-  label: { doc: "Words, a symbol or a value in the scene. It stays upright and readable.", fields: { on: node(["axes"], "Axes whose coordinates and scale `at` uses. Leave out `in`"), text: text("Text. $...$ is maths, \\$ a dollar sign, {name} is a value"), tone: freeTone(), side: { ...one(["center", "left", "right", "top", "bottom"], "Where the words sit, seen from the point. A word, or a formula such as \"x < 0 ? left : right\""), or: expr() } } },
+  label: { doc: "Words, a symbol or a value in the scene. It stays upright and readable.", fields: { on: node(["axes"], "Axes whose coordinates and scale `at` uses. Leave out `in`"), text: text("Text. $...$ is maths, \\$ a dollar sign, {name} is a value"), size: expr("Size of the words, 1 by default (same as labelSize)"), tone: freeTone(), side: { ...one(["center", "left", "right", "top", "bottom"], "Where the words sit, seen from the point. A word, or a formula such as \"x < 0 ? left : right\""), or: expr() } } },
   ...Object.assign({}, ...VOCABS.map((v) => v.types)),
 };
 // A label can sit on anything

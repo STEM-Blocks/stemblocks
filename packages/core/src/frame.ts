@@ -13,7 +13,7 @@ import { wordAt } from "./loupe.ts";
 import type { V3 } from "./math.ts";
 import { Sim } from "./model.ts";
 import { compileScene, SceneRunner, type Item, type LabelItem } from "./scene.ts";
-import { pick, plain } from "./text.ts";
+import { labelExtent, pick, plain } from "./text.ts";
 import type { Face, Mode, StemDoc } from "./types.ts";
 
 /** `span` is the share of the width that the scene takes up, from whichever side it is seen. `base` is the height that the scene stands on, for shadows without a `view.ground`. What hangs or flies has none. */
@@ -158,14 +158,15 @@ function same(a: Item, b: Item | undefined): boolean {
 
 /** The place words take up in the picture. */
 export function wordBox(l: LabelItem, cam: Camera, e: Env, small = false): { s: string; box: Box } {
-  const s = plain(l.text, l.values ?? e);
-  return { s, box: place(l, s, cam, small) };
+  const env = l.values ?? e;
+  const s = plain(l.text, env);
+  return { s, box: place(l, labelExtent(l.text, env), cam, small) };
 }
-function place(l: LabelItem, s: string, cam: Camera, small: boolean): Box {
+function place(l: LabelItem, ext: { chars: number; rows: number }, cam: Camera, small: boolean): Box {
   const [wide, letter, row] = small ? PHONE : PAGE;
   const [x, y] = project(cam, ...wordAt(l, cam));
   const size = l.size ?? 1;
-  const [w, h] = [(s.length * letter * size + 8) / wide, (row * size * cam.aspect) / wide];
+  const [w, h] = [(ext.chars * letter * size + 8) / wide, (row * ext.rows * size * cam.aspect) / wide];
   const left = l.side.endsWith("left") ? x - w : l.side.endsWith("right") ? x : x - w / 2;
   const top = l.side.startsWith("top") ? y - h * 1.3 : l.side.startsWith("bottom") ? y + h * 0.3 : y - h / 2;
   return [left, top, left + w, top + h];
@@ -233,7 +234,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
   let lows = [Infinity, -Infinity];
   /** How far the highest hanging solid is above it. Its shadow on a floor that nobody drew would look like a stray mark */
   let above = 0;
-  let words: { l: LabelItem; s: string }[][] = [];
+  let words: { l: LabelItem; ext: { chars: number; rows: number } }[][] = [];
   let widths = looks.map(() => 6);
   const start = () => {
     hulls = looks.map(() => new Hull(poses.map((p) => cameraOf(p, aspect))));
@@ -258,7 +259,11 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
         lows = [Math.min(lows[0], low), Math.max(lows[1], low)];
       }
       if (flat === looks.length - 1) bare?.add(items.filter((i) => !floors.has(i.node) && i.t !== "label"), s);
-      for (const l of items) if (l.t === "label" && l.alpha > 0.3 && !l.inside?.of.below) words[flat].push({ l, s: plain(l.text, l.values ?? sim.e) });
+      for (const l of items) if (l.t === "label" && l.alpha > 0.3 && !l.inside?.of.below) {
+        const env = l.values ?? sim.e;
+        const s = plain(l.text, env);
+        if (s.trim()) words[flat].push({ l, ext: labelExtent(l.text, env) });
+      }
     }
   };
   const fit = (first: Pose, flat: boolean): Frame => {
@@ -284,8 +289,8 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
       const cam = cameraOf(pose, aspect);
       box = empty();
       for (let i = 0; i < points.length; i += 3) grow(box, project(cam, points[i], points[i + 1], points[i + 2]));
-      for (const { l, s } of words[look]) {
-        const w = place(l, s, cam, small);
+      for (const { l, ext } of words[look]) {
+        const w = place(l, ext, cam, small);
         grow(box, w);
         grow(box, [w[2], w[3]]);
       }
@@ -341,7 +346,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
   return Object.fromEntries(from.map((m, i) => [m, fit(poses[i], m === "2d")]));
 }
 /** The flattest and the tallest picture that a scene gets by itself. */
-const SHAPES = [1.4, 2.4] as const;
+const SHAPES = [1.4, 3.2] as const;
 /** More ends of sliders than this are not looked at. */
 const ENDS = 16;
 /** Whether the shape of the picture may follow the scene: a flat drawing that nobody framed, quick to work out. */
@@ -357,7 +362,8 @@ export const shapes = (doc: StemDoc): boolean => {
 export function shapeOf(b: Pick<Block, "doc" | "program">): number {
   const { program, doc } = b;
   const scene = compileScene(program);
-  if (scene.issues.some((i) => i.level === "error") || scene.arranger || scene.nodes.some((n) => n.vocab?.screen?.(n))) return USUAL;
+  const wraps = Object.values(doc.nodes).some((n) => n.type === "group" && (n.wrap === true || (n.layout === "grid" && n.columns === undefined)));
+  if (scene.issues.some((i) => i.level === "error") || (scene.arranger && wraps) || scene.nodes.some((n) => n.vocab?.screen?.(n))) return USUAL;
   const sim = new Sim(program, 2);
   const run = new SceneRunner(scene, sim);
   const pose = poseOf(doc.view, "2d");
@@ -365,11 +371,17 @@ export function shapeOf(b: Pick<Block, "doc" | "program">): number {
   /** Width over height of what is drawn, words included */
   const shape = (moments: readonly number[]): number => {
     finish(sim.prepare());
+    if (scene.arranger) finish(scene.arranger.prepare(sim.e, false));
     const items: Item[] = [];
+    const wordExts: { l: LabelItem; ext: { chars: number; rows: number } }[] = [];
     let width = 6;
     const look = () => {
       const all = run.items({ theme: light, coarse: true, width, flat });
-      return all.map((l) => (l.t === "label" ? { ...l, text: [{ t: "text" as const, s: plain(l.text, l.values ?? sim.e) }] } : l.t === "mesh" ? { ...l, m: l.m.slice(), c: l.c.slice() } : l));
+      for (const l of all) if (l.t === "label" && l.alpha > 0.3) {
+        const env = l.values ?? sim.e;
+        if (plain(l.text, env).trim()) wordExts.push({ l, ext: labelExtent(l.text, env) });
+      }
+      return all.map((l) => (l.t === "mesh" ? { ...l, m: l.m.slice(), c: l.c.slice() } : l));
     };
     const fit = () => {
       let cam = cameraOf({ ...pose, center: [0, 0, 0], width: 100 }, 1);
@@ -381,13 +393,14 @@ export function shapeOf(b: Pick<Block, "doc" | "program">): number {
         // As wide as the usual picture would be, since words keep their size on the page
         const usual = cameraOf({ ...pose, center, width: Math.max(w, h * USUAL, 1e-9) / 0.95 }, 1);
         box = boxOf(items, usual);
-        for (const l of items) if (l.t === "label" && l.alpha > 0.3) {
-          const q = place(l, plain(l.text, sim.e), usual, false);
+        for (const { l, ext } of wordExts) {
+          const q = place(l, ext, usual, false);
           grow(box, q);
           grow(box, [q[2], q[3]]);
         }
         cam = usual;
       }
+      if (Number.isFinite(box[0])) [w, h] = [(box[2] - box[0]) * cam.width, (box[3] - box[1]) * cam.width];
       return Number.isFinite(box[0]) ? { width: cam.width, shape: h > 0 ? w / h : SHAPES[1] } : undefined;
     };
     for (const t of moments) {
@@ -396,13 +409,14 @@ export function shapeOf(b: Pick<Block, "doc" | "program">): number {
       // Arrows without a size of their own follow the width of the picture
       if (t === 0) {
         width = fit()?.width ?? width;
+        wordExts.length = 0;
         items.splice(0, Infinity, ...look());
       }
       if (!sim.duration) break;
     }
     return fit()?.shape ?? USUAL;
   };
-  const within = (s: number) => Math.min(SHAPES[1], Math.max(SHAPES[0], s));
+  const within = (s: number) => Math.min(SHAPES[1], Math.max(scene.arranger ? USUAL : SHAPES[0], s));
   let best = within(shape(MOMENTS));
   const ends = Object.entries(doc.params ?? {}).filter(([, p]) => !p.hidden).flatMap(([n, p]) => (p.options ? p.options.map((o) => o.value) : [p.min, p.max]).flatMap((v) => (v === undefined || v === p.value ? [] : [[n, v, p.value] as const])));
   for (const [n, v, back] of ends.slice(0, ENDS)) {

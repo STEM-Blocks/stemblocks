@@ -640,6 +640,59 @@ export function texText(src: string, symTex?: (n: string) => string | undefined)
 }
 
 /**
+ * Approximate width (in average characters) and height (in lines) of a rich text,
+ * accounting for stacked TeX fractions, roots, and scripts.
+ */
+export function labelExtent(ps: readonly Part[], e: Env, locale = "en"): { chars: number; rows: number } {
+  const texExtent = (x: Tex): { chars: number; rows: number } => {
+    switch (x.t) {
+      case "i": case "n": case "w": return { chars: x.v.length, rows: 1 };
+      case "o": return { chars: (/^[=<>≈≤≥≠+±→⇒∝≡]$/.test(x.v) || ROOMY.includes(x.v)) ? 2.6 : x.v.length, rows: 1 };
+      case "gap": return { chars: x.w * 1.4, rows: 1 };
+      case "row": {
+        let chars = 0, rows = 1;
+        for (const c of x.c) {
+          const q = texExtent(c);
+          chars += q.chars;
+          if (q.rows > rows) rows = q.rows;
+        }
+        return { chars, rows };
+      }
+      case "frac": {
+        const a = texExtent(x.a), b = texExtent(x.b);
+        return { chars: Math.max(a.chars, b.chars) * 0.85 + 0.5, rows: Math.max(1.85, (a.rows + b.rows) * 0.88 + 0.25) };
+      }
+      case "root": {
+        const a = texExtent(x.a);
+        return { chars: a.chars + 1.1, rows: a.rows + 0.15 };
+      }
+      case "over": {
+        const a = texExtent(x.a);
+        return { chars: a.chars, rows: a.rows + 0.2 };
+      }
+      case "sym": case "term": return texExtent(x.a);
+      case "script": {
+        const a = texExtent(x.a);
+        const sub = x.sub ? texExtent(x.sub) : null;
+        const sup = x.sup ? texExtent(x.sup) : null;
+        return { chars: a.chars + Math.max(sub?.chars ?? 0, sup?.chars ?? 0) * 0.72, rows: Math.max(a.rows, sub || sup ? 1.25 : 1) };
+      }
+    }
+  };
+  let chars = 0, rows = 1;
+  for (const p of ps) {
+    if (p.t === "tex") {
+      const q = texExtent(parseTex(texNow(p, e, locale)));
+      chars += q.chars * 1.05;
+      if (q.rows > rows) rows = q.rows;
+    } else {
+      chars += partText(p, e, locale).length;
+    }
+  }
+  return { chars, rows };
+}
+
+/**
  * How thick the casing of words in the scene is, in pixels: a rim in the colour of the paper, so that no
  * line strikes them through. The numbers of an axis have nearly all of it. In small print it gets thin
  * faster than the letters: as thick as their strokes, it looks like a second word.
