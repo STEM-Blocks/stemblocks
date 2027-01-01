@@ -20,6 +20,7 @@ import { boxOf, framesOf, frameSteps, wordBox } from "./frame.ts";
 import { pick as pointed, SceneRunner, type Item, type LabelItem, type MeshItem } from "./scene.ts";
 import { Fit, GRAPH } from "./fitcheck.ts";
 import { emptyChecks, errorOf, lawsOf, momentsOf, wrongConstants, type Kept } from "./proof.ts";
+import { endIssues } from "./endcheck.ts";
 import { pageIssues, Ranges } from "./pagecheck.ts";
 import { sayIssues } from "./saycheck.ts";
 import { unseen } from "./sight.ts";
@@ -110,7 +111,7 @@ function* inspect(input: unknown, full: boolean, block?: ReturnType<typeof compi
   yield* ensembleIssues(b, issues);
   yield* sayIssues(b, issues);
   issues.push(...figures.issues(), ...typedIssues(b));
-  issues.push(...tipIssues(b), ...cutIssues(b), ...measureIssues(b.doc), ...pageIssues(b));
+  issues.push(...tipIssues(b), ...cutIssues(b), ...measureIssues(b.doc), ...pageIssues(b), ...endIssues(b));
   drawing(b.flat, issues);
   if (b.flat !== b.doc || b.doc.tones) idle(b.doc, issues);
   issues.push(...faint(b.doc));

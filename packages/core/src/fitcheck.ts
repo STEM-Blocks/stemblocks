@@ -552,7 +552,7 @@ export class Fit {
     for (const [id, { floor, t }] of this.sunk) {
       const { at } = nodes[id] as { at?: unknown };
       const y = Array.isArray(at) ? String(at[1]) : "y";
-      out.push({ level: "warning", path: `nodes.${id}.at`, message: `This body falls through "${floor}": at t = ${+t.toPrecision(3)} it is below it, and the picture shrinks to hold its way down`, hint: `Its numbers may go on, but stop drawing it there. Make a \`var\` such as "shownY": "${y} < 0 ? none : ${y}" (with the height of the ground for 0) and use it in \`at\` of the body and of its arrows. What is at \`none\` is not drawn, and its path ends there. Do the same for a second body` });
+      out.push({ level: "warning", path: `nodes.${id}.at`, message: `This body falls through "${floor}": at t = ${+t.toPrecision(3)} it is below it, and the picture shrinks to hold its way down`, hint: `If the motion ends there, end the run there: a formula for \`time.duration\`. Otherwise stop drawing it there. Make a \`var\` such as "shownY": "${y} < 0 ? none : ${y}" (with the height of the ground for 0) and use it in \`at\` of the body and of its arrows. What is at \`none\` is not drawn, and its path ends there. Do the same for a second body` });
     }
     const hasStates = Object.keys(b.doc.states ?? {}).length > 0;
     for (const [id, when] of [...this.hangs].slice(0, 1)) out.push({
