@@ -34,7 +34,7 @@ The block must work for a student alone and for a teacher in front of a class. `
 1. **Look:** the start settings, a still or short beat. Name the main part and what to watch.
 2. **Predict:** `ask` about what people get wrong, then run to the decisive moment.
 3. **Why:** the cause in steps ("... so ..., and therefore ..."), with the one chart or equation in `show` and `focus` on the part.
-4. **Compare:** change one parameter in `set`, keep the other case in `pin`, and say what differs.
+4. **Compare:** change one parameter in `set`, keep the other case in `pin`, and say what differs. The pale one is always the case in `pin`.
 5. **Rule:** the conclusion in one sentence, then one thing to find out with a named slider.
 
 ```json
