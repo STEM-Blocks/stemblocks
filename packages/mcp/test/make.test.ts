@@ -25,7 +25,7 @@ test("one call makes, saves and shows a block, a patch needs no path, and then i
     assert.deepEqual([first.bad, first.pictures], [false, 1], first.said);
     assert.match(first.said, /Saved to a\.json[\s\S]*Finished\. Stop here/);
     assert.ok(first.said.length < 1200, first.said);
-    assert.ok(!("lesson" in file()) && file().story.length === 6);
+    assert.ok(!("lesson" in file()) && file().story.length === 5);
     // Two errors at once. The file stays as it was, and only the repair is sent
     const bad = await call("stem_patch", { patch: { vars: { v: { expr: "sqrt(2*gg*h)" } }, nodes: { jet: { vec: ["vv", 0, 0] } } } });
     assert.equal(bad.bad, true);
@@ -42,7 +42,7 @@ test("one call makes, saves and shows a block, a patch needs no path, and then i
     const told = await call("stem_patch", { path: "a.json", patch: { lesson: { look: { say: "The tank is still full." } } }, render: { review: true } });
     assert.equal(told.bad, false, told.said);
     assert.equal(file().story[0].say, "The tank is still full.");
-    assert.equal(file().story.length, 6);
+    assert.equal(file().story.length, 5);
     assert.equal(file().nodes.jet.label, "fast jet");
     assert.ok(Object.values(file().nodes as Record<string, { show?: string }>).every((n) => !/beat.*beat/.test(String(n.show))));
     // At most three things, and nothing that only costs turns
@@ -75,7 +75,7 @@ test("one call makes, saves and shows a block, a patch needs no path, and then i
     const led = await call("stem_make", { path: "d.json", lesson });
     assert.deepEqual([led.bad, led.pictures], [false, 1], led.said);
     const full = JSON.parse(readFileSync(join(root, "d.json"), "utf8"));
-    assert.deepEqual([full.story.length, full.title], [6, "How a tank gets dry"]);
+    assert.deepEqual([full.story.length, full.title], [5, "How a tank gets dry"]);
     // A file that somebody else wrote is not written over
     const other = await call("stem_make", { ...example(), save_to: "../x.json" });
     assert.equal(other.bad, true);

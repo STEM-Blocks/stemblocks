@@ -191,6 +191,8 @@ export class Stem {
   sharp = 1;
   /** The settings the camera was set up for */
   private seat: Readonly<Record<string, number>> = {};
+  /** The settings of the picture that controls are judged against: those of the opening, or of the beat. So the size of a picture follows from the settings alone, and not from what was moved before */
+  private home: Readonly<Record<string, number>> = {};
   private trialSeq = 1;
 
   private phone = false;
@@ -359,7 +361,7 @@ export class Stem {
       params[n] = fits(p, v) ? v : p.value;
       this.model.set(n, params[n]);
     }
-    this.seat = params;
+    this.seat = this.home = params;
     // An answer belongs to the question as it was asked
     const asked = (d: StemDoc, id: string) => JSON.stringify(d.story?.find((x) => x.id === id)?.ask);
     const same = (id: string) => doc.id === this.snap.doc.id && asked(doc, id) === asked(this.snap.doc, id);
@@ -1050,12 +1052,21 @@ export class Stem {
     const { seat } = this;
     change();
     let now = this.frame();
-    if (now === was) return;
-    if (!exact && this.stays(was, now, steps ? KEEP_MOVED : KEEP)) return void (this.seat = seat);
     if (steps && !this.view.width && !this.view.center) {
-      this.roomy = { of: now, seat: this.seat, frame: stepped(was, now, aspectOf(this.block.doc, this.phone)) };
-      now = this.roomy.frame;
-    }
+      const here = this.seat;
+      this.roomy = null;
+      const best = this.frame();
+      this.seat = this.home;
+      const first = this.frame();
+      if (this.stays(first, best, KEEP_MOVED)) now = first;
+      else {
+        this.seat = here;
+        this.roomy = { of: best, seat: here, frame: stepped(first, best, aspectOf(this.block.doc, this.phone)) };
+        now = this.roomy.frame;
+      }
+      if (now.width === was.width && now.center.every((v, i) => v === was.center[i])) return;
+    } else if (now === was) return;
+    else if (!exact && this.stays(was, now)) return void (this.seat = seat);
     const { center, width, span, rise } = this.aim(now);
     this.fly({ ...this.goal, center, span, rise, width: (width * this.goal.width) / was.width }, ms);
   }
@@ -1238,6 +1249,7 @@ export class Stem {
       const old = this.frame(mode);
       if (!alike(old, best) || !this.stays(old, best)) this.seat = this.snap.params;
     }
+    this.home = this.seat;
     const pose = poseOf(view, mode, this.frame(mode));
     if (view.zoom) pose.width = this.frame(mode).width / view.zoom;
     pose.center = (view.at && this.placeOf(view.at)) || pose.center;

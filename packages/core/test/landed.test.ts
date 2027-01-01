@@ -49,3 +49,21 @@ test("what is written down at the landing is there when the run ends", () => {
 test("the hatched ground stops a fall as well", () => {
   assert.ok(Math.abs(thrown({ ground: { type: "ground", from: [-1, 0, 0], to: [12, 0, 0] } }).duration - 2) < 0.02);
 });
+const bare = (more: object) => {
+  const { ground: _, ...nodes } = thrown().block.doc.nodes as Record<string, unknown>;
+  return new Stem({ ...thrown().block.doc, nodes: { ...nodes, ...more } } as never, { calm: true });
+};
+test("a level line is the ground of what takes off from it, whatever it is called", () => {
+  for (const id of ["floorline", "turf0", "b"]) assert.ok(Math.abs(bare({ [id]: { type: "line", points: [[-8, 0, 0], ["v + 10", 0, 0]] } }).duration - 2) < 0.02, id);
+  // One that it only passes on its way down is none, such as the surface of water
+  assert.equal(bare({ surface: { type: "line", points: [[-8, 3, 0], [12, 3, 0]] } }).duration, 3);
+});
+test("a body that its own formula stops at the ground ends the run as well, when the last one is down", () => {
+  const model = { states: { h: { init: "0", rate: "w" }, w: { init: "v", rate: "-10" } }, vars: { x: "4*min(t, v/5)", y: "max(h, 0)" } };
+  const end = (ball: unknown[], more: object = {}) => new Stem({ ...thrown().block.doc, ...model, nodes: { ball: { type: "sphere", at: ball, r: 0.2 }, pull: { type: "arrow", at: [0, 0, 0], vec: [0, "-1 - t", 0] }, ...more } } as never, { calm: true }).duration;
+  assert.ok(Math.abs(end(["x", "y", 0]) - 2) < 0.01, `${end(["x", "y", 0])}`);
+  // Something else that still moves keeps it going, and so does a body that only comes to rest, or follows a plan
+  assert.equal(end(["x", "y", 0], { other: { type: "sphere", at: ["t", 1, 0], r: 0.1 } }), 3);
+  assert.equal(end(["min(t, 1)", 0, 0]), 3);
+  assert.equal(end(["x", "max(5*min(t, 1)*(1 - min(t, 1)), 0)", 0]), 3);
+});

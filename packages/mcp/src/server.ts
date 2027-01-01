@@ -146,7 +146,7 @@ const unfinished = (r: ReturnType<typeof plainReport>): string | undefined => {
 const todo = (r: ReturnType<typeof plainReport>) => { const next = unfinished(r); return next ? { next } : {}; };
 /** What the document still lacks for a reader who is alone with it. Said last, when the model holds, because the lesson comes after it. */
 const unled = (doc: StemDoc, ok: boolean, path?: string): string | undefined => {
-  if (ok && !stage(doc) && !doc.story?.length && Object.keys(doc.nodes ?? {}).length) return `NOT A LESSON YET, because it has no story. Your one next call adds it and saves the file: stem_make with {${path === undefined ? '"save_to": "...", the same document' : `"path": ${JSON.stringify(path)}`}, "lesson": {"look": {"say"}, "ideas": [{"idea", "say", "because", "parts", "show"}], "predict": {"question", "right": {"text", "reply"}, "wrong": [{"text", "reply"}]}, "why": {"question", "say", "reveal"}, "compare": {"say", "set", "against"}, "rule": {"tex", "symbols", "try"}}}. Leave it out only when the user asked for a bare figure`;
+  if (ok && !stage(doc) && !doc.story?.length && Object.keys(doc.nodes ?? {}).length) return `NOT A LESSON YET, because it has no story. Your one next call adds it and saves the file: stem_make with {${path === undefined ? '"save_to": "...", the same document' : `"path": ${JSON.stringify(path)}`}, "lesson": {"look": {"say"}, "ideas": [{"idea", "say", "because", "parts", "show"}], "predict": {"question", "right": {"text", "reply"}, "wrong": [{"text", "reply"}]}, "compare": {"say", "set", "against"}, "rule": {"tex", "symbols", "try"}}}. Leave it out only when the user asked for a bare figure`;
   const gaps = ok && !stage(doc) ? lessonGaps(doc) : [];
   return gaps.length ? `NOT A LESSON YET: ${gaps.join(". ")}. Send it with stem_patch and look at it with stem_render (beats: true). Leave it out only when the user asked for a bare figure` : undefined;
 };
@@ -383,7 +383,7 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
           say: z.string().describe("What the picture proves, step by step, with live values"),
           reveal: some("Nodes that DRAW the reason and are there in this beat alone: a force split into its two parts, the one slice and its bar in the same colour, the part near the limit enlarged, what is lost and what is gained as two equal areas"),
           parts: some("Other nodes that it is about"), set: settingsOf("Controls that differ from their start"), idea: z.string().optional().describe("The reason in one sentence"), holds: anything("A comparison that is true then"),
-        }).optional().describe("Always send it. Words alone convince nobody, so the reason is drawn"),
+        }).optional().describe("Only when the reason can be drawn and the ideas do not show it yet. It is one more step, so leave it out when an idea says it already"),
         compare: z.looseObject({ ...beat, say: z.string(), set: settingsOf("The strong case"), against: settingsOf("The pale case"), }).optional().describe("Always send it: one control at two values, seen at the same time, far enough apart to look different"),
         rule: z.looseObject({ ...beat, tex: z.string().optional(), symbols: anything('Each symbol in words: {"m": "the mass"}'), say: z.string().optional().describe("The rule in words, for children instead of tex"), try: z.string().optional().describe("One thing to find out with a control") }).optional(),
       }).optional(),

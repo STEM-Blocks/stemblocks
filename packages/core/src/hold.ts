@@ -45,9 +45,31 @@ function leaves(doc: StemDoc, scene: SceneProgram): boolean {
   });
 }
 
+/** Whether the height of a body is stopped by its own formula, as in `max(y, 0)`. Such a body lies on the ground while the model flies on. */
+const stopped = (doc: StemDoc, n: CNode): boolean => {
+  if (NO_BODY.has(n.type) || n.loops.length || !n.moves || !Array.isArray(n.raw.at)) return false;
+  return (n.raw.at as unknown[]).some((x) => [...behind(doc, x)].some((w) => w === "max" || w === "min" || w === "clamp" || w === "if") || /\?/.test(String(x)) || [...behind(doc, x)].some((w) => doc.vars?.[w] !== undefined && String(varOf(doc.vars[w]).expr).includes("?")));
+};
+/** From when on a body lies where it has landed: it took off, rose, came down to the height it left, and stays there. */
+function landing(ps: readonly (readonly [number, number, number] | undefined)[]): number | undefined {
+  const end = ps[ps.length - 1];
+  if (!end || !ps[0]) return undefined;
+  const size = Math.max(...ps.map((p) => (p ? Math.hypot(...p.map((v, i) => v - end[i])) : 0)));
+  const near = (p: typeof end | undefined): boolean => !!p && Math.hypot(...p.map((v, i) => v - end[i])) <= 1e-5 * size;
+  let k = ps.length - 1;
+  while (k > 0 && near(ps[k - 1])) k--;
+  const top = Math.max(...ps.map((p) => p![1]));
+  return size > 0 && k > 1 && k < ps.length - 2 && top - end[1] > 0.02 * size && Math.abs(ps[0][1] - end[1]) <= 0.02 * (top - end[1]) ? k : undefined;
+}
+
 /** The moment at which the run of these settings is over, or Infinity when it lasts as long as it is written. */
 export function holdOf(doc: StemDoc, program: Program, scene: SceneProgram): ((e: Env) => number) | undefined {
-  if (!doc.time || program.fields.length || [...program.runs.values()].some((r) => r.slow) || program.states.some((s) => s.live) || !leaves(doc, scene)) return undefined;
+  if (!doc.time || program.fields.length || [...program.runs.values()].some((r) => r.slow) || program.states.some((s) => s.live) ) return undefined;
+  const fallen = [...scene.byId.values()].filter((n) => stopped(doc, n)).map((n) => n.id);
+  // What only follows a plan of its author, such as a piece that is carried over, does not fall
+  if (!fallen.some((id) => (scene.byId.get(id)!.raw.at as unknown[]).some((x) => [...behind(doc, x)].some((w) => doc.states?.[w] !== undefined)))) fallen.length = 0;
+  const left = leaves(doc, scene);
+  if (!left && !fallen.length) return undefined;
   const bodies = [...scene.byId.values()].filter((n) => !NO_BODY.has(n.type) && !grouped(n) && !n.loops.length && n.moves);
   const moving = new Set([...scene.byId.values()].filter((n) => n.moves && n.type !== "label"));
   const known = new Map<string, number>();
@@ -70,9 +92,9 @@ export function holdOf(doc: StemDoc, program: Program, scene: SceneProgram): ((e
     let hold = Infinity;
     const last = items(T * 0.9999);
     const end = form(last);
-    const left = drawn(last);
+    const there = drawn(last);
     const first = drawn(items(0));
-    const gone = bodies.some((n) => first.has(n.id) && !left.has(n.id));
+    const gone = bodies.some((n) => first.has(n.id) && !there.has(n.id));
     if (gone && form(items(T * (1 - TAIL))) === end) {
       let [lo, hi] = [0, T * (1 - TAIL)];
       for (let k = STEPS - 1; k > 0; k--) {
@@ -91,6 +113,42 @@ export function holdOf(doc: StemDoc, program: Program, scene: SceneProgram): ((e
       }
       // Just before the last change, so that what goes with it is still there
       if (lo > 0) hold = lo;
+    }
+    // Bodies that lie where they landed, by a formula of their own. The run is over when the last of them is down
+    if (hold === Infinity && fallen.length) {
+      const movers = [...scene.byId.values()].filter((n) => !NO_BODY.has(n.type) && n.moves).map((n) => n.id);
+      const spots = (t: number) => {
+        const at = new Map<string, [number, number, number]>();
+        for (const i of items(t)) if (i.t === "mesh" && i.n > 0 && !at.has(i.node)) at.set(i.node, [i.m[12], i.m[13], i.m[14]]);
+        return at;
+      };
+      const all = Array.from({ length: STEPS + 1 }, (_, k) => spots((T * k) / STEPS));
+      // Each has landed, or has long stood still, as the mark of a landing does
+      const ends = movers.map((id) => {
+        const ps = all.map((m) => m.get(id));
+        if (ps.every(Boolean)) {
+          const k = landing(ps);
+          if (k !== undefined) return { k, fell: true };
+        }
+        let k = ps.length - 1;
+        while (k > 0 && String(ps[k - 1]) === String(ps[k])) k--;
+        return { k, fell: false };
+      });
+      const k = Math.max(...ends.map((q) => q.k));
+      if (ends.some((q) => q.fell) && k < STEPS - 1 && k > 0) {
+        const last = spots(T);
+        const down = (t: number) => {
+          const now = spots(t);
+          return movers.every((id) => String(now.get(id)) === String(last.get(id)));
+        };
+        let [lo, hi] = [(T * (k - 1)) / STEPS, (T * k) / STEPS];
+        for (let j = 0; j < 20; j++) {
+          const mid = (lo + hi) / 2;
+          if (down(mid)) hi = mid;
+          else lo = mid;
+        }
+        if (hi < T * (1 - TAIL)) hold = hi;
+      }
     }
     if (known.size > KEPT) known.delete(known.keys().next().value!);
     known.set(key, hold);

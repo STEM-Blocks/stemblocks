@@ -161,8 +161,8 @@ export function unlight(stem: Stem): void {
 /** Text with live values, maths and pointers, as `say` and `about` have it. In a button, `flat` leaves the pointers as words. */
 export function Rich({ parts, flat = false }: { parts: readonly Part[]; flat?: boolean }): ReactNode {
   return tied(parts).map(({ part: p, before, after }, i) => {
-    const it = p.t === "text" ? p.s : p.t === "tex" ? p.live ? <LiveTex p={p} /> : <StemTex>{p.s}</StemTex> : p.t === "ref" ? <StemRef to={p.to}>{p.s}</StemRef> : <LivePart p={p} />;
-    if (flat && p.t === "ref") return before + p.s + after;
+    const it = p.t === "text" ? p.s : p.t === "tex" ? p.live ? <LiveTex p={p} /> : <StemTex>{p.s}</StemTex> : p.t === "ref" ? <StemRef to={p.to}><Maths text={p.s} /></StemRef> : <LivePart p={p} />;
+    if (flat && p.t === "ref") return <Fragment key={i}>{before}<Maths text={p.s} />{after}</Fragment>;
     return before || after ? <span key={i} data-slot="stem-tied">{before}{it}{after}</span> : <Fragment key={i}>{it}</Fragment>;
   });
 }

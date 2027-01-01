@@ -346,9 +346,9 @@ test("a body that is only missing at the start is told, and arrows that go on wi
   const [late, stray] = [told(nodes("v*t - 5*t^2 > 0", "v*t - 5*t^2 > 0")), told(nodes("v*t - 5*t^2 >= 0"))];
   assert.equal(late.length, 1);
   assert.match(late[0], /^nodes\.ball\.show: This body is missing when the block opens/);
-  // Over a ground the arrow goes with the landing by itself. Where none is named it has to be told
+  // Over a ground the arrow goes with the landing by itself. Where none is drawn it has to be told
   assert.deepEqual(stray, []);
-  const [bare] = told(Object.fromEntries(Object.entries(nodes("v*t - 5*t^2 >= 0")).map(([id, n]) => [id === "ground" ? "table" : id, { ...(n as object), ...(id === "ground" && { label: "Table", about: "Table" }) }])));
+  const [bare] = told(Object.fromEntries(Object.entries(nodes("v*t - 5*t^2 >= 0")).filter(([id]) => id !== "ground")));
   assert.match(bare, /^nodes\.W\.show: "W" is still drawn when "ball" is gone/);
   assert.deepEqual(told(nodes("v*t - 5*t^2 >= 0", "v*t - 5*t^2 >= 0")), []);
 });

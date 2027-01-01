@@ -16,12 +16,16 @@ test("the example of the skill is a whole lesson without any fault", () => {
   const { doc, notes } = written(example());
   const r = check(doc);
   assert.deepEqual([notes, r.ok, r.issues, lessonGaps(doc)], [[], true, [], []]);
-  assert.equal(doc.story!.length, 6);
-  // What draws the reason is there in its own beat and in no other
-  const s = new Stem(doc, { calm: true });
+  assert.equal(doc.story!.length, 5);
+  // A lesson may add a beat with parts that draw the reason. They are there in that beat and in no other
+  const given = example();
+  given.nodes.press = { type: "arrow", at: [0.2, "h", 0.3], vec: [0, "-h", 0], len: 1, tone: "force", label: "depth that presses" };
+  given.lesson.why = { question: "Why does the jet slow down?", say: "The water above the hole pushes the jet out.", reveal: ["press"], parts: ["jet"], at: 0, until: 35 };
+  const more = written(given).doc;
+  const s = new Stem(more, { calm: true });
   const there = (id: string | null) => (s.goto(id), s.answer("skipped"), s.items().some((i) => i.node === "press"));
   assert.deepEqual([null, "look", "why", "compare", "rule"].map(there), [false, false, true, false, false]);
-  assert.equal(beat(doc, "why").title, "Why does the jet slow down?");
+  assert.equal(beat(more, "why").title, "Why does the jet slow down?");
 });
 
 test("every beat sets every control, and the answer waits behind the question", () => {

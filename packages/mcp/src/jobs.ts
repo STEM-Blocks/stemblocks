@@ -16,6 +16,23 @@ function changed(doc: StemDoc, patch: Patch, lesson?: Record<string, unknown>): 
   const told = Object.keys(more).length ? relearned(applyPatch(doc, model as Patch), lesson, now) : applyPatch(doc, model as Patch);
   return { lesson: now, doc: applyPatch(told, { ...(isObj(story) || Array.isArray(story) ? { story } : {}), ...(ideas === undefined ? {} : { learn: ideas }) } as Patch) };
 }
+/**
+ * A place and a width that a change types for the whole picture are kept only when they come closer than the scene does by
+ * itself. Otherwise they leave it empty, and what moves runs out of it.
+ */
+function framed(doc: StemDoc, patch: unknown): { doc: StemDoc; notes: string[] } {
+  const view = isObj(patch) && isObj(patch.view) ? patch.view : {};
+  if (!("center" in view) && !("width" in view)) return { doc, notes: [] };
+  const { center: _, width: __, ...rest } = doc.view ?? {};
+  const free = { ...doc, view: rest } as StemDoc;
+  const wide = (d: StemDoc) => { const s = open(d); return s.camera().width; };
+  try {
+    if (wide(doc) < wide(free) * 0.95) return { doc, notes: [] };
+  } catch {
+    return { doc, notes: [] };
+  }
+  return { doc: free, notes: ["view: center and width taken out, because the scene by itself is larger in the picture"] };
+}
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 /** The lesson with its change: ideas go by their place, as all lists without names do. */
 function lessonAfter(lesson: Record<string, unknown>, change: unknown): Record<string, unknown> {
@@ -29,6 +46,8 @@ function lessonAfter(lesson: Record<string, unknown>, change: unknown): Record<s
   };
   return merge(lesson, change) as Record<string, unknown>;
 }
+
+const reframed = (c: ReturnType<typeof changed>, patch: unknown) => ({ ...c, ...framed(c.doc, patch) });
 
 export type Made = { doc: StemDoc; /** What the story came from, for later changes of it */ lesson?: Record<string, unknown>; /** What was changed without asking */ notes: string[]; /** It can be drawn, so it may be saved */ runs: boolean; errors: string[]; /** What a reader would notice, the most important first */ points: string[]; sheet?: Uint8Array };
 const said = (doc: StemDoc, i: { path: string; message: string; hint?: string }, paths = [i.path]) => `${paths.slice(0, 4).map((p) => pathIn(doc, p)).join(", ") || "the document"}${paths.length > 4 ? ` and ${paths.length - 4} more` : ""}: ${i.message}${i.hint ? `. ${i.hint}` : ""}`;
@@ -59,7 +78,7 @@ const JOBS = {
     return { text: reviewInWords(r), beats: r.beats.map((b) => b.id), sheets: r.sheets.map((p) => ({ png: png(p), width: p.width, height: p.height })) };
   },
   make: ({ input, doc: old, patch, lesson, seconds }: { /** What stem_make got */ input?: Record<string, unknown>; /** Or a document and its change */ doc?: StemDoc; patch?: Patch; /** The lesson that the document was made from */ lesson?: Record<string, unknown>; seconds: number }): Made => {
-    const first = input ? { ...written(input), lesson: isObj(input.lesson) ? input.lesson : undefined } : { ...changed(old!, patch!, lesson), notes: [] };
+    const first = input ? { ...written(input), lesson: isObj(input.lesson) ? input.lesson : undefined } : reframed(changed(old!, patch!, lesson), patch);
     const { doc, notes, hints, report } = mend(first.doc, seconds * 500);
     const errors = ranked(report.issues.filter((i) => i.level === "error"), 50).now.map((i) => said(doc, i, i.paths));
     let s: Stem | undefined;

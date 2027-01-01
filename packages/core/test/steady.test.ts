@@ -88,7 +88,7 @@ test("a shorter rod looks shorter, until little of the picture is left", () => {
   const was = wide();
   s.set({ l: 1.3 });
   assert.equal(wide(), was);
-  s.set({ l: 0.8 });
+  s.set({ l: 0.9 });
   assert.equal(wide(), was);
   s.set({ l: 0.3 });
   assert.ok(wide() < was * 0.6);
@@ -105,6 +105,16 @@ test("a picture that gets too small for its scene grows by whole steps, so a lon
   assert.ok(Math.abs(steps - Math.round(steps)) < 1e-6, String(steps));
   s.reset();
   assert.ok(Math.abs(goal().width - was) < 1e-6, "the opening picture comes back as it was");
+});
+
+test("the size of a picture follows from the settings, and not from what was moved before", () => {
+  const sizes = (path: number[]) => {
+    const s = new Stem(rod([]));
+    for (const l of path) s.set({ l });
+    const { width, center } = (s as unknown as { goal: { width: number; center: number[] } }).goal;
+    return [width, ...center].map((v) => +v.toFixed(6));
+  };
+  for (const l of [2, 1.3, 0.3, 4]) for (const way of [[4, l], [0.2, l], [0.2, 4, 1, l]]) assert.deepEqual(sizes(way), sizes([l]), `${way}`);
 });
 
 test("beats of one story keep their scale, and another scene gets its own", () => {

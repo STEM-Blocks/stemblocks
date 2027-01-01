@@ -202,7 +202,7 @@ function* steps<K extends Mode | Face>(b: Block, apart: boolean, params: Readonl
 /** A picture stays as it is, so that sizes can be compared, until the scene has shrunk to this share of it. */
 export const KEEP = 0.6;
 /** While a hand moves a control it stays longer: what gets smaller must look smaller, or the control seems to do nothing. */
-export const KEEP_MOVED = 0.3;
+export const KEEP_MOVED = 0.4;
 /** Whether a new frame still lies inside the old one, and is not lost in it. */
 export const holds = (was: Frame, now: Frame, keep = KEEP): boolean =>
   now.width * 0.96 + 2 * Math.hypot(...now.center.map((v, i) => v - was.center[i])) <= was.width && now.width > was.width * keep;
@@ -245,9 +245,8 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
   /** What stands on the ground, and the ground by itself. Only a flat drawing cuts the ground off */
   const floors = new Set((from as readonly string[]).includes("2d") ? floorsOf(b.scene) : []);
   const under = floorsOf(b.scene);
-  const floored = under.length > 0;
   /** A slab that somebody drew catches the shadows by itself. A floor that nobody sees would show them beside it, in the air */
-  const slab = under.some((id) => b.scene.byId.get(id)?.type === "ground");
+  const slab = under.some((id) => b.scene.byId.get(id)?.type !== "line");
   /** Between axes of a space nothing stands on a floor, and a shadow there looks like one more part */
   const space = b.scene.nodes.some((n) => n.type === "axes" && (n.raw.z !== undefined || (Array.isArray(n.raw.names) && n.raw.names.length > 2)));
   let bare: Hull | undefined;
@@ -327,7 +326,7 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
     const across = 2 * Math.max(box[2] - 0.5, 0.5 - box[0]);
     const rise = 2 * Math.max(box[3] - 0.5, 0.5 - box[1]);
     const round = 2 * Math.hypot(...[0, 2].map((i) => Math.max(hi[i] - pose.center[i], pose.center[i] - lo[i])));
-    return { center: pose.center, width: pose.width, rise, span: Math.min(1, flat ? across : Math.max(across, round / pose.width)), ...(!flat && Number.isFinite(lows[1]) && lows[1] - lows[0] < 0.01 * pose.width && !slab && !space && (above < 0.18 * pose.width || floored) && { base: lows[0] }) };
+    return { center: pose.center, width: pose.width, rise, span: Math.min(1, flat ? across : Math.max(across, round / pose.width)), ...(!flat && Number.isFinite(lows[1]) && lows[1] - lows[0] < 0.01 * pose.width && !slab && !space && above < 0.18 * pose.width && { base: lows[0] }) };
   };
   start();
   look(0);
