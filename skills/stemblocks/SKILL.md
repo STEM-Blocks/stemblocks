@@ -80,6 +80,7 @@ The block must work for a student alone and for a teacher in front of a class. `
 - Omit `view.mode`/`view.modes`: physical scenes open in 3D with a 2D toggle, pure graphs stay 2D. Omit `view.center`/`view.width` (auto-fit); use `view.mini` only when 3D depth is easily confused.
 - `group` moves children (`"in": "<group>"`, never `"children"`). `cylinder` uses `from`/`to` or `at`+`h`+`axis`, not both.
 - Give bodies a `material` (`steel`, `copper`, `brass`, `wood`, `concrete`, `glass`, `graphite`) on a `ground` slab, base or `support`. Prefer rich parts (`ground`, `spring`, `damper`, `wheel`, `piston`, `bucket`, `joint`, `support`, `member`, `extrude`, `lathe`, `cut`) over bare boxes/rods. `tone` = meaning; `color`+`map`+`range`+`key` = field; `"legend": "none"` hides helpers. Omit `ui`.
+- Integrate motion as `states` from forces; a closed form only for a case you can prove. When bodies are joined, take `sum F = M a` and `sum M = I alpha` about the centre of mass of ALL of them, not of one. Then add a check that does not reuse your own formulas: kinetic plus potential energy stays constant without damping.
 - Take prose numbers from `compute` (`{name}` in text), constants/properties from `data`.
 
 ## Guides (ask by topic; call without topics for all node types)
