@@ -83,7 +83,9 @@ test("a flat graph gets a low picture, once for all", () => {
   // A tall one goes the other way, and one that a slider makes tall stays as it was
   const pole = (h: unknown) => ({ a: { type: "box", size: [0.2, h, 0.1] }, b: { type: "box", size: [3, 0.2, 0.1] } });
   assert.ok(of(doc(pole(9))) < USUAL);
-  assert.equal(of(doc(pole("h"), { params: { h: { label: "h", value: 0.3, min: 0.2, max: 9 } } })), USUAL);
+  assert.equal(of(doc(pole("h"), { params: { h: { label: "h", value: 1, min: 0.2, max: 9 } } })), USUAL);
+  // Unless it opens as a thin strip, which would leave most of the picture empty
+  assert.ok(of(doc(pole("h"), { params: { h: { label: "h", value: 0.3, min: 0.2, max: 9 } } })) > 2);
 });
 
 test("ground is a floor in mechanics and an earth in a circuit", () => {

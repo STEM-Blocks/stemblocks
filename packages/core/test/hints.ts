@@ -25,6 +25,6 @@ export function suggested({ hint = "", path }: Issue): Patch | undefined {
     const k = part.indexOf(": ");
     return merge(out, part.slice(0, k).split(".").reduceRight<any>((v, key) => ({ [key]: v }), JSON.parse(part.slice(k + 2))));
   }, {});
-  if (/^Leave out view\.center and/.test(hint)) return { view: { center: null, width: null, ...(hint.includes("view.aspect with them") ? { aspect: null } : {}) } };
+  if (hint.startsWith("Leave out view.center and")) return { view: { center: null, width: null, ...(hint.includes("view.aspect with them") ? { aspect: null } : {}) } };
   return undefined;
 }
