@@ -31,7 +31,7 @@ Each press reads the current settings once and restarts the run. See [the story]
 
 The block must work for a student alone and for a teacher in front of a class. `about` is two or three short sentences: what this is, each technical word in plain words, and what to try first. It does not give away the answer to the question below. The `story` has four to six beats, each one idea, `say` at most three short sentences:
 
-1. **Look:** the start settings, a still or short beat. Name the main part and what to watch.
+1. **Look:** the start settings, a short beat. Let it run (`until` after `at`) when the words say what moves. Name the main part and what to watch.
 2. **Predict:** `ask` about what people get wrong, then run to the decisive moment.
 3. **Why:** the cause in steps ("... so ..., and therefore ..."), with the one chart or equation in `show` and `focus` on the part. Stop (`until`) at the moment that decides, not at the end of the run. Give the physical reason; "because of drag" alone is none.
 4. **Compare:** change one parameter in `set`, keep the other case in `pin`, and say what differs. The pale one is always the case in `pin`.
@@ -39,7 +39,7 @@ The block must work for a student alone and for a teacher in front of a class. `
 
 ```json
 "story": [
-  { "id": "look", "title": "A cart between two springs", "at": 0, "until": 0, "set": { "m": 1 }, "show": [], "say": "The [cart](cart) is pulled aside and held. Watch how long one swing takes." },
+  { "id": "look", "title": "A cart between two springs", "at": 0, "until": 4, "set": { "m": 1 }, "show": [], "say": "The [cart](cart) is pulled aside and held. Watch how long one swing takes." },
   { "id": "guess", "title": "A heavy cart swings more slowly", "at": 0, "until": 4, "set": { "m": 4 },
     "ask": { "question": "The cart gets four times as heavy. How long does a swing take now?", "set": { "m": 1 }, "options": [
       { "text": "Four times as long", "reply": "More mass does slow it, but the period grows only with the root of the mass." },
@@ -57,6 +57,7 @@ The block must work for a student alone and for a teacher in front of a class. `
 - A control must change the scene, not only a number. Draw in real units with a fixed scale, or write on the scene what is scaled.
 - Let a change happen slowly enough to follow: cut, move and count one part after the other over 1 to 2 s each, never in one jump.
 - When a beat goes to another setting or time, its words say so first ("Now with 5 kg").
+- When the model has distinct modes, regimes or shapes, give each a button in `cases`. Give every quantity in an equation a `tex`.
 - Write for the reader of the task. A university student gets the equation that is solved, the named effect and the size of it; a child gets fractions as $\frac{3}{6}$ and no formula. A child gets no letters for numbers, no symbols and no units that it has not met: then give `label`s without `tex`, and say "parts", not "denominator", before the word is explained.
 - Time ends where the event ends. Let `duration` follow the run, or hold the last state and say so, so that no chart goes on after the thing has landed.
 - Hold back a readout or curve-key result with `show` (such as `"show": "t >= 8"`) until its moment arrives, so the answer is not given away before the steps reach it.

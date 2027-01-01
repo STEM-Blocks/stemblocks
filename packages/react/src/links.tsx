@@ -140,7 +140,7 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
 
   // Pre-render each equation's interactive HTML once per doc/locale/version (never on hover or frame)
   const rendered = useMemo(() => {
-    const symTex = (n: string) => infoOf(stem.block.doc, n)?.tex ?? n.replace(/^([A-Za-z])(\w+)$/, "$1_{$2}");
+    const symTex = (n: string) => symbolOf(stem, n);
     return equations.map((q) => {
       if (tex) return { q, html: tex(q.raw.tex) };
       const nums = new Map<string, { ch: number }>();

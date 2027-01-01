@@ -26,17 +26,20 @@ Plan in one line each: reader (age, what they know, what they get wrong), the de
 
 ## The lesson
 
+For starts worth comparing, give 2–6 top-level `cases`, each like `{"id":"one","label":"Shape one","set":{"a2":"a1*ratio1"},"watch":"Watch the ends rise together."}`.
+Each press reads the current settings once and restarts the run. See [the story](guides/the-story.md) for formulas in cases and beats.
+
 The block must work for a student alone and for a teacher in front of a class. `about` is two or three short sentences: what this is, each technical word in plain words, and what to try first. It does not give away the answer to the question below. The `story` has four to six beats, each one idea, `say` at most three short sentences:
 
-1. **Look:** the start settings, a still or short beat. Name the main part and what to watch.
+1. **Look:** the start settings, a short beat. Let it run (`until` after `at`) when the words say what moves. Name the main part and what to watch.
 2. **Predict:** `ask` about what people get wrong, then run to the decisive moment.
-3. **Why:** the cause in steps ("... so ..., and therefore ..."), with the one chart or equation in `show` and `focus` on the part.
-4. **Compare:** change one parameter in `set`, keep the other case in `pin`, and say what differs.
-5. **Rule:** the conclusion in one sentence, then one thing to find out with a named slider.
+3. **Why:** the cause in steps ("... so ..., and therefore ..."), with the one chart or equation in `show` and `focus` on the part. Stop (`until`) at the moment that decides, not at the end of the run. Give the physical reason; "because of drag" alone is none.
+4. **Compare:** change one parameter in `set`, keep the other case in `pin`, and say what differs. The pale one is always the case in `pin`.
+5. **Rule:** the formula or rule, the meaning of each symbol in it, and why each quantity pushes the result that way. Then one thing to find out with a slider in `show`, and last the answer to look for.
 
 ```json
 "story": [
-  { "id": "look", "title": "A cart between two springs", "at": 0, "until": 0, "set": { "m": 1 }, "show": [], "say": "The [cart](cart) is pulled aside and held. Watch how long one swing takes." },
+  { "id": "look", "title": "A cart between two springs", "at": 0, "until": 4, "set": { "m": 1 }, "show": [], "say": "The [cart](cart) is pulled aside and held. Watch how long one swing takes." },
   { "id": "guess", "title": "A heavy cart swings more slowly", "at": 0, "until": 4, "set": { "m": 4 },
     "ask": { "question": "The cart gets four times as heavy. How long does a swing take now?", "set": { "m": 1 }, "options": [
       { "text": "Four times as long", "reply": "More mass does slow it, but the period grows only with the root of the mass." },
@@ -44,14 +47,20 @@ The block must work for a student alone and for a teacher in front of a class. `
     "say": "One swing now takes {T}.", "show": ["x"] },
   { "id": "why", "title": "The same push, more to move", "at": 0, "until": 1, "set": { "m": 4 }, "focus": ["cart", "spring"], "show": ["period"], "say": "The springs push as before. So the heavy cart gains speed more slowly, and therefore each swing takes longer." },
   { "id": "compare", "title": "Light and heavy together", "at": 0, "until": 4, "set": { "m": 4 }, "pin": { "set": { "m": 1 }, "label": "Light cart" }, "show": ["x"], "say": "The pale cart is the light one. It makes two swings in the time of one." },
-  { "id": "rule", "title": "Mass slows, stiffness speeds up", "at": 0, "until": 4, "set": { "m": 1 }, "show": ["k", "period"], "say": "$T = 2\\pi\\sqrt{m/k}$. Now find the stiffness $k$ that brings the heavy cart back to the old period." }
+  { "id": "rule", "title": "Mass slows, stiffness speeds up", "at": 0, "until": 4, "set": { "m": 1 }, "show": ["k", "period"], "say": "$T = 2\\pi\\sqrt{m/k}$. Here $m$ is the mass and $k$ the stiffness: a stiffer spring pulls harder, so the swing is shorter. Try four times the stiffness: the period halves." }
 ]
 ```
 
 - Set every parameter that a beat relies on. In `ask.set` put the values from before the change. Only the answer may use numbers of the result.
 - Make the decisive moment visible in the scene itself: a marker at the top of a flight, a line at the height that stays, the special setting as a named mark on the chart, the size of an area written on it, a right angle drawn.
-- Write for the reader of the task. A child gets no letters for numbers, no symbols and no units that it has not met: then give `label`s without `tex`, and say "parts", not "denominator", before the word is explained.
+- Name one of many. Of discs, slices, layers or parts, pick out a single one in a strong colour, with its own dimensions and its value, and let the sum grow beside it. Of a mixture, offer each pure part as a case, and draw the parts beside the sum.
+- A control must change the scene, not only a number. Draw in real units with a fixed scale, or write on the scene what is scaled.
+- Let a change happen slowly enough to follow: cut, move and count one part after the other over 1 to 2 s each, never in one jump.
+- When a beat goes to another setting or time, its words say so first ("Now with 5 kg").
+- When the model has distinct modes, regimes or shapes, give each a button in `cases`. Give every quantity in an equation a `tex`.
+- Write for the reader of the task. A university student gets the equation that is solved, the named effect and the size of it; a child gets fractions as $\frac{3}{6}$ and no formula. A child gets no letters for numbers, no symbols and no units that it has not met: then give `label`s without `tex`, and say "parts", not "denominator", before the word is explained.
 - Time ends where the event ends. Let `duration` follow the run, or hold the last state and say so, so that no chart goes on after the thing has landed.
+- Hold back a readout or curve-key result with `show` (such as `"show": "t >= 8"`) until its moment arrives, so the answer is not given away before the steps reach it.
 
 ## What the reader must see
 
@@ -59,6 +68,7 @@ The block must work for a student alone and for a teacher in front of a class. `
 - Clip what leaves the picture (`"shownY": "y < 0 ? none : y"` for a landed ball; numbers go on). Keep moving bodies at least 14 px wide and arrows on a body 4 or more times its radius long, and scale body `r` and arrow `len` with a scene-size formula when slider ranges vary widely, so nothing shrinks to a dot or blows up at the low end. Hide fixed-length arrows with `show` while 0.
 - Compared items share origin and scale (`at` is body centre, never lifted by radius).
 - Start each path or body's `about` with its name for the legend. Reserve scene `label` for names the reader needs; never label helpers. Number a family alike ("Mode 1", "Mode 2"): it shares one row.
+- Draw physical lengths in real units on a fixed scale (never normalised to $x/L_e$ or $y/H$) so moving a slider visibly changes the scene, not only readouts. Keep repeated arrow profiles shorter than the gap to the next profile. Keep flat 2D scenes full (short labels close to shapes; use `"size": 2` and `$\frac{{a}}{{b}}$` on `label` for large classroom equations with real fraction bars).
 - Graph/function task: the graph itself is the scene (`axes` + `line` with `curve`, `repeat` for families); `plots` stand small beside it and formulas go to `equations`. Omit `view.aspect` and axes `size`: x and y get a scale of their own. Ranges follow the parameters, not the largest slider value: `"x": [0, "1.1*reach"]`. What stands in values of other axes says `"on": "<axes>"`. In `stems`/`bars` with `now`, return `none` (not `0`) when excluded. Show the whole result at `t = 0`.
 - x right, y up in the picture. Only when the task gives three coordinates with z up: set `"view": { "up": "z" }` and write every position, vector and `axes` as `[x, y, z]` (no swapped coordinates, no `up: "z"` on `axes` alone, no swapped axis names).
 - Syntax: `"readouts":["u",{"expr":"2*u","label":"Double"}]`; plot `"points":{"p":{"x":"a","y":"b"}}`; plain numbers in check `with`; divide `t` by a hidden duration param (`unit: "s"`) before using it as a fraction; write `{u}` alone (it includes its unit).

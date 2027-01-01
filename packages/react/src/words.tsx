@@ -31,8 +31,8 @@ function LiveTex({ p }: { p: Part & { t: "tex" } }) {
   const html = useMemo(() => ({ __html: drawTex(stem, tex, texNow(p, stem.env, stem.locale)) }), [stem, tex, p]);
   return <span data-slot="stem-tex" ref={ref} suppressHydrationWarning dangerouslySetInnerHTML={html} />;
 }
-/** x1 reads as x with a small 1. */
-const texName = (n: string) => n.replace(/^([A-Za-z])(\w+)$/, "$1_{$2}");
+/** x1 reads as x with a small 1, and a whole word such as tension stays a word. */
+const texName = (n: string) => /^[a-z]{5,}$/.test(n) ? `\\text{${n}}` : n.replace(/^([A-Za-z])(\w+)$/, "$1_{$2}");
 /** The symbol of a name in the model, as maths. */
 export const symbolOf = (stem: Stem, name: string, tex?: string): string => tex ?? infoOf(stem.block.doc, name)?.tex ?? texName(name);
 

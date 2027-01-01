@@ -2138,5 +2138,12 @@
   "volume of the refrigerant R134a, all liquid or all vapour, in m^3/kg. P in kPa, T in K": "volume spesifik refrigeran R134a dalam fase cair saja atau uap saja, dalam m^3/kg. P dalam kPa, T dalam K",
   "concrete by default, for the ground slab in 3d": "bawaan beton (concrete), untuk pelat lantai dalam 3d",
   "0 hides it, such as \"t > 0\" for a mark that only runs while the page plays": "0 menyembunyikannya, misalnya \"t > 0\" untuk tanda yang hanya bergerak saat halaman diputar",
-  "y by default: x is right, y up, z towards the reader. z: every place, vector and size in the scene is [x, y, z] with z up, x to the right and y away from the reader, for a task that gives three coordinates with z up. Then write no signs or swapped coordinates, and leave center out": "Bawaan y: x ke kanan, y ke atas, z ke arahmu. Dengan z, semua tempat, vektor, dan ukuran di adegan ditulis [x, y, z] dengan z ke atas, x ke kanan, dan y menjauh darimu, untuk soal dengan tiga koordinat dan z ke atas. Jangan menukar koordinat atau tandanya, dan kosongkan center"
+  "y by default: x is right, y up, z towards the reader. z: every place, vector and size in the scene is [x, y, z] with z up, x to the right and y away from the reader, for a task that gives three coordinates with z up. Then write no signs or swapped coordinates, and leave center out": "Bawaan y: x ke kanan, y ke atas, z ke arahmu. Dengan z, semua tempat, vektor, dan ukuran di adegan ditulis [x, y, z] dengan z ke atas, x ke kanan, dan y menjauh darimu, untuk soal dengan tiga koordinat dan z ke atas. Jangan menukar koordinat atau tandanya, dan kosongkan center",
+  "Size of the words, 1 by default (same as labelSize)": "Ukuran kata, 1 secara bawaan (sama dengan labelSize)",
+  "0 holds the value in the key back behind a dash until its moment, such as \"t >= 8\"": "0 menahan nilai di keterangan kurva di balik tanda hubung sampai saatnya, misalnya \"t >= 8\"",
+  "0 holds the value back behind a dash until its moment, such as \"t >= 8\"": "0 menahan nilainya di balik tanda hubung sampai saatnya, misalnya \"t >= 8\"",
+  "Buttons to try a setting and restart the run": "Tombol untuk mencoba satu pengaturan dan memulai ulang simulasi",
+  "Button name": "Nama tombol",
+  "One short sentence on what to watch": "Satu kalimat pendek tentang apa yang perlu diperhatikan",
+  "Parameters to change together. Formulas read the current settings and variables independent of time": "Parameter yang berubah bersama. Rumusnya membaca pengaturan saat ini dan variabel yang tidak bergantung pada waktu"
 }
