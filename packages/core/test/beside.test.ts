@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { besideIssues } from "../src/besidecheck.ts";
+import { compileBlock } from "../src/block.ts";
 import { placeAt } from "../src/loupe.ts";
 import { project, ray } from "../src/camera.ts";
 import { draw } from "../src/render.ts";
@@ -78,4 +80,15 @@ test("the vector picture and the one of pixels show both names", () => {
   const svg = still(s);
   assert.ok(svg.includes("Current") && svg.includes("Low"));
   assert.ok(draw(s, { width: 300 } as never));
+});
+
+test("a case with a picture of its own is not called pale", () => {
+  const said = (pin: object, say: string) => {
+    const d = doc(pin) as unknown as { story: { say: string }[] };
+    d.story[0].say = say;
+    return besideIssues(compileBlock(d as unknown as StemDoc));
+  };
+  assert.match(said({}, "The pale one is low.")[0].hint!, /"Low"/);
+  assert.deepEqual(said({}, "Low stands below."), []);
+  assert.deepEqual(said({ beside: false }, "The pale one is low."), []);
 });

@@ -346,6 +346,8 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
   // Collect solid bodies (balls, blocks), small dots (point markers), and solid shafts (arrows, rods, cones) from MeshItems
   let nm = 0;
   let ns = 0;
+  /** Bodies that fill much of the picture. Names need not leave them, but may lie on them */
+  const large: Box[] = [];
   let nt = 0;
   let nd = 0;
   const [cr0, cr1, cr2] = cam.right;
@@ -476,7 +478,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
         solidRound[ns] = 0;
         solidNodes[ns] = it.node;
         ns++;
-      }
+      } else if (bw >= 12 && bh >= 12) large.push([minX, minY, maxX, maxY]);
     }
   }
 
@@ -504,6 +506,12 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
   const ownSolid = (node: string): boolean => {
     for (let i = 0; i < ns; i++) if (solidNodes[i] === node) return true;
     return false;
+  };
+  /** Whether a name lies wholly on one body, as the letter on a cart. Its author put it there, so it stays */
+  const onBody = (l: LabelItem, x: number, y: number): boolean => {
+    const b = boxOf(l, "center", x, y, wide(l), tall(l), [0, 0, 0, 0]);
+    for (let j = 0; j < ns * 4; j += 4) if (b[0] >= solids[j] && b[1] >= solids[j + 1] && b[2] <= solids[j + 2] && b[3] <= solids[j + 3]) return true;
+    return large.some((q) => b[0] >= q[0] && b[1] >= q[1] && b[2] <= q[2] && b[3] <= q[3]);
   };
   const isAxisName = (l: LabelItem): boolean => /#\d+n[012]$/.test(l.key);
 
@@ -536,7 +544,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       }
       freeNames.push({ l, x, y, deep: d, fixedSide: false });
     } else {
-      fixedNames.push({ l, x, y, deep: d, fixedSide: !l.autoSide });
+      fixedNames.push({ l, x, y, deep: d, fixedSide: !l.autoSide || (l.side === "center" && !l.spots && onBody(l, x, y)) });
     }
   }
   // Nothing movable or obstructing (e.g. a scene of plain authored labels only)
