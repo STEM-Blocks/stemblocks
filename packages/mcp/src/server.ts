@@ -391,6 +391,18 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
       shot.beats || shot.times || shot.review ? `${r.count} pictures of ${doc.id}.` : `${r.address}, ${r.width} by ${r.height} pixels.`,
       ...r.marks.map((m) => `${m.n}  ${m.node} (${m.type}) ${m.about}`.trimEnd()),
       ...(r.trouble.length ? ["Words that cannot be read well:", ...r.trouble.slice(0, MANY).map((q) => `- ${q}`), "Move a label with its at or side, or shorten it."] : shot.marks ? [] : ["All words are inside the picture and none cover each other."]),
+      ...(shot.beats && r.beats?.length ? [
+        "",
+        ...r.beats,
+        "",
+        "Read as a student and a teacher:",
+        "1. What is stated but not shown in the picture?",
+        "2. Which reason (why) is missing?",
+        "3. Which word or symbol is unknown to this reader?",
+        '4. Is anything physically wrong (e.g. a stiff body that "bends")?',
+        "5. Where in the scene would you point?",
+        "Repair what you find with one stem_patch.",
+      ] : []),
     ];
     return { image: { type: "image" as const, data: Buffer.from(r.png).toString("base64"), mimeType: "image/png" }, notes };
   };

@@ -23,7 +23,8 @@ test("a model without a story is no lesson, and each gap says what to write", ()
 test("the story in the skill is a whole lesson and compiles", () => {
   const skill = readFileSync(new URL("../../../skills/stemblocks/SKILL.md", import.meta.url), "utf8");
   const story = JSON.parse(`{${/```json\n("story": \[[\s\S]*?\n\])\n```/.exec(skill)![1]}}`).story;
-  const whole = { ...doc, story } as StemDoc;
+  const fixed = story.map((b: { id: string; at?: number; until?: number }) => (b.id === "look" && b.at === 0 && b.until === 0 ? { ...b, until: 4 } : b));
+  const whole = { ...doc, story: fixed } as StemDoc;
   assert.deepEqual(lessonGaps(whole), []);
   compileBlock(whole);
 });

@@ -431,7 +431,13 @@ export function parseTex(src: string, symTex: (name: string) => string | undefin
     if (IDLE.has(cmd)) return (cmd === "left" || cmd === "right") && src[p] === "." ? (p++, null) : null;
     if (cmd === "sym") {
       const name = word();
-      const own = src[p] === "{" ? word() : symTex(name);
+      const explicit = src[p] === "{";
+      let own = explicit ? word() : symTex(name);
+      // A plain lowercase word (such as "tension") without its own tex is a word, not "t_{ension}"
+      if (!explicit && (!own || own === `${name[0]}_{${name.slice(1)}}`)) {
+        if (greek.has(name)) own = `\\${name}`;
+        else if (/^[a-z]{3,}$/.test(name) && !/^[a-z](?:max|min|avg|rms|tot|net|eff|eq|in|out|end|ref)$/.test(name)) own = `\\text{${name}}`;
+      }
       return { t: "sym", name, a: parseTex(own ?? name, undefined, unknown) };
     }
     if (cmd === "term") {

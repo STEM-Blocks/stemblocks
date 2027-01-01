@@ -77,7 +77,14 @@ function numbers(all: readonly number[], log: boolean, locale: string): { s: str
 /** "Pressure (10⁵ Pa)" */
 const named = (name: string, unit: string | undefined, p: number) => {
   const u = [p ? power(p) : "", unit && unit !== "1" ? unitText(unit) : ""].filter(Boolean).join(" ");
-  return u ? `${name}${name ? " " : ""}(${u})` : name;
+  return u ? (name ? `${name} (${u})` : p ? `(${u})` : u) : name;
+};
+/** Whether an axis label is only the unit itself, as in "mm" or "(mm)" for unit "mm". */
+const isJustUnit = (s: string, unit: string | undefined): boolean => {
+  if (!unit || unit === "1") return false;
+  const flat = (u: string) => unitText(u.trim()).replace(/[\s·\u202f]+/g, "·");
+  const bare = s.trim().replace(/^[(\[](.+)[)\]]$/, "$1");
+  return flat(bare) === flat(unit);
 };
 
 /**
@@ -178,16 +185,19 @@ export function layout(all: readonly Sheet[], w: number, o: ChartLook): Chart[] 
     const yAt = yShown.map(sy.from);
     const n = numbers(yShown, plot.log.y, locale);
     // Its name is only written where it says more than the title and the name of the curve
-    const said = text(unitTold(plot.raw.yLabel, plot.yUnit, locale));
+    const rawY = rawPick(plot.raw.yLabel, locale);
+    const onlyUnitY = isJustUnit(rawY, plot.yUnit);
+    const said = onlyUnitY ? "" : text(unitless(rawY, plot.yUnit));
     const known = [text(plot.raw.title), ...(plot.y.length === 1 ? [text(plot.y[0].label)] : [])].map((s) => s.toLowerCase());
     const name = known.includes(said.toLowerCase()) ? "" : said;
-    const yName = name || n.p ? named(name, name || plot.y.length === 1 || plot.raw.yUnit ? sy.unit : undefined, n.p) : "";
+    const yName = name || n.p || onlyUnitY ? named(name, name || onlyUnitY || plot.y.length === 1 || plot.raw.yUnit ? sy.unit : undefined, n.p) : "";
     const { right } = plot;
     const s2 = scaleOf(right?.unit, gaps(plot, true), !!right?.log, o.env);
     const shown2 = !right || !curves.y2 ? [] : round(s2, curves.y2, right.log);
     const at2 = shown2.map(s2.from);
     const n2 = numbers(shown2, !!right?.log, locale);
-    const name2 = right ? named(text(unitTold(plot.raw.right?.label, right.unit, locale)), s2.unit, n2.p) : "";
+    const rawR = rawPick(plot.raw.right?.label, locale);
+    const name2 = right ? named(isJustUnit(rawR, right.unit) ? "" : text(unitless(rawR, right.unit)), s2.unit, n2.p) : "";
     return { plot, curves, sides, last, sy, yAt, n, yName, at2, n2, name2, need2: right ? Math.max(0, ...n2.s.map((s) => measure(s, SMALL))) + 12 : 0, need: Math.max(0, ...n.s.map((s) => measure(s, SMALL))) + 12 };
   });
   const l = Math.round(Math.min(w * 0.4, Math.max(PAD.l, ...rows.map((q) => q.need))));
@@ -241,7 +251,8 @@ export function layout(all: readonly Sheet[], w: number, o: ChartLook): Chart[] 
       const Y2 = (v: number) => b - (((log ? (v > 0 ? flat(v) : NaN) : v) - lo) / (hi - lo)) * (b - t);
       y2 = { Y: Y2, ticks: at2.map((v, i) => ({ v, at: Y2(v), s: n2.s[i] })), name: name2, base: log ? b : Y2(Math.min(Math.max(0, curves.y2[0]), curves.y2[1])) };
     }
-    const rawX = last ? unitless(rawPick(raw.xLabel, locale) || rawPick(own?.label, locale), plot.xUnit) : "";
+    const xRawPick = last ? (rawPick(raw.xLabel, locale) || rawPick(own?.label, locale)) : "";
+    const rawX = last && !isJustUnit(xRawPick, plot.xUnit) ? unitless(xRawPick, plot.xUnit) : "";
     const xName = last ? named(plainMaths(rawX, symTex), sx.unit, xn.p) : "";
     const xNameRaw = mathSpans(rawX).some((q) => q.t === "tex") ? named(rawX, sx.unit, xn.p) : undefined;
     const chart: Chart = {
@@ -271,8 +282,10 @@ function ring({ plot, curves, sides }: Sheet, w: number, o: ChartLook): Chart {
   const n = numbers(shown, false, locale);
   const at = shown.map(s.from);
   const rim: [number, number] = [s.from(out[0]), s.from(out[1])];
-  const name = plainMaths(unitTold(plot.raw.yLabel, plot.yUnit, locale), (q) => infoOf(o.doc, q)?.tex);
-  const yName = name || n.p ? named(name, s.unit, n.p) : "";
+  const rawY = rawPick(plot.raw.yLabel, locale);
+  const onlyUnitY = isJustUnit(rawY, plot.yUnit);
+  const name = onlyUnitY ? "" : plainMaths(unitless(rawY, plot.yUnit), (q) => infoOf(o.doc, q)?.tex);
+  const yName = name || n.p || onlyUnitY ? named(name, s.unit, n.p) : "";
   const t = yName ? 18 : 2;
   const side = polar.angles === "none" ? 6 : Math.ceil(measure(polar.angles === "degrees" ? "180°" : "3π/2", SMALL)) + 9;
   const R = Math.max(30, Math.min(tall(plot, o, plot.equal === true) / 2 - 18, w / 2 - side));

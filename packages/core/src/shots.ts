@@ -7,7 +7,7 @@ import { dark, light } from "./look.ts";
 import { contactSheet, pageView } from "./preview.ts";
 import { marksOf } from "./raster.ts";
 import { parseCite, UNFOCUSED, type Stem } from "./stem.ts";
-import { pick, withUnit } from "./text.ts";
+import { pick, plain, withUnit } from "./text.ts";
 import type { Face, Mode } from "./types.ts";
 
 export type Aim = {
@@ -21,6 +21,7 @@ export type Drawn = {
   picture: Picture; /** Pictures on the sheet */ count: number;
   /** The numbers on the parts */ marks: { n: number; node: string; type: string; about: string }[];
   /** Words that cover each other or leave the picture */ trouble: string[];
+  /** Each beat's words with live numbers filled in, when `beats` is true */ beats?: string[];
 };
 
 /** Brings the block to its beat. A beat that asks first is shown after the answer, unless `waiting`. */
@@ -88,6 +89,8 @@ export function draw(s: Stem, o: Shot): Drawn {
     return { picture: page.picture, count: 1, trouble: page.trouble, marks: (marks ?? []).map((m) => ({ n: m.n, node: m.node, type: flat.nodes[m.node].type, about: pick(flat.nodes[m.node].about, "en") })) };
   }
   const pages: Canvas[] = [];
+  const beatWords: string[] = [];
+  const wordsOf = (w: Record<string, import("./text.ts").Part[]>) => plain(w[s.locale] ?? w.en ?? w[""] ?? Object.values(w)[0] ?? [], s.env, s.locale);
   const add = (title: string, where: string) => {
     const page = pageView(s, { ...look, plain: o.plain }, title);
     trouble.push(...page.trouble.map((q) => `${where}: ${q}`));
@@ -96,16 +99,28 @@ export function draw(s: Stem, o: Shot): Drawn {
   if (o.beats) {
     if (!s.beats.length) throw new Error("This block has no story");
     for (const [i, b] of s.beats.entries()) {
+      const compiled = s.block.say[i];
+      let askLine = "";
       // A beat that asks first is shown twice: while the question waits, and after the answer
       if (b.ask) {
         toBeat(s, b.id, true);
         own(s, o);
         // The title would give the answer away, so the page keeps it back too
         add(`${i + 1}. The question`, `${b.id}, question`);
+        if (compiled?.ask) {
+          const q = wordsOf(compiled.ask.question);
+          const opts = compiled.ask.options?.map((x) => `${wordsOf(x.text)}${x.right ? "*" : ""}`).join(" | ");
+          askLine = opts ? `\n   Q: ${q} [${opts}]` : `\n   Q: ${q}`;
+        }
       }
       toBeat(s, b.id);
       own(s, o);
       add([`${i + 1}. ${pick(b.title, s.locale)}`, clock()].filter(Boolean).join(", "), b.id);
+      if (compiled) {
+        const title = pick(b.title, s.locale);
+        const body = wordsOf(compiled.words);
+        beatWords.push(`${i + 1}. ${title ? `${title}: ` : ""}${body}${askLine}`);
+      }
     }
   } else if (o.review) {
     const base = { ...s.snap.params };
@@ -164,5 +179,5 @@ export function draw(s: Stem, o: Shot): Drawn {
     s.seek(t);
     add(clock(), `t=${t}`);
   }
-  return { picture: contactSheet(pages, look.background, !!o.dark), count: pages.length, marks: [], trouble };
+  return { picture: contactSheet(pages, look.background, !!o.dark), count: pages.length, marks: [], trouble, ...(beatWords.length ? { beats: beatWords } : {}) };
 }
