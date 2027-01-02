@@ -4,7 +4,7 @@ import { copyEnv, nearest, Scope, symbols, type Ast, type Env, type Fn } from ".
 import { figures, isGap, type Gap, type Quantity } from "./shown.ts";
 import { compileSide, type Side } from "./side.ts";
 import { unitsOf } from "./legend.ts";
-import { isForce } from "./landed.ts";
+import { isForce, speedStop } from "./landed.ts";
 import { counts, Sim, tryCompile, type Program } from "./model.ts";
 import { light, type RGB, type Tone } from "./look.ts";
 import { fiveOf } from "./marking.ts";
@@ -34,7 +34,9 @@ export type CSeries = { f: Fn; /** The same for people: 0 where only rounding is
   /** Against the second axis */
   right: boolean;
   /** Model slots this curve reads directly, for linking */
-  deps: number[] };
+  deps: number[];
+  /** Landing time for an analytical ballistic speed curve without its own body node */
+  stop?: (sim: Sim) => number };
 export type Pattern = "dots" | "mixed";
 /** The words of a name in each language, or under "" when there is only one */
 export type Name = Record<string, readonly Part[]>;
@@ -224,10 +226,15 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
       const force = p.land && kind === "time" && isForce(unitAt(i) ?? raw.yUnit) ? sDeps.filter((d) => moving.has(d)) : [];
       const body = force.length && p.land?.find((l) => force.every((d) => l.own.has(d)));
       const show = body ? (e: Env) => (e[body.mark] ? 0 : visible?.(e) ?? 1) : visible;
+      const moved = sDeps.filter((d) => moving.has(d));
+      const landedAlready = moved.length > 0 && !!p.land?.some((l) => moved.every((d) => l.own.has(d)));
+      const stop = kind === "time" && p.land?.length && yCompiled && !sample && !band && !landedAlready
+        ? speedStop(p, yCompiled.f, yCompiled.deps, unitAt(i) ?? raw.yUnit)
+        : undefined;
       const label = q.label ?? known?.label;
       const tex = realTex(src, q.tex ?? known?.tex, label);
       return { band, right: q.axis === "right", sample, to: q.to === undefined ? undefined : c(q.to, `y.${i}.to`), between: q.between && [c(q.between[0], `y.${i}.between.0`), c(q.between[1], `y.${i}.between.1`)], err: pair(q.err, "err"), errX: pair(q.errX, "errX"),
-        f: yCompiled?.f ?? (() => NaN), read: yCompiled ? tidy(yCompiled, inner) : () => NaN, deps: sDeps, src, label, named: !!q.label, tex, unit: unitAt(i), ...figures(q.digits, about(src), yCompiled?.ast, unitAt(i), about), gap: isGap(src, unitAt(i), info), show, tone: (q.tone as Tone) ?? TONES[i % TONES.length], fill: !!q.fill, dash: !!q.dash, as, width: q.width === undefined ? undefined : c(q.width, `y.${i}.width`), x: q.x === undefined ? undefined : c(q.x, `y.${i}.x`), inside: !!q.inside, mark: as !== "boxes" && (q.mark ?? !band) };
+        f: yCompiled?.f ?? (() => NaN), read: yCompiled ? tidy(yCompiled, inner) : () => NaN, deps: sDeps, stop, src, label, named: !!q.label, tex, unit: unitAt(i), ...figures(q.digits, about(src), yCompiled?.ast, unitAt(i), about), gap: isGap(src, unitAt(i), info), show, tone: (q.tone as Tone) ?? TONES[i % TONES.length], fill: !!q.fill, dash: !!q.dash, as, width: q.width === undefined ? undefined : c(q.width, `y.${i}.width`), x: q.x === undefined ? undefined : c(q.x, `y.${i}.x`), inside: !!q.inside, mark: as !== "boxes" && (q.mark ?? !band) };
     });
     tellApart(doc, y, raw.y);
     const second = y.find((s) => s.right);
@@ -409,7 +416,13 @@ export function samplePlot(c: CPlot, sim: Sim, given: Env, n = N): Omit<Curves, 
   const scratch = roomFor(given, e);
   copyInto(scratch, e);
   const t = e[p.t];
-  const [from, b] = [c.from(e), c.to(e)];
+  const [from, rawTo] = [c.from(e), c.to(e)];
+  const stopOf = (s: CSeries) => {
+    const end = sim.stops(s.deps);
+    return Number.isFinite(end) ? end : (s.stop?.(sim) ?? Infinity);
+  };
+  const stops = c.kind === "time" && p.land && sim.rest ? c.y.map(stopOf) : undefined;
+  const b = !c.raw.over && stops ? Math.min(p.duration(e), Math.max(rawTo, ...stops.filter(Number.isFinite))) : rawTo;
   // An axis in powers of ten has no zero
   const even = c.log.x && (c.raw.x === undefined || !!c.polar);
   const a = even && !(from > 0) ? b * 1e-4 : from;
@@ -426,7 +439,6 @@ export function samplePlot(c: CPlot, sim: Sim, given: Env, n = N): Omit<Curves, 
   // Where a point that goes along will come, so that the axis has room for it from the start
   const goes = c.kind === "time" ? c.points.filter((q) => q.moves) : [];
   const far = goes.map((): [number, number] => [Infinity, -Infinity]);
-  const stops = c.kind === "time" && p.land && sim.rest ? c.y.map((s) => sim.stops(s.deps)) : undefined;
   const pass = (n: number, at: (i: number) => number, of: (s: CSeries) => boolean, had?: { from: (i: number) => number; run: Float64Array; xs: Float64Array }) => {
     const run = new Float64Array(n + 1);
     // What the even samples have worked out already is taken over
@@ -479,7 +491,7 @@ export function samplePlot(c: CPlot, sim: Sim, given: Env, n = N): Omit<Curves, 
         const [lim, m] = [limits[k], more[k]];
         const x = s.x ? (xss[k][i] = s.x(q)) : xs[i];
         // A little over the edge is still on it
-        const y = stops && v > stops[k] ? NaN : lim && !(v >= lim[0] - 1e-9 * Math.abs(b - a) && v <= lim[1] + 1e-9 * Math.abs(b - a)) ? NaN : s.sample ? 0 : s.f(q);
+        const y = stops && v > stops[k] + 1e-12 * Math.max(1, Math.abs(b - a)) ? NaN : lim && !(v >= lim[0] - 1e-9 * Math.abs(b - a) && v <= lim[1] + 1e-9 * Math.abs(b - a)) ? NaN : s.sample ? 0 : s.f(q);
         ys[k][i] = y;
         if (!m) continue;
         if (m.to) m.to[i] = s.to!(q);
@@ -750,7 +762,8 @@ export function markerOf(c: CPlot, sim: Sim, given: Env, paused = false): Curves
     const now = scratch[c.slot];
     let last = -Infinity;
     c.y.forEach((s, i) => {
-      const end = sim.stops(s.deps);
+      const a = sim.stops(s.deps);
+      const end = Number.isFinite(a) ? a : (sim.rest ? (s.stop?.(sim) ?? Infinity) : Infinity);
       last = Math.max(last, end);
       if (!(now > end) || !Number.isFinite(out.xs[i])) return;
       const q = place(c, sim.fill(scratch, end, c.along), e);
