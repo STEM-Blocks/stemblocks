@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { project } from "../src/camera.ts";
 import { arrange, boxOf, type Box } from "../src/dodge.ts";
-import { aimOf, leadOf, placed } from "../src/places.ts";
+import { aimOf, leadOf, placed, slid } from "../src/places.ts";
+import { crossing } from "../src/math.ts";
 import type { LabelItem } from "../src/scene.ts";
 import { Stem } from "../src/stem.ts";
 import { toSvg } from "../src/svg.ts";
@@ -108,4 +109,41 @@ test("the box beside an arrow touches neither it nor its line, at every angle", 
   }
   assert.deepEqual(aimOf(100, 0, [0, 0, 80, 0]), [72, 0]);
   assert.equal(leadOf([0, 0, 40, 18], 45, 9), undefined, "no line where the name stands right there");
+});
+
+test("slid clamps near-edge labels strictly inside viewport padding", () => {
+  const b: Box = [-12, 100, 88, 118];
+  const [dx, dy] = slid(b, -4, 109, 600, 300, 7);
+  assert.ok(b[0] + dx >= 7, `left edge still clipped: ${b[0] + dx}`);
+  assert.equal(dy, 0);
+  const r: Box = [530, 100, 620, 118];
+  const [rdx] = slid(r, 605, 109, 600, 300, 7);
+  assert.ok(r[2] + rdx <= 593, `right edge still clipped: ${r[2] + rdx}`);
+});
+
+test("leader lines avoid crossing other label boxes and peak-frame label collisions are avoided", () => {
+  const s = make({
+    a: { type: "sphere", at: [0, 0, 0], r: 0.08, label: "center" },
+    ...Object.fromEntries(Array.from({ length: 8 }, (_, k) => [`b${k}`, { type: "sphere", at: [0.62 * Math.cos((k * Math.PI) / 4), 0.62 * Math.sin((k * Math.PI) / 4), 0], r: 0.22 }])),
+    near: { type: "label", at: [0, 1.05, 0], side: "center", text: "blocker label" },
+  });
+  const got = names(s);
+  const a = got.get("a")!;
+  const near = got.get("near")!;
+  if (a.l.lead) {
+    const hit = crossing(near.b[0], near.b[1], near.b[2], near.b[3], a.l.lead[0], a.l.lead[1], a.l.lead[2], a.l.lead[3]);
+    assert.equal(hit, 0, "leader line must not cross another label box");
+  }
+  // Peak-frame collision: a moving sphere briefly rises to y = 1.0 only near t = 3.8
+  const peak = make({
+    fixed: { type: "line", points: [[-2, 0, 0], [2, 0, 0]], label: "rest (8x disp.)" },
+    riser: { type: "sphere", at: [2, "t > 3.5 ? 1.1 : 0", 0], r: 0.2, label: "beam" },
+  });
+  peak.seek(3.8);
+  const atPeak = names(peak);
+  const f = atPeak.get("fixed")!.b;
+  const r = atPeak.get("riser")!.b;
+  const ox = Math.max(0, Math.min(f[2], r[2]) - Math.max(f[0], r[0]));
+  const oy = Math.max(0, Math.min(f[3], r[3]) - Math.max(f[1], r[1]));
+  assert.equal(ox * oy, 0, `labels overlapped at peak frame: ${JSON.stringify(f)} vs ${JSON.stringify(r)}`);
 });

@@ -14,13 +14,13 @@ const DIRS: V3[] = HALVES.flatMap((x) => HALVES.flatMap((y) => HALVES.map((z): V
 /** The directions along the axes */
 const SIDES = DIRS.flatMap((d, i) => (Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) === 1 && d.some((v) => Math.abs(v) === 1) ? [i] : []));
 /** How the two pictures stand: the middle of the live one and of the other in shares of the whole, and their scale. */
-export type Cells = { across: boolean; scale: number; live: [number, number]; step: [number, number]; /** Top of the scene above its middle, with its words */ top: number };
-/** Words of a scene that is drawn smaller get a little smaller too. */
-export const wordScale = (scale: number): number => Math.min(1, Math.max(0.74, scale + 0.25));
+export type Cells = { across: boolean; scale: number; live: [number, number]; step: [number, number]; /** Top of the scene above its middle, with its words */ top: number; /** Horizontal midpoint of the scene relative to camera center */ mid?: number };
+/** Words of a scene that is drawn smaller get smaller in step, while staying crisp. */
+export const wordScale = (scale: number): number => Math.min(1, Math.max(0.62, scale * 0.72 + 0.3));
 /** Two pictures may be this much larger than one in the scale that the block keeps */
 const LARGEST = 1.6;
 /** The room that a name of a case takes, in lines of text */
-const NAME = 1.6;
+const NAME = 1.2;
 
 export class Reach {
   private readonly points = DIRS.map((): V3 | null => null);
@@ -56,7 +56,7 @@ export class Reach {
     const points = this.points.filter((p): p is V3 => !!p).map(put);
     const line = (row * cam.aspect) / wide;
     const words = [...this.words.values()].map((w) => {
-      const [x, h] = [((w.chars * letter + 14) / wide), w.rows * line];
+      const [x, h] = [((w.chars * letter + 10) / wide), w.rows * line];
       const left = w.side.endsWith("left") ? 1 : w.side.endsWith("right") ? 0 : 0.5;
       const top = w.side.startsWith("top") ? 1.3 : w.side.startsWith("bottom") ? -0.3 : 0.5;
       return { at: put(w.at), x0: -left * x, x1: (1 - left) * x, y0: -top * h, y1: (1 - top) * h };
@@ -76,7 +76,7 @@ export class Reach {
     };
     const name = NAME * line;
     const best = (across: boolean): Cells => {
-      const room = [across ? 0.475 : 0.97, (across ? 0.97 : 0.475) - name];
+      const room = [across ? 0.475 : 0.97, (across ? 0.97 : 0.485) - name];
       // The steady picture may have more room around one setting than two of them need
       let [lo, hi] = [0.2, LARGEST];
       for (let k = 0; k < 12; k++) {
@@ -88,8 +88,9 @@ export class Reach {
       const b = box(lo);
       const [w, h] = [b[2] - b[0], b[3] - b[1] + name];
       // Two flat pictures stand together in the middle, not each in the middle of its half
-      const step: [number, number] = across ? [Math.min(0.5, w + 0.08), 0] : [0, Math.min(0.5, h + 1.5 * line)];
-      return { across, scale: lo, step, top: b[1], live: [-step[0] / 2 - (b[0] + b[2]) / 2, -step[1] / 2 + name / 2 - (b[1] + b[3]) / 2] };
+      const step: [number, number] = across ? [Math.min(0.5, w + 0.04), 0] : [0, Math.min(0.5, h + 0.6 * line)];
+      const mid = (b[0] + b[2]) / 2;
+      return { across, scale: lo, step, top: b[1], mid, live: [-step[0] / 2 - mid, -step[1] / 2 + name / 2 - (b[1] + b[3]) / 2] };
     };
     const [a, b] = [best(true), best(false)];
     return a.scale > b.scale * 1.05 || (a.scale >= b.scale && cam.aspect > 2) ? a : b;

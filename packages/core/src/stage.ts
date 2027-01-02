@@ -4,8 +4,8 @@
  */
 import { project, ray, type Camera } from "./camera.ts";
 import { mountCuts, type CutWords } from "./cuthands.ts";
-import { arrange, type Memory } from "./dodge.ts";
-import { LEAD_SEEN } from "./places.ts";
+import { arrange, boxOf, type Memory } from "./dodge.ts";
+import { LEAD_SEEN, slid } from "./places.ts";
 import type { Env } from "./expr.ts";
 import { dark, light, rgb, type Theme, type Tone } from "./look.ts";
 import type { V3 } from "./math.ts";
@@ -49,6 +49,17 @@ export function uniqueHandles(handles: readonly ScreenHandle[], gap = 28): Scree
     kept.push(h);
   }
   return kept;
+}
+
+/** Shifts a rendered label box so its DOM bounds stay strictly inside its stage or comparison cell. */
+export function clampLabel(side: string, px: number, py: number, mw: number, mh: number, w: number, h: number, cam: Pick<Camera, "offset" | "across">, key: string, pad = 4): [number, number] {
+  if (!mw || !mh) return [0, 0];
+  const two = !!cam.offset;
+  const cellW = two && cam.across ? w / 2 : w;
+  const cellH = two && cam.across === false ? h / 2 : h;
+  const second = key === "case:1" || key.startsWith("pin:");
+  const box = boxOf(side, px, py, mw, mh, [0, 0, 0, 0]);
+  return slid(box, px, py, cellW, cellH, pad, second ? w - cellW : 0, second ? h - cellH : 0);
 }
 
 /** Chrome may send the first move before cancelling a vertical pan. Handles own both axes. */
@@ -202,6 +213,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     const { solving } = stem;
     const alone = !stem.snap.playing && (solving || (!watching && !stem.hurried && !grab?.moved && performance.now() - painted > REST));
     const quality = full || alone ? 1 : pace.quality;
+    if (full || alone) letter = grown();
     stem.fit(w);
     const phone = w > 0 && w < 480;
     stem.theme = theme;
@@ -219,7 +231,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     const ruled = measure.items(theme, cam);
     const all = pale.length || ways.length || ruled.length || runs.length ? [...runs, ...pale, ...(gl && !cam.offset ? outlines(pale, cam, theme) : []), ...ways, ...items, ...ruled] : items;
     const wide = (phone ? 7.4 : 8.4) * letter;
-    const places = stem.places({ w, h, letter: wide, handles: shownHandles }, false, w / h, host.parentElement?.hasAttribute("data-wide-story"));
+    const places = stem.places({ w, h, letter: wide, handles: shownHandles }, !stem.duration, w / h, host.parentElement?.hasAttribute("data-wide-story"));
     arrange(cam.offset ? all : items, cam, { env: stem.env, w, h, letter: wide, locale: stem.locale, memory: sides, places, handles: shownHandles, fade: stem.focused ? stem.fade : undefined, live: full || alone ? undefined : sides });
     const focus = stem.focused;
     if (gl && ctx) {
@@ -261,7 +273,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   // ---------------------------------------------------------------- words
 
-  type Word = { el: HTMLElement; lead?: SVGPathElement; src: unknown; live: { at: Text | HTMLElement; k: number; was?: string }[]; seen: number; side?: string; /** When it was last asked what lies behind it */ asked?: number };
+  type Word = { el: HTMLElement; lead?: SVGPathElement; src: unknown; live: { at: Text | HTMLElement; k: number; was?: string }[]; seen: number; side?: string; /** When it was last asked what lies behind it */ asked?: number; mw?: number; mh?: number; mkey?: string };
   const pool = new Map<string, Word>();
   let round = 0;
   let readTick = -1;
@@ -311,9 +323,9 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     const fresh = readTick !== stem.readTick;
     if (fresh) readTick = stem.readTick;
     let looked = !theme.dark;
-    const { nameless } = stem;
     clearTimeout(grounding);
     grounding = setTimeout(grounds, 120);
+    const drawn: { l: LabelItem; q: Word; p: [number, number] | null; a: number; dirty: boolean }[] = [];
     for (const l of items) {
       if (l.t !== "label") continue;
       let q = pool.get(l.key);
@@ -322,8 +334,17 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
         q.lead?.remove();
         q = undefined;
       }
-      if (!q) pool.set(l.key, (q = build(l)));
+      let dirty = false;
+      if (!q) {
+        pool.set(l.key, (q = build(l)));
+        dirty = true;
+      }
       q.seen = round;
+      const mkey = `${l.size ?? 1}|${letter}`;
+      if (q.mkey !== mkey) {
+        q.mkey = mkey;
+        dirty = true;
+      }
       if (l.size) {
         q.el.style.fontSize = `${l.size}em`;
         q.el.style.setProperty("--casing", `${casingOf(l.size).toFixed(1)}px`);
@@ -338,11 +359,21 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
         const s = x.t === "tex" ? texNow(x, env, stem.locale) : partText(x, env, stem.locale);
         if (one.was === s) continue;
         one.was = s;
+        dirty = true;
         if (x.t === "tex") (one.at as HTMLElement).innerHTML = maths(s);
         else (one.at as Text).data = s;
       }
-      const p = put(l.at);
-      const a = nameless ? 0 : l.alpha * stem.fade(l.node);
+      drawn.push({ l, q, p: put(l.at), a: l.alpha * stem.fade(l.node), dirty });
+    }
+    // Single batched read pass for changed labels so clamping uses exact rendered dimensions without thrashing
+    for (const d of drawn) {
+      if (d.dirty || d.q.mw === undefined) {
+        d.q.mw = d.q.el.offsetWidth;
+        d.q.mh = d.q.el.offsetHeight;
+      }
+    }
+    for (const { l, q, p, a } of drawn) {
+      const [cx, cy] = p && a > 0.2 ? clampLabel(l.side, p[0], p[1], q.mw ?? 0, q.mh ?? 0, w, h, cam, l.key) : [0, 0];
       if (l.lead && p && a > 0.2) {
         if (!q.lead) {
           q.lead = leads.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "path"));
@@ -350,7 +381,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
           const own = q.el.style.getPropertyValue("--tone");
           if (own) q.lead.style.setProperty("--tone", own);
         }
-        const [x0, y0, x1, y1] = l.lead.map((v) => v.toFixed(1));
+        const [x0, y0, x1, y1] = [l.lead[0] + cx, l.lead[1] + cy, l.lead[2], l.lead[3]].map((v) => v.toFixed(1));
         q.lead.setAttribute("d", `M${x0} ${y0}L${x1} ${y1}`);
         q.lead.style.opacity = String(Math.round(a * 100 * LEAD_SEEN) / 100);
       } else if (q.lead) {
@@ -365,11 +396,11 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       if (p) {
         // A name that steps aside goes there, and does not jump
         const [sx, sy] = l.step ?? [0, 0];
-        q.el.style.transform = `translate(${(p[0] - sx).toFixed(1)}px, ${(p[1] - sy).toFixed(1)}px)`;
+        q.el.style.transform = `translate(${(p[0] + cx - sx).toFixed(1)}px, ${(p[1] + cy - sy).toFixed(1)}px)`;
         const goes = `${l.side} ${sx.toFixed(0)} ${sy.toFixed(0)}`;
         if (q.side !== goes) {
-          const [a, b] = GOES[l.side] ?? GOES.right;
-          q.el.style.translate = `calc(${a} + ${sx.toFixed(1)}px) calc(${b} + ${sy.toFixed(1)}px)`;
+          const [ga, gb] = GOES[l.side] ?? GOES.right;
+          q.el.style.translate = `calc(${ga} + ${sx.toFixed(1)}px) calc(${gb} + ${sy.toFixed(1)}px)`;
           // A place for the whole run is gone to frame by frame
           if (l.steady) delete q.el.dataset.steps;
           else if (q.side && (l.free || l.shaft || l.autoSide)) q.el.dataset.steps = "";
