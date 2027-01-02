@@ -1,14 +1,17 @@
 "use client";
 import { parseCite, type Answer, type Stem, type StemDoc, type Text } from "@sulur/stemblocks";
-import { beside, figures, infoOf, inLocale, isGap, math, mathSpans, partText, plain, rawPick, texNow, told, replyOf, toneCss, type CAsk, type Part } from "@sulur/stemblocks/internal";
+import { beside, figures, infoOf, inLocale, isGap, math, mathSpans, partText, plain, plainMaths, rawPick, texNow, texText, told, replyOf, toneCss, type CAsk, type Part } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { askOf, orWait, said, useBlock, useLive, useMaybeSnap, useSnap, useStem } from "./root.tsx";
+import { zoomOf } from "./seat.tsx";
 import { Guessing } from "./guess.tsx";
 import { Icon } from "./icons.tsx";
 import { StemControls } from "./panels.tsx";
+import { afterRight } from "./reply.ts";
 import { goalsOf, lowOf, roomOf, type Goal } from "./reach.ts";
 import { unsaid } from "./named.ts";
+import { changedSettings, unexplained } from "./storyNotes.ts";
 import { tied } from "./tied.ts";
 import { lacks, sentences } from "./waiting.ts";
 
@@ -30,8 +33,8 @@ function LiveTex({ p }: { p: Part & { t: "tex" } }) {
   const html = useMemo(() => ({ __html: drawTex(stem, tex, texNow(p, stem.env, stem.locale)) }), [stem, tex, p]);
   return <span data-slot="stem-tex" ref={ref} suppressHydrationWarning dangerouslySetInnerHTML={html} />;
 }
-/** x1 reads as x with a small 1. */
-const texName = (n: string) => n.replace(/^([A-Za-z])(\w+)$/, "$1_{$2}");
+/** x1 reads as x with a small 1, and a whole word such as tension stays a word. */
+const texName = (n: string) => /^[a-z]{5,}$/.test(n) ? `\\text{${n}}` : n.replace(/^([A-Za-z])(\w+)$/, "$1_{$2}");
 /** The symbol of a name in the model, as maths. */
 export const symbolOf = (stem: Stem, name: string, tex?: string): string => tex ?? infoOf(stem.block.doc, name)?.tex ?? texName(name);
 
@@ -57,24 +60,60 @@ function LivePart({ p }: { p: Part & { t: "value" } }) {
 }
 /**
  * The words of a beat. While a slow run has not reached the moment that they tell about, the sentences with its
- * numbers wait, and one line says why.
+ * numbers wait, and one line says why. A sentence about something that is still to come, such as a landing, waits
+ * too, and its room is kept so that nothing below it moves.
  */
 function Telling({ parts }: { parts: readonly Part[] }) {
   const { stem, words } = useBlock();
   const all = useMemo(() => sentences(parts), [parts]);
   const waits = (s: Stem) => (s.counting ? all.map((x) => lacks(x, s.env)) : all.map(() => false));
+  const soon = (s: Stem) => all.map((x) => s.tooSoon(x));
   const ref = useLive<HTMLParagraphElement>(stem, (el, s) => {
     const now = waits(s);
-    now.forEach((on, i) => ((el.children[i] as HTMLElement).hidden = on));
+    const early = soon(s);
+    now.forEach((on, i) => {
+      const one = el.children[i] as HTMLElement;
+      one.hidden = on;
+      one.ariaHidden = early[i] ? "true" : null;
+      if (early[i]) one.dataset.soon = "";
+      else delete one.dataset.soon;
+    });
     (el.lastElementChild as HTMLElement).hidden = !now.includes(true);
   }, 100);
   const now = waits(stem);
+  const early = soon(stem);
   return (
     <p ref={ref}>
-      {all.map((x, i) => <span key={i} hidden={now[i]} suppressHydrationWarning><Rich parts={x} /></span>)}
+      {all.map((x, i) => <span key={i} data-slot="stem-sentence" data-soon={early[i] ? "" : undefined} aria-hidden={early[i] || undefined} hidden={now[i]} suppressHydrationWarning><Rich parts={x} /></span>)}
       <small data-slot="stem-wait" hidden={!now.includes(true)} suppressHydrationWarning>{words.countingAll}</small>
     </p>
   );
+}
+
+function Changes() {
+  const { stem, words } = useBlock();
+  useSnap(stem, (s) => s.units);
+  useSnap(stem, (s) => s.changes);
+  const items = changedSettings(stem);
+  return items.length ? <small data-slot="stem-note">{words.changed}: {items.join(" · ")}</small> : null;
+}
+
+export function Where({ tex, linked }: { tex: string; linked: readonly string[] }) {
+  const { stem, words } = useBlock();
+  const beat = useSnap(stem, (s) => s.beat);
+  const waits = useSnap(stem, () => !!stem.asking);
+  const version = useSnap(stem, (s) => s.version);
+  const names = useMemo(() => unexplained(stem, tex, linked), [stem, beat, waits, version, tex, linked]);
+  if (!names.length) return null;
+  return <small data-slot="stem-note">{words.where} {names.map((name, i) => {
+    const symbol = symbolOf(stem, name);
+    return <Fragment key={name}>{i > 0 && " · "}<StemTex>{symbol}</StemTex> <Named text={infoOf(stem.block.doc, name)?.label} tex={symbol} /> = <StemValue name={name} /></Fragment>;
+  })}</small>;
+}
+
+function InlineEquation({ parts }: { parts: readonly Part[] }) {
+  const tex = parts.flatMap((p) => p.t === "tex" && p.s.includes("=") ? [p.s] : []).join(" ");
+  return tex ? <Where tex={tex} linked={Array.from(tex.matchAll(/\\sym\{(\w+)\}/g), (m) => m[1])} /> : null;
 }
 
 /** An own colour of the document, where the page needs it. */
@@ -124,8 +163,8 @@ export function unlight(stem: Stem): void {
 /** Text with live values, maths and pointers, as `say` and `about` have it. In a button, `flat` leaves the pointers as words. */
 export function Rich({ parts, flat = false }: { parts: readonly Part[]; flat?: boolean }): ReactNode {
   return tied(parts).map(({ part: p, before, after }, i) => {
-    const it = p.t === "text" ? p.s : p.t === "tex" ? p.live ? <LiveTex p={p} /> : <StemTex>{p.s}</StemTex> : p.t === "ref" ? <StemRef to={p.to}>{p.s}</StemRef> : <LivePart p={p} />;
-    if (flat && p.t === "ref") return before + p.s + after;
+    const it = p.t === "text" ? p.s : p.t === "tex" ? p.live ? <LiveTex p={p} /> : <StemTex>{p.s}</StemTex> : p.t === "ref" ? <StemRef to={p.to}><Maths text={p.s} /></StemRef> : <LivePart p={p} />;
+    if (flat && p.t === "ref") return <Fragment key={i}>{before}<Maths text={p.s} />{after}</Fragment>;
     return before || after ? <span key={i} data-slot="stem-tied">{before}{it}{after}</span> : <Fragment key={i}>{it}</Fragment>;
   });
 }
@@ -142,6 +181,8 @@ export function Named({ text, tex }: { text: Text | undefined; tex?: string }): 
   const { stem } = useBlock();
   const said = rawPick(text, stem.locale);
   const raw = tex ? (beside(said, tex) as string) : said;
+  // "f(x_q)" beside the symbol f(x_q) is the symbol
+  if (tex && bareTex(plainMaths(raw)) === bareTex(texText(tex))) return null;
   const spans = tex ? mathSpans(raw) : [];
   const last = spans.at(-1);
   if (last?.t === "text") {
@@ -252,6 +293,32 @@ function led(el: HTMLElement, touring: boolean): boolean {
   return top < innerHeight && bottom > on.screen.getBoundingClientRect().bottom;
 }
 
+const LIST: CSSProperties = { display: "grid", gap: "0.375rem", margin: "0.25rem 0 0", padding: 0, listStyle: "none" };
+const IDEA: CSSProperties = { display: "block", textAlign: "start", fontWeight: 650 };
+/** What to take along, below the last beat. A press on an idea goes to the beat that shows it. */
+function InShort({ go }: { go: (beat: string) => void }) {
+  const { stem, words } = useBlock();
+  const id = useId();
+  const { learn } = stem.block;
+  if (!learn.length) return null;
+  const textOf = (w: Parameters<typeof inLocale>[0]) => inLocale(w, stem.locale).map((p) => ("s" in p ? p.s : "")).join("").trim();
+  // A reason that its step has told word for word is not told again: a list of one line each leaves room for the chart
+  const told = new Map(stem.block.say.map((s) => [s.beat.id, textOf(s.words)]));
+  return (
+    <section data-slot="stem-short" aria-labelledby={id} style={{ fontSize: "0.875rem", lineHeight: 1.4 }}>
+      <p id={id} data-slot="stem-panel-title">{words.inShort}</p>
+      <ul style={LIST}>
+        {learn.map((l, i) => (
+          <li key={i}>
+            <button type="button" data-slot="stem-ref" style={IDEA} onClick={() => go(l.beat)}><Rich parts={inLocale(l.idea, stem.locale)} flat /></button>
+            {!told.get(l.beat)?.includes(textOf(l.because)) && <Rich parts={inLocale(l.because, stem.locale)} />}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** The words of the block: what it shows, the beat of the story, or the part that was picked. */
 export function StemStory(props: ComponentProps<"div">) {
   const { stem, words, onAsk } = useBlock();
@@ -265,10 +332,11 @@ export function StemStory(props: ComponentProps<"div">) {
   const now = at < 0 ? undefined : block.say[at];
   const part = picked ? block.doc.nodes[picked] : undefined;
   const about = part && partAbout(stem, picked!);
-  const text = (w: Parameters<typeof inLocale>[0]) => {
-    const all = sentences(inLocale(w, stem.locale));
+  const text = (w: Parameters<typeof inLocale>[0], right = false) => {
+    const parts = inLocale(w, stem.locale);
+    const all = sentences(right ? afterRight(parts, words.right) : parts);
     const there = stem.counting ? all.filter((x) => !lacks(x, stem.env)) : all;
-    return there.map((x) => plain(x, stem.env, stem.locale)).join("") + (there.length < all.length ? ` ${words.countingAll}` : "");
+    return there.filter((x) => !stem.tooSoon(x)).map((x) => plain(x, stem.env, stem.locale)).join("") + (there.length < all.length ? ` ${words.countingAll}` : "");
   };
   const reply = now?.ask && replyOf(stem);
 
@@ -285,7 +353,8 @@ export function StemStory(props: ComponentProps<"div">) {
     const frame = stage.current!;
     const panel = frame.firstElementChild!;
     const measure = () => {
-      frame.style.height = panel.getBoundingClientRect().height + "px";
+      // In the whole window the words are drawn larger, and the height here is in their own pixels
+      frame.style.height = panel.getBoundingClientRect().height / zoomOf(panel) + "px";
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -373,7 +442,17 @@ export function StemStory(props: ComponentProps<"div">) {
             <>
               {now.ask?.guess ? <Guessing ask={now.ask} guess={now.ask.guess} keep={keep} /> : now.ask && <Question ask={now.ask} chosen={chosen} skip={() => { keep(); stem.answer("skipped"); }} />}
               {/* The title says what the reader will understand, so it comes after the choice */}
-              {!waits && <div data-slot="stem-say"><p data-slot="stem-panel-title"><Named text={now.beat.title} /></p><Telling parts={inLocale(now.words, stem.locale)} /></div>}
+              {!waits && <div data-slot="stem-say">
+                <p data-slot="stem-panel-title"><Named text={now.beat.title} /></p>
+                <Telling parts={inLocale(now.words, stem.locale)} />
+                <Changes />
+                {!now.show.equations.length && <InlineEquation parts={inLocale(now.words, stem.locale)} />}
+              </div>}
+              {!waits && at === beats.length - 1 && <InShort go={(id) => {
+                // The list goes away, so the focus moves to the steps above it
+                box.current!.querySelector<HTMLElement>("[data-first]")?.focus({ preventScroll: true });
+                stem.goto(id);
+              }} />}
               {/* On a phone the question and the reply have pushed the steps out of sight */}
               {!waits && now.ask && at < beats.length - 1 && <Button data-kind="main" data-of="on" onClick={() => stem.next()}>{words.next}</Button>}
             </>
@@ -382,7 +461,7 @@ export function StemStory(props: ComponentProps<"div">) {
       </div>
       {!part && !now && bar}
       {!part && !now && <StemControls hiddenOnly />}
-      <Heard text={part ? about ?? "" : !now ? "" : waits ? `${words.predict} ${text(now.ask!.question)}` : `${reply ? `${reply.right ? `${words.right} ` : now.ask!.guess ? "" : `${words.wrong} `}${text(reply.words)} ` : ""}${said(stem, now.beat.title)}. ${text(now.words)}`} on={`${part ? picked : beat}|${waits}|${String(chosen)}`} />
+      <Heard text={part ? about ?? "" : !now ? "" : waits ? `${words.predict} ${text(now.ask!.question)}` : `${reply ? `${reply.right ? `${words.right} ` : now.ask!.guess ? "" : `${words.wrong} `}${text(reply.words, reply.right)} ` : ""}${said(stem, now.beat.title)}. ${text(now.words)}`} on={`${part ? picked : beat}|${waits}|${String(chosen)}`} />
     </div>
   );
 }
@@ -430,7 +509,7 @@ function Question({ ask, chosen, skip }: { ask: CAsk; chosen: Answer | undefined
         <p key={String(chosen)} data-slot="stem-reply" data-outcome={reply.right ? "right" : "wrong"}>
           <small data-slot="stem-chosen" aria-hidden="true">{words.chosen}: <Rich parts={inLocale(reply.text, stem.locale)} flat /></small>
           <b>{reply.right ? words.right : words.wrong}</b>
-          {reply.right ? <> <Rich parts={inLocale(reply.reply, stem.locale)} /></> : <span data-slot="stem-misconception"><Rich parts={inLocale(reply.reply, stem.locale)} /></span>}
+          {reply.right ? <> <Rich parts={afterRight(inLocale(reply.reply, stem.locale), words.right)} /></> : <span data-slot="stem-misconception"><Rich parts={inLocale(reply.reply, stem.locale)} /></span>}
         </p>
       )}
     </div>

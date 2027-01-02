@@ -1,7 +1,7 @@
 /** Internal helpers shared by `@sulur/stemblocks-react`, `@sulur/stemblocks-mcp` and workspace apps. For the library itself; can change without notice. */
 export { compiled, infoOf, inLocale, type CReadout, type Info, type Words } from "./block.ts";
 export type { CLegend, Sign } from "./legend.ts";
-export { lastAt, markerOf, samplePlot, stacks, ticks, ticksAcross, type CPlot, type Curves } from "./plot.ts";
+export { flight, lastAt, markerOf, samplePlot, stacks, ticks, ticksAcross, type CPlot, type Curves } from "./plot.ts";
 export { bars, baseOf, dotOf, edges, inside, layout, open, pathOf, pointsNow, readAt, restOf, ringOf, seen, spot, under, sizeOf, stretches, type Chart, type PointName } from "./chart.ts";
 export { bandOf, isBand, marksOf, stemOf, type ChartMark } from "./marking.ts";
 export type { Side } from "./side.ts";
@@ -27,4 +27,5 @@ export type { Panel, Room } from "./float.ts";
 /** Room for panels on the scene. It comes when it is asked for, because few blocks need it. */
 export const roomFinder = () => import("./float.ts");
 export { changeOf, decimals, figures, isGap, told, toldStep, topOf, typed, unitNow, type Quantity, type ShownUnits, type UnitRow } from "./shown.ts";
-export { beside } from "./apart.ts";
+export { beside, defaultMode, modesOf, realTex } from "./apart.ts";
+export { READ_MS } from "./stem.ts";

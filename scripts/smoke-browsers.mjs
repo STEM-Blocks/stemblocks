@@ -21,9 +21,10 @@ const base = `http://127.0.0.1:${server.address().port}`;
 /** What a reader sees of the first scene: how much of the canvas is painted, or how many shapes the SVG has, and names. */
 const seen = () => {
   const canvas = document.querySelector("[data-slot=stem-canvas]");
-  const small = Object.assign(document.createElement("canvas"), { width: 32, height: 32 }).getContext("2d");
-  small.drawImage(canvas, 0, 0, 32, 32);
-  const dots = small.getImageData(0, 0, 32, 32).data.filter((v, i) => i % 4 === 3 && v > 20).length;
+  // 64x64 avoids WebKit's 2x2 bilinear drawImage skipping thin ~5px lines on phone viewports
+  const small = Object.assign(document.createElement("canvas"), { width: 64, height: 64 }).getContext("2d");
+  small.drawImage(canvas, 0, 0, 64, 64);
+  const dots = small.getImageData(0, 0, 64, 64).data.filter((v, i) => i % 4 === 3 && v > 20).length;
   const svg = document.querySelector("[data-slot=stem-canvas] ~ [data-slot=stem-still] svg");
   const over = svg && document.querySelector("[data-slot=stem-canvas] ~ [data-slot=stem-still] ~ [data-slot=stem-labels]");
   return {

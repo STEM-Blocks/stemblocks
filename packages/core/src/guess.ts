@@ -2,6 +2,7 @@
  * Two ways to predict besides choosing: the reader draws how a curve goes on, or puts a mark where something
  * will end. Both become a few plain numbers, and a reply is picked by formulas over them.
  */
+import { defaultMode } from "./apart.ts";
 import type { Block, Words } from "./block.ts";
 import { ray, project, type Camera } from "./camera.ts";
 import { inside, open, type Chart } from "./chart.ts";
@@ -12,6 +13,7 @@ import type { V3 } from "./math.ts";
 import { Sim, tryCompile, type Program } from "./model.ts";
 import { samplePlot, type CPlot, type Curves } from "./plot.ts";
 import { SceneRunner, type SceneProgram } from "./scene.ts";
+import { steadied } from "./steady.ts";
 import type { Stem } from "./stem.ts";
 import type { Beat, Issue, StemDoc, Text } from "./types.ts";
 
@@ -356,12 +358,12 @@ export function windowOf(s: Stem, plots: readonly CPlot[]): number | undefined {
 }
 export function shownTo(s: Stem, p: CPlot, c: Omit<Curves, "now">, end: number | undefined): Omit<Curves, "now"> {
   const shut = shutIn(s, p);
-  if (end === undefined) return shut ? open(p, c) : c;
+  if (end === undefined) return steadied(s.block, p, shut ? open(p, c) : c, true, s.hands());
   const x: [number, number] = [c.x[0], Math.min(c.x[1], c.x[0] + (end - c.x[0]) * 1.04)];
-  if (!shut) return { ...c, x };
+  if (!shut) return steadied(s.block, p, { ...c, x }, false, s.hands());
   // What comes after the drawing does not press it flat
   const { y, y2 } = open(p, { ...c, ys: c.ys.map((ys, i) => ys.map((v, k) => (c.xss[i][k] > end ? NaN : v))), points: c.points.filter((q) => q.x <= end) });
-  return { ...c, x, y, y2 };
+  return steadied(s.block, p, { ...c, x, y, y2 }, false, s.hands());
 }
 /** A line in the pixels of a chart, kept inside its field. */
 export const lineIn = (c: Chart, i: number, g: Drawn): [number, number][] => g.sketch.map(([t, v]) => [c.X(t), inside(c, v, i)]);
@@ -419,7 +421,7 @@ export function* checkGuesses(b: Block, out: Issue[]): Generator<void> {
       for (const n in set) sim.set(n, set[n]);
       const e = sim.at(beat.at ?? 0);
       const near = Math.hypot(...g.start.map((f, k) => f(e) - r.at[k]));
-      const wide = framesOf(b, false, {}, false)[beat.view?.mode ?? b.doc.view?.mode ?? "3d"].width;
+      const wide = framesOf(b, false, {}, false)[beat.view?.mode ?? defaultMode(b.doc)].width;
       if (near < wide * 0.06) out.push({ level: "error", path: `${path}.place.start`, message: "The mark starts where the answer is", hint: "Start it where the thing itself is before it moves, or to one side" });
       // Across its directions a mark can never reach it
       const off = Math.hypot(...([0, 1, 2] as const).filter((k) => !g.over.includes(k)).map((k) => g.start[k](e) - r.at[k]));

@@ -75,18 +75,18 @@ after(async () => {
 
 test("tools, resources and prompts are described", async () => {
   const { tools } = await reads.listTools();
-  assert.deepEqual(tools.map((t) => t.name), ["stem_data", "stem_guide", "stem_blocks", "stem_read", "stem_check", "stem_render", "stem_describe", "stem_compute", "stem_patch", "stem_scaffold"]);
+  assert.deepEqual(tools.map((t) => t.name), ["stem_data", "stem_guide", "stem_make", "stem_plan", "stem_blocks", "stem_read", "stem_check", "stem_review", "stem_render", "stem_describe", "stem_compute", "stem_patch", "stem_scaffold"]);
   for (const t of tools) {
     assert.ok(t.description && t.title && t.annotations?.readOnlyHint, t.name);
     // Long texts are not sent a second time as data
-    assert.equal(!t.outputSchema, ["stem_guide", "stem_read", "stem_render", "stem_describe", "stem_patch"].includes(t.name), t.name);
+    assert.equal(!t.outputSchema, ["stem_guide", "stem_make", "stem_plan", "stem_read", "stem_review", "stem_render", "stem_describe", "stem_patch"].includes(t.name), t.name);
   }
   const edit = (await writes.listTools()).tools.find((t) => t.name === "stem_patch");
   assert.equal(edit?.annotations?.readOnlyHint, false);
   const { resources } = await reads.listResources();
   assert.ok(resources.some((r) => r.uri === "stemblocks://blocks/slider-crank"));
   const text = async (uri: string) => (await reads.readResource({ uri })).contents[0] as { text: string };
-  assert.match((await text("stemblocks://skill")).text, /stem_guide[\s\S]*Before you write/);
+  assert.match((await text("stemblocks://skill")).text, /stem_guide[\s\S]*How a tank runs empty/);
   assert.equal(JSON.parse((await text("stemblocks://schema")).text).title, "StemBlocks document");
   assert.equal(JSON.parse((await text("stemblocks://blocks/collision")).text).id, "collision");
   await assert.rejects(reads.readResource({ uri: "stemblocks://blocks/nope" }), /not found/i);
@@ -106,7 +106,7 @@ test("physical properties, as a value and as a curve", async () => {
 test("the guide and the bundled blocks", async () => {
   assert.match(words(await reads.callTool({ name: "stem_guide", arguments: {} }) as unknown as Result), /Node types:[\s\S]*spring/);
   const g = words(await call(reads, "stem_guide", { topics: ["states", "spring", "formulas", "skill"] }));
-  for (const w of ["rate", "Radius of the coil", "quantile", "Before you write"]) assert.ok(g.includes(w), w);
+  for (const w of ["rate", "Radius of the coil", "quantile", "How a tank runs empty"]) assert.ok(g.includes(w), w);
   refused(await call(reads, "stem_guide", { topics: ["sprung"] }), /Close to it: spring/);
   assert.match(words(await call(reads, "stem_guide", { topics: ["guides/formulas.md"] })), /^#/);
   const half = await call(reads, "stem_guide", { topics: ["damper", "rod"] });
@@ -278,6 +278,10 @@ test("stem_scaffold produces valid skeletons for every archetype", async () => {
     const report = check(doc);
     assert.equal(report.ok, true, `${archetype}: ${JSON.stringify(report.issues)}`);
     assert.ok(report.laws.length >= 1, `${archetype} should test at least one law`);
+    if (archetype !== "granular") {
+      assert.equal(doc.view?.mode, archetype === "graph" ? "2d" : "3d", `${archetype} should open in the view that suits it`);
+      assert.ok(doc.view?.modes?.includes("2d"), `${archetype} should offer 2d toggle`);
+    }
   }
   const r = await call(reads, "stem_scaffold", { archetype: "ode-2d", id: "my-spring", title: "Custom spring" });
   assert.equal(r.isError, undefined, words(r));
@@ -384,4 +388,25 @@ test("the checks are tested as well", async () => {
   assert.match(words(weak), /not covered: states\.v\.rate = -g/);
   assert.match(weak.structuredContent!.next, /^Add checks for the formulas/);
   assert.equal((await call(reads, "stem_check", { document: poor, prove: false })).structuredContent!.proof, undefined);
+  assert.doesNotMatch(good.structuredContent!.next, /Good enough\. Stop here/);
+  // Without a story the one call that is missing is named, and nothing beside it
+  assert.match(good.structuredContent!.next, /one next call[^\n]*stem_make/);
+});
+
+test("stem_guide aliases common names, stem_blocks avoids substring traps, and stem_render supports review", async () => {
+  refused(await call(reads, "stem_guide", { topics: ["polygon"] }), /surface[\s\S]*extrude/);
+  refused(await call(reads, "stem_guide", { topics: ["dot"] }), /point[\s\S]*sphere/);
+  const air = await call(reads, "stem_blocks", { query: "projectile drag air" });
+  const ids = air.structuredContent!.blocks.map((b: { id: string }) => b.id);
+  assert.ok(ids.includes("projectile-independence"), JSON.stringify(ids));
+  assert.ok(!ids.includes("vsepr-lone-pair-squeeze"), "short word 'air' must not match 'pair'");
+  assert.ok(air.structuredContent!.blocks[0].mode && air.structuredContent!.blocks[0].nodeTypes.length > 0);
+  const rev = await call(reads, "stem_render", { path: "fall.json", review: true, width: 200 });
+  assert.equal(rev.content[0].type, "image", words(rev));
+  assert.match(words(rev), /5 pictures of fall/);
+  refused(await call(reads, "stem_render", { path: "fall.json", review: true, t: 0.5 }), /one moment/);
+});
+test("a document with a visible fault is not called finished", async () => {
+  const r = await call(reads, "stem_check", { document: { stem: 1, id: "faulty", title: "How a ball stands", about: "The blue arrow is its weight", params: { a: { value: 1, min: 1, max: 2, label: "Size" } }, nodes: { b: { type: "sphere", at: [0, 0, 0], r: "a" }, w: { type: "arrow", at: [0, 0, 0], vec: [0, -3, 0], tone: "force", label: "W" } }, checks: [{ about: "The size is what is set", expr: "a^2", equals: "a*a + 0*t" }] } });
+  assert.match(String(r.structuredContent!.next), /NOT FINISHED/);
 });

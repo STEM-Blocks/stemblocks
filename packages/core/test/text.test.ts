@@ -16,16 +16,16 @@ test("a PNG has an outline for every sign that maths can write", () => {
 });
 
 const doc = (say: string, more: object = {}) => ({ stem: 1, id: "x", title: "Costs \\$2", about: "A test of the signs in a text.", params: { p: { value: 5, min: 0, max: 9 } }, nodes: { l: { type: "label", text: say } }, ...more }) as unknown as StemDoc;
-const says = (say: string, more: object = {}) => {
-  const s = new Stem(doc(say, more), { calm: true });
+const says = (say: string, more: object = {}, locale = "en") => {
+  const s = new Stem(doc(say, more), { calm: true, locale });
   const l = s.items(true).find((i) => i.t === "label") as unknown as { text: Parameters<typeof plain>[0]; values?: Float64Array };
-  return plain(l.text, l.values ?? s.env);
+  return plain(l.text, l.values ?? s.env, locale);
 };
 
 test("a dollar sign with a backslash is a dollar sign, and one without it still starts maths", () => {
   assert.equal(says("From \\$3 to \\$4"), "From $3 to $4");
   assert.equal(says("\\${p:1}, $x$ and \\$2"), "$5, x and $2");
-  assert.equal(says("{p:1|\\$/kg} or {p:1|\\$/m}"), "5\u202f$/kg or 5\u202f$/m".replaceAll("\u202f", says("{p:1|m}")[1]));
+  assert.equal(says("{p:1|\\$/kg} or {p:1|\\$/m}"), "$5/kg or $5/m");
   assert.equal(says("$c = \\$2$"), "c = $2");
   assert.ok(math("\\text{\\$2}").includes("$2"));
   assert.equal(pick("Costs \\$2"), "Costs $2");
@@ -83,4 +83,86 @@ test("a subscript that names a quantity of the model still shows its value", () 
   const about = Object.values(new Stem(doc).block.about)[0];
   assert.equal(about.filter((p) => p.t === "value").length, 1);
   assert.equal(about.filter((p) => p.t === "tex").length, 1);
+});
+
+test("currency units format with prefix symbols and grouped digits below 1e9", () => {
+  const more = {
+    params: {
+      mA: { value: 150, min: 50, max: 500, step: 10, unit: "$/mo" },
+      bal: { value: 393700, hidden: true, unit: "$" },
+      debt: { value: -72000, hidden: true, unit: "$" },
+      euro: { value: 125000, hidden: true, unit: "€" },
+      pound: { value: 4500, hidden: true, unit: "£" },
+      rupiah: { value: 500000, hidden: true, unit: "Rp" },
+      usd: { value: 393700, hidden: true, unit: "USD" },
+      huge: { value: 2.5e9, hidden: true, unit: "$" },
+    },
+  };
+  assert.equal(says("{mA}", more), "$150/mo");
+  assert.equal(says("{bal:4}", more), "$393,700");
+  assert.equal(says("{bal:3}", more), "$394,000");
+  assert.equal(says("{debt:3}", more), "−$72,000");
+  assert.equal(says("{euro:3}", more), "€125,000");
+  assert.equal(says("{pound:4}", more), "£4,500");
+  assert.equal(says("{rupiah:3}", more), "Rp500,000");
+  assert.equal(says("{usd:4}", more), "393,700\u202fUSD");
+  assert.equal(says("{huge:3}", more), "$2.50×10⁹");
+  // Avoid duplicate prefix symbol when author writes ${bal}
+  assert.equal(says("Gap \\${bal:4}", more), "Gap $393,700");
+  assert.equal(says("Save \\${mA}/mo", more), "Save $150/mo");
+  // Indonesian locale uses dot grouping and comma decimals
+  const idMore = {
+    vars: {
+      small: { expr: "1234", unit: "Rp" },
+      frac: { expr: "1234.5", unit: "Rp" },
+      big: { expr: "393700", unit: "Rp" },
+      neg: { expr: "-72000", unit: "Rp" },
+      idr: { expr: "1234", unit: "IDR" },
+    },
+  };
+  assert.equal(says("{small:4}", idMore, "id"), "Rp1.234");
+  assert.equal(says("{frac:5}", idMore, "id"), "Rp1.234,5");
+  assert.equal(says("{big:4}", idMore, "id"), "Rp393.700");
+  assert.equal(says("{neg:3}", idMore, "id"), "−Rp72.000");
+  assert.equal(says("{idr:4}", idMore, "id"), "1.234\u202fIDR");
+});
+
+test("unbraced multi-letter TeX subscripts render like braced text subscripts", () => {
+  assert.equal(math("f_obs"), math("f_{\\text{obs}}"));
+  assert.equal(math("d_app"), math("d_{\\text{app}}"));
+  assert.equal(math("v_rel^2"), math("v_{\\text{rel}}^2"));
+  assert.equal(plainMaths("$d_app$ and $v_0$ and $M_z$"), "dₐₚₚ and v₀ and M_z");
+  assert.equal(math("v_x t"), math("v_{x} t"));
+  assert.equal(math("\\theta_\\alpha"), math("\\theta_{\\alpha}"));
+});
+
+test("floating-point pole and critical-angle rounding noise snaps to 0 while keeping atomic scales", () => {
+  const snell = {
+    params: {
+      depth: { value: 2, min: 0.5, max: 4, unit: "m" },
+      n: { value: 2, min: 1.1, max: 2 },
+      th1: { value: 30, min: 5, max: 65, unit: "deg" },
+    },
+    vars: {
+      th1Rad: { expr: "th1 * pi / 180", unit: "rad" },
+      thCrit: { expr: "asin(1 / n) * 180 / pi", unit: "deg" },
+      th2: { expr: "th1 >= thCrit ? 90 : asin(min(1, n * sin(th1Rad))) * 180 / pi", unit: "deg" },
+      th2Rad: { expr: "th2 * pi / 180", unit: "rad" },
+      xHit: { expr: "depth * tan(th1Rad)", unit: "m" },
+      dApp: { expr: "th1 >= thCrit ? 0 : xHit / tan(th2Rad)", unit: "m" },
+      direct: { expr: "xHit / tan(asin(1))", unit: "m" },
+      negPole: { expr: "-xHit / tan(pi/2)", unit: "m" },
+      charge: { expr: "1.602e-19 * 1", unit: "C" },
+      lattice: { expr: "2.82e-10 * 1", unit: "m" },
+    },
+  };
+  assert.equal(says("{dApp:2}", snell), "0\u202fm");
+  assert.equal(says("{direct:2}", snell), "0\u202fm");
+  assert.equal(says("{negPole:2}", snell), "0\u202fm");
+  assert.equal(says("{charge}", snell), "1.60×10⁻¹⁹\u202fC");
+  assert.equal(says("{lattice}", snell), "2.82×10⁻¹⁰\u202fm");
+  // Genuine small apparent depth just below critical angle is preserved
+  const nearCrit = structuredClone(snell);
+  nearCrit.params.n.value = 1.999;
+  assert.match(says("{dApp:2}", nearCrit), /^0\.037\u202fm$/);
 });

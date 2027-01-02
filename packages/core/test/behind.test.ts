@@ -33,6 +33,9 @@ test("on a dark page a name over a light map has the ink of a light page", () =>
   const s = new Stem(doc, { calm: true });
   aim(s, { beat: doc.story!.at(-1)!.id, dark: true });
   s.sim.at(s.t);
-  const svg = (theme: typeof dark) => toSvg(s.items(true), s.camera(), { env: s.env, theme, width: 700 }).match(/fill="(#\w+)"[^>]*>Lifts/)?.[1];
+  const svg = (theme: typeof dark) => {
+    const tag = toSvg(s.items(true), s.camera(), { env: s.env, theme, width: 700 }).split("<text").find((t) => t.includes(">Lifts"));
+    return tag ? /fill="(#\w+)"/.exec(tag.slice(0, tag.indexOf(">")))?.[1] : undefined;
+  };
   assert.equal(svg(dark), hex(light.tones.force));
 });

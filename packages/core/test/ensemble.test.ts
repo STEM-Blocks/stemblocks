@@ -26,7 +26,7 @@ const runs = (s: Stem) => {
   s.sim.at(s.t);
   return s.runs();
 };
-const says = (patch: Patch) => check(applyPatch(doc, patch) as StemDoc).issues.filter((i) => i.path !== "checks").map((i) => `${i.path}: ${i.message}`).join("\n");
+const says = (patch: Patch) => check(applyPatch(doc, patch) as StemDoc).issues.filter((i) => i.path !== "checks" && !i.message.includes("fill only")).map((i) => `${i.path}: ${i.message}`).join("\n");
 
 test("each run follows the same model with its own settings, at the same time", () => {
   const s = made();

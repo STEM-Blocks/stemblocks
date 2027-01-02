@@ -78,7 +78,8 @@ export function leadsOf({ x, y, r, on }: Round): [number, number, number, number
 }
 /** A place in the scene that lands on this point of the picture, in widths of it. */
 export const placeAt = (cam: Camera, x: number, y: number): V3 => {
-  const [a, b] = [(x - 0.5) * cam.width, (0.5 / cam.aspect - y) * cam.width];
+  const [dx, dy] = cam.offset ?? [0, 0];
+  const [a, b] = [(x - 0.5 - dx) * cam.width, ((0.5 + dy) / cam.aspect - y) * cam.width];
   return cam.center.map((v, i) => v + cam.right[i] * a + cam.up[i] * b) as V3;
 };
 /** Where words of a lens stand, seen by this camera. Words without a place of their own stand away from the ring, above or below the round picture. */

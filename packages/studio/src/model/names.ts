@@ -224,6 +224,7 @@ export function rename(doc: StemDoc, section: string, from: string, to: string):
   const varied = <T extends { ensemble?: StemDoc["ensemble"] }>(x: T): T => (x.ensemble && Object.hasOwn(x.ensemble.vary, from) ? { ...x, ensemble: { ...x.ensemble, vary: set(x.ensemble.vary)! } } : x);
   d = varied(d);
   if (d.story) d = { ...d, story: d.story.map(varied) };
+  if (section === "params" && d.cases) d = { ...d, cases: d.cases.map((c) => ({ ...c, set: set(c.set)! })) };
   if (d.pin?.set) d = { ...d, pin: { ...d.pin, set: set(d.pin.set) } };
   if (d.story) d = { ...d, story: d.story.map((b) => ({ ...b, ...(b.look === from && { look: to }), ...(b.pin?.set && { pin: { ...b.pin, set: set(b.pin.set) } }), ...(b.set && { set: set(b.set) }), ...(b.ask?.set && { ask: { ...b.ask, set: set(b.ask.set) } }) })) };
   if (d.equations) {

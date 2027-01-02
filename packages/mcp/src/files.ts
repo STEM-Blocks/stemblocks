@@ -34,6 +34,9 @@ const inside = (root: string, path: string) => {
 };
 const code = (e: unknown) => (e as NodeJS.ErrnoException).code;
 
+/** One name for a file, however its path is written. */
+export const fileOf = async (roots: Roots, path: string): Promise<string> => (await locate(roots, path)).real;
+
 /** Where a path leads, or an error that says what is allowed. The folder must exist, the file need not. */
 async function locate(roots: Roots, path: string): Promise<{ real: string; exists: boolean }> {
   if (!roots.length) throw new Error('This server may not use files, because it was started without a folder. Give the document inline as "document", or ask the user to start the server with --root <folder>');

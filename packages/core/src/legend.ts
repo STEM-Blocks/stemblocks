@@ -3,9 +3,10 @@
  * themselves, from arrows and machines that show a quantity with a unit. `legend` on a node adds or
  * changes its row, and `legend` of the document adds rows.
  */
-import { beside, family, first, kin, onlyFlat, sentence, symbols } from "./apart.ts";
+import { beside, family, first, kin, onlyFlat, realTex, sentence, symbols } from "./apart.ts";
 import { infoOf } from "./block.ts";
 import { parse, type Ast, type Env, type Fn, type Scope } from "./expr.ts";
+import { writtenAt } from "./landed.ts";
 import { tryCompile, type Program } from "./model.ts";
 import { tidy } from "./tidy.ts";
 import type { SceneProgram } from "./scene.ts";
@@ -112,6 +113,14 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
     }
     return out;
   };
+  /** A force ends where its body lands, and then its row has no value. One that never changes, such as a weight, keeps it */
+  const ends = (node: CNode, f: Fn, deps: ReadonlySet<number>): Fn => {
+    const at = (node.raw as { at?: unknown }).at;
+    if (node.type !== "arrow" || !program.land || !Array.isArray(at) || ![...deps].some((d) => states.has(d) || d === program.t || made.get(d)?.moves)) return f;
+    const read = new Set(at.flatMap((v) => [...(tryCompile(v as string, node.scope, "", [])?.deps ?? [])]));
+    const mark = program.land.find((l) => read.has(l.mark))?.mark;
+    return mark === undefined ? f : (e) => (e[mark] > 0 ? NaN : f(e));
+  };
   const needs = (node: CNode): ReadonlySet<number> | undefined => {
     if (!node.chain.some((c) => c.raw.show !== undefined || c.loops.length || c.only)) return undefined;
     const out = new Set<number>();
@@ -136,7 +145,9 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
     if (!c) return;
     const known = infoOf(doc, String(r.value).replace(/^\s*-|\s/g, ""));
     const label = r.label ?? known?.label ?? base.label ?? String(r.value);
-    own.push({ ...base, sign: r.sign ?? base.sign, tone: r.tone ?? base.tone, label: cap(label), tex: r.tex ?? known?.tex ?? base.tex, unit: r.unit ?? known?.unit ?? unit(String(r.value), node), gap: isGap(String(r.value), r.unit ?? known?.unit ?? unit(String(r.value), node), (n) => infoOf(doc, n)), src: String(r.value).replace(/^\s*-|\s/g, ""), ...figures(r.digits, known, c.ast, r.unit ?? known?.unit, (n) => infoOf(doc, n)), ...value(tidy(c, own_), node) });
+    const src = String(r.value).replace(/^\s*-|\s/g, "");
+    const tex = realTex(src, r.tex ?? known?.tex ?? base.tex, label);
+    own.push({ ...base, sign: r.sign ?? base.sign, tone: r.tone ?? base.tone, label: cap(label), tex, unit: r.unit ?? known?.unit ?? unit(String(r.value), node), gap: isGap(String(r.value), r.unit ?? known?.unit ?? unit(String(r.value), node), (n) => infoOf(doc, n)), src, ...figures(r.digits, known, c.ast, r.unit ?? known?.unit, (n) => infoOf(doc, n)), ...value(tidy(c, own_), node) });
   };
   for (const node of scene.nodes) {
     const raw = node.raw as SceneNode & { label?: Text; legend?: LegendRow | string | number; vec?: unknown[]; tone?: Tone; about?: Text };
@@ -164,7 +175,7 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
       if (said === undefined || !u || u === "1" || (u === "rad" && many(node))) return;
       const c = tryCompile(src.length > 1 ? `hypot(${src.join(", ")})` : signed ? src[0] : `abs(${src[0]})`, node.scope, "", []);
       if (!c) return;
-      const r: CLegend = { ...base, tone: own.tone ?? tone, label: cap(said), tex: tex ?? one?.tex, unit: u, gap: isGap(src[0], u, (n) => infoOf(doc, n)), src: src.length === 1 ? src[0].replace(/^\s*-|\s/g, "") : src.join(), ...figures(undefined, one), ...value(tidy(c, node.scope), node) };
+      const r: CLegend = { ...base, tone: own.tone ?? tone, label: cap(said), tex: tex ?? one?.tex, unit: u, gap: isGap(src[0], u, (n) => infoOf(doc, n)), src: src.length === 1 ? src[0].replace(/^\s*-|\s/g, "") : src.join(), ...figures(undefined, one), ...value(ends(node, tidy(c, node.scope), c.deps), node) };
       auto.push(r);
       const long = (label ?? one?.label ?? or) === undefined ? first(raw.about, sentence) : undefined;
       if (long) whole.set(r, cap(long));
@@ -208,14 +219,14 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
     const told = new Set(rows.map((r) => r.node));
     const out: CLegend[] = [];
     const balls: CLegend[] = [];
-    const followed = new Set(scene.nodes.filter((n) => n.type === "trail" && typeof n.raw.at === "string").map((n) => n.raw.at as string));
+    const followed = new Set(scene.nodes.filter((n) => n.type === "trail" && typeof writtenAt(n.raw.at) === "string").map((n) => writtenAt(n.raw.at) as string));
     for (const node of scene.nodes) {
       const raw = node.raw as SceneNode & { label?: Text; tone?: Tone; about?: Text; dash?: unknown; opacity?: unknown };
       const ball = node.type === "sphere" || node.type === "point";
       if (!(node.type === "trail" || (node.type === "line" && raw.curve) || (ball && !followed.has(node.id)))) continue;
-      const tone = node.tone ? undefined : (raw.tone ?? node.quiet ?? (node.type === "trail" ? "velocity" : node.type === "line" ? "ink" : undefined));
+      const tone = node.tone ? undefined : (raw.tone ?? node.quiet ?? (node.type === "trail" ? "velocity" : node.type === "line" ? "ink" : node.type === "point" ? "accent" : undefined));
       const name = first(raw.about);
-      if (raw.label !== undefined || raw.legend !== undefined || node.p.color || node.vocab?.legend || node.id.includes("/") || many(node) || told.has(node.id) || !tone || !name || live(name)) continue;
+      if (raw.label !== undefined || raw.legend !== undefined || node.p.color || node.vocab?.legend?.(node).length || node.id.includes("/") || (ball && many(node)) || told.has(node.id) || !tone || !name || live(name)) continue;
       (ball ? balls : out).push({ node: node.id, sign: ball ? "dot" : raw.dash ? "dash" : "line", tone, label: cap(name), digits: 3, f: () => NaN, bare: true, on: shows(node), needs: needs(node) });
     }
     // Words in the scene in the same colour name it already
@@ -238,7 +249,7 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
     const silent = scene.nodes.some((n) => n.type === "trail" && n.raw.legend === "none" && n.raw.label === undefined);
     // Two names behind the same mark would tell nothing
     const clear = all.filter((r) => !all.some((o) => o !== r && o.sign === r.sign && o.tone === r.tone && JSON.stringify(o.label) !== JSON.stringify(r.label)));
-    return new Set(clear.map((r) => JSON.stringify(r.label))).size > 1 || (clear.length && silent) ? clear : [];
+    return new Set(clear.map((r) => JSON.stringify(r.label))).size > 1 || (clear.length && (silent || (out.length > 1 && clear.some((r) => many(scene.byId.get(r.node!)!))))) ? clear : [];
   }
 }
 

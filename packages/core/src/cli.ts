@@ -3,7 +3,7 @@
  * The command line: check a block, look at it, ask it, edit it. Made for an agent that writes
  * blocks without a browser, and as useful to a person.
  */
-import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { parseArgs } from "node:util";
 import { parentPort, Worker, workerData } from "node:worker_threads";
@@ -13,7 +13,9 @@ import { proofInWords, prove } from "./proof.ts";
 import { formatList, formatOf, noFormat } from "./format.ts";
 import { applyPatch, partOf, print, type Patch } from "./patch.ts";
 import { moreErrors } from "./repair.ts";
-import { aim, draw, fadeOf, png, widthOf, type Shot } from "./render.ts";
+import { lessonGaps } from "./lesson.ts";
+import { mend, pathIn, written } from "./make.ts";
+import { aim, draw, ends, fadeOf, png, review, reviewInWords, widthOf, type Shot } from "./render.ts";
 import { docSchema } from "./spec.ts";
 import { Stem } from "./stem.ts";
 import { toSvg } from "./svg.ts";
@@ -36,9 +38,14 @@ const HELP = `stemblocks <command>
       --beat <id>                  What a story beat shows at its end
       --beats                      Every beat on one sheet, with its question first if it has one
       --times 0,0.5,2              Several moments on one sheet
+      --review                     Start, middle, end and the ends of the controls on one sheet
       --marks                      Numbers on the parts instead, and a list of what they are
       --view 2d|iso|3d  --from front|top|side  --explode 1  --dark  --phone  --width 900  --plain (only the scene, no words)
       --at "stem:id?t=2.4&k=300"   A cited moment
+  make <file> [-o out.json]        A whole block from its model, its scene and a short lesson, as the skill shows it. Repairs slips
+                                   and draws the end of each beat
+  review <file> [-o out.png]       Start and end of each story beat in pictures (out-1.png, out-2.png, ...), its words
+                                   with live numbers, and what was measured in each picture. Then name what is missing in each beat
   describe <file>                  The model, the parts and the story in words
   compute <file> <expr...>         Values of formulas. --t, --set, --over k:0:10:5
   read <file> [section or entry...] Parts of a document, as in: read block.json params nodes.spring story.start
@@ -158,7 +165,7 @@ const { positionals, values: o } = parseArgs({
   options: {
     into: { type: "string" }, kelvin: { type: "string" }, property: { type: "string" }, as: { type: "string" }, curve: { type: "string" },
     out: { type: "string", short: "o" }, t: { type: "string" }, set: { type: "string", multiple: true }, pin: { type: "string", multiple: true }, beat: { type: "string" }, at: { type: "string" }, view: { type: "string" }, from: { type: "string" }, explode: { type: "string" },
-    dark: { type: "boolean" }, phone: { type: "boolean" }, width: { type: "string" }, plain: { type: "boolean" }, marks: { type: "boolean" }, beats: { type: "boolean" }, times: { type: "string" }, over: { type: "string" }, write: { type: "boolean" }, help: { type: "boolean", short: "h" },
+    dark: { type: "boolean" }, phone: { type: "boolean" }, width: { type: "string" }, plain: { type: "boolean" }, marks: { type: "boolean" }, beats: { type: "boolean" }, review: { type: "boolean" }, times: { type: "string" }, over: { type: "string" }, write: { type: "boolean" }, help: { type: "boolean", short: "h" },
   },
 });
 const [cmd, file, ...rest] = positionals;
@@ -175,10 +182,10 @@ const open = (): Stem => {
 /** Draws a block with the options of the command line, and says what is hard to read. */
 function picture(s: Stem): void {
   const { doc } = s.block;
-  const sheet = !!(o.beats || o.times);
+  const sheet = !!(o.beats || o.times || o.review);
   const shot: Shot = {
     at: o.at, beat: o.beat, set: numbers(o.set), pin: o.pin && numbers(o.pin), t: o.t ? +o.t : undefined, view: o.view as Mode | undefined, from: o.from as Face | undefined, explode: o.explode ? +o.explode : undefined, dark: o.dark,
-    width: +(o.width ?? 0), plain: o.plain, marks: o.marks, beats: o.beats, phone: o.phone,
+    width: +(o.width ?? 0), plain: o.plain, marks: o.marks, beats: o.beats, review: o.review, phone: o.phone,
   };
   try {
     aim(s, shot);
@@ -186,7 +193,9 @@ function picture(s: Stem): void {
     if (out.endsWith(".svg")) {
       if (sheet || o.marks) fail("A sheet and numbers on the parts need a PNG");
       s.sim.at(s.t);
-      writeFileSync(out, toSvg(s.items(true), s.camera(), { env: s.env, width: widthOf(shot), theme: s.theme, fade: fadeOf(s), title: pick(doc.title, "en"), labels: !o.plain }));
+      const [items, cam] = [s.items(true), s.camera()];
+      const pale = s.comparison(items, cam, true);
+      writeFileSync(out, toSvg([...pale, ...items], cam, { env: s.env, width: widthOf(shot), theme: s.theme, fade: fadeOf(s), title: pick(doc.title, "en"), labels: !o.plain, places: s.places({ w: widthOf(shot), h: widthOf(shot) / cam.aspect, letter: 8.4 }, true, cam.aspect) }));
       say(`${out}, ${s.cite()}`);
       return;
     }
@@ -195,7 +204,7 @@ function picture(s: Stem): void {
     writeFileSync(out, png(r.picture));
     for (const m of r.marks) say(`${String(m.n).padStart(3)}  ${m.node} (${m.type}) ${m.about}`.trimEnd());
     r.trouble.forEach((q) => say(`  ${q}`));
-    say(sheet ? `${out}, ${r.count} ${o.beats ? "beats" : "moments"} of ${s.id}` : `${out}, ${s.cite()}`);
+    say(sheet ? `${out}, ${r.count} ${o.beats ? "beats" : o.review ? "views" : "moments"} of ${s.id}` : `${out}, ${s.cite()}`);
   } catch (e) {
     fail((e as Error).message);
   }
@@ -255,6 +264,20 @@ switch (workerData === CHECKER ? CHECKER : o.help ? "help" : cmd) {
   case "render":
     picture(open());
     break;
+  case "review": {
+    const s = open();
+    try {
+      const r = review(s, { width: o.width ? +o.width : undefined });
+      const out = (o.out ?? `${s.id}-review.png`).replace(/\.png$/, "");
+      r.sheets.forEach((p, i) => writeFileSync(`${out}-${i + 1}.png`, png(p)));
+      say(reviewInWords(r));
+      say(`Pictures, two beats on each: ${r.sheets.map((_, i) => `${out}-${i + 1}.png`).join(", ")}`);
+      say("Look at them, and write down for each beat what you see, what is missing, and how you repair it. The block is finished when nothing is missing.");
+    } catch (e) {
+      fail((e as Error).message);
+    }
+    break;
+  }
   case "read":
     if (!file) fail("read needs a file");
     try {
@@ -274,6 +297,25 @@ switch (workerData === CHECKER ? CHECKER : o.help ? "help" : cmd) {
       const r = compute(s, { exprs: rest, set: numbers(o.set), t: +(o.t ?? 0), over: name ? { name, from: +from, to: +to, steps: steps ? +steps : undefined } : undefined });
       say(r.columns.map((c, i) => (r.units[i] ? `${c} [${r.units[i]}]` : c)).join("\t"));
       r.rows.forEach((x) => say(x.map((v) => +v.toPrecision(6)).join("\t")));
+    } catch (e) {
+      fail((e as Error).message);
+    }
+    break;
+  }
+  case "make": {
+    if (!file) fail("make needs a file with the model, the nodes and a lesson, as the skill shows it");
+    try {
+      const made = written(read(file) as unknown as Record<string, unknown>);
+      const { doc, notes, hints, report } = mend(made.doc);
+      [...made.notes, ...notes].forEach((n) => say(`repaired  ${n}`));
+      report.issues.forEach((i) => say(show({ ...i, path: pathIn(doc, i.path) })));
+      if (!report.ok) fail("Nothing written");
+      for (const g of [...hints, ...lessonGaps(doc)]) say(`  lesson: ${g}`);
+      const out = (o.out ?? `${doc.id}.json`).replace(/\.(?:json|png)$/, "");
+      if (existsSync(`${out}.json`) && !o.write) fail(`${out}.json exists already. Add --write to replace it`);
+      writeFileSync(`${out}.json`, print(doc));
+      writeFileSync(`${out}.png`, png(ends(new Stem(doc, { calm: true })).picture));
+      say(`Wrote ${out}.json, and the end of each beat to ${out}.png`);
     } catch (e) {
       fail((e as Error).message);
     }

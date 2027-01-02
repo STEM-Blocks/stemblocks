@@ -272,3 +272,18 @@ test("Stem pointing/pinning does not fire Snap subscribers, handles unlinked sym
   const mom = moment(stem);
   assert.match(mom, /Highlighted link: term left\.link/);
 });
+
+test("what a sentence names does not fade, also when only its words or its value say so", () => {
+  const stem = new Stem({
+    stem: 1, id: "x", title: "Test", about: "A test.", vars: { n: 6, k: 2 },
+    nodes: {
+      a: { type: "box", at: [0, 0, 0], size: [1, 1, 1], label: "first bar" }, b: { type: "box", at: [2, 0, 0], size: [1, 1, 1], label: "lid" }, c: { type: "box", at: [4, 0, 0], size: [1, 1, 1], label: "base" },
+      sum: { type: "label", at: [0, 2, 0], text: "= {n:0} parts" }, other: { type: "label", at: [2, 2, 0], text: "= {k:0} more" },
+    },
+    story: [{ id: "one", title: "One", focus: ["a"], say: "The lid is cut into {n:0} pieces." }, { id: "all", title: "All", say: "The lid again." }],
+  } as never, { calm: true });
+  stem.goto("one");
+  assert.deepEqual([...stem.snap.focus].sort(), ["a", "b", "sum"]);
+  stem.goto("all");
+  assert.deepEqual(stem.snap.focus, [], "a step that fades nothing still fades nothing");
+});

@@ -5,51 +5,41 @@ description: Write, check, look at and edit StemBlocks documents, the JSON behin
 
 # StemBlocks
 
-A block is one JSON document (model + scene). Use `pnpm stem <command>` in this repo (or `npx stemblocks`).
+A block is one JSON document: a model and its scene. Use `pnpm stem <command>` in this repo (or `npx stemblocks`).
 
-## Before you write
+1. **Guide, once:** the fields of every node type that you will use.
+2. **`make`, once:** it writes the .json file, so use no other tool for that. The whole block in one call, as below, always with `predict` and `compare`. It writes the story with all its settings, repairs slips, saves, and shows the end of each beat.
+3. **Look:** is each idea seen without the words? Is everything there that the task asks for? Send what is missing in one `patch`. At most two.
+4. "Finished": stop and report.
 
-Plan in one line each: mechanism (`title` names it, never a question; `about` explains how it works then what is shown), best picture (moving machine, flat scheme, or `plots` + `axes`), visible quantity, law to `check`, and data (`pnpm stem data`, never from memory).
+```json
+{ "title": "How a tank runs empty", "about": "Water leaves through a hole. Play, and watch the level and the jet.",
+  "params": { "h0": { "label": "First level", "value": 1, "min": 0.5, "max": 1.5, "unit": "m" }, "d": { "label": "Width of the hole", "value": 0.06, "min": 0.04, "max": 0.08, "unit": "m" }, "D": { "value": 0.6, "hidden": true, "unit": "m" }, "g": { "value": 9.81, "hidden": true, "unit": "m/s^2" } },
+  "vars": { "v": { "expr": "sqrt(2*g*max(h, 0))", "label": "Speed of the jet", "unit": "m/s" }, "T": { "expr": "(D/d)^2*sqrt(2*h0/g)", "label": "Time until empty", "unit": "s" } },
+  "states": { "h": { "init": "h0", "rate": "-(d/D)^2*v", "label": "Level", "unit": "m" } }, "time": { "duration": "T", "rate": 8 },
+  "nodes": {
+    "tank": { "type": "box", "at": [0, 0.8, 0], "size": [0.64, 1.6, 0.62], "material": "glass", "about": "Tank" },
+    "water": { "type": "box", "at": [0, "h/2", 0], "size": [0.6, "max(h, 0.001)", 0.58], "material": "water", "label": "water" },
+    "jet": { "type": "arrow", "at": [0.34, "d/2", 0], "vec": ["v", 0, 0], "len": 0.2, "tone": "velocity", "label": "jet" },
+    "quarter": { "type": "line", "points": [[-0.45, "h0/4", 0.32], [0.45, "h0/4", 0.32]], "dash": true, "label": "a quarter" } },
+  "plots": { "level": { "title": "Level", "y": ["h"] } }, "readouts": ["h", "v", "T"],
+  "checks": [{ "about": "The exact solution", "expr": "h/h0", "equals": "(1 - t/T)^2", "scale": 1 }],
+  "lesson": {
+    "look": { "say": "The [water](water) stands at {h}. Watch the jet.", "until": 10 },
+    "predict": { "question": "Half of the time is over. How much water is left?", "right": { "text": "A quarter", "reply": "Most of it leaves early." }, "wrong": [{ "text": "Half", "reply": "The jet would have to stay as fast." }] },
+    "ideas": [
+      { "idea": "After half of the time a quarter is left.", "say": "The level is now {h}.", "because": "The weight of the water above presses on the hole. A full tank presses most, so most leaves early.", "until": 22.6, "parts": ["water"], "reveal": ["quarter"], "show": ["level"], "holds": "abs(h - h0/4) < 0.02*h0" },
+      { "idea": "The jet slows down as the level falls.", "say": "It leaves with {v} now.", "because": "Less water presses less, so each drop leaves with less energy.", "until": 35, "parts": ["jet"], "show": ["v"], "holds": "v < 0.5*sqrt(2*g*h0)" }],
+    "compare": { "say": "The pale tank has a narrow hole. It is still far fuller.", "set": { "d": 0.08 }, "against": { "d": 0.04 }, "until": 20 },
+    "rule": { "tex": "T = (D/d)^2 \\sqrt{2 h_0/g}", "symbols": { "T": "the time until empty", "D": "the width of the tank", "d": "that of the hole", "h_0": "the first level", "g": "gravity" }, "try": "Widen the hole. How does the time change?" } } }
+```
 
-## What the reader must see
+- **Model:** motion comes from forces or balances, as `states`. Every quantity has its `unit`. Divide `t` by a hidden time before you use it as a fraction. The run ends where the event ends. One check must not reuse your own formulas.
+- **Scene:** draw the real thing in real lengths on one scale, never divided by something that a control changes: what gets longer must look longer. x is right, y is up. With z up: `"view": { "up": "z" }`. Leave out the rest of `view`. A moving thing leaves its `trail`. Equal parts are one node with `repeat`, and have gaps. Forces share one `len`; `tipSize` is a dimensionless multiplier around `1`, never world units. Each part has a `tone`, the same one for one quantity. Give every visible curve in a plot or axes scene a clear legend `label`. Names only where a reader needs them.
+- **Clear:** the thing that decides is large and alone in its colour. Before many alike, pick out a single one and draw its measures on it. Each part comes alone first, in an idea with its own `set`, then all. A formula stands beside its picture and gains a term with each step. The true shape stays visible, thin or pale, beside what comes close to it. Keep `ask.set` and the answer beat's `set` consistent on every parameter the question holds fixed.
+- **Why:** one idea for each thing that the task wants understood. In one of them the reason itself is drawn, with a node or two in its `reveal`: a product as a rectangle with its two sides named, the forces on one body as arrows, a force split into two parts, two amounts that swap as bars, one slice of a sum. Words in `because` say what the drawing shows, and do not replace it. `why` is a step for it only when no idea has room.
+- **Words:** short, for this reader. Define every technical term and symbol in plain words where a reader first meets it (e.g. harmonic, RMS error, lowest terms, azimuth/elevation, boundary layer), or use a plain word; never write tautologies like "5/6 simplifies to 5/6" or "1/1 (lowest terms)". Give function-selector choices real formulas (e.g. `√x`, `x/2`, `sin x`), never bare code words (`root`, `line`, `bump`, `fn`). Never put raw code (`uCircle`, `range0`, `sqrt(`, `-c*v`), backticks, unescaped LaTeX outside `$...$`, or `"Wait:"` in visible text. Live numbers are `{name}`, never typed, and bring their unit. `because` tells what acts, on what, and so what. Where a curve turns or comes to a limit, it tells why. Children get no letters and whole numbers (`"digits": 0`). Nothing in `title`, `about` or `look` gives the answer away: `reveal` hides the parts that do.
 
-- Show everything the task asks for: every member of a set, not only the first and last, and an `arrow` for whatever the task calls a vector, also for one that lies along a rod (r in M = r x F, beside the solid wrench), and for every force on a body, also a small one.
-- Give each arrow its symbol as `label` ("W", "T", "v") and a tone of its own.
-- What leaves the picture is not drawn: `"shownY": "y < 0 ? none : y"` for a ball that has landed. Its numbers go on. A path reaches the ground at every setting: if the run is too short for it, draw the whole path as a `line` with a `curve`.
-- What a reader compares starts at the same place and has the same scale. `at` is the centre of a body: do not lift it by its drawn radius, or its path no longer meets the other one.
-- Start each path or body's `about` with its name for the legend. Reserve scene `label` for names the reader needs. Never label helpers. Names step aside automatically. Number a family alike ("Harmonic 1", "Harmonic 2"): it shares one row.
-- Graph or function task? The graph itself is the scene: `axes`, and a `line` with a `curve` for each function. `plots` stand small beside the scene, and formulas go to `equations`. Leave out `view.aspect`: a flat graph gets a low picture by itself. Choose a range that makes it at most twice as wide as high: one period is enough. Show the whole result at t = 0, before play. Set plot `now` to the actual state.
-- Draw a body that moves at least 14 pixels wide, a 50th of the picture, also when it is smaller in truth. Hide an arrow of fixed length with `show` while its quantity is 0.
-- Coordinates are y up. For a 3D problem with z up set `"view": { "up": "z" }` and write everything as [x, y, z], axes too: no swapped or negated coordinates. Write `{u}` alone, it includes the unit.
-- Use `"readouts":["u",{"expr":"2*u","label":"Double"}]`, plot `"points":{"p":{"x":"a","y":"b"}}`, and plain numbers in check `with`. Divide time by a duration in seconds before using it as a fraction.
-- Say what every mark, dot or dashed line means in its label or legend.
-- Add `time` (and its time bar) only when something moves over time; leave `time` out for static models. If a static model has to play, let one small named point run along a curve of the finished picture, or of its chart, with `"show": "t > 0"`, so that it is only there while the page plays; never let the result grow from nothing.
-- Add no unexplained decoration: every visible part must serve the physics and be named or clear.
-- Inspect the page at the ends of parameter ranges, not only at the start values.
-- Numbers follow the rules of significant figures, strictly. `check` names every breach:
-  - A measured or computed value has 3 figures everywhere (scene, values, chart, story, equation). That is the default, so leave `digits` out. Right: 7.20 N, 0.0123 m, 1.23 kJ. Wrong: 7.2 N beside 45.3 N, 1234 J.
-  - A counted number is whole. Counting sliders do it by themselves; a formula says `"digits": 0` or `{turns:0}`. Right: N = 25. Wrong: N = 25.0.
-  - Never type a value that the model has: `{m}`, not "2 kg". Never round in a formula. From 1000 on take the larger unit, or `digits: 4` when the fourth figure matters.
+## Guides
 
-## Order of work
-
-1. Pick domain types from Guides below; ask `format` for needed sections/types at once (`.<field>` or `.all` for full detail). Never guess a field.
-2. Start from `stem_scaffold` or write `params`, `states`, `vars`, `checks` and `"nodes": {}`; run `check` until physics holds.
-3. Add `nodes`, `plots`, `readouts`, `equations`, `story`; inspect with `render` across `view.modes`, moments, and parameter extremes.
-4. Iterate with `patch` (always pass `save_to` for files; add `render` to check, save and look in one step). Fix every error and visible warning.
-5. Run `prove` (`stem_check` with `prove: true`) and add checks (balance, conservation, limit or known value) for uncovered formulas.
-
-## The model
-
-- `states` (ODE `init`/`rate`), `events`, `vars` (any order), `fns` (functions/tables), `lists`, `fields` (1D PDE). Give every quantity a `unit` (`"1"` for visible ratios). Radians, `*` for products, `^` for powers; `hidden: true` hides constants.
-- Axes: x right, y up, z toward reader. Omit `view.center`/`view.width`: the camera fits each setting by itself and stands still during play. Do not fix it to hold the ends of the sliders, or the picture is nearly empty at the start; use `view.mini` only when 3D depth is easily confused.
-- `group` moves children (`"in": "<group>"`, never `"children"`). `cylinder` uses `from`/`to` or `at`+`h`+`axis`, not both.
-- `material` = look; `tone` = semantic colour (`accent` for focal quantity); `color`+`map`+`range`+`key` = continuous value. Legend auto-lists arrows/machines, and paths and curves without a `label`, by the start of their `about`: begin it with the name ("Weight, drawn at 0.05 m per newton"). (`"legend": "none"` hides helpers; never duplicate an arrow's variable in top-level `legend[]`). Omit `ui` unless asked.
-- Take prose numbers from `compute` (`{name}` in text), constants/properties from `data`.
-
-## Guides (ask by topic; call without topics for all node types)
-
-- Core: guides/formulas.md, guides/charts.md, guides/parts-and-styles-of-your-own.md, guides/many-runs-at-once.md, guides/a-zoom-lens.md, guides/the-story.md, guides/ask-before-you-show.md, guides/let-the-reader-draw-or-point.md
-- Mechanics/fields: guides/everyday-parts.md, guides/structures-and-statics.md, guides/marks-of-motion-and-forces.md, guides/axes-points-and-phasors.md, guides/maps-of-fields.md, guides/probes-and-cutaways.md, guides/sand-and-soil-as-grains.md
-- Engineering/science: guides/plants-and-cycles.md, guides/process-units.md, guides/laboratory.md, guides/electronics-logic-and-control.md, guides/optics.md, guides/chemistry-and-materials.md, guides/earth-sea-and-reservoirs.md
-- Life/discrete: guides/compartments-body-and-reactors.md, guides/living-cells.md, guides/graphs-and-memory.md, guides/queues-and-schedules.md, guides/chance-and-statistics.md
+formulas, charts, parts-and-styles-of-your-own, many-runs-at-once, a-zoom-lens, the-story, ask-before-you-show, let-the-reader-draw-or-point, everyday-parts, structures-and-statics, marks-of-motion-and-forces, axes-points-and-phasors, maps-of-fields, probes-and-cutaways, sand-and-soil-as-grains, plants-and-cycles, process-units, laboratory, electronics-logic-and-control, optics, chemistry-and-materials, earth-sea-and-reservoirs, compartments-body-and-reactors, living-cells, graphs-and-memory, queues-and-schedules, chance-and-statistics (files `guides/<name>.md`)

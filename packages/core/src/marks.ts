@@ -840,6 +840,7 @@ export const marks: Vocab = {
         labels: f("bool", "Label each copy with its time"),
       },
       oneOf: [["step", "count", "times"]],
+      mark: true,
       start: { of: "ball", count: 5, all: true, velocity: true },
       with: { ball: { type: "sphere", r: 0.06, at: ["(t/6 - 0.5)*0.7", "0.18*(1 - (t/3 - 1)^2)", 0], material: "copper" } },
     },
@@ -860,6 +861,7 @@ export const marks: Vocab = {
         opacity: expr("0 to 1"),
         side: side("Where its label stands"),
       },
+      mark: true,
       start: { kind: "com" },
     },
     projection: {
@@ -883,6 +885,7 @@ export const marks: Vocab = {
         opacity: expr("0 to 1"),
       },
       oneOf: [["angle", "along"]],
+      mark: true,
       start: { of: "force", values: true },
       with: { force: { type: "arrow", at: [-0.16, -0.1, 0], vec: [0.32, 0.2, 0], tone: "force", label: "$F$" } },
     },
@@ -905,6 +908,7 @@ export const marks: Vocab = {
         tone: one(TONES, "Tone of the boundary ring, muted by default"),
         opacity: expr("0 to 1"),
       },
+      mark: true,
       start: { of: "block", aside: [0.45, 0, 0], sum: true },
       with: {
         block: { type: "box", size: [0.16, 0.12, 0.12], material: "copper" },

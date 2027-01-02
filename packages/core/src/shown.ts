@@ -94,12 +94,12 @@ export function topOf(src: string | undefined, v: number, e: Env | undefined): n
 export function told(v: number, digits: number, q: Quantity, e: Env | undefined, locale = "en", top = topOf(q.src, v, e)): string {
   if (q.step !== undefined && Number.isFinite(v)) return toldStep(v, q.step, q, e, locale);
   const c = changeOf(q, e);
-  if (!c) return withUnit(fmt(v, digits, locale, top), q.unit);
+  if (!c) return withUnit(fmt(v, digits, locale, top), q.unit, locale);
   const to = +(v * c.k + c.b).toPrecision(12);
-  if (c.b && Number.isFinite(v)) return withUnit(atPlace(v, to, c.k, digits, locale, top), c.unit);
+  if (c.b && Number.isFinite(v)) return withUnit(atPlace(v, to, c.k, digits, locale, top), c.unit, locale);
   // Whole is only whole in its own unit: 5 m is 16.4 ft
   const n = digits > 0 ? digits : v ? Math.max(3, Math.floor(Math.log10(Math.abs(v))) + 1) : 3;
-  return withUnit(fmt(to, n, locale, top * c.k), c.unit);
+  return withUnit(fmt(to, n, locale, top * c.k), c.unit, locale);
 }
 /** A temperature on another scale. It gets one figure more than `digits` at most, or 0.0123 °C would be 273.1623 K. */
 function atPlace(v: number, to: number, k: number, digits: number, locale: string, top: number): string {
@@ -163,7 +163,7 @@ export function toldStep(v: number, step: number, q: Quantity, e: Env | undefine
     const off = (y: number) => Math.abs(y - Math.round(y)) > 1e-6;
     if (off(x)) fine = !off(x * 10) ? 10 ** -(decimalsOf(by) + 1) : !off(x * 100) ? 10 ** -(decimalsOf(by) + 2) : by;
   }
-  return withUnit(mark(at, fine, locale), c ? c.unit : q.unit);
+  return withUnit(mark(at, fine, locale), c ? c.unit : q.unit, locale);
 }
 /** A value that a reader typed in the shown unit, in the unit of the document again. An end that is typed is that end exactly. */
 export function typed(v: number, q: Quantity, e: Env, ends: readonly number[]): number {
@@ -338,6 +338,7 @@ export function unitsOf(b: Block, locale = "en"): UnitRow[] {
     ...b.say.flatMap(({ words, ask }) => [
       ...values(words), ...(ask ? [...values(ask.question), ...ask.options.flatMap((o) => [...values(o.text), ...values(o.reply)])] : []),
     ]),
+    ...b.learn.flatMap((l) => [...values(l.idea), ...values(l.because)]),
   ];
   const seen = new Set<string>();
   const out: UnitRow[] = [];

@@ -101,7 +101,7 @@ const typeRows = (fs: Record<string, Field>, full = false, owner?: string): stri
   return [...table(Object.fromEntries(Object.entries(fs).filter(([k]) => !some.includes(k))), "  ", new Map(), full, owner), ...(some.length ? [`  ${some.join(", ")}: See: format paint`] : [])];
 };
 /** What every node takes. The fields with fields of their own have a topic each */
-const CORE_COMMON = new Set(["in", "about", "at", "rot", "scale", "legend", "show", "only", "repeat", "let"]);
+const CORE_COMMON = new Set(["in", "about", "at", "rot", "scale", "legend", "show", "only", "repeat", "pick", "let"]);
 const common = (full = false): string[] => {
   const entries = Object.entries(COMMON);
   const shown = full ? entries : entries.filter(([k]) => CORE_COMMON.has(k));
@@ -148,14 +148,14 @@ const STYLES = `Example:
 
 const FORMULAS_SHORT = [
   `Formula: number or expr string. Knows t, params, vars, states, lists, fns, ${Object.keys(CONSTANTS).join(", ")}.`,
-  "Ops: + - * / % ^ < > <= >= == != && || ! c?a:b (* required, radians).",
-  "Math: sin cos tan asin acos atan atan2 sinh cosh tanh exp ln log10 sqrt cbrt abs sign floor ceil round fract min max hypot clamp mix unmix step mod pick rand.",
-  "Binders: sum/prod/minof/maxof(i,a,b,e), integral(x,a,b,e), quantile(i,a,b,e,p).",
+  "Ops: + - * / % ^ < > <= >= == != && || ! c?a:b (* required, radians; use % or wrap(x,m) for modulo).",
+  "Math: sin cos tan asin acos atan atan2 sinh cosh tanh exp ln log10 sqrt cbrt abs sign floor ceil round fract min max hypot clamp mix unmix remap smooth pulse bounce even slot pick wrap rand.",
+  "Binders: sum(i,a,b,e), integral(x,a,b,e), quantile(i,a,b,e,p). (There is no prod, minof or maxof.)",
   "Special/stats/SVD: See: format formulas.more. Fluids: See: format fluids",
 ].join("\n");
 
 const FORMULAS_FULL = [
-  `A formula is a number or text such as "A*cos(w*t) + (x > 0 ? 1 : 0)". It knows t, params, vars, states, lists, fns and ${Object.keys(CONSTANTS).join(", ")}, where none leaves a value out.\nOperators: + - * / % ^ < > <= >= == != && || ! and c ? a : b. A product needs its *. Angles are in radians.\nFunctions:`,
+  `A formula is a number or text such as "A*cos(w*t) + (x > 0 ? 1 : 0)". It knows t, params, vars, states, lists, fns and ${Object.keys(CONSTANTS).join(", ")}, where none leaves a value out.\nOperators: + - * / % ^ < > <= >= == != && || ! and c ? a : b. A product needs its *. Angles are in radians. A number may carry its unit, as in max(s, 1 mm) or 9.81 m/s^2, and |x| is abs(x).\nFunctions:`,
   ...Object.entries(BUILTINS).filter(([, b]) => !b.units).map(([k, b]) => `  ${b.doc.startsWith(`${k}(`) ? b.doc : `${k}: ${b.doc}`}`), ...Object.values(BINDERS).map((b) => `  ${b}`),
   "Properties of water, steam and R134a, such as water_h(P, T): see format fluids",
 ].join("\n");
@@ -197,7 +197,7 @@ function formatCore(topic: string, doc: Own | undefined, full: boolean): string 
   if (topic === "paint") return full
     ? ["Fields for colour, lines and words. A node takes those that its type names:", ...table({ ...SHARED, label: { t: "text", doc: `${LABEL}, \\$ a dollar sign, {name} is a value` } }, "  ", new Map(), true), ...WORDS.map(([l, n]) => `Each ${n}: ${l.join(", ")}`)] .join("\n")
     : [
-      "Paint fields (colour, lines, labels): material, tone (or expr), color+map+range+key, opacity, dash, tip (cone|both|dot|bar|none), tipSize, label ($...$ maths, {name} value), labelSize.",
+      "Paint fields (colour, lines, labels; only use those listed on the node type, e.g. arrow has no dash): material, tone (or expr), color+map+range+key, opacity, dash, tip (cone|both|dot|bar|none), tipSize, label ($...$ maths, {name} value), labelSize.",
       ...WORDS.map(([l, n]) => `Each ${n}: ${l.join(", ")}`),
     ].join("\n");
   if (topic === "formulas") return full ? FORMULAS_FULL : FORMULAS_SHORT;

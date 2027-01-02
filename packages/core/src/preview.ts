@@ -2,6 +2,7 @@
  * What a reader sees, without a browser: the scene with its words, the plots with their markers below
  * it, and several moments on one sheet. It also tells which words cannot be read.
  */
+import { LEAD_SEEN, NAME_LEAD } from "./places.ts";
 import { dayOf, overLight, PALE_EDGE } from "./behind.ts";
 import { outlines } from "./outline.ts";
 import { inLocale, infoOf } from "./block.ts";
@@ -13,7 +14,7 @@ import { bars, baseOf, dotOf, edges, layout, pathOf, readAt, restOf, ringOf, siz
 import { bandOf, isBand, marksOf, stemOf } from "./marking.ts";
 import { alike, wide } from "./pin.ts";
 import { PALE_CURVE, spread, strands } from "./ensemble.ts";
-import { markerOf, samplePlot, stacks, type CPlot } from "./plot.ts";
+import { flight, markerOf, samplePlot, stacks, type CPlot } from "./plot.ts";
 import { toPixels, type Mark } from "./raster.ts";
 import type { LabelItem } from "./scene.ts";
 import type { Stem } from "./stem.ts";
@@ -23,7 +24,7 @@ import { uiOf } from "./ui.ts";
 
 /** A page shows a scene about this wide, in pixels. Everything here is that page, larger or smaller. */
 const pageOf = (s: Stem) => (s.small ? 360 : 720);
-export type Look = { width: number; background: string; fade?: (node: string) => number; marks?: Mark[]; /** No words */ plain?: boolean };
+export type Look = { width: number; background: string; fade?: (node: string) => number; marks?: Mark[]; /** No words */ plain?: boolean; /** Without the text of the beat, for a small picture on which nobody can read it */ alone?: boolean };
 /** Words in the picture and the place they take, in pixels. */
 export type Placed = { node: string; s: string; box: [number, number, number, number] };
 
@@ -40,10 +41,10 @@ const toned = (s: Stem, tone: string, theme = s.theme): Ink => {
 export function sceneView(s: Stem, o: Look): { picture: Canvas; words: Placed[] } {
   s.sim.at(s.t);
   const [items, cam, k] = [s.items(), s.camera(), o.width / pageOf(s)];
+  const pale = s.comparison(items, cam);
   // As the page would do it, whatever the size of this picture
-  s.arrange(items, cam, pageOf(s), pageOf(s) / cam.aspect);
-  const pale = s.pale(items);
-  const p = toPixels([...s.runs(), ...pale, ...outlines(pale, cam, s.theme), ...items], cam, { width: o.width, theme: s.theme, background: o.background, fade: o.fade, marks: o.marks, stroke: k });
+  s.arrange(cam.offset ? [...items, ...pale] : items, cam, pageOf(s), pageOf(s) / cam.aspect);
+  const p = toPixels([...s.runs(), ...pale, ...(cam.offset ? [] : outlines(pale, cam, s.theme)), ...items], cam, { width: o.width, theme: s.theme, background: o.background, fade: o.fade, marks: o.marks, stroke: k, ground: s.deep > 0.5 ? s.ground : undefined });
   const picture = new Canvas(p.width, p.height, o.background);
   picture.blit(p, 0, 0);
   const words: Placed[] = [];
@@ -60,6 +61,11 @@ export function sceneView(s: Stem, o: Look): { picture: Canvas; words: Placed[] 
     const left = l.side === "left" ? x - w.w - 9 * k : l.side === "right" ? x + 9 * k : l.side.endsWith("-left") ? x - w.w - 7 * k : l.side.endsWith("-right") ? x + 7 * k : x - w.w / 2;
     const base = l.side === "top" ? y - 6 * k - w.down : l.side === "bottom" ? y + 7 * k + w.up : l.side.startsWith("top-") ? y - 5 * k - w.down : l.side.startsWith("bottom-") ? y + 6 * k + w.up : y + (w.up - w.down) / 2;
     const day = s.theme.dark && overLight(items, cam, l, p.width / k, p.height / k, w.w / k);
+    if (l.lead) {
+      const way: [number, number][] = [[l.lead[0] * k, l.lead[1] * k], [l.lead[2] * k, l.lead[3] * k]];
+      picture.stroke(way, 3.5 * k, ink(o.background), alpha * 0.8);
+      picture.stroke(way, NAME_LEAD * k, toned(s, l.tone), alpha * LEAD_SEEN);
+    }
     picture.words(w, left, base, toned(s, l.tone, day ? dayOf(s.block.doc) : s.theme), { alpha, casing: ink(day ? PALE_EDGE : o.background), edge: 2 * k });
     if (alpha > 0.3) words.push({ node: l.node, s: w.marks.map((g) => g.ch).join(""), box: [left, base - w.up, left + w.w, base + w.down] });
   }
@@ -153,6 +159,7 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
   }
   const own = askedOf(s);
   const covered = coveredIn(s, plot, curves.ys);
+  const nowVals = now ? readAt(plot, now) : null;
   const keys = plot.y.map((y, i) => {
     const labelRaw = rawPick(y.label, locale);
     const labelPlain = plainMaths(labelRaw, symTex);
@@ -162,7 +169,7 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
     const tex = twice ? "" : y.tex || !y.label ? (y.tex ?? infoOf(s.block.doc, y.src)?.tex ?? `\\text{${y.src}}`) : "";
     const parts = [...(showLabel ? [...mathSpans(labelRaw), { t: "text" as const, s: " " }] : []), ...(tex ? [{ t: "tex" as const, s: tex }, { t: "text" as const, s: " " }] : [])];
     const words = typeset(parts, said(s), { size: 14 * k });
-    return { y, words, gone: !!covered?.[i] && (own!.guess as { curve: number }).curve !== i, value: line(now && y.mark && !covered ? told(now.y[i], y.digits, y, s.env, locale) : "", 14 * k, true) };
+    return { y, words, gone: !!covered?.[i] && (own!.guess as { curve: number }).curve !== i, value: line(nowVals && y.mark && !flight(plot) && !covered && Number.isFinite(nowVals[i]) ? told(nowVals[i], y.digits, y, s.env, locale) : "", 14 * k, true) };
   });
   const seen = keys.filter((q) => !q.gone);
   const rows: { x: number; row: number }[] = [];
@@ -247,6 +254,7 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
       cv.stroke((past < 0 ? run.p : run.p.slice(0, past)).map((p) => at(...p)), 1.25 * k, ink(theme.tones[y.tone]), PALE_CURVE);
     }
   });
+  const many = !!was && plot.y.length >= 2;
   // The pinned setting, dashed. Only lines and the tops of bars, stems and dots, and nothing before a question
   if (was && (!shut || (time && !free))) {
     const pale: Chart = { ...c, curves: { ...was, x: curves.x, y: curves.y, y2: curves.y2 } };
@@ -255,7 +263,7 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
       const tone = ink(theme.tones[y.tone]);
       if (shut && (y.x || y.as !== "line")) return;
       const all = (p: P2[]) => p.map(([x, z]) => at(x, z));
-      if (y.as === "line") for (const run of stretches(pale, i)) cv.stroke(shut ? before(all(run.p), now ? c.X(now.x) * k : 0) : all(run.p), 1.75 * k, tone, 0.75, [3 * k, 4 * k]);
+      if (y.as === "line") for (const run of stretches(pale, i)) cv.stroke(shut ? before(all(run.p), now ? c.X(now.x) * k : 0) : all(run.p), 1.75 * k, tone, many ? 0.36 : 0.75, many ? undefined : [3 * k, 4 * k]);
       else was.ys[i].forEach((v, n) => {
         const [x, z] = spot(pale, was.xss[i][n], v, i);
         if (Number.isFinite(x + z)) cv.stroke([at(x - 4, z), at(x + 4, z)], 1.75 * k, tone, 0.75);
@@ -319,7 +327,7 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
     }
     for (const run of stretches(c, i).filter((r) => r.p.length > 1)) {
       const past = until(run);
-      if (time && !shut) cv.stroke(run.p.map(([x, y]) => at(x, y)), size * k, tone, 0.25, dash);
+      if (time && !shut && !many) cv.stroke(run.p.map(([x, y]) => at(x, y)), size * k, tone, 0.25, dash);
       if (past.length > 1) cv.stroke(past, size * k, tone, 1, dash);
     }
     if (plot.whole && !y.dash && xs.length <= 60) xs.forEach((v, n) => {
@@ -333,7 +341,7 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
     if (shut && now && !free && q.x > c.X(now.x) + 1) continue;
     const [x, y] = at(q.x, q.y);
     if (q.on) cv.stroke(circle(x, y, q.on * k), 1.5 * k, text);
-    else {
+    else if (!q.annotation) {
       cv.circle(x, y, 4 * k, page);
       cv.circle(x, y, 2.8 * k, text);
     }
@@ -411,13 +419,13 @@ export function pageView(s: Stem, o: Look, title = ""): { picture: Canvas; words
   const head = title ? line(title, 15 * k, true) : null;
   // A question that waits stands in the place of the text, with its choices
   const asked = s.asking && beat?.ask;
-  const parts = asked ? [asked.question, ...asked.options.map((q) => q.text), ...(asked.guess ? [{ "": [{ t: "text", s: asked.guess.kind === "sketch" ? "The reader draws the curve in the chart below" : "The reader drags the mark in the picture" } as const] }] : [])] : beat ? [beat.words] : [];
+  const parts = o.alone ? [] : asked ? [asked.question, ...asked.options.map((q) => q.text), ...(asked.guess ? [{ "": [{ t: "text", s: asked.guess.kind === "sketch" ? "The reader draws the curve in the chart below" : "The reader drags the mark in the picture" } as const] }] : [])] : beat ? [beat.words] : [];
   const text = parts.flatMap((q, i) => paragraph([...(asked && i && !asked.guess ? [{ t: "text", s: `${String.fromCharCode(64 + i)}. ` } as const] : []), ...inLocale(q, s.locale)], said(s), { size: 14 * k }, o.width - 24 * k));
   // What stands beside the scene in this beat, in a line of words
-  if (beat && !asked && !o.plain) {
+  if (beat && !asked && !o.plain && !o.alone) {
     const { doc, readouts } = s.block;
     const more = [
-      ...readouts.filter((r) => beat.show.readouts.includes(r.id)).map((r) => `${pick(r.label, s.locale) || r.id} ${told(r.f(s.env), r.digits, r, s.env, s.locale)}`),
+      ...readouts.filter((r) => beat.show.readouts.includes(r.id)).map((r) => `${pick(r.label, s.locale) || r.id} ${r.show && !(r.show(s.env) > 0) ? "–" : told(r.f(s.env), r.digits, r, s.env, s.locale)}`),
       ...beat.show.params.map((n) => `the control of ${pick(doc.params![n].label, s.locale) || n}`),
       ...beat.show.equations.map((n) => `the equation ${n}`),
     ];

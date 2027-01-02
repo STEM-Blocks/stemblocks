@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { check } from "../src/check.ts";
 import { shutIn } from "../src/guess.ts";
-import { bars, edges, layout, open, pointsNow, seen, stretches, type Sheet } from "../src/chart.ts";
+import { about, bars, BOLD, edges, layout, open, pointsNow, seen, stretches, type Chart, type PointName, type Sheet } from "../src/chart.ts";
 import { copyEnv } from "../src/expr.ts";
 import { through } from "../src/math.ts";
 import { markerOf, samplePlot, stacks, ticks, ticksAcross } from "../src/plot.ts";
@@ -365,4 +365,189 @@ test("the names of two points at one place stand above each other", () => {
   const { charts: [c] } = make({ a: { over: { k: [0, 10] }, y: ["k"], range: [0, 20], points: { p: { x: 0, y: 0, label: "Scan" }, q: { x: 0, y: 0, label: "Controls" } } } });
   const [p, q] = c.points;
   assert.ok(Math.abs(p.ty - q.ty) >= 12 || Math.abs(p.tx - q.tx) > 50, `${p.tx},${p.ty} ${q.tx},${q.ty}`);
+});
+test("the name of a chart point avoids the vertical cursor line and axes", () => {
+  const { charts: [c] } = make({
+    a: {
+      over: { u: [0, 180] },
+      now: "n",
+      y: ["30 * sin(u * pi / 180)"],
+      points: { sweep: { x: 0, y: 0, label: "Sweep through all angles" } },
+    },
+  }, { params: { n: { value: 90, min: 0, max: 180 } } }, 380);
+  const [p] = c.points;
+  const wide = p.s.length * 6.5;
+  const x0 = p.anchor === "start" ? p.tx : p.anchor === "end" ? p.tx - wide : p.tx - wide / 2;
+  assert.ok(x0 >= c.l - 1, `point label crossed y-axis: x0=${x0}, c.l=${c.l}`);
+  assert.ok(p.ty <= c.b - 1, `point label crossed x-axis: ty=${p.ty}, c.b=${c.b}`);
+});
+
+test("a sum against its number of terms is drawn as points at whole numbers, and zeros beside a picked sample are left out", async () => {
+  const { Stem } = await import("../src/stem.ts");
+  const { restOf } = await import("../src/chart.ts");
+  const s = new Stem({
+    stem: 1, id: "x", title: "Test", about: "A test.", params: { n: { value: 4, min: 1, max: 20, step: 1 } },
+    fns: { S: { args: ["m"], expr: "sum(k, 0, 19, k < m ? 1/m : 0)" }, g: { args: ["m"], expr: "sum(k, 0, 9, m^k)" } },
+    nodes: { b: { type: "box", at: [0, 0, 0], size: [1, 1, 1] } },
+    plots: {
+      sums: { over: { m: [1, 20] }, x: "m", y: [{ expr: "S(m)" }, { expr: "g(m)" }, { expr: "sum(k, 1, m, k)", as: "line" }] },
+      far: { over: { m: [1, 200] }, y: [{ expr: "S(m)" }] },
+      picks: { over: { k: [1, 20, 19] }, y: [{ expr: "k", as: "stems" }, { expr: "k == n ? k : 0", as: "dots" }] },
+    },
+  } as never, { calm: true });
+  const [sums, far, picks] = s.block.plots;
+  assert.deepEqual(sums.y.map((y) => y.as), ["dots", "line", "line"]);
+  assert.equal(far.y[0].as, "line");
+  assert.deepEqual([...samplePlot(sums, s.sim, copyEnv(s.env)).xss[0]], Array.from({ length: 20 }, (_, i) => i + 1));
+  const c = layout([{ plot: picks, curves: samplePlot(picks, s.sim, copyEnv(s.env)) }], 500, { doc: s.block.doc, locale: "en" })[0];
+  assert.deepEqual(Array.from({ length: 20 }, (_, n) => restOf(c, 1, n)).map((q, n) => (q ? 0 : n + 1)).filter(Boolean), [4]);
+});
+test("the name of a point never stands closer to another point than to its own", () => {
+  const y = [{ expr: "0.8 - 0.6*u", mark: false }, { expr: "0.6*u - 0.8", mark: false, dash: true }, { expr: "0.4 - 0.3*u", mark: false }];
+  const { charts: [c] } = make({ a: { over: { u: [0, 3] }, range: [-1.15, 1.15], y, points: { a: { x: 0.5, y: 0, label: "spring 1" }, b: { x: 1.33, y: 0, label: "still point" } } } }, {}, 260);
+  const [a, b] = c.points;
+  const mid = (q: typeof a) => q.tx + (q.anchor === "start" ? 25 : q.anchor === "end" ? -25 : 0);
+  assert.ok(Math.abs(mid(a) - a.x) < Math.abs(mid(a) - b.x), `${mid(a)}, ${a.x}, ${b.x}`);
+});
+
+test("the field left for an equal path determines how many localised ticks fit", () => {
+  const { s, sheets } = make({ a: { x: "0.55*cos(2*t)", equal: true, y: [{ expr: "sin(2*t)", label: "Path" }] } });
+  const measure = (str: string) => str.length * 8;
+  for (const locale of ["en", "id"]) for (const w of [220, 320, 480]) for (const share of [0.6, 0.9, 1]) {
+    const [c] = layout(sheets, w, { doc: s.block.doc, locale, share, measure });
+    assert.ok(c.xt.length >= 2, c.xt.map((q) => q.s).join());
+    let last = -Infinity;
+    for (const q of c.xt) {
+      const width = measure(q.s);
+      const left = q.at - width * (q.end ? 1 : 0.5);
+      assert.ok(left >= last + 5, `${w}, ${share}, ${locale}: ${c.xt.map((q) => q.s)}`);
+      last = left + width;
+    }
+    if (c.slim) assert.ok(w - c.w >= measure("Path") + 76);
+  }
+});
+
+test("a shared automatic axis leaves a whole marker at either edge, and an explicit range still cuts a curve", () => {
+  const { s, sheets } = make({
+    auto: { y: ["1 + cos(2*t)", { expr: "1 - cos(2*t)", axis: "right" }] },
+    fixed: { y: ["1 + cos(2*t)"], range: [0.01, 1.99] },
+  });
+  const [sheet] = sheets;
+  const range: [number, number] = [0.01, 1.99];
+  const [a, b] = layout([{ ...sheet, curves: { ...sheet.curves, y: range, y2: range } }, sheets[1]], 300, { doc: s.block.doc, locale: "en", share: 0.6 });
+  for (const [i, Y] of [a.Y, a.y2!.Y].entries()) {
+    assert.equal(stretches(a, i).length, 1);
+    assert.ok(Y(2) >= a.t + 4 && Y(0) <= a.b - 4);
+  }
+  assert.deepEqual(b.curves.y, range);
+  assert.ok(stretches(b, 0).length > 1);
+});
+
+test("a point follows its named line where two curves meet, while a value in empty space is a caption", () => {
+  const { charts: [c] } = make({
+    p: { over: { z: [0, 2] }, y: [{ expr: "z", label: "uc" }, { expr: "2-z", label: "uq" }],
+      points: {
+        now: { x: 1, y: "uc", label: "{uc}" },
+        cross: { x: 1, y: 1 },
+        single: { x: 0.5, y: 1.5 },
+        caption: { x: 1, y: 1.5, label: "Frequency {f}" },
+        free: { x: 1, y: 0.2, label: "Measured" },
+      } },
+  }, { vars: { uc: "1", f: { expr: "2", unit: "Hz" } } });
+  const point = (id: string) => c.points.find((p) => p.id === id)!;
+  assert.equal(point("now").series, 0);
+  assert.equal(point("cross").series, undefined);
+  assert.equal(point("single").series, 1);
+  assert.equal(point("caption").annotation, true);
+  assert.ok(!point("free").annotation && !point("single").annotation);
+});
+
+test("the dot waits for the value in the key while its curve remains available", () => {
+  const { s, sheets: [{ plot, curves }] } = make({ a: { y: [{ expr: "2*t", show: "t >= 2" }, "t"] } });
+  assert.equal(curves.ys[0].at(-1), 8);
+  const marker = (t: number) => {
+    s.sim.at(t);
+    return markerOf(plot, s.sim, copyEnv(s.env))!;
+  };
+  assert.deepEqual(marker(1), { x: 1, xs: [NaN, 1], y: [NaN, 1] });
+  assert.deepEqual(marker(2), { x: 2, xs: [2, 2], y: [4, 2] });
+});
+
+function assertPointLabelsApart(c: Chart, pts: readonly PointName[], ctx: string) {
+  const field = [c.l + 2, 1, c.y2 ? c.r : c.w - 1, c.b - 1] as const;
+  const boxes = pts.filter((p) => p.s).map((p) => {
+    const w = about(p.s, BOLD, true);
+    const x0 = p.anchor === "end" ? p.tx - w : p.anchor === "start" ? p.tx : p.tx - w / 2;
+    const box = [x0, p.ty - BOLD * 0.8, x0 + w, p.ty + BOLD * 0.25] as const;
+    assert.ok(box[0] >= field[0] - 1 && box[2] <= field[2] + 1 && box[1] >= field[1] - 1 && box[3] <= field[3] + 1, `${ctx}: "${p.s}" out of bounds [${box.map((v) => v.toFixed(1))}] vs [${field}]`);
+    return { p, box };
+  });
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const [a, b] = [boxes[i].box, boxes[j].box];
+      const hGap = Math.max(a[0] - b[2], b[0] - a[2]);
+      const vGap = Math.max(a[1] - b[3], b[1] - a[3]);
+      assert.ok(hGap >= 6 || vGap >= 4, `${ctx}: "${boxes[i].p.s}" and "${boxes[j].p.s}" too close (hGap=${hGap.toFixed(1)}, vGap=${vGap.toFixed(1)})`);
+    }
+  }
+}
+
+test("moving and static point labels stay clear of each other across the whole run", () => {
+  // Moving vs static via pointsNow (non-lively time plot) and moving vs moving crossing
+  const { s, charts: [c] } = make({
+    a: {
+      over: { t: [0, 4, 80] },
+      y: ["1 + 0.5*min(t/3, 1)"],
+      points: {
+        now: { x: "t", y: "1 + 0.5*min(t/3, 1)", label: "uc = 30 mm/s" },
+        end: { x: 3, y: 1.5, label: "Le = 52 mm" },
+        other: { x: "4 - t", y: "1 + 0.5*min((4 - t)/3, 1)", label: "ref = 25 mm/s" },
+      },
+    },
+  }, {}, 320);
+  const sides = new Map();
+  for (let ti = 0; ti <= 40; ti++) {
+    const t = ti * 0.1;
+    const e = s.sim.at(t);
+    const pts = pointsNow(c, e, { doc: s.block.doc, locale: "en", env: e }, sides);
+    assertPointLabelsApart(c, pts, `pointsNow t=${t.toFixed(1)}`);
+  }
+});
+
+test("close or coincident chart point labels stay strictly inside bounds with clearance", () => {
+  // Coincident peak points, small-value bottom-left corner points, and explicit same-side points
+  for (const w of [260, 360]) {
+    const { charts: [peak, corner, forced] } = make({
+      peak: {
+        over: { ang: [0, 180, 90] },
+        now: "90",
+        y: ["30 * sin(ang * pi / 180)"],
+        points: {
+          current: { x: 90, y: 30, label: "M = 30 N·m" },
+          zPart: { x: 90, y: 30, label: "|Mz| = 30 N·m" },
+        },
+      },
+      corner: {
+        over: { ang: [0, 180, 90] },
+        now: "5",
+        y: ["30 * sin(ang * pi / 180)"],
+        points: {
+          current: { x: 5, y: 2.6, label: "M = 3 N·m" },
+          zPart: { x: 5, y: 0, label: "|Mz| = 0 N·m" },
+        },
+      },
+      forced: {
+        over: { u: [0, 10] },
+        y: ["u"],
+        points: {
+          a: { x: 10, y: 10, label: "Alpha = 10", side: "top" },
+          b: { x: 9.8, y: 9.8, label: "Beta = 9.8", side: "top" },
+          c: { x: 9.5, y: 9.5, label: "Gamma = 9.5" },
+        },
+      },
+    }, {}, w);
+    assertPointLabelsApart(peak, peak.points, `peak w=${w}`);
+    assertPointLabelsApart(corner, corner.points, `corner w=${w}`);
+    assertPointLabelsApart(forced, forced.points, `forced w=${w}`);
+  }
 });

@@ -35,7 +35,8 @@ const BASE: Record<string, Unit> = Object.assign(Object.create(null), {
   "Å": { d: dim(1), f: 1e-10 }, barn: { d: dim(2), f: 1e-28 }, D: { d: dim(1, 0, 1, 1), f: 1e-21 / 299792458 }, G: { d: dim(0, 1, -2, -1), f: 1e-4 },
   P: { d: dim(-1, 1, -1), f: 0.1 }, St: { d: dim(2, 0, -1), f: 1e-4 }, dyn: { d: dim(1, 1, -2), f: 1e-5 }, erg: { d: dim(2, 1, -2), f: 1e-7 }, darcy: { d: dim(2), f: 1e-7 / 101325 },
   au: { d: dim(1), f: 149597870700 }, ly: { d: dim(1), f: 9460730472580800 }, pc: { d: dim(1), f: 149597870700 * 648000 / Math.PI },
-  d: { d: dim(0, 0, 1), f: 86400 }, wk: { d: dim(0, 0, 1), f: 604800 }, yr: { d: dim(0, 0, 1), f: 31557600 }, ha: { d: dim(2), f: 1e4 }, ppm: { d: dim(), f: 1e-6 },
+  d: { d: dim(0, 0, 1), f: 86400 }, wk: { d: dim(0, 0, 1), f: 604800 }, mo: { d: dim(0, 0, 1), f: 31557600 / 12 }, month: { d: dim(0, 0, 1), f: 31557600 / 12 }, yr: { d: dim(0, 0, 1), f: 31557600 }, ha: { d: dim(2), f: 1e4 }, ppm: { d: dim(), f: 1e-6 },
+  "$": ONE, USD: ONE, "€": ONE, EUR: ONE, "£": ONE, GBP: ONE, Rp: ONE, IDR: ONE,
   arcmin: { d: dim(), f: Math.PI / 10800 }, arcsec: { d: dim(), f: Math.PI / 648000 },
   cal: { d: dim(2, 1, -2), f: 4.184 }, kgf: { d: dim(1, 1, -2), f: STANDARD }, mmHg: { d: dim(-1, 1, -2), f: 133.322387415 }, Torr: { d: dim(-1, 1, -2), f: 101325 / 760 }, PS: { d: dim(2, 1, -3), f: 75 * STANDARD },
   // Inch and pound, from the exact definitions of 1959
@@ -47,7 +48,7 @@ const BASE: Record<string, Unit> = Object.assign(Object.create(null), {
   Btu: { d: dim(2, 1, -2), f: 1055.05585262 }, BTU: { d: dim(2, 1, -2), f: 1055.05585262 }, hp: { d: dim(2, 1, -3), f: 550 * 12 * INCH * POUND * STANDARD }, TR: { d: dim(2, 1, -3), f: 12000 * 1055.05585262 / 3600 },
 } satisfies Record<string, Unit>);
 const PREFIX: Record<string, number> = Object.assign(Object.create(null), { f: 1e-15, p: 1e-12, n: 1e-9, "µ": 1e-6, "μ": 1e-6, u: 1e-6, m: 1e-3, c: 1e-2, d: 1e-1, h: 1e2, k: 1e3, M: 1e6, G: 1e9, T: 1e12 });
-const PLAIN = new Set(["rad", "sr", "1", "%", "deg", "°", "rev", "rpm", "°C", "degC", "min", "h", "atm", "°F", "degF", "°R", "degR", "d", "wk", "yr", "u", "ha", "ppm", "arcmin", "arcsec", "acre", "kn", "mph", "gpm", "cfm", "hp", "PS", "TR"]);
+const PLAIN = new Set(["rad", "sr", "1", "%", "deg", "°", "rev", "rpm", "°C", "degC", "min", "h", "atm", "°F", "degF", "°R", "degR", "d", "wk", "mo", "month", "yr", "u", "ha", "ppm", "arcmin", "arcsec", "acre", "kn", "mph", "gpm", "cfm", "hp", "PS", "TR", "$", "USD", "€", "EUR", "£", "GBP", "Rp", "IDR"]);
 
 function one(name: string): Unit | null {
   if (name in BASE) return BASE[name];
@@ -84,7 +85,7 @@ export function parseUnit(src: string): Unit | null {
         if (s[i] !== ")") return null;
         i++;
       } else {
-        const m = /^(°[CFR]|[A-Za-zΩµμÅ°%]+|1)/.exec(s.slice(i));
+        const m = /^(°[CFR]|[$€£]|[A-Za-zΩµμÅ°%]+|1)/.exec(s.slice(i));
         if (!m) return null;
         i += m[0].length;
         u = one(m[0]);
@@ -173,11 +174,14 @@ export function infer(n: Ast, sym: Lookup, fn: FnLookup): Known {
   };
   const go = (n: Ast, sym: Lookup): Known => {
     switch (n.k) {
-      case "num": return { d: ONE.d, f: 1, lit: true, v: n.v };
+      case "num": {
+        const u = n.unit === undefined ? null : parseUnit(n.unit);
+        return u ? { d: u.d, f: u.f } : { d: ONE.d, f: 1, lit: true, v: n.v };
+      }
       case "sym": {
         if (n.name === "none") return null;
         const k = sym(n.name);
-        return k === undefined ? { d: ONE.d, f: 1 } : k;
+        return k === undefined ? (n.unit && parseUnit(n.name)) || { d: ONE.d, f: 1 } : k;
       }
       case "at": {
         const i = go(n.i, sym);

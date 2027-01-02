@@ -23,7 +23,7 @@ const paint = (items: readonly Item[], cam = front) => {
   };
 };
 /** The fills of an SVG in the order they are drawn, which is what decides who is in front. */
-const drawn = (svg: string) => [...svg.matchAll(/<(path|circle)[^>]*>/g)].map((m) => m[0]);
+const drawn = (svg: string) => [...svg.matchAll(/<(path|circle)[^<>]*>/g)].map((m) => m[0]);
 const reddish = (c: number[]) => c[0] > c[2] + 60;
 const bluish = (c: number[]) => c[2] > c[0] + 60;
 
@@ -177,5 +177,30 @@ test("preview: a beat draws only the plots that it shows", () => {
 
 test("the picture of the server knows the own tones of a document", () => {
   const s = new Stem({ stem: 1, id: "own", title: "Own", about: "Own", tones: { brick: "#a03020" }, nodes: { l: { type: "label", at: [0, 0, 0], text: "Wall", tone: "brick" } } } as never);
-  assert.match(still(s), /fill="#a03020"[^>]*>Wall/);
+  assert.ok(still(s).split("<text").some((t) => t.includes('fill="#a03020"') && t.includes(">Wall")));
+});
+
+test("pixels: a 3d floor shadow grounds solids on the workbench", () => {
+  const s = tiny({ b: { type: "box", at: [0, 1, 0], size: [1, 1, 1], tone: "accent" } });
+  const cam = s.camera(1.6);
+  const items = s.items();
+  const bare = toPixels(items, cam, { width: 240, theme: light, background: WHITE });
+  const grounded = toPixels(items, cam, { width: 240, theme: light, background: WHITE, ground: 0 });
+  let darker = 0;
+  for (let i = 0; i < bare.data.length; i += 4) {
+    if (bare.data[i] === 255 && grounded.data[i] < 245) darker++;
+  }
+  assert.ok(darker > 40, `expected shadow pixels on the floor, got ${darker}`);
+});
+
+test("only what stands on something has a floor", () => {
+  const floor = (nodes: object, more: object = {}) => {
+    const s = new Stem({ stem: 1, id: "x", title: "Test", about: "Floors.", nodes, ...more } as unknown as StemDoc);
+    s.start();
+    return s.ground;
+  };
+  const time = { time: { duration: 4 } };
+  const near = (a: number | undefined, b: number) => assert.ok(a !== undefined && Math.abs(a - b) < 0.02, `${a} is not ${b}`);
+  near(floor({ a: { type: "box", size: [1, 1, 1], at: ["t", 0, 0] } }, time), -0.5);
+  assert.equal(floor({ a: { type: "sphere", r: 0.2, at: ["sin(t)", "-cos(t)", 0] } }, time), undefined);
 });

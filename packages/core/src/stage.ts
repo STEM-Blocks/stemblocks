@@ -4,7 +4,8 @@
  */
 import { project, ray, type Camera } from "./camera.ts";
 import { mountCuts, type CutWords } from "./cuthands.ts";
-import { arrange, type Memory } from "./dodge.ts";
+import { arrange, boxOf, type Memory } from "./dodge.ts";
+import { LEAD_SEEN, slid } from "./places.ts";
 import type { Env } from "./expr.ts";
 import { dark, light, rgb, type Theme, type Tone } from "./look.ts";
 import type { V3 } from "./math.ts";
@@ -48,6 +49,17 @@ export function uniqueHandles(handles: readonly ScreenHandle[], gap = 28): Scree
     kept.push(h);
   }
   return kept;
+}
+
+/** Shifts a rendered label box so its DOM bounds stay strictly inside its stage or comparison cell. */
+export function clampLabel(side: string, px: number, py: number, mw: number, mh: number, w: number, h: number, cam: Pick<Camera, "offset" | "across">, key: string, pad = 4): [number, number] {
+  if (!mw || !mh) return [0, 0];
+  const two = !!cam.offset;
+  const cellW = two && cam.across ? w / 2 : w;
+  const cellH = two && cam.across === false ? h / 2 : h;
+  const second = key === "case:1" || key.startsWith("pin:");
+  const box = boxOf(side, px, py, mw, mh, [0, 0, 0, 0]);
+  return slid(box, px, py, cellW, cellH, pad, second ? w - cellW : 0, second ? h - cellH : 0);
 }
 
 /** Chrome may send the first move before cancelling a vertical pan. Handles own both axes. */
@@ -134,6 +146,9 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   const layer = document.createElement("div");
   layer.dataset.slot = "stem-labels";
   layer.setAttribute("aria-hidden", "true");
+  // Lines from names that stand off their parts
+  const leads = layer.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "svg"));
+  leads.dataset.slot = "stem-leads";
   host.append(canvas, layer);
   const target = targetOn(stem, host, o.markLabel);
   const card = painter();
@@ -157,6 +172,9 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   let [w, h] = [host.clientWidth, host.clientHeight];
   const pace = new Pace();
+  /** A page with room makes the names larger. Then they also need more room among themselves */
+  const grown = () => Math.max(1, parseFloat(getComputedStyle(layer).getPropertyValue("--stem-letter")) || 1);
+  let letter = grown();
   /** Draws a picture that has come to rest once more, with all its pixels and with every name where it stands without a past.
       So the same moment looks the same, however the reader came to it */
   let sharpen: ReturnType<typeof setTimeout> | undefined;
@@ -184,10 +202,8 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   const rested = () => {
     if (watching || grab) sharpen = setTimeout(rested, REST);
-    else {
-      sides.clear();
-      paint(true);
-    }
+    // Names stay where they stood in the last picture. Only those that stand badly there look for another place
+    else paint(true);
   };
   const paint = (full = false) => {
     clearTimeout(sharpen);
@@ -197,23 +213,26 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     const { solving } = stem;
     const alone = !stem.snap.playing && (solving || (!watching && !stem.hurried && !grab?.moved && performance.now() - painted > REST));
     const quality = full || alone ? 1 : pace.quality;
+    if (full || alone) letter = grown();
     stem.fit(w);
     const phone = w > 0 && w < 480;
     stem.theme = theme;
     stem.sharp = gl ? quality : 1;
     items = stem.items(!gl);
-    cam = stem.camera(w / h);
+    cam = stem.camera(w / h, host.parentElement?.hasAttribute("data-wide-story"));
+    const pale = stem.comparison(items, cam, !gl);
     shownHandles = stem.focused ? [] : uniqueHandles(stem.handles().flatMap(({ node, param, at }) => {
       const p = put(at);
       return p ? [{ node, param, x: p[0], y: p[1], r: 16 }] : [];
     }));
-    arrange(items, cam, { env: stem.env, w, h, letter: phone ? 7.4 : 8.4, locale: stem.locale, memory: sides, handles: shownHandles });
     // Behind the scene of now, and out of reach of hands and names
-    const pale = stem.pale(items, !gl);
     const runs = stem.runs(!gl);
     const ways = tips.items(theme);
     const ruled = measure.items(theme, cam);
-    const all = pale.length || ways.length || ruled.length || runs.length ? [...runs, ...pale, ...(gl ? outlines(pale, cam, theme) : []), ...ways, ...items, ...ruled] : items;
+    const all = pale.length || ways.length || ruled.length || runs.length ? [...runs, ...pale, ...(gl && !cam.offset ? outlines(pale, cam, theme) : []), ...ways, ...items, ...ruled] : items;
+    const wide = (phone ? 7.4 : 8.4) * letter;
+    const places = stem.places({ w, h, letter: wide, handles: shownHandles }, !stem.duration, w / h, host.parentElement?.hasAttribute("data-wide-story"));
+    arrange(cam.offset ? all : items, cam, { env: stem.env, w, h, letter: wide, locale: stem.locale, memory: sides, places, handles: shownHandles, fade: stem.focused ? stem.fade : undefined, live: full || alone ? undefined : sides });
     const focus = stem.focused;
     if (gl && ctx) {
       if (canvas.style.display) {
@@ -225,7 +244,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       const [pw, ph] = [Math.round(w * dpr), Math.round(h * dpr)];
       if (canvas.width !== pw || canvas.height !== ph) [canvas.width, canvas.height] = [pw, ph];
       gl.dpr = dpr;
-      gl.paint(ctx, pw, ph, { items: all, cam, theme: stem.theme, ground: stem.block.flat.view?.ground, floor: stem.floor, deep: stem.deep, fade: stem.fade, mark: stem.snap.selected ? stem.mark : undefined, shadows: quality > 0.55, rough: quality < 1 });
+      gl.paint(ctx, pw, ph, { items: all, cam, theme: stem.theme, ground: stem.ground, floor: stem.floor, deep: stem.deep, fade: stem.fade, mark: stem.snap.selected ? stem.mark : undefined, shadows: quality > 0.55, rough: quality < 1 });
       paintLoupes(gl, ctx, items, cam, pw, dpr, theme, stem.fade, stem.snap.selected ? stem.mark : undefined);
       painted = performance.now();
       if (stem.snap.playing) pace.drawn(painted, true);
@@ -239,7 +258,9 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       still.innerHTML = svg.toSvg(all, cam, { width: w, theme: stem.theme, env: stem.env, fade: focus ? stem.fade : undefined, labels: false });
     }
     else return; // Keep the waiting picture until the vector painter is ready.
-    miniOf(stem)?.({ items: all, cam, gl: ctx && gl, svg, quality });
+    // The small picture has a camera of its own, so the second setting would stand somewhere in the scene there
+    const own = cam.offset ? items.filter((i) => i.t !== "label" || !/^(pin|case):/.test(i.key)) : all;
+    miniOf(stem)?.({ items: own, cam, gl: ctx && gl, svg, quality });
     words();
     if (!stem.snap.playing && !full && (quality < 1 || sides.size)) sharpen = setTimeout(rested, REST);
     target.put(cam, w, h);
@@ -252,9 +273,10 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   // ---------------------------------------------------------------- words
 
-  type Word = { el: HTMLElement; src: unknown; live: { at: Text | HTMLElement; k: number; was?: string }[]; seen: number; side?: string; /** When it was last asked what lies behind it */ asked?: number };
+  type Word = { el: HTMLElement; lead?: SVGPathElement; src: unknown; live: { at: Text | HTMLElement; k: number; was?: string }[]; seen: number; side?: string; /** When it was last asked what lies behind it */ asked?: number; mw?: number; mh?: number; mkey?: string };
   const pool = new Map<string, Word>();
   let round = 0;
+  let readTick = -1;
   const put = (at: V3): [number, number] | null => {
     const p = project(cam, ...at);
     return p[2] > 0 && p[0] > -0.1 && p[0] < 1.1 && p[1] > -0.1 && p[1] < 1.1 ? [p[0] * w, p[1] * h] : null;
@@ -298,18 +320,31 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   };
   const words = () => {
     round++;
+    const fresh = readTick !== stem.readTick;
+    if (fresh) readTick = stem.readTick;
     let looked = !theme.dark;
     clearTimeout(grounding);
     grounding = setTimeout(grounds, 120);
+    const drawn: { l: LabelItem; q: Word; p: [number, number] | null; a: number; dirty: boolean }[] = [];
     for (const l of items) {
       if (l.t !== "label") continue;
       let q = pool.get(l.key);
       if (q && q.src !== l.text) {
         q.el.remove();
+        q.lead?.remove();
         q = undefined;
       }
-      if (!q) pool.set(l.key, (q = build(l)));
+      let dirty = false;
+      if (!q) {
+        pool.set(l.key, (q = build(l)));
+        dirty = true;
+      }
       q.seen = round;
+      const mkey = `${l.size ?? 1}|${letter}`;
+      if (q.mkey !== mkey) {
+        q.mkey = mkey;
+        dirty = true;
+      }
       if (l.size) {
         q.el.style.fontSize = `${l.size}em`;
         q.el.style.setProperty("--casing", `${casingOf(l.size).toFixed(1)}px`);
@@ -319,15 +354,40 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       }
       const env: Env = l.values ?? stem.env;
       for (const one of q.live) {
+        if (!fresh && one.was !== undefined) continue;
         const x = l.text[one.k];
         const s = x.t === "tex" ? texNow(x, env, stem.locale) : partText(x, env, stem.locale);
         if (one.was === s) continue;
         one.was = s;
+        dirty = true;
         if (x.t === "tex") (one.at as HTMLElement).innerHTML = maths(s);
         else (one.at as Text).data = s;
       }
-      const p = put(l.at);
-      const a = l.alpha * stem.fade(l.node);
+      drawn.push({ l, q, p: put(l.at), a: l.alpha * stem.fade(l.node), dirty });
+    }
+    // Single batched read pass for changed labels so clamping uses exact rendered dimensions without thrashing
+    for (const d of drawn) {
+      if (d.dirty || d.q.mw === undefined) {
+        d.q.mw = d.q.el.offsetWidth;
+        d.q.mh = d.q.el.offsetHeight;
+      }
+    }
+    for (const { l, q, p, a } of drawn) {
+      const [cx, cy] = p && a > 0.2 ? clampLabel(l.side, p[0], p[1], q.mw ?? 0, q.mh ?? 0, w, h, cam, l.key) : [0, 0];
+      if (l.lead && p && a > 0.2) {
+        if (!q.lead) {
+          q.lead = leads.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "path"));
+          q.lead.dataset.tone = l.tone;
+          const own = q.el.style.getPropertyValue("--tone");
+          if (own) q.lead.style.setProperty("--tone", own);
+        }
+        const [x0, y0, x1, y1] = [l.lead[0] + cx, l.lead[1] + cy, l.lead[2], l.lead[3]].map((v) => v.toFixed(1));
+        q.lead.setAttribute("d", `M${x0} ${y0}L${x1} ${y1}`);
+        q.lead.style.opacity = String(Math.round(a * 100 * LEAD_SEEN) / 100);
+      } else if (q.lead) {
+        q.lead.remove();
+        q.lead = undefined;
+      }
       if (p && a > 0.2 && theme.dark && (q.asked === undefined || (!looked && performance.now() - q.asked > 500))) {
         looked = true;
         ground(l, q);
@@ -336,12 +396,14 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       if (p) {
         // A name that steps aside goes there, and does not jump
         const [sx, sy] = l.step ?? [0, 0];
-        q.el.style.transform = `translate(${(p[0] - sx).toFixed(1)}px, ${(p[1] - sy).toFixed(1)}px)`;
+        q.el.style.transform = `translate(${(p[0] + cx - sx).toFixed(1)}px, ${(p[1] + cy - sy).toFixed(1)}px)`;
         const goes = `${l.side} ${sx.toFixed(0)} ${sy.toFixed(0)}`;
         if (q.side !== goes) {
-          const [a, b] = GOES[l.side] ?? GOES.right;
-          q.el.style.translate = `calc(${a} + ${sx.toFixed(1)}px) calc(${b} + ${sy.toFixed(1)}px)`;
-          if (q.side && (l.free || l.shaft || l.autoSide)) q.el.dataset.steps = "";
+          const [ga, gb] = GOES[l.side] ?? GOES.right;
+          q.el.style.translate = `calc(${ga} + ${sx.toFixed(1)}px) calc(${gb} + ${sy.toFixed(1)}px)`;
+          // A place for the whole run is gone to frame by frame
+          if (l.steady) delete q.el.dataset.steps;
+          else if (q.side && (l.free || l.shaft || l.autoSide)) q.el.dataset.steps = "";
           q.side = goes;
         }
       }
@@ -349,6 +411,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     for (const [k, q] of pool) {
       if (q.seen === round) continue;
       q.el.remove();
+      q.lead?.remove();
       pool.delete(k);
     }
     grips();
@@ -455,7 +518,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   const move = (e: PointerEvent) => {
     if (slide) {
       if (e.pointerId !== slide.id) return;
-      stem.pan((e.clientX - slide.x) / w, (e.clientY - slide.y) / h);
+      stem.pan((e.clientX - slide.x) / w / (cam.offset?.[2] ?? 1), (e.clientY - slide.y) / h / (cam.offset?.[2] ?? 1));
       [slide.x, slide.y] = [e.clientX, e.clientY];
       return;
     }
@@ -466,7 +529,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
         const dist = Math.hypot(a[0] - b[0], a[1] - b[1]);
         if (pinchDist > 1 && dist > 1) {
           const mid: [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-          stem.pan((mid[0] - pinchAt[0]) / w, (mid[1] - pinchAt[1]) / h, pinchDist / dist);
+          stem.pan((mid[0] - pinchAt[0]) / w / (cam.offset?.[2] ?? 1), (mid[1] - pinchAt[1]) / h / (cam.offset?.[2] ?? 1), pinchDist / dist);
           pinchDist = dist;
           pinchAt = mid;
         }
@@ -659,7 +722,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   const draw = (t: number) => {
     if (pending) cancelAnimationFrame(pending);
     pending = 0;
-    if (t + 0.5 < due) {
+    if (t + 0.5 < due && readTick === stem.readTick) {
       pending = requestAnimationFrame(draw);
       return;
     }
@@ -669,6 +732,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   const off = stem.onFrame(() => draw(performance.now()));
   const size = new ResizeObserver(() => {
     [w, h] = [host.clientWidth, host.clientHeight];
+    letter = grown();
     stem.fit(w);
     paint();
   });

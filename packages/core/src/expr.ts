@@ -6,12 +6,15 @@
 import type { Solved } from "./field.ts";
 import { FLUIDS } from "./fluids.ts";
 import type { Keep } from "./hoist.ts";
+import { parseUnit } from "./units.ts";
 import { svdOf, type Pieces } from "./svd.ts";
 import { besselJ0, besselJ1, erf, erfc, expint, gamma, hash01, normCdf, normInv, rnorm } from "./special.ts";
 
 export type Ast =
-  | { k: "num"; v: number }
-  | { k: "sym"; name: string; pos: number }
+  /** A number that is followed by a unit has it: 1 mm is 1, in mm */
+  | { k: "num"; v: number; unit?: string; pos?: number }
+  /** `unit`: it stands behind a quantity, as the s of 3 m/s. It is that unit when nothing has its name. "bound": then it cannot be anything else */
+  | { k: "sym"; name: string; pos: number; unit?: "free" | "bound" }
   | { k: "un"; op: "-" | "!"; a: Ast }
   | { k: "bin"; op: BinOp; a: Ast; b: Ast }
   | { k: "cond"; c: Ast; a: Ast; b: Ast }
@@ -108,8 +111,8 @@ export const BUILTINS = table<Builtin>({
   ceil: { n: [1, 1], f: Math.ceil, doc: "round up" },
   round: { n: [1, 1], f: Math.round, doc: "nearest integer" },
   fract: { n: [1, 1], f: (x) => x - Math.floor(x), doc: "x minus floor(x)" },
-  min: { n: [2, 8], f: Math.min, doc: "smallest" },
-  max: { n: [2, 8], f: Math.max, doc: "largest" },
+  min: { n: [2, 64], f: Math.min, doc: "smallest" },
+  max: { n: [2, 64], f: Math.max, doc: "largest" },
   hypot: { n: [2, 3], f: Math.hypot, doc: "length of a vector" },
   clamp: { n: [3, 3], f: clamp, doc: "clamp(x, low, high)" },
   mix: { n: [3, 3], f: (a, b, s) => a + (b - a) * s, doc: "mix(a, b, s): a at s = 0, b at s = 1" },
@@ -151,6 +154,8 @@ export const BUILTINS = table<Builtin>({
 const ALIAS = table<string>({
   log: "Use ln for the natural logarithm or log10 for base 10", E1: "The exponential integral is expint(x)", W: "The well function of Theis is expint(u)",
   gamma: "The gamma function is gamma_fn(x)", Gamma: "The gamma function is gamma_fn(x)", factorial: "Use gamma_fn(n + 1)", J0: "The Bessel function is bessel_J0(x)", J1: "The Bessel function is bessel_J1(x)",
+  mod: "Use % for remainder or wrap(x, m) for non-negative modulo", step: "Use smooth(a, b, x) or a ternary (x >= a ? 1 : 0)",
+  maxof: "There is no maxof binder; sample points or use an analytic peak", minof: "There is no minof binder; sample points or use an analytic minimum", prod: "There is no prod binder; use exp(sum(i, a, b, ln(...)))",
 });
 /** Bind a variable: name(variable, from, to, expression) */
 export const BINDERS = table<string>({
@@ -192,8 +197,12 @@ export const CONSTANTS = table<number>({ pi: Math.PI, tau: TAU, none: NaN });
 // ------------------------------------------------------------------ parsing
 
 type Tok = { t: "num" | "id" | "op" | "end"; v: string; pos: number };
-const OPS = ["<=", ">=", "==", "!=", "&&", "||", "+", "-", "*", "/", "%", "^", "<", ">", "!", "?", ":", "(", ")", "[", "]", ","];
+const OPS = ["<=", ">=", "==", "!=", "&&", "||", "+", "-", "*", "/", "%", "^", "<", ">", "!", "?", ":", "(", ")", "[", "]", ",", "|"];
 const MAX_LENGTH = 2000;
+
+/** Letters that only units have */
+const UNIT_SIGN = /^(?:°[CFR]?|[µμ][A-Za-zΩ]+|[kMGTm]?Ω|Å)/;
+const isUnit = (word: string) => /^[A-Za-zΩµμÅ°]+$/.test(word) && parseUnit(word) !== null;
 
 function lex(src: string): Tok[] {
   if (src.length > MAX_LENGTH) throw new ExprError(`Expression is longer than ${MAX_LENGTH} characters`, 0, "Move parts into vars or fns");
@@ -209,13 +218,15 @@ function lex(src: string): Tok[] {
     if (num) {
       const next = rest[num[0].length];
       if (next && /[A-Za-z_(]/.test(next)) {
-        throw new ExprError(`Missing operator after ${num[0]}`, i, `Write ${num[0]}*${/^[A-Za-z_0-9]*/.exec(rest.slice(num[0].length))![0] || "(...)"}`);
+        const word = /^[A-Za-z_0-9Ωµμ]*/.exec(rest.slice(num[0].length))![0];
+        // 3mm is a length, and 2x a slip
+        if (!isUnit(word) || rest[num[0].length + word.length] === "(") throw new ExprError(`Missing operator after ${num[0]}`, i, `Write ${num[0]}*${word || "(...)"}`);
       }
       out.push({ t: "num", v: num[0], pos: i });
       i += num[0].length;
       continue;
     }
-    const id = /^[A-Za-z_][A-Za-z0-9_]*/.exec(rest);
+    const id = UNIT_SIGN.exec(rest) ?? /^[A-Za-z_][A-Za-z0-9_]*/.exec(rest);
     if (id) {
       out.push({ t: "id", v: id[0], pos: i });
       i += id[0].length;
@@ -246,6 +257,58 @@ export function parse(src: string | number): Ast {
   };
   const eat = (v: string) => (toks[p].t === "op" && toks[p].v === v ? (p++, true) : false);
   const need = (v: string) => eat(v) || fail(`"${v}"`);
+
+  const isOp = (at: number, ...ops: string[]) => toks[at]?.t === "op" && ops.includes(toks[at].v);
+  /** Inside brackets that hold nothing but a unit */
+  let inUnit: "free" | "bound" | undefined;
+  const unitAt = (at: number) => toks[at]?.t === "id" && isUnit(toks[at].v) && !isOp(at + 1, "(", "[");
+  /** Whether the brackets that open at a place hold nothing but a unit, as in W/(m^2*K) */
+  const unitsIn = (at: number): boolean => {
+    let named = false;
+    for (let i = at + 1; i < toks.length; i++) {
+      if (isOp(i, ")")) return named;
+      if (unitAt(i)) named = true;
+      else if (toks[i].t !== "num" && !isOp(i, "*", "/", "^", "-")) return false;
+    }
+    return false;
+  };
+  const unitOf = (how: "free" | "bound", close: string): Ast => {
+    const was = inUnit;
+    inUnit = how;
+    const u = ternary();
+    inUnit = was;
+    need(close);
+    return u;
+  };
+  /** A number and the unit behind it: 1 mm, 0.3 m/s^2, 10[1/s]. Without one it stays a number. */
+  const quantity = (v: number, at: number): Ast => {
+    let out: Ast = { k: "num", v };
+    if (eat("[")) return { k: "bin", op: "*", a: out, b: unitOf("bound", "]") };
+    if (!unitAt(p)) return out;
+    // In x/3 m/s the whole speed stands below the line
+    const how = isOp(at - 1, "/", "%", "^") ? "bound" : "free";
+    let unit = toks[p++].v;
+    const minus = isOp(p + 1, "-") ? 1 : 0;
+    if (isOp(p, "^") && toks[p + 1 + minus]?.t === "num") {
+      unit += `^${minus ? "-" : ""}${toks[p + 1 + minus].v}`;
+      p += 2 + minus;
+    }
+    out = { k: "num", v, unit, pos: toks[at].pos };
+    while (isOp(p, "*", "/")) {
+      const op = toks[p].v as BinOp;
+      let b: Ast;
+      if (unitAt(p + 1)) {
+        b = { k: "sym", name: toks[p + 1].v, pos: toks[p + 1].pos, unit: how };
+        p += 2;
+        if (eat("^")) b = { k: "bin", op: "^", a: b, b: binary(8) };
+      } else if (op === "/" && isOp(p + 1, "(") && unitsIn(p + 1)) {
+        p += 2;
+        b = unitOf(how, ")");
+      } else break;
+      out = { k: "bin", op, a: out, b };
+    }
+    return out;
+  };
 
   const ternary = (): Ast => {
     if (++depth > 120) throw new ExprError("Expression is nested too deeply", toks[p].pos);
@@ -283,8 +346,7 @@ export function parse(src: string | number): Ast {
   const atom = (): Ast => {
     const o = toks[p];
     if (o.t === "num") {
-      p++;
-      return { k: "num", v: Number(o.v) };
+      return quantity(Number(o.v), p++);
     }
     if (o.t === "id") {
       p++;
@@ -293,7 +355,7 @@ export function parse(src: string | number): Ast {
         need("]");
         return { k: "at", name: o.v, i, pos: o.pos };
       }
-      if (!eat("(")) return { k: "sym", name: o.v, pos: o.pos };
+      if (!eat("(")) return { k: "sym", name: o.v, pos: o.pos, ...(inUnit && isUnit(o.v) ? { unit: inUnit } : {}) };
       const args: Ast[] = [];
       if (!eat(")")) {
         do args.push(ternary());
@@ -306,6 +368,12 @@ export function parse(src: string | number): Ast {
       const a = ternary();
       need(")");
       return a;
+    }
+    // |x| is the size of x
+    if (eat("|")) {
+      const a = ternary();
+      need("|");
+      return { k: "call", fn: "abs", args: [a], pos: o.pos };
     }
     return fail("a value");
   };
@@ -365,7 +433,8 @@ export function nearest(name: string, all: Iterable<string>): string | undefined
   let low = Math.max(1, Math.floor(name.length / 3)) + 1;
   for (const c of all) {
     const d = distance(name.toLowerCase(), c.toLowerCase());
-    if (d < low) [low, best] = [d, c];
+    // One letter for another is no slip
+    if (d < low && d < name.length) [low, best] = [d, c];
   }
   return best;
 }
@@ -404,10 +473,19 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
     switch (n.k) {
       case "num": {
         const v = n.v;
+        // A name of the document wins over a unit, and then an operator is missing
+        const name = n.unit?.split("^", 1)[0];
+        if (name !== undefined && s.has(name)) throw new ExprError(`Missing operator after ${v}`, n.pos ?? 0, `"${name}" is a name here. Write ${v}*${name}, or give ${v} ${n.unit} a name in params`);
         return () => v;
       }
       case "sym": {
         const slot = s.find(n.name);
+        if (n.unit === "bound" && s.has(n.name)) throw new ExprError(`"${n.name}" is a name here and a unit`, n.pos, "Put the quantity in brackets, or give it a name of its own in params");
+        if (n.unit && slot === undefined && !s.has(n.name)) {
+          // From here on it is known to be the unit, for all that read the formula later
+          Object.assign(n as object, { k: "num", v: 1, unit: n.name });
+          return () => 1;
+        }
         if (slot !== undefined) {
           if (!bound.has(slot)) {
             deps.add(slot);
@@ -593,8 +671,13 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
       };
     }
     if (BUILTINS[n.fn]?.row) return pieces(n, s, bound);
-    const args = n.args.map((a) => go(a, s, bound));
     const user = s.fns.get(n.fn);
+    const b = BUILTINS[n.fn];
+    if (!user && !b) {
+      const near = nearest(n.fn, [...Object.keys(BUILTINS), ...Object.keys(BINDERS), ...s.fns.keys()]);
+      throw new ExprError(`Unknown function "${n.fn}"`, n.pos, scope.rows?.has(n.fn) ? `It is a list. Read one value as ${n.fn}[i]` : ALIAS[n.fn] ?? (near ? `Did you mean "${near}"?` : "Define it in fns"));
+    }
+    const args = n.args.map((a) => go(a, s, bound));
     if (user) {
       if (args.length !== user.args.length) throw new ExprError(`${n.fn} takes ${user.args.length} argument${user.args.length === 1 ? "" : "s"}, not ${args.length}`, n.pos, `${n.fn}(${user.args.join(", ")})`);
       cost += user.cost ?? 1;
@@ -633,12 +716,7 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
         return body(e);
       };
     }
-    const b = BUILTINS[n.fn];
-    if (!b) {
-      const near = nearest(n.fn, [...Object.keys(BUILTINS), ...Object.keys(BINDERS), ...s.fns.keys()]);
-      throw new ExprError(`Unknown function "${n.fn}"`, n.pos, scope.rows?.has(n.fn) ? `It is a list. Read one value as ${n.fn}[i]` : ALIAS[n.fn] ?? (near ? `Did you mean "${near}"?` : "Define it in fns"));
-    }
-    if (args.length < b.n[0] || args.length > b.n[1]) throw new ExprError(`${n.fn} takes ${b.n[0] === b.n[1] ? b.n[0] : b.n.join(" to ")} arguments, not ${args.length}`, n.pos, b.doc);
+    if (args.length < b!.n[0] || args.length > b!.n[1]) throw new ExprError(`${n.fn} takes ${b!.n[0] === b!.n[1] ? b!.n[0] : b!.n.join(" to ")} arguments, not ${args.length}`, n.pos, b!.doc);
     if (n.fn === "pick") {
       const k = args[0];
       const last = args.length - 2;

@@ -127,15 +127,18 @@ The server then speaks Streamable HTTP at `http://127.0.0.1:3900/mcp`.
 | Tool | What it does |
 | --- | --- |
 | `stem_guide` | Explains the format: how to write a block, each section, each node type, formulas, and a guide for each field of study |
+| `stem_make` | Writes a new block in one call, from its model, its scene and a short lesson. It writes the story, repairs slips, saves, names at most three things that are left and shows the end of each beat. With the `path` of a file that has no story, it needs only the `lesson` |
 | `stem_blocks` | Finds a bundled block by topic, and reads one or parts of it |
 | `stem_read` | Reads a file, or parts of it |
 | `stem_data` | Finds constants and properties of materials, and converts units |
 | `stem_check` | Checks names, units, numbers, physics and layout. Then it makes each formula 10 % wrong, one at a time, and names those that no check notices |
+| `stem_review` | For a closer look: start and end of each story beat in pictures, with its words and what was measured in the picture. The assistant answers for each beat what is missing |
 | `stem_render` | Draws a moment, a story beat, the whole story or several moments, as an image |
 | `stem_describe` | Tells in words what a document holds |
 | `stem_compute` | Works out formulas of the model, for any time and any parameters |
 | `stem_patch` | Changes a document with a JSON Merge Patch, if the result passes the check, and can draw it in the same call |
-| `stem_scaffold` | Gives a small, valid document to start from, for a circuit, a motion, a beam and more |
+| `stem_plan` | For writing in stages instead of with `stem_make`: takes the plan of a new block, names what is missing, and gives the fields and ready pieces that it needs |
+| `stem_scaffold` | Turns that plan into a file to fill in, or gives a finished example for a circuit, a motion, a beam and more |
 
 A tool takes the document as `path`, as `document` (the JSON itself), or as `block` (the id of a bundled block).
 

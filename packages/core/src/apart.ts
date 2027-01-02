@@ -4,7 +4,7 @@
  * told apart: a family (harmonic 1, 2, 3) shares one quiet tone, others get one each.
  */
 import { texText } from "./text.ts";
-import type { Text, Tone, SceneNode, StemDoc } from "./types.ts";
+import type { Mode, Text, Tone, SceneNode, StemDoc } from "./types.ts";
 import { parseUnit, sameDim } from "./units.ts";
 import type { CNode } from "./vocab.ts";
 
@@ -51,6 +51,9 @@ export function beside(t: Text, tex: string): Text {
   const mark = plain(tex);
   const one = (s: string): string => {
     const is = (q: string) => q.trim() !== "" && plain(q) === mark;
+    // "M, size of the torque" beside M
+    const head = /^(\S+)[,:]\s+(?=\p{L}{3})/u.exec(s);
+    if (head && is(head[1].replace(/^\$|\$$/g, ""))) return s[head[0].length].toUpperCase() + s.slice(head[0].length + 1);
     // Taken out together with the space before it
     const left = s.replace(/\$([^$]+)\$/g, (all, q: string) => (is(q.split("=")[0]) ? "\0" : all)).split("\0");
     let out = left.map((x, i) => (i < left.length - 1 ? x.trimEnd() : x)).join("");
@@ -67,6 +70,33 @@ export function beside(t: Text, tex: string): Text {
     return /\p{L}{3}/u.test(out.replace(/\$[^$]*\$/g, "")) ? out : s;
   };
   return mark ? each(t, one) : t;
+}
+
+/** "y₁ (spring 1)", "h = H/2" and "RMS error" start with the symbol and say more about it, so it does not stand there once more. */
+function opensWith(label: Text, tex: string): boolean {
+  const plain = (q: string): string => {
+    try { return same(texText(q)); } catch { return ""; }
+  };
+  const mark = plain(tex);
+  return !!mark && Object.values(typeof label === "string" ? { label } : label).every((s) => {
+    const head = /^(?:\$([^$=]+)\$|([^\s$=]+))(?:\s*(?:=|\()|\s+(?=\p{L}))/u.exec(s.trim()) ?? /^\$([^$=]+)=/.exec(s.trim());
+    return !!head && !ARTICLE.test(head[2] ?? "") && (head[1] === undefined ? same(head[2]) : plain(head[1])) === mark;
+  });
+}
+
+/** An internal name such as `err` or `uc` is not a symbol beside a label that already names it, and no symbol stands beside a label that starts with it. */
+export function realTex(src: string, tex: string | undefined, label: Text | undefined): string | undefined {
+  if (!tex || label === undefined) return tex;
+  if (opensWith(label, tex)) return undefined;
+  const raw = tex.trim();
+  if (/^\\(?:text|mathrm)\{[a-z][a-z0-9_]+\}$/.test(raw)) return undefined;
+  const name = src.trim();
+  if (!/^[a-z][a-z0-9_]+$/.test(name)) return tex;
+  try {
+    return texText(raw).trim() === name ? undefined : tex;
+  } catch {
+    return tex;
+  }
 }
 
 /** A number or a letter that counts the members of a family. */
@@ -102,8 +132,88 @@ export const kin = <T>(all: readonly T[], me: T, name: (x: T) => Text): T[] => {
 const QUIET: readonly Tone[] = ["muted", "field", "moment", "reaction", "acceleration"];
 type Raw = SceneNode & { label?: Text; tone?: Tone; about?: Text; curve?: unknown; dash?: unknown; material?: unknown; finish?: unknown; color?: unknown; style?: unknown };
 
+/** Node types that can appear in a pure flat mathematical graph where 3D adds nothing. */
+const FLAT_GRAPH_TYPES = new Set(["axes", "line", "point", "phasor", "label", "dimension", "angle", "group", "trail", "mark", "projection", "arrow", "sphere"]);
+const isZero = (v: unknown) => v === undefined || v === 0 || (typeof v === "string" && /^\s*-?0(?:\.0+)?\s*$/.test(v));
+const vecHasZ = (v: unknown): boolean => Array.isArray(v) && v.length >= 3 && !isZero(v[2]);
+
+/** Whether a document is a pure flat mathematical graph (axes/curves/points in the xy plane, no 3D bodies or depth). */
+export function isFlatGraph(doc: StemDoc): boolean {
+  if (doc.view?.up === "z") return false;
+  const nodes = Object.values(doc.nodes ?? {});
+  if (!nodes.length) return false;
+  let hasAxes = false;
+  let hasCurve = false;
+  let hasPlainSphere = false;
+  for (const n of nodes) {
+    if (!FLAT_GRAPH_TYPES.has(n.type)) return false;
+    if (n.type === "axes") {
+      if (n.z !== undefined || (Array.isArray(n.names) && n.names.length >= 3)) return false;
+      hasAxes = true;
+    }
+    if (n.type === "line" && n.curve !== undefined) hasCurve = true;
+    if (n.type === "sphere") {
+      if (n.material !== undefined || n.finish !== undefined) return false;
+      hasPlainSphere = true;
+    }
+    if (vecHasZ(n.at) || vecHasZ(n.from) || vecHasZ(n.to) || vecHasZ(n.vec) || vecHasZ(n.offset)) return false;
+    if (Array.isArray(n.points) && n.points.some(vecHasZ)) return false;
+    if (vecHasZ((n.curve as { at?: unknown } | undefined)?.at)) return false;
+    if (Array.isArray(n.rot) && (!isZero(n.rot[0]) || !isZero(n.rot[1]))) return false;
+  }
+  if (hasPlainSphere && !hasAxes) return false;
+  return hasAxes || hasCurve;
+}
+
+/** Bodies that a drawing from the front shows whole, when they all stand in one plane. A spring, a joint or a surface has a shape of its own. */
+const FRONT_TYPES = new Set([...FLAT_GRAPH_TYPES, "box", "ground", "bars"]);
+/**
+ * Whether all that a scene shows lies in one plane: rows of bars, a channel between two walls, a flight over the ground.
+ * Perspective only makes equal lengths unequal there. A body alone, or one on springs, is a thing and stays solid.
+ */
+export function inOnePlane(doc: StemDoc): boolean {
+  if (doc.view?.up === "z") return false;
+  const nodes = Object.values(doc.nodes ?? {});
+  let sign = false;
+  let deep = 0;
+  const heights = [0];
+  /** One depth for all of the run, as a plain number */
+  const level = (v: unknown): boolean => {
+    if (!Array.isArray(v) || isZero(v[2])) return true;
+    const z = Number(v[2]);
+    return Number.isFinite(z) && !!heights.push(z);
+  };
+  for (const n of nodes) {
+    if (!FRONT_TYPES.has(n.type)) return false;
+    if (n.type === "axes" && (n.z !== undefined || (Array.isArray(n.names) && n.names.length >= 3))) return false;
+    if (n.cut !== undefined || n.explode !== undefined) return false;
+    const curve = (n.curve as { at?: unknown } | undefined)?.at;
+    if (![n.at, n.from, n.to, n.offset, curve, ...(Array.isArray(n.points) ? n.points : [])].every(level) || vecHasZ(n.vec)) return false;
+    if (Array.isArray(n.rot) && (!isZero(n.rot[0]) || !isZero(n.rot[1]))) return false;
+    if (n.type === "box") {
+      const z = Array.isArray(n.size) ? Number(n.size[2]) : NaN;
+      if (Number.isFinite(z)) deep = Math.max(deep, z);
+    }
+    sign ||= n.type === "trail" || n.type === "bars" || (n.type === "box" && n.repeat !== undefined) || (n.type === "line" && n.curve !== undefined);
+  }
+  return sign && Math.max(...heights) - Math.min(...heights) <= deep;
+}
+
+/** Opening view of a document: an explicit author choice always wins; otherwise physical scenes open in 3d, and what lies in one plane is seen straight from the front. */
+export function defaultMode(doc: StemDoc): Mode {
+  return doc.view?.mode ?? doc.view?.modes?.[0] ?? (isFlatGraph(doc) || inOnePlane(doc) ? "2d" : "3d");
+}
+
+/** Views offered to the reader: explicit `view.modes` always wins; otherwise a 3d/iso scene also offers 2d, one that lies in a plane also offers 3d, and a flat graph stays 2d. */
+export function modesOf(doc: StemDoc): readonly Mode[] {
+  if (doc.view?.modes?.length) return doc.view.modes;
+  const mode = defaultMode(doc);
+  if (mode === "2d") return doc.view?.mode || isFlatGraph(doc) ? ["2d"] : ["2d", "3d"];
+  return [mode, "2d"];
+}
+
 /** Whether a document is only ever seen as a flat drawing. */
-export const onlyFlat = (doc: StemDoc): boolean => [...(doc.view?.modes ?? [doc.view?.mode ?? "3d"]), doc.view?.mode ?? "2d", ...(doc.story ?? []).map((b) => b.view?.mode ?? "2d")].every((m) => m === "2d");
+export const onlyFlat = (doc: StemDoc): boolean => [...modesOf(doc), defaultMode(doc), ...(doc.story ?? []).map((b) => b.view?.mode ?? "2d")].every((m) => m === "2d");
 
 /** Gives curves and dots that say what they are, but look like another one, a tone of their own. */
 export function tellApart(doc: StemDoc, nodes: readonly CNode[]): void {
@@ -133,12 +243,15 @@ export function tellApart(doc: StemDoc, nodes: readonly CNode[]): void {
   }
   // A dot of bare metal on a drawing of curves is a mark, and marks have a colour that the legend can name
   if (!onlyFlat(doc) || !nodes.some((n) => n.type === "line" && (n.raw as Raw).curve)) return;
-  let ink = !nodes.some((n) => n.type === "sphere" && n.raw.tone === "ink");
+  let ink = !nodes.some((n) => (n.type === "sphere" || n.type === "point") && n.raw.tone === "ink");
+  const plainPts = nodes.filter((n) => n.type === "point" && plain(n));
   for (const n of nodes) {
     const raw = n.raw as Raw;
-    if (n.type !== "sphere" || !plain(n) || raw.material !== undefined || raw.finish !== undefined) continue;
-    const tone = ink ? "ink" : free.shift();
-    ink = false;
+    const isBall = n.type === "sphere" && plain(n) && raw.material === undefined && raw.finish === undefined;
+    const isPt = n.type === "point" && plain(n) && plainPts.length > 1;
+    if (!isBall && !isPt) continue;
+    const tone = isBall && ink ? "ink" : free.shift();
+    if (isBall) ink = false;
     if (tone) n.quiet = tone;
   }
 }

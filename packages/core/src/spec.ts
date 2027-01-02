@@ -48,6 +48,11 @@ export const COMMON: Fields = {
   only: one(["2d", "3d"], "Drawn only in the flat view (2d), or only in the others (3d). For a bench under a circuit, or a name that one view needs"),
   outline: f("bool", "false leaves out the edge that a basic shape has in the 2d view. For shapes of one colour that together make one thing, such as the bones of a hand. A group passes it on"),
   repeat: map(expr(), 'Copies: { "i": 12 } makes i run from 0 to 11. Two names make a grid'),
+  pick: obj({
+    i: req(expr("Which copy, counted from 0. A formula, such as the name of a parameter or floor(t)")),
+    tone: one(TONES, "Its tone. By default accent"),
+    label: text("Its name. It can read the name of the loop and let, such as \"disc {i + 1}\""),
+  }, 'One of many: { "i": "k", "label": "disc {k + 1}" } draws copy k of one repeat in a strong colour with its own name, and leaves the others quiet'),
   let: map(expr(), "Helper values for each copy, in order"),
   explode: vec("How far it moves when the reader takes the model apart"),
   cut: {
@@ -109,7 +114,7 @@ export const NODES: Record<string, NodeType> = {
     },
   },
   box: { doc: "A block with softened edges.", fields: { size: req(vec("Width, height, depth")), round: expr("Edge radius"), ...PAINT } },
-  sphere: { doc: "A ball. With `repeat` it is the bead for flows, clouds and particles.", fields: { r: req(expr("Radius")), ...PAINT } },
+  sphere: { doc: "A ball. With `repeat` it is the bead for flows, clouds and particles.", fields: { on: node(["axes"], "Axes whose coordinates and scale `at` uses. Leave out `in`"), r: req(expr("Radius")), ...PAINT } },
   cylinder: {
     doc: "A rod, disc or pipe, from `from` to `to`, or centred at `at` with height `h`.",
     fields: { r: req(expr("Radius")), h: expr("Length, when there is no from and to"), axis: AXIS, from: place("One end"), to: place("Other end"), inner: expr("Radius of the bore"), arc: f("span", "[start, sweep] in radians, to leave it open"), ...PAINT },
@@ -166,10 +171,11 @@ export const NODES: Record<string, NodeType> = {
     fields: { along: list(place(), "The parts and wires it runs through, in this order: [\"source\", \"w1\", \"diode\", \"w2\"]. Through a part with ports name both: \"q.collector\", \"q.emitter\"", { min: 1 }), points: list(place(), "Points of the path, with right angles between them as in a wire", { min: 2 }), curve: curve("[x, y, z]"), closed: f("bool", "Goes round and round"), moved: req(expr("How far the beads have gone: the charge that has passed, times a length for one unit of it")), gap: expr("From one bead to the next"), r: expr("Radius of the beads"), size: expr("Size factor of each bead. May use its place px, py and pz, to leave out beads in an open switch"), tone: freeTone("current by default"), opacity: expr("0 to 1") },
     oneOf: [["points", "curve", "along"]],
   },
-  line: { doc: "A thin line, always as wide on screen.", fields: { points: list(place(), "Corners", { min: 2 }), curve: curve("[x, y, z]"), width: f("number", "In pixels, 1.5 by default"), dash: DASH, closed: f("bool"), tone: freeTone(), color: expr("A value for each point, may use the running variable"), map: one(MAPS), range: f("span"), opacity: expr() }, oneOf: [["points", "curve"]] },
+  line: { doc: "A thin line, always as wide on screen.", fields: { on: node(["axes"], "Axes whose coordinates and scale `points` or `curve` use. Leave out `in`"), points: list(place(), "Corners", { min: 2 }), curve: curve("[x, y, z]"), width: f("number", "In pixels, 1.5 by default"), dash: DASH, closed: f("bool"), tone: freeTone(), color: expr("A value for each point, may use the running variable"), map: one(MAPS), range: f("span"), opacity: expr() }, oneOf: [["points", "curve"]] },
   trail: {
     doc: "The path of `at`: where it has been over the last `last` seconds, optionally faded with age, and where it will go as a dashed line with `future`.",
     fields: {
+      on: node(["axes"], "Axes whose coordinates and scale `at` uses. Leave out `in`"),
       last: expr("Seconds of past path to keep, everything since the start by default"),
       future: f("expr", "Seconds ahead to draw as a dashed path, or true for the whole rest of the run", { or: f("bool") }),
       fade: f("expr", "Fade older parts of the trail with age: true (or 1) fades the tail out, 0 keeps it solid", { or: f("bool") }),
@@ -189,7 +195,7 @@ export const NODES: Record<string, NodeType> = {
   },
   angle: { doc: "An arc that shows an angle or a turning moment, in the local x-y plane.", fields: { from: req(expr("Radians from the x axis")), to: req(expr("Radians")), r: req(expr("Radius")), arrow: f("bool", "Arrowhead at the end"), width: f("number"), tone: freeTone(), opacity: expr() } },
   dimension: { doc: "A dimension line with end marks, as on a drawing.", fields: { ...ENDS, offset: vec("Moves the line away from what it measures"), tone: freeTone(), opacity: expr() } },
-  label: { doc: "Words, a symbol or a value in the scene. It stays upright and readable.", fields: { text: text("Text. $...$ is maths, \\$ a dollar sign, {name} is a value"), tone: freeTone(), side: { ...one(["center", "left", "right", "top", "bottom"], "Where the words sit, seen from the point. A word, or a formula such as \"x < 0 ? left : right\""), or: expr() } } },
+  label: { doc: "Words, a symbol or a value in the scene. It stays upright and readable.", fields: { on: node(["axes"], "Axes whose coordinates and scale `at` uses. Leave out `in`"), text: text("Text. $...$ is maths, \\$ a dollar sign, {name} is a value"), size: expr("Size of the words, 1 by default (same as labelSize)"), tone: freeTone(), side: { ...one(["center", "left", "right", "top", "bottom"], "Where the words sit, seen from the point. A word, or a formula such as \"x < 0 ? left : right\""), or: expr() } } },
   ...Object.assign({}, ...VOCABS.map((v) => v.types)),
 };
 // A label can sit on anything
@@ -267,8 +273,9 @@ const PART_ROW: Field = { ...ROW, fields: { ...ROW.fields, tone: { ...ROW.fields
 
 /** Compared with the setting around it */
 const PIN = (doc: string) => obj({
-  set: map(f("number"), "Parameters that differ from the setting it is compared with. Without it, the pin is that setting itself, and the controls move away from it"),
+  set: map(expr(), "Parameters that differ from the setting it is compared with. Without it, the pin is that setting itself, and the controls move away from it"),
   label: text("What this setting is called, such as \"Thin wall\". By default its values are named"),
+  beside: f("bool", "true: this setting gets a second picture of its own beside the live one, same scale and view, each with its name. false: pale in the same picture. By default two pictures when four or more solid parts change and would cover each other. Good for stacks, bars, slices and machines. Call it by its name in the text then, not \"the pale one\""),
   scene: f("bool", "false: only in the charts and beside the values. true: in the scene even when many parts change. By default a crowded scene leaves it out"),
 }, doc);
 
@@ -338,9 +345,9 @@ export const DOC: Fields = {
     label: text(), tex: f("string"), unit: f("string", "s by default"),
   }),
   view: obj({
-    mode: one(["2d", "iso", "3d"], "Opening view, 3d by default"),
-    modes: list(one(["2d", "iso", "3d"]), "Views on offer"),
-    up: one(["y", "z"], "y by default: x is right, y up, z towards the reader. z: every place, vector and size in the scene is [x, y, z] with z up, x towards the reader and y right, as in most books on engineering. Then write no signs or swapped coordinates, and leave center out"),
+    mode: one(["2d", "iso", "3d"], "Opening view: 3d by default for physical scenes, 2d for pure flat graphs"),
+    modes: list(one(["2d", "iso", "3d"]), "Views on offer. Defaults to [mode, '2d'] for 3d/iso scenes and ['2d'] for flat ones"),
+    up: one(["y", "z"], "y by default: x is right, y up, z towards the reader. z: every place, vector and size in the scene is [x, y, z] with z up, x to the right and y away from the reader, for a task that gives three coordinates with z up. Then write no signs or swapped coordinates, and leave center out"),
     center: list(f("number"), "Point in the middle of the picture. Leave center and width out: the whole run is measured and framed", { min: 3, max: 3 }),
     width: f("number", "Scene units across the picture"),
     aspect: f("number", "Width over height, 1.6 by default"),
@@ -365,7 +372,7 @@ export const DOC: Fields = {
     over: { ...map(list(expr(), "[from, to] or [from, to, steps]", { min: 2, max: 3 }), 'The variable that runs along the curve: { "s": [0, "L"] }. Time by default. It may be a parameter. A third number is how many steps it takes. Stems and bars take whole numbers by themselves'), min: 1, max: 1 },
     x: expr("Horizontal value, the running variable by default"),
     xLabel: text(), xUnit: f("string"),
-    y: req(list({ ...obj({ expr: req(expr()), label: text("Its name in the key. Without one the key shows the symbol of the quantity, such as T, or its label if it has no `tex`"), tex: f("string"), unit: f("string"), digits: DIGITS, tone: one(TONES), x: expr("Horizontal value of this curve alone, instead of the `x` of the plot"), fill: f("bool", "Area to zero"), inside: f("bool", "Fills what the curve goes around"), mark: f("bool", "false: no marker and no value, for a curve that only gives the background"), dash: f("bool"), as: one(["line", "stems", "bars", "dots", "boxes"], "How it is drawn, line by default. stems: a line from zero with a dot, for samples and spectra. bars: for counts and shares. dots: points alone. boxes: a box plot of the values that `sample` runs through"), width: expr("Of a line, a stem or a dot in pixels. Of a bar in the unit of the x axis; by default bars fill most of the room between them"),
+    y: req(list({ ...obj({ expr: req(expr()), label: text("Its name in the key. Without one the key shows the symbol of the quantity, such as T, or its label if it has no `tex`"), tex: f("string"), unit: f("string"), digits: DIGITS, show: expr("0 holds the value in the key back behind a dash until its moment, such as \"t >= 8\""), tone: one(TONES), x: expr("Horizontal value of this curve alone, instead of the `x` of the plot"), fill: f("bool", "Area to zero"), inside: f("bool", "Fills what the curve goes around"), mark: f("bool", "false: no marker and no value, for a curve that only gives the background"), dash: f("bool"), as: one(["line", "stems", "bars", "dots", "boxes"], "How it is drawn, line by default. stems: a line from zero with a dot, for samples and spectra. bars: for counts and shares. dots: points alone. boxes: a box plot of the values that `sample` runs through"), width: expr("Of a line, a stem or a dot in pixels. Of a bar in the unit of the x axis; by default bars fill most of the room between them"),
       to: expr("The other end. With a line it shades the region between `expr` and `to`, without an outline: a tail with 0, the room between two curves, the values that are allowed. With bars or stems they begin there and not at zero. With dots it draws a thin line from the dot to there: a residual"),
       between: f("span", "Only this part of the running variable: [\"zc\", 4] with `to` 0 shades the tail of a distribution"),
       err: { ...expr("Half the length of an error bar, up and down. On a line it is a shaded band around it"), or: f("span", "[down, up]") },
@@ -389,7 +396,7 @@ export const DOC: Fields = {
     names: list(text(), "Names under the axis for the first, the second, ... whole number, for bars, boxes and dots"),
     about: text(),
   })),
-  readouts: list({ ...obj({ expr: req(expr()), label: text(), tex: f("string"), unit: f("string"), digits: DIGITS }), or: f("string") }, "Values shown next to the scene: names or formulas"),
+  readouts: list({ ...obj({ expr: req(expr()), label: text(), tex: f("string"), unit: f("string"), digits: DIGITS, show: expr("0 holds the value back behind a dash until its moment, such as \"t >= 8\"") }), or: f("string") }, "Values shown next to the scene: names or formulas"),
   log: list({ ...obj({ expr: req(expr()), label: text(), tex: f("string"), unit: f("string"), digits: DIGITS }), or: f("string") }, "Columns of the table of saved runs: parameter names, \"t\", readouts or formulas. Left out: what the reader changed and the main readouts"),
   legend: list({ ...ROW, or: f("string") }, "More rows for the legend, beside those that the nodes make themselves"),
   units: { ...map(list(f("string"), "Other units of the same kind"), 'Other units that a reader can have the values shown in, for each unit of the document: { "kPa": ["bar", "psi"], "deg": [] }. An empty list offers none. Left out, common units have choices of their own, such as km/h for m/s. The model, the checks and the trials keep the units of the document. `"ui": { "units": "none" }` leaves the panel out'), units: true },
@@ -425,6 +432,16 @@ export const DOC: Fields = {
       series: list(f("string", 'Plot curves this term belongs to: "Ec", "energy.Ec", or a single-curve plot id')),
     }), "Terms marked with \\term{id}{...} in `tex`"),
   })),
+  cases: list(obj({
+    id: req(f("string")), label: req(text("Button name")), watch: req(text("One short sentence on what to watch")),
+    set: req({ ...map(expr(), "Parameters to change together. Formulas read the current settings and variables independent of time"), min: 1 }),
+  }), "Buttons to try a setting and restart the run", { min: 1, max: 6 }),
+  learn: list(obj({
+    idea: req(text("One sentence that a reader can say afterwards. Live values, maths and links work as in `say`")),
+    because: req(text("The physical or mathematical reason, in one or two sentences: how the cause leads to it, not only its name")),
+    beat: req(f("string", "The id of the story beat in which the reader sees it")),
+    holds: expr("True at the end of `beat`, with its settings, if the picture shows the idea: a comparison such as 'prof(H) < 0.01*uc' for 'the liquid at the wall stands still'. Take it from the task or from common knowledge, and do not repeat a formula of the model"),
+  }), "What the reader takes along. The page lists it after the last beat, and a press on an idea goes to its beat", { min: 2, max: 5 }),
   story: list(obj({
     id: req(f("string")), title: req(text()), say: req(text("What to notice. {name} is a live value, $...$ is maths, [words](node) points at a part")),
     ask: obj({
@@ -448,10 +465,11 @@ export const DOC: Fields = {
         text: req(text("What the reader reads then. For a wrong idea: where it comes from, and what the scene shows. {miss:2} and the other numbers work here")),
         right: f("bool", "True where the idea is right"),
       }), "Answers to a sketch or a mark. The first one that is true is read, and the last one has no `when`", { min: 2, max: 8 }),
-      set: map(f("number"), "Parameters while the question waits. Name every one that the question says will change, with its value before: what stands only in the `set` of the beat is there already while the reader thinks"),
+      set: map(expr(), "Parameters while the question waits. Name every one that the question says will change, with its value before: what stands only in the `set` of the beat is there already while the reader thinks"),
+      hide: list(f("string"), "Nodes that would give the answer away, such as the arrow that the question asks about. They are not in the picture until the reader has answered or skipped"),
     }, "Asks first, with `options`, `sketch` or `place`. The scene waits at `at`, or at 0, and plays on once the reader has answered or skipped"),
     show: list(f("string"), "Plots, equations, parameters and readouts to show during this beat, by name. A readout goes by its formula. Without `show`: the controls of the parameters that the beat changes"),
-    set: map(f("number"), "Parameters move to these values"),
+    set: map(expr(), "Parameters move to these values"),
     at: f("number", "Jumps to this time"), until: f("number", "Plays to this time and stops. The same number as `at` keeps the scene still"), play: f("bool"),
     view: obj({ mode: one(["2d", "iso", "3d"]), at: f("string", "Node to look at, for this beat"), zoom: f("number", "How much closer than the full view, for this beat"), yaw: f("number"), pitch: f("number"), center: list(f("number"), undefined, { min: 3, max: 3 }), width: f("number") }),
     focus: list(f("string"), "Nodes that stay bright while the rest fades"),
@@ -514,6 +532,8 @@ export function validate(v: unknown, x: Field, path: string, out: Issue[], doc?:
     }
     case "list":
       if (!Array.isArray(v)) return bad();
+      // A section without entries is the same as none
+      if (!v.length && !x.req && !path.includes(".")) return;
       if (v.length < (x.min ?? 0) || v.length > (x.max ?? Infinity)) err(`Needs ${x.min === x.max ? x.min : x.max ? `${x.min ?? 0} to ${x.max}` : `at least ${x.min}`} entries, has ${v.length}`, x.doc);
       return v.forEach((e, i) => validate(e, x.of!, `${path}.${i}`, out, doc));
     case "map":
@@ -530,13 +550,22 @@ export function validate(v: unknown, x: Field, path: string, out: Issue[], doc?:
       return fields(v, x.fields!, path, out, doc);
   }
 }
+/** Fields that authors expect, and that are not needed: where, which, and why not. */
+const NEEDLESS: readonly (readonly [RegExp, string, string])[] = [
+  [/^vars\.[^.]+$/, "hidden", "a variable is shown only where a readout, a chart or a text names it"],
+  [/^vars\.[^.]+$/, "digits", "the place that shows it has the digits, as in {name:2} or a readout with `digits`"],
+  [/^params\.[^.]+$/, "digits", "`step` says how many digits it has"],
+];
+/** A patch for one place. */
+const nest = (path: string, v: unknown): unknown => path.split(".").reduceRight((q, k) => ({ [k]: q }), v);
 export function fields(v: Record<string, unknown>, x: Fields, path: string, out: Issue[], doc?: unknown): void {
   const at = (k: string) => (path ? `${path}.${k}` : k);
   for (const k in v) {
     if (Object.hasOwn(x, k)) validate(v[k], x[k], at(k), out, doc);
     else {
       const near = nearest(k, Object.keys(x));
-      out.push({ level: "error", path: at(k), message: `Unknown field "${k}"`, hint: near ? `Did you mean "${near}"?` : `Known fields: ${Object.keys(x).join(", ")}` });
+      const gone = NEEDLESS.find(([of, field]) => field === k && of.test(path));
+      out.push({ level: "error", path: at(k), message: `Unknown field "${k}"`, hint: gone ? `Take it out${doc ? `, as in ${JSON.stringify(nest(at(k), null))}` : ""}: ${gone[2]}` : near ? `Did you mean "${near}"?` : `Known fields: ${Object.keys(x).join(", ")}` });
     }
   }
   for (const k in x) if (x[k].req && !(k in v)) out.push({ level: "error", path: at(k), message: `Missing "${k}"`, hint: x[k].doc });
@@ -556,15 +585,17 @@ export function validateNode(v: unknown, path: string, out: Issue[], doc?: unkno
   // One shape can be given in several ways, but only in one at a time. After a patch the old way may still be there
   for (const ways of kind.oneOf ?? []) {
     const has = ways.filter((w) => w in rest);
+    // A bar from one end to the other has its direction, whatever else is there
+    if (has.length > 1 && ways[0] === "axis" && "from" in rest && "to" in rest) continue;
     if (has.length > 1) out.push({ level: "error", path: `${path}.${has[1]}`, message: `Has ${has.join(" and ")}, which say the same thing twice`, hint: `Keep one. In a patch, set the other to null` });
   }
 }
 
 // ------------------------------------------------------------------ JSON Schema
 
-function schemaOf(x: Field): Record<string, unknown> {
+function schemaOf(x: Field, top = false): Record<string, unknown> {
   const d = x.doc ? { description: x.doc } : {};
-  if (x.or) return { ...d, anyOf: [schemaOf({ ...x, or: undefined, doc: undefined }), schemaOf(x.or)] };
+  if (x.or) return { ...d, anyOf: [schemaOf({ ...x, or: undefined, doc: undefined }, top), schemaOf(x.or, top)] };
   const E = { type: ["number", "string"] };
   switch (x.t) {
     case "expr": return { ...d, ...E };
@@ -579,16 +610,25 @@ function schemaOf(x: Field): Record<string, unknown> {
     case "bool": return { ...d, type: "boolean" };
     // A document may have tones and maps of its own
     case "enum": return x.values === TONES || x.values === MAPS ? { ...d, $ref: x.values === TONES ? "#/$defs/tone" : "#/$defs/map" } : { ...d, enum: x.values };
-    case "list": return { ...d, type: "array", items: schemaOf(x.of!), ...(x.min ? { minItems: x.min } : {}), ...(x.max ? { maxItems: x.max } : {}) };
+    case "list": {
+      const items = schemaOf(x.of!);
+      const max = x.max ? { maxItems: x.max } : {};
+      // Runtime accepts an empty optional top-level list ("a section without entries is the same as none")
+      if (top && !x.req && x.min) {
+        if (x.min === 1) return { ...d, type: "array", items, ...max };
+        return { ...d, anyOf: [{ type: "array", maxItems: 0 }, { type: "array", items, minItems: x.min, ...max }] };
+      }
+      return { ...d, type: "array", items, ...(x.min ? { minItems: x.min } : {}), ...max };
+    }
     case "map": return { ...d, type: "object", additionalProperties: schemaOf(x.of!), ...(x.min ? { minProperties: x.min } : {}), ...(x.max ? { maxProperties: x.max } : {}) };
     case "object": return { ...d, ...objectOf(x.fields!) };
     case "any": return d;
   }
 }
-function objectOf(x: Fields): Record<string, unknown> {
+function objectOf(x: Fields, top = false): Record<string, unknown> {
   return {
     type: "object",
-    properties: Object.fromEntries(Object.entries(x).map(([k, v]) => [k, schemaOf(v)])),
+    properties: Object.fromEntries(Object.entries(x).map(([k, v]) => [k, schemaOf(v, top)])),
     required: Object.keys(x).filter((k) => x[k].req),
     additionalProperties: false,
   };
@@ -596,7 +636,7 @@ function objectOf(x: Fields): Record<string, unknown> {
 const named = (values: readonly string[], section: string) => ({ anyOf: [{ enum: values }, { type: "string", pattern: NAME.source, description: `A name of \`${section}\`` }] });
 /** JSON Schema of a document, for editors and for structured output. */
 export function docSchema(): Record<string, unknown> {
-  const doc = objectOf(DOC) as { properties: Record<string, unknown> };
+  const doc = objectOf(DOC, true) as { properties: Record<string, unknown> };
   doc.properties.stem = { const: 1, description: DOC.stem.doc };
   // Names that formulas use, and what a parameter needs to have a control
   for (const k of ["params", "vars", "fns", "states", "fields"]) Object.assign(doc.properties[k] as object, { propertyNames: { pattern: "^[A-Za-z_][A-Za-z0-9_]*$" } });

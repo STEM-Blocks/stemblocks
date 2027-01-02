@@ -1,21 +1,34 @@
 "use client";
 import type { Param, Stem } from "@sulur/stemblocks";
-import { alike, askedOf, spread, strands, coveredIn, readAt, restOf, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, lastAt, changeOf, decimals, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, texText, told, topOf, typed, unitless, unitNow, unitText, layout, dotOf, marksOf, markerOf, pathOf, pointsNow, ringOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type CReadout, type Side, type TrialCurve, type TrialDot } from "@sulur/stemblocks/internal";
+import { alike, askedOf, spread, strands, coveredIn, readAt, realTex, restOf, bandOf, bars, baseOf, edges, flight, fmt, infoOf, inLocale, isBand, lastAt, changeOf, decimals, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, texText, told, topOf, typed, unitless, unitNow, unitText, layout, dotOf, marksOf, markerOf, pathOf, pointsNow, ringOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type CReadout, type Side, type TrialCurve, type TrialDot } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/react/slider";
-import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type PointerEvent } from "react";
+import { useCallback, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type PointerEvent } from "react";
+import { CaseButtons } from "./cases.ts";
 import { unsaid, wholeRows } from "./named.ts";
 import { SketchPad } from "./sketch.tsx";
 import { StemEquations, usePlotLinks } from "./links.tsx";
 import { TrialCurves, TrialDots } from "./trials.tsx";
-import { useShare } from "./fit.tsx";
+import { minPlotHigh, plotShare } from "./fill.ts";
+import { useLetter, useShare } from "./fit.tsx";
 import { orWait, said, useBlock, useLive, useSnap } from "./root.tsx";
-import { light, Maths, Named, StemTex, symbolOf, toned, unlight } from "./words.tsx";
+import { zoomOf } from "./seat.tsx";
+import { light, Maths, Named, Rich, StemTex, symbolOf, toned, unlight } from "./words.tsx";
 export { StemEquations };
 
 const isControllable = (p: Param): boolean => !!p.options || (p.min !== undefined && p.max !== undefined);
+
+function Cases() {
+  const { stem, words } = useBlock();
+  const active = useSnap(stem, (s) => s.activeCase);
+  const params = useSnap(stem, (s) => s.params);
+  const [failed, setFailed] = useState<typeof params>();
+  const choices = stem.snap.doc.cases!.map(({ id, label, watch }) => ({ id, label: said(stem, label), watch: <Rich parts={inLocale(stem.block.watch.get(id) ?? { "": [{ t: "text", s: said(stem, watch) }] }, stem.locale)} /> }));
+  return <CaseButtons choices={choices} active={active} name={words.cases} error={failed === params ? words.caseError : undefined}
+    choose={(id) => setFailed(stem.tryCase(id) ? undefined : params)} />;
+}
 
 /** A control for every parameter the reader may change, or for the ones named in `only`. */
 export function StemControls({ only, hiddenOnly, ...props }: { only?: readonly string[]; hiddenOnly?: boolean } & ComponentProps<"div">) {
@@ -26,7 +39,7 @@ export function StemControls({ only, hiddenOnly, ...props }: { only?: readonly s
   const visible = entries.filter(([n, p]) => (only ? only.includes(n) : !p.hidden));
   const hiddenExtras = only ? [] : entries.filter(([, p]) => p.hidden && isControllable(p));
   if (hiddenOnly) {
-    if (visible.length > 0 || !hiddenExtras.length) return null;
+    if (doc.cases || visible.length > 0 || !hiddenExtras.length) return null;
     return (
       <div data-slot="stem-explore" {...props}>
         <Button data-kind="explore" aria-expanded={exploreAll} onClick={() => setExploreAll((v) => !v)}>
@@ -42,9 +55,10 @@ export function StemControls({ only, hiddenOnly, ...props }: { only?: readonly s
     );
   }
   const all = exploreAll ? [...visible, ...hiddenExtras] : visible;
-  if (!all.length && !hiddenExtras.length) return null;
+  if (!all.length && !hiddenExtras.length && !doc.cases) return null;
   return (
     <div data-slot="stem-controls" role="group" aria-label={words.settings} {...props}>
+      {!only && doc.cases && <Cases />}
       {all.map(([n, p]) => <Control key={n} name={n} p={p} />)}
       {hiddenExtras.length > 0 && (
         <div data-slot="stem-explore-row">
@@ -81,14 +95,22 @@ export function StemSave(props: ComponentProps<typeof Button>) {
 export function StemPinned(props: ComponentProps<"div">) {
   const { stem, words } = useBlock();
   const { pin, params, doc } = useSnap(stem);
-  const on = useSnap(stem, () => !!stem.pinned);
-  const crowded = useSnap(stem, () => !!stem.pinned?.crowded);
+  const pinned = useSnap(stem, () => stem.pinned);
+  const [, refresh] = useState(0);
+  const on = !!pinned;
+  const crowded = !!pinned?.crowded;
+  const beside = !!(pinned?.separated || pinned?.of.beside);
+  useEffect(() => {
+    if (!pinned) return;
+    if (Boolean(pinned.separated || pinned.of.beside) !== beside || pinned.crowded !== crowded) refresh((n) => n + 1);
+    return pinned.onSettle(() => refresh((n) => n + 1));
+  }, [pinned, beside, crowded]);
   const many = useSnap(stem, () => stem.ensemble?.of ?? null);
   const own = Object.entries(doc.params ?? {}).filter(([n, p]) => pin && pin.params[n] !== params[n] && !(p.hidden && !p.label));
   const name = pin && (said(stem, pin.label) || own.map(([n, p]) => `${said(stem, p.label) || n} ${valueOf(stem, p, pin.params[n])}`).join(", "));
   return (
     <div data-slot="stem-pinned" role="status" {...props}>
-      {on && <p><i aria-hidden="true" />{name ? <span>{words.pinned}: <b>{name}</b>{crowded && <>. {words.crowded}</>}</span> : <span>{words.compare}</span>}{pin!.by === "reader" && <Button data-kind="tool" onClick={() => stem.unpin()}>{words.stopCompare}</Button>}</p>}
+      {on && <p><i aria-hidden="true" />{name ? <span>{beside ? words.compared : words.pinned}: <b>{name}</b>{crowded && <>. {words.crowded}</>}</span> : <span>{words.compare}</span>}{pin!.by === "reader" && <Button data-kind="tool" onClick={() => stem.unpin()}>{words.stopCompare}</Button>}</p>}
       {many && <p data-runs=""><i aria-hidden="true" /><span>{words.runs}: <b>{said(stem, many.label) || many.runs}</b></span></p>}
     </div>
   );
@@ -121,9 +143,10 @@ function Control({ name, p }: { name: string; p: Param }) {
   const step = stepOf(p);
   const digits = digitsOf(step);
   const text = (v: number) => valueOf(stem, p, v);
+  const tex = realTex(name, p.tex, p.label);
   return (
     <div data-slot="stem-control" data-path={`params.${name}`} onPointerEnter={(e) => e.pointerType === "mouse" && !e.buttons && light(stem, name)} onPointerLeave={() => unlight(stem)}>
-      <span data-slot="stem-control-label" data-bare={bare(label, p.tex)} id={id}><Named text={p.label ?? name} tex={p.tex} /> {p.tex && <StemTex>{p.tex}</StemTex>}</span>
+      <span data-slot="stem-control-label" data-bare={bare(label, tex)} id={id}><Named text={p.label ?? name} tex={tex} /> {tex && <StemTex>{tex}</StemTex>}</span>
       {p.control === "slider"
         ? <output data-slot="stem-control-value">{text(value)}</output>
         : <Field name={name} p={p} step={step} digits={digits} label={label} />}
@@ -203,55 +226,79 @@ const bare = (name: string, tex?: string) => (tex && !unsaid(name, tex) ? "" : u
 const longer = (name: string, tex?: string, unit?: string) => (tex ? unsaid(plainMaths(name), tex) : plainMaths(name)).length + (tex ? texText(tex).length + 1 : 0) + unitText(unit).length > 17;
 function Readout({ r }: { r: CReadout }) {
   const { stem, words } = useBlock();
+  const held = () => !!r.show && !(r.show(stem.env) > 0);
   const text = () => {
+    if (held()) return "–";
     const v = r.f(stem.env);
     return orWait(stem, words, v, told(v, r.digits, r, stem.env, stem.locale));
   };
   const ref = useLive<HTMLElement>(stem, (el) => {
+    const off = held();
     const s = text();
     if (el.textContent !== s) el.textContent = s;
+    el.toggleAttribute("data-held", off);
+    if (off) el.setAttribute("aria-hidden", "true");
+    else el.removeAttribute("aria-hidden");
   }, 100);
-  return <><Difference of={r} /><dd ref={ref} suppressHydrationWarning>{text()}</dd></>;
+  const off = held();
+  return <><Difference of={r} /><dd ref={ref} data-held={off ? "" : undefined} aria-hidden={off || undefined} suppressHydrationWarning>{text()}</dd></>;
 }
-/** How far a value is from the pinned one at the same time. Nothing stands here while nothing is pinned. */
+/** The value of the pinned setting at the same time. Nothing stands here while nothing is pinned, or while both are the same. */
 export function Difference({ of }: { of: Compared }) {
   const { stem } = useBlock();
   const on = useSnap(stem, (s) => !!stem.pinned && !stem.pinned.same(s.params));
   return on ? <Apart of={of} /> : null;
 }
-type Compared = { f: (e: Float64Array) => number; digits: number; /** With it the difference follows the unit that the reader chose */ unit?: string; src?: string };
-function Apart({ of: { f, digits, unit, src } }: { of: Compared }) {
+type Compared = { f: (e: Float64Array) => number; digits: number; /** With it the number follows the unit that the reader chose */ unit?: string; src?: string; show?: (e: Float64Array) => number };
+function Apart({ of: { f, digits, unit, src, show } }: { of: Compared }) {
   const { stem, words } = useBlock();
+  const pinned = useSnap(stem, () => stem.pinned);
+  const [, refresh] = useState(0);
+  const beside = !!(pinned?.separated || pinned?.of.beside);
+  useEffect(() => {
+    if (!pinned) return;
+    if (Boolean(pinned.separated || pinned.of.beside) !== beside) refresh((n) => n + 1);
+    return pinned.onSettle(() => refresh((n) => n + 1));
+  }, [pinned, beside]);
   const text = () => {
     const pin = stem.pinned;
-    if (!pin) return "";
+    if (!pin || (show && !(show(stem.env) > 0))) return "";
     const [v, was] = [f(stem.env), f(pin.at(stem.t))];
     if (!Number.isFinite(v - was)) return "";
     // As many decimals as the value beside it, and nothing left of rounding
-    const k = changeOf({ unit, gap: true }, stem.env)?.k ?? 1;
-    const most = Math.max(topOf(src, v, stem.env), Math.abs(v), Math.abs(was)) * k;
-    const d = Math.abs(v - was) * k < most * 1e-6 ? 0 : (v - was) * k;
-    const s = fmt(Math.abs(d), digits, stem.locale, most);
-    return `Δ\u202f${/[1-9]/.test(s) ? (d < 0 ? "−" : "+") : ""}${s}`;
+    const { k, b } = changeOf({ unit }, stem.env) ?? { k: 1, b: 0 };
+    const most = Math.max(topOf(src, v, stem.env), Math.abs(v), Math.abs(was));
+    return Math.abs(v - was) <= most * 1e-6 ? "" : `${(pin.separated || pin.of.beside ? words.compared : words.pinned).toLowerCase()} ${fmt(was * k + b, digits, stem.locale, most * k)}`;
   };
   const ref = useLive<HTMLElement>(stem, (el) => {
     const s = text();
     const at = el.lastChild!;
     if (at.textContent !== s) at.textContent = s;
   }, 100);
-  return <dd ref={ref} data-slot="stem-difference" suppressHydrationWarning><span data-slot="stem-said">{words.difference} </span><span suppressHydrationWarning>{text()}</span></dd>;
+  return <dd ref={ref} data-slot="stem-difference" suppressHydrationWarning><span suppressHydrationWarning>{text()}</span></dd>;
 }
 
 /** The plots of the block. Those that share an x axis stand below each other. */
-export function StemPlots({ only, ...props }: { only?: readonly string[] } & ComponentProps<"div">) {
+export function StemPlots({ only, large, ...props }: { only?: readonly string[]; large?: boolean } & ComponentProps<"div">) {
   const { stem } = useBlock();
   const version = useSnap(stem, (s) => s.version);
   // The same lists for as long as the block stays the same: a new list has all its curves worked out again
   const wanted = only?.join();
-  const all = useMemo(() => stacks(stem.block.plots.filter((p) => wanted === undefined || wanted.split(",").includes(p.id))), [stem, stem.block, version, wanted]);
+  const all = useMemo(() => {
+    const plots = stem.block.plots.filter((p) => wanted === undefined || wanted.split(",").includes(p.id));
+    const high = plots.length === 1 ? 260 : 196;
+    const grouped = stacks(plots.map((p) => large && p.high < high && p.raw.high === undefined ? { ...p, high } : p));
+    const compact = only === undefined && grouped.length >= 3;
+    return grouped.map((pile) => pile.map((p, i) => {
+      const floor = minPlotHigh(i, compact);
+      return !compact && !p.polar && p.raw.high === undefined && p.high < floor ? { ...p, high: floor } : p;
+    }));
+  }, [stem, stem.block, version, wanted, large]);
   if (!all.length) return null;
   return <div data-slot="stem-plots" {...props}>{all.map((plots) => <PlotStack key={`${plots.map((p) => p.id).join()}${version}`} plots={plots} compact={only === undefined && all.length >= 3} />)}</div>;
 }
+/** Where a mark waits that has no place now. Charts do not cut off what leaves them, so a near place would show it on the scene */
+const AWAY = "translate(-9999 -9999)";
 const settingsOf = ({ p, e }: Stem["sim"]) => p.params.map((q) => e[q.slot]).join();
 /** What the frames of one chart move. */
 type Moving = { cursor: HTMLElement | null; mark: SVGGElement | null; rule: SVGLineElement | null; past: SVGRectElement | null; vals: (HTMLElement | null)[]; dots: (SVGCircleElement | null)[]; /** The places of the pinned setting */ was: (SVGCircleElement | null)[]; lines: (SVGPathElement | null)[]; points: (SVGGElement | null)[]; singles: (SVGGElement | null)[] };
@@ -259,7 +306,7 @@ const still = (): Moving => ({ cursor: null, mark: null, rule: null, past: null,
 
 function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boolean }) {
   const { stem } = useBlock();
-  const share = useShare();
+  const share = plotShare(plots, useShare(), compact);
   // The hand on the slider comes first, the curves follow when there is time
   const params = useDeferredValue(useSnap(stem, (s) => s.params));
   const units = useSnap(stem, (s) => s.units);
@@ -268,14 +315,27 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
   // The chart that the reader draws in, while time is in the part to draw
   const drawn = useSnap(stem, () => {
     const q = askedOf(stem);
-    return q?.guess.kind === "sketch" && plots.includes(q.guess.plot) ? q : null;
+    const id = q?.guess.kind === "sketch" ? q.guess.plot.id : null;
+    return id && plots.some((p) => p.id === id) ? q : null;
   });
   const sketching = !!drawn;
+  // Larger letters come from a smaller drawing that is shown larger. Hands draw in pixels, so a chart for them keeps its size
+  const large = useLetter();
+  const byHand = useSnap(stem, () => {
+    const q = askedOf(stem);
+    const id = q?.guess.kind === "sketch" ? q.guess.plot.id : null;
+    return !!id && plots.some((p) => p.id === id);
+  });
+  const zoom = byHand ? 1 : large;
   const end = drawn ? windowOf(stem, plots) : undefined;
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(420);
   const [, again] = useState(0);
   const scratch = useMemo(() => new Float64Array(stem.env.length), [stem, plots]);
+  // The first picture has the right width already
+  useLayoutEffect(() => {
+    if (box.current!.clientWidth) setW(Math.max(180, box.current!.clientWidth));
+  }, []);
   useEffect(() => {
     let next = 0;
     // The height follows the width. In the same frame that would call the observer once more, which a browser reports as an error
@@ -296,12 +356,13 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
   // A setting comes through `params`, so that the curves can wait for the hand
   const now = lively ? (inputs.current = key()) : "";
   const { curves, made } = useMemo(() => {
-    stem.sim.at(stem.t);
-    // A setting may still be on its way, so what they were made for is read here
-    const made = settingsOf(stem.sim);
+    // A setting may still be on its way. Then the curves are already those of where it goes, and not of half the way
+    const sim = stem.arriving ?? stem.sim;
+    sim.at(stem.t);
+    const made = settingsOf(sim);
     return { made, curves: plots.map((plot) => {
-      const c = samplePlot(plot, stem.sim, scratch);
-      stem.sim.at(stem.t);
+      const c = samplePlot(plot, sim, scratch);
+      sim.at(stem.t);
       return c;
     }) };
   }, [plots, stem, scratch, params, now]);
@@ -315,7 +376,9 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
   const runs = useMemo(() => plots.map((plot) => many?.curves(plot, stem.t) ?? []), [many, plots, stem]);
   const sides = useRef(plots.map(() => new Map<string, Side>()));
   const look = useMemo(() => ({ doc: stem.block.doc, locale: stem.locale, env: stem.env, compact, share }), [stem, stem.block, stem.locale, compact, share]);
-  const charts = useMemo(() => layout(plots.map((plot, i) => ({ plot, curves: shownTo(stem, plot, withTrialRange(spread(held ? wide(curves[i], held[i]) : curves[i], runs[i]), plot, dots[i], timeCurves[i]), end), sides: sides.current[i] })), w, look), [look, plots, units, curves, held, runs, dots, timeCurves, w, ahead, stem, sketching, end]);
+  // The axes have room for what the controls of this step can reach
+  const hands = useSnap(stem, () => stem.hands()?.join());
+  const charts = useMemo(() => layout(plots.map((plot, i) => ({ plot, curves: shownTo(stem, plot, withTrialRange(spread(held ? wide(curves[i], held[i]) : curves[i], runs[i]), plot, dots[i], timeCurves[i]), end), sides: sides.current[i] })), Math.round(w / zoom), look), [look, plots, units, curves, held, runs, dots, timeCurves, w, zoom, ahead, stem, sketching, end, hands]);
   const pales = useMemo(() => held && charts.map((c, i): Chart => ({ ...c, curves: { ...held[i], x: c.curves.x, y: c.curves.y, y2: c.curves.y2 } })), [held, charts]);
   const parts = useRef<Moving[]>(plots.map(still));
   // What each of them says now: only a change is written. A new drawing starts from nothing
@@ -327,19 +390,23 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
     else el.textContent = v;
   };
   const cursorNames = useMemo(() => plots.map((plot) => {
-    // A chart over x reads "x = 1.00", whatever sets its cursor. A name of the model, such as th, says less than its symbol
-    if (!infoOf(stem.block.doc, plot.name) && plot.name.length === 1) return plot.name;
+    // A chart over x reads "x = 1.00", unless the x axis and cursor both name the control (e.g. over M with now N and xLabel "... N")
     const own = infoOf(stem.block.doc, String(plot.raw.now ?? plot.name)) ?? infoOf(stem.block.doc, plot.name);
-    const label = unitless(rawPick(plot.raw.xLabel, stem.locale) || rawPick(own?.label, stem.locale), plot.xUnit);
-    return own?.tex ? texText(own.tex) : plainMaths(label || plot.name);
+    const label = plainMaths(unitless(rawPick(plot.raw.xLabel, stem.locale) || rawPick(own?.label, stem.locale), plot.xUnit));
+    if (!infoOf(stem.block.doc, plot.name) && plot.name.length === 1) {
+      const now = plot.raw.now !== undefined ? String(plot.raw.now).trim() : "";
+      const has = (sym: string) => !!sym && new RegExp(`(?<![A-Za-z0-9_])${sym.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![A-Za-z0-9_])`).test(label);
+      const nowTex = own?.tex ? texText(own.tex) : "";
+      if (!label || has(plot.name) || (!has(now) && !has(nowTex))) return plot.name;
+    }
+    return own?.tex ? texText(own.tex) : (label || plot.name);
   }), [plots, stem, stem.locale]);
-  const read = useRef(-Infinity);
+  const read = useMemo(() => ({ at: -1 }), [charts]);
   const root = useLive<HTMLDivElement>(stem, (_, s) => {
     if ((lively && key() !== inputs.current) || (drawn && windowOf(s, plots) !== end)) again((n) => n + 1);
-    // Numbers that run are read ten times a second at most. At rest they are exact
-    const now = performance.now();
-    const fresh = !s.snap.playing || now - read.current >= 100;
-    if (fresh) read.current = now;
+    // Numbers refresh on the block's shared rhythm so scene labels, chart keys, legend and readouts stay in step
+    const fresh = read.at !== s.readTick;
+    if (fresh) read.at = s.readTick;
     charts.forEach((c, k) => {
       const { plot } = c;
       const at = parts.current[k];
@@ -348,7 +415,7 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
       const was = pin && !pin.same(s.snap.params) ? pin.marker(plot, s.t) : null;
       at.was.forEach((el, i) => {
         const [px, y] = was ? spot(c, was.xs[i], was.y[i], i) : [NaN, NaN];
-        put(el, "transform", `translate(${Number.isFinite(px + y) ? `${px.toFixed(1)} ${y.toFixed(1)}` : "-99 -99"})`);
+        put(el, "transform", `translate(${Number.isFinite(px + y) ? `${px.toFixed(1)} ${y.toFixed(1)}` : "-9999 -9999"})`);
       });
       const covered = coveredIn(s, plot, c.curves.ys);
       // A point such as "Ball now" goes along with the run, and the names of the others step aside
@@ -359,8 +426,11 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
           if (!g) return;
           const q = here.find((x) => x.id === p.id);
           const [dot, words] = g.children;
-          put(dot, "transform", q ? `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})` : "translate(-99 -99)");
-          put(words, "transform", q ? `translate(${q.tx.toFixed(1)} ${q.ty.toFixed(1)})` : "translate(-99 -99)");
+          if (q?.series !== undefined) put(g, "data-series", String(q.series));
+          else if (g.hasAttribute("data-series")) g.removeAttribute("data-series");
+          put(dot, "r", String(q?.annotation ? 0 : q?.on ?? 3.4));
+          put(dot, "transform", q ? `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})` : AWAY);
+          put(words, "transform", q ? `translate(${q.tx.toFixed(1)} ${q.ty.toFixed(1)})` : AWAY);
           if (q) (put(words, "text-anchor", q.anchor), put(words, "", q.s));
         });
       }
@@ -372,7 +442,7 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
       readAt(plot, m).forEach((v, i) => {
         const [px, y] = spot(c, m.xs[i], v, i);
         const ok = Number.isFinite(px + y);
-        put(at.dots[i], "transform", `translate(${ok ? px.toFixed(1) : -99} ${ok ? y.toFixed(1) : -99})`);
+        put(at.dots[i], "transform", `translate(${ok ? px.toFixed(1) : -9999} ${ok ? y.toFixed(1) : -9999})`);
       });
       if (plot.kind === "time") {
         put(at.past, "width", Math.max(0, x || 0).toFixed(1));
@@ -400,7 +470,17 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
         const value = told(reading.x, plot.xAs.digits, plot.xAs, s.env, s.locale);
         put(at.cursor, "", covered || !Number.isFinite(reading.x) ? "" : `${cursorNames[k]} = ${value}`);
       }
-      reading.y.forEach((v, i) => plot.y[i].mark && put(at.vals[i], "", covered ? "" : told(v, plot.y[i].digits, plot.y[i], s.env, s.locale)));
+      readAt(plot, reading).forEach((v, i) => {
+        const y = plot.y[i];
+        if (!y.mark || flight(plot)) return;
+        const el = at.vals[i];
+        if (!el) return;
+        const held = !covered && !!y.show && !(y.show(s.env) > 0);
+        put(el, "", covered ? "" : held ? "–" : Number.isFinite(v) ? told(v, y.digits, y, s.env, s.locale) : "");
+        el.toggleAttribute("data-held", held);
+        if (held) el.setAttribute("aria-hidden", "true");
+        else el.removeAttribute("aria-hidden");
+      });
     });
   });
   const shuts = (c: Chart) => shutIn(stem, c.plot);
@@ -412,7 +492,7 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
   }, [root]);
   return (
     <div data-slot="stem-plot-stack" ref={hold}>
-      {charts.map((c, k) => <PlotView key={c.plot.id} c={c} pale={pales?.[k]} runs={runs[k]} dots={dots[k]} timeCurves={timeCurves[k]} shut={shuts(c)} at={parts.current[k]} />)}
+      {charts.map((c, k) => <PlotView key={c.plot.id} c={c} pale={pales?.[k]} runs={runs[k]} dots={dots[k]} timeCurves={timeCurves[k]} shut={shuts(c)} at={parts.current[k]} zoom={zoom} />)}
     </div>
   );
 }
@@ -645,7 +725,7 @@ async function copyPlotText(text: string): Promise<boolean> {
   }
 }
 
-function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pale?: Chart; runs: readonly Omit<Chart["curves"], "now">[]; dots: readonly TrialDot[]; timeCurves: readonly { id: number; curve: TrialCurve }[]; shut: boolean; at: Moving }) {
+function PlotView({ c, pale, runs, dots, timeCurves, shut, at, zoom }: { c: Chart; pale?: Chart; runs: readonly Omit<Chart["curves"], "now">[]; dots: readonly TrialDot[]; timeCurves: readonly { id: number; curve: TrialCurve }[]; shut: boolean; at: Moving; zoom: number }) {
   const { stem, words } = useBlock();
   const { plot, curves, w, h } = c;
   const { root: plotRoot, keyProps, svgOver, svgLeave } = usePlotLinks(stem, plot.id, plot.y.length, !!pale || timeCurves.length > 0);
@@ -731,7 +811,7 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
     if (!pulls || (e.type === "pointermove" && !e.buttons)) return;
     hideCross();
     if (e.type === "pointerdown") e.currentTarget.setPointerCapture(e.pointerId);
-    const v = under(c, e.clientX - box.left, e.clientY - box.top, time ? stem.t : stem.snap.params[own!]);
+    const v = under(c, ((e.clientX - box.left) * w) / box.width, ((e.clientY - box.top) * h) / box.height, time ? stem.t : stem.snap.params[own!]);
     if (time) {
       stem.pause();
       stem.seek(v);
@@ -791,7 +871,7 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
       <>
         {s.fill && <path d={areaOf(c, i, baseOf(c, i))} data-fill="" clipPath={cut} />}
         {s.inside && !shut && <path d={areaOf(c, i)} data-fill="" />}
-        {time && !shut && <path d={d} data-future="" data-dash={s.pattern ?? (s.dash || undefined)} style={wide} />}
+        {time && !shut && !(pale && plot.y.length >= 2) && <path d={d} data-future="" data-dash={s.pattern ?? (s.dash || undefined)} style={wide} />}
         <path ref={(el) => void (at.lines[i] = el)} d={shut && roams(plot, i) ? "M0 0" : d} data-curve="" data-dash={s.pattern ?? (s.dash || undefined)} clipPath={cut} style={wide} />
         {plot.whole && !s.dash && xs.length <= 60 && [...xs].map((x, n) => {
           const p = spot(c, x, ys[n], i);
@@ -810,7 +890,7 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
     svgLeave(e);
   };
   const picture = (
-      <svg ref={svgRef} width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={title || plot.id} data-pulls={pulls || undefined} data-shut={shut || undefined} onPointerDown={pull} onPointerMove={pull} onPointerOver={svgOver} onPointerLeave={onLeaveSvg}>
+      <svg ref={svgRef} width={w * zoom} height={h * zoom} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={title || plot.id} data-pulls={pulls || undefined} data-shut={shut || undefined} onPointerDown={pull} onPointerMove={pull} onPointerOver={svgOver} onPointerLeave={onLeaveSvg}>
         {time && <clipPath id={clip}><rect ref={(el) => void (at.past = el)} x={0} y={0} width={0} height={h} /></clipPath>}
         <g data-slot="stem-plot-grid">
           {c.yt.map((q) => <g key={q.v}><line x1={c.l} x2={c.r} y1={q.at} y2={q.at} data-zero={(zero && q.v === 0) || undefined} /><text x={c.l - 7} y={q.at} dy="0.34em" textAnchor="end" {...only(false)}>{q.s}</text></g>)}
@@ -832,20 +912,20 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
           <g key={`r${i}`} data-runs="" data-series={i} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} clipPath={`url(#${clip})`}><path d={strands(plot, curves, runs, i).map((q) => traced({ ...c, curves: { ...q, x: curves.x, y: curves.y, y2: curves.y2 } }, i).d).join("")} /></g>
         ))}
         {pale && plot.y.map((s, i) => !s.band && s.as !== "boxes" && !(shut && (roams(plot, i) || s.as !== "line")) && !alike(c.curves, pale.curves, i) && (
-          <g key={`p${i}`} data-pinned="" data-series={i} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} clipPath={shut ? `url(#${clip})` : undefined}><path d={paleOf(pale, i, env)} data-as={s.as} /></g>
+          <g key={`p${i}`} data-pinned="" data-series={i} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} clipPath={shut ? `url(#${clip})` : undefined}><path style={plot.y.length >= 2 ? { opacity: 0.5, strokeDasharray: "none" } : undefined} d={paleOf(pale, i, env)} data-as={s.as} /></g>
         ))}
         {plot.y.map((s, i) => <g key={i} data-series={i} data-tone={s.tone} style={toned(stem.block.doc, s.tone)}>{draw(i)}</g>)}
         {c.round && <g data-slot="stem-plot-grid" data-over="">{c.round.words.map((q) => <text key={q.s} x={q.x} y={q.y} textAnchor={q.anchor}>{q.s}</text>)}</g>}
         {!covered && plot.points.map(({ id }, i) => {
           const q = c.points.find((x) => x.id === id);
           return (q || plot.points.some((p) => p.moves)) && (
-            <g key={id} ref={(el) => void (at.points[i] = el)} data-slot="stem-plot-point">
-              <circle r={q?.on ?? 3.4} data-ring={q?.on ? "" : undefined} transform={q ? `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})` : "translate(-99 -99)"} />
-              <text transform={q ? `translate(${q.tx.toFixed(1)} ${q.ty.toFixed(1)})` : "translate(-99 -99)"} textAnchor={q?.anchor ?? "middle"}>{q?.s ?? ""}</text>
+            <g key={id} ref={(el) => void (at.points[i] = el)} data-slot="stem-plot-point" data-series={q?.series}>
+              <circle r={q?.annotation ? 0 : q?.on ?? 3.4} data-ring={q?.on ? "" : undefined} transform={q ? `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})` : AWAY} />
+              <text transform={q ? `translate(${q.tx.toFixed(1)} ${q.ty.toFixed(1)})` : AWAY} textAnchor={q?.anchor ?? "middle"}>{q?.s ?? ""}</text>
             </g>
           );
         })}
-        {pale && <g data-was="">{plot.y.map((s, i) => <circle key={i} data-series={i} ref={(el) => void (at.was[i] = el)} r={3.6} transform="translate(-99 -99)" data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}</g>}
+        {pale && <g data-was="">{plot.y.map((s, i) => <circle key={i} data-series={i} ref={(el) => void (at.was[i] = el)} r={3.6} transform={AWAY} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}</g>}
         <g ref={(el) => void (at.mark = el)} data-now="">
           {!plot.y.some((s) => s.x) && !pathOf(plot) && <line ref={(el) => void (at.rule = el)} {...(c.round ? { x2: c.round.R } : { y1: c.t, y2: c.b })} />}
           {plot.y.map((s, i) => <circle key={i} data-series={i} ref={(el) => void (at.dots[i] = el)} r={ringOf(s, env) ?? (s.x ? 6 : 4)} data-ring={ringOf(s, env) ? "" : undefined} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}
@@ -874,8 +954,11 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
               const menu = event.currentTarget;
               if (!menu.matches(":popover-open")) return;
               const button = menu.previousElementSibling!.getBoundingClientRect();
-              menu.style.left = `${Math.max(4, button.right - menu.offsetWidth)}px`;
-              menu.style.top = `${button.bottom + menu.offsetHeight <= window.innerHeight ? button.bottom : button.top - menu.offsetHeight}px`;
+              // In the whole window the column is drawn larger, and lengths here are in its own pixels
+              const k = zoomOf(menu);
+              const [right, low, high] = [button.right / k, button.bottom / k, button.top / k];
+              menu.style.left = `${Math.max(4, right - menu.offsetWidth)}px`;
+              menu.style.top = `${low + menu.offsetHeight <= window.innerHeight / k ? low : high - menu.offsetHeight}px`;
             }}>
               <Button data-kind="quiet" onClick={onCopyCsv}>{copiedCsv ? words.copied : words.copyCsv}</Button>
               <Button data-kind="quiet" onClick={onDownloadSvg}>{words.downloadSvg}</Button>
@@ -891,12 +974,12 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
           return (
             <span key={i} data-slot="stem-plot-key" data-tone={s.tone} style={toned(stem.block.doc, s.tone)} {...keyProps(i)}>
               <i aria-hidden="true" data-dash={s.pattern ?? (s.dash || undefined)} data-as={s.band ? "band" : s.as === "line" ? undefined : s.as} />
-              {s.label && (!s.tex || s.named) && !(plot.y.length === 1 && labelPlain === title) && <Named text={s.label} tex={s.tex} />} {(s.tex || !s.label) && <StemTex title={labelPlain}>{symbolOf(stem, s.src, s.tex)}</StemTex>} {s.mark && <b ref={(el) => void (at.vals[i] = el)} />}
+              {s.label && (!s.tex || s.named) && !(plot.y.length === 1 && labelPlain === title) && <Named text={s.label} tex={s.tex} />} {(s.tex || !s.label) && <StemTex title={labelPlain}>{symbolOf(stem, s.src, s.tex)}</StemTex>} {s.mark && !flight(plot) && <b ref={(el) => void (at.vals[i] = el)} />}
             </span>
           );
         })}
       </div>
-      {asked?.guess.kind === "sketch" && asked.guess.plot === plot ? <SketchPad c={c} asked={asked} curve={asked.guess.curve}>{picture}</SketchPad> : picture}
+      {asked?.guess.kind === "sketch" && asked.guess.plot.id === plot.id ? <SketchPad c={c} asked={asked} curve={asked.guess.curve}>{picture}</SketchPad> : picture}
       <div data-slot="stem-plot-foot">
         {c.xName && <span data-slot="stem-plot-x"><Maths text={c.xNameRaw ?? c.xName} /></span>}
       </div>

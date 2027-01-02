@@ -138,3 +138,106 @@ test("a point is drawn again when the other one at its x passes it", () => {
   s.set({ q: 1.02 });
   assert.deepEqual(sides(), ["top-right", "bottom-right"]);
 });
+
+test("stems returning 0 in an excluded branch with now are warned to use none", () => {
+  const make = (fallback: string) => said(doc({
+    params: { N: { value: 3, min: 1, max: 10, step: 1, label: "Count" } },
+    plots: {
+      spec: {
+        title: "Spectrum",
+        over: { k: [1, 10, 9] },
+        now: "N",
+        y: [
+          { expr: `k <= N ? 1/k : ${fallback}`, as: "stems", label: "Included", tone: "accent" },
+          { expr: `k > N ? 1/k : ${fallback}`, as: "stems", label: "Excluded", tone: "muted" },
+        ],
+      },
+    },
+  }));
+  assert.match(make("0"), /returns 0 in its excluded branch.*none/);
+  assert.doesNotMatch(make("none"), /returns 0 in its excluded branch/);
+});
+
+test("unlabelled curves in multi-curve plots and axes scenes are warned", () => {
+  const multiPlot = said(doc({
+    plots: { p: { over: { x: [0, 3] }, y: [{ expr: "sin(x)", label: "Sine" }, { expr: "cos(x)" }] } },
+  }));
+  assert.match(multiPlot, /plots\.p\.y\.1.*no label/);
+  const labelledPlot = said(doc({
+    plots: { p: { over: { x: [0, 3] }, y: [{ expr: "sin(x)", label: "Sine" }, { expr: "cos(x)", label: "Cosine" }] } },
+  }));
+  assert.doesNotMatch(labelledPlot, /no label/);
+
+  const axesScene = said(doc({
+    nodes: {
+      ax: { type: "axes", x: [-3, 3], y: [-1, 1] },
+      sum: { type: "line", on: "ax", curve: { at: ["x", "sin(x)", 0], over: { x: [-3, 3, 20] } }, label: "Partial sum" },
+      harm: { type: "line", on: "ax", curve: { at: ["x", "0.5*sin(3*x)", 0], over: { x: [-3, 3, 20] } } },
+    },
+  }));
+  assert.match(axesScene, /nodes\.harm.*no label or legend/);
+});
+
+test("raw abbreviated control labels and bare code-word choices are warned", () => {
+  const badFn = said(doc({
+    params: {
+      fn: { label: "Curve fn", value: 0, options: [{ label: "root", value: 0 }, { label: "line", value: 1 }, { label: "bump", value: 2 }] },
+    },
+  }));
+  assert.match(badFn, /params\.fn\.label.*raw code abbreviation/);
+  assert.match(badFn, /params\.fn\.options.*bare code words/);
+
+  const goodFn = said(doc({
+    params: {
+      fn: { label: "Curve $f(x)$", value: 0, options: [{ label: "√x", value: 0 }, { label: "x/2", value: 1 }, { label: "1 + sin(x)/2", value: 2 }] },
+      showBell: { label: "Normal curve", value: 0, options: [{ label: "Hidden", value: 0 }, { label: "Shown", value: 1 }] },
+    },
+  }));
+  assert.doesNotMatch(goodFn, /raw code abbreviation|bare code words/);
+});
+
+test("raw backticks, unescaped or double-escaped LaTeX, and internal names in visible text are warned", () => {
+  const messy = said(doc({
+    vars: { uCircle: { expr: "2.5", label: "Circle speed" }, range0: { expr: "100", label: "Vacuum range" } },
+    nodes: { a: { type: "sphere", r: 1, label: "range0 {range0}" } },
+    story: [
+      { id: "s1", title: "At speed uCircle", say: "Wait: `r` has \\theta and $\\\\det(A) = 0$." },
+    ],
+  }));
+  assert.match(messy, /nodes\.a\.label.*internal name "range0"/);
+  assert.match(messy, /story\.0\.title.*internal name "uCircle"/);
+  assert.match(messy, /story\.0\.say.*raw backticks/);
+  assert.match(messy, /story\.0\.say.*LaTeX/);
+
+  const clean = said(doc({
+    vars: { uCircle: { expr: "2.5", label: "Circle speed" }, range0: { expr: "100", label: "Vacuum range" } },
+    nodes: { a: { type: "sphere", r: 1, label: "Vacuum range {range0}" } },
+    story: [
+      { id: "s1", title: "At the circle speed", say: "At speed {uCircle}, the angle $\\theta$ gives $\\det(A) = 0$." },
+    ],
+  }));
+  assert.doesNotMatch(clean, /internal name|raw backticks|LaTeX/);
+});
+
+test("magnitude labels whose live value can be negative are warned, and abs() or non-negative values pass", () => {
+  const signed = said(doc({
+    params: { az: { label: "Angle", value: 90, min: -180, max: 180, unit: "deg" } },
+    vars: {
+      Mz: { expr: "30 * sin(az * pi / 180)", label: "Torque z", unit: "N m" },
+      M: { expr: "sqrt(Mz * Mz)", label: "Torque size", unit: "N m" },
+    },
+    plots: {
+      p: {
+        over: { a: [0, 180, 18] },
+        y: [{ expr: "abs(Mz)", label: "Torque", unit: "N m" }],
+        points: {
+          bad: { label: "|Mz| = {Mz:1}", x: "az", y: "abs(Mz)" },
+          goodAbs: { label: "|Mz| = {abs(Mz):1|N m}", x: "az", y: "abs(Mz)" },
+          goodPos: { label: "|M| = {M:1}", x: "az", y: "M" },
+        },
+      },
+    },
+  }));
+  assert.match(signed, /plots\.p\.points\.bad\.label Magnitude label "\|Mz\| = \{Mz:1\}" can print a negative value.*abs\(Mz\):1\|N m/);
+  assert.doesNotMatch(signed, /goodAbs|goodPos/);
+});

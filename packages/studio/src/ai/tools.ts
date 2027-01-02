@@ -6,7 +6,7 @@ import type { Tool } from "./loop.ts";
 import type { Result, Schema } from "./types.ts";
 
 export type Law = { about: string; settings: number; worst: number };
-export type Shot = { t?: number; beat?: string; view?: "2d" | "iso" | "3d"; set?: Record<string, number>; marks?: boolean; /** Several moments on one sheet */ times?: number[]; /** Every beat on one sheet */ beats?: boolean };
+export type Shot = { t?: number; beat?: string; view?: "2d" | "iso" | "3d"; set?: Record<string, number>; marks?: boolean; /** Several moments on one sheet */ times?: number[]; /** Every beat on one sheet */ beats?: boolean; /** Start, middle, end and the ends of the controls on one sheet */ review?: boolean };
 export type Question = { exprs: string[]; set?: Record<string, number>; t?: number; over?: { name: string; from: number; to: number; steps?: number } };
 export type DataAsk = { kelvin?: number; property?: string; as?: string; curve?: string };
 /** The part of the Studio that the tools use. */
@@ -60,14 +60,14 @@ const picture = (doc: StemDoc): string => {
 };
 const part = (doc: StemDoc, only: unknown) => print(partOf(doc, only as string[]));
 /** What an example is read for: how the model and the scene are written. The rest is asked for by name */
-const LONG = ["story", "equations", "log", "ui", "topics"];
+const LONG = ["learn", "story", "equations", "log", "ui", "topics"];
 function sampleOf(doc: StemDoc): string {
   const left = LONG.filter((k) => Object.hasOwn(doc, k));
   const beats = doc.story?.map((b) => b.id).join(", ");
   return `${print(Object.fromEntries(Object.entries(doc).filter(([k]) => !left.includes(k))))}${left.length ? `Left out: ${left.join(", ")}${beats ? `. The story has the beats ${beats}` : ""}. Read them with only` : ""}`;
 }
 const ONLY = { type: "array", items: { type: "string" }, minItems: 1, maxItems: 24, description: 'Only these sections or entries, as in ["params", "nodes.spring"]' };
-const SHOT = { t: { type: "number", description: "Time. 0 by default" }, beat: { type: "string", description: "A story beat, at its end" }, times: { type: "array", items: { type: "number" }, maxItems: 9, description: "Several moments on one sheet, such as [0, 1.5, 4]. Costs little more than one picture" }, beats: { type: "boolean", description: "Every beat of the story on one sheet, and each question before its answer" }, view: { type: "string", enum: ["2d", "iso", "3d"] }, set: { ...NUMBERS, description: "Parameters for this picture only" }, marks: { type: "boolean", description: "Puts numbers on the parts and says which is which" } };
+const SHOT = { t: { type: "number", description: "Time. 0 by default" }, beat: { type: "string", description: "A story beat, at its end" }, times: { type: "array", items: { type: "number" }, maxItems: 9, description: "Several moments on one sheet, such as [0, 1.5, 4]. Costs little more than one picture" }, beats: { type: "boolean", description: "Every beat of the story on one sheet, and each question before its answer" }, review: { type: "boolean", description: "Start, middle, end and the ends of the controls on one sheet. Use before finishing to catch framing and scale faults" }, view: { type: "string", enum: ["2d", "iso", "3d"] }, set: { ...NUMBERS, description: "Parameters for this picture only" }, marks: { type: "boolean", description: "Puts numbers on the parts and says which is which" } };
 const LOOK = { ...obj(SHOT), description: "Draws the result in the same step, when the change is accepted. The fields are those of the tool look" };
 
 export function tools(b: Bench, open: Open = nothingOpen()): Tool[] {

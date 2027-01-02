@@ -19,6 +19,7 @@ Di proyek yang sudah memasang [`@sulur/stemblocks`](/docs/installation#add-it-to
 | [`check`](#check) | Menguji nama, satuan, fisika, dan tata letak |
 | [`prove`](#prove) | Menyebutkan rumus yang belum dijaga pemeriksaan apa pun |
 | [`render`](#render) | Menggambar scene dan grafik |
+| [`review`](#review) | Menampilkan awal dan akhir tiap beat cerita, beserta hasil ukur dari gambarnya |
 | [`describe`](#describe) | Menjelaskan isi dokumen dalam kata-kata |
 | [`compute`](#compute) | Menghitung rumus |
 | [`read`](#read) | Mencetak bagian tertentu dari dokumen |
@@ -117,6 +118,26 @@ pnpm stem render blocks/json/coupled-carts.json --times 0,1.2,2.35 -o times.png
 ```txt
 times.png, 3 moments of coupled-carts
 ```
+
+## make
+
+Menulis satu blok utuh dari file yang berisi model, node, dan `lesson` singkat, seperti contoh di skill.
+
+```bash
+pnpm stem make idea.json -o tank.json
+```
+
+Perintah ini menulis cerita beserta semua pengaturannya, memperbaiki salah tulis, dan mencetak setiap perbaikan. Lalu blok disimpan, dan akhir tiap beat digambar di sebelahnya. `--write` menimpa file yang sudah ada.
+
+## review
+
+Untuk melihat cerita yang sudah jadi dengan lebih teliti.
+
+```bash
+pnpm stem review blocks/json/rc-circuit.json -o review.png
+```
+
+Perintah ini menulis lembar berisi dua beat, yaitu `review-1.png`, `review-2.png`, dan seterusnya. Untuk tiap beat, perintah ini mencetak teks dengan angka terkini, gagasan `learn` beserta `holds`, dan fakta yang diukur dari gambar: apa yang bergerak dan seberapa jauh, apakah sederet panah sama di kedua sisi, dan bagian mana yang tersembunyi. Jika sebuah fakta bertentangan dengan teks, salah satunya keliru.
 
 ## describe
 

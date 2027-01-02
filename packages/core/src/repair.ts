@@ -21,14 +21,16 @@ const ROUNDS = 5;
 type Rest = { doc: Record<string, unknown>; /** Where the entries of each list stood at first */ from: Map<string, number[]> };
 
 /** Prose, where a name counts only inside a value, a link or a formula */
-const PROSE = new Set(["about", "say", "title", "label", "text", "ask", "why", "note", "hint"]);
+const PROSE = new Set(["about", "say", "idea", "because", "title", "label", "text", "ask", "why", "note", "hint"]);
+const NAMED = new Set(["hide", "focus", "show", "set"]);
 /** True when something in it reads one of the names */
 function uses(v: unknown, gone: ReadonlySet<string>, prose = false): boolean {
   // A node or a field "pile" also gives names of its own, such as pile_mean
   const has = (w: string) => gone.has(w) || [...w.matchAll(/_/g)].some((m) => gone.has(`${w.slice(0, m.index)}_`));
   if (typeof v === "string") return (prose ? (v.match(/\{[^}]*\}|\]\([^)]*\)|\$[^$]*\$/g) ?? []) : [v]).some((s) => has(s) || (s.match(/[A-Za-z_]\w*|[A-Za-z_][\w-]*/g) ?? []).some(has) || (s.match(/[A-Za-z_][\w-]*/g) ?? []).some(has));
   if (Array.isArray(v)) return v.some((x) => uses(x, gone, prose));
-  return isObj(v) && Object.entries(v).some(([k, x]) => gone.has(k) || uses(x, gone, prose || PROSE.has(k)));
+  // What a question hides and what a beat lights up are names, also beside prose
+  return isObj(v) && Object.entries(v).some(([k, x]) => gone.has(k) || uses(x, gone, !NAMED.has(k) && (prose || PROSE.has(k))));
 }
 const names = (v: unknown, all: ReadonlySet<string>): boolean => typeof v === "string" ? all.has(v) : typeof v === "object" && v !== null && Object.values(v).some((x) => names(x, all));
 const idOf = (x: unknown) => (isObj(x) && typeof x.id === "string" ? x.id : undefined);
@@ -93,6 +95,8 @@ export function moreErrors(doc: StemDoc, first: readonly Issue[]): Issue[] {
     now = errors(checkForm(r.doc as unknown as StemDoc));
     for (const i of now) {
       const [section, key, ...rest] = i.path.split(".");
+      // Too few entries, because some were left out here
+      if (key === undefined && r.from.has(section) && i.message.startsWith("Needs ")) continue;
       const at = r.from.get(section)?.[Number(key)];
       const own = at === undefined ? i : { ...i, path: [section, at, ...rest].join(".") };
       const id = `${own.path}\n${own.message}`;

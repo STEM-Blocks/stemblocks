@@ -2,6 +2,7 @@
  * Saved trials: snapshots of settings, moment, readouts, parameter-plot points and pale time curves
  * that the reader records on demand. Nothing here runs automatically or per frame.
  */
+import { realTex } from "./apart.ts";
 import { infoOf, type Block, type CReadout } from "./block.ts";
 import { Scope, type Env } from "./expr.ts";
 import { alike } from "./pin.ts";
@@ -104,7 +105,7 @@ export function compileLog(
       time,
       moves,
       label: q.label ?? about?.label,
-      tex: q.tex ?? about?.tex,
+      tex: realTex(src, q.tex ?? about?.tex, q.label ?? about?.label),
       unit: q.unit ?? about?.unit,
       gap: isGap(src, q.unit ?? about?.unit, known),
       ...figures(q.digits, about, c.ast, q.unit ?? about?.unit, known),
@@ -430,7 +431,7 @@ export function describeTrials(block: Block, trials: readonly Trial[], locale: s
       return `${name} = ${formatTrialCell(block, tr, col, locale)}`;
     });
     if (block.doc.time && !cols.some((c) => c.kind === "time") && tr.t > 1e-9) {
-      cells.push(`t = ${withUnit(fmt(tr.t, 3, locale), block.doc.time.unit ?? "s")}`);
+      cells.push(`t = ${withUnit(fmt(tr.t, 3, locale), block.doc.time.unit ?? "s", locale)}`);
     }
     lines.push(`- Trial ${i + 1}: ${cells.join(", ")}`);
   });

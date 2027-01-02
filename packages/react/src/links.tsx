@@ -4,7 +4,7 @@ import { infoOf, isGap, math, sameTarget, seriesKey, termReadings, told, topOf, 
 import { Toggle } from "@ui-sdk/react/toggle";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { inLocale, nearBlock, said, useBlock, useSnap } from "./root.tsx";
-import { Rich, symbolOf } from "./words.tsx";
+import { Rich, symbolOf, Where } from "./words.tsx";
 
 /** Keeps one document-level tap-elsewhere listener per Stem while a link is pinned. */
 const dismissers = new WeakMap<Stem, { count: number; stop: () => void }>();
@@ -140,7 +140,7 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
 
   // Pre-render each equation's interactive HTML once per doc/locale/version (never on hover or frame)
   const rendered = useMemo(() => {
-    const symTex = (n: string) => infoOf(stem.block.doc, n)?.tex ?? n.replace(/^([A-Za-z])(\w+)$/, "$1_{$2}");
+    const symTex = (n: string) => symbolOf(stem, n);
     return equations.map((q) => {
       if (tex) return { q, html: tex(q.raw.tex) };
       const nums = new Map<string, { ch: number }>();
@@ -286,12 +286,8 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
     if (!el) return;
     let inView = false;
     let offFrame: (() => void) | undefined;
-    let last = -Infinity;
-    let late: ReturnType<typeof setTimeout> | undefined;
 
     const tick = () => {
-      last = performance.now();
-      late = undefined;
       if (showNumbers) writeNumbers(equations);
       const active = stem.linked;
       if (active) writeStatus(active);
@@ -300,17 +296,11 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
       const need = inView && (showNumbers || stem.linked !== null);
       if (need === !!offFrame) return;
       if (need) {
-        offFrame = stem.onFrame(() => {
-          const wait = last + 100 - performance.now();
-          if (wait <= 0) tick();
-          else late ??= setTimeout(tick, wait);
-        });
+        offFrame = stem.onRead(tick);
         tick();
       } else {
         offFrame?.();
         offFrame = undefined;
-        clearTimeout(late);
-        late = undefined;
       }
     };
     const onLink = () => {
@@ -332,7 +322,6 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
       offLink();
       offNear();
       offFrame?.();
-      clearTimeout(late);
     };
   }, [stem, equations, showNumbers, syncLinks, writeNumbers, writeStatus]);
 
@@ -416,6 +405,7 @@ export function StemEquations({ only, ...props }: { only?: readonly string[] } &
         <div key={q.id} data-slot="stem-equation" data-eq-id={q.id} data-path={`equations.${q.id}`}>
           <span data-slot="stem-tex" dangerouslySetInnerHTML={{ __html: html }} />
           {q.terms.some((t) => !!t.f) && <p data-slot="stem-eq-sub" aria-live="polite" />}
+          <Where tex={q.raw.tex} linked={q.allSyms} />
           {q.raw.about && <p><Rich parts={inLocale(q.words, stem.locale)} /></p>}
         </div>
       ))}

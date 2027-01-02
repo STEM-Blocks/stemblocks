@@ -204,7 +204,7 @@ export function removeNode(doc: StemDoc, id: string): StemDoc {
     return { ...rest, ...(still?.length && { focus: still }), ...(view && { view: lost ? look : view }) };
   });
   const out = { ...doc, nodes: left, ...(story && { story: story as StemDoc["story"] }) };
-  return { ...out, about: unlink(out.about) as StemDoc["about"], ...(out.story && { story: unlink(out.story) as StemDoc["story"] }) };
+  return { ...out, about: unlink(out.about) as StemDoc["about"], ...(out.learn && { learn: unlink(out.learn) as StemDoc["learn"] }), ...(out.story && { story: unlink(out.story) as StemDoc["story"] }) };
 }
 export type Spot = { in?: string; /** Stands before this one, or last */ before?: string };
 /** Moves a part to another place among the parts, or into and out of a group. */
@@ -252,6 +252,26 @@ export function addEntry(doc: StemDoc, section: string): Made {
       readouts: any,
       log: any,
     };
+    if (section === "cases") {
+      // A case needs a setting to change
+      if (!Object.values(doc.params ?? {}).some((q) => !q.hidden)) return addEntry(addEntry(doc, "params").doc, section);
+      // One button alone is no choice, so the first comes with a second
+      const [name, p] = Object.entries(doc.params!).find(([, q]) => !q.hidden)!;
+      const one = (id: string, v: number) => ({ id, label: say(id === "start" ? "Start" : "Another case"), set: { [name]: v }, watch: say("Say what to watch.") });
+      const more = list.length ? [one(freeName((n) => list.some((x) => isObj(x) && x.id === n), "case"), p.value)] : [one("start", p.value), one("case", p.max ?? p.value)];
+      const next = { ...doc, cases: [...list, ...more] } as StemDoc;
+      return { doc: list.length ? next : ordered(next), at: `cases.${list.length}` };
+    }
+    if (section === "learn") {
+      // A conclusion points at a step that shows it
+      const { story } = doc;
+      if (!story?.length) return addEntry(addEntry(doc, "story").doc, section);
+      const one = (beat: string) => ({ idea: say("What the reader can say now."), because: say("Say how the cause leads to it."), beat });
+      // One alone is no list, so the first comes with a second
+      const more = list.length ? [one(story.at(-1)!.id)] : [one(story[0].id), one(story.at(-1)!.id)];
+      const next = { ...doc, learn: [...list, ...more] } as StemDoc;
+      return { doc: list.length ? next : ordered(next), at: `learn.${list.length}` };
+    }
     const next = { ...doc, [section]: [...list, made[section] ?? blank(f.of!)] };
     return { doc: Object.hasOwn(doc, section) ? next : ordered(next), at: `${section}.${list.length}` };
   }
@@ -297,6 +317,14 @@ export function removeEntry(doc: StemDoc, at: string): StemDoc {
   const out = put(doc, at, undefined) as unknown as Obj;
   // A chart that stood below this one stands by itself now
   if (section === "plots" && isObj(out.plots)) out.plots = Object.fromEntries(Object.entries(out.plots).map(([id, p]) => [id, isObj(p) && p.under === key ? put(p, "under", undefined) : p]));
+  // A conclusion goes with the step that shows it, and one alone is no list
+  if (section === "story" && Array.isArray(out.learn) && doc.story?.[+key]) {
+    const kept = out.learn.filter((l) => !isObj(l) || l.beat !== doc.story![+key].id);
+    if (kept.length < out.learn.length) {
+      if (kept.length > 1) out.learn = kept;
+      else delete out.learn;
+    }
+  }
   const left = out[section];
   // An empty section says nothing
   if (left && typeof left === "object" && !Object.keys(left).length) delete out[section];

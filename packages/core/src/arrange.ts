@@ -4,6 +4,7 @@
  * these like any other value, so what hangs on them follows by itself. Nothing is done again until a
  * setting changes that a place depends on.
  */
+import { defaultMode, modesOf } from "./apart.ts";
 import { each, MOMENTS, PAGE, PHONE } from "./frame.ts";
 import { finish, type Env, type Fn } from "./expr.ts";
 import { aspectOf, isBox, NONE, pack, stepBeside, type Box, type Plan, type Rack, type Size } from "./layout.ts";
@@ -13,7 +14,7 @@ import { Sim, type Program } from "./model.ts";
 import { matrixOf, own, placeOf } from "./place.ts";
 import { SceneRunner, type SceneProgram } from "./scene.ts";
 import { flowPlaces } from "./routing.ts";
-import { plain } from "./text.ts";
+import { labelExtent, plain } from "./text.ts";
 import type { CNode } from "./vocab.ts";
 
 /** Words: where they are held, how wide and high they are as a share of the width of the picture, and on which side they stand. */
@@ -208,8 +209,8 @@ export class Arranger {
     run.only = only;
     for (const n in values) sim.set(n, values[n]);
     yield* sim.prepare();
-    const { view = {}, story = [] } = p.doc;
-    const modes = new Set([...(view.modes ?? []), view.mode ?? "3d", ...story.flatMap((b) => b.view?.mode ?? [])]);
+    const { story = [] } = p.doc;
+    const modes = new Set([...modesOf(p.doc), defaultMode(p.doc), ...story.flatMap((b) => b.view?.mode ?? [])]);
     const both = !s.twofold ? [0] : [...(modes.has("2d") ? [1] : []), ...(modes.has("3d") || modes.has("iso") ? [0] : [])];
     // Flat and solid parts are about as large, so the ends of the settings are measured in one look
     const looks = quick ? both.slice(0, 1) : both;
@@ -241,11 +242,14 @@ export class Arranger {
         const { body, words } = leaf;
         if (it.t === "label") {
           if (!(it.alpha > 0.3)) continue;
+          const env = it.values ?? e;
+          if (!plain(it.text, env).trim()) continue;
           const [x, y, z] = it.at;
           const size = it.size ?? 1;
+          const ext = labelExtent(it.text, env);
           words.push({
             x: q[0] * x + q[4] * y + q[8] * z + q[12] - dx, y: q[1] * x + q[5] * y + q[9] * z + q[13] - dy,
-            w: (plain(it.text, it.values ?? e).length * letter * size + 8) / page, h: (row * size) / page, side: it.side,
+            w: (ext.chars * letter * size + 8) / page, h: (row * ext.rows * size) / page, side: it.side,
           });
         } else each(it, (x, y, z) => grow(body, q[0] * x + q[4] * y + q[8] * z + q[12] - dx, q[1] * x + q[5] * y + q[9] * z + q[13] - dy));
       }

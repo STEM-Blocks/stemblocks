@@ -81,10 +81,17 @@
   [data-slot="stem-still"], [data-slot="stem-still"] > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   [data-slot="stem-scene"][data-live] > [data-slot="stem-still"]:first-child { display: none; }
   [data-slot="stem-labels"] { position: absolute; inset: 0; pointer-events: none; font-size: 0.9375rem; line-height: 1.25; font-weight: 600; }
+  [data-slot="stem-leads"] { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+  [data-slot="stem-leads"] path { fill: none; stroke: color-mix(in oklab, var(--tone, var(--ink)) 78%, var(--ink)); stroke-width: 1.1px; }
   [data-slot="stem-label"] {
-    position: absolute; left: 0; top: 0; white-space: nowrap; color: color-mix(in oklab, var(--tone, var(--ink)) 78%, var(--ink)); font-variant-numeric: tabular-nums; will-change: transform;
+    position: absolute; left: 0; top: 0; white-space: nowrap; color: color-mix(in oklab, var(--tone, var(--ink)) 78%, var(--ink)); font-variant-numeric: tabular-nums; will-change: transform; transition: opacity var(--stem-quick) linear;
     /* A crisp casing, as names have on a map: readable on metal and on the page */
     -webkit-text-stroke: var(--casing, 4px) var(--stem-page); paint-order: stroke fill; stroke-linejoin: round;
+  }
+  /* In a formula each letter would paint its casing over the one before it, so there it goes round all of them at once */
+  [data-slot="stem-label"]:has([data-slot="stem-math"]) {
+    --edge: calc(var(--casing, 4px) * 0.35); -webkit-text-stroke: 0;
+    filter: drop-shadow(var(--edge) 0 0 var(--stem-page)) drop-shadow(calc(-1 * var(--edge)) 0 0 var(--stem-page)) drop-shadow(0 var(--edge) 0 var(--stem-page)) drop-shadow(0 calc(-1 * var(--edge)) 0 var(--stem-page));
   }
   /* On a dark page, over a light map or a white plate */
   [data-slot="stem-label"][data-ground="light"] {
@@ -92,7 +99,7 @@
     --ink: #22282a; --muted-tone: #5d676a; --accent-tone: #c4491b; --force: #c8102e; --reaction: #0b7d6e; --velocity: #1f63c9; --acceleration: #b3246b;
     --moment: #8a6100; --field: #1f6fbb; --current: #9a5c00; --hot: #a84d00; --cold: #1f67b5; --ok: #26733f; --warn: #8f5a00;
   }
-  [data-slot="stem-label"][data-steps] { transition: translate var(--stem-quick) var(--stem-out); }
+  [data-slot="stem-label"][data-steps] { transition: translate 0.24s var(--stem-out), opacity var(--stem-quick) linear; }
   /* A ring with an open middle: the point that it moves, and what lies there, can be seen through it. The arrows outside say which way it goes */
   [data-slot="stem-handle"] {
     --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-22 -22 44 44'%3E%3Ccircle r='13' fill='none' stroke='%23000' stroke-width='1.75'/%3E%3Cpath d='M-16.5-4.5-21 0l4.5 4.5zM16.5-4.5 21 0l-4.5 4.5z'/%3E%3C/svg%3E"); --edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-22 -22 44 44'%3E%3Ccircle r='13' fill='none' stroke='%23000' stroke-width='4.75'/%3E%3Cpath d='M-16.5-4.5-21 0l4.5 4.5zM16.5-4.5 21 0l-4.5 4.5z' stroke='%23000' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -205,25 +212,26 @@
   [data-slot="stem-screen"] > [data-slot="stem-player"] { padding: 0 0.5rem 0.375rem; }
   [data-slot="stem-screen"] > [data-slot="stem-keys"] { padding-inline: 0.875rem; }
   [data-slot="stem-show"][data-frame="none"] { box-shadow: none; }
-  [data-slot="stem-dock"] { display: grid; grid-template-columns: repeat(6, auto) minmax(0, 1fr) auto; align-items: center; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; padding: 0.125rem 0.875rem; border-top: 1px solid var(--stem-line); }
+  [data-slot="stem-dock"] { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; row-gap: 0.125rem; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; padding: 0.25rem 0.875rem; border-top: 1px solid var(--stem-line); }
   [data-slot="stem-dock"] :is([data-slot="stem-box"], [data-slot="collapsible"]) { display: contents; }
-  [data-slot="stem-dock"] [data-slot="collapsible-trigger"][data-kind="more"] { grid-row: 1; margin-left: -0.5rem; padding: 0 0.625rem 0 0.375rem; margin-right: 0.75rem; }
+  [data-slot="stem-dock"] [data-slot="collapsible-trigger"][data-kind="more"] { order: 0; flex: 0 0 auto; margin: 0; padding: 0 0.5rem 0 0.25rem; }
+  [data-slot="stem-dock-actions"] { order: 1; margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.375rem; max-width: 100%; min-width: 0; }
+  [data-slot="stem"] [data-slot="stem-dock"] > [data-slot="stem-dock-actions"] > [data-slot="button"] { flex: 0 0 auto; margin: 0; white-space: nowrap; box-sizing: border-box; }
   /* Each open part has a row of its own, in the order of the names */
-  [data-slot="stem-dock"] [data-slot="collapsible-panel"] { grid-column: 1 / -1; width: 0; min-width: 100%; max-width: 100%; }
-  [data-slot="stem-dock"] > :nth-child(1) [data-slot="collapsible-panel"] { grid-row: 2; } [data-slot="stem-dock"] > :nth-child(2) [data-slot="collapsible-panel"] { grid-row: 3; }
-  [data-slot="stem-dock"] > :nth-child(3) [data-slot="collapsible-panel"] { grid-row: 4; } [data-slot="stem-dock"] > :nth-child(4) [data-slot="collapsible-panel"] { grid-row: 5; }
-  [data-slot="stem-dock"] > :nth-child(5) [data-slot="collapsible-panel"] { grid-row: 6; } [data-slot="stem-dock"] > :nth-child(6) [data-slot="collapsible-panel"] { grid-row: 7; }
-  [data-slot="stem"] [data-slot="stem-dock"] > [data-slot="button"][data-kind="reset"] { grid-row: 1; grid-column: 7; justify-self: end; margin: 0 -0.5rem 0 0; }
-  [data-slot="stem"] [data-slot="stem-dock"] > [data-slot="button"]:is([data-kind="pin"], [data-kind="run"]) { grid-row: 1; grid-column: 8; margin: 0 -0.75rem 0 0.5rem; }
-  [data-slot="stem"] [data-slot="stem-dock"] > [data-slot="button"][data-kind="run"] { margin: 0.25rem 0 0.25rem 1rem; }
+  [data-slot="stem-dock"] [data-slot="collapsible-panel"], [data-slot="stem-dock"] > [data-slot="stem-box"] > :not([data-slot="collapsible"]) { flex: 0 0 100%; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+  [data-slot="stem-dock"] > :nth-child(1) [data-slot="collapsible-panel"] { order: 2; } [data-slot="stem-dock"] > :nth-child(2) [data-slot="collapsible-panel"] { order: 3; }
+  [data-slot="stem-dock"] > :nth-child(3) [data-slot="collapsible-panel"] { order: 4; } [data-slot="stem-dock"] > :nth-child(4) [data-slot="collapsible-panel"] { order: 5; }
+  [data-slot="stem-dock"] > :nth-child(5) [data-slot="collapsible-panel"] { order: 6; } [data-slot="stem-dock"] > :nth-child(6) [data-slot="collapsible-panel"] { order: 7; }
+  [data-slot="stem-dock"] > :nth-child(7) [data-slot="collapsible-panel"] { order: 8; }
+  [data-slot="stem-dock"] > [data-slot="stem-box"] > :not([data-slot="collapsible"]) { order: 2; }
   /* The name of what is pinned: a pale and dashed line, as its curves have */
-  [data-slot="stem-pinned"] { grid-column: 1 / -1; grid-row: 8; min-width: 0; font-size: 0.875rem; color: var(--stem-soft); }
+  [data-slot="stem-pinned"] { flex: 0 0 100%; width: 100%; min-width: 0; max-width: 100%; order: 9; font-size: 0.875rem; color: var(--stem-soft); }
   [data-slot="stem-trials-badge"] { color: var(--stem-soft); font-variant-numeric: tabular-nums; font-weight: 400; }
   /* Saved trials panel: quiet instrument table, no cards, neutral ink */
   [data-slot="stem-trials"] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding-top: 0.25rem; font-size: 0.875rem; min-width: 0; max-width: 100%; overflow-x: clip; }
   [data-slot="stem-trials-bar"] { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
   /* The row above has the same button, and it is always there */
-  [data-slot="stem"]:has([data-slot="stem-dock"] > [data-kind="run"]) [data-slot="stem-trials-bar"] > [data-kind="save"] { display: none; }
+  [data-slot="stem"]:has([data-slot="stem-dock-actions"] > [data-kind="run"]) [data-slot="stem-trials-bar"] > [data-kind="save"] { display: none; }
   [data-slot="stem"] [data-slot="button"][data-kind="save"] { min-height: 2rem; padding: 0 0.75rem; background: var(--stem-fill); color: var(--stem-text); box-shadow: inset 0 0 0 1px var(--stem-line); }
   [data-slot="stem"] [data-slot="button"][data-kind="save"]:hover:not(:disabled) { background: var(--stem-line); }
   [data-slot="stem"] [data-slot="button"][data-kind="tool"] { min-height: 1.75rem; padding: 0 0.5rem; font-size: 0.75rem; color: var(--stem-soft); box-shadow: inset 0 0 0 1px var(--stem-line); }
@@ -233,7 +241,7 @@
   [data-slot="stem-explore"] { display: grid; gap: 0.625rem; margin-top: 0.25rem; }
   [data-slot="stem-explore-row"] { grid-column: 1 / -1; padding-top: 0.25rem; }
   [data-slot="stem"] [data-slot="button"][data-kind="tool"][aria-pressed="true"] { background: var(--stem-text); color: var(--stem-page); box-shadow: none; }
-  [data-slot="stem"] [data-slot="button"][data-kind="run"] { padding: 0 0.75rem; background: var(--stem-fill); color: var(--stem-text); }
+  [data-slot="stem"] [data-slot="button"][data-kind="run"] { flex: 0 0 auto; width: auto; max-width: 100%; min-height: 2rem; padding: 0 0.75rem; white-space: nowrap; box-sizing: border-box; background: var(--stem-fill); color: var(--stem-text); }
   [data-slot="stem"] [data-slot="button"][data-kind="run"]:hover:not(:disabled) { background: var(--stem-line); }
   /* In a panel it stands under the button for all parameters, so both have one size and room between them */
   [data-slot="stem"] [data-slot="stem-box"] [data-slot="button"][data-kind="run"] { min-height: 1.875rem; margin-top: 0.5rem; padding: 0 0.625rem; font-size: 0.8125rem; }
@@ -284,6 +292,7 @@
   [data-slot="stem-box"][data-size="small"], [data-slot="stem-dock"] [data-size="small"] [data-slot="stem-fold-inner"] { font-size: 0.8125rem; }
   [data-slot="stem-box"][data-size="large"], [data-slot="stem-dock"] [data-size="large"] [data-slot="stem-fold-inner"] { font-size: 1.125rem; }
   [data-slot="stem-box"] [data-slot="stem-fold-inner"], [data-slot="stem-box"][data-bare] { max-height: var(--stem-h, none); overflow: auto; }
+  [data-slot="stem-box"]:not([data-place="box"], [data-place="over"]) [data-slot="stem-fold-inner"] { padding-bottom: 0.25rem; }
   [data-slot="stem-box"]:not([style*="--stem-h"]) [data-slot="stem-fold-inner"], [data-slot="stem-box"][data-bare]:not([style*="--stem-h"]) { overflow: visible; }
   [data-slot="stem-box"][data-columns] :is([data-slot="stem-controls"], [data-slot="stem-legend"], [data-slot="stem-readouts"], [data-slot="stem-plots"]) { grid-template-columns: repeat(var(--stem-cols), minmax(0, 1fr)); column-gap: 1.75rem; }
   [data-slot="stem-box"][data-columns="2"] [data-slot="stem-readouts"] > :last-child:nth-child(odd) { grid-column: 1 / -1; }
@@ -332,7 +341,7 @@
   [data-slot="stem-legend"] > [data-last] { order: 1; }
   [data-slot="stem-legend"] > [data-gone], [data-slot="stem-legend"]:not(:has(> :not([data-gone]))),
   [data-slot="stem-box"][data-part="legend"]:has([data-slot="stem-legend"]):not(:has([data-slot="stem-legend"] > :not([data-gone]))) { display: none; }
-  [data-slot="stem-legend"] dt { display: flex; align-items: baseline; gap: 0.3em; min-width: 0; color: var(--stem-soft); }
+  [data-slot="stem-legend"] dt { display: flex; align-items: baseline; gap: 0.3em; min-width: min-content; color: var(--stem-soft); }
   [data-slot="stem-legend"] dd { margin: 0; flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
   [data-slot="stem-legend"] i[data-sign] { flex: none; align-self: center; width: 1.125rem; height: 0.625rem; margin-right: 0.25rem; background: var(--tone); clip-path: polygon(0 38%, 58% 38%, 58% 0, 100% 50%, 58% 100%, 58% 62%, 0 62%); }
   [data-slot="stem-legend"] i[data-sign="line"] { clip-path: inset(36% 0); }
@@ -401,9 +410,12 @@
 
   /* ---------------------------------------------------------------- words, controls, plots */
   [data-slot="stem-desk"] { display: grid; gap: 1.5rem; margin-top: 1rem; }
+  [data-slot="stem-note"] { display: block; margin-top: 0.375rem; color: var(--stem-soft); font-size: 0.875rem; line-height: 1.5; }
   [data-slot="stem-story"] { display: grid; gap: 0.75rem; align-content: start; max-width: 62ch; }
   [data-slot="stem-story-stage"] { min-height: 0; overflow: clip; overflow-clip-margin: 4px; transition: height var(--stem-step) var(--stem-both); }
-  [data-slot="stem-panel"] { display: grid; gap: 1rem; text-wrap: pretty; }
+  /* At rest the intro text keeps its natural height so initial layout and font loading never clip it */
+  [data-slot="stem-body"]:not([data-story]) [data-slot="stem-story-stage"] { height: auto !important; overflow: visible; transition: none; }
+  [data-slot="stem-panel"] { display: grid; gap: 1rem; padding-bottom: 0.25rem; text-wrap: pretty; }
   :is([data-slot="stem-panel"], [data-slot="stem-reply"], [data-slot="stem-say"], [data-slot="stem-side"]) { transition: opacity var(--stem-step) var(--stem-out), translate var(--stem-step) var(--stem-out); }
   @starting-style { :is([data-slot="stem-panel"], [data-slot="stem-reply"], [data-slot="stem-say"], [data-slot="stem-side"]) { opacity: 0; translate: 0 4px; } }
   [data-slot="stem-ask"] { display: grid; gap: 0.75rem; }
@@ -413,6 +425,10 @@
   /* The signs around a pointer or maths stay on its line. Long words in it may still break */
   [data-slot="stem-tied"] { white-space: nowrap; }
   [data-slot="stem-tied"] > * { white-space: normal; }
+  [data-slot="stem-sentence"] { transition: opacity var(--stem-step) var(--stem-out), visibility var(--stem-step); }
+  /* A pale bar where it will stand, so that nobody takes the room for a mistake */
+  [data-slot="stem-sentence"][data-soon] { color: transparent; background: rgb(128 128 128 / 0.13); border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; user-select: none; }
+  [data-slot="stem-sentence"][data-soon] * { visibility: hidden; }
   [data-slot="stem-wait"]:not([hidden]) { display: block; margin-top: 0.375rem; font-size: inherit; color: var(--stem-soft); }
   [data-slot="stem-chosen"] { display: none; margin-bottom: 0.25rem; font-size: 0.875rem; color: var(--stem-soft); }
   [data-slot="stem-ask"][data-apart] [data-slot="stem-chosen"] { display: block; }
@@ -440,6 +456,12 @@
   [data-slot="stem-value"] { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
   [data-slot="stem-ref"] { display: inline; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: var(--stem-touch); text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
   [data-slot="stem-ref"]:hover, [data-slot="stem-ref"][data-on] { text-decoration-thickness: 4px; text-decoration-skip-ink: none; }
+  [data-slot="stem-cases"] { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.375rem; min-width: 0; margin-bottom: 0.5rem; }
+  [data-slot="stem-cases"] button { font: inherit; color: inherit; cursor: pointer; min-height: 2.75rem; max-width: 100%; overflow-wrap: anywhere; padding: 0.375rem 0.75rem; background: transparent; border: 1px solid var(--stem-line); border-radius: var(--stem-corner); }
+  [data-slot="stem-cases"] button:hover, [data-slot="stem-cases"] button[aria-pressed="true"] { background: var(--stem-fill); border-color: currentColor; }
+  [data-slot="stem-cases"] button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px currentColor; }
+  [data-slot="stem-cases"] button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  [data-slot="stem-cases"] [role="status"] { flex-basis: 100%; color: var(--stem-soft); overflow-wrap: anywhere; }
   [data-slot="stem-controls"] { display: grid; gap: 0.375rem 1.75rem; align-content: start; }
   [data-slot="stem-control"] { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 1rem; }
   [data-slot="stem-control"] > [data-slot="slider"] { grid-column: 1 / -1; }
@@ -455,16 +477,22 @@
   [data-slot="stem-control-value"] input:focus-visible { outline: 2px solid var(--stem-ring); outline-offset: 0; }
   [data-slot="stem"] :is([data-slot="button"], [data-slot="toggle"])[data-kind="reset"] { justify-self: start; margin-left: -0.75rem; color: var(--stem-soft); }
   /* As wide for both of its words, so that nothing beside it moves */
-  [data-slot="stem"] [data-slot="button"]:is([data-kind="pin"], [data-kind="run"]) { min-width: 4.25rem; color: var(--stem-soft); }
+  [data-slot="stem"] [data-slot="button"][data-kind="pin"] { min-width: 4.25rem; color: var(--stem-soft); }
   [data-slot="stem"] :is([data-slot="button"], [data-slot="toggle"])[data-kind="reset"]:disabled { visibility: hidden; }
-  [data-slot="stem-readouts"] { display: grid; margin: 0; }
-  [data-slot="stem-readouts"] > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.375rem 0; border-top: 1px solid var(--stem-line); }
+  [data-slot="stem-readouts"] { display: grid; margin: 0; padding-bottom: 0.25rem; font-size: 0.875rem; line-height: 1.4; }
+  [data-slot="stem-box"][data-size] [data-slot="stem-readouts"] { font-size: inherit; }
+  /* Four or more values pair up where the box is wide enough, staying one column in a narrow strip */
+  [data-slot="stem-readouts"]:has(> :nth-child(4)) { grid-template-columns: repeat(auto-fit, minmax(min(max(11rem, 34%), 100%), 1fr)); column-gap: 1.25rem; }
+  [data-slot="stem-readouts"]:has(> :nth-child(4)) > [data-long] { grid-column: 1 / -1; }
+  [data-slot="stem-readouts"] > div { display: flex; align-items: baseline; justify-content: space-between; gap: 0.625rem; min-width: 0; padding: 0.25rem 0; border-top: 1px solid var(--stem-line); }
+  [data-slot="stem-readouts"] dt { min-width: 0; }
   [data-slot="stem-readouts"] dt [data-slot="stem-math"] { color: var(--stem-soft); margin-left: 0.25em; }
   [data-slot="stem-readouts"] dt[data-bare] [data-slot="stem-math"], [data-slot="stem-control-label"][data-bare] [data-slot="stem-math"] { margin-left: 0; }
   [data-slot="stem"] dd { margin: 0; display: inline; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+  [data-slot="stem"] dd[data-held], [data-slot="stem-plot-key"] > b[data-held] { font-weight: 400; color: var(--stem-soft); }
   [data-slot="stem"] dd[data-slot="stem-difference"] { font-weight: 400; color: var(--stem-soft); }
   [data-slot="stem-readouts"] dd[data-slot="stem-difference"] { margin-left: auto; }
-  [data-slot="stem-side"] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-content: start; }
+  [data-slot="stem-side"] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-content: start; overflow: visible; padding-bottom: 0.25rem; }
   [data-slot="stem-side"]:empty { display: none; }
   [data-slot="stem-more"] { margin-top: 1rem; }
   [data-slot="stem"] [data-slot="collapsible-panel"] { height: var(--collapsible-panel-height); /* Only the height is cut. The knob of a slider at its end stands out at the side */ overflow: hidden; overflow: visible clip; opacity: 1; transition: height var(--stem-step) var(--stem-both), opacity var(--stem-quick) var(--stem-out); }
@@ -508,6 +536,8 @@
   [data-slot="stem-plot-key"] > i[data-as="stems"] { height: 0.8125rem; vertical-align: -0.12em; background: radial-gradient(circle at 50% 3.5px, var(--tone) 3.3px, transparent 3.8px), linear-gradient(var(--tone) 0 0) 50% 100% / 2px 75% no-repeat; }
   [data-slot="stem-plot-key"] > b { display: inline-block; white-space: nowrap; min-width: 4.4em; font-weight: 600; font-variant-numeric: tabular-nums; }
   [data-slot="stem-plot"] svg { display: block; max-width: 100%; touch-action: pan-y; }
+  /* Sizes and curves are there at once, also where motion is reduced to a moment */
+  [data-slot="stem-plot"] :is(svg, svg *) { transition-property: none; }
   [data-slot="stem-plot"] svg[data-pulls] { cursor: ew-resize; }
   /* The line of the reader lies under the chart, so that the real curve runs over it */
   [data-slot="stem-sketch"] { position: relative; }
@@ -668,7 +698,7 @@
   [data-slot="stem-math"] [data-t="sum"] { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-size: 0.72em; line-height: 1.1; margin: 0 0.2em; }
   [data-slot="stem-math"] [data-t="sum"] > b { font-size: 2.1em; }
   [data-slot="stem-math"] [data-t="frac"] { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 0.12em; line-height: 1.32; font-size: 0.94em; }
-  [data-slot="stem-math"] [data-t="frac"] > span { padding: 0 0.22em 0.06em; } [data-slot="stem-math"] [data-t="frac"] > span + span { border-top: 1px solid currentColor; padding: 0.06em 0.22em 0; }
+  [data-slot="stem-math"] [data-t="frac"] > span { padding: 0 0.22em 0.06em; } [data-slot="stem-math"] [data-t="frac"] > span + span { border-top: max(1px, 0.07em) solid currentColor; padding: 0.06em 0.22em 0; }
   [data-slot="stem-math"] [data-t="root"] { display: inline-block; position: relative; padding-left: 0.62em; line-height: 1.32; vertical-align: baseline; }
   [data-slot="stem-math"] [data-t="root"]:has([data-t="frac"]) { vertical-align: middle; }
   [data-slot="stem-math"] [data-t="root"] > svg { position: absolute; left: 0; top: 0; width: 0.62em; height: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.15px; stroke-linejoin: round; }
@@ -691,7 +721,7 @@
     [data-slot="stem-rest"]:not([hidden]) { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
     [data-slot="stem-rest"] > [data-slot="stem-plots"] { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
   }
-  /* The words stand beside the scene, at rest and in the story, so opening the story moves nothing. A long text scrolls past the scene */
+  /* The words stand beside the scene, at rest and in the story. A long text scrolls past the scene */
   @container stem (width >= 860px) {
     [data-slot="stem-body"]:has(> [data-slot="stem-desk"]) { display: grid; grid-template-columns: minmax(0, var(--stem-share, var(--stem-default-share, 1.6fr))) minmax(0, var(--stem-rest, 1fr)); column-gap: 2.5rem; align-items: start; padding-top: 0.5rem; }
     [data-slot="stem-body"]:has(> [data-slot="stem-desk"]) > [data-slot="stem-show"] { position: sticky; top: calc(var(--stem-top, 0px) + 0.5rem); }
@@ -707,15 +737,99 @@
   [data-slot="stem-desk"][data-tight] [data-slot="stem-plots"] { gap: 0.625rem 1rem; }
   [data-slot="stem-desk"][data-tight] [data-slot="stem-plot-head"] { row-gap: 0; margin-bottom: 0.125rem; }
   [data-slot="stem-desk"][data-tight] [data-slot="stem-plot-foot"] { margin-top: -0.125rem; line-height: 1.3; }
-  [data-slot="stem-desk"][data-tight] [data-slot="stem-readouts"] { /* Two columns at most, because named.ts pairs the rows */ grid-template-columns: repeat(auto-fit, minmax(min(max(11.5rem, 34%), 100%), 1fr)); column-gap: 1.5rem; }
+  [data-slot="stem-desk"][data-tight] [data-slot="stem-side"] { gap: 0.625rem; }
+  [data-slot="stem-desk"][data-tight] [data-slot="stem-story"] { gap: 0.5rem; }
+  [data-slot="stem-desk"][data-tight] [data-slot="stem-panel"] { gap: 0.625rem; }
+  [data-slot="stem-desk"][data-tight] [data-slot="stem-ask"] { gap: 0.5rem; }
+  [data-slot="stem-desk"][data-tight] [data-slot="stem-question"] { font-size: 0.9375rem; line-height: 1.4; }
+  [data-slot="stem-desk"][data-tight] [data-slot="stem-options"] { gap: 0.25rem; }
+  [data-slot="stem-desk"][data-tight] [data-slot="stem-option"] { min-height: 2.25rem; padding: 0.375rem 0.625rem; }
+  [data-slot="stem-desk"][data-tight] [data-slot="stem-panel-title"] { font-size: 0.9375rem; margin-bottom: 0.125rem; }
+  [data-slot="stem-desk"][data-tight] [data-slot="stem-readouts"] { /* Two columns at most, because named.ts pairs the rows */ grid-template-columns: repeat(auto-fit, minmax(min(max(11rem, 34%), 100%), 1fr)); column-gap: 1.25rem; }
   [data-slot="stem-desk"][data-tight] [data-slot="stem-readouts"] > div { gap: 0.5rem; padding: 0.1875rem 0; }
   [data-slot="stem-desk"][data-tight] [data-slot="stem-readouts"] > [data-long] { grid-column: 1 / -1; }
   @container stem (width >= 1120px) {
     [data-slot="stem-body"] { --stem-default-share: 1.8fr; }
-    [data-slot="stem-body"][data-many] { --stem-default-share: 1.15fr; }
+    [data-slot="stem-body"][data-many] { --stem-default-share: 1.45fr; }
+    [data-slot="stem-body"][data-low-scene] { --stem-default-share: 2.3fr; }
     [data-slot="stem-body"]:not([data-story]) [data-place="beside"][data-part="plots"]:not([data-columns]) { container: charts / inline-size; }
   }
-  @container charts (width >= 500px) {
+  @container stem (width >= 860px) {
+    /* Keep the same columns even while a question hides its chart. */
+    [data-slot="stem-body"][data-across]:has(> [data-slot="stem-desk"]) { display: block; }
+    /* The scene stays in sight above the words, as on a phone */
+    [data-slot="stem-body"][data-across]:has(> [data-slot="stem-desk"]) > [data-slot="stem-show"] { display: contents; }
+    [data-slot="stem-body"][data-across] > [data-slot="stem-show"] > [data-slot="stem-screen"]:not([data-float]) { position: sticky; top: var(--stem-top, 0px); z-index: 2; background: var(--stem-page); box-shadow: 0 1px 0 var(--stem-line); }
+    [data-slot="stem-body"][data-across] > [data-slot="stem-desk"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); margin-top: 1rem; column-gap: 2.5rem; }
+    [data-across] [data-slot="stem-desk"] > * { grid-column: 1; }
+    [data-across] [data-slot="stem-desk"] > [data-slot="stem-side"] { grid-column: 2; grid-row: 1; }
+    [data-slot="stem-body"][data-trio]:has(> [data-slot="stem-desk"]) > [data-slot="stem-desk"] { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); grid-template-rows: repeat(3, auto) 1fr; column-gap: 2rem; }
+    [data-trio] > [data-slot="stem-desk"] > * { grid-column: 1; }
+    [data-trio] > [data-slot="stem-desk"] > [data-part="plots"] { grid-column: 2; grid-row: 1 / -1; }
+    [data-across] [data-slot="stem-side"] [data-slot="stem-plots"]:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    [data-slot="stem-body"][data-across] { --stem-story-height: 38svh; }
+    [data-slot="stem-body"][data-across] :is([data-slot="stem-desk"], [data-slot="stem-dock"]) :is(button, input, [data-slot="stem-control"], [tabindex], [data-slot="stem-story"], [data-slot="stem-ask"], [data-slot="stem-ask"] > [data-slot="stem-plots"], [data-slot="stem-reply"], [data-slot="stem-say"]) { scroll-margin-block: var(--stem-clear, calc(38svh + 6rem)) 0.5rem; }
+    [data-slot="stem-body"][data-story] { --stem-default-share: 1.35fr; }
+    [data-slot="stem-body"][data-story][data-long] { --stem-default-share: 1.75fr; }
+    [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-body"][data-story] [data-slot="stem-screen"]:not([data-float]) > [data-slot="stem-stage"]:not([data-high]) > [data-slot="stem-scene"] {
+      aspect-ratio: var(--stem-story-aspect, var(--stem-aspect));
+      max-height: var(--stem-story-height, max(20rem, 100svh - var(--stem-top, 0px) - 13rem));
+    }
+    [data-slot="stem-body"][data-story] [data-slot="stem-equation"] > [data-slot="stem-tex"] { font-size: 1.4em; }
+  }
+  /* A block that is the main thing on its page fills the window. fill.ts says how large the scene is, and where the rest goes */
+  @container stem (width >= 860px) {
+    [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-body"][data-fill]:has(> [data-slot="stem-desk"]) { display: grid; grid-template-columns: var(--stem-fill-w) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0.875rem 2rem; }
+    [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-body"][data-fill][data-turned]:has(> [data-slot="stem-desk"]) { grid-template-columns: minmax(0, 1fr) var(--stem-fill-w); }
+    [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-body"][data-fill]:has(> [data-slot="stem-desk"]) [data-slot="stem-show"] [data-slot="stem-screen"]:not([data-float]) > [data-slot="stem-stage"] > [data-slot="stem-scene"] { aspect-ratio: auto; height: var(--stem-fill-h); max-height: none; }
+    [data-slot="stem-body"][data-fill] > [data-slot="stem-desk"] { grid-column: 2; grid-row: 1 / -1; }
+    [data-slot="stem-body"][data-fill][data-turned] > [data-slot="stem-desk"] { grid-column: 1; }
+    [data-slot="stem-body"][data-fill][data-turned] > :is([data-slot="stem-show"], [data-slot="stem-under"]) { grid-column: 2; }
+    /* Charts stand directly below the scene, in the same place in every step, and the strip with the controls below them */
+    [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-body"][data-fill="under"]:has(> [data-slot="stem-desk"]) { grid-template-rows: repeat(4, auto) 1fr; row-gap: 0; }
+    [data-slot="stem-body"][data-fill="under"]:has(> [data-slot="stem-desk"]) > [data-slot="stem-show"] { display: contents; }
+    [data-slot="stem-body"][data-fill="under"] > [data-slot="stem-show"]:not([data-frame="none"]) > [data-slot="stem-screen"]:not([data-float]) { border-radius: var(--stem-corner); box-shadow: inset 0 0 0 1px var(--stem-line); }
+    [data-slot="stem-body"][data-fill="under"] > [data-slot="stem-show"] > * { grid-column: 1; grid-row: 1; min-width: 0; }
+    [data-slot="stem-body"][data-fill="under"] > [data-slot="stem-under"] { grid-row: 2; margin-top: 0.875rem; }
+    [data-slot="stem-body"][data-fill="under"] > [data-slot="stem-show"] > [data-slot="stem-low"] { grid-row: 3; }
+    [data-slot="stem-body"][data-fill="under"] > [data-slot="stem-show"] > [data-slot="stem-dock"] { grid-row: 4; margin-top: 0.5rem; }
+    [data-slot="stem-body"][data-fill="under"][data-turned] > [data-slot="stem-show"] > * { grid-column: 2; }
+    [data-slot="stem-under"] { min-width: 0; align-self: start; }
+    [data-slot="stem-body"] > [data-slot="stem-under"] [data-slot="stem-plots"] { grid-template-columns: repeat(var(--stem-cols, 1), minmax(0, 1fr)); gap: 0.75rem 1.5rem; }
+    [data-slot="stem-body"] > [data-slot="stem-under"] [data-slot="stem-plots"] > * { grid-column: auto; }
+    [data-slot="stem-body"] > [data-slot="stem-under"][data-columns="2"] [data-slot="stem-plots"] > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+    [data-slot="stem-desk"] > [data-slot="stem-dock"] { border-top: 0; padding: 0; }
+    /* The names fill the row, so the buttons stand below the controls */
+    [data-slot="stem-desk"] > [data-slot="stem-dock"] > [data-slot="stem-dock-actions"] { order: 12; flex: 1 0 100%; justify-content: space-between; margin: 0.375rem 0 0; }
+    [data-slot="stem-desk"] > [data-slot="stem-dock"] > [data-slot="stem-pinned"] { order: 13; }
+    [data-slot="stem"] [data-slot="stem-desk"] > [data-slot="stem-dock"] [data-slot="stem-box"]:not([data-columns]) [data-slot="stem-controls"] { grid-template-columns: minmax(0, 1fr); row-gap: 0.25rem; }
+    [data-slot="stem"] [data-slot="stem-desk"] > [data-slot="stem-dock"] [data-slot="stem-box"]:not([data-columns]) [data-slot="stem-control"] { grid-template-columns: minmax(0, 1fr) auto; min-height: 0; }
+    [data-slot="stem"] [data-slot="stem-desk"] > [data-slot="stem-dock"] [data-slot="stem-box"]:not([data-columns]) [data-slot="stem-control"] > [data-slot="slider"] { grid-column: 1 / -1; grid-row: auto; }
+    [data-slot="stem"] [data-slot="stem-desk"] > [data-slot="stem-dock"] [data-slot="stem-box"]:not([data-columns]) [data-slot="stem-control-value"] { grid-column: 2; }
+    [data-slot="stem-desk"] > [data-slot="stem-dock"] [data-slot="stem-legend"] { /* One row each: in half of this column a number would run into the name */ grid-template-columns: minmax(0, 1fr); }
+    [data-slot="stem-desk"] > [data-slot="stem-dock"] [data-slot="stem-legend"] i[data-sign] { width: 0.875rem; margin-right: 0; }
+    /* A low wide drawing has the whole width, and the rest stands in columns below it */
+    [data-slot="stem-body"][data-fill="across"]:has(> [data-slot="stem-desk"]) > [data-slot="stem-show"] { display: contents; }
+    [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-body"][data-fill="across"]:has(> [data-slot="stem-desk"]) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: auto; min-height: var(--stem-fill-all, 0); }
+    [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-body"][data-story][data-fill="across"]:has(> [data-slot="stem-desk"]) { grid-template-rows: auto 1fr auto; }
+    [data-slot="stem"]:not([data-seat="full"]) [data-slot="stem-body"][data-trio]:has(> [data-slot="stem-desk"]) { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+    [data-slot="stem-body"][data-fill="across"] > [data-slot="stem-show"] > [data-slot="stem-screen"]:not([data-float]) { position: static; grid-column: 1 / -1; box-shadow: none; }
+    [data-slot="stem-body"][data-fill="across"]:not([data-story]) > [data-slot="stem-show"] > [data-slot="stem-dock"] { align-self: start; border-top: 0; padding-inline: 0; }
+    [data-slot="stem-body"][data-fill="across"]:not([data-story]) > [data-slot="stem-desk"] { grid-row: auto; }
+    [data-slot="stem-body"][data-fill="across"][data-story] > [data-slot="stem-desk"] { grid-column: 1 / -1; grid-row: 2; margin-top: 0; }
+    /* At the lower edge, so that neither the words nor the controls go up and down with each other */
+    [data-slot="stem-body"][data-fill="across"][data-story] > [data-slot="stem-show"] > [data-slot="stem-dock"] { grid-column: 1 / -1; grid-row: 3; }
+    [data-slot="stem-body"][data-fill] [data-slot="stem-labels"] { font-size: calc(0.9375rem * var(--stem-letter, 1)); }
+    [data-slot="stem-body"][data-fill] > [data-slot="stem-desk"]:not([data-tight]) { font-size: 1rem; gap: 1.125rem; }
+    [data-slot="stem-body"][data-fill] [data-slot="stem-dock"] [data-slot="stem-box"]:not([data-columns]) [data-slot="stem-control"] { min-height: 1.875rem; }
+  }
+  /* Charts that found no room in the window. They start below its edge, so that none is cut there */
+  [data-slot="stem-body"][data-fill] { min-height: var(--stem-fill-all, 0); }
+  [data-slot="stem-further"] { margin-top: 2rem; scroll-margin-block: 1rem; }
+  [data-slot="stem-further"] > [data-slot="stem-plots"] { grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr)); }
+  [data-slot="stem"] [data-slot="button"][data-of="further"] { justify-self: start; justify-content: start; max-width: 100%; height: auto; padding-inline: 0.125rem 0.375rem; text-align: start; white-space: normal; }
+  [data-slot="stem"] [data-slot="button"][data-of="further"] > svg { flex: none; rotate: 90deg; }
+  @container charts (width >= 540px) {
     [data-slot="stem-plots"]:has(> :nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem 1rem; font-size: 0.875rem; }
     [data-slot="stem-plots"]:has(> :nth-child(3)) > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
     @supports (grid-template-rows: subgrid) {
@@ -754,14 +868,8 @@
     [data-slot="stem-screen"] > [data-slot="stem-keys"] { padding-inline: 0; }
     [data-slot="stem-dock"] { padding-inline: 0; }
     /* On a narrow screen a run is saved from the table of the runs, so that the controls start right below their names */
-    [data-slot="stem"] [data-slot="stem-body"] [data-slot="stem-dock"] > [data-slot="button"][data-kind="run"] { display: none; }
-    [data-slot="stem"]:has([data-slot="stem-dock"] > [data-kind="run"]) [data-slot="stem-trials-bar"] > [data-kind="save"] { display: inline-flex; }
-    [data-slot="stem-body"] [data-slot="stem-dock"] [data-slot="collapsible-trigger"][data-kind="more"] { margin-left: 0; margin-right: 0.25rem; }
-    [data-slot="stem-body"] [data-slot="stem-dock"] > [data-slot="button"][data-kind="reset"] { margin: 0; }
-    [data-slot="stem-body"] [data-slot="stem-dock"] > [data-slot="button"]:is([data-kind="pin"], [data-kind="run"]) { margin: 0 0 0 0.25rem; }
-    [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) { grid-template-columns: repeat(3, auto) minmax(0, 1fr); }
-    [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > [data-slot="button"][data-kind="reset"] { grid-row: 2; grid-column: 1 / -1; justify-self: end; margin: 0 7.5rem 0 0; }
-    [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > [data-slot="button"]:is([data-kind="pin"], [data-kind="run"]) { grid-row: 2; grid-column: 1 / -1; justify-self: end; margin: 0; }
+    [data-slot="stem"] [data-slot="stem-body"] [data-slot="stem-dock-actions"] > [data-slot="button"][data-kind="run"] { display: none; }
+    [data-slot="stem"]:has([data-slot="stem-dock-actions"] > [data-kind="run"]) [data-slot="stem-trials-bar"] > [data-kind="save"] { display: inline-flex; }
     /* Wide trial tables wrap cleanly onto two lines on a phone so no number is ever clipped */
     [data-slot="stem-trials-table"][data-many] { display: block; width: 100%; }
     [data-slot="stem-trials-table"][data-many] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -773,13 +881,6 @@
     [data-slot="stem-trials-table"][data-many] tbody td[data-act] { display: flex; flex: 1 0 100%; align-items: center; justify-content: flex-end; width: auto; }
     [data-slot="stem-trials-table"][data-many] tbody td:not([data-act]) { display: inline-flex; align-items: baseline; gap: 0.3rem; white-space: nowrap; }
     [data-slot="stem-trials-table"][data-many] [data-slot="stem-trial-key"] { display: inline; color: var(--stem-soft); font-size: 0.75rem; font-weight: 400; }
-    [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > :nth-child(1) [data-slot="collapsible-panel"] { grid-row: 3; }
-    [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > :nth-child(2) [data-slot="collapsible-panel"] { grid-row: 4; }
-    [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > :nth-child(3) [data-slot="collapsible-panel"] { grid-row: 5; }
-    [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > :nth-child(4) [data-slot="collapsible-panel"] { grid-row: 6; }
-    [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > :nth-child(5) [data-slot="collapsible-panel"] { grid-row: 7; }
-    [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > :nth-child(6) [data-slot="collapsible-panel"] { grid-row: 8; }
-    [data-slot="stem-body"] [data-slot="stem-dock"]:has(> [data-slot="stem-box"]:nth-child(3)) > [data-slot="stem-pinned"] { grid-row: 9; }
     /* No room to float: the parts stand under the scene, in reach of the thumb */
     [data-slot="stem-over"], [data-slot="stem-corner"], [data-slot="stem-float"], [data-slot="stem-over"] > [data-slot="stem-box"] { position: static; opacity: 1; translate: none !important; margin: 0; max-width: none; }
     [data-slot="stem-screen"] { display: flex; flex-direction: column; }
@@ -803,7 +904,7 @@
   /* A thumb needs more room than a mouse */
   @media (pointer: coarse) {
     [data-slot="stem"] :is([data-slot="button"], [data-slot="toggle"], [data-slot="segmented-control-item"]) { min-height: 2.75rem; }
-    [data-slot="stem"] [data-slot="button"][data-kind="explore"], [data-slot="stem"] [data-slot="stem-box"] [data-slot="button"][data-kind="run"] { min-height: 2.75rem; }
+    [data-slot="stem"] [data-slot="button"][data-kind="explore"], [data-slot="stem"] [data-slot="button"][data-kind="run"], [data-slot="stem"] [data-slot="stem-box"] [data-slot="button"][data-kind="run"] { min-height: 2.75rem; }
     [data-slot="stem"] :is([data-slot="button"], [data-slot="toggle"])[data-kind="round"] { width: 2.75rem; }
     [data-slot="stem"] [data-slot="slider-control"] { height: 2.75rem; }
     [data-slot="stem"] [data-slot="slider-thumb"] { width: 24px; height: 24px; }
@@ -811,7 +912,7 @@
     [data-slot="stem-range"] { height: 2.75rem; }
     [data-slot="stem"] [data-slot="button"][data-kind="step"] { width: 2.5rem; min-height: 2.5rem; }
     [data-slot="stem-moment"] { min-height: 2.5rem; padding: 0 0.625rem; }
-    [data-slot="stem-option"] { min-height: 3rem; }
+    [data-slot="stem-option"], [data-slot="stem-desk"][data-tight] [data-slot="stem-option"] { min-height: 3rem; }
     [data-slot="stem-control-value"] input { height: 2.25rem; font-size: 1rem; }
     [data-slot="stem-handle"] { width: 48px; height: 48px; }
     [data-slot="stem-trial-go"] { width: 2.25rem; height: 2.25rem; font-size: 0.875rem; }
@@ -822,7 +923,7 @@
     [data-slot="stem"], [data-slot="stem"] *, [data-slot="stem"] *::before, [data-slot="stem"] *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
   }
   @media print {
-    [data-slot="stem-player"], [data-slot="stem-steps"], [data-slot="stem-views"], [data-slot="stem-measure"], [data-slot="stem-measure-layer"], [data-slot="stem-handle"], [data-slot="stem-tips"], [data-slot="stem-cut"], [data-slot="stem-loupe"], [data-kind="shut"], [data-slot="stem-dock"] :is([data-slot="collapsible-trigger"], [data-kind="reset"], [data-kind="pin"]), [data-slot="stem-trials-bar"], [data-slot="stem-trial-del"], [data-slot="stem-plot-actions"], [data-slot="stem-plot-cross"], [data-kind="explore"] { display: none; }
+    [data-slot="stem-player"], [data-slot="stem-steps"], [data-slot="stem-views"], [data-slot="stem-measure"], [data-slot="stem-measure-layer"], [data-slot="stem-handle"], [data-slot="stem-tips"], [data-slot="stem-cut"], [data-slot="stem-loupe"], [data-kind="shut"], [data-slot="stem-dock"] :is([data-slot="collapsible-trigger"], [data-slot="stem-dock-actions"], [data-kind="reset"], [data-kind="pin"], [data-kind="run"]), [data-slot="stem-trials-bar"], [data-slot="stem-trial-del"], [data-slot="stem-plot-actions"], [data-slot="stem-plot-cross"], [data-kind="explore"] { display: none; }
     [data-slot="stem-show"] { position: static; }
   }
 }

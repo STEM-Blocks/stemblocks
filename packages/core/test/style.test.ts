@@ -86,7 +86,9 @@ test("an own tone has a colour for each page, in every painter", () => {
   assert.equal(themeOf(doc, light), themeOf(doc, light));
   const s = new Stem(doc, { calm: true });
   s.theme = dark;
-  assert.match(toSvg(s.items(true), s.camera(), { env: s.env, width: 300, theme: s.theme }), /fill="#c79bff"[^>]*>(<[^>]*>)*Hot gas/);
+  const svg = toSvg(s.items(true), s.camera(), { env: s.env, width: 300, theme: s.theme });
+  const at = svg.indexOf("Hot gas");
+  assert.ok(at > 0 && svg.slice(Math.max(0, at - 400), at).includes('fill="#c79bff"'));
   assert.equal(toneCss(doc, "plasma"), "var(--stem-day, #7a2fd0) var(--stem-night, #c79bff)");
   assert.equal(toneCss(doc, "cold"), undefined);
 });
@@ -140,9 +142,20 @@ test("a finish, a tip, dashes and the size of words", () => {
 });
 
 test("the schema lets a document use its own names", () => {
-  const s = docSchema() as { $defs: { tone: { anyOf: { enum?: string[] }[] } }; properties: { nodes: { additionalProperties: { oneOf: object[] } } } };
+  const s = docSchema() as {
+    $defs: { tone: { anyOf: { enum?: string[] }[] } };
+    properties: {
+      nodes: { additionalProperties: { oneOf: object[] } };
+      cases: { minItems?: number; maxItems?: number };
+      learn: { anyOf?: { minItems?: number; maxItems?: number }[] };
+    };
+  };
   assert.ok(s.$defs.tone.anyOf[0].enum!.includes("force"));
   assert.match(JSON.stringify(s.properties.nodes.additionalProperties.oneOf.at(-1)), /"not":\{"enum"/);
+  assert.equal(s.properties.cases.minItems, undefined);
+  assert.equal(s.properties.cases.maxItems, 6);
+  assert.equal(s.properties.learn.anyOf?.[0]?.maxItems, 0);
+  assert.equal(s.properties.learn.anyOf?.[1]?.minItems, 2);
 });
 
 test("parts with the same colours and the same words have one key between them", () => {

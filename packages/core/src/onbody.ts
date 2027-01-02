@@ -138,9 +138,12 @@ export function stepOf(bodies: readonly Body[], way: V3): number {
  * front. Of two along one line the later one becomes a core on the other. `eye` is the direction to the reader, `spans` gives the copies of an arrow in their order, or
  * nothing when it keeps its place. Writes to `steps` how far each one went.
  */
-export function onBodies(items: Item[], arrows: ReadonlySet<string>, flat: number, eye: V3, spans: (id: string) => readonly Span[], steps: Map<string, V3>): void {
+export function onBodies(items: Item[], arrows: ReadonlySet<string>, flat: number, eye: V3, spans: (id: string) => readonly Span[], steps: Map<string, V3>, width = 0, dark = false): void {
   steps.clear();
   if (!arrows.size) return;
+  const meshNodes = new Set<string>();
+  for (const it of items) if (it.t === "mesh") meshNodes.add(it.node);
+  const hasLines = width > 0 && items.some((i) => i.t === "line" && !meshNodes.has(i.node) && i.c[3] > 0.12 && !i.pale);
   const lifts = new Map<string, number>();
   const moves = new Map<string, V3[]>();
   const sleeves = new Map<string, number[]>();
@@ -193,17 +196,78 @@ export function onBodies(items: Item[], arrows: ReadonlySet<string>, flat: numbe
   }
   const lines = alongOne(items, arrows, flat, eye, moves, lifts);
   const said = new Map<string, number>();
+  // Coplanar trails/curves in the scene: keep arrows ahead of them, and in 2D case arrows that overlap a line
+  const lineFore = hasLines ? (0.008 + 0.007 * flat) * width : 0;
+  const casings: Item[] = [];
+  const nearLine = (tail: V3, tip: V3, node: string, rad: number): boolean => {
+    if (!hasLines || !(flat > 0.01)) return false;
+    const d = sub(tip, tail);
+    const dd = dot(d, eye);
+    const p0 = d[0] - eye[0] * dd, p1 = d[1] - eye[1] * dd, p2 = d[2] - eye[2] * dd;
+    const pLen = Math.hypot(p0, p1, p2);
+    const L2 = dot(d, d);
+    if (!(L2 > 1e-12) || !(pLen > 1e-12)) return false;
+    const tol = Math.max(rad * 2.5, width * 0.012);
+    const tol2 = tol * tol;
+    for (const it of items) {
+      if (it.t !== "line" || it.node === node || meshNodes.has(it.node) || it.pale || it.c[3] < 0.35 || it.width < 1.4) continue;
+      const p = it.p;
+      const step = it.pieces ? 6 : 3;
+      const lim = p.length - 5;
+      for (let k = 0; k < lim; k += step) {
+        const ax = p[k], ay = p[k + 1], az = p[k + 2];
+        const bx = p[k + 3], by = p[k + 4], bz = p[k + 5];
+        // Only case arrows running roughly along a line (e.g. a trail or curve), not crossing a perpendicular floor
+        const sx = bx - ax, sy = by - ay, sz = bz - az;
+        const sd = sx * eye[0] + sy * eye[1] + sz * eye[2];
+        const q0 = sx - eye[0] * sd, q1 = sy - eye[1] * sd, q2 = sz - eye[2] * sd;
+        const qLen = Math.hypot(q0, q1, q2);
+        if (!(qLen > 1e-12) || Math.abs(p0 * q0 + p1 * q1 + p2 * q2) < 0.65 * pLen * qLen) continue;
+        const mx = (ax + bx) * 0.5, my = (ay + by) * 0.5, mz = (az + bz) * 0.5;
+        const rx = mx - tail[0], ry = my - tail[1], rz = mz - tail[2];
+        // Ignore lines far in depth from the arrow
+        const dz = rx * eye[0] + ry * eye[1] + rz * eye[2];
+        if (Math.abs(dz) > tol * 2) continue;
+        const s = clamp((rx * d[0] + ry * d[1] + rz * d[2]) / L2, 0, 1);
+        const ex = rx - d[0] * s - eye[0] * dz;
+        const ey = ry - d[1] * s - eye[1] * dz;
+        const ez = rz - d[2] * s - eye[2] * dz;
+        if (ex * ex + ey * ey + ez * ez <= tol2) return true;
+      }
+    }
+    return false;
+  };
+  const cased = new Set<string>();
+  const bg = dark ? 0.01 : 0.96;
   items.forEach((it, i) => {
     if (it.t !== "mesh" && it.t !== "label") return;
     const by = moves.get(it.node);
     const lift = it.t === "mesh" ? (lifts.get(it.node) ?? 0) * flat : 0;
     const wide = sleeves.get(it.node);
     const line = it.t === "mesh" ? lines.get(it.node) : undefined;
-    if (!by && !lift && !wide && !line) return;
+    const isArrow = it.t === "mesh" && arrows.has(it.node) && it.n <= CROWD && !it.pale && !it.glass;
+    const fore = isArrow && lineFore ? Math.max(line?.fore ?? 0, lineFore) : (line?.fore ?? 0);
+    if (!by && !lift && !wide && !line && !fore) return;
     if (it.t === "mesh") {
       const thick = line ? Array.from({ length: it.n }, (_, k) => (wide?.[k] ?? 1) * line.thick) : wide;
-      const up = raised(it, by, eye.map((v) => v * lift) as V3, thick);
-      items[i] = line?.fore ? { ...up, fore: line.fore } : up;
+      const up = by || lift || thick ? raised(it, by, eye.map((v) => v * lift) as V3, thick) : it;
+      items[i] = fore ? { ...up, fore } : up;
+      // In 2D, give an arrow that lies over a trail or curve a crisp page-coloured casing behind its shaft
+      if (isArrow && flat > 0.01 && up.n === 1 && up.c[3] > 0.5 && !(line && line.thick < 0.99) && !cased.has(it.node)) {
+        const { m } = up;
+        const { mid, half } = boxOf(up.geo);
+        const tail = apply(Float64Array.from(m.subarray(0, 16)) as M4, mid[0], mid[1] - half[1], mid[2]);
+        const tip = apply(Float64Array.from(m.subarray(0, 16)) as M4, mid[0], mid[1] + half[1], mid[2]);
+        const rad = half[0] * Math.hypot(m[0], m[1], m[2]);
+        if (nearLine(tail, tip, it.node, rad)) {
+          cased.add(it.node);
+          const z = fore * 0.5;
+          const a = add(tail, eye.map((v) => v * z) as V3);
+          const b = add(tip, eye.map((v) => v * z) as V3);
+          const px = Math.max(4.5, ((2 * rad) / width) * 700 + 3.5);
+          casings.push({ t: "line", node: it.node, p: Float32Array.from([...a, ...b]), c: [bg, bg, bg, flat * 0.9 * up.c[3]], width: px, dash: false });
+        }
+      }
     }
     else if (by) {
       const k = said.get(it.node) ?? 0;
@@ -211,6 +275,7 @@ export function onBodies(items: Item[], arrows: ReadonlySet<string>, flat: numbe
       items[i] = beside(it, by[Math.min(k, by.length - 1)]);
     }
   });
+  for (const c of casings) items.push(c);
 }
 /** So many balls are a crowd, in which nobody looks at two of them. */
 const BALLS = 40;

@@ -119,6 +119,8 @@ void main() {
   vec3 base = vK.rgb;
   vec3 N = normalize(back ? -vN : vN); vec3 V = normalize(uEye - vP); vec3 L = uSun; vec3 H = normalize(L + V);
   float rough = uLook.x, metal = uLook.y, glow = uLook.z;
+  // On a thin rod the surface turns a lot within one pixel. A sharp gleam would fall between the pixels there and look like dashes
+  vec3 nx = dFdx(vN), ny = dFdy(vN); rough = sqrt(sqrt(min(1., rough * rough * rough * rough + min(1.5 * (dot(nx, nx) + dot(ny, ny)), .3))));
   float nv = max(dot(N, V), .001), nl = max(dot(N, L), 0.), nh = max(dot(N, H), 0.), vh = max(dot(V, H), 0.);
   float sh = nl > 0. ? lit(vP, N) : 0.;
   vec3 f0 = mix(vec3(.04), base, metal);
@@ -127,9 +129,9 @@ void main() {
   float k = (rough + 1.) * (rough + 1.) / 8.; float G = 1. / ((nv * (1. - k) + k) * (nl * (1. - k) + k) * 4.);
   vec3 F = f0 + (1. - f0) * pow(1. - vh, 5.);
   float key = 2.0 * nl * sh;
-  vec3 sky = mix(vec3(.50, .48, .46), vec3(.98, 1.0, 1.03), N.y * .5 + .5);
-  float fill = .22 * max(dot(home(N), normalize(vec3(.8, .25, .55))), 0.);
-  vec3 dif = base * (1. - metal) * (sky * .62 + fill + key * .36 * vec3(1., .975, .94));
+  vec3 sky = mix(vec3(.42, .41, .40), vec3(.96, .98, 1.01), N.y * .5 + .5);
+  float fill = .18 * max(dot(home(N), normalize(vec3(.8, .25, .55))), 0.);
+  vec3 dif = base * (1. - metal) * (sky * .55 + fill + key * .44 * vec3(1., .975, .94));
   vec4 r4 = rough * vec4(-1, -.0275, -.572, .022) + vec4(1, .0425, 1.04, -.04);
   float a4 = min(r4.x * r4.x, exp2(-9.28 * nv)) * r4.x + r4.y; vec2 ab = vec2(-1.04, 1.04) * a4 + r4.zw;
   // The floor and the parts around it hide some of the studio
@@ -138,7 +140,7 @@ void main() {
   vec3 c = mix(dif, base * .92, glow) + spec * (1. - glow * .55) * (1. - uPaper);
   // Subtle screen-space crease contrast along sharp 3D edges; vanishes in 2D
   float crease = clamp(length(fwidth(N)) * .45, 0., .35) * (1. - uPaper) * (1. - glow * .7);
-  c *= 1. - crease * .14;
+  c *= 1. - crease * .18;
   // Dark metal on a dark page needs an edge
   c += (1. - uPaper) * uDark * vec3(.16, .185, .2) * pow(1. - nv, 2.5) * (1. - smoothstep(.02, .3, dot(base, vec3(.3, .6, .1))));
   c = mix(c, uMark.rgb, uMark.a * (.22 + .78 * pow(1. - nv, 2.)));
@@ -203,7 +205,7 @@ void main() { vQ = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.; vP = vec3(
 const FLOOR_F = `${HEAD}
 in vec3 vP; in vec2 vQ; in vec3 vC; out vec4 o; uniform float uDark; uniform float uDeep;
 ${SHADE}
-void main() { float a = uDeep * (1. - lit(vP, vec3(0, 1, 0))) * (uDark > .5 ? .55 : .26) * smoothstep(1., .55, length(vQ));
+void main() { float a = uDeep * (1. - lit(vP, vec3(0, 1, 0))) * (uDark > .5 ? .58 : .32) * smoothstep(1., .55, length(vQ));
   // The picture has no visible border, so the shadow fades before it gets there
   a *= smoothstep(0., .16, 1. - max(abs(vC.x), abs(vC.y)) / vC.z); o = vec4(vec3(.05, .05, .06) * a * (uDark > .5 ? 0. : 1.), a); }`;
 const LINE_V = `${HEAD}
@@ -304,6 +306,7 @@ export class Painter {
   private readonly opaqueMeshes: MeshItem[] = [];
   /** Arrows that are seen through what covers them */
   private readonly innerMeshes: MeshItem[] = [];
+  private readonly faintMeshes: MeshItem[] = [];
   private readonly sheetMeshes: MeshItem[] = [];
   private readonly glassMeshes: MeshItem[] = [];
   private readonly paleMeshes: MeshItem[] = [];
@@ -582,8 +585,8 @@ export class Painter {
     }
     const fade = (n: string) => f.fade?.(n) ?? 1;
     // Single-pass partition of all frame items into render buckets
-    const { allMeshes: all, opaqueMeshes: opaque, innerMeshes: inner, sheetMeshes: sheets, glassMeshes: glasses, paleMeshes: pales, shadowCasters, linesNormal, linesBehind, linesOver } = this;
-    all.length = opaque.length = inner.length = sheets.length = glasses.length = pales.length = shadowCasters.length = linesNormal.length = linesBehind.length = linesOver.length = 0;
+    const { allMeshes: all, opaqueMeshes: opaque, innerMeshes: inner, sheetMeshes: sheets, faintMeshes: faint, glassMeshes: glasses, paleMeshes: pales, shadowCasters, linesNormal, linesBehind, linesOver } = this;
+    all.length = opaque.length = inner.length = sheets.length = faint.length = glasses.length = pales.length = shadowCasters.length = linesNormal.length = linesBehind.length = linesOver.length = 0;
     let total = 0;
     for (const one of f.items) {
       const it = one.t === "mesh" ? toward(one, f.cam.eye) : one;
@@ -593,10 +596,11 @@ export class Painter {
         all.push(it);
         total += it.n;
         const a = it.c[3] * fade(it.node);
-        if (!it.glass && a > 0.5) shadowCasters.push(it);
+        if (!it.glass && !it.arrow && !it.mark && !it.noShadow && a > 0.5) shadowCasters.push(it);
         if (it.glass) glasses.push(it);
         else if (a >= 0.985) opaque.push(it);
         else if (it.pale) pales.push(it);
+        else if (a <= 0.5) faint.push(it);
         else sheets.push(it);
       } else if (it.t === "line") {
         if (it.over) linesOver.push(it);
@@ -746,32 +750,66 @@ export class Painter {
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
     this.strokes(linesNormal, f, w, h, vp, fade);
-    if (sheets.length || glasses.length || pales.length) {
+    if (sheets.length || faint.length || glasses.length || pales.length) {
       const far = (it: MeshItem) => {
         const m = it.m;
         return (m[12] - f.cam.eye[0]) * f.cam.dir[0] + (m[13] - f.cam.eye[1]) * f.cam.dir[1] + (m[14] - f.cam.eye[2]) * f.cam.dir[2];
       };
       common(this.mesh);
-      // What only fades away still hides what is behind it; glass does not. Its depth comes first,
-      // so that only its front is seen and not every wall inside it
+      // Resolve the nearest body before blending a pale envelope. A single instanced
+      // draw can contain a whole stack. Consume the pending bit on the first depth
+      // match so even exactly coincident faces contribute colour only once.
       gl.depthMask(true);
-      if (sheets.length > 1) sheets.sort((a, b) => far(a) - far(b));
       gl.clear(gl.STENCIL_BUFFER_BIT);
-      for (const it of sheets) {
-        gl.colorMask(false, false, false, false);
-        paint(it, fade(it.node), undefined, true);
-        gl.colorMask(true, true, true, true);
-        gl.depthFunc(gl.LEQUAL);
+      const pending = 64;
+      for (let pass = 0; pass < 2; pass++) {
+        const layer = pass ? faint : sheets;
+        if (!layer.length) continue;
+        // A radial face may have a different triangulation from the region
+        // it rests on. Give the body priority within the depth rounding error.
+        if (pass) {
+          gl.enable(gl.POLYGON_OFFSET_FILL);
+          gl.polygonOffset(0, 2);
+        }
         gl.enable(gl.STENCIL_TEST);
-        gl.stencilFunc(gl.ALWAYS, SHEET, 255);
+        gl.stencilFunc(gl.ALWAYS, SHEET | pending, 255);
         gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
-        paint(it, fade(it.node));
+        gl.colorMask(false, false, false, false);
+        for (const it of layer) if (!it.cut) {
+          this.hide(it);
+          paint(it, fade(it.node), undefined, true);
+        }
+        gl.colorMask(true, true, true, true);
+        gl.depthFunc(gl.EQUAL);
+        gl.stencilFunc(gl.EQUAL, pending, pending);
+        gl.stencilMask(pending);
+        gl.stencilOp(gl.KEEP, gl.KEEP, gl.ZERO);
+        for (const it of layer) if (!it.cut) {
+          this.hide(it);
+          paint(it, fade(it.node));
+        }
+        gl.stencilMask(255);
+        gl.disable(gl.CULL_FACE);
         gl.disable(gl.STENCIL_TEST);
         gl.depthFunc(gl.LESS);
+        if (pass) gl.disable(gl.POLYGON_OFFSET_FILL);
+        // A cut uses the low seven stencil bits to close its face.
+        for (const it of layer) if (it.cut) {
+          gl.colorMask(false, false, false, false);
+          paint(it, fade(it.node), undefined, true);
+          gl.colorMask(true, true, true, true);
+          gl.depthFunc(gl.LEQUAL);
+          gl.enable(gl.STENCIL_TEST);
+          gl.stencilFunc(gl.ALWAYS, SHEET, 255);
+          gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+          paint(it, fade(it.node));
+          gl.disable(gl.STENCIL_TEST);
+          gl.depthFunc(gl.LESS);
+        }
       }
       gl.depthMask(false);
       // Lines before a sheet that lets light through were painted first, and the sheet has covered them
-      if (sheets.length && linesNormal.length) {
+      if ((sheets.length || faint.length) && linesNormal.length) {
         gl.enable(gl.STENCIL_TEST);
         gl.stencilFunc(gl.EQUAL, SHEET, SHEET);
         gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);

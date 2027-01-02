@@ -2,7 +2,7 @@
  * Words with values and maths in them: "At {t} the force is {F}, so $\ddot{x}$ is zero."
  * Maths is a small part of TeX, drawn with plain elements and read aloud as text.
  */
-import { nearest, type Env, type Fn, type Scope } from "./expr.ts";
+import { BUILTINS, CONSTANTS, nearest, type Env, type Fn, type Scope } from "./expr.ts";
 import { tryCompile } from "./model.ts";
 import { tidy } from "./tidy.ts";
 import { figures, isGap, isTemperature, told, type Gap } from "./shown.ts";
@@ -148,10 +148,54 @@ export function mark(v: number, step: number, locale = "en", top = 0): string {
   if (p === 0 || (p < 6 && d <= 6)) return fixed(v, Math.min(6, d), locale);
   return `${fixed(v / 10 ** p, Math.min(6, decimalsOf(+(step / 10 ** p).toPrecision(9))), locale)}×${power(p)}`;
 }
+const PREFIX_CURRENCY = /^(\$|€|£|Rp)(\/.*)?$/;
+const SUFFIX_CURRENCY = /^(?:USD|EUR|GBP|IDR)(?:\/.*)?$/;
+const UNRAISE: Record<string, string> = { "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9" };
+/** Formats currency amounts up to 1e9 with grouped plain digits instead of scientific notation. */
+function currencyNumber(v: string, locale = "en"): string {
+  const id = locale === "id";
+  const sci = /^([−-])?(\d+)(?:([.,])(\d+))?×10([⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/.exec(v);
+  if (sci) {
+    const p = Number([...sci[5]].map((c) => UNRAISE[c]).join(""));
+    if (p < 9) {
+      const sign = sci[1] ?? "";
+      const intPart = sci[2];
+      const decSep = sci[3] ?? (id ? "," : ".");
+      const fracPart = sci[4] ?? "";
+      const groupSep = id || decSep === "," ? "." : ",";
+      if (fracPart.length <= p) {
+        const raw = (intPart + fracPart + "0".repeat(p - fracPart.length)).replace(/^0+(?=\d)/, "");
+        return `${raw === "0" ? "" : sign}${raw.replace(/\B(?=(\d{3})+(?!\d))/g, groupSep)}`;
+      }
+      const raw = (intPart + fracPart.slice(0, p)).replace(/^0+(?=\d)/, "");
+      const frac = fracPart.slice(p);
+      const zero = raw === "0" && /^0+$/.test(frac);
+      return `${zero ? "" : sign}${raw.replace(/\B(?=(\d{3})+(?!\d))/g, groupSep)}${decSep}${frac}`;
+    }
+    return v;
+  }
+  const plain = /^([−-])?(\d{4,})(?:([.,])(\d+))?$/.exec(v);
+  if (plain && plain[2].length <= 9) {
+    const groupSep = id || plain[3] === "," ? "." : ",";
+    return `${plain[1] ?? ""}${plain[2].replace(/\B(?=(\d{3})+(?!\d))/g, groupSep)}${plain[3] ? `${plain[3]}${plain[4]}` : ""}`;
+  }
+  return v;
+}
 /** Units as people write them: m/s^2 becomes m/s². */
 export const unitText = (u?: string) =>
   (u ?? "").replace(/\^(?:\((-?\d+)\)|(-?\d+))/g, (_, q?: string, p = q!) => [...p].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c])).join("")).replace(/\*/g, "·").replace(/\b([a-zA-Z]?)ohm\b/g, "$1Ω").replace(/\bu(?=(?:A|C|F|H|J|K|L|N|Pa|S|T|V|W|g|m|mol|s)\b|Ω)/g, "µ").replace(/\bdeg([CFR])\b/g, "°$1").replace(/\bdeg\b/g, "°");
-export const withUnit = (v: string, u?: string) => (!u || u === "1" || v === "–" ? v : v + (u === "°" || u === "deg" ? "" : "\u202f") + unitText(u));
+export const withUnit = (v: string, u?: string, locale = "en") => {
+  if (!u || u === "1" || v === "–") return v;
+  const pre = PREFIX_CURRENCY.exec(u);
+  if (pre) {
+    const num = currencyNumber(v, locale);
+    const neg = num.startsWith("−") || num.startsWith("-");
+    const rest = pre[2] ? unitText(pre[2]) : "";
+    return `${neg ? num[0] : ""}${pre[1]}${neg ? num.slice(1) : num}${rest}`;
+  }
+  if (SUFFIX_CURRENCY.test(u)) return `${currencyNumber(v, locale)}\u202f${unitText(u)}`;
+  return v + (u === "°" || u === "deg" ? "" : "\u202f") + unitText(u);
+};
 
 /** Two spellings of one unit: "N m" and "N*m", "m/s^2" and "m/s²" */
 const sameUnit = (a: string, b: string) => {
@@ -200,7 +244,10 @@ export type Known = (name: string) => { unit?: string; digits?: number; step?: n
 
 /** Reads `expression:digits|unit`. A colon that belongs to `a ? b : c` stays in the expression. */
 function slot(s: string): { body: string; digits?: number; unit?: string } {
-  const [, left, unit] = /^(.*[^|])\|(?!\|)([^|]*)$/.exec(s) ?? [null, s, undefined];
+  const cut = /^(.*[^|])\|(?!\|)([^|]*)$/.exec(s);
+  // The last bar of |v| closes what the first one opens. It is no start of a unit
+  const open = cut && cut[1].replaceAll("||", "").split("|").length % 2 === 0;
+  const [, left, unit] = cut && !open ? cut : [null, s, undefined];
   const d = /^(.*):\s*(\d)\s*$/.exec(left!);
   const count = (x: string, c: string) => x.split(c).length - 1;
   return d && count(d[1], "?") === count(d[1], ":") ? { body: d[1].trim(), digits: +d[2], unit } : { body: left!.trim(), unit };
@@ -210,7 +257,7 @@ function slot(s: string): { body: string; digits?: number; unit?: string } {
  * Finds the live values in maths: braces that nothing asks for, as in `v = {v}`. The braces of `x_{0}`,
  * `\frac{a}{b}` and `\text{m}` belong to TeX; a value in there has braces of its own, `\frac{{a}}{{b}}`.
  */
-export function liveIn(src: string, put: (body: string) => string): string {
+export function liveIn(src: string, put: (body: string, before: string) => string): string {
   let p = 0;
   const close = () => {
     let depth = 0;
@@ -246,7 +293,7 @@ export function liveIn(src: string, put: (body: string) => string): string {
           p = from + 1;
           out += `{${run("}")}}`;
           p++;
-        } else out += put(body);
+        } else out += put(body, src.slice(0, from));
       } else if (ch === "{") {
         p++;
         out += `{${run("}")}}`;
@@ -264,8 +311,22 @@ export function liveIn(src: string, put: (body: string) => string): string {
   return run("");
 }
 
+/**
+ * Braces in maths that hold no value of the model, as in `\\sin{x}` or `{n+1}`, only group what is in them. A longer name that
+ * nothing has is a slip, and so is a letter after an equals sign: both ask for a value.
+ */
+function onlyTex(body: string, before: string, scope: Scope): boolean {
+  const names = body.match(/[A-Za-z_]\w*/g) ?? [];
+  const odd = names.filter((n) => !scope.has(n) && !(n in CONSTANTS) && !(n in BUILTINS) && !scope.fns.has(n));
+  if (!odd.length) return !names.length && !/\d/.test(body);
+  if (names.length === 1 && /[=≈]\s*$/.test(before) && body.trim() === names[0]) return false;
+  return odd.every((n) => n.length === 1 || (n.length === 2 && !nearest(n, scope.names())));
+}
+
 export function richText(src: string, scope: Scope, known: Known, path: string, issues: Issue[]): Part[] {
   const out: Part[] = [];
+  // Marks for bold that come from habit are no part of the words
+  src = src.replace(/\*\*(?=\S)([^*{}$]+?)\*\*/g, "$1");
   const re = new RegExp(`${MATHS}|\\{([^{}]+)\\}|\\[([^\\]]+)\\]\\(([^)\\s]+)\\)|(${LETTER}_\\{[^{}]+\\})`, "g");
   let last = 0;
   const value = (s: string): ValuePart | null => {
@@ -282,7 +343,8 @@ export function richText(src: string, scope: Scope, known: Known, path: string, 
     if (m[1]) {
       checkTex(m[1], path, issues);
       const live: ValuePart[] = [];
-      const s = liveIn(m[1], (body) => {
+      const s = liveIn(m[1], (body, before) => {
+        if (onlyTex(body, before, scope)) return `{${body}}`;
         const v = value(body);
         return v ? `\\live{${live.push(v) - 1}}` : "?";
       });
@@ -309,7 +371,35 @@ export function richText(src: string, scope: Scope, known: Known, path: string, 
     else out.push({ t: "ref", s: dollars(m[3]), to: m[4] });
   }
   if (last < src.length) out.push(...bare(dollars(src.slice(last))));
-  return out;
+  return once(out);
+}
+/** A value brings its unit along, so the same unit beside it, as in "{v} m/s" or "${v}", is not said twice. */
+function once(ps: Part[]): Part[] {
+  ps.forEach((p, i) => {
+    if (p.t !== "value" || !p.unit || p.unit === "1") return;
+    const pre = PREFIX_CURRENCY.exec(p.unit);
+    if (pre) {
+      const prev = ps[i - 1];
+      if (prev?.t === "text" && prev.s.endsWith(pre[1]) && (pre[1] !== "Rp" || !/\p{L}$/u.test(prev.s.slice(0, -pre[1].length)))) {
+        ps[i - 1] = { ...prev, s: prev.s.slice(0, -pre[1].length) };
+      }
+      const next = ps[i + 1];
+      if (pre[2] && next?.t === "text") {
+        for (const u of [pre[2], unitText(pre[2])]) if (next.s.startsWith(u) && !/^[\p{L}\d_/^·*²³⁻⁰¹]/u.test(next.s.slice(u.length))) {
+          ps[i + 1] = { ...next, s: next.s.slice(u.length) };
+          return;
+        }
+      }
+    }
+    const next = ps[i + 1];
+    if (next?.t !== "text") return;
+    const room = /^[\s\u202f\u00a0]*/.exec(next.s)![0].length;
+    for (const u of [p.unit, unitText(p.unit)]) if (next.s.startsWith(u, room) && !/^[\p{L}\d_/^·*²³⁻⁰¹]/u.test(next.s.slice(room + u.length))) {
+      ps[i + 1] = { ...next, s: next.s.slice(room + u.length) };
+      return;
+    }
+  });
+  return ps;
 }
 /** All live values of a text, also those inside its maths. */
 export const valuesOf = (ps: readonly Part[]): ValuePart[] => ps.flatMap((p) => (p.t === "value" ? [p] : p.t === "tex" ? (p.live ?? []) : []));
@@ -318,7 +408,7 @@ export const sourceOf = (p: Part): string => (p.t === "value" ? `{${p.src}}` : p
 /** The maths of a part with its values as they are now. */
 export const texNow = (p: Part & { t: "tex" }, e: Env, locale: string): string => (p.live ? p.s.replace(/\\live\{(\d+)\}/g, (_, k: string) => `\\text{${partText(p.live![+k], e, locale)}}`) : p.s);
 export const partText = (p: Part, e: Env, locale: string): string =>
-  p.t === "value" ? told(p.f(e), p.digits, p, e, locale) : p.t === "tex" ? texText(texNow(p, e, locale)) : p.s;
+  p.t === "value" ? told(p.f(e), p.digits, p, e, locale) : p.t === "tex" ? texText(texNow(p, e, locale)) : p.t === "ref" && p.s.includes("$") ? plainMaths(p.s) : p.s;
 /** The same words with their values as they are now, for what is laid out later or in another language. */
 export const hold = (ps: readonly Part[], e: Env): Part[] => {
   const now = (p: ValuePart): ValuePart => {
@@ -360,6 +450,9 @@ const GROUPED = new Set(["mathit", "boldsymbol", "mathcal", "mathbb"]);
 const IDLE = new Set(["left", "right", "displaystyle", "textstyle", "limits", "nolimits", "big", "Big", "bigl", "bigr", "Bigl", "Bigr"]);
 const GAPS: Record<string, number> = { ",": 0.17, ":": 0.22, ";": 0.28, "!": 0, quad: 1, qquad: 2, " ": 0.25 };
 
+/** Whether a word behind a backslash is a command that is drawn. */
+export const isCommand = (cmd: string): boolean => greek.has(cmd) || oper.has(cmd) || NAMED.has(cmd) || OVER.has(cmd) || FRACS.has(cmd) || GROUPED.has(cmd) || IDLE.has(cmd) || cmd === "sqrt" || (WORDS.has(cmd) && cmd !== "live") || cmd === "quad" || cmd === "qquad";
+
 export function parseTex(src: string, symTex: (name: string) => string | undefined = () => undefined, unknown?: (cmd: string) => void): Tex {
   let p = 0;
   const row = (end?: string): Tex => {
@@ -370,7 +463,8 @@ export function parseTex(src: string, symTex: (name: string) => string | undefin
       let q = a;
       while (src[p] === "_" || src[p] === "^") {
         const k = src[p++];
-        const s = group();
+        const sub = k === "_" ? /^[A-Za-z]{2,}/.exec(src.slice(p)) : null;
+        const s = sub ? ((p += sub[0].length), { t: "w" as const, v: sub[0] }) : group();
         // Degrees: 90^\circ
         if (k === "^" && s.t === "o" && s.v === "∘") {
           c.push(q);
@@ -392,6 +486,11 @@ export function parseTex(src: string, symTex: (name: string) => string | undefin
       return row("}");
     }
     return atom() ?? { t: "row", c: [] };
+  };
+  /** One of the two parts of a fraction. Without braces it is a single digit: \frac12 is a half */
+  const half = (): Tex => {
+    while (src[p] === " ") p++;
+    return /\d/.test(src[p] ?? "") ? { t: "n", v: src[p++] } : group();
   };
   const word = (): string => {
     if (src[p] !== "{") return src[p++] ?? "";
@@ -424,14 +523,20 @@ export function parseTex(src: string, symTex: (name: string) => string | undefin
     const cmd = /^([A-Za-z]+|.)/.exec(src.slice(p))?.[0] ?? "";
     p += cmd.length;
     if (cmd in GAPS) return { t: "gap", w: GAPS[cmd] };
-    if (FRACS.has(cmd)) return { t: "frac", a: group(), b: group() };
+    if (FRACS.has(cmd)) return { t: "frac", a: half(), b: half() };
     if (cmd === "sqrt") return { t: "root", a: group() };
     if (WORDS.has(cmd)) return { t: "w", v: dollars(word()) };
     if (GROUPED.has(cmd)) return group();
     if (IDLE.has(cmd)) return (cmd === "left" || cmd === "right") && src[p] === "." ? (p++, null) : null;
     if (cmd === "sym") {
       const name = word();
-      const own = src[p] === "{" ? word() : symTex(name);
+      const explicit = src[p] === "{";
+      let own = explicit ? word() : symTex(name);
+      // A plain lowercase word (such as "tension") without its own tex is a word, not "t_{ension}"
+      if (!explicit && (!own || own === `${name[0]}_{${name.slice(1)}}`)) {
+        if (greek.has(name)) own = `\\${name}`;
+        else if (/^[a-z]{3,}$/.test(name) && !/^[a-z](?:max|min|avg|rms|tot|net|eff|eq|in|out|end|ref)$/.test(name)) own = `\\text{${name}}`;
+      }
       return { t: "sym", name, a: parseTex(own ?? name, undefined, unknown) };
     }
     if (cmd === "term") {
@@ -637,6 +742,59 @@ export function texText(src: string, symTex?: (n: string) => string | undefined)
   };
   const wrap = (x: Tex) => (x.t === "row" && x.c.length > 1 ? `(${go(x)})` : go(x));
   return go(parseTex(src, symTex)).replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Approximate width (in average characters) and height (in lines) of a rich text,
+ * accounting for stacked TeX fractions, roots, and scripts.
+ */
+export function labelExtent(ps: readonly Part[], e: Env, locale = "en"): { chars: number; rows: number } {
+  const texExtent = (x: Tex): { chars: number; rows: number } => {
+    switch (x.t) {
+      case "i": case "n": case "w": return { chars: x.v.length, rows: 1 };
+      case "o": return { chars: (/^[=<>≈≤≥≠+±→⇒∝≡]$/.test(x.v) || ROOMY.includes(x.v)) ? 2.6 : x.v.length, rows: 1 };
+      case "gap": return { chars: x.w * 1.4, rows: 1 };
+      case "row": {
+        let chars = 0, rows = 1;
+        for (const c of x.c) {
+          const q = texExtent(c);
+          chars += q.chars;
+          if (q.rows > rows) rows = q.rows;
+        }
+        return { chars, rows };
+      }
+      case "frac": {
+        const a = texExtent(x.a), b = texExtent(x.b);
+        return { chars: Math.max(a.chars, b.chars) * 0.85 + 0.5, rows: Math.max(1.85, (a.rows + b.rows) * 0.88 + 0.25) };
+      }
+      case "root": {
+        const a = texExtent(x.a);
+        return { chars: a.chars + 1.1, rows: a.rows + 0.15 };
+      }
+      case "over": {
+        const a = texExtent(x.a);
+        return { chars: a.chars, rows: a.rows + 0.2 };
+      }
+      case "sym": case "term": return texExtent(x.a);
+      case "script": {
+        const a = texExtent(x.a);
+        const sub = x.sub ? texExtent(x.sub) : null;
+        const sup = x.sup ? texExtent(x.sup) : null;
+        return { chars: a.chars + Math.max(sub?.chars ?? 0, sup?.chars ?? 0) * 0.72, rows: Math.max(a.rows, sub || sup ? 1.25 : 1) };
+      }
+    }
+  };
+  let chars = 0, rows = 1;
+  for (const p of ps) {
+    if (p.t === "tex") {
+      const q = texExtent(parseTex(texNow(p, e, locale)));
+      chars += q.chars * 1.05;
+      if (q.rows > rows) rows = q.rows;
+    } else {
+      chars += partText(p, e, locale).length;
+    }
+  }
+  return { chars, rows };
 }
 
 /**

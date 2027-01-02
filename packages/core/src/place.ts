@@ -43,14 +43,16 @@ export function own(p: Props, e: Env, explode = 0, into?: M4): M4 | null {
   return m ? mul(m, w) : w;
 }
 function stand(p: Props, e: Env, explode: number, into?: M4): M4 | null {
-  const at: V3 = p.at ? [p.at[0](e), p.at[1](e), p.at[2](e)] : [0, 0, 0];
+  let at: V3 = p.at ? [p.at[0](e), p.at[1](e), p.at[2](e)] : [0, 0, 0];
+  if (p.at && p.onMap && !(p.at as { node?: CNode }).node) at = (p.onMap as (v: V3, e: Env) => V3)(at, e);
   if (explode && p.explode) for (let i = 0; i < 3; i++) at[i] += (p.explode as Fn[])[i](e) * explode;
   if (p.aim || p.rot || p.scale) {
     const s: V3 = !p.scale ? [1, 1, 1] : Array.isArray(p.scale) ? [p.scale[0](e), p.scale[1](e), p.scale[2](e)] : [p.scale(e), p.scale(e), p.scale(e)];
     const r: V3 = p.rot ? [p.rot[0](e), p.rot[1](e), p.rot[2](e)] : [0, 0, 0];
     return p.aim ? mul(along(at, [p.aim[0](e), p.aim[1](e), p.aim[2](e)], 0, [1, 1, 1]), compose([0, 0, 0], r, s)) : compose(at, r, s);
   }
-  if (!(at[0] || at[1] || at[2])) return null;
+  // A place that is no number is not the origin: what stands there is not drawn
+  if (at[0] === 0 && at[1] === 0 && at[2] === 0) return null;
   const m = into ?? ident();
   m[12] = at[0];
   m[13] = at[1];

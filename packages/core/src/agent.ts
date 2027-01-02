@@ -28,6 +28,7 @@ export function describe(b: Block, locale = "en"): string {
   const list = (head: string, rows: string[]) => rows.length && out.push("", `${head}:`, ...rows.map((r) => `- ${r}`));
   const say = (x: { label?: unknown; about?: unknown } | undefined) => [pick(x?.label as string, locale), pick(x?.about as string, locale)].filter(Boolean).join(". ");
   list("Parameters", Object.entries(doc.params ?? {}).map(([n, p]) => `${n} = ${p.value}${p.unit ? " " + p.unit : ""}${p.options ? ` one of ${p.options.map((o) => `${o.value} (${pick(o.label, locale)})`).join(", ")}` : p.hidden ? " fixed" : ` from ${p.min} to ${p.max}`}. ${say(p)}`));
+  list("Cases", (doc.cases ?? []).map((c) => `${pick(c.label, locale)} (${c.id}): ${Object.entries(c.set).map(([n, x]) => n + " = " + x).join(", ")}. ${pick(c.watch, locale)}`));
   list("Follow from equations over time", Object.entries(doc.states ?? {}).map(([n, s]) => `d(${n})/dt = ${s.rate}, starts at ${s.init}${s.unit ? `, in ${s.unit}` : ""}. ${say(s)}`));
   list("Lists, worked out once for each setting", Object.entries(doc.lists ?? {}).map(([n, l]) => `${n}[${l.index ?? "i"}] = ${l.expr} for ${l.index ?? "i"} from 0 to ${l.count - 1}${l.unit ? `, in ${l.unit}` : ""}. ${say(l)}`));
   list("Fields along a line", Object.entries(doc.fields ?? {}).map(([n, f]) => `${n}, ${f.kind} over ${Object.entries(f.over).map(([x, [a, z]]) => `${x} from ${a} to ${z}`)}${f.unit ? `, in ${f.unit}` : ""}, read as ${READS[f.kind].map((r) => `${n}${r.end}(x)`).join(", ")}. ${say(f)}`));
@@ -44,10 +45,18 @@ export function describe(b: Block, locale = "en"): string {
   list("Parts in the scene", Object.entries(doc.nodes).map(([id, n]) => `${id} (${n.type}${n.in ? ` in ${n.in}` : ""}) ${pick(n.about, locale)}`.trim()));
   list("Legend under the picture", b.legend.map((r) => `${pick(r.label, locale)}${r.node ? ` (${r.node})` : ""}${r.unit ? `, in ${r.unit}` : ""}`));
   list("Probes that read a value", b.scene.nodes.flatMap((n) => (n.vocab?.reads?.(n) ?? []).map((r) => `${n.id} reads ${r.src}${r.unit ? `, in ${r.unit}` : ""}. ${pick(n.raw.label as string, locale)}`.trim())));
-  list("Plots", Object.entries(doc.plots ?? {}).map(([id, p]) => `${id}: ${p.y.map((y) => (typeof y === "string" ? y : y.expr)).join(", ")} over ${Object.keys(p.over ?? { t: 0 })[0]}. ${pick(p.title, locale)}`));
+  list("Plots", Object.entries(doc.plots ?? {}).map(([id, p]) => `${id}: ${p.y.map((y) => (typeof y === "string" ? y : `${y.expr}${y.show !== undefined ? ` (key shown when ${y.show})` : ""}`)).join(", ")} over ${Object.keys(p.over ?? { t: 0 })[0]}. ${pick(p.title, locale)}`));
+  list("Readouts", (doc.readouts ?? []).map((r, i) => {
+    const q = typeof r === "string" ? { expr: r } : r;
+    const c = b.readouts[i];
+    const label = c?.label ? pick(c.label, locale) : "";
+    return `${q.expr}${c?.unit ? ` in ${c.unit}` : ""}${label ? ` (${label})` : ""}${q.show !== undefined ? `, shown when ${q.show}` : ""}`;
+  }));
   list("Columns of saved runs", (b.log ?? []).map((c) => `${c.src}${c.unit ? ` in ${c.unit}` : ""}${c.label ? ` (${pick(c.label, locale)})` : ""}`));
   list("Links between equations, scene and plots", describeLinks(b.links, b.plots, locale));
   list("Story", b.say.map(({ beat, words }, i) => `${beat.id}: ${pick(beat.title, locale)}. ${inLocale(words, locale).map(sourceOf).join("")}${beat.ask ? ` Asks first: ${pick(beat.ask.question, locale)} ${beat.ask.options ? beat.ask.options.map((o) => `"${pick(o.text, locale)}"${o.right ? " (right)" : ""}`).join(", ") : wayOf(b, i, locale)}` : ""}`));
+  list("In short, after the last beat", b.learn.map((l) => `${inLocale(l.idea, locale).map(sourceOf).join("")} ${inLocale(l.because, locale).map(sourceOf).join("")} (seen in ${l.beat})`));
+  list("True at the end of its beat, if the picture shows the idea", (doc.learn ?? []).flatMap((l) => (l.holds === undefined ? [] : [`${l.beat}: ${l.holds}`])));
   return out.join("\n");
 }
 
@@ -109,7 +118,7 @@ export function stemTools(source: () => readonly Stem[] = stems): StemTool[] {
       inputSchema: obj({ block: BLOCK, what: { type: "string", enum: ["moment", "model", "document"] } }, ["what"]),
       execute: guard((a) => {
         const s = find(a.block);
-        return a.what === "document" ? JSON.stringify(s.block.doc) : a.what === "model" ? describe(s.block, s.locale) : `${moment(s)}${source().length > 1 ? `\nOther blocks on the page: ${source().filter((x) => x !== s).map((x) => x.id).join(", ")}` : ""}`;
+        return a.what === "document" ? JSON.stringify(s.block.source) : a.what === "model" ? describe(s.block, s.locale) : `${moment(s)}${source().length > 1 ? `\nOther blocks on the page: ${source().filter((x) => x !== s).map((x) => x.id).join(", ")}` : ""}`;
       }),
     },
     {

@@ -1,6 +1,6 @@
 "use client";
 import { moment, register, Stem, StemError, stemById, stems, onStems, type Issue, type AnyDoc, type Snap, type StemDoc, type Text } from "@sulur/stemblocks";
-import { inLocale, plainMaths, rawPick } from "@sulur/stemblocks/internal";
+import { inLocale, plainMaths, rawPick, READ_MS } from "@sulur/stemblocks/internal";
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { LocaleContext } from "./locale.tsx";
 
@@ -14,12 +14,13 @@ export const strings = {
   check: "Check", again: "Try again", drawHere: "Draw here", drawHow: "Draw to the right edge with a finger or the mouse. With the keyboard, move the five points.", drawKeys: "The up and down keys move this point. The left and right keys go to the next one.", point: "Point", yours: "Your line goes from {from} to {to}.",
   mark: "Your mark", markHow: "Drag the mark in the picture, or move it with the arrow keys.", markAt: "{x}% from the left, {y}% from the top",
   more: "Show", less: "Hide", values: "values", plots: "plots", equations: "equations", legend: "Legend", controls: "Controls", trials: "Saved runs", units: "Units", unitSystem: "Unit system", siUnits: "SI units", usUnits: "US customary units", us: "US", unitOf: "Show {unit} as", move: "Move with the arrow keys or by dragging",
-  walk: "Explain step by step", next: "Next", back: "Back", close: "Close", of: "of", reset: "Reset", pin: "Pin", unpin: "Unpin", pinned: "Compared with", runs: "Other runs, pale", pinHint: "Compare this setting live with another", unpinHint: "Stop comparing", compare: "This setting is held. Move a control to compare with it.", stopCompare: "Stop comparing", compareRun: "Compare", compareRunHint: "Hold this run in the scene and the charts, and compare it with what you set now", crowded: "Shown in the charts and values only.", difference: "Difference from the pinned setting:",
+  walk: "Explain step by step", inShort: "In short", next: "Next", back: "Back", close: "Close", of: "of", reset: "Reset", pin: "Pin", unpin: "Unpin", pinned: "Pale", compared: "Beside it", changed: "Changed", where: "where", runs: "Other runs, pale", pinHint: "Compare this setting live with another", unpinHint: "Stop comparing", compare: "This setting is held. Move a control to compare with it.", stopCompare: "Stop comparing", compareRun: "Compare", compareRunHint: "Hold this run in the scene and the charts, and compare it with what you set now", crowded: "Shown in the charts and values only.",
   saveTrial: "Save this run", clearTrials: "Clear all", removeTrial: "Remove run", goToTrial: "Go back to run", trialsChanged: "You changed", trialsCame: "Came out", copyTable: "Copy table", copyLatex: "Copy for LaTeX", downloadCsv: "Download CSV", copied: "Copied", trialsSame: "Same in all", trialsEmpty: "Set the controls, then save the run. Each run becomes a row that you can go back to, compare and copy into a report.", trialsFull: "All 50 runs are saved. Remove one or clear all to save another.", trialsAtStart: "Values are those at the start. Play or move the time bar to record a later moment.",
   ask: "Ask about this moment", askPart: "Ask about this part", drag: "Drag to change", cut: "Cut", cutOpen: "{x}% open", lens: "Zoom lens",
   measure: "Measure", ruler: "Ruler", protractor: "Protractor", rulerStart: "Ruler start", rulerEnd: "Ruler end", protractorVertex: "Protractor vertex", protractorArmA: "First arm", protractorArmB: "Second arm", planeXY: "xy plane", planeXZ: "xz plane", planeYZ: "yz plane", snappedTo: "snapped to {part}",
   arrow: "Arrow", limit: "limit", arrowRight: "right", arrowLeft: "left", arrowUp: "up", arrowDown: "down", arrowNear: "towards you", arrowAway: "away from you", and: "and", above: "above level", below: "below level", long: "length",
   counting: "being calculated", countingAll: "The grains are still being calculated. Their numbers follow in a moment.",
+  cases: "Starting settings", caseError: "This setting is undefined. Try moving a slider first.",
   settings: "Settings", downloadSvg: "Download SVG", copyCsv: "Copy CSV", allParams: "Explore all parameters", lessParams: "Hide extra parameters", broken: "This block has an error",
   moments: "Moments", prevMoment: "Previous moment", nextMoment: "Next moment", slow: "Slow", showNumbers: "Show numbers",
   full: "Full screen", unfull: "Leave full screen", float: "Keep the picture in sight", floatBack: "Put the picture back", floatAway: "The picture is in a corner of the window. The settings here still drive it.",
@@ -67,13 +68,13 @@ export function StemRoot({ doc: any, stem: running, locale: chosen, strings: own
   });
   const { stem } = made;
   // One that ran before may still have an older document
-  const given = useRef(stem?.block.doc ?? doc);
+  const given = useRef(stem?.block.source ?? doc);
   const save = useRef(onDocChange);
   save.current = onDocChange;
   useEffect(() => {
     if (!stem || given.current === doc) return;
     given.current = doc;
-    if (JSON.stringify(doc) !== JSON.stringify(stem.block.doc)) stem.replace(doc);
+    if (JSON.stringify(doc) !== JSON.stringify(stem.block.source)) stem.replace(doc);
   }, [stem, doc]);
   useEffect(() => {
     if (!stem) return;
@@ -85,7 +86,7 @@ export function StemRoot({ doc: any, stem: running, locale: chosen, strings: own
     const off = stem.subscribe(() => {
       if (stem.snap.version === version) return;
       version = stem.snap.version;
-      if (stem.block.doc !== given.current) save.current?.(stem.block.doc);
+      if (stem.block.source !== given.current) save.current?.(stem.block.source);
     });
     const gone = register(stem);
     return () => {
@@ -202,28 +203,26 @@ export function useLive<E extends Element>(stem: Stem | undefined, f: (el: E, st
     (el: E | null) => {
       if (!el || !stem) return undefined;
       let last = -Infinity;
-      let late: ReturnType<typeof setTimeout> | undefined;
       const go = () => {
         last = performance.now();
-        late = undefined;
         run.current(el, stem);
       };
       let off: (() => void) | undefined;
       const live = (on: boolean) => {
         if (on === !!off) return;
         if (on) {
-          off = stem.onFrame(() => {
-            const wait = last + every - performance.now();
-            if (wait <= 0) go();
-            else late ??= setTimeout(go, wait);
-          });
+          off = every >= READ_MS
+            ? stem.onRead(go)
+            : every > 0
+              ? stem.onFrame(() => {
+                  if (!stem.snap.playing || performance.now() - last >= every) go();
+                })
+              : stem.onFrame(go);
           stem.sim.at(stem.t);
           go();
         } else {
           off!();
           off = undefined;
-          clearTimeout(late);
-          late = undefined;
         }
       };
       // A block that runs already has its values, so they are here from the first moment

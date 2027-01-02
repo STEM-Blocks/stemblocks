@@ -30,6 +30,7 @@ function spotsOf(b: Block): Spot[] {
     text(`story.${i}.ask.question`, ask?.question);
     ask?.options.forEach((o, k) => (text(`story.${i}.ask.options.${k}.text`, o.text), text(`story.${i}.ask.options.${k}.reply`, o.reply)));
   });
+  b.learn.forEach((l, i) => (text(`learn.${i}.idea`, l.idea), text(`learn.${i}.because`, l.because)));
   // The names in a copy or in an own part mean something else in each
   for (const n of b.scene.nodes) if (!n.id.includes("/@") && !n.scope.slots.size && !n.parent?.scope.slots.size) text(`nodes.${n.id}.${n.type === "label" ? "text" : "label"}`, n.label);
   return out;
@@ -41,7 +42,7 @@ export class Figures {
   private readonly seen: Seen[];
   /** Pairs of places that give the same formula other figures, and those that were caught at it */
   private readonly pairs: [Spot, Spot][] = [];
-  private readonly apart = new Map<string, { path: string; said: string }>();
+  private readonly apart = new Map<string, { path: string; said: string; fix: string }>();
   constructor(b: Block) {
     this.b = b;
     this.seen = spotsOf(b).map((spot) => ({ spot, count: (!spot.unit || spot.unit === "1") && counted(b.doc, spot.src), whole: true, values: [], far: 0, n: 0, least: Infinity, most: 0 }));
@@ -59,7 +60,7 @@ export class Figures {
       if (this.apart.has(a.src)) continue;
       const v = a.f(e);
       const [one, two] = [a, z].map((s) => told(v, s.digits, { step: s.step }, undefined));
-      if (one !== two) this.apart.set(a.src, { path: z.path, said: `${a.src} is ${one} in ${a.path} and ${two} in ${z.path}` });
+      if (one !== two) this.apart.set(a.src, { path: z.path, said: `${a.src} is ${one} in ${a.path} and ${two} in ${z.path}`, fix: a.step !== undefined && z.text ? `{${z.src}} in ${z.path}` : z.step !== undefined && !a.text ? `"digits": null in ${a.path}` : `${HOW(z, a.digits)} in ${z.path}` });
     }
     for (const q of this.seen) {
       const v = q.spot.f(e);
@@ -98,7 +99,7 @@ export class Figures {
     if (this.apart.size) {
       const all = [...this.apart].filter(([src]) => !done.has(`count|${squeezed(src)}`)).map(([, q]) => q);
       if (!all.length) return;
-      yield { level: "warning", path: all[0].path, message: `The same quantity has more figures in one place than in another: ${all.map((q) => q.said).join("; ")}`, hint: "Leave the digits out where three will do, or give the same ones in both places" };
+      yield { level: "warning", path: all[0].path, message: `The same quantity has more figures in one place than in another: ${all.map((q) => q.said).join("; ")}`, hint: `Write ${all.map((q) => q.fix).join("; ")}` };
     }
   }
 }
@@ -128,5 +129,7 @@ export function* typedIssues(b: Block): Generator<Issue, void> {
   const start = settingsAt(doc, -1);
   yield* look("about", b.about, start);
   for (const [i, { words }] of b.say.entries()) yield* look(`story.${i}.say`, words, settingsAt(doc, i));
+  // They stand below the last beat, with its settings
+  for (const [i, l] of b.learn.entries()) for (const k of ["idea", "because"] as const) yield* look(`learn.${i}.${k}`, l[k], settingsAt(doc, b.say.length - 1));
   for (const n of b.scene.nodes) yield* look(`nodes.${n.id}.${n.type === "label" ? "text" : "label"}`, n.label, start);
 }

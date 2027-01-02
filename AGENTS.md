@@ -56,7 +56,8 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `axes.ts` | Systems of coordinates, points in them, the complex plane and phasors |
 | `plot.ts`, `chart.ts` | Charts: the values of the curves, and where everything stands in pixels |
 | `apart.ts` | Names that parts give themselves for the legend, families of curves, and quiet tones that keep curves apart |
-| `dodge.ts` | Names of arrows that step aside, and the gap in the line of a dimension |
+| `dodge.ts` | Names of arrows that step aside, and rest while something only passes; the gap in the line of a dimension |
+| `places.ts` | One fixed place for each name over the whole run, looked at ahead at some moments; the thin line to a part from a name that stands off it. `stem.ts` looks ahead and keeps the places |
 | `inner.ts` | Arrows inside or behind a body, which show through it, and the inner one of two arrows along one line |
 | `text.ts`, `tidy.ts` | Words, numbers and maths, and a 0 where only rounding is left |
 | `webgl.ts`, `svg.ts`, `raster.ts` | Three painters: the browser, the server, the command line |
@@ -71,9 +72,13 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `ui.ts` | Where the parts of the interface stand |
 | `algorithms.ts`, `stats.ts` | Steps of sorting, searching and graph algorithms; piles, crowds and fits held by springs |
 | `frame.ts`, `morph.ts`, `hoist.ts` | Where the camera stands by itself; one scene turning into another; work of a formula that is done only once |
+| `steady.ts` | Axes of charts that stay while a slider moves and from step to step. `frame.ts` keeps the scale of the scene in the same way |
 | `pin.ts` | A pinned setting to compare with: its model, its pale parts in the scene and its curves |
+| `beside.ts`, `reach.ts` | Two pictures of one scene for two settings that would cover each other; how far a scene reaches over its run, and where the two stand |
 | `ensemble.ts`, `ensemblecheck.ts` | Many runs of the model beside the live one: their settings, models, curves and pale parts; their checks |
 | `pace.ts` | How many pixels a moving picture gets on a slow device |
+| `behind.ts` | What stands behind a name: something light, or other solids that cover its part, so that the name goes |
+| `lens.ts` | How long arrows are: a length for each unit that the scene has none for, when the document sets none |
 | `outline.ts` | The dashed edge of a pinned part where the live scene covers it |
 | `facing.ts`, `mini.ts` | Looks from the front, the top and the side; the small second picture, its names and its eye |
 | `cuttab.ts`, `cuthands.ts` | A cut that is pulled by a tab on its rim: from the plane back to its parameter, and its checks; the pointer, the keys and the words |
@@ -84,18 +89,27 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `onbody.ts`, `fitcheck.ts` | Arrows that start inside a body: on top of it in 2D; checks of what a reader sees: arrows too short, hidden or alike, and fixed views that lose parts or are too wide |
 | `check.ts`, `sight.ts` | The checker; whether play and each control change what a reader sees |
 | `repair.ts` | All errors of a document at once, also those that a first one hides |
+| `make.ts` | A whole document from a model, a scene and a short lesson: the beats with all their settings, what waits for its idea, the comparison. `mend` repairs every slip that has one clear repair |
+| `meant.ts` | What an author clearly means although the format has no such word: other names of tones, replies in a list, maths without its dollars. `mend` calls it first |
+| `wording.ts` | The words of a document as a reader needs them: a unit once, and formulas as maths |
+| `timing.ts`, `asked.ts` | What a written lesson looks up: when a part appears, moves and rests in a run; the setting that a question or a task speaks of |
+| `repairs.ts` | What can be put right without asking the author, as one patch: pale copies, symbols at the controls, whole numbers; short hints for the rest |
+| `landed.ts` | Bodies whose formulas go on below the ground that the scene names: from the landing on they lie there on the page, without their forces, while the model goes on. `writtenAt` gives the place as the author wrote it |
+| `hues.ts` | Colours in the words that no part has, and the word to write instead |
+| `hold.ts`, `withhold.ts` | The moment at which a run is over, such as a landing; parts that would answer a question and wait for it |
 | `translate.ts` | A document in another language, from a list of its sentences. The lists are in `blocks/id` |
 | `levels.ts` | One block for several school levels: a merge patch for each. The patches are in `blocks/levels` |
 | `patch.ts`, `format.ts` | Merge patches and parts of a document; the format in short, for agents |
 | `shots.ts`, `render.ts` | Pictures of moments and beats, for every host; the same as PNG files |
+| `facts.ts` | What is really in the picture of a beat, in short lines: what moved and how far, rows of copies, covered parts. `shots.ts` makes the review of it |
 | `figurecheck.ts` | Significant figures of all numbers that a reader sees: counts with decimals, typed values, other figures in another place, larger units. `fmt` in `text.ts` writes them |
 | `pagecheck.ts` | What stands beside the scene: ranges of charts that cut something off, arrows whose unit does not fit their name, controls that are only a letter |
-| `saycheck.ts` | Numbers in the story that are named as an end while they still move |
+| `saycheck.ts` | What the story claims: each `holds` is true at the end of its beat, and no number is named as an end while it still moves |
 | `agent.ts` | What an assistant can read and do |
 
 `packages/react/src` has the components, one file for each kind of part. `blocks/json` has the documents.
 
-`packages/studio/src` is the Studio. The site (`apps/site/src/studio.tsx`) and the desktop app (`apps/desktop`) show it, and give it what they have through `host/host.ts`. So a change to the Studio is made once. Never import from `apps` there.
+`packages/studio/src` is the Studio. The site (`apps/site/src/studio.tsx`) and the desktop app (`apps/desktop`) show it, and give it what they have through `host/host.ts`. So a change to the Studio is made once. Never import from `apps` there. Its assistant has no `stem_make`, so it works in stages and has its own first page, `ai/SKILL.md`; the guides are those of the skill.
 
 `apps/mobile` is the app for phones. It is for using blocks, not for making them, so it has its own screens and shows `StemBlock` from `packages/react`. Its [README](apps/mobile/README.md) says what is in it.
 

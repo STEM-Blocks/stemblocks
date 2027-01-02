@@ -7,6 +7,7 @@ import { check } from "../src/check.ts";
 import { boxOf, framesOf } from "../src/frame.ts";
 import { light } from "../src/look.ts";
 import { Sim } from "../src/model.ts";
+import { plain } from "../src/text.ts";
 import { pageView } from "../src/preview.ts";
 import { SceneRunner, type MeshItem } from "../src/scene.ts";
 import { Stem } from "../src/stem.ts";
@@ -229,7 +230,8 @@ test("the view that comes by itself holds a quick turn between its moments, for 
 test("the checker explains the vertical axis and repeated units", () => {
   const s = said(doc({ weight: arrow("Weight", { vec: [0, 0, "-W"] }) }, { params, about: "The speed at the start is {v} m/s." })).join();
   assert.match(s, /y up/);
-  assert.match(s, /already prints m\/s/);
+  const twice = block(doc({ weight: arrow("Weight") }, { params, about: "The speed at the start is {v} m/s, and {v} m/s^2 is no speed." }));
+  assert.equal(plain(twice.about[""], new Sim(twice.program).e).replace(/\s/g, " "), "The speed at the start is 3.00 m/s, and 3.00 m/s m/s^2 is no speed.", "a unit that is typed again is said once");
 });
 
 test("one fixed view gets one repair", () => {
@@ -271,8 +273,9 @@ test("paths that are compared have names and start at the same point", () => {
 });
 test("a body that falls through the ground is told to stop there", () => {
   const ground = { type: "ground", from: [-5, 0], to: [50, 0], about: "Level ground" };
-  const told = (y: string) => said(doc({ ground, ball: { type: "sphere", at: ["5*t", y], r: 1, about: "Ball" }, way: { type: "trail", at: "ball", about: "Path" } }, { time })).filter((s) => s.includes("falls through"));
+  const told = (y: string, low: string | number = "0*1") => said(doc({ ground: { ...ground, from: [-5, low], to: [50, low] }, ball: { type: "sphere", at: ["5*t", y], r: 1, about: "Ball" }, way: { type: "trail", at: "ball", about: "Path" } }, { time })).filter((s) => s.includes("falls through"));
   assert.equal(told("1 - 4*t").length, 1);
+  assert.equal(told("1 - 4*t", 0).length, 0, "on a ground at a plain height it lands by itself");
   assert.equal(told("1 - 4*t < 0 ? none : 1 - 4*t").length, 0);
 });
 test("without states the picture is complete before play", () => {
@@ -343,8 +346,10 @@ test("a body that is only missing at the start is told, and arrows that go on wi
   const [late, stray] = [told(nodes("v*t - 5*t^2 > 0", "v*t - 5*t^2 > 0")), told(nodes("v*t - 5*t^2 >= 0"))];
   assert.equal(late.length, 1);
   assert.match(late[0], /^nodes\.ball\.show: This body is missing when the block opens/);
-  assert.equal(stray.length, 1);
-  assert.match(stray[0], /^nodes\.W\.show: "W" is still drawn when "ball" is gone/);
+  // Over a ground the arrow goes with the landing by itself. Where none is drawn it has to be told
+  assert.deepEqual(stray, []);
+  const [bare] = told(Object.fromEntries(Object.entries(nodes("v*t - 5*t^2 >= 0")).filter(([id]) => id !== "ground")));
+  assert.match(bare, /^nodes\.W\.show: "W" is still drawn when "ball" is gone/);
   assert.deepEqual(told(nodes("v*t - 5*t^2 >= 0", "v*t - 5*t^2 >= 0")), []);
 });
 test("a stub of a force that is drawn at a smaller scale than another force is told", () => {
@@ -396,7 +401,7 @@ test("a scene with z up is written as [x, y, z], and its axes, arrows and points
   const top = Math.max(...items.filter((i): i is MeshItem => i.t === "mesh" && i.node === "a").map((i) => i.m[13]));
   assert.ok(top > 1, `${top}`);
   const at = (id: string) => [...items.find((i): i is MeshItem => i.t === "mesh" && i.node === id)!.m.slice(12, 15)].map((v) => Math.round(v * 100) / 100 + 0);
-  assert.deepEqual(at("q"), [0, 0, 1]);
+  assert.deepEqual(at("q"), [1, 0, 0]);
   assert.deepEqual(at("p"), at("q"));
   assert.equal(items.filter((i) => i.t === "label" && /n[012]$/.test(i.key)).length, 3);
 });
@@ -411,13 +416,197 @@ test("a mark that only runs while the page plays is hidden before, in the scene 
   assert.equal(still({ r: { x: "t", y: "sin(t)", show: "t > 0" } }), 0);
   assert.equal(still({ r: { x: 1, y: "sin(1)" } }), 1);
 });
-test("a body that falls through the ground is told, also when its path only shares its place", () => {
-  const through = (at: unknown) => said(doc({ ground: { type: "line", points: [[-2, 0], [30, 0]], about: "Ground" }, ball: { type: "sphere", at: ["4*t", "3*t - 5*t^2"], r: 0.2 }, way: { type: "trail", at } }, { time: { duration: 3 }, view: { mode: "2d" } })).filter((i) => i.includes("falls through")).length;
-  assert.equal(through("ball"), 1);
-  assert.equal(through(["4*t", "3*t - 5*t^2"]), 1);
+test("a body that falls through the ground lands by itself, and one in a group is told", () => {
+  const through = (at: unknown, more: object = {}, group: object = {}) => said(doc({ ...group, ground: { type: "line", points: [[-2, 0], [30, 0]], about: "Ground" }, ball: { type: "sphere", at: ["4*t", "3*t - 5*t^2"], r: 0.2, ...more }, way: { type: "trail", at, ...more } }, { time: { duration: 3 }, view: { mode: "2d" } })).filter((i) => i.includes("falls through")).length;
+  assert.equal(through("ball"), 0);
+  assert.equal(through(["4*t", "3*t - 5*t^2"]), 0);
+  assert.equal(through(["4*t", "3*t - 5*t^2"], { in: "cart" }, { cart: { type: "group", at: [0, 0, 0] } }), 1);
 });
 test("a fixed shape that leaves half of the picture empty is told", () => {
   const low = (view: object) => said(doc({ w: { type: "line", curve: { over: { s: [-6, 6, 60] }, at: ["s", "sin(s)", 0] }, about: "Wave" } }, { view: { mode: "2d", modes: ["2d"], ...view } })).filter((i) => i.startsWith("view.aspect")).length;
   assert.equal(low({ aspect: 1.6 }), 1);
   assert.equal(low({}), 0);
+});
+test("in 2D an arrow along a coplanar curve stands ahead of it with a casing, while a perpendicular arrow is not cased", () => {
+  const run = (nodes: object) => {
+    const b = block(doc(nodes, { params, view: { mode: "2d" } }));
+    return new SceneRunner(b.scene, new Sim(b.program)).items({ theme: light, width: 6, flat: 1 });
+  };
+  const along = run({
+    path: { type: "line", points: [[-2, 0, 0], [3, 0, 0]], tone: "accent", width: 2 },
+    a: arrow("Drag", { at: [0, 0], vec: ["W", 0], len: 0.8 }),
+  });
+  const shaft = along.find((i): i is MeshItem => i.t === "mesh" && i.node === "a")!;
+  assert.ok((shaft.fore ?? 0) > 0, "arrow stands ahead of coplanar path");
+  assert.ok(along.some((i) => i.t === "line" && i.node === "a"), "arrow along path gets page-coloured casing");
+
+  const cross = run({
+    ground: { type: "line", points: [[-2, 0, 0], [3, 0, 0]], tone: "muted", width: 2 },
+    a: arrow("Weight", { at: [0, 0.5], vec: [0, "-W"], len: 0.5 }),
+  });
+  assert.equal(cross.some((i) => i.t === "line" && i.node === "a"), false, "perpendicular arrow does not notch ground line");
+});
+test("axes and points are marked as non-body marks so they cast no floor shadow and do not lower frame.base", () => {
+  const d = doc({
+    ax: { type: "axes", x: [-2, 2], y: [-2, 2] },
+    p: { type: "point", on: "ax", at: [0, -2, 0] },
+    box: { type: "box", at: [0, 0.5, 0], size: [1, 1, 1], material: "copper" },
+  }, { view: { mode: "3d" } });
+  const b = block(d);
+  const items = new SceneRunner(b.scene, new Sim(b.program)).items({ theme: light, width: 6, flat: 0 });
+  const axMeshes = items.filter((i): i is MeshItem => i.t === "mesh" && (i.node === "ax" || i.node === "p"));
+  assert.ok(axMeshes.length > 0, "axes and point produce meshes");
+  assert.ok(axMeshes.every((i) => i.mark === true), "axes and point meshes are marked as non-body marks");
+  const boxMesh = items.find((i): i is MeshItem => i.t === "mesh" && i.node === "box")!;
+  assert.ok(!boxMesh.mark, "solid body is not a mark");
+  // Floor base follows the solid box (bottom at y = 0), not the axes/point reaching y = -2
+  const f = framesOf(b)["3d"];
+  assert.ok(f.base !== undefined && Math.abs(f.base) < 0.05, `frame.base followed solid body at 0, got ${f.base}`);
+});
+test("mismatched axes up: z or swapped names without view.up: z are told", () => {
+  const upZ = said(doc({
+    ax: { type: "axes", x: [-1, 1], y: [-1, 1], z: [-1, 1], up: "z" },
+    f: { type: "arrow", at: [0, 0, 0], vec: [0, 0, 1], label: "F", about: "Force" },
+  }, { view: { mode: "3d" } }));
+  assert.ok(upZ.some((s) => /nodes\.ax\.up.*do not line up.*"view": \{ "up": "z" \}/.test(s)), upZ.join("\n"));
+  const swapped = said(doc({
+    ax: { type: "axes", x: [-1, 1], y: [-1, 1], z: [-1, 1], names: ["$x$", "$z$", "$y$"] },
+    f: { type: "arrow", at: [0, 0, 0], vec: [0, 1, 0], label: "F", about: "Force" },
+  }, { view: { mode: "3d" } }));
+  assert.ok(swapped.some((s) => /nodes\.ax\.names.*wrong way.*"view": \{ "up": "z" \}/.test(s)), swapped.join("\n"));
+  const ok = said(doc({
+    ax: { type: "axes", x: [-1, 1], y: [-1, 1], z: [-1, 1] },
+    f: { type: "arrow", at: [0, 0, 0], vec: [0, 0, 1], label: "F", about: "Force" },
+  }, { view: { mode: "3d", up: "z" } }));
+  assert.ok(!ok.some((s) => /do not line up|wrong way/.test(s)), ok.join("\n"));
+});
+test("an unexplained point on axes is told, and a labelled or legend point is not", () => {
+  const bare = said(doc({
+    ax: { type: "axes", x: [-3, 3], y: [-2, 2] },
+    w: { type: "line", curve: { over: { s: [-3, 3, 40] }, at: ["s", "sin(s)", 0] }, about: "Wave" },
+    p: { type: "point", on: "ax", at: [1, 1] },
+  }, { view: { mode: "2d" } }));
+  assert.ok(bare.some((s) => /nodes\.p: This point has no label and no legend entry/.test(s)), bare.join("\n"));
+  const named = said(doc({
+    ax: { type: "axes", x: [-3, 3], y: [-2, 2] },
+    w: { type: "line", curve: { over: { s: [-3, 3, 40] }, at: ["s", "sin(s)", 0] }, about: "Wave" },
+    p: { type: "point", on: "ax", at: [1, 1], label: "Probe" },
+  }, { view: { mode: "2d" } }));
+  assert.ok(!named.some((s) => /no label and no legend/.test(s)), named.join("\n"));
+});
+test("a fixed body or arrow that blows up at the low end of a slider is told", () => {
+  const big = said(doc({
+    g: { type: "line", points: [[0, 0], [100, 0]], about: "Ground" },
+    arc: { type: "line", curve: { over: { s: [0, "v0/5", 40] }, at: ["v0*s", "v0*s - 5*s^2", 0] }, about: "Path" },
+    ball: { type: "sphere", at: ["v0*t", "v0*t - 5*t^2", 0], r: 2, about: "Ball" },
+    w: { type: "arrow", at: ["v0*t", "v0*t - 5*t^2", 0], vec: [0, -1, 0], len: 10, label: "W", about: "Weight" },
+    tr: { type: "trail", at: "ball", about: "Trail" },
+  }, { params: { v0: { value: 35, min: 5, max: 50, label: "Speed" } }, time: { duration: 1 }, view: { mode: "2d" } }));
+  assert.ok(big.some((s) => /nodes\.ball\.r: With v0 = 5.*grows to/.test(s)), big.join("\n"));
+  assert.ok(big.some((s) => /nodes\.w\.len: With v0 = 5.*grows to/.test(s)), big.join("\n"));
+});
+test("a long arrow buried inside a cylinder is told it is hidden, not that its range is too wide", () => {
+  const d = doc({
+    bolt: { type: "cylinder", from: [0, -0.3, 0], to: [0, 0.3, 0], r: 0.02, about: "Bolt" },
+    mz: { type: "arrow", at: [0, 0, 0], vec: [0, "M*sin(a)", 0], len: 0.01, label: "Mz", about: "Torque z" },
+  }, {
+    params: { M: { value: 25, min: 5, max: 50, label: "Torque" }, a: { value: 1.2, min: 0.01, max: 3.1, label: "Angle" } },
+    view: { mode: "3d" },
+  });
+  const got = said(d);
+  assert.ok(got.some((s) => /nodes\.mz: This arrow is mostly hidden in "bolt"/.test(s)), got.join("\n"));
+  assert.ok(!got.some((s) => /One arrow scale cannot show this range/.test(s)), got.join("\n"));
+});
+test("bare numbers beside t are in its unit, and a real mismatch gives an exact hint", () => {
+  const pure = check(doc({ b: { type: "sphere", at: ["x", 0, 0], r: 0.2 } }, { vars: { x: { expr: "1 + clamp((t - 2)/8, 0, 1)", unit: "1" } }, time: { duration: 8 } }));
+  assert.ok(pure.ok, JSON.stringify(pure.issues));
+  const r = check(doc({ b: { type: "sphere", at: ["x", 0, 0], r: 0.2 } }, {
+    vars: { x: { expr: "v*t", unit: "1" } }, params: { v: { value: 1, unit: "1", hidden: true } },
+    time: { duration: 8 },
+  }));
+  const e = r.issues.find((i) => i.path === "vars.x.expr");
+  assert.ok(e && /Divide `t` by a hidden duration param/.test(e.hint ?? ""), JSON.stringify(r.issues));
+});
+test("compact formulas guide only lists real functions and binders", async () => {
+  const { formatOf } = await import("../src/format.ts");
+  const f = formatOf("formulas", undefined, true)!;
+  const mathLine = f.split("\n").find((l) => l.startsWith("Math:"))!;
+  const binderLine = f.split("\n").find((l) => l.startsWith("Binders:"))!.split("(")[0];
+  assert.doesNotMatch(mathLine, /\b(mod|step)\b/);
+  assert.doesNotMatch(binderLine, /\b(prod|minof|maxof)\b/);
+  assert.match(mathLine, /\bwrap\b/);
+  assert.match(mathLine, /\bsmooth\b/);
+  const p = formatOf("paint", undefined, true)!;
+  assert.match(p, /only use those listed on the node type/i);
+});
+test("review sheet renders start, middle, end and slider ends and restores params", async () => {
+  const { draw } = await import("../src/shots.ts");
+  const s = new Stem(doc({
+    b: { type: "sphere", at: ["k*t", 0, 0], r: 0.2, about: "Ball" },
+  }, {
+    params: { k: { value: 2, min: 1, max: 5, label: "Speed" } },
+    time: { duration: 2 },
+    view: { mode: "2d" },
+  }), { calm: true });
+  const r = draw(s, { review: true, width: 240 });
+  assert.equal(r.count, 5);
+  assert.equal(s.snap.params.k, 2);
+});
+
+test("with z up, x goes to the right and z to the top, and a path ends at the ground", () => {
+  const up = new Stem(doc({ a: { type: "arrow", at: [0, 0, 0], vec: [1, 0, 0] }, b: { type: "arrow", at: [0, 0, 0], vec: [0, 0, 1] } }, { view: { mode: "2d", up: "z" } }), { calm: true });
+  const way = (id: string) => {
+    const { m } = up.items(true).find((i) => i.t === "mesh" && i.node === id) as { m: Float32Array };
+    return [m[4], m[5], m[6]].map((v) => Math.round((v / Math.hypot(m[4], m[5], m[6])) * 100) / 100 + 0);
+  };
+  assert.deepEqual([way("a"), way("b")], [[1, 0, 0], [0, 1, 0]]);
+  const fall = new Stem(doc({ g: { type: "ground", from: [-1, 0, 0], to: [9, 0, 0] }, p: { type: "trail", at: ["t", "2*t - t^2", 0] } }, { time: { duration: 8 } }), { calm: true });
+  fall.sim.at(8);
+  const path = fall.items(true).find((i) => i.t === "line" && i.node === "p") as { p: Float32Array };
+  assert.ok(Math.min(...path.p.filter((_, i) => i % 3 === 1)) > -0.02);
+  assert.ok(fall.camera().width < 12, `${fall.camera().width}`);
+});
+test("an arrow that is no longer than its body is named", () => {
+  const said = (r: number) => check(doc({ b: { type: "sphere", at: [0, 0, 0], r }, w: { type: "arrow", at: [0, 0, 0], vec: [0, -1, 0], tone: "force", label: "W", about: "Weight" }, g: { type: "box", at: [0, -3, 0], size: [6, 0.2, 1] } }, { view: { mode: "3d" } })).issues.some((i) => /only a stub/.test(i.message));
+  assert.deepEqual([said(0.9), said(0.25)], [true, false]);
+});
+test("faults that make a page look unfinished are named, with what to write", () => {
+  const said = (nodes: Record<string, unknown>, o: Record<string, unknown> = {}) => check(doc(nodes, o)).issues.map((i) => i.message).join("\n");
+  const line = { type: "line", curve: { over: { s: [0, 1, 20] }, at: ["10*s", "3*s", 0] }, tone: "force", about: "Way" };
+  const axes = (x: unknown, y: unknown) => ({ a: { type: "axes", x, y, names: ["x", "y"] }, l: line });
+  assert.match(said(axes([0, 100], [0, 40])), /empty grid/);
+  assert.doesNotMatch(said(axes([0, 11], [0, 4])), /empty grid/);
+  const time = { time: { duration: 4 } };
+  const fall = (y: string) => ({ a: { type: "axes", x: [0, 5], y: [0, 2], names: ["x", "y"] }, p: { type: "trail", at: ["t", y, 0], about: "Way" } });
+  assert.match(said(fall("2*sin(1.4*t)"), time), /goes on below the axes/);
+  // What falls lands by itself
+  assert.doesNotMatch(said(fall("2*t - t^2"), time), /goes on below the axes/);
+  assert.doesNotMatch(said(fall("2*t - t^2 < 0 ? none : 2*t - t^2"), time), /goes on below the axes/);
+  assert.match(said(axes([0, 11], [0, 4]), { about: "The blue curve is the way" }), /nothing in the scene has that colour/);
+  assert.doesNotMatch(said(axes([0, 11], [0, 4]), { about: "The red curve is the way" }), /nothing in the scene has that colour/);
+  const ball = { b: { type: "sphere", at: ["2*t", "3*t - t^2 + 2", 0], r: 0.3, about: "Ball" } };
+  const vars = { px: { expr: "2*t", unit: "m" }, py: { expr: "3*t - t^2 + 2", unit: "m" } };
+  const flown = { ...time, vars, plots: { way: { over: { t: [0, 4] }, y: [{ expr: "py", x: "px", label: "Way" }], now: "t" } } };
+  const named = { b: { ...ball.b, at: ["px", "py", 0] } };
+  assert.match(said(named, flown), /lone ball/);
+  assert.doesNotMatch(said({ ...named, p: { type: "trail", at: "b", about: "Way" } }, flown), /lone ball/);
+});
+test("a drawn slab takes the shadows, and a ground that is a little longer is shown whole", () => {
+  const ball = { type: "sphere", at: [0, 0.5, 0], r: 0.5 };
+  const base = (nodes: Record<string, unknown>) => { const s = new Stem(doc(nodes, { view: { mode: "3d" } }), { calm: true }); void s.items(true); return s.ground; };
+  assert.equal(typeof base({ b: ball }), "number");
+  assert.equal(base({ b: ball, g: { type: "ground", from: [-2, 0, 0], to: [2, 0, 0] } }), undefined);
+  const wide = (to: number) => new Stem(doc({ a: { ...ball, at: [0, 3, 0] }, b: { ...ball, at: [5, 0.5, 0] }, ground: { type: "box", at: [to / 2, -0.1, 0], size: [to, 0.2, 1], about: "Ground" } }, { view: { mode: "2d" } }), { calm: true }).camera().width;
+  assert.ok(wide(7.5) > 7.5 && wide(40) < 14, `${wide(7.5)} ${wide(40)}`);
+});
+test("a family of curves has a row of its own, and space axes stay close to what stands among them", () => {
+  const curve = (at: string) => ({ over: { x: [0, 6, 60] }, at: ["x", at, 0] });
+  const s = new Stem(doc({ a: { type: "axes", x: [0, 6], y: [-1, 1], names: ["x", "y"] }, k: { type: "line", repeat: { i: 3 }, curve: curve("sin((i+1)*x)/(i+1)"), tone: "muted", about: "Single harmonic, one curve for each" }, w: { type: "line", curve: curve("sin(x)/2"), tone: "ink", about: "Wave" } }), { calm: true });
+  assert.deepEqual(s.block.legend.map((r) => r.label), ["Single harmonic", "Wave"]);
+  const space = (far: number) => doc({ a: { type: "axes", x: [-far, far], y: [-far, far], z: [-far, far] }, r: { type: "arrow", at: [0, 0, 0], vec: [1, 0, 0], label: "r" }, f: { type: "arrow", at: [1, 0, 0], vec: [0, 1, 0], label: "F" }, b: { type: "cylinder", from: [0, -0.4, 0], to: [0, 0, 0], r: 0.1 } }, { view: { mode: "3d" } });
+  const long = (far: number) => check(space(far)).issues.some((i) => /far longer than what stands/.test(i.message));
+  assert.deepEqual([long(4), long(1.1)], [true, false]);
+  const free = new Stem(space(1.1), { calm: true });
+  void free.items();
+  assert.equal(free.ground, undefined);
 });

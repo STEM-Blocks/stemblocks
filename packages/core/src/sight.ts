@@ -2,14 +2,15 @@
  * What a reader would notice. The checker asks two things here: does play change the scene, and does
  * each control change anything? Both stop at the first difference, so a good block costs a few drawings.
  */
-import { inLocale, type Block } from "./block.ts";
+import { defaultMode, modesOf } from "./apart.ts";
+import { infoOf, inLocale, type Block } from "./block.ts";
 import { cameraOf, poseOf, project, type Camera } from "./camera.ts";
 import { copyEnv, type Env } from "./expr.ts";
 import { framesOf } from "./frame.ts";
 import { aspectOf } from "./layout.ts";
 import { light } from "./look.ts";
 import { within } from "./loupe.ts";
-import { Sim, snapped } from "./model.ts";
+import { Sim, snapped, varOf } from "./model.ts";
 import { markerOf, samplePlot } from "./plot.ts";
 import { SceneRunner, type Item } from "./scene.ts";
 import type { Shown } from "./story.ts";
@@ -27,8 +28,8 @@ const COLOUR = 50;
 /** Moments of a run. They keep no beat, or a wheel would be seen after whole turns only */
 const MOMENTS = [0, 0.37, 0.071, 0.19, 0.533, 0.717, 0.893, 1];
 
-export const same = (a: Sight, b: Sight): boolean =>
-  a.n.length === b.n.length && a.names.length === b.names.length && a.names.every((s, i) => s === b.names[i]) && a.n.every((v, i) => v === b.n[i] || Math.abs(v - b.n[i]) < 1 || (v !== v && b.n[i] !== b.n[i]));
+export const same = (a: Sight, b: Sight, tol = 1): boolean =>
+  a.n.length === b.n.length && a.names.length === b.names.length && a.names.every((s, i) => s === b.names[i]) && a.n.every((v, i) => v === b.n[i] || Math.abs(v - b.n[i]) < tol || (v !== v && b.n[i] !== b.n[i]));
 
 /** The scene as numbers. They are copied, because the next drawing may use the same buffers. */
 export function sight(items: readonly Item[], cam: Camera, e: Env, words: boolean): Sight {
@@ -119,8 +120,8 @@ class Eye {
     const say = b.say[beat];
     return JSON.stringify([
       say ? plain(inLocale(say.words, "en"), e) : plain(inLocale(b.about, "en"), e),
-      b.readouts.filter((r) => show.readouts.includes(r.id)).map((r) => fmt(r.f(e), r.digits)),
-      b.legend.filter((r) => r.on(e, b.doc.view?.mode === "2d")).map((r) => fmt(r.f(e), r.digits)),
+      b.readouts.filter((r) => show.readouts.includes(r.id)).map((r) => (r.show && !(r.show(e) > 0) ? "–" : fmt(r.f(e), r.digits))),
+      b.legend.filter((r) => r.on(e, defaultMode(b.doc) === "2d")).map((r) => fmt(r.f(e), r.digits)),
       b.equations.filter((q) => show.equations.includes(q.id)).map((q) => plain(inLocale(q.words, "en"), e)),
     ]);
   }
@@ -166,7 +167,7 @@ function runners(b: Block, at: (q: number) => Env): { nodes: string[]; points: s
 export function* unseen(b: Block, others: readonly Settings[], out: Issue[]): Generator<void, void> {
   const { doc } = b;
   if (!b.scene.nodes.length) return;
-  const modes = [...new Set([doc.view?.mode ?? "3d", ...(doc.view?.modes ?? [])])] as Mode[];
+  const modes = [...new Set([defaultMode(doc), ...modesOf(doc)])] as Mode[];
   const base: Settings = Object.fromEntries(Object.entries(doc.params ?? {}).map(([n, p]) => [n, p.value]));
   const eye = new Eye(b);
 
@@ -193,7 +194,15 @@ export function* unseen(b: Block, others: readonly Settings[], out: Issue[]): Ge
       });
       return Number.isFinite(at[0] + at[1]) && at[0] !== at[1];
     }));
-    if (!moves && !chart()) out.push({ level: "warning", path: "time", message: "Play changes nothing you can see: the scene looks the same at every moment that was tried", hint: "Leave `time` out if nothing happens in time. If something does, let that part of the scene follow `t` or a state" });
+    const staticModel = !doc.states && !doc.fields && !b.program.events?.length;
+    if (!moves && !chart()) out.push({
+      level: "warning",
+      path: "time",
+      message: "Play changes nothing you can see: the scene looks the same at every moment that was tried",
+      hint: staticModel
+        ? 'This model has no states or fields. Remove `time` so there is no unused time bar (do not invent a dummy moving arrow; only if playback is required, move one small named point along a curve with `"show": "t > 0"`)'
+        : "Leave `time` out if nothing happens in time. If something does, let that part of the scene follow `t` or a state",
+    });
   }
 
   // Without states time only adds a show. The reader who does not press play has to see the result all the same,
@@ -273,6 +282,62 @@ export function* unseen(b: Block, others: readonly Settings[], out: Issue[]): Ge
       }
       if (seen) break;
     }
-    if (!seen) out.push({ level: "warning", path: `params.${name}`, message: "This control changes nothing you can see: the scene, the charts and the texts stay the same over its whole range", hint: "Use it in a formula of something that is drawn, or give it `hidden: true`, or take it out" });
+    if (!seen) {
+      out.push({ level: "warning", path: `params.${name}`, message: "This control changes nothing you can see: the scene, the charts and the texts stay the same over its whole range", hint: "Use it in a formula of something that is drawn, or give it `hidden: true`, or take it out" });
+      continue;
+    }
+    // A slider that clearly changes readouts while changing almost nothing in the main scene (e.g. drawn normalised as x/Le)
+    if (!p.hidden && !p.options && p.min !== undefined && p.max !== undefined && b.readouts.length) {
+      yield* eye.put({ ...base, [name]: p.min });
+      yield* twin.put({ ...base, [name]: p.max });
+      const [T, U] = [eye.sim.duration, twin.sim.duration];
+      const qs = T > 0 && U > 0 ? [0, 0.37, 0.71, 1] : [0];
+      let readoutMoved = false;
+      let sceneMoved = false;
+      for (const q of qs) {
+        yield;
+        eye.sim.at(q * T);
+        twin.sim.at(q * U);
+        if (!readoutMoved) {
+          for (const r of b.readouts) {
+            const va = r.f(eye.sim.e), vb = r.f(twin.sim.e);
+            if (Number.isFinite(va) && Number.isFinite(vb) && Math.abs(va - vb) > 0.05 * Math.max(Math.abs(va), Math.abs(vb), 1e-9)) {
+              readoutMoved = true;
+              break;
+            }
+          }
+        }
+        if (!sceneMoved && modes.some((m) => !same(eye.scene(m, false), twin.scene(m, false), 3))) sceneMoved = true;
+        if (sceneMoved) break;
+      }
+      if (readoutMoved && !sceneMoved) {
+        out.push({
+          level: "warning",
+          path: `params.${name}`,
+          message: "Moving this control clearly changes the readouts, but changes almost nothing in the main scene",
+          hint: divided(b, name) ?? "draw it in real units on a fixed scale, so that the change is seen",
+        });
+      }
+    }
   }
+}
+
+/** A formula in the scene that divides by something which follows a control, so that its change is lost. With the value of the start in its place it is seen. */
+function divided(b: Block, control: string): string | undefined {
+  const { doc } = b;
+  const follows = (src: unknown, open: readonly string[] = []): boolean => (String(src).match(/[A-Za-z_]\w*/g) ?? []).some((w) => w === control || (!open.includes(w) && doc.vars?.[w] !== undefined && follows(varOf(doc.vars[w]).expr, [...open, w])));
+  const scene = JSON.stringify(Object.values(doc.nodes).map(({ about: _a, ...n }) => n));
+  const sim = new Sim(b.program);
+  for (const [n, v] of Object.entries(doc.vars ?? {})) {
+    const src = String(varOf(v).expr);
+    const by = /\/\s*([A-Za-z_]\w*)(?!\w|\s*\()/.exec(src);
+    if (!by || !new RegExp(`\\b${n}\\b`).test(scene) || !follows(by[1])) continue;
+    const value = b.program.scope.find(by[1]) === undefined ? NaN : sim.read(by[1]);
+    if (!Number.isFinite(value) || !value) continue;
+    const fixed = `${n}0`;
+    if (b.program.scope.find(fixed) !== undefined) continue;
+    const unit = infoOf(doc, by[1])?.unit;
+    return `"${n}" divides by ${by[1]}, which follows this control, so the change is lost. Divide by a fixed length, its value at the start: "params": { "${fixed}": { "value": ${+value.toPrecision(3)}, ${unit ? `"unit": "${unit}", ` : ""}"hidden": true } }, "vars": { "${n}": { "expr": ${JSON.stringify(src.replace(by[0], by[0].replace(by[1], fixed)))} } }`;
+  }
+  return undefined;
 }

@@ -1,5 +1,6 @@
 /** A document, compiled as a whole, with everything that is wrong with it. */
-import { each, first, sentence } from "./apart.ts";
+import { each, first, realTex, sentence } from "./apart.ts";
+import { ready } from "./cases.ts";
 import { nearest, parse, Scope, type Fn } from "./expr.ts";
 import { shapeOf, shapes } from "./frame.ts";
 import { shapeBy } from "./layout.ts";
@@ -14,6 +15,10 @@ import { compileModel, counts, Sim, tryCompile, type Program } from "./model.ts"
 import { compilePlots, type CPlot } from "./plot.ts";
 import { compileScene, type SceneProgram } from "./scene.ts";
 import { DOC, fields, validateNode } from "./spec.ts";
+import { hiddenIn, type Hidden } from "./withhold.ts";
+import { holdOf } from "./hold.ts";
+import { landed } from "./landed.ts";
+import { lensOf } from "./lens.ts";
 import { checkUnits, figures, isGap, isWhole, stepOf, type Gap } from "./shown.ts";
 import { compileAsk, compileShow, type CAsk, type Shown } from "./story.ts";
 import { checkTex, richText, unitText, type Part } from "./text.ts";
@@ -22,10 +27,12 @@ import { compileLog, type CLogCol } from "./trials.ts";
 import type { Beat, Equation, Issue, Param, Readout, StemDoc, Text } from "./types.ts";
 
 export type Words = Record<string, Part[]>;
-export type CReadout = { id: string; f: Fn; src: string; label?: Text; tex?: string; unit?: string; gap?: Gap; digits: number; step?: number };
+export type CReadout = { id: string; f: Fn; src: string; label?: Text; tex?: string; unit?: string; gap?: Gap; digits: number; step?: number; show?: Fn };
 export type Block = {
   /** As the author wrote it */
-  doc: StemDoc;
+  source: StemDoc;
+  /** Story settings evaluated in reading order. */
+  doc: StemDoc<number>;
   /** The same with its own parts and styles written out, which is what is drawn. Without any it is `doc` itself */
   flat: StemDoc;
   /** Leads a finding about `flat` back to `doc` */
@@ -36,7 +43,11 @@ export type Block = {
   plots: CPlot[];
   readouts: CReadout[];
   log?: CLogCol[];
-  say: { beat: Beat; words: Words; ask?: CAsk; show: Shown }[];
+  /** The conclusions: what each one says, why, and the beat that shows it */
+  learn: { idea: Words; because: Words; beat: string; /** Whether the idea is true, at the end of its beat */ holds?: Fn }[];
+  /** What to watch in each case, by its id */
+  watch: ReadonlyMap<string, Words>;
+  say: { beat: Beat<number>; hide: Hidden; words: Words; ask?: CAsk; show: Shown }[];
   about: Words;
   equations: CEquation[];
   links: LinkGraph;
@@ -121,6 +132,11 @@ export class StemError extends Error {
   }
 }
 
+/** From when to when a beat plays. */
+export const beatSpan = (b: Beat, duration: number): [from: number, to: number] => {
+  const from = Math.min(b.at ?? 0, duration);
+  return [from, isStill(b) || (b.play === false && b.until === undefined) ? from : Math.min(b.until ?? duration, duration)];
+};
 /** Nothing plays in such a beat: it ends where it starts */
 export const isStill = (b: Beat | undefined): boolean => b?.until !== undefined && b.until === (b.at ?? 0);
 
@@ -143,11 +159,14 @@ const nameOf = (q: Readout, about: Info | undefined): Text | undefined => {
   return first(about.about) ?? each(about.about, sentence);
 };
 /** Compiles a document. Check `issues`: with an error in it, the block cannot run. */
-export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: StemDoc } {
-  const shape = validateDoc(doc);
-  if (shape.length) return { issues: shape, doc };
-  const { doc: flat, trace, given } = expand(doc);
-  const program = compileModel(flat);
+export function compileBlock(source: StemDoc): Block | { issues: Issue[]; doc: StemDoc } {
+  const shape = validateDoc(source);
+  if (shape.length) return { issues: shape, doc: source };
+  const { doc: whole, trace, given } = expand(source);
+  const program = compileModel(whole);
+  const flat = program.issues.some((i) => i.level === "error") ? whole : landed(whole, program);
+  program.doc = flat;
+  const doc = ready(source, program, program.issues);
   const scene = compileScene(program);
   const known = (n: string) => infoOf(doc, n);
   const { plots, issues: plotIssues } = compilePlots(program, known);
@@ -172,7 +191,10 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     const q: Readout = typeof r === "string" ? { expr: r } : r;
     const about = known(String(q.expr));
     const c = tryCompile(q.expr, new Scope(scope), `readouts.${i}`, issues);
-    return c ? [{ id: String(q.expr), f: tidy(c, scope), src: String(q.expr), label: q.label ?? about?.label ?? nameOf(q, about), tex: q.tex ?? about?.tex, unit: q.unit ?? about?.unit, gap: isGap(String(q.expr), q.unit ?? about?.unit, known), ...figures(q.digits, about, c.ast, q.unit ?? about?.unit, known) }] : [];
+    const show = q.show === undefined ? undefined : tryCompile(q.show, new Scope(scope), `readouts.${i}.show`, issues)?.f;
+    const label = q.label ?? about?.label ?? nameOf(q, about);
+    const tex = realTex(String(q.expr), q.tex ?? about?.tex, label);
+    return c ? [{ id: String(q.expr), f: tidy(c, scope), src: String(q.expr), label, tex, unit: q.unit ?? about?.unit, gap: isGap(String(q.expr), q.unit ?? about?.unit, known), ...figures(q.digits, about, c.ast, q.unit ?? about?.unit, known), show }] : [];
   });
   const moving = new Set([program.t, ...program.states.map((s) => s.slot), ...program.vars.filter((v) => v.moves).map((v) => v.slot)]);
   const log = compileLog(doc, scope, known, issues, moving);
@@ -193,10 +215,16 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
   const keys = Object.entries(nodes).flatMap(([id, n]) => (n.key ? [{ id, paint: gradientOf((n.map as MapName | undefined) ?? "thermal"), ends: (n.key as Text[]).map((k, i) => words(k, `nodes.${id}.key.${i}`)) }] : []))
     // Parts that share their colours and words share one key
     .filter((k, i, all) => all.findIndex((o) => o.paint === k.paint && String(nodes[o.id].key) === String(nodes[k.id].key)) === i);
+  if (!issues.some((i) => i.level === "error")) {
+    program.held = holdOf(flat, program, scene);
+    program.lens = lensOf(flat, program, scene);
+  }
   const legend = compileLegend(flat, program, scene, issues);
   const seen = new Set<string>();
   // The length of the run may follow the settings, and each beat has its own
   const run = new Sim(program, 2);
+  // A beat may be written for the whole run, also where the page holds before its end
+  run.whole = true;
   const lasts = (values: Readonly<Record<string, number>> | undefined) => {
     for (const n in values) run.set(n, values[n]);
     return issues.some((i) => i.level === "error") ? Infinity : run.duration;
@@ -223,13 +251,18 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
       const near = nearest(id, nodeIds);
       err(`${path}.focus`, `There is no node "${id}"`, near && `Did you mean "${near}"?`);
     }
+    for (const id of beat.ask?.hide ?? []) {
+      if (nodes[id]) continue;
+      const near = nearest(id, nodeIds);
+      err(`${path}.ask.hide`, `There is no node "${id}"`, near && `Did you mean "${near}"?`);
+    }
     if (beat.look !== undefined) checkBeatLook(beat.look, `${path}.look`, links, doc, issues);
     const at = beat.view?.at;
     if (at !== undefined && !nodes[at]) {
       const near = nearest(at, nodeIds);
       err(`${path}.view.at`, `There is no node "${at}"`, near && `Did you mean "${near}"?`);
     }
-    if ((beat.at !== undefined || beat.until !== undefined) && !doc.time) err(`${path}.at`, "There is no time in this document");
+    if ((beat.at !== undefined || beat.until !== undefined) && !doc.time) err(`${path}.at`, "There is no time in this document", `Take it out: { "story": { ${JSON.stringify(beat.id)}: { "at": null, "until": null } } }`);
     if (doc.time) {
       const long = lasts(beat.set);
       for (const k of ["at", "until"] as const) if (beat[k] !== undefined && (beat[k]! < 0 || beat[k]! > long * (1 + 1e-9))) err(`${path}.${k}`, `${beat[k]} is outside the run of ${+long.toPrecision(5)}${typeof doc.time.duration === "string" ? " with the settings of this beat" : ""}`);
@@ -237,9 +270,17 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     if (beat.until !== undefined && beat.at !== undefined && beat.until < beat.at) err(`${path}.until`, "Cannot come before `at`", "The same moment as `at` makes a still beat");
     const still = !doc.time || isStill(beat);
     const guess = beat.ask && compileGuess(beat, `${path}.ask`, { doc: flat, program, scene, plots, still, out: issues, words: (x, at, own, units) => wordsIn(own, (n) => (units.has(n) ? { name: n, kind: "var", unit: units.get(n) } : known(n)))(x, at) });
-    return { beat, words: words(beat.say, `${path}.say`), ask: compileAsk(beat, `${path}.ask`, !still, words, issues, guess), show: compileShow(doc, readouts, i, `${path}.show`, issues) };
+    return { beat, hide: hiddenIn(doc, i, scene), words: words(beat.say, `${path}.say`), ask: compileAsk(beat, `${path}.ask`, !still, words, issues, guess), show: compileShow(doc, readouts, i, `${path}.show`, issues) };
   });
-  for (const [i, c] of (doc.checks ?? []).entries()) for (const k in c.with) if (!doc.params?.[k]) err(`checks.${i}.with.${k}`, `"${k}" is not a parameter`);
+  const watch = new Map((doc.cases ?? []).map((c, i) => [c.id, words(c.watch, `cases.${i}.watch`)]));
+  const learn = (doc.learn ?? []).map((l, i) => {
+    if (!seen.has(l.beat)) {
+      const near = nearest(l.beat, [...seen]);
+      err(`learn.${i}.beat`, `There is no beat "${l.beat}"`, near ? `Did you mean "${near}"?` : "Use the id of the beat in `story` that shows it");
+    }
+    return { idea: words(l.idea, `learn.${i}.idea`), because: words(l.because, `learn.${i}.because`), beat: l.beat, holds: l.holds === undefined ? undefined : tryCompile(l.holds, scope, `learn.${i}.holds`, issues)?.f };
+  });
+  for (const [i, c] of (doc.checks ?? []).entries()) for (const k in c.with) if (!doc.params?.[k]) err(`checks.${i}.with.${k}`, `"${k}" is not a parameter`, k === "t" ? `Take t out of \`with\`, and write "at": ${c.with![k]} beside it: the check then looks at that moment` : undefined);
   const many = (spec: Beat["ensemble"], path: string) => compileEnsemble(spec, path, doc, program, scene, issues);
   const ensembles = doc.ensemble || doc.story?.some((b) => b.ensemble) ? { doc: many(doc.ensemble, "ensemble"), beats: (doc.story ?? []).map((b, i) => many(b.ensemble, `story.${i}.ensemble`)) } : undefined;
   // What a part is given is tested where it is given, also when nothing in the part reads it
@@ -256,7 +297,7 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     issues.push(...bad);
   }
   if (shapes(doc) && !issues.some((i) => i.level === "error")) shapeBy(doc, () => shapeOf({ doc, program }));
-  return { doc, flat, trace, given, program, scene, plots, readouts, log, say, about, equations, links, legend, keys, ensembles, issues: flat === doc ? issues : once(issues.map(trace)) };
+  return { source, doc, flat, trace, given, program, scene, plots, readouts, log, watch, say, learn, about, equations, links, legend, keys, ensembles, issues: flat === doc ? issues : once(issues.map(trace)) };
 }
 export const compiled = (b: ReturnType<typeof compileBlock>): b is Block => "program" in b && !b.issues.some((i) => i.level === "error");
 

@@ -4,16 +4,34 @@
  */
 import type { Camera } from "./camera.ts";
 import { project } from "./camera.ts";
-import { cover, flatten, neutral, shade, type Flat } from "./flat.ts";
+import { cover, flatten, neutral, shade, SUN, turned, type Flat } from "./flat.ts";
 import { INNER } from "./inner.ts";
 import { groundOf, pixelLoupes } from "./loupe.ts";
 import { rgb, type Theme } from "./look.ts";
-import { unit, type V3 } from "./math.ts";
+import { cross, unit, type V3 } from "./math.ts";
 import type { Item } from "./scene.ts";
 
 export type Mark = { n: number; node: string; at: V3 };
 
-export function toPixels(items: readonly Item[], cam: Camera, o: { width: number; theme: Theme; background: string; fade?: (n: string) => number; marks?: Mark[]; /** How many times as thick lines are, 1 by default */ stroke?: number }): { width: number; height: number; data: Uint8Array } {
+/** 1/w plane for a projected 2D polygon on the floor. */
+function shadowPlane(p: V3[]): number[] {
+  let best = 0;
+  let out = [0, 0, 1 / p[0][2]];
+  const a = p[0];
+  for (let i = 1; i + 1 < p.length; i++) {
+    const [b, c] = [p[i], p[i + 1]];
+    const det = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+    if (Math.abs(det) <= best) continue;
+    best = Math.abs(det);
+    const [u, v] = [1 / b[2] - 1 / a[2], 1 / c[2] - 1 / a[2]];
+    const x = (u * (c[1] - a[1]) - v * (b[1] - a[1])) / det;
+    const y = (v * (b[0] - a[0]) - u * (c[0] - a[0])) / det;
+    out = [x, y, 1 / a[2] - x * a[0] - y * a[1]];
+  }
+  return out;
+}
+
+export function toPixels(items: readonly Item[], cam: Camera, o: { width: number; theme: Theme; background: string; fade?: (n: string) => number; marks?: Mark[]; /** How many times as thick lines are, 1 by default */ stroke?: number; /** Height of the floor that catches shadows in 3D */ ground?: number }): { width: number; height: number; data: Uint8Array } {
   const SS = 2;
   const [W, H] = [o.width, Math.round(o.width / cam.aspect)];
   const [w, h] = [W * SS, H * SS];
@@ -27,11 +45,9 @@ export function toPixels(items: readonly Item[], cam: Camera, o: { width: number
     for (let q = 0; q < 3; q++) c[i * 3 + q] += (k[q] - c[i * 3 + q]) * a;
   };
   const hidden = flat.filter((s) => s.behind);
-  const solid = flat.filter((s) => !s.glass && s.alpha > 0.985 && !s.behind);
-  const rest = flat.filter((s) => (s.glass || s.alpha <= 0.985) && !s.behind).sort((a, b) => b.z - a.z);
-  // What lets light through covers a pinned part as well
-  const veil = hidden.length ? new Float64Array(w * h) : null;
-  if (veil) for (const s of rest) if (!s.pale && !s.glass && s.k !== "line") cover(s, w, h, 1, (i, iw) => void (veil[i] = Math.max(veil[i], iw)));
+  const solid = flat.filter((s) => !s.glass && s.alpha >= 0.985 && !s.behind);
+  const rest = flat.filter((s) => (s.glass || s.alpha < 0.985) && !s.behind).sort((a, b) => b.z - a.z);
+  const sheet = (s: Flat) => !s.pale && !s.glass && s.k !== "line";
   // What covers an arrow comes first, then the arrows inside, once in each pixel, and then those in front
   const arrows = flat.filter((s) => s.shines);
   const bodies = arrows.length ? solid.filter((s) => !s.shines) : solid;
@@ -47,11 +63,15 @@ export function toPixels(items: readonly Item[], cam: Camera, o: { width: number
     }));
     for (let i = 0; i < who.length; i++) if (who[i] >= 0) put(i, arrows[who[i]].c, arrows[who[i]].alpha * INNER);
   };
+  let resolving = false;
   const paint = (s: Flat) => {
-    const last = s.alpha > 0.985 && !s.glass;
+    const last = s.alpha >= 0.985 && !s.glass;
     const t = s.k === "line" ? { ...s, r: Math.max(s.r * (o.stroke ?? 1), 1) * SS } : s;
     cover(t, w, h, 1, (i, iw, x, y) => {
-      if (s.behind ? iw * (1 - 3e-3) >= Math.max(near[i], veil![i]) : iw <= near[i] * (1 + 1e-9)) return;
+      if (resolving) {
+        if (near[i] !== -iw) return;
+        near[i] = iw;
+      } else if (s.behind ? iw * (1 - 3e-3) >= near[i] : iw <= near[i] * (1 + 1e-9)) return;
       let [col, a] = [s.c, s.alpha];
       if (s.k === "ball" && s.r > 3) {
         const [nx, ny] = [(x - s.p[0][0][0]) / s.r, (s.p[0][0][1] - y) / s.r];
@@ -68,11 +88,96 @@ export function toPixels(items: readonly Item[], cam: Camera, o: { width: number
     });
   };
   bodies.forEach(paint);
+  if (o.ground !== undefined && cam.dir[1] > 0.02) {
+    const sun = turned(SUN, cam.light);
+    if (sun[1] > 0.08) {
+      const ground = o.ground;
+      const [sx, sz] = [sun[0] / sun[1], sun[2] / sun[1]];
+      const u1 = unit([sun[2], 0, -sun[0]]);
+      const u2 = unit(cross(sun, u1));
+      const mask = new Uint8Array(w * h);
+      const drop = (x: number, y: number, z: number): V3 => {
+        const dy = Math.max(0, y - ground);
+        const q = project(cam, x - dy * sx, ground, z - dy * sz);
+        return [q[0] * w, q[1] * h, q[2]];
+      };
+      const stamp = (pts: V3[]) => {
+        if (pts.some((q) => !(q[2] > 0))) return;
+        const iw = shadowPlane(pts);
+        const poly: Flat = { k: "face", node: "", p: [pts.map((q) => [q[0], q[1]])], iw, z: 0, c: [0, 0, 0], alpha: 1, r: 0 };
+        cover(poly, w, h, 1, (i, d) => {
+          if (d >= near[i] * (1 - 2e-3)) mask[i] = 1;
+        });
+      };
+      for (const it of items) {
+        if (it.t !== "mesh" || it.arrow || it.mark || it.noShadow || it.glass || it.pale || !it.geo.solid || it.n <= 0) continue;
+        const fade = o.fade?.(it.node) ?? 1;
+        const { geo: g } = it;
+        for (let k = 0; k < it.n; k++) {
+          if (it.c[k * 4 + 3] * fade <= 0.5) continue;
+          const m = it.m.subarray(k * 16, k * 16 + 16);
+          if (g.round === "sphere") {
+            const r = Math.hypot(m[0], m[1], m[2]) / 2;
+            const [cx, cy, cz] = [m[12], m[13], m[14]];
+            if (cy + r < ground - 1e-4) continue;
+            const ring: V3[] = [];
+            for (let q = 0; q < 16; q++) {
+              const a = (q / 16) * Math.PI * 2;
+              const [ca, sa] = [Math.cos(a) * r, Math.sin(a) * r];
+              ring.push(drop(cx + u1[0] * ca + u2[0] * sa, cy + u1[1] * ca + u2[1] * sa, cz + u1[2] * ca + u2[2] * sa));
+            }
+            stamp(ring);
+            continue;
+          }
+          for (const face of g.faces) {
+            const ring = face[0];
+            if (ring.length < 3) continue;
+            const pts: V3[] = [];
+            let above = false;
+            for (const vi of ring) {
+              const [x, y, z] = [g.c[vi * 3], g.c[vi * 3 + 1], g.c[vi * 3 + 2]];
+              const wx = m[0] * x + m[4] * y + m[8] * z + m[12];
+              const wy = m[1] * x + m[5] * y + m[9] * z + m[13];
+              const wz = m[2] * x + m[6] * y + m[10] * z + m[14];
+              if (wy >= ground - 1e-4) above = true;
+              pts.push(drop(wx, wy, wz));
+            }
+            if (above) stamp(pts);
+          }
+        }
+      }
+      const inkS: readonly number[] = o.theme.dark ? [0, 0, 0] : [0.05, 0.05, 0.06];
+      const strength = o.theme.dark ? 0.36 : 0.18;
+      for (let py = 0; py < h; py++) {
+        const ny = Math.abs((py + 0.5) / h * 2 - 1);
+        for (let px = 0; px < w; px++) {
+          const i = py * w + px;
+          if (!mask[i]) continue;
+          const edge = 1 - Math.max(Math.abs((px + 0.5) / w * 2 - 1), ny);
+          const e = edge <= 0 ? 0 : edge >= 0.16 ? 1 : (edge / 0.16) ** 2 * (3 - (2 * edge) / 0.16);
+          if (e > 0) put(i, inkS, strength * e);
+        }
+      }
+    }
+  }
   if (arrows.length) {
     inside();
     for (const s of solid) if (s.shines) paint(s);
   }
-  rest.forEach(paint);
+  // As in WebGL, blend only the nearest body, then the nearest pale sheet.
+  // A negative reciprocal depth is a pending sample. The first match consumes
+  // it, without a second full-size image or a second blend at a shared face.
+  resolving = true;
+  for (let pass = 0; pass < 2; pass++) {
+    for (const s of rest) if (sheet(s) && +(s.alpha <= 0.5) === pass) {
+      cover(s, w, h, 1, (i, iw) => {
+        if (iw > Math.abs(near[i]) * (1 + 1e-9)) near[i] = -iw;
+      });
+    }
+    for (const s of rest) if (sheet(s) && +(s.alpha <= 0.5) === pass) paint(s);
+  }
+  resolving = false;
+  for (const s of rest) if (!sheet(s)) paint(s);
   hidden.forEach(paint);
   const data = new Uint8Array(W * H * 4);
   const out = (v: number) => Math.round(Math.min(1, Math.max(0, v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)) * 255);
