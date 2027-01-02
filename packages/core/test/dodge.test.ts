@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { project } from "../src/camera.ts";
 import { arrange } from "../src/dodge.ts";
-import type { Item, LabelItem } from "../src/scene.ts";
+import type { Item, LabelItem, MeshItem } from "../src/scene.ts";
 import { Stem } from "../src/stem.ts";
 import type { StemDoc } from "../src/types.ts";
 
@@ -308,4 +308,39 @@ test("while something moves, a name does not leave its place for a line that onl
   assert.equal(side(4, 2600), "right");
   const ends = [3000, 3300, 3600, 3900].map((now) => side(2.4, now));
   assert.equal(ends[0], "right");
+});
+
+test("dimension labels avoid solid plates when stepping away from arrows", () => {
+  const { label, at, h } = scene({
+    plateBot: { type: "box", at: [1.5, -1.2, 0], size: [6, 0.3, 0.2] },
+    plateTop: { type: "box", at: [1.5, 1.2, 0], size: [6, 0.3, 0.2] },
+    inlet: { type: "arrow", at: [-1.5, 0, 0], vec: [1.2, 0, 0] },
+    gap: { type: "dimension", from: [-1.5, -1, 0], to: [-1.5, 1, 0], offset: [-0.6, 0, 0], label: "H = 10.00 mm" },
+  });
+  const l = label("gap");
+  const [, ly] = at(l.at);
+  const [, botY] = at([1.5, -1.2, 0]);
+  assert.ok(Math.abs(ly - botY) > 12, `dimension label landed on lower plate: ly=${ly}, botY=${botY}, h=${h}`);
+});
+
+test("arrows with tiny world-unit tipSize still render a visible cone arrowhead wider than the shaft", () => {
+  const s = new Stem({
+    stem: 1, id: "arr", title: "Arrows", about: "Arrowheads stay visible.",
+    view: { mode: "3d", center: [0, 0, 0], width: 1 },
+    nodes: {
+      tiny: { type: "arrow", at: [0, 0, 0], vec: [0.3, 0, 0], r: 0.009, tipSize: 0.028 },
+      normal: { type: "arrow", at: [0, 0.1, 0], vec: [0.3, 0, 0], r: 0.009, tipSize: 1.5 },
+      none: { type: "arrow", at: [0, 0.2, 0], vec: [0.3, 0, 0], r: 0.009, tip: "none" },
+    },
+  } as unknown as StemDoc, { calm: true });
+  const meshes = s.items(true).filter((i): i is MeshItem => i.t === "mesh" && !!i.arrow);
+  const scale = (m: MeshItem) => ({ w: Math.hypot(m.m[0], m.m[1], m.m[2]), h: Math.hypot(m.m[4], m.m[5], m.m[6]) });
+  const tinyParts = meshes.filter((m) => m.node === "tiny").map(scale);
+  assert.equal(tinyParts.length, 2, "shaft + cone");
+  const [shaft, head] = tinyParts;
+  assert.ok(head.w >= shaft.w * 1.9, `head width ${head.w} too small for shaft width ${shaft.w}`);
+  assert.ok(head.h >= shaft.w * 1.6, `head length ${head.h} too small for shaft width ${shaft.w}`);
+  const normalParts = meshes.filter((m) => m.node === "normal").map(scale);
+  assert.ok(normalParts[1].w > head.w, "larger normal tipSize stays larger");
+  assert.equal(meshes.filter((m) => m.node === "none").length, 1, "tip=none still draws only shaft");
 });

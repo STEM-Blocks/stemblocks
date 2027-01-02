@@ -94,9 +94,16 @@ export function StemSave(props: ComponentProps<typeof Button>) {
 export function StemPinned(props: ComponentProps<"div">) {
   const { stem, words } = useBlock();
   const { pin, params, doc } = useSnap(stem);
-  const on = useSnap(stem, () => !!stem.pinned);
-  const crowded = useSnap(stem, () => !!stem.pinned?.crowded);
-  const beside = useSnap(stem, () => !!stem.pinned?.separated);
+  const pinned = useSnap(stem, () => stem.pinned);
+  const [, refresh] = useState(0);
+  const on = !!pinned;
+  const crowded = !!pinned?.crowded;
+  const beside = !!(pinned?.separated || pinned?.of.beside);
+  useEffect(() => {
+    if (!pinned) return;
+    if (Boolean(pinned.separated || pinned.of.beside) !== beside || pinned.crowded !== crowded) refresh((n) => n + 1);
+    return pinned.onSettle(() => refresh((n) => n + 1));
+  }, [pinned, beside, crowded]);
   const many = useSnap(stem, () => stem.ensemble?.of ?? null);
   const own = Object.entries(doc.params ?? {}).filter(([n, p]) => pin && pin.params[n] !== params[n] && !(p.hidden && !p.label));
   const name = pin && (said(stem, pin.label) || own.map(([n, p]) => `${said(stem, p.label) || n} ${valueOf(stem, p, pin.params[n])}`).join(", "));
@@ -244,6 +251,14 @@ export function Difference({ of }: { of: Compared }) {
 type Compared = { f: (e: Float64Array) => number; digits: number; /** With it the number follows the unit that the reader chose */ unit?: string; src?: string; show?: (e: Float64Array) => number };
 function Apart({ of: { f, digits, unit, src, show } }: { of: Compared }) {
   const { stem, words } = useBlock();
+  const pinned = useSnap(stem, () => stem.pinned);
+  const [, refresh] = useState(0);
+  const beside = !!(pinned?.separated || pinned?.of.beside);
+  useEffect(() => {
+    if (!pinned) return;
+    if (Boolean(pinned.separated || pinned.of.beside) !== beside) refresh((n) => n + 1);
+    return pinned.onSettle(() => refresh((n) => n + 1));
+  }, [pinned, beside]);
   const text = () => {
     const pin = stem.pinned;
     if (!pin || (show && !(show(stem.env) > 0))) return "";
@@ -252,7 +267,7 @@ function Apart({ of: { f, digits, unit, src, show } }: { of: Compared }) {
     // As many decimals as the value beside it, and nothing left of rounding
     const { k, b } = changeOf({ unit }, stem.env) ?? { k: 1, b: 0 };
     const most = Math.max(topOf(src, v, stem.env), Math.abs(v), Math.abs(was));
-    return Math.abs(v - was) <= most * 1e-6 ? "" : `${(pin.separated ? words.compared : words.pinned).toLowerCase()} ${fmt(was * k + b, digits, stem.locale, most * k)}`;
+    return Math.abs(v - was) <= most * 1e-6 ? "" : `${(pin.separated || pin.of.beside ? words.compared : words.pinned).toLowerCase()} ${fmt(was * k + b, digits, stem.locale, most * k)}`;
   };
   const ref = useLive<HTMLElement>(stem, (el) => {
     const s = text();

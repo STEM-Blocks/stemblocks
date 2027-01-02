@@ -71,10 +71,37 @@ export class Pin {
   private scratch: Env | null = null;
   private readonly kept = new Map<CPlot, { key: string; curves: Sampled }>();
   private readonly units: { now: ShownUnits };
+  private readonly listeners = new Set<() => void>();
   constructor(block: Block, of: Pinned, units: { now: ShownUnits } = { now: {} }) {
     this.block = block;
     this.units = units;
     this.of = of;
+  }
+  /** Calls f when `settled`, `separated` or `crowded` changes. */
+  onSettle(f: () => void): () => void {
+    this.listeners.add(f);
+    return () => void this.listeners.delete(f);
+  }
+  private notify(): void {
+    for (const f of this.listeners) f();
+  }
+  /** Moments of the active compare beat, so a still or partial beat is not sized for hidden steps of the run. */
+  private times(duration: number, full: readonly number[]): number[] {
+    if (!duration) return [0];
+    if (this.of.by === "document") {
+      const beat = this.block.doc.story?.find((b) => {
+        const p = b.pin;
+        if (!p || p.beside !== this.of.beside || p.scene !== this.of.scene || p.label !== this.of.label) return false;
+        return !p.set || Object.entries(p.set).every(([n, v]) => typeof v !== "number" || this.of.params[n] === v);
+      });
+      if (beat && (beat.at !== undefined || beat.until !== undefined)) {
+        const from = Math.max(0, Math.min(duration, beat.at ?? 0));
+        const to = Math.max(from, Math.min(duration, beat.until ?? duration));
+        if (Math.abs(to - from) < 1e-6) return [from];
+        return [from, from + (to - from) / 3, from + (2 * (to - from)) / 3, to];
+      }
+    }
+    return full.map((k) => k * duration);
   }
   /** Solutions are shared between models, so the setting that was just on the screen is not solved again. */
   get sim(): Sim {
@@ -122,12 +149,15 @@ export class Pin {
     if (of.beside !== undefined || of.scene !== undefined || of.by === "reader" || this.block.scene.loupes.size || sim.live || this.same(params)) {
       this.settled = true;
       this.separated = !!of.beside;
-      if (!this.separated || sim.live || sim.known < Infinity) return;
+      if (!this.separated || sim.live || sim.known < Infinity) {
+        this.notify();
+        return;
+      }
       const reach = new Reach();
       for (const values of [params, of.params]) {
         for (const n in of.params) sim.set(n, values[n] ?? of.params[n]);
-        for (const k of sim.duration ? [0, 0.25, 0.5, 0.75, 1] : [0]) {
-          sim.at(k * sim.duration);
+        for (const moment of this.times(sim.duration, [0, 0.25, 0.5, 0.75, 1])) {
+          sim.at(moment);
           reach.add(runner.items(o), sim.e);
         }
       }
@@ -135,6 +165,7 @@ export class Pin {
       this.reach = reach;
       this.when = NaN;
       this.at(t);
+      this.notify();
       return;
     }
     // While a run is worked out in pieces there is nothing to compare yet
@@ -147,8 +178,8 @@ export class Pin {
       const { duration } = sim;
       const said: Map<string, string>[] = [];
       words.push(said);
-      return (duration ? [0.25, 0.5, 0.75, 1] : [0]).map((k) => {
-        sim.at(k * duration);
+      return this.times(duration, [0.25, 0.5, 0.75, 1]).map((moment) => {
+        sim.at(moment);
         reach.add(runner.items(o), sim.e);
         const items = runner.items(o);
         said.push(new Map(items.flatMap((i) => (i.t === "label" && i.alpha > 0.3 ? [[i.key, plain(i.text, i.values ?? sim.e)] as const] : []))));
@@ -178,6 +209,7 @@ export class Pin {
     if (this.separated) this.reach = reach;
     this.when = NaN;
     this.at(t);
+    this.notify();
   }
   private changed(all: readonly Item[], live: readonly Item[], o: SceneOptions): { out: Item[]; parts: { solid: number; drawn: number } } {
     this.drifts ??= this.wander(o);
@@ -228,6 +260,7 @@ export class Pin {
     if (flat > 0 && flat < 1) return out.filter((i) => i.t !== "label" && i.t !== "loupe" && (i.turn ? !full[i.turn.drawn ? "drawn" : "solid"] : !full.solid || !full.drawn));
     if (flat ? full.drawn : full.solid) {
       this.crowded = true;
+      this.notify();
       return [];
     }
     return out;

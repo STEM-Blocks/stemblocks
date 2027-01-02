@@ -642,14 +642,26 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     }
   }
 
-  // Place dimension labels now that arrow shafts are known, so they dodge arrows crossing the line
+  // Place dimension labels now that shafts, solids and lines are known, so they dodge arrows and plates
   const dimHit = (x0: number, y0: number, x1: number, y1: number, node: string): number => {
     let p = 0;
+    const bx: Box = [x0, y0, x1, y1];
     for (let i = 0; i < nm; i++) {
-      if (!meshSegArrow[i] || meshSegNodes[i] === node) continue;
+      if (meshSegNodes[i] === node) continue;
       const j = i * 4;
       const r = meshSegHalf[i] + BREATH;
-      p += crossing(x0 - r, y0 - r, x1 + r, y1 + r, meshSegs[j], meshSegs[j + 1], meshSegs[j + 2], meshSegs[j + 3]) * 3;
+      p += crossing(x0 - r, y0 - r, x1 + r, y1 + r, meshSegs[j], meshSegs[j + 1], meshSegs[j + 2], meshSegs[j + 3]) * (meshSegArrow[i] ? 3 : 2);
+    }
+    for (let i = 0; i < ns; i++) {
+      if (solidNodes[i] === node) continue;
+      const j = i * 4;
+      p += coverPad(bx, solids[j], solids[j + 1], solids[j + 2], solids[j + 3], 2) * 2;
+    }
+    for (const q of large) p += coverPad(bx, q[0], q[1], q[2], q[3], 2) * 2;
+    for (let i = 0; i < n; i++) {
+      if (segNodes[i] === node || segWeight[i] < 0.45) continue;
+      const j = i * 4;
+      p += segWeight[i] * crossing(x0 - 1, y0 - 1, x1 + 1, y1 + 1, segs[j], segs[j + 1], segs[j + 2], segs[j + 3]) * 1.2;
     }
     return p;
   };
@@ -706,9 +718,8 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
   const thin = new Set<string>();
   for (const i of items) if (i.t === "line") thin.add(i.node);
   for (const i of items) if (i.t === "mesh") thin.delete(i.node);
-  /** What is drawn in both of two pictures keeps its name in both. A caption that belongs to no part is there once */
-  const drawn = new Set<string>();
-  if (two) for (const i of items) if (i.t !== "label") drawn.add(i.node);
+  const cellW = two && cam.across ? w / 2 : w;
+  const cellH = two && cam.across === false ? h / 2 : h;
   for (const l of items) {
     if (l.t !== "label" || l.alpha < 0.2) continue;
     see(l.at[0], l.at[1], l.at[2]);
@@ -726,14 +737,6 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       }
     }
     const marked = counted.has(l) || (!l.inside && !l.split && !isAxisNumber(l) && centred(l, x, y));
-    if (two && !marked && l.key.startsWith("pin:") && !drawn.has(l.node) && !isAxisNumber(l)) {
-      const key = l.key.slice(4);
-      const live = items.find((q): q is LabelItem => q.t === "label" && q.key === key && q.alpha >= 0.2);
-      if (live && plain(live.text, live.values ?? env, o.locale) === plain(l.text, l.values ?? env, o.locale)) {
-        l.alpha = 0;
-        continue;
-      }
-    }
     if (marked) {
       if (!l.alpha) continue;
       taken.push(boxOf(l.side, x, y, wide(l), tall(l), [0, 0, 0, 0]));
@@ -748,7 +751,19 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     }
     // The name of a case stands over its picture, and the names in the picture step aside
     if (l.inside || l.split || l.key.startsWith("case:") || (l.side === "center" && !l.spots && ownSolid(l.node))) {
-      taken.push(boxOf(l.side, x, y, wide(l), tall(l), [0, 0, 0, 0]));
+      const b = boxOf(l.side, x, y, wide(l), tall(l), [0, 0, 0, 0]);
+      if (l.key.startsWith("case:") || l.split) {
+        const second = l.key === "case:1" || l.key.startsWith("pin:");
+        const [dx, dy] = slid(b, x, y, cellW, cellH, 4, second ? w - cellW : 0, second ? h - cellH : 0);
+        if (dx || dy) {
+          l.at = shifted(dx, dy, l.at);
+          b[0] += dx;
+          b[2] += dx;
+          b[1] += dy;
+          b[3] += dy;
+        }
+      }
+      taken.push(b);
       continue;
     }
     const shaft = l.free ?? l.shaft;
@@ -813,8 +828,6 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
   /** Curves that have a name. Where two of them meet, a name could be that of either */
   const named = new Set(fixedNames.filter((q) => q.l.spots?.length).map((q) => q.l.node));
 
-  const cellW = two && cam.across ? w / 2 : w;
-  const cellH = two && cam.across === false ? h / 2 : h;
   const box: Box = [0, 0, 0, 0];
   const { places } = o;
   if (places) {
@@ -828,7 +841,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       const b = placed(p, n, [0, 0, 0, 0]);
       const [x, y] = q ?? [n.x, n.y];
       const second = key.startsWith("pin:");
-      const [dx, dy] = slid(b, x, y, cellW, cellH, fixed && !n.shaft ? 0 : AIR, second ? w - cellW : 0, second ? h - cellH : 0);
+      const [dx, dy] = slid(b, x, y, cellW, cellH, fixed && !n.shaft ? 4 : AIR, second ? w - cellW : 0, second ? h - cellH : 0);
       return { box: [b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy], x, y, lead: p.lead, side: p.way ? "center" : p.side };
     };
     for (let k = 0; k < names.length; k++) {
@@ -846,7 +859,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       const b = to.box;
       if (from) for (let i = 0; i < 4; i++) b[i] = mix(from.box[i], b[i], places.part);
       let over = 0;
-      for (const t of taken) over = Math.max(over, cover(b, t) / (n.wide * n.high));
+      for (const t of taken) over = Math.max(over, cover(b, t) / Math.max(1, Math.min(n.wide * n.high, (t[2] - t[0]) * (t[3] - t[1]))));
       const last = memory?.get(l.key);
       const gone = over > (last?.gone ? 0.05 : 0.15);
       memory?.set(l.key, { side: to.side, first: l.free?.side ?? l.autoSide ?? l.side, ...(gone && { gone }) });
@@ -955,17 +968,14 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     const hardCost = (b: Box): number => handlePenalty(b) + solidPenalty(b) + labelPenalty(b);
 
     /** How far it slides to be whole inside the picture, as long as what it names is there. So it moves along the edge and does not hop */
-    const [outX, outY] = [Math.min(Math.max(x, 0), w) - x, Math.min(Math.max(y, 0), h) - y];
-    // Words that the author placed by a side may stand close to the edge, among others that were placed with them
-    const air = fixedSide && !own ? 0 : AIR;
+    const air = fixedSide && !own ? 4 : AIR;
     const pin = l.key.startsWith("pin:");
     const left = pin ? w - cellW : 0;
     const top = pin ? h - cellH : 0;
     let slideX = 0;
     let slideY = 0;
     const slide = (b: Box) => {
-      slideX = long + 2 * AIR < cellW ? Math.max(0, left + air - b[0] - outX) - Math.max(0, b[2] + outX - left - cellW + air) : 0;
-      slideY = high + 2 * AIR < cellH ? Math.max(0, top + air - b[1] - outY) - Math.max(0, b[3] + outY - top - cellH + air) : 0;
+      [slideX, slideY] = slid(b, x, y, cellW, cellH, air, left, top);
     };
     /** How long the lines are that run through a box, up to `most` */
     const drawnOver = (x0: number, y0: number, x1: number, y1: number, most: number): number => {

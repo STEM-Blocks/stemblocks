@@ -136,11 +136,45 @@ test("names forget where they stepped aside for two pictures when there is one a
   assert.ok(!memory.has("case:"));
 });
 
-test("the second picture names its parts and its changed readings, and does not repeat a caption", () => {
+test("both pictures keep their part labels, standalone labels, and broken dimension lines", () => {
   const d = doc({ beside: true });
-  const { s, items, other, cam } = shown({ ...d, nodes: { ...d.nodes, caption: { type: "label", at: [2, 0, 0], text: "Stack" } } } as StemDoc);
+  const { s, items, other, cam } = shown({
+    ...d,
+    nodes: {
+      ...d.nodes,
+      caption: { type: "label", at: [2, 0, 0], text: "Stack" },
+      span: { type: "dimension", from: [-1.5, -0.8, 0], to: [1.5, -0.8, 0], label: "Width" },
+    },
+  } as StemDoc);
   s.arrange([...items, ...other], cam, 700, 700 / cam.aspect);
   const held = (id: string) => items.find((i): i is LabelItem => i.t === "label" && i.key.startsWith("pin:" + id))!;
-  assert.equal(held("caption").alpha, 0);
-  assert.ok(held("top").alpha > 0);
+  assert.ok(held("caption").alpha > 0, "standalone labels stay visible in the second picture");
+  assert.ok(held("top").alpha > 0, "changed readings stay visible in the second picture");
+  assert.ok(held("span").alpha > 0 && held("span").split, "dimension labels keep their line break in the second picture");
+});
+
+test("Pin notifies listeners when settle determines side-by-side mode, and scopes Reach to a still compare beat", () => {
+  let calls = 0;
+  const d = {
+    stem: 1, id: "steps", title: "Steps", about: "Steps over time.",
+    time: { duration: 10 },
+    view: { mode: "2d" },
+    params: { n: { label: "Parts", value: 4, min: 2, max: 6, step: 1 } },
+    nodes: {
+      bar: { type: "box", repeat: { i: "n" }, at: ["i*0.6", 0, 0], size: [0.5, 0.4, 0.1] },
+      late: { type: "box", at: [0, -4, 0], size: [6, 0.5, 0.1], show: "t > 8" },
+    },
+    story: [{ id: "cmp", title: "Compare", say: "Compare at t=5.", at: 5, until: 5, set: { n: 6 }, pin: { set: { n: 3 } } }],
+  } as unknown as StemDoc;
+  const s = new Stem(d, { calm: true });
+  s.goto("cmp");
+  const off = s.pinned!.onSettle(() => calls++);
+  const items = s.items(true);
+  const cam = s.camera();
+  s.comparison(items, cam, true);
+  off();
+  assert.equal(calls, 1, "onSettle fired once");
+  assert.equal(s.pinned!.separated, true);
+  // At t=5 the late box at y=-4 is hidden, so the compare layout should stay large rather than shrinking for t>8
+  assert.ok(cam.offset![2] > 0.7, `expected scale > 0.7 without late step, got ${cam.offset![2]}`);
 });

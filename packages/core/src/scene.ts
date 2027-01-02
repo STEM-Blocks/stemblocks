@@ -1004,11 +1004,13 @@ export class SceneRunner {
           const thick = p.r ? (p.r as Fn)(e) : Math.min(u * 0.55, gap * 0.14);
           if (!(L > thick * 0.6) || !Number.isFinite(L)) return;
           const tip = (raw.tip as string | undefined) ?? "cone";
-          const large = (raw.tipSize as number | undefined) ?? 1;
+          const rawTip = raw.tipSize as number | undefined;
+          // Authors sometimes give tipSize in world units (e.g. 0.028 when r = 0.009) instead of a multiplier.
+          const large = rawTip === undefined ? 1 : rawTip < 0.25 ? clamp(rawTip >= thick * 0.5 && rawTip <= L * 0.6 ? rawTip / (thick * 3.5) : rawTip, 0.75, 2) : rawTip;
           // A short arrow is thin as well, or its shaft would be wider than its head; keep a minimum readable thickness
           const r = !p.r && (tip === "cone" || tip === "both") ? Math.min(thick, Math.max(L * (tip === "both" ? 0.105 : 0.157), Math.min(u * 0.34, L * 0.22)) * large) : thick;
-          const h = tip === "none" ? 0 : tip === "bar" ? r * 1.4 * large : tip === "dot" ? Math.min(r * 5 * large, L * 0.6) : Math.min(r * 6.5 * large, L * (tip === "both" ? 0.4 : 0.62));
-          const w = tip === "bar" ? r * 6 * large : tip === "dot" ? h : Math.min(r * 2.55 * large, h * 0.5) * 2;
+          const h = tip === "none" ? 0 : tip === "bar" ? r * 1.4 * large : tip === "dot" ? Math.min(r * 5 * large, L * 0.6) : Math.min(Math.max(r * 6.5 * large, r * 3.2), L * (tip === "both" ? 0.4 : 0.62));
+          const w = tip === "bar" ? r * 6 * large : tip === "dot" ? h : Math.max(Math.min(r * 2.55 * large, h * 0.5) * 2, Math.min(r * 3.8, h * 1.1));
           const tail: V3 = raw.head ? (d.map((x) => -x) as V3) : [0, 0, 0];
           const dir = unit(d);
           const neck = tail.map((x, i) => x + dir[i] * (L - h)) as V3;
