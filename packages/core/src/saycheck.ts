@@ -88,7 +88,7 @@ function askSetIssues(b: Block, out: Issue[]): void {
     if (!changed.length) continue;
     const question = pick(beat.ask.question)
       .replace(/\\text\{([^}]*)\}/g, "$1")
-      .replace(/[\$°]/g, "")
+      .replace(/[$°]/g, "")
       .replace(/[−–]/g, "-");
     let flagged = false;
     // 1. Held equation: "keeping az - p = 90", "holding R = 0.3", "maintaining a + b = 10"
