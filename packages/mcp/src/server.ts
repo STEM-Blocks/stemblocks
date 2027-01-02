@@ -348,51 +348,67 @@ export function createServer({ roots, pool, write = false, workspace = false }: 
     return { content: [text(parts.join("\n\n"))] };
   });
 
-  const settingsOf = (about: string) => z.record(z.string(), z.unknown()).optional().describe(about);
-  const some = (about: string) => z.array(z.string().max(100)).max(100).optional().describe(about);
+  const settingsOf = (about: string) => z.record(z.string(), z.unknown()).nullish().describe(about);
+  const some = (about: string) => z.array(z.string().max(100)).max(100).nullish().describe(about);
   const anything = (about: string) => z.unknown().optional().describe(about);
   // Loose on purpose: a slip in a field is repaired or told with all the others, and the work is not lost
-  const beat = { title: z.string().optional(), at: number.optional(), until: number.optional().describe("The moment at which the idea is seen best, such as just before the landing. The run stops there. Without it the run goes to its end"), show: some("Plots, readouts, equations or controls beside the scene in this beat") };
+  const beat = { title: z.string().nullish(), at: number.nullish(), until: number.nullish().describe("The moment at which the idea is seen best, such as just before the landing. The run stops there. Without it the run goes to its end"), show: some("Plots, readouts, equations or controls beside the scene in this beat") };
+  const stripNulls = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(stripNulls);
+    if (isMap(v)) return Object.fromEntries(Object.entries(v).filter(([, x]) => x !== null && x !== undefined).map(([k, x]) => [k, stripNulls(x)]));
+    return v;
+  };
+  const LESSON_NULL_HINT = "Each lesson field must be an object (e.g. look: { at, say }, ideas: [{ idea, because }]), not null — do not skip stem_make";
   server.registerTool("stem_make", {
     title: "Write a new block in one call",
     description: `Writes the .json file of a block, in place of a file tool: from its model, its scene and a short lesson. For a file that exists already give its path and only the lesson. Write only what is special here. It writes the story with all its settings, keeps parts out of sight until their idea, sets up the question and the comparison, repairs slips, checks, ${write ? "saves, " : ""}and shows the end of each beat in one picture. Then change it with stem_patch. The sections are those of the format (stem_guide); only lesson is special.`,
     inputSchema: z.looseObject({
-      title: z.string().optional().describe('The mechanism, as in "How a capacitor charges". Not a question'),
-      about: z.string().optional().describe("Two sentences: what this is, and what to try first. Not the answer"),
+      title: z.string().nullish().describe('The mechanism, as in "How a capacitor charges". Not a question'),
+      about: z.string().nullish().describe("Two sentences: what this is, and what to try first. Not the answer"),
       params: anything("The controls: names, ranges, start values and units exactly as in the task. Constants with hidden: true"),
       vars: anything("Formulas, each with unit and label"), fns: anything("Functions"), states: anything("init and rate"), time: anything("duration. Leave it out when nothing runs"),
       nodes: anything("The scene"), plots: anything("Charts"), readouts: anything("Names of the values that the task asks for"), equations: anything("Equations"), cases: anything('Buttons, when there are several shapes or parts, each alone first and then together: [{"id", "label", "watch", "set"}]'), view: anything('Mostly left out. {"up": "z"} for a task with z up'),
       checks: anything("Two or more that would fail if the science were wrong. One must not reuse your own formulas"),
       lesson: z.looseObject({
-        look: z.looseObject({ ...beat, say: z.string(), set: settingsOf("Controls that differ from their start") }).optional().describe("The start: names the main part and what to watch. No result yet"),
+        look: z.looseObject({ ...beat, say: z.string(), set: settingsOf("Controls that differ from their start") }).nullish().describe("The start: names the main part and what to watch. No result yet"),
         ideas: z.array(z.looseObject({
           ...beat, idea: z.string().describe("One sentence that the reader can say afterwards"),
-          say: z.string().optional().describe("What to see in the picture now, with live values such as {v}. One or two short sentences"),
+          say: z.string().nullish().describe("What to see in the picture now, with live values such as {v}. One or two short sentences"),
           because: z.string().describe("The cause in steps: what acts, on what, and so what. \"The weight of the water above presses on the hole. Less water presses less, so the jet slows down\", and not \"pressure and flow balance\". It is shown after say"),
           holds: anything("A comparison that is true at the end of this beat if the picture shows the idea"),
           set: settingsOf("Controls that differ from their start, for an idea about one case. All others go back to it"),
           parts: some("Nodes that this idea is about. The others fade"),
           reveal: some("Nodes that give this idea away. They stay out of sight until this beat"),
-        })).optional().describe("Two to four, in the order of the story"),
+        }).nullable()).nullish().describe("Two to four, in the order of the story"),
         predict: z.looseObject({
           question: z.string(), right: anything('{"text", "reply"}'), wrong: anything('[{"text", "reply"}]: what people believe, and what the picture shows instead'),
-          idea: z.number().optional().describe("Before which idea it is asked. By default the one that the question is about"), set: settingsOf("The case that the question asks about. The answer shows it by itself"),
-        }).optional().describe("Always send it: one question about what people get wrong. What is asked must not stand on the screen before: not in look, not as a value, and the part that answers it goes in reveal"),
+          idea: z.number().nullish().describe("Before which idea it is asked. By default the one that the question is about"), set: settingsOf("The case that the question asks about. The answer shows it by itself"),
+        }).nullish().describe("Always send it: one question about what people get wrong. What is asked must not stand on the screen before: not in look, not as a value, and the part that answers it goes in reveal"),
         why: z.looseObject({
           ...beat, question: z.string().describe('The hardest "why" of the topic, as in "Why does the speed rise again?"'),
           say: z.string().describe("What the picture proves, step by step, with live values"),
           reveal: some("Nodes that DRAW the reason and are there in this beat alone: a force split into its two parts, the one slice and its bar in the same colour, the part near the limit enlarged, what is lost and what is gained as two equal areas"),
-          parts: some("Other nodes that it is about"), set: settingsOf("Controls that differ from their start"), idea: z.string().optional().describe("The reason in one sentence"), holds: anything("A comparison that is true then"),
-        }).optional().describe("Only when the reason can be drawn and the ideas do not show it yet. It is one more step, so leave it out when an idea says it already"),
-        compare: z.looseObject({ ...beat, say: z.string(), set: settingsOf("The strong case"), against: settingsOf("The pale case"), }).optional().describe("Always send it: one control at two values, seen at the same time, far enough apart to look different"),
-        rule: z.looseObject({ ...beat, tex: z.string().optional(), symbols: anything('Each symbol in words: {"m": "the mass"}'), say: z.string().optional().describe("The rule in words, for children instead of tex"), try: z.string().optional().describe("One thing to find out with a control") }).optional(),
-      }).optional(),
-      path: z.string().max(1000).optional().describe("A block file that exists. Send the lesson with it, and sections only when they change"),
-      save_to: z.string().max(1000).optional().describe(write ? "The new .json file" : "Not available: the server was started without --write"),
+          parts: some("Other nodes that it is about"), set: settingsOf("Controls that differ from their start"), idea: z.string().nullish().describe("The reason in one sentence"), holds: anything("A comparison that is true then"),
+        }).nullish().describe("Only when the reason can be drawn and the ideas do not show it yet. It is one more step, so leave it out when an idea says it already"),
+        compare: z.looseObject({ ...beat, say: z.string(), set: settingsOf("The strong case"), against: settingsOf("The pale case"), }).nullish().describe("Always send it: one control at two values, seen at the same time, far enough apart to look different"),
+        rule: z.looseObject({ ...beat, tex: z.string().nullish(), symbols: anything('Each symbol in words: {"m": "the mass"}'), say: z.string().nullish().describe("The rule in words, for children instead of tex"), try: z.string().nullish().describe("One thing to find out with a control") }).nullish(),
+      }).nullish(),
+      path: z.string().max(1000).nullish().describe("A block file that exists. Send the lesson with it, and sections only when they change"),
+      save_to: z.string().max(1000).nullish().describe(write ? "The new .json file" : "Not available: the server was started without --write"),
     }),
     annotations: write ? { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } : READS,
-  }, async ({ path: from, save_to: target, ...given }, ctx) => {
+  }, async ({ path: rawFrom, save_to: rawTarget, ...rawGiven }, ctx) => {
     try {
+      const from = rawFrom ?? undefined;
+      const target = rawTarget ?? undefined;
+      const given: Record<string, unknown> = Object.fromEntries(Object.entries(rawGiven).filter(([k, v]) => k === "lesson" || (v !== null && v !== undefined)));
+      if (given.lesson === null) throw new Error(LESSON_NULL_HINT);
+      if (isMap(given.lesson)) {
+        if (given.lesson.look === null || given.lesson.ideas === null || (Array.isArray(given.lesson.ideas) && given.lesson.ideas.some((x) => x === null))) {
+          throw new Error(LESSON_NULL_HINT);
+        }
+        given.lesson = stripNulls(given.lesson);
+      }
       let [input, save_to, old]: [Record<string, unknown>, string | undefined, string | undefined] = [given, target ?? (write ? from : undefined), undefined];
       // Only a lesson means the file that stands there, under whichever name it comes
       const file = given.nodes === undefined && given.document === undefined ? from ?? target ?? last : undefined;

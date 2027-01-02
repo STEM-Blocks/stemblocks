@@ -249,6 +249,132 @@ function named(s: string, known: Symbols): string {
   }).replace(/\s*\ue000/g, ""));
 }
 
+// ------------------------------------------------------------------ magnitude labels
+
+/** Matches `|X| = {expr...}` (and TeX forms like `$|M_z|$ = {Mz:1}` or `$\|F\| = {F:1}$`). */
+const MAG_EQ = /((?:\\left)?(?:\|(?!\|)|\\\||\\lvert\b))([^|\n{}]*(?:\{[^{}]*\}[^|\n{}]*)*)((?:\\right)?(?:\|(?!\|)|\\\||\\rvert\b))(\$?\s*(?:=|≈|\\approx)\s*\$?)\{([^{}]+)\}/g;
+
+/** Splits a live value slot `expr:digits|unit` without mistaking `|x|` bars for a unit separator. */
+export function splitSlot(s: string): { body: string; digits: string; unit?: string } {
+  const cut = /^(.*[^|])\|(?!\|)([^|]*)$/.exec(s);
+  const open = cut && cut[1].replaceAll("||", "").split("|").length % 2 === 0;
+  const [, left, unit] = cut && !open ? cut : [null, s, undefined];
+  const d = /^(.*)(:\s*\d\s*)$/.exec(left!);
+  const count = (x: string, c: string) => x.split(c).length - 1;
+  const hasDigits = !!d && count(d[1], "?") === count(d[1], ":");
+  return { body: (hasDigits ? d[1] : left!).trim(), digits: hasDigits ? d[2].trim() : "", unit };
+}
+
+/** Whether `expr` is already wrapped in a top-level `abs(...)`, `|...|`, or a non-negative number literal. */
+export function isWrappedAbs(body: string): boolean {
+  if (/^\d+(?:\.\d+)?$/.test(body)) return true;
+  if (body.startsWith("|") && body.endsWith("|") && !body.slice(1, -1).includes("|")) return true;
+  if (!body.startsWith("abs(") || !body.endsWith(")")) return false;
+  let depth = 0;
+  for (let i = 3; i < body.length; i++) {
+    if (body[i] === "(") depth++;
+    else if (body[i] === ")" && --depth === 0) return i === body.length - 1;
+  }
+  return false;
+}
+
+function isCall(body: string, names: RegExp): boolean {
+  const m = names.exec(body);
+  if (!m || !body.endsWith(")")) return false;
+  let depth = 0;
+  for (let i = m[0].length - 1; i < body.length; i++) {
+    if (body[i] === "(") depth++;
+    else if (body[i] === ")" && --depth === 0) return i === body.length - 1;
+  }
+  return false;
+}
+
+const isSyntacticNonNeg = (expr: string): boolean => isWrappedAbs(expr) || isCall(expr, /^(?:sqrt|hypot|norm)\(/);
+const flatSym = (q: string) => q
+  .replace(/\$/g, "")
+  .replace(/\\(?:vec|mathbf|mathrm|text|hat|bar|tilde|left|right)\b/g, "")
+  .replace(/\\([A-Za-z]+)/g, "$1")
+  .replace(/[{}_\s]/g, "");
+
+export type MagnitudeHit = { match: string; lhs: string; body: string; digits: string; unit?: string; fixed: string };
+
+/** Finds `|...| = {expr}` spans in visible text. */
+export function findMagnitudeSlots(s: string, unitOf?: (name: string) => string | undefined): MagnitudeHit[] {
+  if (!s.includes("|") && !s.includes("\\lvert")) return [];
+  const out: MagnitudeHit[] = [];
+  for (const m of s.matchAll(MAG_EQ)) {
+    const before = s.slice(0, m.index).replace(/\$\s*$/, "").trimEnd();
+    if (/[+\-*/·×−]$/.test(before)) continue;
+    const [, openBar, rawLhs, closeBar, eq, rawSlot] = m;
+    const lhs = rawLhs.trim();
+    if (!lhs || lhs.length > 40 || /[;,?!]|\.\s/.test(lhs)) continue;
+    const { body, digits, unit } = splitSlot(rawSlot);
+    if (!body) continue;
+    const ownUnit = unit !== undefined ? `|${unit}` : (() => {
+      const u = unitOf?.(body);
+      return u && u !== "1" ? `|${u}` : "";
+    })();
+    const fixed = `${openBar}${rawLhs}${closeBar}${eq}{abs(${body})${digits}${ownUnit}}`;
+    out.push({ match: m[0], lhs, body, digits, unit, fixed });
+  }
+  return out;
+}
+
+/** Whether a named parameter or variable in `doc` is guaranteed non-negative by definition. */
+function guaranteedNonNeg(expr: string, doc: Obj, seen = new Set<string>()): boolean {
+  const e = expr.trim();
+  if (isSyntacticNonNeg(e)) return true;
+  if (!/^[A-Za-z_]\w*$/.test(e) || seen.has(e)) return false;
+  seen.add(e);
+  const p = isObj(doc.params) ? doc.params[e] : undefined;
+  if (isObj(p)) {
+    const val = typeof p.value === "number" ? p.value : 0;
+    const min = typeof p.min === "number" ? p.min : val;
+    const max = typeof p.max === "number" ? p.max : val;
+    const opts = Array.isArray(p.options) ? p.options : undefined;
+    return val >= 0 && min >= 0 && max >= 0 && (!opts || opts.every((o) => isObj(o) && typeof o.value === "number" && o.value >= 0));
+  }
+  const v = isObj(doc.vars) ? doc.vars[e] : undefined;
+  if (typeof v === "number") return v >= 0;
+  if (typeof v === "string") return guaranteedNonNeg(v, doc, seen);
+  if (isObj(v)) {
+    if (typeof v.expr === "number") return v.expr >= 0;
+    if (typeof v.expr === "string") return guaranteedNonNeg(v.expr, doc, seen);
+  }
+  return false;
+}
+
+/** Rewrites `|X| = {X:1}` to `|X| = {abs(X):1|unit}` when `X` can be negative or the point plots `abs(X)`. */
+export function magnitudeValues(
+  s: string,
+  known: Symbols,
+  unitOf: (name: string) => string | undefined,
+  canBeNeg: (expr: string) => boolean,
+  at?: Obj,
+): string {
+  if (!s.includes("|") && !s.includes("\\lvert")) return s;
+  const ySq = at && typeof at.y === "string" ? at.y.replace(/\s+/g, "") : "";
+  return s.replace(MAG_EQ, (all: string, openBar: string, rawLhs: string, closeBar: string, eq: string, rawSlot: string, index: number) => {
+    const before = s.slice(0, index).replace(/\$\s*$/, "").trimEnd();
+    if (/[+\-*/·×−]$/.test(before)) return all;
+    const lhs = rawLhs.trim();
+    if (!lhs || lhs.length > 40 || /[;,?!]|\.\s/.test(lhs)) return all;
+    const { body, digits, unit } = splitSlot(rawSlot);
+    if (!body || isWrappedAbs(body)) return all;
+    const bSq = body.replace(/\s+/g, "");
+    const yIsAbs = ySq === `abs(${bSq})` || ySq === `|${bSq}|`;
+    const lhsFlat = flatSym(lhs);
+    const tex = known.get(body)?.tex;
+    const matchesSym = lhsFlat.length > 0 && (lhsFlat === flatSym(body) || (tex !== undefined && lhsFlat === flatSym(tex)));
+    if (!yIsAbs && !(matchesSym && canBeNeg(body))) return all;
+    const ownUnit = unit !== undefined ? `|${unit}` : (() => {
+      const u = unitOf(body);
+      return u && u !== "1" ? `|${u}` : "";
+    })();
+    return `${openBar}${rawLhs}${closeBar}${eq}{abs(${body})${digits}${ownUnit}}`;
+  });
+}
+
 /** Where a reader meets words, with the keys that hold them. Formulas and notes for the checker stay as they are. */
 const SPOTS = ["about", "title", "story", "learn", "nodes", "cases", "plots", "readouts", "legend", "params", "vars", "states"] as const;
 const WORDS = new Set(["about", "say", "question", "text", "reply", "idea", "because", "label", "title", "watch", "xLabel", "yLabel"]);
@@ -262,10 +388,13 @@ function axisName(s: string, plot: Obj, all: readonly Obj[]): string {
   return typeof own === "string" && !/[$\\{]/.test(own) ? [own, unit].filter(Boolean).join(" ") : s;
 }
 /** All the words of a document without code in them. `more` may go on with each of them. It writes into `doc`, and says whether anything changed. */
-export function cleanWords(doc: Obj, more: (s: string, key: string) => string): boolean {
+export function cleanWords(doc: Obj, more: (s: string, key: string) => string, onMag?: () => void): boolean {
   const quantities = [doc.params, doc.vars, doc.states].flatMap((q) => (isObj(q) ? Object.entries(q) : [])).map(([n, q]): [string, Obj] => [n, isObj(q) ? q : {}]);
   const text = (v: unknown) => (typeof v === "string" ? v : undefined);
   const known: Symbols = new Map(quantities.map(([n, q]) => [n, { tex: text(q.tex), label: text(q.label) }]));
+  const units = new Map(quantities.map(([n, q]) => [n, text(q.unit)]));
+  const unitOf = (n: string) => units.get(n);
+  const canBeNeg = (expr: string) => !guaranteedNonNeg(expr, doc);
   const all = quantities.map(([, q]) => q);
   let did = false;
   /** Under these keys stand names of the author with their formulas, and a name may be "text" */
@@ -274,7 +403,9 @@ export function cleanWords(doc: Obj, more: (s: string, key: string) => string): 
     if (typeof v === "string") {
       if (!WORDS.has(key)) return v;
       const clean = more(cleaned(v, known), key);
-      const own = key === "yLabel" && at ? axisName(clean, at, all) : clean;
+      const mag = magnitudeValues(clean, known, unitOf, canBeNeg, at);
+      if (mag !== clean) onMag?.();
+      const own = key === "yLabel" && at ? axisName(mag, at, all) : mag;
       // No index that the axis would write as M_z
       const out = key === "yLabel" && plainMaths(own).includes("_") && !v.includes("_") ? v : own;
       did ||= out !== v;
@@ -282,7 +413,10 @@ export function cleanWords(doc: Obj, more: (s: string, key: string) => string): 
     }
     if (Array.isArray(v)) return v.map((x) => walk(x, key));
     // The same words in several languages
-    if (isObj(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, names.has(k) ? x : walk(x, WORDS.has(key) && /^[a-z]{2}(?:-\w+)?$/.test(k) ? key : k, v)]));
+    if (isObj(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => {
+      const lang = WORDS.has(key) && /^[a-z]{2}(?:-\w+)?$/.test(k);
+      return [k, names.has(k) ? x : walk(x, lang ? key : k, lang ? at : v)];
+    }));
     return v;
   };
   for (const k of SPOTS) if (doc[k] !== undefined) {

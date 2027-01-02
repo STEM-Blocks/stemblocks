@@ -35,13 +35,15 @@ const LEAST = 11;
 /** One bad moment counts no more than so many heights of the letters. Most of the run decides */
 const WORST = 10;
 /** Label-on-label overlaps and leader crossings are much worse and must not be diluted away by one peak frame */
-const WORST_WORD = 45;
+const WORST_WORD = 60;
 /** What it costs to leave a place that it already has, in heights of the letters */
 const KEEPS = 2.5;
 /** Air between a name and the edge of the picture */
 const AIR = 7;
 /** Minimum edge air even for author-placed fixed labels */
 const EDGE_AIR = 4;
+/** Extra breathing room along the interior divider in side-by-side comparisons */
+const CELL_AIR = 9;
 
 /** How far a point is from a box */
 const gap = (b: Box, x: number, y: number): number => Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - y, 0, y - b[3]));
@@ -126,21 +128,32 @@ type Put = { boxes: (Box | undefined)[]; leads: (Box | undefined)[] };
 function bad(s: Seen, p: Place, b: Box, lead: Box | undefined, others: Iterable<Put>, most: number, slideDist = 0): { word: number; other: number } {
   const { n, c, k } = s;
   const { w, h } = c;
+  const [cw, ch] = c.halves ?? [w, h];
+  const second = n.key.startsWith("pin:");
+  const left = second ? w - cw : 0;
+  const top = second ? h - ch : 0;
+  const right = left + cw;
+  const bottom = top + ch;
   let word = 0;
   let other = 3 * slideDist;
   const leadHit = (box: Box, l: Box): number => {
     const hit = crossing(box[0] - 4, box[1] - 2, box[2] + 4, box[3] + 2, l[0], l[1], l[2], l[3]);
     return hit > 0 ? hit * 10 + 40 : 0;
   };
+  const wordHit = (t: Box): number => {
+    const ov = shared(b, t[0], t[1], t[2], t[3], 3, 7);
+    if (ov <= 0) return 0;
+    return ov * 4 + (shared(b, t[0], t[1], t[2], t[3], 1, 2) > 0 ? n.high * 12 : 0);
+  };
   for (const q of c.handles) other += shared(b, q.x - (q.r ?? 13), q.y - (q.r ?? 13), q.x + (q.r ?? 13), q.y + (q.r ?? 13), 6) * 4;
   for (const t of c.words) {
-    word += shared(b, t[0], t[1], t[2], t[3], 2, 7) * 3;
+    word += wordHit(t);
     if (lead) word += leadHit(t, lead);
   }
   for (const o of others) {
     const t = o.boxes[k];
     if (t) {
-      word += shared(b, t[0], t[1], t[2], t[3], 2, 7) * 3;
+      word += wordHit(t);
       if (lead) word += leadHit(t, lead);
     }
     const q = o.leads[k];
@@ -150,8 +163,16 @@ function bad(s: Seen, p: Place, b: Box, lead: Box | undefined, others: Iterable<
     }
   }
   if (word + other >= most) return { word, other };
-  other += 8 * (Math.max(0, EDGE_AIR - b[0]) + Math.max(0, b[2] - w + EDGE_AIR) + Math.max(0, EDGE_AIR - b[1]) + Math.max(0, b[3] - h + EDGE_AIR));
-  for (const t of c.numbers) other += shared(b, t[0], t[1], t[2], t[3], 1) * 0.35;
+  const padL = left > 0 ? CELL_AIR : EDGE_AIR;
+  const padR = right < w ? CELL_AIR : EDGE_AIR;
+  const padT = top > 0 ? CELL_AIR : EDGE_AIR;
+  const padB = bottom < h ? CELL_AIR : EDGE_AIR;
+  other += 8 * (Math.max(0, left + padL - b[0]) + Math.max(0, b[2] - (right - padR)) + Math.max(0, top + padT - b[1]) + Math.max(0, b[3] - (bottom - padB)));
+  for (const t of c.numbers) {
+    const ov = shared(b, t[0], t[1], t[2], t[3], 2, 3);
+    if (ov > 0) other += ov * 1.8 + (shared(b, t[0], t[1], t[2], t[3], 0) > 0 ? 12 : 0);
+    if (lead && crossing(t[0] - 2, t[1] - 1, t[2] + 2, t[3] + 1, lead[0], lead[1], lead[2], lead[3]) > 0) other += 18;
+  }
   const home = n.anchored && !p.dx && !p.dy && p.side === n.first && !p.way;
   for (let i = 0; i < c.rods.n; i++) {
     // Even an anchored label should move clear of arrows cutting across it
@@ -200,10 +221,30 @@ function bad(s: Seen, p: Place, b: Box, lead: Box | undefined, others: Iterable<
     }
     other += strange * 0.8;
   }
-  const { at, weight } = c.lines;
+  const { at, weight, node: lineNode } = c.lines;
+  // A curve label anchored right where another curve or axis crosses is ambiguous (e.g. at the origin)
+  if (n.spots?.length) {
+    const pt = p.spot === undefined ? undefined : n.spots[p.spot];
+    const [ax, ay] = pt ?? [n.x, n.y];
+    for (let i = 0; i < c.lines.n; i++) {
+      if (lineNode[i] === n.node || weight[i] < 0.45) continue;
+      const j = i * 4;
+      if (crossing(ax - 7, ay - 7, ax + 7, ay + 7, at[j], at[j + 1], at[j + 2], at[j + 3]) > 0) {
+        other += n.high * 2.5;
+        break;
+      }
+    }
+  }
+  let leadCross = 0;
+  const maxLeadCross = n.high * 4;
   for (let i = 0; i < c.lines.n && word + other < most; i++) {
     const j = i * 4;
     other += weight[i] * crossing(b[0] - 2, b[1] + 1, b[2] + 2, b[3] - 1, at[j], at[j + 1], at[j + 2], at[j + 3]);
+    if (lead && leadCross < maxLeadCross && lineNode[i] !== n.node && weight[i] >= 0.6 && cross(lead, at[j], at[j + 1], at[j + 2], at[j + 3])) {
+      const add = Math.min(16, maxLeadCross - leadCross);
+      leadCross += add;
+      other += add;
+    }
   }
   return { word, other };
 }
@@ -240,15 +281,21 @@ function choices(all: readonly Seen[], wide: number): { p: Place; cost: number }
     add({ side: n.first, dx: 0, dy: 0 }, 0);
     if (n.first !== "center" || !n.spots?.length) sides(undefined, 0);
   }
+  const spotCost = n.spots?.length ? high * 0.1 : high * 0.5;
   n.spots?.forEach((q, k) => {
     if (n.fixed) return;
-    if (n.first === "center") add({ side: "center", dx: 0, dy: 0, spot: k }, high * 0.5);
-    else sides(k, high * 0.5);
+    if (n.first === "center") add({ side: "center", dx: 0, dy: 0, spot: k }, spotCost);
+    else sides(k, spotCost);
   });
-  // Further off, with a line. The box touches the circle round the point with its nearest corner or edge
-  for (const r of FAR) for (const [cx, cy] of WAYS) {
-    const side = Math.abs(cx) < 0.3 ? (cy < 0 ? "top" : "bottom") : Math.abs(cy) < 0.3 ? (cx < 0 ? "left" : "right") : `${cy < 0 ? "top" : "bottom"}-${cx < 0 ? "left" : "right"}`;
-    add({ side, dx: cx * r, dy: cy * r, lead: true }, moved + high * 0.7 + r * 0.16);
+  // Further off, with a line. Scale radii when labels are shrunk (as in side-by-side comparisons) so they stay inside their half-cell
+  const farScale = Math.min(1, Math.max(0.65, high / 18));
+  const farBase = n.spots?.length ? high * 1.4 : high * 0.7;
+  for (const r of FAR) {
+    const rr = r * farScale;
+    for (const [cx, cy] of WAYS) {
+      const side = Math.abs(cx) < 0.3 ? (cy < 0 ? "top" : "bottom") : Math.abs(cy) < 0.3 ? (cx < 0 ? "left" : "right") : `${cy < 0 ? "top" : "bottom"}-${cx < 0 ? "left" : "right"}`;
+      add({ side, dx: cx * rr, dy: cy * rr, lead: true }, moved + farBase + rr * 0.16);
+    }
   }
   return out.sort((a, b) => a.cost - b.cost);
 }
@@ -313,7 +360,7 @@ export function* choosePlaces(moments: readonly { crowd: Crowd; weight: number }
       let peakWord = 0;
       let from: Box | undefined;
       for (const s of all) {
-        if (v + peakWord * 0.35 >= least) break;
+        if (v + peakWord * 0.6 >= least) break;
         // The point on a curve may not be there. The name then stands at the middle of what there is
         if (p.spot !== undefined && !s.n.spots?.[p.spot]) v += (high * 3 * s.weight) / total;
         const [b, lead, slideDist] = stand(s, p);
@@ -328,7 +375,7 @@ export function* choosePlaces(moments: readonly { crowd: Crowd; weight: number }
           from = s.n.shaft;
         }
       }
-      v += peakWord * 0.35;
+      v += peakWord * 0.6;
       if (v < least) [best, least] = [p, v];
     }
     const put: Put = { boxes: [], leads: [] };

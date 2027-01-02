@@ -920,10 +920,10 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       return p;
     };
 
-    /** How much of it lies on other words, from 0 to 1 */
+    /** How much of the smaller of two overlapping labels is covered, from 0 to 1 */
     const wordsOver = (b: Box): number => {
       let p = 0;
-      for (const t of taken) p = Math.max(p, cover(b, t) / (long * high));
+      for (const t of taken) p = Math.max(p, cover(b, t) / Math.max(1, Math.min(long * high, (t[2] - t[0]) * (t[3] - t[1]))));
       return p;
     };
 
@@ -932,7 +932,7 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       for (const t of taken) {
         const ox = Math.max(0, Math.min(b[2], t[2] + LABEL_PAD_X) - Math.max(b[0], t[0] - LABEL_PAD_X));
         const oy = Math.max(0, Math.min(b[3], t[3] + LABEL_PAD_Y) - Math.max(b[1], t[1] - LABEL_PAD_Y));
-        p += ox * oy * (own ? 3 : 2);
+        if (ox > 0 && oy > 0) p += ox * oy * (own ? 5 : 4) + (cover(b, t) > 0 ? high * 8 : 0);
       }
       return p;
     };
@@ -998,10 +998,14 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
       box[2] += sx;
       box[1] += sy;
       box[3] += sy;
-      let c = 3 * (Math.abs(sx) + Math.abs(sy)) + 8 * (Math.max(0, 2 - box[0]) + Math.max(0, box[2] - w + 2) + Math.max(0, 2 - box[1]) + Math.max(0, box[3] - h + 2));
+      const padL = left > 0 ? 8 : 2;
+      const padR = left + cellW < w ? 8 : 2;
+      const padT = top > 0 ? 8 : 2;
+      const padB = top + cellH < h ? 8 : 2;
+      let c = 3 * (Math.abs(sx) + Math.abs(sy)) + 8 * (Math.max(0, left + padL - box[0]) + Math.max(0, box[2] - (left + cellW - padR)) + Math.max(0, top + padT - box[1]) + Math.max(0, box[3] - (top + cellH - padB)));
       c += hardCost(box);
       if (c >= most) return c;
-      for (const tk of ticks) c += coverPad(box, tk.box[0], tk.box[1], tk.box[2], tk.box[3], 1) * 0.35;
+      for (const tk of ticks) c += coverPad(box, tk.box[0], tk.box[1], tk.box[2], tk.box[3], 2) * 1.8;
       if (c >= most) return c;
       const [x0, y0, x1, y1] = [box[0] - 3, box[1] - 1, box[2] + 3, box[3] + 1];
       if (own) c += strangePenalty(box);
@@ -1104,12 +1108,15 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     } else if (crowded || hardHit) {
       let bestScore = c;
       let bestSide = side;
+      const hitWord = labelPenalty(box) > 0;
+      const maxDist = (hitWord ? 4 : 3) * high;
+      const maxEdge = (hitWord ? 3 : 2) * high;
       const tryPush = (candSide: string, dx: number, dy: number) => {
         const dist = Math.hypot(dx, dy);
-        if (dist > 3 * high) return;
+        if (dist > maxDist) return;
         // A wide name can slide along a line while its edge stays near the anchor.
         boxOf(candSide, x + dx, y + dy, long, high, box);
-        if (Math.hypot(Math.max(0, box[0] - x, x - box[2]), Math.max(0, box[1] - y, y - box[3])) > 2 * high) return;
+        if (Math.hypot(Math.max(0, box[0] - x, x - box[2]), Math.max(0, box[1] - y, y - box[3])) > maxEdge) return;
         moved = true;
         const sc = cost(candSide, x + dx, y + dy, bestScore) + dist * 0.22;
         moved = false;

@@ -147,3 +147,83 @@ test("leader lines avoid crossing other label boxes and peak-frame label collisi
   const oy = Math.max(0, Math.min(f[3], r[3]) - Math.max(f[1], r[1]));
   assert.equal(ox * oy, 0, `labels overlapped at peak frame: ${JSON.stringify(f)} vs ${JSON.stringify(r)}`);
 });
+
+test("curve labels with spots spread off the crowded origin and avoid hiding axis ticks", () => {
+  const s = new Stem({
+    stem: 1, id: "fourier", title: "Fourier", about: "Wave and sum.",
+    params: { xq: { value: -0.6, min: -3, max: 3, label: "Probe" } },
+    view: { mode: "2d", modes: ["2d"] },
+    nodes: {
+      ax: { type: "axes", x: [-3.14, 3.14], y: [-1.4, 1.4], step: [1.57, 0.5], size: [8, 3.6], grid: true, names: ["x", "y"] },
+      target: { type: "line", on: "ax", curve: { over: { x: [-3.14, 3.14, 120] }, at: ["x", "x >= 0 ? 1 : -1"] }, label: "target wave" },
+      sum: { type: "line", on: "ax", curve: { over: { x: [-3.14, 3.14, 120] }, at: ["x", "(4/pi)*(sin(x) + sin(3*x)/3 + sin(5*x)/5)"] }, label: "partial sum" },
+      harm: { type: "line", on: "ax", curve: { over: { x: [-3.14, 3.14, 120] }, at: ["x", "(4/(5*pi))*sin(5*x)"] }, label: "harmonic N" },
+      ptSum: { type: "point", on: "ax", at: ["xq", "(4/pi)*(sin(xq) + sin(3*xq)/3 + sin(5*xq)/5)"], label: "sum -1.2", side: "top" },
+      ptWave: { type: "point", on: "ax", at: ["xq", -1], label: "f -1.0", side: "bottom" },
+    },
+  } as unknown as StemDoc, { calm: true });
+  const items = s.items(true);
+  const cam = s.camera();
+  const [w, h] = [720, 720 / cam.aspect];
+  const places = s.places({ w, h, letter: 8.4 }, true, cam.aspect)!;
+  arrange(items, cam, { env: s.env, w, h, letter: 8.4, places });
+  // Neither curve should anchor its label with a leader line pointing at the origin (0, 0)
+  for (const id of ["target", "sum"]) {
+    const l = items.find((i): i is LabelItem => i.t === "label" && i.node === id)!;
+    assert.ok(l.alpha > 0.2, `${id} should remain visible`);
+    assert.equal(l.lead, undefined, `${id} should pick a spot along the curve instead of a leader to the origin`);
+  }
+  // No visible labels overlap each other
+  const visible = items.filter((i): i is LabelItem => i.t === "label" && i.alpha > 0.2 && !i.key.includes(":tick:"));
+  const boxes = visible.map((l) => {
+    const q = project(cam, ...l.at);
+    const wide = Math.max(14, 70) * (l.size ?? 1);
+    const high = 18 * (l.size ?? 1);
+    return { node: l.node, b: boxOf(l.side, q[0] * w, q[1] * h, wide, high, [0, 0, 0, 0]) };
+  });
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const [A, B] = [boxes[i].b, boxes[j].b];
+      const ox = Math.min(A[2], B[2]) - Math.max(A[0], B[0]);
+      const oy = Math.min(A[3], B[3]) - Math.max(A[1], B[1]);
+      assert.ok(ox <= 0 || oy <= 0, `${boxes[i].node} overlaps ${boxes[j].node}: ${ox.toFixed(1)}x${oy.toFixed(1)}`);
+    }
+  }
+});
+
+test("side-by-side comparison labels stay separated within their own half-cell", () => {
+  const s = new Stem({
+    stem: 1, id: "cmp", title: "Beam compare", about: "Two beams compared.",
+    params: { k2: { value: 3000, min: 1000, max: 15000, label: "Spring 2 stiffness", unit: "N/m" } },
+    time: { duration: 4 },
+    nodes: {
+      beam: { type: "box", at: [0, "1 + 0.15*cos(3*t)", 0], size: [3, 0.1, 0.25], label: "beam (L = 3 m)" },
+      rest: { type: "line", points: [[-1.6, 1, 0.15], [1.6, 1, 0.15]], dash: true, label: "position of rest (8x disp.)" },
+      pin2: { type: "sphere", at: [1.5, "1 + 0.15*cos(3*t)", 0.15], r: 0.04, label: "y2" },
+    },
+  } as unknown as StemDoc, { calm: true });
+  s.pin({ k2: 12000 });
+  s.seek(2);
+  const [w, h] = [600, 380];
+  const items = s.items();
+  const cam = s.camera(w / h);
+  const pale = s.comparison(items, cam);
+  const all = cam.offset ? [...items, ...pale] : items;
+  const places = s.places({ w, h, letter: 8.4 }, true, w / h)!;
+  arrange(all, cam, { env: s.env, w, h, letter: 8.4, places });
+  const labels = items.filter((i): i is LabelItem => i.t === "label" && i.alpha > 0.2 && !i.key.includes(":tick:"));
+  const boxes = labels.map((l) => {
+    const q = project(cam, ...l.at);
+    const wide = Math.max(14, (l.node === "rest" ? 26 : l.node === "beam" ? 14 : 3) * 8.4 + 2) * (l.size ?? 1);
+    const high = 8.4 * 2.2 * (l.size ?? 1);
+    return { key: l.key, b: boxOf(l.side, q[0] * w, q[1] * h, wide, high, [0, 0, 0, 0]) };
+  });
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const [A, B] = [boxes[i].b, boxes[j].b];
+      const ox = Math.min(A[2], B[2]) - Math.max(A[0], B[0]);
+      const oy = Math.min(A[3], B[3]) - Math.max(A[1], B[1]);
+      assert.ok(ox <= 0 || oy <= 0, `${boxes[i].key} overlaps ${boxes[j].key}: ${ox.toFixed(1)}x${oy.toFixed(1)}`);
+    }
+  }
+});
