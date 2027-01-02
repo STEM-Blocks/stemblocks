@@ -79,11 +79,11 @@ function walk(n: Ast, e: Env, s: Scope, own: Own | null, vars: Map<number, numbe
           return v;
         case "/":
           v = a / b;
-          off = y > db ? (da + Math.abs(v) * db) / (y - db) + Math.abs(v) * EPS : 0;
+          off = y > db ? (da + Math.abs(v) * db) / (y - db) + Math.abs(v) * EPS : y > 0 ? (da + Math.abs(v) * db) / y + Math.abs(v) * EPS : 0;
           return v;
         case "^":
           v = Math.pow(a, b);
-          off = Math.max(Math.abs(Math.pow(x + da, b) - Math.pow(x, b)), x > 0 ? Math.abs(v * Math.log(x)) * db : 0) + Math.abs(v) * EPS;
+          off = Math.max(Math.abs(Math.pow(x + da, b) - Math.pow(x, b)), b < 0 && x <= da ? Math.abs(v) : 0, x > 0 ? Math.abs(v * Math.log(x)) * db : 0) + Math.abs(v) * EPS;
           return v;
         case "%":
           off = da;
@@ -160,6 +160,6 @@ export function tidy(c: Compiled, scope: Scope): Fn {
   if (ast.k === "num") return f;
   return (e) => {
     const v = f(e);
-    return v !== 0 && Math.abs(v) < SMALL && nil(v, ast, scope, e) ? 0 : v;
+    return v === 0 || (Math.abs(v) < SMALL && nil(v, ast, scope, e)) ? 0 : v;
   };
 }

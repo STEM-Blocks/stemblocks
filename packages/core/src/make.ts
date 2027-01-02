@@ -447,7 +447,18 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
   }
   if (rule) {
     const tex = text(rule.tex).replace(/^\$+|\$+$/g, "").replace(/\\\\(?=[A-Za-z,;:.! ])/g, "\\");
-    const symbols = isObj(rule.symbols) ? Object.entries(rule.symbols).map(([k, v]) => `$${maths(k)}$ is ${text(v).replace(/[.\s]+$/, "")}`) : [];
+    const symbols: string[] = [];
+    if (isObj(rule.symbols)) {
+      const seen = new Map<string, number>();
+      for (const [k, v] of Object.entries(rule.symbols)) {
+        const m = maths(k);
+        const entry = `$${m}$ is ${text(v).replace(/[.\s]+$/, "")}`;
+        const key = m.replace(/\\(?:text|mathrm|operatorname|mathbf|mathit)\{([^{}]*)\}/g, "$1").replace(/[{}]/g, "").replace(/\s+/g, "");
+        const prev = seen.get(key);
+        if (prev === undefined) seen.set(key, symbols.push(entry) - 1);
+        else if (/\\(?:text|mathrm)\{/.test(m) && !/\\(?:text|mathrm)\{/.test(symbols[prev])) symbols[prev] = entry;
+      }
+    }
     const means = symbols.length ? `Here ${symbols.length > 1 ? `${symbols.slice(0, -1).join(", ")} and ${symbols.at(-1)}` : symbols[0]}.` : sentence(text(rule.symbols));
     const controls = Object.entries(params).filter(([, p]) => isObj(p) && !p.hidden).map(([k]) => k);
     const tries = text(rule.try).toLowerCase();

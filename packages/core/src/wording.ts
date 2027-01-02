@@ -178,10 +178,19 @@ function inWords(name: string, known: Symbols, word = SMALL_WORD.test(name)): st
 
 /** Commands of TeX with two backslashes or in quotes, as they come out of JSON that was escaped twice. */
 const oneSlash = (s: string) => s.replace(/\\{2,}([A-Za-z]+)/g, (all, cmd: string) => (isCommand(cmd) ? `\\${cmd}` : all));
+const BRACE_SUB = /\\(?:sym|term|text|mathrm|operatorname|mathbf|textbf|textit|textrm|live)\{[^{}]*\}|\{([A-Za-z_]\w*)(?::\d+)?(?:\|[^{}]*)?\}|\\_|(?<!\\)_([A-Za-z]{2,})/g;
 const inMaths = (s: string, known: Symbols): string => {
   const own = oneSlash(s).replace(/^\s*(["'])(.*)\1\s*$/, "$2").replace(/(["'])(\\[A-Za-z]+)\1/g, "$2");
   return own
     .replace(/\\(?:text|mathrm)\{([A-Za-z]\w*)\}/g, (all, n: string) => (/[A-Z\d_]/.test(n.slice(1)) && known.get(n)?.tex ? known.get(n)!.tex! : all))
+    // Unbraced multi-letter subscripts such as f_obs become f_{\text{obs}} while skipping commands and live value slots
+    .replace(BRACE_SUB, (all, live: string | undefined, sub: string | undefined, at: number, whole: string) => {
+      if (sub) return `_{\\text{${sub}}}`;
+      if (live && (!known.has(live) || /\\[A-Za-z]+\s*$/.test(whole.slice(0, at))) && !/[_^]\s*$/.test(whole.slice(0, at))) {
+        return all.replace(/(?<!\\)_([A-Za-z]{2,})/g, "_{\\text{$1}}");
+      }
+      return all;
+    })
     // A star between two things. One that is raised, and one in a live value, is meant
     .replace(/\{[^{}]*\}|(?<=[\w)}])\s*\*\s*(?=[\w(\\{])/g, (m, at: number, all: string) => (m[0] === "{" ? m : /\d\s*$/.test(all.slice(0, at)) && /^\d/.test(all.slice(at + m.length)) ? " \\cdot " : " "));
 };

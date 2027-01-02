@@ -356,3 +356,32 @@ test("side-by-side compare beats never call the pinned case pale, and rule symbo
   assert.match(r.say as string, /\$\\lambda\$ is the squared angular frequency/);
   assert.doesNotMatch(r.say as string, /\\\\lambda|"\\lambda/);
 });
+
+test("rule symbol explanations deduplicate equivalent TeX spellings of the same symbol", () => {
+  const e = example();
+  e.lesson.rule.tex = "f_{\\text{obs}} = f_0 \\frac{c}{c - v_r}";
+  e.lesson.rule.symbols = {
+    c: "the speed of sound",
+    f_0: "the true siren frequency",
+    "f_{\\text{obs}}": "the frequency heard by the listener",
+    v_r: "the ambulance speed toward the listener",
+    f_obs: "the frequency heard by the listener",
+    "f_{0}": "duplicate true frequency",
+  };
+  const say1 = beat(written(e).doc, "rule").say as string;
+  assert.equal(say1.match(/frequency heard by the listener/g)?.length, 1);
+  assert.equal(say1.match(/\$f_0\$/g)?.length, 1);
+  assert.doesNotMatch(say1, /\$f_obs\$/);
+  assert.doesNotMatch(say1, /duplicate true frequency/);
+
+  // Reversed order still keeps the \text{} spelling and lists it only once
+  const e2 = example();
+  e2.lesson.rule.symbols = {
+    f_obs: "the frequency heard by the listener",
+    v_r: "the speed toward the listener",
+    "f_{\\text{obs}}": "the frequency heard by the listener",
+  };
+  const say2 = beat(written(e2).doc, "rule").say as string;
+  assert.equal(say2.match(/frequency heard by the listener/g)?.length, 1);
+  assert.match(say2, /\$f_\{\\text\{obs\}\}\$/);
+});

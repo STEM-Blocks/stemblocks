@@ -148,10 +148,53 @@ export function mark(v: number, step: number, locale = "en", top = 0): string {
   if (p === 0 || (p < 6 && d <= 6)) return fixed(v, Math.min(6, d), locale);
   return `${fixed(v / 10 ** p, Math.min(6, decimalsOf(+(step / 10 ** p).toPrecision(9))), locale)}×${power(p)}`;
 }
+const PREFIX_CURRENCY = /^(\$|€|£|Rp)(\/.*)?$/;
+const SUFFIX_CURRENCY = /^(?:USD|EUR|GBP|IDR)(?:\/.*)?$/;
+const UNRAISE: Record<string, string> = { "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9" };
+/** Formats currency amounts up to 1e9 with grouped plain digits instead of scientific notation. */
+function currencyNumber(v: string): string {
+  const sci = /^([−-])?(\d+)(?:([.,])(\d+))?×10([⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/.exec(v);
+  if (sci) {
+    const p = Number([...sci[5]].map((c) => UNRAISE[c]).join(""));
+    if (p < 9) {
+      const sign = sci[1] ?? "";
+      const intPart = sci[2];
+      const decSep = sci[3] ?? ".";
+      const fracPart = sci[4] ?? "";
+      const groupSep = decSep === "," ? "." : ",";
+      if (fracPart.length <= p) {
+        const raw = (intPart + fracPart + "0".repeat(p - fracPart.length)).replace(/^0+(?=\d)/, "");
+        return `${raw === "0" ? "" : sign}${raw.replace(/\B(?=(\d{3})+(?!\d))/g, groupSep)}`;
+      }
+      const raw = (intPart + fracPart.slice(0, p)).replace(/^0+(?=\d)/, "");
+      const frac = fracPart.slice(p);
+      const zero = raw === "0" && /^0+$/.test(frac);
+      return `${zero ? "" : sign}${raw.replace(/\B(?=(\d{3})+(?!\d))/g, groupSep)}${decSep}${frac}`;
+    }
+    return v;
+  }
+  const plain = /^([−-])?(\d{4,})(?:([.,])(\d+))?$/.exec(v);
+  if (plain && plain[2].length <= 9) {
+    const groupSep = plain[3] === "," ? "." : ",";
+    return `${plain[1] ?? ""}${plain[2].replace(/\B(?=(\d{3})+(?!\d))/g, groupSep)}${plain[3] ? `${plain[3]}${plain[4]}` : ""}`;
+  }
+  return v;
+}
 /** Units as people write them: m/s^2 becomes m/s². */
 export const unitText = (u?: string) =>
   (u ?? "").replace(/\^(?:\((-?\d+)\)|(-?\d+))/g, (_, q?: string, p = q!) => [...p].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c])).join("")).replace(/\*/g, "·").replace(/\b([a-zA-Z]?)ohm\b/g, "$1Ω").replace(/\bu(?=(?:A|C|F|H|J|K|L|N|Pa|S|T|V|W|g|m|mol|s)\b|Ω)/g, "µ").replace(/\bdeg([CFR])\b/g, "°$1").replace(/\bdeg\b/g, "°");
-export const withUnit = (v: string, u?: string) => (!u || u === "1" || v === "–" ? v : v + (u === "°" || u === "deg" ? "" : "\u202f") + unitText(u));
+export const withUnit = (v: string, u?: string) => {
+  if (!u || u === "1" || v === "–") return v;
+  const pre = PREFIX_CURRENCY.exec(u);
+  if (pre) {
+    const num = currencyNumber(v);
+    const neg = num.startsWith("−") || num.startsWith("-");
+    const rest = pre[2] ? unitText(pre[2]) : "";
+    return `${neg ? num[0] : ""}${pre[1]}${neg ? num.slice(1) : num}${rest}`;
+  }
+  if (SUFFIX_CURRENCY.test(u)) return `${currencyNumber(v)}\u202f${unitText(u)}`;
+  return v + (u === "°" || u === "deg" ? "" : "\u202f") + unitText(u);
+};
 
 /** Two spellings of one unit: "N m" and "N*m", "m/s^2" and "m/s²" */
 const sameUnit = (a: string, b: string) => {
@@ -329,11 +372,26 @@ export function richText(src: string, scope: Scope, known: Known, path: string, 
   if (last < src.length) out.push(...bare(dollars(src.slice(last))));
   return once(out);
 }
-/** A value brings its unit along, so the same unit behind it, as in "{v} m/s", is not said twice. */
+/** A value brings its unit along, so the same unit beside it, as in "{v} m/s" or "${v}", is not said twice. */
 function once(ps: Part[]): Part[] {
   ps.forEach((p, i) => {
+    if (p.t !== "value" || !p.unit || p.unit === "1") return;
+    const pre = PREFIX_CURRENCY.exec(p.unit);
+    if (pre) {
+      const prev = ps[i - 1];
+      if (prev?.t === "text" && prev.s.endsWith(pre[1]) && (pre[1] !== "Rp" || !/\p{L}$/u.test(prev.s.slice(0, -pre[1].length)))) {
+        ps[i - 1] = { ...prev, s: prev.s.slice(0, -pre[1].length) };
+      }
+      const next = ps[i + 1];
+      if (pre[2] && next?.t === "text") {
+        for (const u of [pre[2], unitText(pre[2])]) if (next.s.startsWith(u) && !/^[\p{L}\d_/^·*²³⁻⁰¹]/u.test(next.s.slice(u.length))) {
+          ps[i + 1] = { ...next, s: next.s.slice(u.length) };
+          return;
+        }
+      }
+    }
     const next = ps[i + 1];
-    if (p.t !== "value" || !p.unit || p.unit === "1" || next?.t !== "text") return;
+    if (next?.t !== "text") return;
     const room = /^[\s\u202f\u00a0]*/.exec(next.s)![0].length;
     for (const u of [p.unit, unitText(p.unit)]) if (next.s.startsWith(u, room) && !/^[\p{L}\d_/^·*²³⁻⁰¹]/u.test(next.s.slice(room + u.length))) {
       ps[i + 1] = { ...next, s: next.s.slice(room + u.length) };
@@ -404,7 +462,8 @@ export function parseTex(src: string, symTex: (name: string) => string | undefin
       let q = a;
       while (src[p] === "_" || src[p] === "^") {
         const k = src[p++];
-        const s = group();
+        const sub = k === "_" ? /^[A-Za-z]{2,}/.exec(src.slice(p)) : null;
+        const s = sub ? ((p += sub[0].length), { t: "w" as const, v: sub[0] }) : group();
         // Degrees: 90^\circ
         if (k === "^" && s.t === "o" && s.v === "∘") {
           c.push(q);

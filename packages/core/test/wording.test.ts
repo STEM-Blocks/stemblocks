@@ -127,3 +127,16 @@ test("magnitude labels wrap signed values in abs(...) while preserving precision
   const second = meant(first.doc);
   assert.equal((second.doc as unknown as Record<string, any>).plots.curve.points.zPart.label, "|Mz| = {abs(Mz):1|N m}");
 });
+
+test("unbraced multi-letter TeX subscripts are auto-braced without touching valid forms or live slots", () => {
+  const syms: Symbols = new Map([...known, ["v_rel", { label: "Relative speed" }]]);
+  for (const [a, b] of [
+    ["Here $f_obs$ and $d_app$ move.", "Here $f_{\\text{obs}}$ and $d_{\\text{app}}$ move."],
+    ["Ratio $\\frac{f_obs}{f_0}$ and $v_rel$.", "Ratio $\\frac{f_{\\text{obs}}}{f_0}$ and $v_{\\text{rel}}$."],
+    ["Keep $v_0$, $M_z$, $f_{obs}$, $f_{\\text{obs}}$, $\\theta_\\alpha$ and $v = {v_rel}$.", "Keep $v_0$, $M_z$, $f_{obs}$, $f_{\\text{obs}}$, $\\theta_\\alpha$ and $v = {v_rel}$."],
+    ["Keep $\\sym{v_rel}$ and $\\text{f_obs}$.", "Keep $\\sym{v_rel}$ and $\\text{f_obs}$."],
+  ]) {
+    assert.equal(cleaned(a, syms), b);
+    assert.equal(cleaned(b, syms), b, "idempotent");
+  }
+});
