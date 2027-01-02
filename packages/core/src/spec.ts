@@ -593,9 +593,9 @@ export function validateNode(v: unknown, path: string, out: Issue[], doc?: unkno
 
 // ------------------------------------------------------------------ JSON Schema
 
-function schemaOf(x: Field): Record<string, unknown> {
+function schemaOf(x: Field, top = false): Record<string, unknown> {
   const d = x.doc ? { description: x.doc } : {};
-  if (x.or) return { ...d, anyOf: [schemaOf({ ...x, or: undefined, doc: undefined }), schemaOf(x.or)] };
+  if (x.or) return { ...d, anyOf: [schemaOf({ ...x, or: undefined, doc: undefined }, top), schemaOf(x.or, top)] };
   const E = { type: ["number", "string"] };
   switch (x.t) {
     case "expr": return { ...d, ...E };
@@ -610,16 +610,25 @@ function schemaOf(x: Field): Record<string, unknown> {
     case "bool": return { ...d, type: "boolean" };
     // A document may have tones and maps of its own
     case "enum": return x.values === TONES || x.values === MAPS ? { ...d, $ref: x.values === TONES ? "#/$defs/tone" : "#/$defs/map" } : { ...d, enum: x.values };
-    case "list": return { ...d, type: "array", items: schemaOf(x.of!), ...(x.min ? { minItems: x.min } : {}), ...(x.max ? { maxItems: x.max } : {}) };
+    case "list": {
+      const items = schemaOf(x.of!);
+      const max = x.max ? { maxItems: x.max } : {};
+      // Runtime accepts an empty optional top-level list ("a section without entries is the same as none")
+      if (top && !x.req && x.min) {
+        if (x.min === 1) return { ...d, type: "array", items, ...max };
+        return { ...d, anyOf: [{ type: "array", maxItems: 0 }, { type: "array", items, minItems: x.min, ...max }] };
+      }
+      return { ...d, type: "array", items, ...(x.min ? { minItems: x.min } : {}), ...max };
+    }
     case "map": return { ...d, type: "object", additionalProperties: schemaOf(x.of!), ...(x.min ? { minProperties: x.min } : {}), ...(x.max ? { maxProperties: x.max } : {}) };
     case "object": return { ...d, ...objectOf(x.fields!) };
     case "any": return d;
   }
 }
-function objectOf(x: Fields): Record<string, unknown> {
+function objectOf(x: Fields, top = false): Record<string, unknown> {
   return {
     type: "object",
-    properties: Object.fromEntries(Object.entries(x).map(([k, v]) => [k, schemaOf(v)])),
+    properties: Object.fromEntries(Object.entries(x).map(([k, v]) => [k, schemaOf(v, top)])),
     required: Object.keys(x).filter((k) => x[k].req),
     additionalProperties: false,
   };
@@ -627,7 +636,7 @@ function objectOf(x: Fields): Record<string, unknown> {
 const named = (values: readonly string[], section: string) => ({ anyOf: [{ enum: values }, { type: "string", pattern: NAME.source, description: `A name of \`${section}\`` }] });
 /** JSON Schema of a document, for editors and for structured output. */
 export function docSchema(): Record<string, unknown> {
-  const doc = objectOf(DOC) as { properties: Record<string, unknown> };
+  const doc = objectOf(DOC, true) as { properties: Record<string, unknown> };
   doc.properties.stem = { const: 1, description: DOC.stem.doc };
   // Names that formulas use, and what a parameter needs to have a control
   for (const k of ["params", "vars", "fns", "states", "fields"]) Object.assign(doc.properties[k] as object, { propertyNames: { pattern: "^[A-Za-z_][A-Za-z0-9_]*$" } });

@@ -397,10 +397,11 @@ test("celestial light sources cast no shadow and authored shadow meshes suppress
     },
   } as unknown as StemDoc, { calm: true });
   const orbitMeshes = orbit.items(true).filter((i): i is MeshItem => i.t === "mesh");
-  assert.equal(orbitMeshes.find((m) => m.node === "sun")?.mark, true, "sun sphere must not cast a shadow");
-  assert.ok(!orbitMeshes.find((m) => m.node === "planet")?.mark, "normal solid body still casts shadows");
+  assert.equal(orbitMeshes.find((m) => m.node === "sun")?.noShadow, true, "sun sphere must not cast a shadow");
+  assert.ok(!orbitMeshes.find((m) => m.node === "sun")?.mark, "sun sphere remains a solid body for occlusion");
+  assert.ok(!orbitMeshes.find((m) => m.node === "planet")?.noShadow, "normal solid body still casts shadows");
 
-  // Scene with an authored physics shadow cylinder: all meshes suppress automatic renderer shadows
+  // Scene with an authored physics shadow cylinder: all meshes suppress automatic renderer shadows without losing solid occlusion
   const sundial = new Stem({
     stem: 1, id: "sundial", title: "Sundial", about: "A stick casts a shadow on flat ground.",
     view: { mode: "3d", up: "z" },
@@ -411,6 +412,8 @@ test("celestial light sources cast no shadow and authored shadow meshes suppress
       sun: { type: "sphere", at: [0, -3, 3], r: 0.3, label: "Sun" },
     },
   } as unknown as StemDoc, { calm: true });
-  const casters = sundial.items(true).filter((i): i is MeshItem => i.t === "mesh" && !i.mark && !i.arrow && !i.glass);
+  const sundialMeshes = sundial.items(true).filter((i): i is MeshItem => i.t === "mesh");
+  const casters = sundialMeshes.filter((i) => !i.mark && !i.noShadow && !i.arrow && !i.glass);
   assert.equal(casters.length, 0, "authored shadow scene must suppress automatic renderer shadow casters");
+  assert.ok(!sundialMeshes.find((m) => m.node === "stick")?.mark, "stick stays a solid body for label occlusion");
 });

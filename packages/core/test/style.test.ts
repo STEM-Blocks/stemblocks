@@ -140,9 +140,20 @@ test("a finish, a tip, dashes and the size of words", () => {
 });
 
 test("the schema lets a document use its own names", () => {
-  const s = docSchema() as { $defs: { tone: { anyOf: { enum?: string[] }[] } }; properties: { nodes: { additionalProperties: { oneOf: object[] } } } };
+  const s = docSchema() as {
+    $defs: { tone: { anyOf: { enum?: string[] }[] } };
+    properties: {
+      nodes: { additionalProperties: { oneOf: object[] } };
+      cases: { minItems?: number; maxItems?: number };
+      learn: { anyOf?: { minItems?: number; maxItems?: number }[] };
+    };
+  };
   assert.ok(s.$defs.tone.anyOf[0].enum!.includes("force"));
   assert.match(JSON.stringify(s.properties.nodes.additionalProperties.oneOf.at(-1)), /"not":\{"enum"/);
+  assert.equal(s.properties.cases.minItems, undefined);
+  assert.equal(s.properties.cases.maxItems, 6);
+  assert.equal(s.properties.learn.anyOf?.[0]?.maxItems, 0);
+  assert.equal(s.properties.learn.anyOf?.[1]?.minItems, 2);
 });
 
 test("parts with the same colours and the same words have one key between them", () => {

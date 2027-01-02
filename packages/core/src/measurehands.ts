@@ -330,9 +330,9 @@ export function mountMeasure(stem: Stem, host: HTMLElement, own?: Partial<Measur
       if (tool === "ruler") {
         const r = rulerReading(s.pts.a, s.pts.b, scale, plane);
         valNow = +r.dist.toPrecision(3);
-        const main = withUnit(fmt(r.dist, 3, stem.locale), scale.unit);
+        const main = withUnit(fmt(r.dist, 3, stem.locale), scale.unit, stem.locale);
         const comps = r.diagonal
-          ? `Δ${plane.axes[0]} ${withUnit(fmt(r.du, 3, stem.locale), scale.unit)}  Δ${plane.axes[1]} ${withUnit(fmt(r.dv, 3, stem.locale), scale.unit)}`
+          ? `Δ${plane.axes[0]} ${withUnit(fmt(r.du, 3, stem.locale), scale.unit, stem.locale)}  Δ${plane.axes[1]} ${withUnit(fmt(r.dv, 3, stem.locale), scale.unit, stem.locale)}`
           : "";
         pillText = [main, comps, planeTag].filter(Boolean).join("\n");
         const dirWords = wayOf(r.d, words, stem.locale);

@@ -152,16 +152,17 @@ const PREFIX_CURRENCY = /^(\$|€|£|Rp)(\/.*)?$/;
 const SUFFIX_CURRENCY = /^(?:USD|EUR|GBP|IDR)(?:\/.*)?$/;
 const UNRAISE: Record<string, string> = { "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9" };
 /** Formats currency amounts up to 1e9 with grouped plain digits instead of scientific notation. */
-function currencyNumber(v: string): string {
+function currencyNumber(v: string, locale = "en"): string {
+  const id = locale === "id";
   const sci = /^([−-])?(\d+)(?:([.,])(\d+))?×10([⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/.exec(v);
   if (sci) {
     const p = Number([...sci[5]].map((c) => UNRAISE[c]).join(""));
     if (p < 9) {
       const sign = sci[1] ?? "";
       const intPart = sci[2];
-      const decSep = sci[3] ?? ".";
+      const decSep = sci[3] ?? (id ? "," : ".");
       const fracPart = sci[4] ?? "";
-      const groupSep = decSep === "," ? "." : ",";
+      const groupSep = id || decSep === "," ? "." : ",";
       if (fracPart.length <= p) {
         const raw = (intPart + fracPart + "0".repeat(p - fracPart.length)).replace(/^0+(?=\d)/, "");
         return `${raw === "0" ? "" : sign}${raw.replace(/\B(?=(\d{3})+(?!\d))/g, groupSep)}`;
@@ -175,7 +176,7 @@ function currencyNumber(v: string): string {
   }
   const plain = /^([−-])?(\d{4,})(?:([.,])(\d+))?$/.exec(v);
   if (plain && plain[2].length <= 9) {
-    const groupSep = plain[3] === "," ? "." : ",";
+    const groupSep = id || plain[3] === "," ? "." : ",";
     return `${plain[1] ?? ""}${plain[2].replace(/\B(?=(\d{3})+(?!\d))/g, groupSep)}${plain[3] ? `${plain[3]}${plain[4]}` : ""}`;
   }
   return v;
@@ -183,16 +184,16 @@ function currencyNumber(v: string): string {
 /** Units as people write them: m/s^2 becomes m/s². */
 export const unitText = (u?: string) =>
   (u ?? "").replace(/\^(?:\((-?\d+)\)|(-?\d+))/g, (_, q?: string, p = q!) => [...p].map((c) => (c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c])).join("")).replace(/\*/g, "·").replace(/\b([a-zA-Z]?)ohm\b/g, "$1Ω").replace(/\bu(?=(?:A|C|F|H|J|K|L|N|Pa|S|T|V|W|g|m|mol|s)\b|Ω)/g, "µ").replace(/\bdeg([CFR])\b/g, "°$1").replace(/\bdeg\b/g, "°");
-export const withUnit = (v: string, u?: string) => {
+export const withUnit = (v: string, u?: string, locale = "en") => {
   if (!u || u === "1" || v === "–") return v;
   const pre = PREFIX_CURRENCY.exec(u);
   if (pre) {
-    const num = currencyNumber(v);
+    const num = currencyNumber(v, locale);
     const neg = num.startsWith("−") || num.startsWith("-");
     const rest = pre[2] ? unitText(pre[2]) : "";
     return `${neg ? num[0] : ""}${pre[1]}${neg ? num.slice(1) : num}${rest}`;
   }
-  if (SUFFIX_CURRENCY.test(u)) return `${currencyNumber(v)}\u202f${unitText(u)}`;
+  if (SUFFIX_CURRENCY.test(u)) return `${currencyNumber(v, locale)}\u202f${unitText(u)}`;
   return v + (u === "°" || u === "deg" ? "" : "\u202f") + unitText(u);
 };
 

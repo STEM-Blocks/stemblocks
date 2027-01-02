@@ -16,10 +16,10 @@ test("a PNG has an outline for every sign that maths can write", () => {
 });
 
 const doc = (say: string, more: object = {}) => ({ stem: 1, id: "x", title: "Costs \\$2", about: "A test of the signs in a text.", params: { p: { value: 5, min: 0, max: 9 } }, nodes: { l: { type: "label", text: say } }, ...more }) as unknown as StemDoc;
-const says = (say: string, more: object = {}) => {
-  const s = new Stem(doc(say, more), { calm: true });
+const says = (say: string, more: object = {}, locale = "en") => {
+  const s = new Stem(doc(say, more), { calm: true, locale });
   const l = s.items(true).find((i) => i.t === "label") as unknown as { text: Parameters<typeof plain>[0]; values?: Float64Array };
-  return plain(l.text, l.values ?? s.env);
+  return plain(l.text, l.values ?? s.env, locale);
 };
 
 test("a dollar sign with a backslash is a dollar sign, and one without it still starts maths", () => {
@@ -110,6 +110,21 @@ test("currency units format with prefix symbols and grouped digits below 1e9", (
   // Avoid duplicate prefix symbol when author writes ${bal}
   assert.equal(says("Gap \\${bal:4}", more), "Gap $393,700");
   assert.equal(says("Save \\${mA}/mo", more), "Save $150/mo");
+  // Indonesian locale uses dot grouping and comma decimals
+  const idMore = {
+    vars: {
+      small: { expr: "1234", unit: "Rp" },
+      frac: { expr: "1234.5", unit: "Rp" },
+      big: { expr: "393700", unit: "Rp" },
+      neg: { expr: "-72000", unit: "Rp" },
+      idr: { expr: "1234", unit: "IDR" },
+    },
+  };
+  assert.equal(says("{small:4}", idMore, "id"), "Rp1.234");
+  assert.equal(says("{frac:5}", idMore, "id"), "Rp1.234,5");
+  assert.equal(says("{big:4}", idMore, "id"), "Rp393.700");
+  assert.equal(says("{neg:3}", idMore, "id"), "−Rp72.000");
+  assert.equal(says("{idr:4}", idMore, "id"), "1.234\u202fIDR");
 });
 
 test("unbraced multi-letter TeX subscripts render like braced text subscripts", () => {

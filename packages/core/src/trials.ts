@@ -431,7 +431,7 @@ export function describeTrials(block: Block, trials: readonly Trial[], locale: s
       return `${name} = ${formatTrialCell(block, tr, col, locale)}`;
     });
     if (block.doc.time && !cols.some((c) => c.kind === "time") && tr.t > 1e-9) {
-      cells.push(`t = ${withUnit(fmt(tr.t, 3, locale), block.doc.time.unit ?? "s")}`);
+      cells.push(`t = ${withUnit(fmt(tr.t, 3, locale), block.doc.time.unit ?? "s", locale)}`);
     }
     lines.push(`- Trial ${i + 1}: ${cells.join(", ")}`);
   });
