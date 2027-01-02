@@ -341,7 +341,7 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
     if (shut && now && !free && q.x > c.X(now.x) + 1) continue;
     const [x, y] = at(q.x, q.y);
     if (q.on) cv.stroke(circle(x, y, q.on * k), 1.5 * k, text);
-    else {
+    else if (!q.annotation) {
       cv.circle(x, y, 4 * k, page);
       cv.circle(x, y, 2.8 * k, text);
     }

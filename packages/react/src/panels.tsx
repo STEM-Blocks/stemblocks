@@ -418,6 +418,9 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
           if (!g) return;
           const q = here.find((x) => x.id === p.id);
           const [dot, words] = g.children;
+          if (q?.series !== undefined) put(g, "data-series", String(q.series));
+          else if (g.hasAttribute("data-series")) g.removeAttribute("data-series");
+          put(dot, "r", String(q?.annotation ? 0 : q?.on ?? 3.4));
           put(dot, "transform", q ? `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})` : AWAY);
           put(words, "transform", q ? `translate(${q.tx.toFixed(1)} ${q.ty.toFixed(1)})` : AWAY);
           if (q) (put(words, "text-anchor", q.anchor), put(words, "", q.s));
@@ -908,8 +911,8 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at, zoom }: { c: Char
         {!covered && plot.points.map(({ id }, i) => {
           const q = c.points.find((x) => x.id === id);
           return (q || plot.points.some((p) => p.moves)) && (
-            <g key={id} ref={(el) => void (at.points[i] = el)} data-slot="stem-plot-point">
-              <circle r={q?.on ?? 3.4} data-ring={q?.on ? "" : undefined} transform={q ? `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})` : AWAY} />
+            <g key={id} ref={(el) => void (at.points[i] = el)} data-slot="stem-plot-point" data-series={q?.series}>
+              <circle r={q?.annotation ? 0 : q?.on ?? 3.4} data-ring={q?.on ? "" : undefined} transform={q ? `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})` : AWAY} />
               <text transform={q ? `translate(${q.tx.toFixed(1)} ${q.ty.toFixed(1)})` : AWAY} textAnchor={q?.anchor ?? "middle"}>{q?.s ?? ""}</text>
             </g>
           );
