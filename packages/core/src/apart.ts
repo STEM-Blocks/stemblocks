@@ -72,9 +72,22 @@ export function beside(t: Text, tex: string): Text {
   return mark ? each(t, one) : t;
 }
 
-/** An internal name such as `err` or `uc` is not a symbol beside a label that already names it. */
+/** "y₁ (spring 1)", "h = H/2" and "RMS error" start with the symbol and say more about it, so it does not stand there once more. */
+function opensWith(label: Text, tex: string): boolean {
+  const plain = (q: string): string => {
+    try { return same(texText(q)); } catch { return ""; }
+  };
+  const mark = plain(tex);
+  return !!mark && Object.values(typeof label === "string" ? { label } : label).every((s) => {
+    const head = /^(?:\$([^$=]+)\$|([^\s$=]+))(?:\s*(?:=|\()|\s+(?=\p{L}))/u.exec(s.trim()) ?? /^\$([^$=]+)=/.exec(s.trim());
+    return !!head && !ARTICLE.test(head[2] ?? "") && (head[1] === undefined ? same(head[2]) : plain(head[1])) === mark;
+  });
+}
+
+/** An internal name such as `err` or `uc` is not a symbol beside a label that already names it, and no symbol stands beside a label that starts with it. */
 export function realTex(src: string, tex: string | undefined, label: Text | undefined): string | undefined {
   if (!tex || label === undefined) return tex;
+  if (opensWith(label, tex)) return undefined;
   const raw = tex.trim();
   if (/^\\(?:text|mathrm)\{[a-z][a-z0-9_]+\}$/.test(raw)) return undefined;
   const name = src.trim();

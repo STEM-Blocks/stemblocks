@@ -349,7 +349,7 @@ export const sourceOf = (p: Part): string => (p.t === "value" ? `{${p.src}}` : p
 /** The maths of a part with its values as they are now. */
 export const texNow = (p: Part & { t: "tex" }, e: Env, locale: string): string => (p.live ? p.s.replace(/\\live\{(\d+)\}/g, (_, k: string) => `\\text{${partText(p.live![+k], e, locale)}}`) : p.s);
 export const partText = (p: Part, e: Env, locale: string): string =>
-  p.t === "value" ? told(p.f(e), p.digits, p, e, locale) : p.t === "tex" ? texText(texNow(p, e, locale)) : p.s;
+  p.t === "value" ? told(p.f(e), p.digits, p, e, locale) : p.t === "tex" ? texText(texNow(p, e, locale)) : p.t === "ref" && p.s.includes("$") ? plainMaths(p.s) : p.s;
 /** The same words with their values as they are now, for what is laid out later or in another language. */
 export const hold = (ps: readonly Part[], e: Env): Part[] => {
   const now = (p: ValuePart): ValuePart => {
@@ -390,6 +390,9 @@ const GROUPED = new Set(["mathit", "boldsymbol", "mathcal", "mathbb"]);
 /** Asked for by habit, and not needed here */
 const IDLE = new Set(["left", "right", "displaystyle", "textstyle", "limits", "nolimits", "big", "Big", "bigl", "bigr", "Bigl", "Bigr"]);
 const GAPS: Record<string, number> = { ",": 0.17, ":": 0.22, ";": 0.28, "!": 0, quad: 1, qquad: 2, " ": 0.25 };
+
+/** Whether a word behind a backslash is a command that is drawn. */
+export const isCommand = (cmd: string): boolean => greek.has(cmd) || oper.has(cmd) || NAMED.has(cmd) || OVER.has(cmd) || FRACS.has(cmd) || GROUPED.has(cmd) || IDLE.has(cmd) || cmd === "sqrt" || (WORDS.has(cmd) && cmd !== "live") || cmd === "quad" || cmd === "qquad";
 
 export function parseTex(src: string, symTex: (name: string) => string | undefined = () => undefined, unknown?: (cmd: string) => void): Tex {
   let p = 0;
