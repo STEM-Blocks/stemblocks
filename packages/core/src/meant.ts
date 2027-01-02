@@ -181,7 +181,10 @@ export function dollared(s: string, known: (name: string) => boolean): string {
 }
 function maths(doc: Obj, notes: string[]): void {
   const names = declared(doc).add("t");
-  if (cleanWords(doc, (s, key) => (PROSE.has(key) ? dollared(s, (n) => names.has(n)) : s))) notes.push("formulas in the words are written as maths");
+  let mag = false;
+  if (cleanWords(doc, (s, key) => (PROSE.has(key) ? dollared(s, (n) => names.has(n)) : s), () => void (mag = true))) {
+    notes.push(mag ? "magnitude labels use abs(...) and formulas in the words are written as maths" : "formulas in the words are written as maths");
+  }
 }
 
 /** The document as its author means it. The one that is given stays as it is. */

@@ -3,13 +3,14 @@
  * rows of the legend that name one quantity and show another, and controls that only have a letter.
  */
 import { first } from "./apart.ts";
-import type { Block } from "./block.ts";
-import { copyEnv } from "./expr.ts";
-import type { Sim } from "./model.ts";
+import { infoOf, type Block } from "./block.ts";
+import { copyEnv, rand } from "./expr.ts";
+import { Sim, snapped, tryCompile } from "./model.ts";
 import { samplePlot, type CPlot } from "./plot.ts";
 import { pick, plainMaths } from "./text.ts";
 import type { Issue, Readout, StemDoc } from "./types.ts";
 import { parseUnit, sameDim } from "./units.ts";
+import { findMagnitudeSlots, isWrappedAbs } from "./wording.ts";
 
 /** What sticks out by less than this share of the height is still seen: it is about the width of a line. */
 const EDGE = 0.015;
@@ -306,6 +307,109 @@ function zeroStems(doc: StemDoc, out: Issue[]): void {
   }
 }
 
+/** Magnitude labels (`|X| = {expr}`) whose expression evaluates to a negative number. */
+function magnitudeLabels(b: Block, out: Issue[]): void {
+  const { doc } = b;
+  const texts: [string, string][] = [];
+  const add = (path: string, v: unknown) => {
+    const s = pick(v as string | undefined);
+    if (s && (s.includes("|") || s.includes("\\lvert"))) texts.push([path, s]);
+  };
+  add("title", doc.title);
+  add("about", doc.about);
+  for (const [k, n] of Object.entries(doc.nodes ?? {})) {
+    add(`nodes.${k}.label`, n.label);
+    add(`nodes.${k}.text`, n.text);
+  }
+  for (const [k, p] of Object.entries(doc.plots ?? {})) {
+    add(`plots.${k}.title`, p.title);
+    p.y.forEach((y, i) => { if (typeof y === "object") add(`plots.${k}.y.${i}.label`, y.label); });
+    for (const [pk, pt] of Object.entries(p.points ?? {})) add(`plots.${k}.points.${pk}.label`, pt.label);
+  }
+  (doc.readouts ?? []).forEach((r, i) => { if (typeof r === "object") add(`readouts.${i}.label`, r.label); });
+  (doc.cases ?? []).forEach((c, i) => add(`cases.${i}.watch`, c.watch));
+  (doc.story ?? []).forEach((st, i) => {
+    add(`story.${i}.title`, st.title);
+    add(`story.${i}.say`, st.say);
+    if (st.ask) {
+      add(`story.${i}.ask.question`, st.ask.question);
+      (st.ask.options ?? []).forEach((o, j) => {
+        add(`story.${i}.ask.options.${j}.text`, o.text);
+        add(`story.${i}.ask.options.${j}.reply`, o.reply);
+      });
+    }
+  });
+  (doc.learn ?? []).forEach((l, i) => {
+    add(`learn.${i}.idea`, l.idea);
+    add(`learn.${i}.because`, l.because);
+  });
+  if (!texts.length) return;
+
+  const unitOf = (name: string) => infoOf(doc, name)?.unit;
+  const pending: { path: string; match: string; body: string; fixed: string; f: (e: Float64Array) => number }[] = [];
+  for (const [path, s] of texts) {
+    for (const hit of findMagnitudeSlots(s, unitOf)) {
+      if (isWrappedAbs(hit.body)) continue;
+      const c = tryCompile(hit.body, b.program.scope, path, []);
+      if (c) pending.push({ path, match: hit.match, body: hit.body, fixed: hit.fixed, f: c.f });
+    }
+  }
+  if (!pending.length) return;
+
+  const defaults = Object.fromEntries(Object.entries(doc.params ?? {}).map(([k, p]) => [k, p.value]));
+  const sets: Record<string, number>[] = [{}];
+  for (const c of doc.cases ?? []) sets.push(c.set);
+  for (const st of doc.story ?? []) {
+    if (st.set) sets.push(st.set);
+    if (st.pin?.set) sets.push(st.pin.set);
+  }
+  const free = Object.entries(doc.params ?? {}).filter(([, p]) => !p.hidden);
+  for (const [name, p] of free) {
+    if (p.options?.length) {
+      for (const o of p.options) sets.push({ [name]: o.value });
+    } else if (p.min !== undefined && p.max !== undefined && p.max > p.min) {
+      for (const q of [0, 0.25, 0.5, 0.75, 1]) sets.push({ [name]: snapped(p, p.min + (p.max - p.min) * q) });
+    }
+  }
+  if (free.length) {
+    for (let k = 0; k < 12; k++) {
+      const sample: Record<string, number> = {};
+      free.forEach(([name, p], j) => {
+        const u = rand(k + 1, j + 1);
+        if (p.options?.length) sample[name] = p.options[Math.floor(u * p.options.length)].value;
+        else if (p.min !== undefined && p.max !== undefined && p.max > p.min) sample[name] = snapped(p, p.min + (p.max - p.min) * u);
+      });
+      sets.push(sample);
+    }
+  }
+
+  const sim = new Sim(b.program, 2);
+  const flagged = new Set<number>();
+  for (const set of sets) {
+    if (flagged.size === pending.length) break;
+    for (const [n, v] of Object.entries(defaults)) sim.set(n, set[n] ?? v);
+    const moments = doc.time && sim.duration > 0 ? [0, sim.duration * 0.5, sim.duration] : [0];
+    for (const t of moments) {
+      if (flagged.size === pending.length) break;
+      sim.at(t);
+      for (let i = 0; i < pending.length; i++) {
+        if (flagged.has(i)) continue;
+        let v = NaN;
+        try { v = pending[i].f(sim.e); } catch { continue; }
+        if (Number.isFinite(v) && v < -1e-9) {
+          flagged.add(i);
+          out.push({
+            level: "warning",
+            path: pending[i].path,
+            message: `Magnitude label "${pending[i].match}" can print a negative value (${+v.toPrecision(3)}) because "${pending[i].body}" can be negative`,
+            hint: `Wrap the value in abs(): "${pending[i].fixed}"`,
+          });
+        }
+      }
+    }
+  }
+}
+
 export function pageIssues(b: Block): Issue[] {
   const out: Issue[] = [];
   rows(b, out);
@@ -313,5 +417,6 @@ export function pageIssues(b: Block): Issue[] {
   unlabelledCurves(b, out);
   rawText(b.doc, out);
   zeroStems(b.doc, out);
+  magnitudeLabels(b, out);
   return out;
 }

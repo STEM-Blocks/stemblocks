@@ -83,3 +83,47 @@ test("an axis gets a name that it can write, and formulas are never touched", ()
   assert.equal(out.vars.label.label, "Twice $v_0$");
   assert.equal(mend(doc).report.ok, true);
 });
+
+test("magnitude labels wrap signed values in abs(...) while preserving precision, units, and non-negative values", () => {
+  const doc = {
+    stem: 1, id: "mag", title: "Torque magnitude", about: "Vertical torque $|M_z|$ = {Mz:1} and plain |M| = {M}.",
+    params: {
+      az: { label: "Azimuth", value: 110, min: -180, max: 180, unit: "deg" },
+      R: { label: "Radius", value: 0.3, min: 0.1, max: 0.5, unit: "m" },
+    },
+    vars: {
+      Mz: { expr: "100 * R * sin(az * pi / 180)", label: "Torque z", unit: "N m" },
+      M: { expr: "100 * R * cos(az * pi / 180)", label: "Signed component" },
+      eMag: { expr: "sqrt(Mz*Mz + M*M)", label: "Total size", unit: "N m" },
+    },
+    nodes: {
+      a: { type: "sphere", r: 0.2, label: "$|M_z| = {Mz:2}$" },
+      b: { type: "sphere", at: [1, 0, 0], r: 0.2, label: "|b - Ax| = {eMag:3}" },
+      c: { type: "sphere", at: [2, 0, 0], r: 0.2, label: "|R| = {R:2}" },
+      d: { type: "sphere", at: [3, 0, 0], r: 0.2, label: "|Mz| = {abs(Mz):1|N m}" },
+    },
+    plots: {
+      curve: {
+        over: { ang: [0, 180, 30] },
+        y: [{ expr: "abs(Mz)", label: "Torque", unit: "N m" }],
+        points: {
+          zPart: { label: "|Mz| = {Mz:1}", x: "az", y: "abs(Mz)" },
+          explicit: { label: "|M_z| = {Mz:2|}", x: "az", y: "abs(Mz)" },
+        },
+      },
+    },
+  } as unknown as StemDoc;
+  const first = meant(doc);
+  const out = first.doc as unknown as Record<string, any>;
+  assert.equal(out.plots.curve.points.zPart.label, "|Mz| = {abs(Mz):1|N m}");
+  assert.equal(out.plots.curve.points.explicit.label, "|M_z| = {abs(Mz):2|}");
+  assert.equal(out.about, "Vertical torque $|M_z|$ = {abs(Mz):1|N m} and plain |M| = {abs(M)}.");
+  assert.equal(out.nodes.a.label, "$|M_z| = {abs(Mz):2|N m}$");
+  // Non-negative or non-matching expressions stay untouched
+  assert.equal(out.nodes.b.label, "|b - Ax| = {eMag:3}");
+  assert.equal(out.nodes.c.label, "|R| = {R:2}");
+  assert.equal(out.nodes.d.label, "|Mz| = {abs(Mz):1|N m}");
+  // Idempotent on second run
+  const second = meant(first.doc);
+  assert.equal((second.doc as unknown as Record<string, any>).plots.curve.points.zPart.label, "|Mz| = {abs(Mz):1|N m}");
+});

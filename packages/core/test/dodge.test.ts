@@ -344,3 +344,24 @@ test("arrows with tiny world-unit tipSize still render a visible cone arrowhead 
   assert.ok(normalParts[1].w > head.w, "larger normal tipSize stays larger");
   assert.equal(meshes.filter((m) => m.node === "none").length, 1, "tip=none still draws only shaft");
 });
+
+test("a wide label cannot sit on top of a short label without stepping aside or yielding", () => {
+  const { items, at, w, h } = scene({
+    pin2: { type: "sphere", at: [2, 0, 0], r: 0.05, label: "y2" },
+    rest: { type: "line", points: [[-2, 0, 0], [2, 0, 0]], label: "position of rest (8x disp.)" },
+  }, 500);
+  const shown = items.filter((i): i is LabelItem => i.t === "label" && i.alpha > 0.2);
+  if (shown.length === 2) {
+    const boxes = shown.map((l) => {
+      const [x, y] = at(l.at);
+      const wide = Math.max(14, (l.node === "rest" ? 27 : 2) * 8.4 + 2);
+      const high = 8.4 * 2.2;
+      const left = l.side === "left" ? x - wide - 9 : l.side === "right" ? x + 9 : l.side.endsWith("-left") ? x - wide - 7 : l.side.endsWith("-right") ? x + 7 : x - wide / 2;
+      const top = l.side === "top" ? y - high - 6 : l.side === "bottom" ? y + 7 : l.side.startsWith("top-") ? y - high - 5 : l.side.startsWith("bottom-") ? y + 6 : y - high / 2;
+      return [left, top, left + wide, top + high] as const;
+    });
+    const ox = Math.min(boxes[0][2], boxes[1][2]) - Math.max(boxes[0][0], boxes[1][0]);
+    const oy = Math.min(boxes[0][3], boxes[1][3]) - Math.max(boxes[0][1], boxes[1][1]);
+    assert.ok(ox <= 0 || oy <= 0, `wide label overlapped short label by ${ox.toFixed(1)}x${oy.toFixed(1)}`);
+  }
+});

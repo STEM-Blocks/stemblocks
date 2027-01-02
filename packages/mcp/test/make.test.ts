@@ -79,6 +79,21 @@ test("one call makes, saves and shows a block, a patch needs no path, and then i
     // A file that somebody else wrote is not written over
     const other = await call("stem_make", { ...example(), save_to: "../x.json" });
     assert.equal(other.bad, true);
+    // Optional lesson fields passed as null are ignored cleanly instead of failing Zod validation
+    const withNullOpt = example();
+    withNullOpt.lesson.predict = null;
+    withNullOpt.lesson.why = null;
+    withNullOpt.lesson.compare = null;
+    withNullOpt.lesson.rule = null;
+    withNullOpt.lesson.keep = null;
+    const okNull = await call("stem_make", { ...withNullOpt, save_to: "f.json" });
+    assert.equal(okNull.bad, false, okNull.said);
+    // Required lesson fields (look / ideas) passed as null return a clear actionable hint
+    const withNullReq = example();
+    withNullReq.lesson = { look: null, ideas: [null, null], predict: null, compare: null, rule: null };
+    const badNull = await call("stem_make", { ...withNullReq, save_to: "g.json" });
+    assert.equal(badNull.bad, true);
+    assert.match(badNull.said, /Each lesson field must be an object.*not null.*do not skip stem_make/);
   } finally {
     await client.close();
     rmSync(root, { recursive: true, force: true });

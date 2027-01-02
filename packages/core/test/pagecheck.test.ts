@@ -218,3 +218,26 @@ test("raw backticks, unescaped or double-escaped LaTeX, and internal names in vi
   }));
   assert.doesNotMatch(clean, /internal name|raw backticks|LaTeX/);
 });
+
+test("magnitude labels whose live value can be negative are warned, and abs() or non-negative values pass", () => {
+  const signed = said(doc({
+    params: { az: { label: "Angle", value: 90, min: -180, max: 180, unit: "deg" } },
+    vars: {
+      Mz: { expr: "30 * sin(az * pi / 180)", label: "Torque z", unit: "N m" },
+      M: { expr: "sqrt(Mz * Mz)", label: "Torque size", unit: "N m" },
+    },
+    plots: {
+      p: {
+        over: { a: [0, 180, 18] },
+        y: [{ expr: "abs(Mz)", label: "Torque", unit: "N m" }],
+        points: {
+          bad: { label: "|Mz| = {Mz:1}", x: "az", y: "abs(Mz)" },
+          goodAbs: { label: "|Mz| = {abs(Mz):1|N m}", x: "az", y: "abs(Mz)" },
+          goodPos: { label: "|M| = {M:1}", x: "az", y: "M" },
+        },
+      },
+    },
+  }));
+  assert.match(signed, /plots\.p\.points\.bad\.label Magnitude label "\|Mz\| = \{Mz:1\}" can print a negative value.*abs\(Mz\):1\|N m/);
+  assert.doesNotMatch(signed, /goodAbs|goodPos/);
+});
