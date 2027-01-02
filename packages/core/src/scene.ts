@@ -579,7 +579,7 @@ export class SceneRunner {
       out.push(lens);
       for (const i of items) if (i.t === "label") out.push({ ...i, free: undefined, split: undefined, inside: { of: lens, at: i.at } });
       const text = n.label && (n.label[""] ?? n.label[o.locale ?? "en"] ?? n.label.en ?? Object.values(n.label)[0]);
-      if (hasWords(text, e, o.locale)) out.push({ t: "label", node: n.id, key: `${n.id}#lens`, at, text, tone: "ink", side: !low && on[1] < at[1] ? "top" : "bottom", alpha, values: null, inside: { of: lens } });
+      if (text && hasWords(text, e, o.locale)) out.push({ t: "label", node: n.id, key: `${n.id}#lens`, at, text, tone: "ink", side: !low && on[1] < at[1] ? "top" : "bottom", alpha, values: null, inside: { of: lens } });
     }
   }
 

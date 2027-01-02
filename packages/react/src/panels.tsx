@@ -315,14 +315,16 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
   // The chart that the reader draws in, while time is in the part to draw
   const drawn = useSnap(stem, () => {
     const q = askedOf(stem);
-    return q?.guess.kind === "sketch" && plots.some((p) => p.id === q.guess.plot.id) ? q : null;
+    const id = q?.guess.kind === "sketch" ? q.guess.plot.id : null;
+    return id && plots.some((p) => p.id === id) ? q : null;
   });
   const sketching = !!drawn;
   // Larger letters come from a smaller drawing that is shown larger. Hands draw in pixels, so a chart for them keeps its size
   const large = useLetter();
   const byHand = useSnap(stem, () => {
     const q = askedOf(stem);
-    return q?.guess.kind === "sketch" && plots.some((p) => p.id === q.guess.plot.id);
+    const id = q?.guess.kind === "sketch" ? q.guess.plot.id : null;
+    return !!id && plots.some((p) => p.id === id);
   });
   const zoom = byHand ? 1 : large;
   const end = drawn ? windowOf(stem, plots) : undefined;
