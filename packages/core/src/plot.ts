@@ -1,18 +1,22 @@
 /** Curves of the model: over time, over a place, or over a parameter ("what if"). */
 import { nearest, Scope, type Env, type Fn } from "./expr.ts";
-import { isGap, type Gap } from "./shown.ts";
+import { figures, isGap, type Gap, type Quantity } from "./shown.ts";
 import { compileSide, type Side } from "./side.ts";
+import { unitsOf } from "./legend.ts";
 import { counts, Sim, tryCompile, type Program } from "./model.ts";
-import type { Tone } from "./look.ts";
+import { light, type RGB, type Tone } from "./look.ts";
 import { fiveOf } from "./marking.ts";
+import { themeOf } from "./style.ts";
 import { checkTex, hold, mathSpans, richText, valuesOf, type Known, type Part } from "./text.ts";
+import { tidy } from "./tidy.ts";
 import type { Issue, Plot, Series, Text } from "./types.ts";
+import { parseUnit, sameDim } from "./units.ts";
 
 export type Way = "line" | "stems" | "bars" | "dots" | "boxes";
-export type CSeries = { f: Fn; src: string; label?: Text;
+export type CSeries = { f: Fn; /** The same for people: 0 where only rounding is left */ read: Fn; src: string; label?: Text;
   /** The author gave this curve its own name, which is then shown next to the symbol */
   named?: boolean;
-  tex?: string; unit?: string; /** A difference between two temperatures */ gap?: Gap; tone: Tone; fill: boolean; dash: boolean;
+  tex?: string; unit?: string; /** A difference between two temperatures */ gap?: Gap; tone: Tone; fill: boolean; dash: boolean; /** Another broken line, where a curve of the same colour is dashed already */ pattern?: Pattern; digits: number; step?: number;
   /** Its own horizontal value */
   x?: Fn; inside: boolean; mark: boolean;
   /** How it is drawn, and how wide: pixels, or the unit of the axis for bars */
@@ -27,25 +31,36 @@ export type CSeries = { f: Fn; src: string; label?: Text;
   right: boolean;
   /** Model slots this curve reads directly, for linking */
   deps: number[] };
+export type Pattern = "dots" | "mixed";
 /** The words of a name in each language, or under "" when there is only one */
 export type Name = Record<string, readonly Part[]>;
-export type CPoint = { id: string; x: Fn; y: Fn; label: Name; side: ReturnType<typeof compileSide> };
+/** A point that is not shown has no place, and nothing is drawn or named there */
+const shownIf = (show: Fn | undefined, x: Fn): Fn => (show ? (e) => (show(e) > 0.5 ? x(e) : NaN) : x);
+export type CPoint = { id: string; x: Fn; y: Fn; label: Name; side: ReturnType<typeof compileSide>;
+  /** It goes along with the run, while the curves around it stay as they are */
+  moves: boolean };
 export type CPlot = {
   id: string; raw: Plot; slot: number; name: string;
   /** What has to be worked out again for each point */
   kind: "time" | "param" | "local";
-  from: Fn; to: Fn; x: Fn; y: CSeries[]; now?: Fn; range?: [Fn, Fn]; deps: number[];
+  from: Fn; to: Fn; x: Fn; /** The same for people: 0 where only rounding is left */ xRead: Fn; y: CSeries[]; /** Where the marker stands, without what rounding leaves */ now?: Fn; range?: [Fn, Fn]; deps: number[];
   /** Over a parameter that changes the motion, and a curve that shows it: the equations are solved again for each point */
   solve: boolean;
+  /** One unit is as long along x as along y */
+  equal: boolean | "auto";
   /** How many steps the author wants */
   steps?: Fn;
   /** Runs over something that is counted: only whole steps exist, so only those are worked out */
   whole?: { step: number; from: number };
   xUnit?: string; yUnit?: string;
+  /** How the value on the x axis is written */
+  xAs: Quantity & { digits: number };
   log: { x: boolean; y: boolean };
   /** The plot it stands below */
   under?: string;
   points: CPoint[];
+  /** A shared, adjustable position at which to read the curves while paused. */
+  probe?: Fn;
   /** Has to be worked out again while time runs */
   lively: boolean;
   /** The formulas of the model that its curves read and that change along its axis, in order */
@@ -56,7 +71,60 @@ export type CPlot = {
   right?: { unit?: string; range?: [Fn, Fn]; log: boolean };
   polar?: { zero: number; turn: 1 | -1; angles: "degrees" | "radians" | "none" };
 };
+/** A name that says no more than the marker does */
+const NOW = /^(now|sekarang|kini|saat ini)$/i;
+/** A path in space: both axes are lengths in one unit, and each curve has a horizontal value of its own. */
+function inSpace(raw: Plot, y: readonly CSeries[], xUnit?: string, yUnit?: string): boolean {
+  if (raw.polar || raw.log || raw.under !== undefined || !y.length || y.some((s) => s.right || s.as === "bars" || s.as === "boxes")) return false;
+  const own = y.map((s, i) => (raw.y[i] as Series).x);
+  if (raw.x === undefined && own.some((x) => x === undefined)) return false;
+  const [a, b, m] = [xUnit, yUnit, "m"].map((u) => (u ? parseUnit(u) : undefined));
+  return !!a && !!b && !!m && sameDim(a.d, m.d) && sameDim(b.d, m.d) && Math.abs(a.f / b.f - 1) < 1e-9 && y.every((s) => s.unit === undefined || s.unit === yUnit);
+}
 const TONES: Tone[] = ["velocity", "force", "reaction", "acceleration", "moment", "muted"];
+
+/** How far two colours are apart for the eye, in OKLab. Black and white are 1 apart. */
+function apart(a: RGB, b: RGB): number {
+  const lab = ([r, g, b]: RGB) => {
+    const [l, m, s] = [0.4122 * r + 0.5363 * g + 0.0515 * b, 0.2119 * r + 0.6807 * g + 0.1074 * b, 0.0883 * r + 0.2817 * g + 0.63 * b].map(Math.cbrt);
+    return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s];
+  };
+  const [p, q] = [lab(a), lab(b)];
+  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+}
+/** Below this two thin lines look alike: the blues of a velocity and of a field are 0.077 apart, the reds of a force and an acceleration 0.092 */
+const ALIKE = 0.08;
+/**
+ * Two curves with one look cannot be told apart by their names. A line gets another dash, and dots, stems and
+ * bars get another colour. Pieces of one curve and curves with the same name are meant to look the same.
+ */
+function tellApart(doc: Program["doc"], y: CSeries[], raw: Plot["y"]): void {
+  const { tones } = themeOf(doc, light);
+  const alike = (a: Tone, b: Tone) => a === b || (!!tones[a] && !!tones[b] && apart(tones[a], tones[b]) < ALIKE);
+  const own = (i: number) => (typeof raw[i] === "string" ? undefined : raw[i]);
+  const twins = (i: number, k: number) => {
+    const [a, b] = [y[i], y[k]];
+    return i !== k && a.as === b.as && !a.band && !b.band && a.fill === b.fill && a.inside === b.inside && !(a.between && b.between) && String(own(i)?.width) === String(own(k)?.width) &&
+      JSON.stringify(a.label ?? a.src) !== JSON.stringify(b.label ?? b.src) && alike(a.tone, b.tone);
+  };
+  const lineOf = (s: CSeries) => s.pattern ?? (s.dash ? "dash" : "solid");
+  y.forEach((s, i) => {
+    if (s.as === "boxes" || s.band) return;
+    const before = y.flatMap((_, k) => (k < i && twins(i, k) ? [k] : []));
+    if (s.as !== "line") {
+      const free = before.length ? TONES.find((t) => !y.some((q) => alike(q.tone, t))) : undefined;
+      if (free) s.tone = free;
+      return;
+    }
+    if (!before.some((k) => lineOf(y[k]) === lineOf(s))) return;
+    // A dash that the author gave to a later one stays with it
+    const taken = new Set(y.flatMap((q, k) => (twins(i, k) && (k < i || q.dash) ? [lineOf(q)] : [])));
+    const next = (["dash", "dots", "mixed"] as const).find((d) => !taken.has(d));
+    if (!next) return;
+    s.dash = true;
+    s.pattern = next === "dash" ? undefined : next;
+  });
+}
 
 export function compilePlots(p: Program, about: Known = () => undefined): { plots: CPlot[]; issues: Issue[] } {
   const { doc } = p;
@@ -65,6 +133,7 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
     const v = doc.vars?.[name];
     return doc.params?.[name] ?? doc.states?.[name] ?? doc.lists?.[name] ?? (typeof v === "object" ? v : undefined);
   };
+  let units: ReturnType<typeof unitsOf> | undefined;
   const plots = Object.entries(doc.plots ?? {}).map(([id, raw]): CPlot => {
     const path = `plots.${id}`;
     const names = Object.keys(raw.over ?? {});
@@ -77,11 +146,12 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
     const slot = known ?? own.add(name);
     const kind = name === "t" ? "time" : known === undefined ? "local" : "param";
     const deps = new Set<number>();
-    const c = (src: unknown, at: string, scope = own): Fn => {
+    const made = (src: unknown, at: string, scope = own) => {
       const x = tryCompile(src, scope, `${path}.${at}`, issues);
       x?.deps.forEach((d) => deps.add(d));
-      return x?.f ?? (() => NaN);
+      return x;
     };
+    const c = (src: unknown, at: string, scope = own): Fn => made(src, at, scope)?.f ?? (() => NaN);
     // The name of a point may hold values. One that moves is written again as it goes
     const told = new Set<number>();
     const named = (x: Text, at: string): Name => Object.fromEntries(Object.entries(typeof x === "string" ? { "": x } : x).map(([l, s]) => {
@@ -99,6 +169,19 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
     checkWords(raw.right?.label, `${path}.right.label`);
     raw.names?.forEach((n, i) => checkWords(n, `${path}.names.${i}`));
     const ends = raw.over?.[name];
+    // One curve without a unit among others that share one: it says the same unit when its formula has it
+    const said = raw.y.map((s) => {
+      const q: Series = typeof s === "string" ? { expr: s } : s;
+      return { unit: q.unit ?? info(String(q.expr))?.unit, right: q.axis === "right" };
+    });
+    const unitAt = (i: number): string | undefined => {
+      if (said[i].unit !== undefined) return said[i].unit;
+      const [one, ...more] = new Set(said.flatMap((q) => (q.unit !== undefined && q.right === said[i].right ? [q.unit] : [])));
+      if (!one || one === "1" || more.length) return undefined;
+      const [has, wants] = [(units ??= unitsOf(doc, p.scope))(String((raw.y[i] as Series).expr ?? raw.y[i])), parseUnit(one)];
+      const u = has === undefined ? undefined : parseUnit(has);
+      return u && wants && sameDim(u.d, wants.d) && Math.abs(u.f / wants.f - 1) < 1e-6 ? one : undefined;
+    };
     const y = raw.y.map((s, i): CSeries => {
       const q: Series = typeof s === "string" ? { expr: s } : s;
       checkWords(q.label, `${path}.y.${i}.label`);
@@ -128,8 +211,9 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
       yCompiled?.deps.forEach((d) => deps.add(d));
       const sDeps = [...(yCompiled?.deps ?? [])].filter((d) => d !== slot && d !== sample?.slot);
       return { band, right: q.axis === "right", sample, to: q.to === undefined ? undefined : c(q.to, `y.${i}.to`), between: q.between && [c(q.between[0], `y.${i}.between.0`), c(q.between[1], `y.${i}.between.1`)], err: pair(q.err, "err"), errX: pair(q.errX, "errX"),
-        f: yCompiled?.f ?? (() => NaN), deps: sDeps, src, label: q.label ?? known?.label, named: !!q.label, tex: q.tex ?? known?.tex, unit: q.unit ?? known?.unit, gap: isGap(src, q.unit ?? known?.unit, info), tone: (q.tone as Tone) ?? TONES[i % TONES.length], fill: !!q.fill, dash: !!q.dash, as, width: q.width === undefined ? undefined : c(q.width, `y.${i}.width`), x: q.x === undefined ? undefined : c(q.x, `y.${i}.x`), inside: !!q.inside, mark: as !== "boxes" && (q.mark ?? !band) };
+        f: yCompiled?.f ?? (() => NaN), read: yCompiled ? tidy(yCompiled, inner) : () => NaN, deps: sDeps, src, label: q.label ?? known?.label, named: !!q.label, tex: q.tex ?? known?.tex, unit: unitAt(i), ...figures(q.digits, about(src), yCompiled?.ast, unitAt(i), about), gap: isGap(src, unitAt(i), info), tone: (q.tone as Tone) ?? TONES[i % TONES.length], fill: !!q.fill, dash: !!q.dash, as, width: q.width === undefined ? undefined : c(q.width, `y.${i}.width`), x: q.x === undefined ? undefined : c(q.x, `y.${i}.x`), inside: !!q.inside, mark: as !== "boxes" && (q.mark ?? !band) };
     });
+    tellApart(doc, y, raw.y);
     const second = y.find((s) => s.right);
     if (second && y.every((s) => s.right)) issues.push({ level: "error", path: `${path}.y`, message: "Every curve stands on the right axis", hint: "Leave `axis` out for the first one" });
     if (raw.right && !second) issues.push({ level: "error", path: `${path}.right`, message: "No curve uses the right axis", hint: 'Add "axis": "right" to one of `y`' });
@@ -137,22 +221,39 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
     if (raw.polar && (raw.log === "y" || raw.log === "both")) issues.push({ level: "error", path: `${path}.log`, message: "The distance from the middle does not go in powers of ten", hint: 'Plot decibels, "20*log10(abs(y))", with a `range` such as [-40, 0]' });
     const round = typeof raw.polar === "object" ? raw.polar : {};
     const run = kind === "param" ? doc.params?.[name] : undefined;
+    const xSrc = raw.x === undefined ? name : String(raw.x);
+    const xUnit = raw.xUnit ?? (raw.x === undefined ? (name === "t" ? (doc.time?.unit ?? "s") : info(name)?.unit) : info(String(raw.x))?.unit);
+    const xMade = raw.x === undefined ? undefined : made(raw.x, "x");
+    const nowMade = raw.now === undefined ? undefined : made(raw.now, "now");
+    // A place that a setting or a counted value gives is written as that value is: n = 25, not 25.0
+    const xFigures = figures(undefined, about(xSrc) ?? (raw.x === undefined && nowMade ? about(String(raw.now)) : undefined), raw.x === undefined ? nowMade?.ast : undefined, xUnit, about);
+    // The marker of this moment. A point that is only called "Now" there says it twice
+    const here = String(raw.now ?? (kind === "local" ? "" : name));
+    const twice = (q: { x: unknown; label?: Text }, k: string) => raw.x === undefined && String(q.x) === here && y.some((s) => s.mark) && Object.values(typeof q.label === "object" ? q.label : { "": q.label ?? k }).every((s) => NOW.test(s.trim()));
     const out: CPlot = {
       id, raw, slot, name, kind, whole: run && counts(run) ? { step: run.step!, from: run.min ?? 0 } : undefined,
       from: ends ? c(ends[0], `over.${name}.0`) : () => 0,
       to: ends ? c(ends[1], `over.${name}.1`) : p.duration,
       steps: ends?.[2] === undefined ? undefined : c(ends[2], `over.${name}.2`),
       log: { x: raw.log === "x" || raw.log === "both", y: raw.log === "y" || raw.log === "both" }, under: raw.under,
-      x: raw.x === undefined ? (e) => e[slot] : c(raw.x, "x"),
-      y, now: raw.now === undefined ? undefined : c(raw.now, "now"),
+      x: raw.x === undefined ? (e) => e[slot] : (xMade?.f ?? (() => NaN)),
+      xRead: raw.x === undefined ? (e) => e[slot] : xMade ? tidy(xMade, own) : () => NaN,
+      equal: raw.equal ?? (inSpace(raw, y, xUnit, raw.yUnit ?? y[0]?.unit) ? "auto" : false),
+      y, now: raw.now === undefined ? undefined : nowMade ? tidy(nowMade, own) : () => NaN,
       range: raw.range && [c(raw.range[0], "range.0"), c(raw.range[1], "range.1")],
-      deps: [], solve: false, along: [], lively: kind === "local", xUnit: raw.xUnit ?? (raw.x === undefined ? (name === "t" ? (doc.time?.unit ?? "s") : info(name)?.unit) : info(String(raw.x))?.unit),
+      deps: [], solve: false, along: [], lively: kind === "local", xUnit, xAs: { src: xSrc, unit: xUnit, gap: isGap(xSrc, xUnit, info), ...xFigures },
       yUnit: raw.yUnit ?? y[0]?.unit,
-      points: Object.entries(raw.points ?? {}).map(([k, q]) => ({ id: k, x: c(q.x, `points.${k}.x`), y: c(q.y, `points.${k}.y`), label: named(q.label ?? k, `${path}.points.${k}.label`), side: compileSide(q.side, own, `${path}.points.${k}.side`, issues, deps) })),
+      points: Object.entries(raw.points ?? {}).map(([k, q]) => ({ id: k, x: shownIf(q.show === undefined ? undefined : c(q.show, `points.${k}.show`), c(q.x, `points.${k}.x`)), y: c(q.y, `points.${k}.y`), label: twice(q, k) ? {} : named(q.label ?? k, `${path}.points.${k}.label`), side: compileSide(q.side, own, `${path}.points.${k}.side`, issues, deps), moves: false })),
       high: Math.min(400, Math.max(80, raw.high ?? (raw.polar ? 260 : 148))),
       right: second && { unit: raw.right?.unit ?? second.unit, range: raw.right?.range && [c(raw.right.range[0], "right.range.0"), c(raw.right.range[1], "right.range.1")], log: !!raw.right?.log },
       polar: raw.polar ? { zero: round.zero === "top" ? Math.PI / 2 : 0, turn: round.clockwise ? -1 : 1, angles: round.angles ?? "degrees" } : undefined,
     };
+    const pins = Object.values(raw.points ?? {});
+    const probe = pins[0]?.x;
+    if (kind === "local" && out.now && raw.x === undefined && !out.polar && !y.some((s) => s.x) &&
+        typeof probe === "string" && doc.params?.[probe] && probe !== name && pins.every((q) => q.x === probe)) {
+      out.probe = out.points[0].x;
+    }
     // A curve over time already holds every moment, so time itself does not change it
     const moving = new Set([p.t, ...p.states.map((s) => s.slot), ...p.vars.filter((v) => v.moves).map((v) => v.slot)]);
     const inputs = new Set(p.params.map((s) => s.slot));
@@ -171,6 +272,10 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
     // A curve over a setting that reads what moves is drawn for this moment. It follows the time, unless each point of it is a run of its own
     const runsOn = kind === "param" && !out.solve ? [p.t, ...p.states.map((s) => s.slot)].filter((d) => read.has(d)) : [];
     if (runsOn.length) out.lively = true;
+    if (!out.lively) for (const q of out.points) {
+      const { x, y, show } = raw.points![q.id];
+      q.moves = [x, y, ...(show === undefined ? [] : [show])].some((src) => [...(tryCompile(src, own, "", [])?.deps ?? [])].some((d) => moving.has(d)));
+    }
     if (kind === "time" || kind === "param") out.deps = [...new Set([...inputs, ...goes, ...slow, ...runsOn])];
     else out.deps = [...new Set([...deps, ...told])].filter((d) => d !== slot && (moving.has(d) || inputs.has(d) || slow.includes(d) || p.vars.some((v) => v.slot === d)));
     return out;
@@ -236,6 +341,11 @@ export type More = {
 };
 
 const N = 240;
+/** A bend that differs from a straight line by less than this share of the height of a chart is not seen: a quarter of a pixel */
+const FINE = 0.002;
+/** Between two even samples there are at most this many steps, and in all curves of one pass this many samples more */
+const PARTS = 8;
+const MORE = 2 * N;
 /** Stems and bars where nothing says how many */
 const FEW = 24;
 const single = (s: CSeries) => s.as !== "line";
@@ -273,14 +383,19 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
   const more: (More | undefined)[] = c.y.map((s) => (s.to || s.err || s.errX || s.sample ? {} : undefined));
   const limits = c.y.map((s) => s.between && ([s.between[0](e), s.between[1](e)] as const));
   let main: { xs: Float64Array; run: Float64Array } | undefined;
-  const pass = (n: number, at: (i: number) => number, of: (s: CSeries) => boolean) => {
+  // Where a point that goes along will come, so that the axis has room for it from the start
+  const goes = c.kind === "time" ? c.points.filter((q) => q.moves) : [];
+  const far = goes.map((): [number, number] => [Infinity, -Infinity]);
+  const pass = (n: number, at: (i: number) => number, of: (s: CSeries) => boolean, had?: { from: (i: number) => number; run: Float64Array; xs: Float64Array }) => {
     const run = new Float64Array(n + 1);
+    // What the even samples have worked out already is taken over
+    const old = had && { ys: [...ys], xss: [...xss], more: [...more] };
     const xs = new Float64Array(n + 1);
     c.y.forEach((s, k) => {
       if (!of(s)) return;
       ys[k] = new Float64Array(n + 1);
       xss[k] = s.x ? new Float64Array(n + 1) : xs;
-      const m = more[k];
+      const m = old && more[k] ? (more[k] = {}) : more[k];
       if (!m) return;
       const two = (): [Float64Array, Float64Array] => [new Float64Array(n + 1), new Float64Array(n + 1)];
       if (s.to) m.to = new Float64Array(n + 1);
@@ -290,6 +405,19 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
     });
     for (let i = 0; i <= n; i++) {
       const v = (run[i] = at(i));
+      const j = had ? had.from(i) : -1;
+      if (j >= 0) {
+        xs[i] = had!.xs[j];
+        for (let k = 0; k < c.y.length; k++) {
+          if (!of(c.y[k])) continue;
+          ys[k][i] = old!.ys[k][j];
+          if (c.y[k].x) xss[k][i] = old!.xss[k][j];
+          const [m, w] = [more[k], old!.more[k]];
+          if (m?.to) m.to[i] = w!.to![j];
+          if (m?.err) for (const q of [0, 1]) m.err[q][i] = w!.err![q][j];
+        }
+        continue;
+      }
       let q = scratch;
       if (c.kind === "time") sim.fill(scratch, v, c.along);
       else if (other) {
@@ -300,6 +428,10 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
         if (c.kind === "param") for (const w of c.along) scratch[w.slot] = w.f(scratch);
       }
       xs[i] = c.x(q);
+      if (!main) for (let k = 0; k < goes.length; k++) {
+        const v = goes[k].y(q);
+        if (Number.isFinite(v)) [far[k][0], far[k][1]] = [Math.min(far[k][0], v), Math.max(far[k][1], v)];
+      }
       for (let k = 0; k < c.y.length; k++) {
         const s = c.y[k];
         if (!of(s)) continue;
@@ -325,7 +457,30 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
         }
       }
     }
+    if (had && main?.run === had.run) main = { xs, run };
     main ??= { xs, run };
+    return { xs, run };
+  };
+  /**
+   * Even samples, and more of them only where a curve bends more than these can show. Each point that is another run
+   * of the equations costs too much for that.
+   */
+  const bent = (m: number, at: (i: number) => number, of: (s: CSeries) => boolean) => {
+    const even = pass(m, at, of);
+    if (n !== N || said || other) return;
+    const parts = partsOf(c, even.xs, xss, ys, of);
+    if (!parts) return;
+    const run: number[] = [];
+    const from: number[] = [];
+    for (let i = 0; i <= m; i++) {
+      run.push(even.run[i]);
+      from.push(i);
+      for (let k = 1; i < m && k < parts[i]; k++) {
+        run.push(even.run[i] + ((even.run[i + 1] - even.run[i]) * k) / parts[i]);
+        from.push(-1);
+      }
+    }
+    pass(run.length - 1, (i) => run[i], of, { from: (i) => from[i], ...even });
   };
   /** Steps of a fixed size from the first one that lies in the range */
   const steps = (first: number, step: number, most: number, of: (s: CSeries) => boolean) => {
@@ -338,16 +493,18 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
   if (whole) steps(whole.from + Math.ceil((a - whole.from) / whole.step - 1e-9) * whole.step, whole.step, n, all);
   else {
     const m = said && !lone ? said : n;
-    if (c.y.some(curve) || !lone) pass(m, even ? (i) => a * (b / a) ** (i / m) : (i) => a + ((b - a) * i) / m, curve);
+    if (c.y.some(curve) || !lone) bent(m, even ? (i) => a * (b / a) ** (i / m) : (i) => a + ((b - a) * i) / m, curve);
     // A piece of a curve begins and ends exactly at its limits
     c.y.forEach((s, k) => {
       if (!own(s)) return;
       const [lo, hi] = [Math.max(a, Math.min(limits[k]![0], b)), Math.min(b, Math.max(limits[k]![1], a))];
-      pass(m, !(hi > lo) ? () => NaN : even ? (i) => (i === m ? hi : lo * (hi / lo) ** (i / m)) : (i) => (i === m ? hi : lo + ((hi - lo) * i) / m), (q) => q === s);
+      bent(m, !(hi > lo) ? () => NaN : even ? (i) => (i === m ? hi : lo * (hi / lo) ** (i / m)) : (i) => (i === m ? hi : lo + ((hi - lo) * i) / m), (q) => q === s);
     });
     if (lone) {
       const step = c.kind === "param" ? p.doc.params?.[c.name]?.step : c.kind === "local" ? 1 : undefined;
-      if (said) pass(said, (i) => a + ((b - a) * i) / said, single);
+      // From 1 to 40 in 40 steps: the author has counted the stems and not the steps between them
+      const count = said === b - a + 1 && Number.isInteger(a) && c.kind === "local" ? said - 1 : said;
+      if (count) pass(count, (i) => a + ((b - a) * i) / count, single);
       else if (step && (b - a) / step >= 1 && (b - a) / step <= 400) steps(Math.ceil(a / step - 1e-9) * step, step, 400, single);
       else pass(FEW, (i) => a + ((b - a) * i) / FEW, single);
     }
@@ -355,12 +512,14 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
   const { xs, run } = main!;
   const points = c.points.map((q) => ({ id: q.id, x: q.x(e), y: q.y(e), label: Object.fromEntries(Object.entries(q.label).map(([l, ps]) => [l, hold(ps, e)])), side: q.side(e) }));
   const good = (v: number, log: boolean) => Number.isFinite(v) && (!log || v > 0);
-  const y2 = c.right && (c.right.range ? ([c.right.range[0](e), c.right.range[1](e)] as [number, number]) : reach(c, ys, more, true, c.right.log));
+  const y2 = c.right && (c.right.range ? ([c.right.range[0](e), c.right.range[1](e)] as [number, number]) : reach(c, ys, more, true, c.right.log, e));
   let [lo, hi] = [Infinity, -Infinity];
   if (c.range) [lo, hi] = [c.range[0](e), c.range[1](e)];
-  else [lo, hi] = reach(c, ys, more, false, c.log.y, points.map((q) => q.y));
+  else [lo, hi] = reach(c, ys, more, false, c.log.y, e, [...points.map((q) => q.y), ...far.flat()]);
   // The name of a point at the top needs room above it, and one that has to stand below needs room there
-  if (!c.range && !c.polar && hi > lo && (!c.log.y || lo > 0)) for (const q of points) {
+  if (!c.range && !c.polar && hi > lo && (!c.log.y || lo > 0)) for (const [i, q] of points.entries()) {
+    // One that goes along finds room at its side
+    if (goes.includes(c.points[i])) continue;
     if (Number.isFinite(q.y) && (!c.log.y || q.y > 0) && Object.values(q.label).some((ps) => ps.length) && q.side !== "left" && q.side !== "right") {
       const share = 20 / Math.max(60, c.high - 40);
       if (c.log.y) {
@@ -391,10 +550,64 @@ export function samplePlot(c: CPlot, sim: Sim, scratch: Env, n = N): Omit<Curves
   }
   if (!Number.isFinite(x0)) [x0, x1] = c.log.x ? [1, 10] : [0, 1];
   if (!(x1 > x0)) [x0, x1] = c.log.x ? [x0 / 2, x0 * 2] : [x0 - 1, x0 + 1];
+  // A path that stays on a straight line has as much room on both sides of it
+  if (c.equal === true && !c.range && !c.log.y && c.y.every((s, k) => !s.right && ys[k].every((v) => !Number.isFinite(v) || Math.abs(v - ys[0][0]) <= 1e-9 * (x1 - x0)))) {
+    const mid = ys[0]?.[0];
+    if (Number.isFinite(mid) && !c.log.x) [lo, hi] = [mid - (x1 - x0) / 6, mid + (x1 - x0) / 6];
+  }
   return { xs, run, xss, ys, more, y2, points, x: [x0, x1], y: [lo, hi] };
 }
+/**
+ * How many steps each interval between two even samples needs, or nothing when all are fine. The second difference of
+ * three neighbours tells how far the curve leaves the straight line between two of them.
+ */
+function partsOf(c: CPlot, xs: Float64Array, xss: readonly Float64Array[], ys: readonly Float64Array[], of: (s: CSeries) => boolean): Uint8Array | undefined {
+  const m = xs.length - 1;
+  const out = new Uint8Array(m).fill(1);
+  const spanOf = (vs: readonly ArrayLike<number>[], log: boolean): number => {
+    let [lo, hi] = [Infinity, -Infinity];
+    for (const q of vs) for (let i = 0; i < q.length; i++) if (Number.isFinite(q[i]) && (!log || q[i] > 0)) [lo, hi] = [Math.min(lo, q[i]), Math.max(hi, q[i])];
+    return log ? Math.log10(hi / lo) : hi - lo;
+  };
+  const look = (vs: Float64Array, log: boolean, span: number) => {
+    if (!(span > 0)) return;
+    const f = log ? Math.log10 : (v: number) => v;
+    let [a, b] = [f(vs[0]), f(vs[1])];
+    for (let i = 1; i < m; i++) {
+      const d = f(vs[i + 1]);
+      const off = Math.abs(a - 2 * b + d) / 8 / span;
+      if (off > FINE && off < Infinity) {
+        const k = Math.min(PARTS, Math.ceil(Math.sqrt(off / FINE)));
+        if (k > out[i - 1]) out[i - 1] = k;
+        if (k > out[i]) out[i] = k;
+      }
+      [a, b] = [b, d];
+    }
+  };
+  for (const right of [false, true]) {
+    const all = c.y.flatMap((s, k) => (of(s) && s.right === right ? [k] : []));
+    const log = !c.polar && (right ? !!c.right?.log : c.log.y);
+    const span = spanOf(all.map((k) => ys[k]), log);
+    for (const k of all) look(ys[k], log, span);
+  }
+  // A path bends along x too
+  const paths = c.y.flatMap((s, k) => (of(s) && s.x ? [xss[k]] : [])).concat(c.raw.x === undefined || c.polar ? [] : [xs]);
+  const wide = spanOf(paths, c.log.x);
+  for (const q of paths) look(q, c.log.x, wide);
+  let extra = 0;
+  for (const k of out) extra += k - 1;
+  if (!extra) return undefined;
+  // Where there are too many, each interval gets its share
+  if (extra > MORE) for (let i = 0, had = 0, given = 0; i < m; i++) {
+    had += out[i] - 1;
+    const upTo = Math.floor((had * MORE) / extra);
+    out[i] = 1 + upTo - given;
+    given = upTo;
+  }
+  return out;
+}
 /** The values that the curves of one axis reach, with some room, and with everything that stands around them. */
-function reach(c: CPlot, ys: readonly Float64Array[], more: readonly (More | undefined)[], right: boolean, log: boolean, extra: readonly number[] = []): [number, number] {
+function reach(c: CPlot, ys: readonly Float64Array[], more: readonly (More | undefined)[], right: boolean, log: boolean, e: Env, extra: readonly number[] = []): [number, number] {
   let [lo, hi] = [Infinity, -Infinity];
   const see = (vs: ArrayLike<number>) => {
     for (let i = 0; i < vs.length; i++) if (Number.isFinite(vs[i]) && (!log || vs[i] > 0)) [lo, hi] = [Math.min(lo, vs[i]), Math.max(hi, vs[i])];
@@ -409,6 +622,8 @@ function reach(c: CPlot, ys: readonly Float64Array[], more: readonly (More | und
     if (!log && !s.to && (s.fill || s.as === "stems" || s.as === "bars")) see([0]);
   });
   see(extra);
+  // Dots and thick lines go on around their value. The lowest chart has a field of 60 pixels
+  const wide = Math.max(0, ...c.y.flatMap((s) => (s.right !== right || s.as === "bars" || s.as === "boxes" || s.band ? [] : [((s.as === "line" ? (s.width?.(e) || 2) / 2 : Math.min(40, s.width?.(e) || 2.8) + (s.as === "stems" ? 1.4 : 0)) + 1) / 60])));
   // A round chart begins in the middle. What is below zero lies on the other side
   if (c.polar) return [0, Math.max(Math.abs(lo), Math.abs(hi)) || 1];
   if (!Number.isFinite(lo)) return log ? [1, 10] : [0, 1];
@@ -418,8 +633,21 @@ function reach(c: CPlot, ys: readonly Float64Array[], more: readonly (More | und
     const pad = Math.max(1.12, (hi / lo) ** 0.05);
     return [lo / pad, hi * pad];
   }
-  const pad = (hi - lo) * 0.06 || Math.abs(hi) * 0.1 || 1;
+  // A curve that differs from a level one only by rounding is level. Its last digits are no scale
+  const flat = hi - lo <= 1e-9 * Math.max(Math.abs(lo), Math.abs(hi));
+  const pad = (flat ? 0 : (hi - lo) * Math.max(0.06, wide)) || Math.abs(hi) * 0.1 || 1;
   return [Math.abs(lo) > 1e-12 * Math.max(1, Math.abs(hi)) || lo < 0 ? lo - pad : lo, hi + pad];
+}
+/** The last sample that is not after `v`. The samples of a curve are not evenly spaced where it bends. */
+export function lastAt(run: ArrayLike<number>, v: number): number {
+  let [lo, hi] = [0, run.length - 1];
+  if (v < run[0]) return -1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (run[mid] <= v) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
 }
 /** The smallest distance between two neighbours. */
 export function gapOf(xs: ArrayLike<number>): number {
@@ -436,11 +664,11 @@ function sweep(sim: Sim): Sim {
   return s;
 }
 const place = (c: CPlot, q: Env) => {
-  const x = c.x(q);
-  return { x, xs: c.y.map((s) => (s.x ? s.x(q) : x)), y: c.y.map((s) => (s.mark && !(s.between && !(q[c.slot] >= s.between[0](q) && q[c.slot] <= s.between[1](q))) ? s.f(q) : NaN)) };
+  const x = c.xRead(q);
+  return { x, xs: c.y.map((s) => (s.x ? s.x(q) : x)), y: c.y.map((s) => (s.mark && !(s.between && !(q[c.slot] >= s.between[0](q) && q[c.slot] <= s.between[1](q))) ? s.read(q) : NaN)) };
 };
 /** The marker: the state of the model right now, on its own curve. */
-export function markerOf(c: CPlot, sim: Sim, scratch: Env): Curves["now"] {
+export function markerOf(c: CPlot, sim: Sim, scratch: Env, paused = false): Curves["now"] {
   const { e, p } = sim;
   if (c.kind === "local" && !c.now) return null;
   if (c.now && c.solve) {
@@ -452,7 +680,8 @@ export function markerOf(c: CPlot, sim: Sim, scratch: Env): Curves["now"] {
   sim.ready();
   copyInto(scratch, e);
   if (c.now) {
-    scratch[c.slot] = c.now(e);
+    const probe = paused && c.probe ? c.probe(e) : NaN;
+    scratch[c.slot] = Number.isFinite(probe) && probe >= c.from(e) && probe <= c.to(e) ? probe : c.now(e);
     if (c.kind === "time") sim.fill(scratch, scratch[c.slot], c.along);
     else if (c.kind === "param") for (const w of c.along) scratch[w.slot] = w.f(scratch);
   }
@@ -477,6 +706,8 @@ export function ticks(lo: number, hi: number, n = 4): number[] {
   if (!(raw > 0) || !Number.isFinite(raw)) return [lo];
   const p = 10 ** Math.floor(Math.log10(raw));
   const s = [1, 2, 2.5, 5, 10].find((k) => k * p >= raw * 0.999)! * p;
+  // A step below the last digit of the numbers would never arrive at the end
+  if (s < Math.max(Math.abs(lo), Math.abs(hi)) * 1e-13) return [lo];
   const out: number[] = [];
   for (let v = Math.ceil(lo / s - 1e-9) * s; v <= hi + s * 1e-9; v += s) out.push(Math.abs(v) < s * 1e-9 ? 0 : v);
   return out;

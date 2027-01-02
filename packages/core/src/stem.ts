@@ -26,7 +26,7 @@ import { themeOf } from "./style.ts";
 import { frameSteps, framesOf, holds, sidesOf, sideSteps, type Frame } from "./frame.ts";
 import { boundsOf, SceneRunner, type Item, type SceneOptions } from "./scene.ts";
 import { replyOf } from "./story.ts";
-import { choicesOf, showIn, unitsOf, type ShownUnits, type UnitRow } from "./shown.ts";
+import { choicesOf, showIn, unitsOf, type Showing, type ShownUnits, type UnitRow } from "./shown.ts";
 import { plain, unitText } from "./text.ts";
 import { captureTrial, MAX_TRIALS, type Trial } from "./trials.ts";
 import type { Beat, BeatAsk, Face, Issue, MeasureTool, Mode, Param, PinSpec, StemDoc, UiPart, View } from "./types.ts";
@@ -314,6 +314,7 @@ export class Stem {
     this.model = new Sim(b.program, typeof requestAnimationFrame === "undefined" ? 0 : 1);
     this.runner = new SceneRunner(b.scene, this.model);
     showIn(this.model.e, this.shownIn);
+    this.shownIn.tops!.clear();
     this.view = doc.view ?? {};
     this.reach = 0;
     this.hovered = this.keptLink = this.beatLook = null;
@@ -347,7 +348,7 @@ export class Stem {
   // ---------------------------------------------------------------- units
 
   /** One object for all that has the values of this block, so that a change reaches every painter */
-  private readonly shownIn: { now: ShownUnits } = { now: {} };
+  private readonly shownIn: Showing = { now: {}, moves: () => this.snap.playing, tops: new Map() };
   /** Those of the choices that the document still offers. They are what is shown from now on. */
   private inUnits(units: ShownUnits, doc: StemDoc): ShownUnits {
     return (this.shownIn.now = Object.fromEntries(Object.entries(units).filter(([u, to]) => choicesOf(doc, u).includes(to))));
@@ -355,6 +356,18 @@ export class Stem {
   /** The units of this block, with what they are made of and what else they can be shown in. */
   units(): UnitRow[] {
     return unitsOf(this.block, this.locale);
+  }
+  /** Apply the same choices as the individual controls, in one repaint. */
+  showSystem(system: "si" | "us"): void {
+    const next = { ...this.snap.units };
+    for (const row of this.units()) {
+      if (!row.system) continue;
+      const key = unitText(row.unit);
+      const target = unitText(row.system[system]);
+      if (key === target) delete next[key];
+      else next[key] = row.choices.find((u) => unitText(u) === target)!;
+    }
+    this.emit({ units: this.inUnits(next, this.block.doc) });
   }
   /** Shows every value that has this unit in the document in another one, or in its own again. False when that is not offered. */
   showUnit(unit: string, to: string | null = null): boolean {
@@ -551,6 +564,7 @@ export class Stem {
   }
   /** Gives the model a setting, or keeps it for later when the page would stand still until the run is solved. */
   private give(n: string, v: number): void {
+    this.shownIn.tops!.clear();
     const { model } = this;
     const slot = model.p.params.find((q) => q.name === n)?.slot;
     const waits = this.shown > 0 && model.e.soon === 1 && model.cost > HEAVY && slot !== undefined && model.p.drives.has(slot);
@@ -1351,7 +1365,8 @@ export class Stem {
       this.sim.at(this.t);
       this.frames.forEach((f) => f(this.t));
     }
-    return busy || works || waits || frames;
+    // The camera may have been sent on its way in this very step
+    return busy || works || waits || frames || this.tweens.size > 0;
   }
   private settle(dt: number): boolean {
     const active = this.linked;

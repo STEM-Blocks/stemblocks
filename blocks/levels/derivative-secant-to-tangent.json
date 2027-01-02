@@ -20,6 +20,14 @@
             "step": 0.1
           }
         },
+        "nodes": {
+          "hLabel": {
+            "text": "$h$ = {hNow}"
+          },
+          "dfLabel": {
+            "text": "$\\Delta f$ = {df}"
+          }
+        },
         "story": [
           {
             "id": "right",
@@ -34,7 +42,7 @@
             "show": [
               "secant"
             ],
-            "say": "With $h > 0$, [point](ptQ) $Q$ approaches [point](ptP) $P$ from the right. The difference quotient $(f(a+h) - f(a))/h = a + h/2$ approaches {deriv:2} as $h \\to 0^+$."
+            "say": "With $h > 0$, [point](ptQ) $Q$ approaches [point](ptP) $P$ from the right. The difference quotient $(f(a+h) - f(a))/h = a + h/2$ approaches {deriv} as $h \\to 0^+$."
           },
           {
             "id": "left",
@@ -52,7 +60,7 @@
                 "h": -2,
                 "showTan": 0
               },
-              "question": "Now $h$ is negative, so [point](ptQ) $Q$ starts to the left of [point](ptP) $P$ with secant slope {slope:2}. As $h \\to 0^-$, what limit does the secant slope approach?",
+              "question": "Now $h$ is negative, so [point](ptQ) $Q$ starts to the left of [point](ptP) $P$ with secant slope {slope}. As $h \\to 0^-$, what limit does the secant slope approach?",
               "options": [
                 {
                   "text": "The opposite sign, $-1$",
@@ -72,7 +80,7 @@
             "show": [
               "limit"
             ],
-            "say": "Both $h$ and $\\Delta f$ are negative near $P$, so their ratio is positive and approaches {deriv:2}. Because the left-hand and right-hand limits match, the derivative $f'(a)$ exists."
+            "say": "Both $h$ and $\\Delta f$ are negative near $P$, so their ratio is positive and approaches {deriv}. Because the left-hand and right-hand limits match, the derivative $f'(a)$ exists."
           },
           {
             "id": "function",
@@ -90,7 +98,7 @@
               "slopeFn",
               "limit"
             ],
-            "say": "Move $a$ and choose either sign of $h$. At every $x$, both one-sided limits converge to the same [tangent](tangent) slope $f'(a) = {deriv:2}$, shown on the derivative graph below."
+            "say": "Move $a$ and choose either sign of $h$. At every $x$, both one-sided limits converge to the same [tangent](tangent) slope $f'(a) = {deriv}$, shown on the derivative graph below."
           }
         ]
       }

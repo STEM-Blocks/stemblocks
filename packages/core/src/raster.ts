@@ -4,7 +4,8 @@
  */
 import type { Camera } from "./camera.ts";
 import { project } from "./camera.ts";
-import { cover, flatten, neutral, shade } from "./flat.ts";
+import { cover, flatten, neutral, shade, type Flat } from "./flat.ts";
+import { INNER } from "./inner.ts";
 import { groundOf, pixelLoupes } from "./loupe.ts";
 import { rgb, type Theme } from "./look.ts";
 import { unit, type V3 } from "./math.ts";
@@ -31,7 +32,22 @@ export function toPixels(items: readonly Item[], cam: Camera, o: { width: number
   // What lets light through covers a pinned part as well
   const veil = hidden.length ? new Float64Array(w * h) : null;
   if (veil) for (const s of rest) if (!s.pale && !s.glass && s.k !== "line") cover(s, w, h, 1, (i, iw) => void (veil[i] = Math.max(veil[i], iw)));
-  for (const s of [...solid, ...rest, ...hidden]) {
+  // What covers an arrow comes first, then the arrows inside, once in each pixel, and then those in front
+  const arrows = flat.filter((s) => s.shines);
+  const bodies = arrows.length ? solid.filter((s) => !s.shines) : solid;
+  const inside = () => {
+    const nearest = new Float64Array(w * h);
+    const who = new Int32Array(w * h).fill(-1);
+    // Not what only touches the skin of a body
+    const skin = cam.width * 1e-3;
+    arrows.forEach((s, k) => cover(s, w, h, 1, (i, iw) => {
+      if (iw + iw * iw * skin >= near[i] || iw <= nearest[i]) return;
+      nearest[i] = iw;
+      who[i] = k;
+    }));
+    for (let i = 0; i < who.length; i++) if (who[i] >= 0) put(i, arrows[who[i]].c, arrows[who[i]].alpha * INNER);
+  };
+  const paint = (s: Flat) => {
     const last = s.alpha > 0.985 && !s.glass;
     const t = s.k === "line" ? { ...s, r: Math.max(s.r * (o.stroke ?? 1), 1) * SS } : s;
     cover(t, w, h, 1, (i, iw, x, y) => {
@@ -50,7 +66,14 @@ export function toPixels(items: readonly Item[], cam: Camera, o: { width: number
       if (last) near[i] = iw;
       put(i, col, a);
     });
+  };
+  bodies.forEach(paint);
+  if (arrows.length) {
+    inside();
+    for (const s of solid) if (s.shines) paint(s);
   }
+  rest.forEach(paint);
+  hidden.forEach(paint);
   const data = new Uint8Array(W * H * 4);
   const out = (v: number) => Math.round(Math.min(1, Math.max(0, v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)) * 255);
   // Adjacent pixels often share a flat colour. Compare the exact linear sum

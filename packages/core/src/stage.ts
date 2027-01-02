@@ -4,6 +4,7 @@
  */
 import { project, ray, type Camera } from "./camera.ts";
 import { mountCuts, type CutWords } from "./cuthands.ts";
+import { arrange, type Memory } from "./dodge.ts";
 import type { Env } from "./expr.ts";
 import { dark, light, rgb, type Theme, type Tone } from "./look.ts";
 import type { V3 } from "./math.ts";
@@ -18,7 +19,7 @@ import { ownerOf } from "./parts.ts";
 import { pick as pickAt, type Item, type LabelItem } from "./scene.ts";
 import type { Stem } from "./stem.ts";
 import { toneCss } from "./style.ts";
-import { math, partText, texNow } from "./text.ts";
+import { casingOf, math, partText, texNow } from "./text.ts";
 import { targetOn } from "./target.ts";
 import type { StemDoc } from "./types.ts";
 import { isCommon } from "./spec.ts";
@@ -33,6 +34,20 @@ function pullsOf(doc: StemDoc, id: string): Pull[] {
   const d = (n && isCommon(n.type, "drag") ? n.drag : undefined) as { param?: string; along?: string; gain?: number } | undefined;
   if (d && d.param === undefined) return [];
   return d ? [{ param: d.param!, along: d.along ?? "x", gain: d.gain ?? 1 }] : ((n && vocabOf(n.type)?.pulls?.(doc, id)) ?? []);
+}
+
+/** A drag handle projected onto the stage, in pixels. */
+export type ScreenHandle = { node: string; param: string; x: number; y: number; /** How far its ring reaches, for the names around it */ r?: number };
+
+/** Drops handles of the same parameter that fall on an earlier one. */
+export function uniqueHandles(handles: readonly ScreenHandle[], gap = 28): ScreenHandle[] {
+  const kept: ScreenHandle[] = [];
+  const g2 = gap * gap;
+  for (const h of handles) {
+    if (kept.some((k) => k.param === h.param && (k.x - h.x) ** 2 + (k.y - h.y) ** 2 < g2)) continue;
+    kept.push(h);
+  }
+  return kept;
 }
 
 /** Chrome may send the first move before cancelling a vertical pan. Handles own both axes. */
@@ -98,20 +113,18 @@ export function settle(el: Pick<Element, "getAnimations">): void {
 
 /** Milliseconds without a new picture before a scene is at rest */
 const REST = 250;
-const SIDE: Record<string, string> = {
-  left: "translate(calc(-100% - 9px), -50%)",
-  right: "translate(9px, -50%)",
-  top: "translate(-50%, calc(-100% - 6px))",
-  bottom: "translate(-50%, 7px)",
-  "top-right": "translate(7px, calc(-100% - 5px))",
-  "top-left": "translate(calc(-100% - 7px), calc(-100% - 5px))",
-  "bottom-right": "translate(7px, 6px)",
-  "bottom-left": "translate(calc(-100% - 7px), 6px)",
-  center: "translate(-50%, -50%)",
+/** Where a name stands beside its point, as a property of its own that can move without the point */
+const GOES: Record<string, readonly [string, string]> = {
+  left: ["-100% - 9px", "-50%"],
+  right: ["9px", "-50%"],
+  top: ["-50%", "-100% - 6px"],
+  bottom: ["-50%", "7px"],
+  "top-right": ["7px", "-100% - 5px"],
+  "top-left": ["-100% - 7px", "-100% - 5px"],
+  "bottom-right": ["7px", "6px"],
+  "bottom-left": ["-100% - 7px", "6px"],
+  center: ["-50%", "-50%"],
 };
-
-/** The same as a property of its own, which can move without the place */
-const GOES: Record<string, string> = Object.fromEntries(Object.entries(SIDE).map(([k, v]) => [k, v.slice(10, -1).replace(/, (?=[^,]*$)/, " ").replace(/^(calc\(.*?\)|[^ ]+) /, "$1 ")]));
 
 /** Puts a block into an element. Returns what takes it away again. */
 export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}): () => void {
@@ -144,7 +157,8 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   let [w, h] = [host.clientWidth, host.clientHeight];
   const pace = new Pace();
-  /** Draws a picture that has come to rest once more with all its pixels */
+  /** Draws a picture that has come to rest once more, with all its pixels and with every name where it stands without a past.
+      So the same moment looks the same, however the reader came to it */
   let sharpen: ReturnType<typeof setTimeout> | undefined;
   let painted = -REST;
   /** Looks at the frames after a picture that a hand has made */
@@ -154,6 +168,8 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   };
   let items: Item[] = [];
   let cam: Camera = stem.camera();
+  const sides: Memory = new Map();
+  let shownHandles: ScreenHandle[] = [];
   let theme = themeOf(host);
   const frame = host.closest<HTMLElement>('[data-slot="stem"]') ?? host;
   frame.dataset.scheme = theme.dark ? "dark" : "light";
@@ -167,8 +183,11 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
   let grab: Grab | null = null;
 
   const rested = () => {
-    if (watching) sharpen = setTimeout(rested, REST);
-    else paint(true);
+    if (watching || grab) sharpen = setTimeout(rested, REST);
+    else {
+      sides.clear();
+      paint(true);
+    }
   };
   const paint = (full = false) => {
     clearTimeout(sharpen);
@@ -179,11 +198,16 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     const alone = !stem.snap.playing && (solving || (!watching && !stem.hurried && !grab?.moved && performance.now() - painted > REST));
     const quality = full || alone ? 1 : pace.quality;
     stem.fit(w);
+    const phone = w > 0 && w < 480;
     stem.theme = theme;
     stem.sharp = gl ? quality : 1;
     items = stem.items(!gl);
     cam = stem.camera(w / h);
-    stem.arrange(items, cam, w, h);
+    shownHandles = stem.focused ? [] : uniqueHandles(stem.handles().flatMap(({ node, param, at }) => {
+      const p = put(at);
+      return p ? [{ node, param, x: p[0], y: p[1], r: 16 }] : [];
+    }));
+    arrange(items, cam, { env: stem.env, w, h, letter: phone ? 7.4 : 8.4, locale: stem.locale, memory: sides, handles: shownHandles });
     // Behind the scene of now, and out of reach of hands and names
     const pale = stem.pale(items, !gl);
     const runs = stem.runs(!gl);
@@ -209,7 +233,6 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
         pace.moved(painted);
         if (!watching) watching = requestAnimationFrame(watch);
       }
-      if (quality < 1 && !stem.snap.playing) sharpen = setTimeout(rested, REST);
     } else if (still && svg) {
       // The last picture of a card that is lost stays until this one is there
       canvas.style.display = "none";
@@ -218,6 +241,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
     else return; // Keep the waiting picture until the vector painter is ready.
     miniOf(stem)?.({ items: all, cam, gl: ctx && gl, svg, quality });
     words();
+    if (!stem.snap.playing && !full && (quality < 1 || sides.size)) sharpen = setTimeout(rested, REST);
     target.put(cam, w, h);
     tips.draw(cam, [w, h], put);
     cuts.draw(items, cam, w, h);
@@ -288,8 +312,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       q.seen = round;
       if (l.size) {
         q.el.style.fontSize = `${l.size}em`;
-        // The casing gets thin faster than the letters: as thick as their strokes, it looks like a second word
-        q.el.style.setProperty("--casing", `${(4 * Math.min(1, l.size) ** 3).toFixed(1)}px`);
+        q.el.style.setProperty("--casing", `${casingOf(l.size).toFixed(1)}px`);
       } else if (q.el.style.fontSize) {
         q.el.style.removeProperty("font-size");
         q.el.style.removeProperty("--casing");
@@ -311,13 +334,15 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
       }
       q.el.style.opacity = p && a > 0.2 ? String(Math.round(a * 100) / 100) : "0";
       if (p) {
-        const side = SIDE[l.side] ?? SIDE.right;
-        q.el.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px)${l.free ? "" : ` ${side}`}`;
         // A name that steps aside goes there, and does not jump
-        if (l.free && q.side !== l.side) {
-          q.el.style.translate = GOES[l.side] ?? GOES.right;
-          if (q.side) q.el.dataset.steps = "";
-          q.side = l.side;
+        const [sx, sy] = l.step ?? [0, 0];
+        q.el.style.transform = `translate(${(p[0] - sx).toFixed(1)}px, ${(p[1] - sy).toFixed(1)}px)`;
+        const goes = `${l.side} ${sx.toFixed(0)} ${sy.toFixed(0)}`;
+        if (q.side !== goes) {
+          const [a, b] = GOES[l.side] ?? GOES.right;
+          q.el.style.translate = `calc(${a} + ${sx.toFixed(1)}px) calc(${b} + ${sy.toFixed(1)}px)`;
+          if (q.side && (l.free || l.shaft || l.autoSide)) q.el.dataset.steps = "";
+          q.side = goes;
         }
       }
     }
@@ -333,8 +358,7 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
 
   const knobs = new Map<string, HTMLElement>();
   const grips = () => {
-    const all = stem.handles();
-    for (const { node, param, at } of all) {
+    for (const { node, param, x, y } of shownHandles) {
       let el = knobs.get(node);
       if (!el) {
         el = document.createElement("span");
@@ -345,12 +369,11 @@ export function mountStage(stem: Stem, host: HTMLElement, o: StageOptions = {}):
         layer.append(el);
         knobs.set(node, el);
       }
-      const p = put(at);
-      el.style.opacity = p && !stem.focused ? "" : "0";
-      if (p) el.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px) translate(-50%, -50%)`;
+      el.style.opacity = "";
+      el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`;
     }
     for (const [id, el] of knobs) {
-      if (all.some((a) => a.node === id)) continue;
+      if (shownHandles.some((a) => a.node === id)) continue;
       el.remove();
       knobs.delete(id);
     }

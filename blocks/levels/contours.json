@@ -72,6 +72,9 @@
           }
         },
         "nodes": {
+          "ground": {
+            "scale": "right"
+          },
           "nameH": null,
           "nameP": null,
           "gradUp": {

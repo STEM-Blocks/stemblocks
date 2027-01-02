@@ -1,14 +1,16 @@
 "use client";
 import type { Param, Stem } from "@sulur/stemblocks";
-import { alike, askedOf, spread, strands, coveredIn, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, changeOf, decimals, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, told, typed, unitNow, unitText, layout, marksOf, markerOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type Quantity, type Side, type TrialCurve, type TrialDot } from "@sulur/stemblocks/internal";
+import { alike, askedOf, spread, strands, coveredIn, readAt, restOf, bandOf, bars, baseOf, edges, fmt, infoOf, isBand, lastAt, changeOf, decimals, formatTrialParam, MAX_TRIALS, plainMaths, rawPick, texText, told, topOf, typed, unitless, unitNow, unitText, layout, dotOf, marksOf, markerOf, pathOf, pointsNow, ringOf, samplePlot, shownTo, shutIn, sizeOf, spot, stacks, stemOf, stretches, under, wide, windowOf, trialDots, trialTimeCurves, withTrialRange, type Chart, type CPlot, type CReadout, type Side, type TrialCurve, type TrialDot } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
 import { NumberInput, NumberInputControl } from "@ui-sdk/react/number-input";
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/react/slider";
 import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type PointerEvent } from "react";
+import { unsaid, wholeRows } from "./named.ts";
 import { SketchPad } from "./sketch.tsx";
 import { StemEquations, usePlotLinks } from "./links.tsx";
 import { TrialCurves, TrialDots } from "./trials.tsx";
+import { useShare } from "./fit.tsx";
 import { orWait, said, useBlock, useLive, useSnap } from "./root.tsx";
 import { light, Maths, Named, StemTex, symbolOf, toned, unlight } from "./words.tsx";
 export { StemEquations };
@@ -121,7 +123,7 @@ function Control({ name, p }: { name: string; p: Param }) {
   const text = (v: number) => valueOf(stem, p, v);
   return (
     <div data-slot="stem-control" data-path={`params.${name}`} onPointerEnter={(e) => e.pointerType === "mouse" && !e.buttons && light(stem, name)} onPointerLeave={() => unlight(stem)}>
-      <span data-slot="stem-control-label" id={id}><Named text={p.label ?? name} tex={p.tex} /> {p.tex && <StemTex>{p.tex}</StemTex>}</span>
+      <span data-slot="stem-control-label" data-bare={bare(label, p.tex)} id={id}><Named text={p.label ?? name} tex={p.tex} /> {p.tex && <StemTex>{p.tex}</StemTex>}</span>
       {p.control === "slider"
         ? <output data-slot="stem-control-value">{text(value)}</output>
         : <Field name={name} p={p} step={step} digits={digits} label={label} />}
@@ -156,7 +158,7 @@ function Field({ name, p, step: steps, digits: few, label }: { name: string; p: 
   const [value, min, max] = [own, p.min!, p.max!].map(there);
   const step = c ? +(steps * c.k).toPrecision(9) : steps;
   const digits = c ? decimals(step) : few;
-  const format = useMemo(() => ({ minimumFractionDigits: digits, maximumFractionDigits: digits + 3, useGrouping: false }), [digits]);
+  const format = useMemo(() => ({ minimumFractionDigits: digits, maximumFractionDigits: c ? digits : digits + 3, useGrouping: false }), [digits, c]);
   const unit = p.unit === "1" ? "" : unitText(unitNow(p, stem.spell));
   // On the way to 25 a reader types 2. The model waits for a value it may have
   const type = (v: number | null) => {
@@ -183,39 +185,42 @@ export function StemReadouts({ only, ...props }: { only?: readonly string[] } & 
   const places = useMemo(() => new Map((stem.block.doc.readouts ?? []).map((x, i) => [String(typeof x === "string" ? x : x.expr), i])), [stem.block]);
   const readouts = stem.block.readouts.filter((r) => !only || only.includes(r.id));
   if (!readouts.length) return null;
+  const whole = wholeRows(readouts.map((r) => longer(rawPick(r.label, stem.locale), r.tex, r.unit)));
   return (
     <dl data-slot="stem-readouts" {...props}>
-      {readouts.map((r) => (
-        <div key={r.id} data-path={`readouts.${places.get(r.id) ?? -1}`} onPointerEnter={(e) => e.pointerType === "mouse" && light(stem, r.src)} onPointerLeave={() => unlight(stem)}>
-          <dt><Named text={r.label} tex={r.tex} /> {r.tex && <StemTex>{r.tex}</StemTex>}</dt>
-          <Readout f={r.f} digits={r.digits} unit={r.unit} gap={r.gap} />
+      {readouts.map((r, i) => (
+        <div key={r.id} data-long={whole[i] ? "" : undefined} data-path={`readouts.${places.get(r.id) ?? -1}`} onPointerEnter={(e) => e.pointerType === "mouse" && light(stem, r.src)} onPointerLeave={() => unlight(stem)}>
+          <dt data-bare={bare(rawPick(r.label, stem.locale), r.tex)}><Named text={r.label} tex={r.tex} /> {r.tex && <StemTex>{r.tex}</StemTex>}</dt>
+          <Readout r={r} />
         </div>
       ))}
     </dl>
   );
 }
-function Readout({ f, digits, unit, gap, alone }: { f: (e: Float64Array) => number; digits: number; unit?: string; gap?: Quantity["gap"]; /** Without the difference from a pinned setting */ alone?: boolean }) {
+/** Set where the symbol is all there is of a name, so that it stands at the edge. */
+const bare = (name: string, tex?: string) => (tex && !unsaid(name, tex) ? "" : undefined);
+/** Whether a name needs a line of its own where values stand in two columns. */
+const longer = (name: string, tex?: string, unit?: string) => (tex ? unsaid(plainMaths(name), tex) : plainMaths(name)).length + (tex ? texText(tex).length + 1 : 0) + unitText(unit).length > 17;
+function Readout({ r }: { r: CReadout }) {
   const { stem, words } = useBlock();
-  // Decimals follow the largest value so far, so a number that swings through zero stays still
-  const top = useRef(0);
   const text = () => {
-    const v = f(stem.env);
-    top.current = Math.max(Number.isFinite(v) ? Math.abs(v) : 0, top.current);
-    return orWait(stem, words, v, told(v, top.current || !Number.isFinite(v) ? digits : 1, { unit, gap }, stem.env, stem.locale, top.current));
+    const v = r.f(stem.env);
+    return orWait(stem, words, v, told(v, r.digits, r, stem.env, stem.locale));
   };
   const ref = useLive<HTMLElement>(stem, (el) => {
     const s = text();
     if (el.textContent !== s) el.textContent = s;
   }, 100);
-  return <>{!alone && <Difference f={f} digits={digits} unit={unit} top={top} />}<dd ref={ref} suppressHydrationWarning>{text()}</dd></>;
+  return <><Difference of={r} /><dd ref={ref} suppressHydrationWarning>{text()}</dd></>;
 }
 /** How far a value is from the pinned one at the same time. Nothing stands here while nothing is pinned. */
-export function Difference({ f, digits, unit, top }: { f: (e: Float64Array) => number; digits: number; /** With it the difference follows the unit that the reader chose */ unit?: string; top: { current: number } }) {
+export function Difference({ of }: { of: Compared }) {
   const { stem } = useBlock();
   const on = useSnap(stem, (s) => !!stem.pinned && !stem.pinned.same(s.params));
-  return on ? <Apart f={f} digits={digits} unit={unit} top={top} /> : null;
+  return on ? <Apart of={of} /> : null;
 }
-function Apart({ f, digits, unit, top }: { f: (e: Float64Array) => number; digits: number; unit?: string; top: { current: number } }) {
+type Compared = { f: (e: Float64Array) => number; digits: number; /** With it the difference follows the unit that the reader chose */ unit?: string; src?: string };
+function Apart({ of: { f, digits, unit, src } }: { of: Compared }) {
   const { stem, words } = useBlock();
   const text = () => {
     const pin = stem.pinned;
@@ -224,9 +229,9 @@ function Apart({ f, digits, unit, top }: { f: (e: Float64Array) => number; digit
     if (!Number.isFinite(v - was)) return "";
     // As many decimals as the value beside it, and nothing left of rounding
     const k = changeOf({ unit, gap: true }, stem.env)?.k ?? 1;
-    const most = Math.max(top.current, Math.abs(was)) * k;
+    const most = Math.max(topOf(src, v, stem.env), Math.abs(v), Math.abs(was)) * k;
     const d = Math.abs(v - was) * k < most * 1e-6 ? 0 : (v - was) * k;
-    const s = fmt(Math.abs(d), most ? digits : 1, stem.locale, most);
+    const s = fmt(Math.abs(d), digits, stem.locale, most);
     return `Δ\u202f${/[1-9]/.test(s) ? (d < 0 ? "−" : "+") : ""}${s}`;
   };
   const ref = useLive<HTMLElement>(stem, (el) => {
@@ -245,15 +250,16 @@ export function StemPlots({ only, ...props }: { only?: readonly string[] } & Com
   const wanted = only?.join();
   const all = useMemo(() => stacks(stem.block.plots.filter((p) => wanted === undefined || wanted.split(",").includes(p.id))), [stem, stem.block, version, wanted]);
   if (!all.length) return null;
-  return <div data-slot="stem-plots" {...props}>{all.map((plots) => <PlotStack key={`${plots.map((p) => p.id).join()}${version}`} plots={plots} />)}</div>;
+  return <div data-slot="stem-plots" {...props}>{all.map((plots) => <PlotStack key={`${plots.map((p) => p.id).join()}${version}`} plots={plots} compact={only === undefined && all.length >= 3} />)}</div>;
 }
 const settingsOf = ({ p, e }: Stem["sim"]) => p.params.map((q) => e[q.slot]).join();
 /** What the frames of one chart move. */
-type Moving = { mark: SVGGElement | null; rule: SVGLineElement | null; past: SVGRectElement | null; vals: (HTMLElement | null)[]; dots: (SVGCircleElement | null)[]; /** The places of the pinned setting */ was: (SVGCircleElement | null)[]; lines: (SVGPathElement | null)[]; points: (SVGGElement | null)[]; singles: (SVGGElement | null)[] };
-const still = (): Moving => ({ mark: null, rule: null, past: null, vals: [], dots: [], was: [], lines: [], points: [], singles: [] });
+type Moving = { cursor: HTMLElement | null; mark: SVGGElement | null; rule: SVGLineElement | null; past: SVGRectElement | null; vals: (HTMLElement | null)[]; dots: (SVGCircleElement | null)[]; /** The places of the pinned setting */ was: (SVGCircleElement | null)[]; lines: (SVGPathElement | null)[]; points: (SVGGElement | null)[]; singles: (SVGGElement | null)[] };
+const still = (): Moving => ({ cursor: null, mark: null, rule: null, past: null, vals: [], dots: [], was: [], lines: [], points: [], singles: [] });
 
-function PlotStack({ plots }: { plots: readonly CPlot[] }) {
+function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boolean }) {
   const { stem } = useBlock();
+  const share = useShare();
   // The hand on the slider comes first, the curves follow when there is time
   const params = useDeferredValue(useSnap(stem, (s) => s.params));
   const units = useSnap(stem, (s) => s.units);
@@ -308,7 +314,8 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
   const many = useSnap(stem, () => (stem.ensemble?.whole ? stem.ensemble : null));
   const runs = useMemo(() => plots.map((plot) => many?.curves(plot, stem.t) ?? []), [many, plots, stem]);
   const sides = useRef(plots.map(() => new Map<string, Side>()));
-  const charts = useMemo(() => layout(plots.map((plot, i) => ({ plot, curves: shownTo(stem, plot, withTrialRange(spread(held ? wide(curves[i], held[i]) : curves[i], runs[i]), plot, dots[i], timeCurves[i]), end), sides: sides.current[i] })), w, { doc: stem.block.doc, locale: stem.locale, env: stem.env }), [plots, units, curves, held, runs, dots, timeCurves, w, ahead, stem, sketching, end]);
+  const look = useMemo(() => ({ doc: stem.block.doc, locale: stem.locale, env: stem.env, compact, share }), [stem, stem.block, stem.locale, compact, share]);
+  const charts = useMemo(() => layout(plots.map((plot, i) => ({ plot, curves: shownTo(stem, plot, withTrialRange(spread(held ? wide(curves[i], held[i]) : curves[i], runs[i]), plot, dots[i], timeCurves[i]), end), sides: sides.current[i] })), w, look), [look, plots, units, curves, held, runs, dots, timeCurves, w, ahead, stem, sketching, end]);
   const pales = useMemo(() => held && charts.map((c, i): Chart => ({ ...c, curves: { ...held[i], x: c.curves.x, y: c.curves.y, y2: c.curves.y2 } })), [held, charts]);
   const parts = useRef<Moving[]>(plots.map(still));
   // What each of them says now: only a change is written. A new drawing starts from nothing
@@ -319,6 +326,13 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
     if (name) el.setAttribute(name, v);
     else el.textContent = v;
   };
+  const cursorNames = useMemo(() => plots.map((plot) => {
+    // A chart over x reads "x = 1.00", whatever sets its cursor. A name of the model, such as th, says less than its symbol
+    if (!infoOf(stem.block.doc, plot.name) && plot.name.length === 1) return plot.name;
+    const own = infoOf(stem.block.doc, String(plot.raw.now ?? plot.name)) ?? infoOf(stem.block.doc, plot.name);
+    const label = unitless(rawPick(plot.raw.xLabel, stem.locale) || rawPick(own?.label, stem.locale), plot.xUnit);
+    return own?.tex ? texText(own.tex) : plainMaths(label || plot.name);
+  }), [plots, stem, stem.locale]);
   const read = useRef(-Infinity);
   const root = useLive<HTMLDivElement>(stem, (_, s) => {
     if ((lively && key() !== inputs.current) || (drawn && windowOf(s, plots) !== end)) again((n) => n + 1);
@@ -337,12 +351,25 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
         put(el, "transform", `translate(${Number.isFinite(px + y) ? `${px.toFixed(1)} ${y.toFixed(1)}` : "-99 -99"})`);
       });
       const covered = coveredIn(s, plot, c.curves.ys);
+      // A point such as "Ball now" goes along with the run, and the names of the others step aside
+      if (plot.points.some((q) => q.moves)) {
+        const here = pointsNow(c, s.env, look, sides.current[k]);
+        plot.points.forEach((p, i) => {
+          const g = at.points[i];
+          if (!g) return;
+          const q = here.find((x) => x.id === p.id);
+          const [dot, words] = g.children;
+          put(dot, "transform", q ? `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})` : "translate(-99 -99)");
+          put(words, "transform", q ? `translate(${q.tx.toFixed(1)} ${q.ty.toFixed(1)})` : "translate(-99 -99)");
+          if (q) (put(words, "text-anchor", q.anchor), put(words, "", q.s));
+        });
+      }
       put(at.mark, "visibility", !covered && m && m.xs.some(Number.isFinite) ? "visible" : "hidden");
       if (!m) return;
       const x = c.X(m.x);
       // A chart that has nothing to mark says so with a place that is no number
       if (Number.isFinite(x)) put(at.rule, "transform", c.round ? `translate(${c.round.cx} ${c.round.cy}) rotate(${c.round.turn(m.x).toFixed(1)})` : `translate(${x.toFixed(1)} 0)`);
-      m.y.forEach((v, i) => {
+      readAt(plot, m).forEach((v, i) => {
         const [px, y] = spot(c, m.xs[i], v, i);
         const ok = Number.isFinite(px + y);
         put(at.dots[i], "transform", `translate(${ok ? px.toFixed(1) : -99} ${ok ? y.toFixed(1) : -99})`);
@@ -353,21 +380,27 @@ function PlotStack({ plots }: { plots: readonly CPlot[] }) {
         // A curve that goes back and forth is not cut by a clip but where time is now
         at.lines.forEach((el, i) => {
           if (!el || !roams(plot, i)) return;
-          const n = Math.floor(((s.t - run[0]) / (run[run.length - 1] - run[0])) * (run.length - 1) + 1e-6);
+          const n = lastAt(run, s.t + 1e-9 * run[run.length - 1]);
           const { d, ends } = traced(c, i);
           const [px, y] = spot(c, m.xs[i], m.y[i], i);
           const on = ends[n] && Number.isFinite(px + y + spot(c, c.curves.xss[i][n], c.curves.ys[i][n], i)[1]);
           put(el, "d", `${d.slice(0, ends[Math.max(0, Math.min(ends.length - 1, n))]) || "M0 0"}${on ? `L${px.toFixed(1)} ${y.toFixed(1)}` : ""}`);
         });
-        at.points.forEach((el, i) => put(el, "visibility", shuts(c) && plot.raw.x === undefined && !c.round && c.points[i].x > x + 1 ? "hidden" : "visible"));
+        at.points.forEach((el, i) => put(el, "visibility", shuts(c) && plot.raw.x === undefined && !c.round && (c.points.find((q) => q.id === plot.points[i].id)?.x ?? 0) > x + 1 ? "hidden" : "visible"));
         at.singles.forEach((g) => {
           if (!g) return;
           for (const el of g.children) put(el, "data-late", +el.getAttribute("data-at")! > s.t + 1e-9 * run[run.length - 1] ? "true" : "false");
         });
       }
       if (!fresh) return;
-      const top = Math.max(Math.abs(c.curves.y[0]), Math.abs(c.curves.y[1]));
-      m.y.forEach((v, i) => plot.y[i].mark && put(at.vals[i], "", covered ? "" : told(v, plot.whole && !plot.y[i].unit && Number.isInteger(v) ? 1 : 3, plot.y[i], s.env, s.locale, top)));
+      // The animated marker keeps its own position. At rest the legend can
+      // read a shared probe instead, with its coordinate beside the values.
+      const reading = plot.probe && !s.snap.playing ? markerOf(plot, s.sim, scratch, true) ?? m : m;
+      if (at.cursor) {
+        const value = told(reading.x, plot.xAs.digits, plot.xAs, s.env, s.locale);
+        put(at.cursor, "", covered || !Number.isFinite(reading.x) ? "" : `${cursorNames[k]} = ${value}`);
+      }
+      reading.y.forEach((v, i) => plot.y[i].mark && put(at.vals[i], "", covered ? "" : told(v, plot.y[i].digits, plot.y[i], s.env, s.locale)));
     });
   });
   const shuts = (c: Chart) => shutIn(stem, c.plot);
@@ -444,10 +477,10 @@ export function plotToCsv(c: Chart, locale = "en", env?: Float64Array, covered?:
   const { plot, curves } = c;
   const visible = plot.y.map((s, i) => ({ s, i })).filter(({ s, i }) => !s.band && !covered?.[i]);
   if (!visible.length) return "";
-  const xUnit = plot.xUnit && plot.xUnit !== "1" ? unitText(unitNow({ unit: plot.xUnit }, env)) : "";
+  const xUnit = plot.xUnit && plot.xUnit !== "1" ? unitText(unitNow(plot.xAs, env)) : "";
   const xLabelBase = c.xName ? c.xName.replace(/\s*\([^)]*\)\s*$/, "").trim() : (plot.kind === "time" ? "t" : plot.name);
   const xHeader = xUnit ? `${xLabelBase || "x"} (${xUnit})` : (xLabelBase || "x");
-  const xChange = changeOf({ unit: plot.xUnit }, env);
+  const xChange = changeOf(plot.xAs, env);
   const xsBase = curves.xss[visible[0].i] ?? curves.xs;
   const headers = [
     plotCsvCell(xHeader),
@@ -641,6 +674,7 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
     };
   }, [stem, plotRoot]);
   const clip = useId();
+  const actions = useId();
   const time = plot.kind === "time";
   const env = stem.env;
   const covered = coveredIn(stem, plot, curves.ys);
@@ -678,8 +712,8 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
       const xTop = Math.max(Math.abs(curves.x[0]), Math.abs(curves.x[1]));
       const yRange = s.right && curves.y2 ? curves.y2 : curves.y;
       const yTop = Math.max(Math.abs(yRange[0]), Math.abs(yRange[1]));
-      const xStr = told(hit.x, 3, { unit: plot.xUnit }, stem.env, stem.locale, xTop);
-      const yStr = told(hit.y, 3, s, stem.env, stem.locale, yTop);
+      const xStr = told(hit.x, plot.xAs.digits, plot.xAs, stem.env, stem.locale, xTop);
+      const yStr = told(hit.y, s.digits, s, stem.env, stem.locale, yTop);
       const label = `(${xStr}, ${yStr})`;
       if (crossTextRef.current && crossTextRef.current.textContent !== label) {
         crossTextRef.current.textContent = label;
@@ -744,7 +778,9 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
         {around(c, i, env, time)}
         {[...ys].map((v, n) => {
           const { foot, tip: [x, y] } = stemOf(c, i, n);
-          return Number.isFinite(x + y) && <g key={n} data-at={time ? curves.run[n] : undefined}>{s.as === "stems" && <line x1={foot[0]} x2={x} y1={foot[1]} y2={y} strokeWidth={size} />}{Number.isFinite(spot(c, xs[n], v, i)[1]) && <circle cx={x} cy={y} r={s.as === "stems" ? size + 1.4 : size} />}</g>;
+          const rest = restOf(c, i, n);
+          if (rest === "gone") return null;
+          return Number.isFinite(x + y) && <g key={n} data-at={time ? curves.run[n] : undefined} data-rest={rest}>{s.as === "stems" && !rest && <line x1={foot[0]} x2={x} y1={foot[1]} y2={y} strokeWidth={size} />}{Number.isFinite(spot(c, xs[n], v, i)[1]) && <circle cx={x} cy={y} r={dotOf(s.as, size, !!rest)} />}</g>;
         })}
       </g>
     );
@@ -755,8 +791,8 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
       <>
         {s.fill && <path d={areaOf(c, i, baseOf(c, i))} data-fill="" clipPath={cut} />}
         {s.inside && !shut && <path d={areaOf(c, i)} data-fill="" />}
-        {time && !shut && <path d={d} data-future="" style={wide} />}
-        <path ref={(el) => void (at.lines[i] = el)} d={shut && roams(plot, i) ? "M0 0" : d} data-curve="" data-dash={s.dash || undefined} clipPath={cut} style={wide} />
+        {time && !shut && <path d={d} data-future="" data-dash={s.pattern ?? (s.dash || undefined)} style={wide} />}
+        <path ref={(el) => void (at.lines[i] = el)} d={shut && roams(plot, i) ? "M0 0" : d} data-curve="" data-dash={s.pattern ?? (s.dash || undefined)} clipPath={cut} style={wide} />
         {plot.whole && !s.dash && xs.length <= 60 && [...xs].map((x, n) => {
           const p = spot(c, x, ys[n], i);
           return Number.isFinite(p[0] + p[1]) && <circle key={n} cx={p[0]} cy={p[1]} r={2.2} data-point="" />;
@@ -800,16 +836,19 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
         ))}
         {plot.y.map((s, i) => <g key={i} data-series={i} data-tone={s.tone} style={toned(stem.block.doc, s.tone)}>{draw(i)}</g>)}
         {c.round && <g data-slot="stem-plot-grid" data-over="">{c.round.words.map((q) => <text key={q.s} x={q.x} y={q.y} textAnchor={q.anchor}>{q.s}</text>)}</g>}
-        {!covered && c.points.map((q, i) => (
-          <g key={q.id} ref={(el) => void (at.points[i] = el)} data-slot="stem-plot-point">
-            <circle cx={q.x} cy={q.y} r={3.4} />
-            <text x={q.tx} y={q.ty} textAnchor={q.anchor}>{q.s}</text>
-          </g>
-        ))}
+        {!covered && plot.points.map(({ id }, i) => {
+          const q = c.points.find((x) => x.id === id);
+          return (q || plot.points.some((p) => p.moves)) && (
+            <g key={id} ref={(el) => void (at.points[i] = el)} data-slot="stem-plot-point">
+              <circle r={q?.on ?? 3.4} data-ring={q?.on ? "" : undefined} transform={q ? `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})` : "translate(-99 -99)"} />
+              <text transform={q ? `translate(${q.tx.toFixed(1)} ${q.ty.toFixed(1)})` : "translate(-99 -99)"} textAnchor={q?.anchor ?? "middle"}>{q?.s ?? ""}</text>
+            </g>
+          );
+        })}
         {pale && <g data-was="">{plot.y.map((s, i) => <circle key={i} data-series={i} ref={(el) => void (at.was[i] = el)} r={3.6} transform="translate(-99 -99)" data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}</g>}
         <g ref={(el) => void (at.mark = el)} data-now="">
-          {!plot.y.some((s) => s.x) && <line ref={(el) => void (at.rule = el)} {...(c.round ? { x2: c.round.R } : { y1: c.t, y2: c.b })} />}
-          {plot.y.map((s, i) => <circle key={i} data-series={i} ref={(el) => void (at.dots[i] = el)} r={s.x ? 6 : 4} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}
+          {!plot.y.some((s) => s.x) && !pathOf(plot) && <line ref={(el) => void (at.rule = el)} {...(c.round ? { x2: c.round.R } : { y1: c.t, y2: c.b })} />}
+          {plot.y.map((s, i) => <circle key={i} data-series={i} ref={(el) => void (at.dots[i] = el)} r={ringOf(s, env) ?? (s.x ? 6 : 4)} data-ring={ringOf(s, env) ? "" : undefined} data-tone={s.tone} style={toned(stem.block.doc, s.tone)} />)}
         </g>
         <TrialDots c={c} dots={dots} shut={shut} />
         {!c.round && (
@@ -826,29 +865,39 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at }: { c: Chart; pal
       </svg>
   );
   return (
-    <div data-slot="stem-plot" data-path={`plots.${plot.id}`} ref={plotRoot}>
-      <div data-slot="stem-plot-head">
+    <div data-slot="stem-plot" data-path={`plots.${plot.id}`} data-slim={c.slim ? "" : undefined} ref={plotRoot}>
+      <div data-slot="stem-plot-head" data-axis={!c.round && (c.yName || c.y2?.name) ? "" : undefined}>
+        {!shut && !asked && (
+          <div data-slot="stem-plot-actions">
+            <Button data-kind="quiet" popoverTarget={actions} aria-label={`${title || plot.id}. ${words.copyCsv}, ${words.downloadSvg}`}>•••</Button>
+            <div id={actions} popover="auto" data-slot="stem-plot-menu" onToggle={(event) => {
+              const menu = event.currentTarget;
+              if (!menu.matches(":popover-open")) return;
+              const button = menu.previousElementSibling!.getBoundingClientRect();
+              menu.style.left = `${Math.max(4, button.right - menu.offsetWidth)}px`;
+              menu.style.top = `${button.bottom + menu.offsetHeight <= window.innerHeight ? button.bottom : button.top - menu.offsetHeight}px`;
+            }}>
+              <Button data-kind="quiet" onClick={onCopyCsv}>{copiedCsv ? words.copied : words.copyCsv}</Button>
+              <Button data-kind="quiet" onClick={onDownloadSvg}>{words.downloadSvg}</Button>
+            </div>
+          </div>
+        )}
         {titleRaw && <span data-slot="stem-plot-title"><Maths text={titleRaw} /></span>}
+        {plot.kind !== "time" && (plot.now || plot.kind === "param") && plot.raw.x === undefined && plot.y.some((s) => s.mark && !s.x) && <span data-slot="stem-cursor" ref={(el) => void (at.cursor = el)} />}
         {plot.y.map((s, i) => {
           if (covered?.[i] && (asked!.guess as { curve: number }).curve !== i) return null;
           const labelRaw = rawPick(s.label, stem.locale);
           const labelPlain = plainMaths(labelRaw, symTex);
           return (
             <span key={i} data-slot="stem-plot-key" data-tone={s.tone} style={toned(stem.block.doc, s.tone)} {...keyProps(i)}>
-              <i aria-hidden="true" data-dash={s.dash || undefined} data-as={s.band ? "band" : s.as === "line" ? undefined : s.as} />
-              {s.label && (!s.tex || s.named) && !(plot.y.length === 1 && labelPlain === title) && <Maths text={labelRaw} />} {(s.tex || !s.label) && <StemTex title={labelPlain}>{symbolOf(stem, s.src, s.tex)}</StemTex>} {s.mark && <b ref={(el) => void (at.vals[i] = el)} />}
+              <i aria-hidden="true" data-dash={s.pattern ?? (s.dash || undefined)} data-as={s.band ? "band" : s.as === "line" ? undefined : s.as} />
+              {s.label && (!s.tex || s.named) && !(plot.y.length === 1 && labelPlain === title) && <Named text={s.label} tex={s.tex} />} {(s.tex || !s.label) && <StemTex title={labelPlain}>{symbolOf(stem, s.src, s.tex)}</StemTex>} {s.mark && <b ref={(el) => void (at.vals[i] = el)} />}
             </span>
           );
         })}
       </div>
       {asked?.guess.kind === "sketch" && asked.guess.plot === plot ? <SketchPad c={c} asked={asked} curve={asked.guess.curve}>{picture}</SketchPad> : picture}
       <div data-slot="stem-plot-foot">
-        {!shut && !asked && (
-          <div data-slot="stem-plot-actions">
-            <Button data-kind="tool" onClick={onCopyCsv}>{copiedCsv ? words.copied : words.copyCsv}</Button>
-            <Button data-kind="tool" onClick={onDownloadSvg}>{words.downloadSvg}</Button>
-          </div>
-        )}
         {c.xName && <span data-slot="stem-plot-x"><Maths text={c.xNameRaw ?? c.xName} /></span>}
       </div>
     </div>

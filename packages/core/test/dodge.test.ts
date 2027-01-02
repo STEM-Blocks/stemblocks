@@ -73,3 +73,116 @@ test("falls back to a diagonal direction when all four cardinal sides are blocke
   });
   assert.ok(["top-right", "top-left", "bottom-right", "bottom-left"].includes(label("a").side), `expected diagonal side, got ${label("a").side}`);
 });
+
+test("labels stand at least 4 px clear of drag handles and do not overlap each other", () => {
+  const s = new Stem({
+    ...base,
+    params: { xq: { value: 1, min: -3, max: 3, step: 0.1, label: "x" } },
+    nodes: {
+      frame: { type: "axes", x: [-3, 3], y: [-2, 2], ticks: 0, grid: false },
+      p1: { type: "point", on: "frame", at: ["xq", 0.5, 0], label: "wave", side: "left" },
+      p2: { type: "point", on: "frame", at: ["xq", 0.48, 0], label: "sum", side: "right" },
+    },
+  } as unknown as StemDoc, { calm: true });
+  const items = s.items(true) as Item[];
+  const cam = s.camera();
+  const [w, h] = [700, 700 / cam.aspect];
+  const hp = project(cam, 1, 0.5, 0);
+  const [hx, hy] = [hp[0] * w, hp[1] * h];
+  arrange(items, cam, { env: s.env, w, h, handles: [{ x: hx, y: hy, r: 13 }] });
+  const boxOfLabel = (id: string) => {
+    const l = items.find((i): i is LabelItem => i.t === "label" && i.node === id)!;
+    const p = project(cam, ...l.at);
+    const [x, y] = [p[0] * w, p[1] * h];
+    const wide = Math.max(14, (id === "p1" ? 4 : 3) * 8.4 + 2);
+    const high = 8.4 * 2.2;
+    const left = l.side === "left" ? x - wide - 9 : l.side === "right" ? x + 9 : l.side.endsWith("-left") ? x - wide - 7 : l.side.endsWith("-right") ? x + 7 : x - wide / 2;
+    const top = l.side === "top" ? y - high - 6 : l.side === "bottom" ? y + 7 : l.side.startsWith("top-") ? y - high - 5 : l.side.startsWith("bottom-") ? y + 6 : y - high / 2;
+    return [left, top, left + wide, top + high] as const;
+  };
+  const b1 = boxOfLabel("p1");
+  const b2 = boxOfLabel("p2");
+  const clearOfHandle = (b: readonly [number, number, number, number]) => {
+    const nx = Math.max(b[0], Math.min(hx, b[2]));
+    const ny = Math.max(b[1], Math.min(hy, b[3]));
+    return Math.hypot(hx - nx, hy - ny) - 13;
+  };
+  assert.ok(clearOfHandle(b1) >= 4, `p1 too close to handle: ${clearOfHandle(b1)}`);
+  assert.ok(clearOfHandle(b2) >= 4, `p2 too close to handle: ${clearOfHandle(b2)}`);
+  const touch = Math.min(b1[2], b2[2]) > Math.max(b1[0], b2[0]) && Math.min(b1[3], b2[3]) > Math.max(b1[1], b2[1]);
+  assert.ok(!touch, "labels must not touch each other");
+});
+
+test("names stand outside filled spheres even when an arrow tip lies inside the ball", () => {
+  const { items, at, label, w, h, cam } = scene({
+    ball: { type: "sphere", at: [0, 0, 0], r: 0.6 },
+    v: { type: "arrow", at: [0, 0, 0], vec: [0.15, 0, 0], label: "$v$" },
+  });
+  const l = label("v");
+  const [lx, ly] = at(l.at);
+  const [bx, by] = at([0, 0, 0]);
+  const [rx] = at([0.6, 0, 0]);
+  const br = Math.abs(rx - bx);
+  const wide = 14;
+  const high = 8.4 * 2.2;
+  const left = l.side.includes("left") ? lx - wide - (l.side === "left" ? 9 : 7) : l.side.includes("right") ? lx + (l.side === "right" ? 9 : 7) : lx - wide / 2;
+  const top = l.side.includes("top") ? ly - high - (l.side === "top" ? 6 : 5) : l.side.includes("bottom") ? ly + (l.side === "bottom" ? 7 : 6) : ly - high / 2;
+  const nx = Math.max(left, Math.min(bx, left + wide));
+  const ny = Math.max(top, Math.min(by, top + high));
+  assert.ok(Math.hypot(bx - nx, by - ny) >= br, `label v overlaps sphere (dist=${Math.hypot(bx - nx, by - ny)}, r=${br})`);
+  // Restoring cached labels works across repeated calls
+  arrange(items, cam, { env: new Float64Array(), w, h });
+  assert.ok(Number.isFinite(l.at[0]));
+});
+
+test("axis tick numbers give way when covered by a name with no free place", () => {
+  const s = new Stem({
+    ...base,
+    nodes: {
+      ax: { type: "axes", x: [-2, 2], y: [-2, 2] },
+      tag: { type: "label", at: [1, -0.22, 0], text: "$M$" },
+    },
+  } as unknown as StemDoc, { calm: true });
+  const items = s.items(true) as Item[];
+  const cam = s.camera();
+  const [w, h] = [700, 700 / cam.aspect];
+  arrange(items, cam, { env: s.env, w, h });
+  const tag = items.find((i): i is LabelItem => i.t === "label" && i.node === "tag")!;
+  assert.ok(tag.alpha > 0.5, "the name itself stays visible");
+  const ticks = items.filter((i): i is LabelItem => i.t === "label" && i.key.includes(":tick:"));
+  assert.ok(ticks.length > 0, "axis tick numbers are marked");
+  const boxOf = (l: LabelItem) => {
+    const p = project(cam, ...l.at);
+    const [x, y] = [p[0] * w, p[1] * h];
+    const wide = 14 * (l.size ?? 1);
+    const high = 8.4 * 2.2 * (l.size ?? 1);
+    const left = l.side === "left" ? x - wide - 9 : l.side === "right" ? x + 9 : l.side.includes("left") ? x - wide - 7 : l.side.includes("right") ? x + 7 : x - wide / 2;
+    const top = l.side === "top" ? y - high - 6 : l.side === "bottom" ? y + 7 : l.side.includes("top") ? y - high - 5 : l.side.includes("bottom") ? y + 6 : y - high / 2;
+    return [left, top, left + wide, top + high] as const;
+  };
+  const tb = boxOf(tag);
+  for (const tk of ticks) {
+    if (tk.alpha <= 0.2) continue;
+    const kb = boxOf(tk);
+    const hit = Math.min(tb[2], kb[2]) > Math.max(tb[0], kb[0]) && Math.min(tb[3], kb[3]) > Math.max(tb[1], kb[1]);
+    assert.ok(!hit, `visible tick ${tk.key} still overlaps name`);
+  }
+});
+
+test("the name of a curve goes along it to free paper, and a number under an arrow to the other side of its axis", () => {
+  const s = new Stem({ stem: 1, id: "t", title: "t", about: "t", view: { mode: "2d", center: [0, 0, 0], width: 8 }, nodes: {
+    a: { type: "line", curve: { over: { s: [-3, 3, 200] }, at: ["s", "sin(s)", 0] }, label: "First wave" },
+    b: { type: "line", curve: { over: { s: [-3, 3, 200] }, at: ["s", "0.4*sin(3*s)", 0] }, label: "Third wave" },
+  } } as unknown as StemDoc, { calm: true });
+  const [items, cam] = [s.items() as Item[], s.camera()];
+  const [w, h] = [700, 700 / cam.aspect];
+  arrange(items, cam, { env: s.env, w, h });
+  for (const l of items) if (l.t === "label") {
+    const [x, y] = project(cam, ...l.at).map((v, i) => v * (i ? h : w));
+    const [x0, y0] = [l.side.includes("left") ? x - 95 : l.side.includes("right") ? x + 9 : x - 43, l.side.startsWith("top") ? y - 20 : l.side.startsWith("bottom") ? y + 9 : y - 6];
+    for (const q of items) if (q.t === "line") for (let i = 0; i < q.p.length; i += 3) {
+      const [px, py] = project(cam, q.p[i], q.p[i + 1], q.p[i + 2]).map((v, j) => v * (j ? h : w));
+      assert.ok(!(px > x0 && px < x0 + 86 && py > y0 && py < y0 + 12), `${l.key} ${l.side} lies on ${q.node}`);
+    }
+  }
+});

@@ -2,18 +2,19 @@
  * Where the camera stands when the author does not say. The scene is measured over the whole
  * run, words included, and each view gets the picture that holds all of it.
  */
+import { onlyFlat } from "./apart.ts";
 import type { Block } from "./block.ts";
 import { cameraOf, poseOf, project, type Camera, type Pose } from "./camera.ts";
 import { finish, type Env } from "./expr.ts";
 import { FACES, facePose, isFace } from "./facing.ts";
-import { aspectOf } from "./layout.ts";
+import { aspectOf, USUAL } from "./layout.ts";
 import { light } from "./look.ts";
 import { wordAt } from "./loupe.ts";
 import type { V3 } from "./math.ts";
 import { Sim } from "./model.ts";
-import { SceneRunner, type Item, type LabelItem } from "./scene.ts";
-import { plain } from "./text.ts";
-import type { Face, Mode } from "./types.ts";
+import { compileScene, SceneRunner, type Item, type LabelItem } from "./scene.ts";
+import { pick, plain } from "./text.ts";
+import type { Face, Mode, StemDoc } from "./types.ts";
 
 /** `span` is the share of the width that the scene takes up, from whichever side it is seen. */
 export type Frame = { center: V3; width: number; span: number };
@@ -22,6 +23,12 @@ const MODES: readonly Mode[] = ["2d", "iso", "3d"];
 /** Words keep their size while a picture gets narrower, so a phone has a frame of its own: width, one letter, one line, in pixels. */
 export const PAGE = [720, 8.4, 20] as const;
 export const PHONE = [360, 7.4, 17] as const;
+
+/** The parts of a scene that are its ground. They may run out of the picture. */
+export const floorsOf = (scene: Block["scene"]): string[] =>
+  scene.nodes.filter((n) => ["ground", "box", "plate", "line"].includes(n.type) && /\b(ground|floor|table)\b/i.test(`${n.id} ${n.type} ${pick(n.raw.about ?? "").split(/[.,:;]/)[0]}`)).map((n) => n.id);
+/** How far a ground may reach past the rest, as a share of the width of the rest. */
+const PAST = 0.25;
 
 /** Goes through points that together reach as far as what is drawn. */
 export function each(it: Item, f: (x: number, y: number, z: number) => void): void {
@@ -91,6 +98,8 @@ class Hull {
   private readonly dirs: Float64Array;
   private readonly best: Float64Array;
   private last: readonly Item[] = [];
+  private readonly since: Float64Array;
+  private readonly start: Float64Array;
   constructor(cams: readonly Camera[]) {
     const dirs: number[] = [];
     for (const c of cams) {
@@ -101,9 +110,18 @@ class Hull {
     this.dirs = Float64Array.from(dirs);
     this.best = new Float64Array(dirs.length / 3).fill(-Infinity);
     this.points = new Float64Array(dirs.length).fill(NaN);
+    this.since = new Float64Array(this.best.length);
+    this.start = new Float64Array(this.best.length);
   }
-  add(items: readonly Item[]): void {
-    const { dirs, best, points, lo, hi } = this;
+  /** The moments of the run at which something that moves reached furthest. */
+  peaks(): Set<number> {
+    const { best, since, start, lo, hi } = this;
+    const much = Math.hypot(...lo.map((v, i) => hi[i] - v)) * 0.01;
+    return new Set([...since].filter((_, i) => best[i] > start[i] + much));
+  }
+  add(items: readonly Item[], moment = 0): void {
+    const { dirs, best, points, lo, hi, since } = this;
+    const first = !this.last.length;
     const n = best.length;
     const see = (x: number, y: number, z: number) => {
       if (x < lo[0]) lo[0] = x;
@@ -116,6 +134,7 @@ class Hull {
         const v = dirs[k] * x + dirs[k + 1] * y + dirs[k + 2] * z;
         if (v > best[i]) {
           best[i] = v;
+          since[i] = moment;
           points[k] = x;
           points[k + 1] = y;
           points[k + 2] = z;
@@ -125,6 +144,7 @@ class Hull {
     // Most of a machine stands still, and what has not moved cannot reach further
     items.forEach((it, i) => same(it, this.last[i]) || each(it, see));
     this.last = items;
+    if (first) this.start.set(best);
   }
 }
 function same(a: Item, b: Item | undefined): boolean {
@@ -144,8 +164,8 @@ function place(l: LabelItem, s: string, cam: Camera, small: boolean): Box {
   const [x, y] = project(cam, ...wordAt(l, cam));
   const size = l.size ?? 1;
   const [w, h] = [(s.length * letter * size + 8) / wide, (row * size * cam.aspect) / wide];
-  const left = l.side === "left" ? x - w : l.side === "right" ? x : x - w / 2;
-  const top = l.side === "top" ? y - h * 1.3 : l.side === "bottom" ? y + h * 0.3 : y - h / 2;
+  const left = l.side.endsWith("left") ? x - w : l.side.endsWith("right") ? x : x - w / 2;
+  const top = l.side.startsWith("top") ? y - h * 1.3 : l.side.startsWith("bottom") ? y + h * 0.3 : y - h / 2;
   return [left, top, left + w, top + h];
 }
 
@@ -181,6 +201,8 @@ export const holds = (was: Frame, now: Frame): boolean =>
   now.width * 0.96 + 2 * Math.hypot(...now.center.map((v, i) => v - was.center[i])) <= was.width && now.width > was.width * 0.72;
 // Uneven, so that a part that turns is not always met on the same side
 export const MOMENTS = [0, 0.1, 0.22, 0.33, 0.47, 0.6, 0.71, 0.86, 0.999];
+const SMALL = 14;
+const BETWEEN = [0.03, 0.065, 0.14, 0.18, 0.26, 0.295, 0.37, 0.42, 0.51, 0.555, 0.64, 0.675, 0.755, 0.805, 0.905, 0.95];
 function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, number])[], small: boolean, from: readonly (Mode | Face)[]): Generator<void, Record<string, Frame>> {
   // What the author framed by hand was framed for the view of the author
   const view = isFace(from[0]) ? { ...b.doc.view, center: undefined, width: undefined } : (b.doc.view ?? {});
@@ -196,24 +218,35 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
   /** What the flat view shows can be another picture than the rest */
   const looks = b.scene.twofold && from[0] === "2d" ? [0, 1] : [0];
   let hulls: Hull[] = [];
+  /** What stands on the ground, and the ground by itself. Only a flat drawing cuts the ground off */
+  const floors = new Set((from as readonly string[]).includes("2d") ? floorsOf(b.scene) : []);
+  let bare: Hull | undefined;
   let words: { l: LabelItem; s: string }[][] = [];
   let widths = looks.map(() => 6);
   const start = () => {
     hulls = looks.map(() => new Hull(poses.map((p) => cameraOf(p, aspect))));
     words = looks.map(() => []);
+    bare = floors.size ? new Hull(poses.map((p) => cameraOf(p, aspect))) : undefined;
   };
   const look = (s: number) => {
     sim.at(sim.duration * s);
     for (const flat of looks) {
       const items = run.items({ theme: light, coarse: true, width: widths[flat], small, explode: +apart, flat });
-      hulls[flat].add(items);
+      hulls[flat].add(items, s);
+      if (flat === looks.length - 1) bare?.add(items.filter((i) => !floors.has(i.node) && i.t !== "label"), s);
       for (const l of items) if (l.t === "label" && l.alpha > 0.3 && !l.inside?.of.below) words[flat].push({ l, s: plain(l.text, l.values ?? sim.e) });
     }
   };
   const fit = (first: Pose, flat: boolean): Frame => {
     const look = flat ? hulls.length - 1 : 0;
-    const { lo, hi, points } = hulls[look];
+    const { lo, hi, points: all } = hulls[look];
     if (!Number.isFinite(lo[0])) return NOWHERE;
+    // A long ground would make everything on it small
+    const points = all.slice();
+    if (flat && bare && bare.hi[0] - bare.lo[0] > 0) {
+      const past = (bare.hi[0] - bare.lo[0]) * PAST;
+      for (let i = 0; i < points.length; i += 3) points[i] = Math.min(bare.hi[0] + past, Math.max(bare.lo[0] - past, points[i]));
+    }
     const pose = { ...first, center: view.center ? ([...view.center] as V3) : (lo.map((v, i) => (v + hi[i]) / 2) as V3), width: view.width ?? Math.hypot(...lo.map((v, i) => hi[i] - v)) };
     let box!: Box;
     for (let k = 0; k < 7; k++) {
@@ -256,10 +289,98 @@ function* measure(b: Block, apart: boolean, picks: readonly (readonly [string, n
     start();
     look(0);
   }
-  if (sim.duration && !apart) for (const t of MOMENTS.slice(1)) {
+  // A small scene is drawn at once, so its quick turns are not missed either
+  const grid = b.scene.nodes.length > SMALL ? MOMENTS : [...MOMENTS, ...BETWEEN].sort((a, b) => a - b);
+  if (sim.duration && !apart) for (const t of grid.slice(1)) {
     yield;
     look(t);
   }
+  // What turns or flies may have reached further just before or after the moments that were looked at
+  if (sim.duration && !apart) {
+    const near = new Set<number>();
+    for (const h of hulls) for (const t of h.peaks()) {
+      const i = grid.indexOf(t);
+      for (const o of [grid[i - 1], grid[i + 1]]) if (o !== undefined) near.add((t + o) / 2);
+    }
+    for (const t of near) {
+      yield;
+      look(t);
+    }
+  }
   return Object.fromEntries(from.map((m, i) => [m, fit(poses[i], m === "2d")]));
+}
+/** The flattest and the tallest picture that a scene gets by itself. */
+const SHAPES = [1.4, 2.4] as const;
+/** More ends of sliders than this are not looked at. */
+const ENDS = 16;
+/** Whether the shape of the picture may follow the scene: a flat drawing that nobody framed, quick to work out. */
+export const shapes = (doc: StemDoc): boolean => {
+  const { aspect, phone, center, width } = doc.view ?? {};
+  return [aspect, phone, center, width].every((v) => v === undefined) && onlyFlat(doc) && !doc.fields;
+};
+/**
+ * The shape that suits a flat scene. A graph that is wide and low gets a low picture, so that no half
+ * of it is empty. The ends of the sliders are looked at too: where one of them needs the usual shape, the
+ * picture goes only as far from it as that end allows. So nothing is ever smaller than in the usual shape.
+ */
+export function shapeOf(b: Pick<Block, "doc" | "program">): number {
+  const { program, doc } = b;
+  const scene = compileScene(program);
+  if (scene.issues.some((i) => i.level === "error") || scene.arranger || scene.nodes.some((n) => n.vocab?.screen?.(n))) return USUAL;
+  const sim = new Sim(program, 2);
+  const run = new SceneRunner(scene, sim);
+  const pose = poseOf(doc.view, "2d");
+  const flat = scene.twofold ? 1 : 0;
+  /** Width over height of what is drawn, words included */
+  const shape = (moments: readonly number[]): number => {
+    finish(sim.prepare());
+    const items: Item[] = [];
+    let width = 6;
+    const look = () => {
+      const all = run.items({ theme: light, coarse: true, width, flat });
+      return all.map((l) => (l.t === "label" ? { ...l, text: [{ t: "text" as const, s: plain(l.text, l.values ?? sim.e) }] } : l.t === "mesh" ? { ...l, m: l.m.slice(), c: l.c.slice() } : l));
+    };
+    const fit = () => {
+      let cam = cameraOf({ ...pose, center: [0, 0, 0], width: 100 }, 1);
+      let [w, h] = [0, 0];
+      let box = boxOf(items, cam);
+      for (let k = 0; k < 6 && Number.isFinite(box[0]); k++) {
+        [w, h] = [(box[2] - box[0]) * cam.width, (box[3] - box[1]) * cam.width];
+        const center = cam.right.map((v, i) => cam.center[i] + (v * ((box[0] + box[2]) / 2 - 0.5) - cam.up[i] * ((box[1] + box[3]) / 2 - 0.5)) * cam.width) as V3;
+        // As wide as the usual picture would be, since words keep their size on the page
+        const usual = cameraOf({ ...pose, center, width: Math.max(w, h * USUAL, 1e-9) / 0.95 }, 1);
+        box = boxOf(items, usual);
+        for (const l of items) if (l.t === "label" && l.alpha > 0.3) {
+          const q = place(l, plain(l.text, sim.e), usual, false);
+          grow(box, q);
+          grow(box, [q[2], q[3]]);
+        }
+        cam = usual;
+      }
+      return Number.isFinite(box[0]) ? { width: cam.width, shape: h > 0 ? w / h : SHAPES[1] } : undefined;
+    };
+    for (const t of moments) {
+      sim.at(sim.duration * t);
+      items.push(...look());
+      // Arrows without a size of their own follow the width of the picture
+      if (t === 0) {
+        width = fit()?.width ?? width;
+        items.splice(0, Infinity, ...look());
+      }
+      if (!sim.duration) break;
+    }
+    return fit()?.shape ?? USUAL;
+  };
+  const within = (s: number) => Math.min(SHAPES[1], Math.max(SHAPES[0], s));
+  let best = within(shape(MOMENTS));
+  const ends = Object.entries(doc.params ?? {}).filter(([, p]) => !p.hidden).flatMap(([n, p]) => (p.options ? p.options.map((o) => o.value) : [p.min, p.max]).flatMap((v) => (v === undefined || v === p.value ? [] : [[n, v, p.value] as const])));
+  for (const [n, v, back] of ends.slice(0, ENDS)) {
+    if (Math.abs(best / USUAL - 1) < 0.08) return USUAL;
+    sim.set(n, v);
+    const s = shape(MOMENTS.filter((_, i) => i % 2 === 0));
+    best = best > USUAL ? Math.max(USUAL, Math.min(best, s)) : Math.min(USUAL, Math.max(best, s));
+    sim.set(n, back);
+  }
+  return Math.abs(best / USUAL - 1) < 0.08 ? USUAL : Math.round(best * 100) / 100;
 }
 const NOWHERE: Frame = { center: [0, 0, 0], width: 6, span: 1 };

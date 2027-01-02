@@ -38,7 +38,7 @@
                 "th": 8,
                 "shot": 0
               },
-              "question": "With 90 mg every 8 h the blood level settles around {steady(D90, 8*tau_1):2|mg/L}. The liver works at half of its capacity of {capacity:2} at a level of {Km:2}. The doctor doubles the dose. What does the steady level do?",
+              "question": "With 90 mg every 8 h the blood level settles around {steady(D90, 8*tau_1):2|mg/L}. The liver works at half of its capacity of {capacity} at a level of {Km:2}. The doctor doubles the dose. What does the steady level do?",
               "options": [
                 {
                   "text": "It doubles, like the dose",
@@ -55,7 +55,7 @@
                 }
               ]
             },
-            "say": "In the steady state the liver removes what comes in, {inputRate:3}. The chart shows where the curve reaches this line: at {css:2|mg/L}, {css/steady(D90, 8*tau_1):2} times the old level. With constant clearance it would be {mean:2}."
+            "say": "In the steady state the liver removes what comes in, {inputRate:3}. The chart shows where the curve reaches this line: at {css|mg/L}, {css/steady(D90, 8*tau_1):2} times the old level. With constant clearance it would be {mean:2}."
           },
           {
             "id": "over",
@@ -75,7 +75,7 @@
               "capacity"
             ],
             "ask": {
-              "question": "Now {D:3} come every {tau_d:1}, on average {inputRate:3}. The liver can remove at most {capacity:3}. What happens to the level over the days?",
+              "question": "Now {D:3} come every {tau_d}, on average {inputRate:3}. The liver can remove at most {capacity:3}. What happens to the level over the days?",
               "options": [
                 {
                   "text": "It settles, only at a much higher level",
@@ -92,7 +92,7 @@
                 }
               ]
             },
-            "say": "The input line lies above the whole elimination curve, so they never meet. The level climbs by at least {(inputRate - capacity)/(V1 + V2)*24*tau_1:2|mg/L} a day and has reached {Cm:2}. The body with constant clearance settles near {mean:2} with the same pills."
+            "say": "The input line lies above the whole elimination curve, so they never meet. The level climbs by at least {(inputRate - capacity)/(V1 + V2)*24*tau_1:2|mg/L} a day and has reached {Cm}. The body with constant clearance settles near {mean:2} with the same pills."
           },
           {
             "id": "limit",
@@ -111,7 +111,7 @@
               "css"
             ],
             "ask": {
-              "question": "The capacity is {capacity:3}, and a pill is taken every {tau_d:1}. What is the largest dose for which a steady state still exists?",
+              "question": "The capacity is {capacity:3}, and a pill is taken every {tau_d}. What is the largest dose for which a steady state still exists?",
               "options": [
                 {
                   "text": "About {capacity*tau_d/2:3|mg}, the liver may be only half busy",
@@ -128,7 +128,7 @@
                 }
               ]
             },
-            "say": "The limit is {capacity*tau_d:3|mg}. But look at {D:3}, just below it: input and elimination would meet only at {css:2|mg/L}. After ten days the level is {Cm:2} and still climbs, while the [green band](band) ends at {Chigh:2}."
+            "say": "The limit is {capacity*tau_d:3|mg}. But look at {D:3}, just below it: input and elimination would meet only at {css|mg/L}. After ten days the level is {Cm} and still climbs, while the [green band](band) ends at {Chigh:2}."
           },
           {
             "id": "own",
@@ -148,7 +148,7 @@
               "balance",
               "css"
             ],
-            "say": "Every {tau_d:2} the liver just keeps up with {D:3}, yet the level heads for {css:2|mg/L}. Change the dose or the interval until the level settles around 15 mg/L. You need an input near 20 mg/h, little more than half the capacity. Smaller pills at shorter intervals swing less."
+            "say": "Every {tau_d} the liver just keeps up with {D:3}, yet the level heads for {css|mg/L}. Change the dose or the interval until the level settles around 15 mg/L. You need an input near 20 mg/h, little more than half the capacity. Smaller pills at shorter intervals swing less."
           }
         ],
         "time": {

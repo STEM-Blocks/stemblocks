@@ -119,7 +119,7 @@
               "lens",
               "mag"
             ],
-            "say": "Place the [object](letter) at $s = {s:2}$, beyond $2f = 30$ cm. The sharp [image](frontS) forms closer, at $s' = {sharp:2}$, so magnification is $|M| = {big:2}$: inverted and smaller."
+            "say": "Place the [object](letter) at $s = {s:2}$, beyond $2f = 30$ cm. The sharp [image](frontS) forms closer, at $s' = {sharp}$, so magnification is $|M| = {big}$: inverted and smaller."
           },
           {
             "id": "between",
@@ -162,7 +162,7 @@
                 }
               ]
             },
-            "say": "At $s = {s:2}$, the sharp [image](frontS) moves out to $s' = {sharp:2}$ and grows to $|M| = {big:2}$ times the object. On the graph, the curve rises above $s' = s$ whenever $s < 2f$."
+            "say": "At $s = {s:2}$, the sharp [image](frontS) moves out to $s' = {sharp}$ and grows to $|M| = {big}$ times the object. On the graph, the curve rises above $s' = s$ whenever $s < 2f$."
           },
           {
             "id": "aperture",
@@ -179,7 +179,7 @@
               "light",
               "lens"
             ],
-            "say": "Does covering half the [lens](lens) cut off half of this magnified image? No: every lens patch refracts rays from the whole object to $s' = {sharp:2}$. Only the brightness falls, now {light:2}."
+            "say": "Does covering half the [lens](lens) cut off half of this magnified image? No: every lens patch refracts rays from the whole object to $s' = {sharp}$. Only the brightness falls, now {light}."
           },
           {
             "id": "explore",
@@ -326,7 +326,7 @@
               "lens",
               "newton"
             ],
-            "say": "A ray that meets the lens at height $a$ above the axis is bent by the angle $a/f$. That makes all rays from one object point meet at $s' = {sharp:2}$. The lens equation $\\frac{1}{s}+\\frac{1}{s'}=\\frac{1}{f}$ says this, and Newton's form $(s-f)(s'-f)=f^2$ says the same. Both hold for rays close to the axis, where $\\sin\\theta \\approx \\theta$. Steep rays at the edge of a real lens miss that point: this is spherical aberration."
+            "say": "A ray that meets the lens at height $a$ above the axis is bent by the angle $a/f$. That makes all rays from one object point meet at $s' = {sharp}$. The lens equation $\\frac{1}{s}+\\frac{1}{s'}=\\frac{1}{f}$ says this, and Newton's form $(s-f)(s'-f)=f^2$ says the same. Both hold for rays close to the axis, where $\\sin\\theta \\approx \\theta$. Steep rays at the edge of a real lens miss that point: this is spherical aberration."
           },
           {
             "id": "defocus",
@@ -345,7 +345,7 @@
               "defocus",
               "coc"
             ],
-            "say": "Move the [screen](screen) past focus to $d = {d:2}$. Each patch of the [lens](lens) still projects a sharp letter, but the copies separate by $b = {blur:2}$, growing linearly with $|d - s'|$."
+            "say": "Move the [screen](screen) past focus to $d = {d}$. Each patch of the [lens](lens) still projects a sharp letter, but the copies separate by $b = {blur}$, growing linearly with $|d - s'|$."
           },
           {
             "id": "stopdown",
@@ -386,7 +386,7 @@
                 }
               ]
             },
-            "say": "With the aperture stopped down by {down:2}, the [image](frontS) gets sharper, while transmitted flux drops to {light:2}. This geometric trade-off between brightness and depth of field governs every camera and eye."
+            "say": "With the aperture stopped down by {down:2}, the [image](frontS) gets sharper, while transmitted flux drops to {light}. This geometric trade-off between brightness and depth of field governs every camera and eye."
           },
           {
             "id": "explore",

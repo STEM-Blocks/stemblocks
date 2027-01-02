@@ -46,7 +46,23 @@ export type Program = {
   length: Fn;
 };
 
-const RESERVED = new Set(["t", "px", "py", "pz", ...Object.keys(CONSTANTS)]);
+const RESERVED = new Set(["t", ...Object.keys(CONSTANTS)]);
+const CORE_LOCALS: Record<string, readonly string[]> = { sweep: ["px", "py"], stream: ["px", "py", "pz"], flow: ["px", "py", "pz"] };
+let vocabLocals: Map<string, readonly string[]> | undefined;
+function usedLocals(doc: StemDoc): Map<string, string> {
+  vocabLocals ??= new Map(VOCABS.flatMap((v) => Object.entries(v.types).flatMap(([t, d]) => (d.locals?.length ? [[t, d.locals] as const] : []))));
+  const used = new Map<string, string>();
+  const scan = (nodes?: Record<string, { type?: unknown }>) => {
+    for (const n of Object.values(nodes ?? {})) {
+      const t = typeof n?.type === "string" ? n.type : "";
+      const locals = CORE_LOCALS[t] ?? vocabLocals!.get(t);
+      if (locals) for (const k of locals) if ((k === "px" || k === "py" || k === "pz") && !used.has(k)) used.set(k, t);
+    }
+  };
+  scan(doc.nodes as Record<string, { type?: unknown }> | undefined);
+  for (const p of Object.values(doc.parts ?? {})) scan((p as { nodes?: Record<string, { type?: unknown }> })?.nodes);
+  return used;
+}
 
 /** Compiles a formula and turns what goes wrong into an issue with a path. */
 export function tryCompile(src: unknown, scope: Scope, path: string, issues: Issue[], shown = String(src)): Compiled | null {
@@ -67,8 +83,10 @@ export function compileModel(doc: StemDoc): Program {
   const scope = new Scope();
   const seen = new Map<string, string>();
   const err = (path: string, message: string, hint?: string) => issues.push({ level: "error", path, message, hint });
-  const declare = (name: string, path: string, row = 0, marked = false): number => {
-    if (RESERVED.has(name) || name in BUILTINS || name in BINDERS) err(path, `"${name}" is reserved`, "Pick another name");
+  const locals = usedLocals(doc);
+  const declare = (name: string, path: string, row = 0, marked = false, isFn = false): number => {
+    if (RESERVED.has(name) || (isFn && (name in BUILTINS || name in BINDERS))) err(path, `"${name}" is reserved`, "Pick another name");
+    else if (locals.has(name)) err(path, `"${name}" is reserved here`, `Used as a local coordinate by "${locals.get(name)}" nodes; pick another name`);
     else if (seen.has(name)) err(path, `"${name}" is already declared at ${seen.get(name)}`);
     else if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) err(path, `"${name}" cannot be used in formulas`, "Use letters, digits and _");
     seen.set(name, path);
@@ -104,7 +122,7 @@ export function compileModel(doc: StemDoc): Program {
   const fieldNames = Object.keys(doc.fields ?? {});
   fieldNames.forEach((name, k) => {
     const d = doc.fields![name];
-    declare(name, `fields.${name}`);
+    declare(name, `fields.${name}`, 0, false, true);
     for (const r of READS[d.kind] ?? []) {
       const own = `${name}${r.end}`;
       if (r.end && seen.has(own)) err(`fields.${name}`, `Its reader "${own}" is already declared at ${seen.get(own)}`);

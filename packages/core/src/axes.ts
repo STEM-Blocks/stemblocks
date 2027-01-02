@@ -8,7 +8,8 @@
  */
 import { cameraOf, poseOf } from "./camera.ts";
 import type { Env, Fn } from "./expr.ts";
-import { nice, said } from "./fieldmap.ts";
+import { unitNow } from "./shown.ts";
+import { nice, saidIn } from "./fieldmap.ts";
 import { expr, f, list, node, obj, one, place, req, side, text, TONES, type Fields } from "./form.ts";
 import * as G from "./geo.ts";
 import { painted, type RGB, type Tone } from "./look.ts";
@@ -59,13 +60,15 @@ type Frame = { system: System; /** How many axes are drawn */ n: number; /** Has
 const RIGHT: V3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 /** z up, x to the reader, y to the right: as in most books */
 const POLE: V3[] = [[0, 0, 1], [1, 0, 0], [0, 1, 0]];
+const AROUND: V3[] = [[1, 1, 0], [-1, 1, 0], [1, -1, 0], [-1, -1, 0], [0, 1, 0], [0, -1, 0], [1, 0, 0], [-1, 0, 0]];
 const systemOf = (raw: CNode["raw"]): System => (raw as { system?: System }).system ?? "cartesian";
-const solidOf = (raw: CNode["raw"]) => ["cylindrical", "spherical"].includes(systemOf(raw)) || (systemOf(raw) === "cartesian" && (!!raw.z || raw.up !== undefined || !!raw.triad));
+/** Three names say that there is a third axis, unless the scene is only ever seen flat */
+const solidOf = ({ raw, p }: CNode) => ["cylindrical", "spherical"].includes(systemOf(raw)) || (systemOf(raw) === "cartesian" && (!!raw.z || raw.up !== undefined || !!raw.triad || !!p.third));
 
 export function frameOf(n: CNode, e: Env): Frame {
   const { p, raw } = n;
   const system = systemOf(raw);
-  const solid = solidOf(raw);
+  const solid = solidOf(n);
   const lo: V3 = [0, 0, 0];
   const hi: V3 = [0, 0, 0];
   if (raw.triad) hi.fill(1);
@@ -84,6 +87,8 @@ export function frameOf(n: CNode, e: Env): Frame {
     const [u, v] = [(p[a] as Fn[])[0](e), (p[a] as Fn[])[1](e)];
     [lo[i], hi[i]] = [Math.min(u, v), Math.max(u, v)];
   });
+  // A third axis that has only a name is as long as the second
+  if (p.third && !p.z && !p.r) [lo[2], hi[2]] = [lo[1], hi[1]];
   const c = [0, 1, 2].map((i) => (p.origin && system === "cartesian" ? (p.origin as Fn[])[i](e) : clamp(0, lo[i], hi[i]))) as V3;
   const k: V3 = [1, 1, 1];
   const span = (i: number) => hi[i] - lo[i] || 1;
@@ -166,6 +171,11 @@ const lettersIn = (ps: readonly Part[]): number => {
   return n;
 };
 const countOf = (ps: readonly Part[]) => ps.reduce((s, q) => s + (q.t === "value" ? 5 + (q.unit?.length ?? 0) : q.t === "tex" ? texText(q.s).replace(/[_^()]/g, "").length : q.s.length), 0);
+/** Whether a curve is the graph of a function: its first coordinate is the variable that it runs over. */
+const isGraph = (curve: unknown): boolean => {
+  const { over, at } = (curve ?? {}) as { over?: Record<string, unknown>; at?: unknown[] };
+  return !!over && Array.isArray(at) && Object.keys(over).includes(String(at[0]).trim());
+};
 /** Phasors that turn would run over the numbers, so these are left out there. */
 const numbered = (raw: CNode["raw"]) => (raw.numbers as boolean | undefined) ?? raw.turn === undefined;
 class Pen {
@@ -213,9 +223,10 @@ class Pen {
     const g = unit(d);
     return at.map((v, i) => v + g[i] * far) as V3;
   }
-  name(at: V3, d: V3, w: Words | string, key: string, o: { tone?: Tone; gap?: number; alpha?: number; size?: number; line?: boolean } = {}): void {
+  name(at: V3, d: V3, w: Words | string, key: string, o: { tone?: Tone; gap?: number; alpha?: number; size?: number; line?: boolean; /** It may go to the other side when something covers it */ turns?: boolean; /** Other ways to it, and how much further than the gap, for when curves run through it */ ways?: readonly (readonly [V3, number])[] } = {}): void {
     const n = typeof w === "string" ? w.length : lettersIn(wordsOf(w, this.kit));
-    if (n) this.kit.say(this.beside(at, d, n, o.gap ?? this.kit.u * 0.9, o.size, o.line), "center", w, { key, tone: o.tone, alpha: o.alpha, size: o.size });
+    const put = (way: V3, more = 0) => this.beside(at, way, n, (o.gap ?? this.kit.u * 0.9) + more, o.size, o.line);
+    if (n) this.kit.say(put(d), "center", w, { key, tone: o.tone, alpha: o.alpha, size: o.size, spots: o.turns ? [put(d.map((v) => -v) as V3)] : o.ways?.map(([way, more]) => put(way, more)) });
   }
   /** An arrow of a given thickness. */
   arrow(from: V3, to: V3, r: number, color: RGB, alpha: number): void {
@@ -297,7 +308,7 @@ const angleText = (raw: CNode["raw"], v: number) => (raw.angle === "rad" ? pi(v)
 const opacity = (n: CNode, kit: Draw) => kit.fade * (n.p.opacity ? clamp((n.p.opacity as Fn)(kit.e), 0, 1) : 1);
 
 function drawAxes(n: CNode, kit: Draw): void {
-  const { e, u, small, theme, locale } = kit;
+  const { e, u, small, theme } = kit;
   const { p, raw } = n;
   const F = frameOf(n, e);
   if (![...F.lo, ...F.hi, ...F.k, ...F.c].every(Number.isFinite)) return;
@@ -338,7 +349,7 @@ function drawAxes(n: CNode, kit: Draw): void {
     const top = Math.max(Math.abs(lo[i]), Math.abs(hi[i]));
     const [x, y] = look[i].map(Math.abs);
     for (let q = 0; q < 9; q++, s = nice(s * 1.5)) {
-      const w = (said(top, s, top, locale).length + (lo[i] < 0 ? 1 : 0) + (small ? 1.6 : 1.2)) * letter(kit) * 0.85;
+      const w = (saidIn(top, s, top, raw.unit, kit).length + (lo[i] < 0 ? 1 : 0) + (small ? 1.6 : 1.2)) * letter(kit) * 0.85;
       // What is further away is smaller
       if (s * k[i] * Math.hypot(x, y) * (small ? 1 - 0.2 * (1 - kit.flat) : 1) >= Math.min(w / Math.max(x, 1e-3), (row(kit) * (small ? 1.25 : 1.05)) / Math.max(y, 1e-3)) && s * k[i] >= u * (small ? 7 : 5)) break;
     }
@@ -396,14 +407,24 @@ function drawAxes(n: CNode, kit: Draw): void {
       const each = Math.max(1, Math.ceil(rays / (small ? 8 : 12)));
       for (let q = each; q < rays; q += each) {
         const v = toValues("polar", [1, (q / rays) * TAU, 0]);
-        pen.name(placeAt(F, [v[0] * R, v[1] * R, 0]), v, angleText(raw, (q / rays) * TAU), `r${q}`, { size: 0.85, tone: "ink", alpha: a * 0.8 });
+        pen.name(placeAt(F, [v[0] * R, v[1] * R, 0]), v, angleText(raw, (q / rays) * TAU), `:tick:r${q}`, { size: 0.85, tone: "ink", alpha: a * 0.8 });
       }
     }
   }
 
   // The axes, with their numbers and names
   const [h, w] = [u * (small ? 3.4 : 2.6), u * (small ? 1.9 : 1.45)];
-  const names = p.words as (Words | undefined)[];
+  let names = p.words as (Words | undefined)[];
+  if (raw.unit) {
+    const cache = kit.home() as { unit?: string; names?: typeof names };
+    const shown = unitNow({ unit: raw.unit as string }, e);
+    if (!cache.names || cache.unit !== shown) {
+      const suffix: Part = { t: "text", s: ` (${unitText(shown)})` };
+      cache.unit = shown;
+      cache.names = names.map((w) => w && Object.fromEntries(Object.entries(w).map(([l, ps]) => [l, [...ps, suffix]])));
+    }
+    names = cache.names;
+  }
   for (let i = 0; i < F.n; i++) {
     if (!on[i]) continue;
     const tone = toneOf(i);
@@ -435,6 +456,10 @@ function drawAxes(n: CNode, kit: Draw): void {
     if (!marked || !(steps[i] > 0) || Math.hypot(look[i][0], look[i][1]) < 0.12) continue;
     const by = asideOf(i);
     // None where the axes cross, unless that is a corner with a value of its own
+    // Beside the graph of a function the numbers stand at its edge, where no curve runs over them
+    const j = d.findIndex((_, w) => w !== i && w < 2 && Math.abs(dot(by, d[w])) > 0.5);
+    const edge = p.curves && j >= 0 && planes.length ? (dot(by, d[j]) < 0 ? -from[j] : to[j]) * kit.flat : 0;
+    const aside = edge > u * 0.5;
     const list = inner(i).filter((v) => (Math.abs(v - c[i]) > steps[i] * 1e-3 || (Math.abs(c[i]) > steps[i] * 1e-3 && c[i] <= lo[i])) && !(system === "polar" && v <= 0));
     const half = u * 0.6;
     still(kit, n.id, `ticks${i}`, `${net},${by.join()}`, () => list.flatMap((v) => [-half, half].flatMap((q) => at((v - c[i]) * k[i]).map((x, w) => x + by[w] * q))), 1.25, tone, a * 0.9);
@@ -442,7 +467,10 @@ function drawAxes(n: CNode, kit: Draw): void {
     const top = Math.max(Math.abs(lo[i]), Math.abs(hi[i]));
     // At another width a number can come to stand at the very end
     if (small && kit.coarse && from[i] < 0) spare(from[i], -row(kit) * 0.8);
-    for (const v of list) pen.name(at((v - c[i]) * k[i]), by, said(v, steps[i], top, locale), `t${i},${Math.round(v / steps[i])}`, { size: 0.85, tone, alpha: a * 0.85, gap: u * 0.9 });
+    const out = (q: V3): V3 => (aside ? (q.map((x, w) => x + by[w] * edge) as V3) : q);
+    for (const v of list) pen.name(out(at((v - c[i]) * k[i])), by, saidIn(v, steps[i], top, raw.unit, kit), `:tick:t${i},${Math.round(v / steps[i])}`, { size: 0.85, tone, alpha: a * 0.85, gap: u * 0.9, turns: !aside });
+    // At the edge the 0 has room too
+    if (aside && lo[i] < c[i] && Math.abs(c[i] / steps[i] - Math.round(c[i] / steps[i])) < 1e-3) pen.name(out([0, 0, 0]), by, saidIn(c[i], steps[i], top, raw.unit, kit), `:tick:t${i},${Math.round(c[i] / steps[i])}`, { size: 0.85, tone, alpha: a * 0.85 * kit.flat, gap: u * 0.9 });
   }
 
   if (n.label) {
@@ -472,7 +500,7 @@ function drawAxes(n: CNode, kit: Draw): void {
   if (raw.numbers === false) return;
   // Every half turn, or every whole one where that is too close
   const each = (L / turns / 2) > letter(kit) * 5 ? 0.5 : 1;
-  for (let q = each; q <= turns + 1e-6; q += each) pen.name(put((q / turns) * L, 0), sub(put(0, -1), put(0, 0)), angleText(raw, q * TAU), `w${q}`, { size: 0.85, tone: "ink", alpha: a * 0.85 });
+  for (let q = each; q <= turns + 1e-6; q += each) pen.name(put((q / turns) * L, 0), sub(put(0, -1), put(0, 0)), angleText(raw, q * TAU), `:tick:w${q}`, { size: 0.85, tone: "ink", alpha: a * 0.85 });
 }
 const half2 = 0.03;
 
@@ -494,6 +522,34 @@ function waveOf(axes: CNode, F: Frame, kit: Draw): Strip | null {
 // ------------------------------------------------------------------ a point
 
 const AXIS_NAMES = ["x", "y", "z"] as const;
+type Mate = { off: number; last: boolean; raw: { at?: unknown } };
+const mates = new WeakMap<CNode, readonly CNode[]>();
+/**
+ * Another point right above or below this one on flat axes, as the value of a curve and of its approximation at
+ * one x. `off` is how far this one is above it, and `last` tells that this one is drawn over it.
+ */
+function mateOf(n: CNode, F: Frame, e: Env, v: V3, near: number): Mate | undefined {
+  if (F.solid || (F.system !== "cartesian" && F.system !== "complex")) return undefined;
+  const single = (o: CNode) => !o.chain.some((c) => c.loops.length || c.lets.length);
+  let all = mates.get(n);
+  if (!all) {
+    mates.set(n, (all = single(n) ? [...n.all.values()].filter((o) => o.type === "point" && o.parent === n.parent && single(o)) : []));
+    // It is drawn again when one of the others moves, also when nothing of its own has changed
+    if (all.length > 1) n.deps = [...new Set(all.flatMap((o) => o.deps))];
+  }
+  if (all.length < 2) return undefined;
+  const me = all.indexOf(n);
+  const at = placeAt(F, v);
+  let best: Mate | undefined;
+  for (const [i, o] of all.entries()) {
+    if (i === me || o.chain.some((c) => c.p.show && !((c.p.show as Fn)(e) > 0.05))) continue;
+    const w = placeAt(F, toValues(F.system, coordsOf(o, F, e)));
+    const off = at[1] - w[1];
+    if (!(Math.abs(at[0] - w[0]) < near * 0.05 && Math.abs(off) < near)) continue;
+    if (!best || Math.abs(off) < Math.abs(best.off)) best = { off: Math.abs(off) > near * 1e-6 ? off : i > me ? 1e-9 : -1e-9, last: i < me, raw: o.raw as Mate["raw"] };
+  }
+  return best;
+}
 function drawPoint(n: CNode, kit: Draw): void {
   const { e, u, small, theme } = kit;
   const { p, raw } = n;
@@ -582,12 +638,30 @@ function drawPoint(n: CNode, kit: Draw): void {
     pen.name(hidden ? at : tip, way, w, `b${i}`, { tone: ink, alpha: a, gap: u * (hidden ? 1.6 : 0.5) });
   });
   const r = p.r ? (p.r as Fn)(e) : u * (small ? 1.25 : 0.85);
-  pen.dot(at, r, color, a);
+  const mate = mateOf(n, F, e, v, Math.max(r * 2.2, row(kit) * 2));
+  // Two dots on each other look like one. The one below becomes a ring around the other
+  if (mate && Math.abs(mate.off) < r * 1.6) {
+    if (mate.last) pen.dot(at, r * 0.5, color, a);
+    else kit.stroke(Array.from({ length: 33 }, (_, i): V3 => [at[0] + r * 1.05 * Math.cos((i * Math.PI) / 16), at[1] + r * 1.05 * Math.sin((i * Math.PI) / 16), at[2]]).flat(), a, 2.25, tone);
+  } else pen.dot(at, r, color, a);
   if (!n.label) return;
+  // Their names stand above and below, off the curves that run through both. The author still says on which side
+  if (mate && [undefined, "left", "right"].includes(raw.side as string | undefined)) {
+    const way = mate.off > 0 ? 1 : -1;
+    // A point that a hand can pull has a ring around it, and the names start outside that. So the upper name stays the upper one
+    const pulled = [raw, mate.raw].some((q) => Array.isArray(q.at) && q.at.some((x) => typeof x === "string" && kit.sim.p.doc.params?.[x.trim()]));
+    const from: V3 = pulled ? [at[0], at[1] + way * u * (small ? 4.8 : 2.4), at[2]] : at;
+    // Said as firmly as by the author. Two names that look for room by themselves can change places
+    const { side } = n;
+    n.side = () => `${way > 0 ? "top" : "bottom"}-${raw.side ?? "right"}`;
+    kit.say(from, "right", undefined, { tone, alpha: a });
+    n.side = side;
+    return;
+  }
   if (raw.side) return kit.say(at, raw.side as string, undefined, { tone, alpha: a });
   // Outwards, unless a unit vector goes there
   const out = reach > u ? sub(at, zero) : toward(F, [1, 1, 0]);
-  pen.name(at, long > 0 ? pen.free(arms) : pen.seen(out).slice(0, 2).every((x) => Math.abs(x) < 0.2) ? F.d[1] : out, n.label, "", { tone, alpha: a, gap: r + u * 0.6 });
+  pen.name(at, long > 0 ? pen.free(arms) : pen.seen(out).slice(0, 2).every((x) => Math.abs(x) < 0.2) ? F.d[1] : out, n.label, "", { tone, alpha: a, gap: r + u * 0.6, ways: F.solid || long > 0 ? undefined : AROUND.flatMap((way) => [0, 1.5, 3].map((q) => [toward(F, way), q * u] as const)) });
 }
 
 // ------------------------------------------------------------------ a phasor
@@ -828,7 +902,7 @@ export const axes: Vocab = {
         size: { ...expr("Length of the longest axis in the scene, with one scale for all. By default a value of 1 is 1 long"), or: { t: "vec", doc: "A length for each axis, for quantities that differ" } },
         up: one(["y", "z"], "Which axis points up in 3D. z for cylindrical and spherical: then x comes to the reader and y goes right, as in most books. y for cartesian: x right, z to the reader. Always right-handed"),
         origin: f("vec", "Values at which cartesian axes cross, 0 by default, or the end that is nearest to 0"),
-        names: list(text(), 'Words at the ends of the axes: ["$x$", "$y$", "$z$"], ["Re", "Im"]. An empty text leaves one out'),
+        names: list(text(), 'Words at the ends of the axes: ["$x$", "$y$", "$z$"], ["Re", "Im"]. A third name draws a third axis in 3D. An empty text leaves a name out'),
         unit: f("string", "One unit for all axes, written after each name. When they differ, write it in the names: \"$F$ [N]\""),
         ticks: expr("About how many ticks on an axis. As many as fit by default, none in 3D round systems. 0 draws none"),
         step: { ...expr("Distance from one tick to the next, in place of `ticks`"), or: { t: "vec", doc: "One for each axis" } },
@@ -896,7 +970,7 @@ export const axes: Vocab = {
     // Coordinates are no place in the scene, so the node itself stays where the axes cross
     if (p.at) [p.coords, p.at] = [p.at, undefined];
     if (type === "point") {
-      const want = solidOf(base.raw) ? 3 : 2;
+      const want = solidOf(base) ? 3 : 2;
       if (Array.isArray(raw.at) && raw.at.length < want && want === 3) c.err(`${c.path}.at`, `A point on ${system} axes needs three coordinates`, { cartesian: "[x, y, z]", cylindrical: "[r, angle around, z]", spherical: "[r, angle from the pole, angle around], in radians" }[system as string]);
       p.feet = words(raw.feet, "feet");
       p.angles = words(raw.angles, "angles") ?? base.p.angles;
@@ -918,6 +992,9 @@ export const axes: Vocab = {
     }
   },
   link: (nodes) => {
+    // The graph of a function in the scene belongs to its axes when there is only one pair of them
+    const all = nodes.filter((n) => n.type === "axes");
+    if (all.length === 1) all[0].p.curves = systemOf(all[0].raw) === "cartesian" && !solidOf(all[0]) && nodes.some((n) => n.only !== "3d" && n.type === "line" && isGraph(n.raw.curve));
     const count = new Map<CNode, { n: number; arcs: number }>();
     for (const n of nodes) {
       if (n.type !== "phasor" || !n.parent) continue;
@@ -930,7 +1007,7 @@ export const axes: Vocab = {
       if (to) to.p.leads = true;
     }
   },
-  ports: (n) => (n.type === "axes" && !solidOf(n.raw) ? ["origin", "x", "y"] : PORTS[n.type]),
+  ports: (n) => (n.type === "axes" && !solidOf(n) ? ["origin", "x", "y"] : PORTS[n.type]),
   place: (n, port, e) => {
     if (n.type === "axes") {
       if (!port || port === "origin") return { at: [0, 0, 0] };
@@ -977,10 +1054,9 @@ function compileAxes(n: CNode, c: Maker, words: (xs: unknown, key: string) => (W
   if (system !== "complex") for (const k of ["turn", "wave"]) if (raw[k] !== undefined) c.err(`${c.path}.${k}`, `Only complex axes have \`${k}\``, ON_COMPLEX);
   if (raw.wave !== undefined && raw.turn === undefined) c.err(`${c.path}.wave`, "A wave needs phasors that turn", 'Give the axes "turn": "w*t", and the phasors only their angle at the start');
   if (["polar", "complex"].includes(system) && raw.z !== undefined) c.err(`${c.path}.z`, `${system} axes are flat`, "Use cylindrical for a third direction");
+  p.third = system === "cartesian" && Array.isArray(raw.names) && raw.names.length === 3 && c.doc.view?.mode !== "2d" ? true : undefined;
   // The unit follows the name
-  const unitPart: Part[] = raw.unit ? [{ t: "text", s: ` (${unitText(raw.unit as string)})` }] : [];
-  const names = words(raw.names ?? NAMES[system], "names")!;
-  p.words = names.map((w) => w && Object.fromEntries(Object.entries(w).map(([l, ps]) => [l, [...ps, ...unitPart]])));
+  p.words = words(raw.names ?? NAMES[system], "names")!;
   p.angles = words(raw.angles ?? (system === "spherical" ? ["$\\theta$", "$\\varphi$"] : system === "cylindrical" ? ["$\\varphi$"] : ["$\\theta$"]), "angles");
   p.said = c.say(raw.circleLabel as Text | undefined, "circleLabel");
   p.phase = c.say(((raw.wave as { name?: Text } | undefined)?.name ?? "$\\omega t$") as Text, "wave.name");

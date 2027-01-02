@@ -253,8 +253,7 @@ test("Stem pointing/pinning does not fire Snap subscribers, handles unlinked sym
   // Live term readings at t = 0: x1 = 0.06, x2 = 0, v1 = 0 -> outer = -12 N (lead), link = -1.8 N, drag = 0 N
   stem.seek(0);
   stem.sim.at(0);
-  const tops = new Map<string, number>();
-  const readings = termReadings(stem.block.equations[0], stem.env, tops);
+  const readings = termReadings(stem.block.equations[0], stem.env);
   assert.equal(readings.length, 3);
   assert.ok(Math.abs(readings[0].value - -12) < 1e-6);
   assert.equal(readings[0].lead, true);

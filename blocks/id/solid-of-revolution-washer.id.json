@@ -67,7 +67,7 @@
   "Subtract the inner circle $\\pi r^2$ from the outer circle $\\pi R^2$ to get $\\pi(R^2 - r^2)$.": "Kurangkan lingkaran dalam $\\pi r^2$ dari lingkaran luar $\\pi R^2$ sehingga diperoleh $\\pi(R^2 - r^2)$.",
   "At $x = {x:2}$, the [ring](washer) has area $\\pi(R^2 - r^2) = {A:3}$, much larger than the [small grey disc](wrongDisc) of area {Awrong:3}. Move $x$ to see $R$ and $r$ change.": "Pada $x = {x:2}$, [cincin](washer) memiliki luas $\\pi(R^2 - r^2) = {A:3}$, jauh lebih besar daripada [cakram abu-abu kecil](wrongDisc) yang luasnya {Awrong:3}. Geser $x$ untuk melihat perubahan $R$ dan $r$.",
   "Adding the rings with an integral": "Menjumlahkan cincin dengan integral",
-  "Integrating the ring area $\\pi(R^2 - r^2) = \\pi(x - x^2)$ from $0$ to $1$ gives the exact volume $V = \\pi/6 = {V:4}$.": "Mengintegralkan luas cincin $\\pi(R^2 - r^2) = \\pi(x - x^2)$ dari $0$ sampai $1$ menghasilkan volume eksak $V = \\pi/6 = {V:4}$.",
+  "Integrating the ring area $\\pi(R^2 - r^2) = \\pi(x - x^2)$ from $0$ to $1$ gives the exact volume $V = \\pi/6 = {V}$.": "Mengintegralkan luas cincin $\\pi(R^2 - r^2) = \\pi(x - x^2)$ dari $0$ sampai $1$ menghasilkan volume eksak $V = \\pi/6 = {V}$.",
   "Show 6 thick washers along the x-axis. Increase n to watch their sum approach the exact integral.": "Tampilkan 6 cincin tebal di sepanjang sumbu-x. Perbesar n untuk melihat jumlah volumenya mendekati integral eksak.",
   "Calculus I: solids of revolution and the washer method": "Kalkulus I: benda putar dan metode cincin",
   "Mathematics, grade 12: solids of revolution": "Matematika kelas 12: benda putar"

@@ -1,8 +1,9 @@
 "use client";
 import type { Stem, Ui, UiBox, UiPart, UiPlace } from "@sulur/stemblocks";
-import { roomFinder, uiOf, UI } from "@sulur/stemblocks/internal";
+import { hasPlayback, roomFinder, stacks, uiOf, UI } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
-import { useEffect, useId, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { Desk } from "./fit.tsx";
 import { StemFold } from "./fold.tsx";
 import { Icon } from "./icons.tsx";
 import { StemControls, StemEquations, StemPin, StemPinned, StemPlots, StemReadouts, StemReset, StemSave } from "./panels.tsx";
@@ -72,7 +73,7 @@ export function StemPanel({ part, only, runs, place, at, x, y, width, height, si
   const word = part === "readouts" ? words.values : words[part];
   const name = word[0].toLocaleUpperCase(stem.locale) + word.slice(1);
   return (
-    <div data-slot="stem-box" data-part={part} data-place={place} data-size={size} data-columns={columns ? "" : undefined} style={{ ...sized({ width, height, columns, x, y }), ...style }} {...props}>
+    <div data-slot="stem-box" data-part={part} data-place={place} data-size={size} data-columns={columns ? Math.max(1, Math.round(columns)) : undefined} style={{ ...sized({ width, height, columns, x, y }), ...style }} {...props}>
       {fold ? (
         <StemFold open={own ?? open ?? (part !== "trials")} onOpenChange={(on) => stem.fold(part, on)} trigger={<><Icon name="more" />{name}{trialCount > 0 && <span data-slot="stem-trials-badge">({trialCount})</span>}</>} triggerProps={{ "data-kind": "more" }}>{body}</StemFold>
       ) : body}
@@ -141,7 +142,17 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
   const waits = useSnap(stem, () => !!stem.asking);
   const title = useId();
   const Title = heading ? (`h${heading}` as const) : "div";
-  const at = Object.fromEntries(UI.map((p) => [p, hide.includes(p) ? { place: "none" as const, free: false } : uiOf(doc, p, ui)])) as Record<UiPart, ReturnType<typeof uiOf>>;
+  const body = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState(false);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setRoom(entry.contentRect.width >= 860));
+    observer.observe(body.current!);
+    return () => observer.disconnect();
+  }, []);
+  // Keep the scene the same width when a reader folds the plots or enters a beat.
+  const many = useMemo(() => stacks(stem.block.plots).length >= 3, [stem.block]);
+  const playback = useMemo(() => hasPlayback(stem.block), [stem.block]);
+  const at = Object.fromEntries(UI.map((p) => [p, hide.includes(p) || (p === "player" && !playback) ? { place: "none" as const, free: false } : uiOf(doc, p, ui, room && beat === null)])) as Record<UiPart, ReturnType<typeof uiOf>>;
   const parts = (place: UiPlace) => UI.filter((p) => at[p].place === place).sort((a, b) => (at[a].order ?? 0) - (at[b].order ?? 0));
   // What the story shows now. Without its words there is nothing to follow, so everything stays
   const now = at.story.place !== "none" && beat !== null ? stem.block.say.find((x) => x.beat.id === beat)?.show : undefined;
@@ -171,6 +182,17 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
   // Where the scene is full a panel stands below it
   const [low, setLow] = useState<readonly UiPart[]>([]);
   const boxed = parts("box");
+  // Open charts can sit below the introduction when the rest of
+  // that column is unused. Leave ordered, sized and page-placed panels alone.
+  const charts = at.plots;
+  if (room && beat === null && charts.place === "below" && ui?.plots === undefined &&
+      charts.fold === false && !charts.height && charts.order === undefined && !charts.columns && !charts.width &&
+      parts("beside").every((p) => p === "story" || (p === "readouts" && at[p].free) || (folds(p) && !filled(stem, p)))) {
+    charts.place = "beside";
+  }
+  // The host may have put controls here to keep them in the first screen.
+  if (charts.free && charts.place === "beside") charts.order ??= (at.controls.order ?? 0) + 1;
+  if (at.readouts.free && at.readouts.place === "beside") at.readouts.order ??= Math.max(at.controls.order ?? 0, charts.order ?? 0) + 1;
   const beside = parts("beside");
   const side = now && !waits ? (["plots", "equations", "readouts"] as const).filter((p) => at[p].free) : [];
   const scene = doc.ui?.scene || ui?.scene ? { ...doc.ui?.scene, ...ui?.scene } : undefined;
@@ -192,7 +214,7 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
       )}
       {hint && beat === null && <p data-slot="stem-hint">{hint}</p>}
       {above.filter(folds).map(put)}
-      <div data-slot="stem-body" data-story={now ? "" : undefined} data-turned={scene?.side === "right" || undefined}>
+      <div ref={body} data-slot="stem-body" data-many={many && !charts.columns && (charts.free || charts.place === "beside") || undefined} data-story={now ? "" : undefined} data-turned={scene?.side === "right" || undefined}>
         <div data-slot="stem-show" data-frame={scene?.frame === false ? "none" : undefined}>
           {seat.place}
           <div data-slot="stem-screen" ref={seat.screen} {...seat.box}>
@@ -214,12 +236,12 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
           <StemDock parts={boxed.filter(folds)} only={only} page={ui} runs={runs} />
         </div>
         {beside.length + side.length > 0 && (
-          <div data-slot="stem-desk">
+          <Desk on={room && beat === null && seat.at !== "full"}>
             {beside.map(put)}
             {side.length > 0 && (
               <div key={beat} data-slot="stem-side">{side.map((p) => <Bare key={p}>{inside(p, only[p])}</Bare>)}</div>
             )}
-          </div>
+          </Desk>
         )}
       </div>
       {parts("below").map(put)}
@@ -326,8 +348,7 @@ function More({ parts, put }: { parts: readonly UiPart[]; put: (p: UiPart) => Re
   const plain = parts.filter(folds).filter((p) => filled(stem, p));
   const rest = parts.filter((p) => !folds(p));
   if (!plain.length && !rest.length) return null;
-  // Units are asked for seldom, so they are only named where nothing else is folded
-  const names = new Intl.ListFormat(stem.locale === "en" ? "en-GB" : stem.locale).format(plain.filter((p) => p !== "units" || plain.length === 1).map((p) => (p === "controls" || p === "legend" || p === "trials" || p === "units" ? words[p].toLocaleLowerCase(stem.locale) : p === "readouts" ? words.values : words[p])));
+  const names = new Intl.ListFormat(stem.locale === "en" ? "en-GB" : stem.locale).format(plain.map((p) => (p === "controls" || p === "legend" || p === "trials" || p === "units" ? words[p].toLocaleLowerCase(stem.locale) : p === "readouts" ? words.values : words[p])));
   return (
     <div data-slot="stem-more">
       <StemFold open={open} onOpenChange={setOpen} trigger={<><Icon name="more" />{open ? words.less : words.more} {names}</>} triggerProps={{ "data-kind": "more" }}>

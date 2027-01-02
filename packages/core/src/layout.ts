@@ -207,10 +207,24 @@ function phoneScene(doc: StemDoc): number | undefined {
   const bends = Object.values(doc.nodes).some((n) => n.type === "group" && (n.wrap === true || (n.layout === "grid" && n.columns === undefined)));
   return bends ? Math.min(view.aspect ?? 1.6, 1) : undefined;
 }
+/** Width over height when nobody says otherwise. */
+export const USUAL = 1.6;
+const shapes = new WeakMap<StemDoc, number | (() => number)>();
+/** How to find the shape that suits a document without an `aspect`. It is asked once, by the first that wants to know. */
+export const shapeBy = (doc: StemDoc, find: () => number): void => void shapes.set(doc, find);
+/** That shape. One number for the whole document, so the picture stands still whatever plays or is moved in it. */
+function ownShape(doc: StemDoc): number {
+  let s = shapes.get(doc);
+  if (typeof s === "function") {
+    shapes.set(doc, USUAL);
+    shapes.set(doc, (s = s()));
+  }
+  return s ?? USUAL;
+}
 /** The shape that the scene is framed in. */
-export const aspectOf = (doc: StemDoc, small: boolean): number => (small ? phoneScene(doc) : undefined) ?? doc.view?.aspect ?? 1.6;
+export const aspectOf = (doc: StemDoc, small: boolean): number => (small ? phoneScene(doc) : undefined) ?? doc.view?.aspect ?? (small ? USUAL : ownShape(doc));
 /** The shape of the whole picture, with the lenses that stand below the scene on a phone. */
-export const pageAspect = (doc: StemDoc, small: boolean): number => (small ? phoneAspect(doc) : undefined) ?? doc.view?.aspect ?? 1.6;
+export const pageAspect = (doc: StemDoc, small: boolean): number => (small ? phoneAspect(doc) : undefined) ?? doc.view?.aspect ?? (small ? USUAL : ownShape(doc));
 
 /** All parts in the order of the lines between them, when these lead round and back to the first. */
 function ringOf(ids: readonly string[], links: readonly { from: string; to: string }[]): string[] | undefined {

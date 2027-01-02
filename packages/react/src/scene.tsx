@@ -45,13 +45,10 @@ export function StemLegend(props: ComponentProps<"dl">) {
 }
 function LegendRow({ row }: { row: CLegend }) {
   const { stem, words } = useBlock();
-  // Decimals follow the largest value so far, so that the number does not jump about
-  const top = useRef(0);
   const text = () => {
-    if (stem.asking) return "";
+    if (stem.asking || row.bare) return "";
     const v = row.f(stem.env);
-    top.current = Math.max(Number.isFinite(v) ? Math.abs(v) : 0, top.current);
-    return orWait(stem, words, v, (row.most?.now ? "≤ " : "") + told(v, top.current || !Number.isFinite(v) ? row.digits : 1, row, stem.env, stem.locale, top.current));
+    return orWait(stem, words, v, (row.most?.now ? "≤ " : "") + told(v, row.digits, row, stem.env, stem.locale));
   };
   const rowEl = useRef<HTMLDivElement>(null);
   useLegendLink(stem, row.node, rowEl);
@@ -73,9 +70,9 @@ function LegendRow({ row }: { row: CLegend }) {
   const { seen, away, last, gone } = stem.rowState(row);
   return (
     <div ref={ref} onPointerEnter={(e) => row.node && e.pointerType === "mouse" && light(stem, row.node)} onPointerLeave={() => unlight(stem)} data-off={seen ? undefined : ""} data-away={away ? "" : undefined} data-last={last ? "" : undefined} data-gone={gone ? "" : undefined} suppressHydrationWarning data-tone={row.tone} style={toned(stem.block.doc, row.tone)}>
-      <dt><i aria-hidden="true" data-sign={row.sign} /><Named text={row.label} tex={row.tex} />{row.tex && <> <StemTex>{row.tex}</StemTex></>}</dt>
+      <dt><i aria-hidden="true" data-sign={row.sign} /><span><Named text={row.label} tex={row.tex} />{row.tex && <> <StemTex>{row.tex}</StemTex></>}</span></dt>
       <dd suppressHydrationWarning>{text()}</dd>
-      {!row.most && <Difference f={row.f} digits={row.digits} unit={row.unit} top={top} />}
+      {!row.most && !row.bare && <Difference of={row} />}
     </div>
   );
 }

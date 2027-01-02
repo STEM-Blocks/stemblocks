@@ -100,7 +100,7 @@ function readArrow(arr: CNode, e: Env, u: number) {
   const visWorld = turn(am, ...visLocal);
   const rawWorld = turn(am, ...rawLocal);
   if (!Number.isFinite(origin[0] + visWorld[0] + visWorld[1] + visWorld[2])) return null;
-  return { origin, rawWorld, visWorld, lenScale, r: arr.p.r ? (arr.p.r as Fn)(e) : u * 0.55, tone: (arr.raw.tone as Tone | undefined) ?? "force", alpha };
+  return { origin, rawWorld, visWorld, lenScale, r: arr.p.r ? (arr.p.r as Fn)(e) : u * 0.55, tone: (arr.raw.tone as Tone | undefined) ?? arr.quiet ?? "force", alpha };
 }
 
 function velocityOf(kit: Draw, id: string, t: number): { pos: V3; vel: V3 } | null {
@@ -631,7 +631,7 @@ function findFbdForces(n: CNode, nodes: readonly CNode[]) {
     : nodes.filter((q) => {
         if (q.type !== "arrow") return false;
         if (typeof q.raw.body === "string") return bodyIds.has(q.raw.body);
-        if (NON_FORCE_TONES.has(String(q.raw.tone ?? ""))) return false;
+        if (NON_FORCE_TONES.has(String(q.raw.tone ?? "")) || q.quiet === "velocity" || q.quiet === "acceleration") return false;
         const ref = typeof q.raw.at === "string" ? q.raw.at.split(".")[0] : "";
         return bodyIds.has(ref) || comIds.has(ref) || q.chain.some((c) => bodyIds.has(c.id));
       });
@@ -873,7 +873,7 @@ export const marks: Vocab = {
         names: list(text(), 'Names for the components, e.g. ["$W_\\\\parallel$", "$W_\\\\perp$"]', { min: 1, max: 3 }),
         values: f("bool", "Show numeric values beside the component names, true by default"),
         signed: f("bool", "Show signed component values instead of magnitudes"),
-        digits: f("number", "Significant digits for component values, 3 by default"),
+        digits: f("number", "Significant figures of the component values, 3 by default"),
         unit: f("string", "Unit for component values. Found from the arrow by default"),
         tones: list(one(TONES), "Tone for each component arrow", { min: 1, max: 3 }),
         tone: one(TONES, "Single tone for all components and box"),

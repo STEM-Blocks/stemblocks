@@ -233,7 +233,7 @@
             "text": "Spilled {FbArch:0}"
           },
           "scaleRead": {
-            "text": "Scale {T:0}"
+            "text": "Scale {T}"
           }
         },
         "story": [
@@ -253,24 +253,24 @@
               "T"
             ],
             "ask": {
-              "question": "In air the [scale](scaleRead) shows {W:0}. Now the stone goes under water. What will the scale show?",
+              "question": "In air the [scale](scaleRead) shows {W}. Now the stone goes under water. What will the scale show?",
               "options": [
                 {
-                  "text": "Still {W:0}, because the stone stays the same",
+                  "text": "Still {W}, because the stone stays the same",
                   "reply": "The stone does stay the same. But now the water pushes it up as well."
                 },
                 {
-                  "text": "Less than {W:0}",
+                  "text": "Less than {W}",
                   "right": true,
                   "reply": "The water carries a part of the stone, so the scale has less to hold."
                 },
                 {
-                  "text": "More than {W:0}, because water lies on top of it",
+                  "text": "More than {W}, because water lies on top of it",
                   "reply": "Water does press on the top. It presses harder on the bottom, so the stone is lifted."
                 }
               ]
             },
-            "say": "The scale shows {T:0} now. The water carries the rest, {Fb:0}. We call this lift the buoyant force."
+            "say": "The scale shows {T} now. The water carries the rest, {Fb}. We call this lift the buoyant force."
           },
           {
             "id": "spill",
@@ -321,7 +321,7 @@
                 }
               ]
             },
-            "say": "Look at the [beaker](catchWater): not one more drop. The stone pushes aside the same amount of water, so the lift stays at {Fb:0}."
+            "say": "Look at the [beaker](catchWater): not one more drop. The stone pushes aside the same amount of water, so the lift stays at {Fb}."
           },
           {
             "id": "float",
@@ -338,7 +338,7 @@
               "rhoO",
               "subPct"
             ],
-            "say": "This is [ice](blockLight). It weighs {W:0}, and the water lifts it with {Fb:0}. So it floats, with {subPct:0} of it under water. Which density makes it sink?"
+            "say": "This is [ice](blockLight). It weighs {W}, and the water lifts it with {Fb}. So it floats, with {subPct} of it under water. Which density makes it sink?"
           }
         ]
       }

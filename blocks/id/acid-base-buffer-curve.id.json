@@ -91,7 +91,7 @@
   "Equivalence volume (NaOH)": "Volume ekuivalen (NaOH)",
   "Equivalence volume (HCl)": "Volume ekuivalen (HCl)",
   "Volume to pH = pKa": "Volume menuju pH = pKa",
-  "HA {acid:2} · A⁻ {base:2} mmol": "HA {acid:2} · A⁻ {base:2} mmol",
+  "HA {acid} · A⁻ {base} mmol": "HA {acid} · A⁻ {base} mmol",
   "pH = pKa (7.20), where [A-] = [HA] and buffer capacity peaks.": "pH = pKa (7,20), saat [A-] = [HA] dan kapasitas penyangga mencapai puncak.",
   "Titration curve: pH vs volume added": "Kurva titrasi: pH terhadap volume titran",
   "Buffer capacity $\\beta = 2.303\\,n_{\\mathrm{tot}}\\,\\alpha(1 - \\alpha)$": "Kapasitas penyangga $\\beta = 2.303\\,n_{\\mathrm{tot}}\\,\\alpha(1 - \\alpha)$",

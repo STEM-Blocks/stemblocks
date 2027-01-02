@@ -100,7 +100,7 @@
                 }
               ]
             },
-            "say": "The current stays at {shortI:3}, only {100*shortI/ID:2|%} of the {ID:2} of a long channel. Of the drain voltage, {knee:3} still lie along the channel, as before. The other {Vd - knee:3|V} drop close to the drain. This ideal model leaves out that the channel gets a little shorter."
+            "say": "The current stays at {shortI:3}, only {100*shortI/ID:2|%} of the {ID} of a long channel. Of the drain voltage, {knee:3} still lie along the channel, as before. The other {Vd - knee:3|V} drop close to the drain. This ideal model leaves out that the channel gets a little shorter."
           },
           {
             "id": "gate",
@@ -150,7 +150,7 @@
                 }
               ]
             },
-            "say": "The current is now {shortI:3}, or {100*shortI/(kn*(critical*(sqrt(1 + 2*2*m1/critical) - 1))^2/2):2|%} of what it was at 3 V. The long channel falls to {ID:2} from 2 mA. The shorter the channel, the closer $I_D$ comes to being proportional to $V_{OV}$."
+            "say": "The current is now {shortI:3}, or {100*shortI/(kn*(critical*(sqrt(1 + 2*2*m1/critical) - 1))^2/2):2|%} of what it was at 3 V. The long channel falls to {ID} from 2 mA. The shorter the channel, the closer $I_D$ comes to being proportional to $V_{OV}$."
           },
           {
             "id": "own",

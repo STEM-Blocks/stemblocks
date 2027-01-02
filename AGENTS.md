@@ -55,7 +55,9 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `marks.ts` | Ghosts, centre of mass, pivots and nodes, projections and free-body diagrams |
 | `axes.ts` | Systems of coordinates, points in them, the complex plane and phasors |
 | `plot.ts`, `chart.ts` | Charts: the values of the curves, and where everything stands in pixels |
+| `apart.ts` | Names that parts give themselves for the legend, families of curves, and quiet tones that keep curves apart |
 | `dodge.ts` | Names of arrows that step aside, and the gap in the line of a dimension |
+| `inner.ts` | Arrows inside or behind a body, which show through it, and the inner one of two arrows along one line |
 | `text.ts`, `tidy.ts` | Words, numbers and maths, and a 0 where only rounding is left |
 | `webgl.ts`, `svg.ts`, `raster.ts` | Three painters: the browser, the server, the command line |
 | `guess.ts` | Questions that are answered by a drawing or a mark: their numbers, the reply, the blank part of the chart, and their checks |
@@ -79,12 +81,15 @@ Node runs the TypeScript sources directly. So write only syntax that can be eras
 | `tip.ts`, `tiphands.ts` | An arrow that is dragged by its end: from the arrow back to its parameters, and its checks; the ring, the pointer, the keys and the words |
 | `shown.ts` | Units on the screen: what each is made of, the others it can be shown in, readings against differences, and the change of a value on its way to the reader |
 | `proof.ts` | What a check is worth: the laws of a run, checks that cannot fail, mistyped constants, and formulas that no check covers |
+| `onbody.ts`, `fitcheck.ts` | Arrows that start inside a body: on top of it in 2D; checks of what a reader sees: arrows too short, hidden or alike, and fixed views that lose parts or are too wide |
 | `check.ts`, `sight.ts` | The checker; whether play and each control change what a reader sees |
 | `repair.ts` | All errors of a document at once, also those that a first one hides |
 | `translate.ts` | A document in another language, from a list of its sentences. The lists are in `blocks/id` |
 | `levels.ts` | One block for several school levels: a merge patch for each. The patches are in `blocks/levels` |
 | `patch.ts`, `format.ts` | Merge patches and parts of a document; the format in short, for agents |
 | `shots.ts`, `render.ts` | Pictures of moments and beats, for every host; the same as PNG files |
+| `figurecheck.ts` | Significant figures of all numbers that a reader sees: counts with decimals, typed values, other figures in another place, larger units. `fmt` in `text.ts` writes them |
+| `pagecheck.ts` | What stands beside the scene: ranges of charts that cut something off, arrows whose unit does not fit their name, controls that are only a letter |
 | `saycheck.ts` | Numbers in the story that are named as an end while they still move |
 | `agent.ts` | What an assistant can read and do |
 

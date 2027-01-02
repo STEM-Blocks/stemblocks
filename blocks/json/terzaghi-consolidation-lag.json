@@ -740,7 +740,7 @@
     {
       "expr": "t90",
       "label": "One drain: 90 % on the grains after",
-      "digits": 3
+      "digits": 4
     },
     {
       "expr": "t90/4",
@@ -764,7 +764,7 @@
     {
       "id": "drain",
       "title": "Half the way, a quarter of the time",
-      "say": "With two drains the grains carry 90 % after {t90two:3}, with one only after {t90:3}. Water that has half as far to go is pushed twice as hard on each metre, and only half as much must pass. So the time falls four times.",
+      "say": "With two drains the grains carry 90 % after {t90two:3}, with one only after {t90:4}. Water that has half as far to go is pushed twice as hard on each metre, and only half as much must pass. So the time falls four times.",
       "set": {
         "H": 4,
         "q": 100
@@ -807,7 +807,7 @@
         "iso"
       ],
       "ask": {
-        "question": "With one drain the grains carry 90 % after {t90:3}, and the bed sinks {finalDrop:2} mm in the end. How far has it sunk after 365 days, about a quarter of that time?",
+        "question": "With one drain the grains carry 90 % after {t90:4}, and the bed sinks {finalDrop:2} mm in the end. How far has it sunk after 365 days, about a quarter of that time?",
         "options": [
           {
             "text": "About a quarter of the way",

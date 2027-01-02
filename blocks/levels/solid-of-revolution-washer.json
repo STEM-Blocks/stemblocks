@@ -97,7 +97,7 @@
               "showStack": 0,
               "showWrong": 0
             },
-            "say": "Integrating the ring area $\\pi(R^2 - r^2) = \\pi(x - x^2)$ from $0$ to $1$ gives the exact volume $V = \\pi/6 = {V:4}$.",
+            "say": "Integrating the ring area $\\pi(R^2 - r^2) = \\pi(x - x^2)$ from $0$ to $1$ gives the exact volume $V = \\pi/6 = {V}$.",
             "show": [
               "vol",
               "V"

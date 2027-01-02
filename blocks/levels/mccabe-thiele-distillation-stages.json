@@ -402,7 +402,7 @@
                 }
               ]
             },
-            "say": "At {R:3} the column still reaches its goal, with {trays:0} trays in place of about {ideal:2}. The place where the stairs get stuck is called the pinch. It comes from the flows and from equilibrium, not from the quality of the trays. In the chart both curves climb the same wall at {Rmin:3}."
+            "say": "At {R} the column still reaches its goal, with {trays:0} trays in place of about {ideal:2}. The place where the stairs get stuck is called the pinch. It comes from the flows and from equilibrium, not from the quality of the trays. In the chart both curves climb the same wall at {Rmin:3}."
           },
           {
             "id": "old",
@@ -440,7 +440,7 @@
                 }
               ]
             },
-            "say": "Only at a reflux near {R:2} do {trays:0} trays reach the goal again. The pot now boils {boiled:2} parts of vapour for each part of top product, where 3 were enough before. That is why fouled trays show up first in the bill for steam."
+            "say": "Only at a reflux near {R} do {trays:0} trays reach the goal again. The pot now boils {boiled:2} parts of vapour for each part of top product, where 3 were enough before. That is why fouled trays show up first in the bill for steam."
           },
           {
             "id": "choose",

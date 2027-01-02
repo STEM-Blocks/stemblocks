@@ -59,6 +59,10 @@ test("the format says what is shared once, and where it stands", () => {
   assert.match(formatOf("paint")!, /material/);
   assert.match(formatOf("sphere")!, /format paint/);
   assert.ok(formatOf("ui")!.length < 4000);
+  assert.ok(formatOf("ui", undefined, true)!.length < 1000);
+  assert.ok(formatOf("plots", undefined, true)!.length < formatOf("plots.all")!.length);
+  assert.match(formatOf("plots.polar")!, /clockwise/);
+  assert.match(formatOf("formulas.more")!, /erf/);
   // Every function that the format names is there
   assert.doesNotMatch(readFileSync(new URL("../schema.json", import.meta.url), "utf8"), /randn/);
 });

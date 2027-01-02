@@ -408,7 +408,7 @@
                 }
               ]
             },
-            "say": "The formula gives {Qid:3}, but only {Q:3} passes. Their ratio is $C_d$, here {Cd:2}. It covers the loss before the throat. Behind the throat even more is lost, so {100*lost:2|cm} of head never comes back. The pump that drives this main has to make up for it with {power:2}."
+            "say": "The formula gives {Qid:3}, but only {Q:3} passes. Their ratio is $C_d$, here {Cd:2}. It covers the loss before the throat. Behind the throat even more is lost, so {100*lost:2|cm} of head never comes back. The pump that drives this main has to make up for it with {power}."
           },
           {
             "id": "narrow",
@@ -435,7 +435,7 @@
                 "Kd": 0.15,
                 "told": 1
               },
-              "question": "The reading is {dh:2}. A narrower throat would make it larger and easier to read. The same flow now goes through a throat of 0.5 m, not 0.6 m. What does the middle tube do?",
+              "question": "The reading is {dh}. A narrower throat would make it larger and easier to read. The same flow now goes through a throat of 0.5 m, not 0.6 m. What does the middle tube do?",
               "options": [
                 {
                   "text": "The level falls by a little more, to about 0.5 m",

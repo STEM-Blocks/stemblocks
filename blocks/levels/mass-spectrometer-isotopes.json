@@ -31,8 +31,8 @@
             "tex": "\\Delta d"
           },
           "Esel": {
-            "expr": "vel(A7)*Bs",
-            "unit": "V/m",
+            "expr": "vel(A7)*Bs/1000",
+            "unit": "kV/m",
             "label": "Velocity-selector field for Li-7",
             "tex": "E_{\\text{sel}}"
           }
@@ -51,7 +51,7 @@
             "label": "$\\vec{v}$"
           },
           "name7": {
-            "text": "Li-7: {gone7:2}"
+            "text": "Li-7: {gone7:0}"
           },
           "name6": {
             "text": "Li-6: {gone6:1}"
@@ -184,7 +184,7 @@
                 }
               ]
             },
-            "say": "Without $\\vec{E}$, [the magnetic force](push) stays perpendicular to [velocity](fast) and does zero work, keeping $v = {1000*vel(A7):3|km/s}$ constant. Adding $E_{\\text{sel}} = {Esel:3}$ along $-\\hat{x}$ selects only that speed."
+            "say": "Without $\\vec{E}$, [the magnetic force](push) stays perpendicular to [velocity](fast) and does zero work, keeping $v = {1000*vel(A7):3|km/s}$ constant. Adding $E_{\\text{sel}} = {Esel}$ along $-\\hat{x}$ selects only that speed."
           },
           {
             "id": "tune",
@@ -250,7 +250,7 @@
               "U",
               "sep"
             ],
-            "say": "With the full plate exposed, {gone6:1} ions of lithium-6 and {gone7:2} ions of lithium-7 separate by {1000*sep:3|mm}. Vary $B$ and $U$ to check how resolution $\\Delta d \\propto \\sqrt{U}/B$ responds."
+            "say": "With the full plate exposed, {gone6:1} ions of lithium-6 and {gone7:0} ions of lithium-7 separate by {1000*sep:3|mm}. Vary $B$ and $U$ to check how resolution $\\Delta d \\propto \\sqrt{U}/B$ responds."
           }
         ]
       },

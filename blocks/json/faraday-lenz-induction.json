@@ -96,7 +96,7 @@
       "about": "Scale of the picture, sideways"
     },
     "step": {
-      "value": 0.0015,
+      "value": 0.00075,
       "hidden": true,
       "unit": "m",
       "about": "The pipe is added up in rings of this height"
@@ -156,7 +156,7 @@
       "about": "Field that comes out of one end of the magnet, all together"
     },
     "drag": {
-      "expr": "2*sum(k, 1, 40, dflux((k - 0.5)*step)^2)*step*sigma*wall/(2*pi*a)",
+      "expr": "2*sum(k, 1, 80, dflux((k - 0.5)*step)^2)*step*sigma*wall/(2*pi*a)",
       "unit": "N*s/m",
       "label": "Braking force for each metre a second"
     },

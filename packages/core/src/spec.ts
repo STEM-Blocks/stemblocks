@@ -16,9 +16,10 @@ const curve = (names: string) => obj({ over: over('The running variable and its 
 
 const AXIS = one(["x", "y", "z"], "Direction of the long axis, y by default");
 
+const DIGITS = f("number", "Significant figures, 3 by default. 0 writes a counted number whole");
 const ROW = obj({
   value: req(expr("A name of the model or a formula")), label: text("Its name. That of the value by default"), tex: f("string"), unit: f("string", "Found from the formula by default"),
-  digits: f("number", "Significant digits, 3 by default"), tone: one(TONES), sign: one(["arrow", "line", "dot", "area"], "The mark in front of it"),
+  digits: DIGITS, tone: one(TONES), sign: one(["arrow", "line", "dash", "dot", "area"], "The mark in front of it"),
 });
 
 export const UI_PARTS = ["title", "views", "mini", "keys", "player", "controls", "legend", "trials", "story", "readouts", "plots", "equations", "units"] as const;
@@ -339,6 +340,7 @@ export const DOC: Fields = {
   view: obj({
     mode: one(["2d", "iso", "3d"], "Opening view, 3d by default"),
     modes: list(one(["2d", "iso", "3d"]), "Views on offer"),
+    up: one(["y", "z"], "y by default: x is right, y up, z towards the reader. z: every place, vector and size in the scene is [x, y, z] with z up, x towards the reader and y right, as in most books on engineering. Then write no signs or swapped coordinates, and leave center out"),
     center: list(f("number"), "Point in the middle of the picture. Leave center and width out: the whole run is measured and framed", { min: 3, max: 3 }),
     width: f("number", "Scene units across the picture"),
     aspect: f("number", "Width over height, 1.6 by default"),
@@ -357,13 +359,13 @@ export const DOC: Fields = {
   }),
   pin: PIN("A second setting to compare with, there from the start: pale in the scene, dashed in the charts, and as a difference beside each value, all at the same time t. Readers can pin a setting themselves in every block, so use it only where the comparison is the point"),
   ensemble: ENSEMBLE("The same model run many times with slightly different settings, all at the same time t: thin and pale in the charts over time, and in the scene for the nodes that are named. For a spread where one path would mislead"),
-  nodes: req(map(f("any", "A scene node"), "The scene, by id. x is right, y is up, z points at the reader")),
+  nodes: req(map(f("any", "A scene node"), "The scene, by id. x is right, y is up, z points at the reader, unless `view.up` is z")),
   plots: map(obj({
     title: text(),
     over: { ...map(list(expr(), "[from, to] or [from, to, steps]", { min: 2, max: 3 }), 'The variable that runs along the curve: { "s": [0, "L"] }. Time by default. It may be a parameter. A third number is how many steps it takes. Stems and bars take whole numbers by themselves'), min: 1, max: 1 },
     x: expr("Horizontal value, the running variable by default"),
     xLabel: text(), xUnit: f("string"),
-    y: req(list({ ...obj({ expr: req(expr()), label: text("Its name in the key. Without one the key shows the symbol of the quantity, such as T, or its label if it has no `tex`"), tex: f("string"), unit: f("string"), tone: one(TONES), x: expr("Horizontal value of this curve alone, instead of the `x` of the plot"), fill: f("bool", "Area to zero"), inside: f("bool", "Fills what the curve goes around"), mark: f("bool", "false: no marker and no value, for a curve that only gives the background"), dash: f("bool"), as: one(["line", "stems", "bars", "dots", "boxes"], "How it is drawn, line by default. stems: a line from zero with a dot, for samples and spectra. bars: for counts and shares. dots: points alone. boxes: a box plot of the values that `sample` runs through"), width: expr("Of a line, a stem or a dot in pixels. Of a bar in the unit of the x axis; by default bars fill most of the room between them"),
+    y: req(list({ ...obj({ expr: req(expr()), label: text("Its name in the key. Without one the key shows the symbol of the quantity, such as T, or its label if it has no `tex`"), tex: f("string"), unit: f("string"), digits: DIGITS, tone: one(TONES), x: expr("Horizontal value of this curve alone, instead of the `x` of the plot"), fill: f("bool", "Area to zero"), inside: f("bool", "Fills what the curve goes around"), mark: f("bool", "false: no marker and no value, for a curve that only gives the background"), dash: f("bool"), as: one(["line", "stems", "bars", "dots", "boxes"], "How it is drawn, line by default. stems: a line from zero with a dot, for samples and spectra. bars: for counts and shares. dots: points alone. boxes: a box plot of the values that `sample` runs through"), width: expr("Of a line, a stem or a dot in pixels. Of a bar in the unit of the x axis; by default bars fill most of the room between them"),
       to: expr("The other end. With a line it shades the region between `expr` and `to`, without an outline: a tail with 0, the room between two curves, the values that are allowed. With bars or stems they begin there and not at zero. With dots it draws a thin line from the dot to there: a residual"),
       between: f("span", "Only this part of the running variable: [\"zc\", 4] with `to` 0 shades the tail of a distribution"),
       err: { ...expr("Half the length of an error bar, up and down. On a line it is a shaded band around it"), or: f("span", "[down, up]") },
@@ -371,7 +373,7 @@ export const DOC: Fields = {
       sample: { ...map(expr(), 'The values of one box: { "i": 20 } runs i from 0 to 19 in `expr`, such as "score[i + 20*k]". The box holds the middle half with a line at the median. Whiskers reach the last value within 1.5 boxes, and what is farther out is a dot'), min: 1, max: 1 },
       axis: one(["left", "right"], "right: against the second axis, see `right`"),
     }), or: f("string") }, "Curves: a name or a formula")),
-    points: map(obj({ x: req(expr()), y: req(expr()), label: text("{name} is a value"), side: freeSide('Where the name stands. Chosen by itself so that it stays inside the chart and off the curves. A word, or a formula such as "a < 1 ? left : right"') }), "Marked points with a name, such as the states 1 to 4 of a cycle"),
+    points: map(obj({ x: req(expr()), y: req(expr()), label: text("{name} is a value"), side: freeSide('Where the name stands. Chosen by itself so that it stays inside the chart and off the curves. A word, or a formula such as "a < 1 ? left : right"'), show: expr("0 hides it, such as \"t > 0\" for a mark that only runs while the page plays") }), "Marked points with a name, such as the states 1 to 4 of a cycle"),
     high: f("number", "Height in pixels, 148 by default. 220 suits a diagram that is read like a map"),
     log: one(["x", "y", "both"], "Axes that go up in powers of ten. Values that are not above 0 leave a gap"),
     under: f("string", "Name of the plot that this one stands below. Both share one x axis and its marker"),
@@ -379,7 +381,7 @@ export const DOC: Fields = {
     yLabel: text("Name of the vertical axis, above it"), yUnit: f("string"),
     now: expr("Where the marker is, in the running variable"),
     range: f("span", "Fixed vertical range"),
-    equal: f("bool", "Same scale on both axes"),
+    equal: f("bool", "Same scale on both axes. By itself for a path in space: `x` and `y` in the same unit of length, and about as long. false: never"),
     right: obj({ label: text("Its name, above it"), unit: f("string", "That of its first curve by default"), range: f("span", "Fixed range"), log: f("bool", "In powers of ten") }, 'A second axis on the right, for curves with `"axis": "right"`. Only for a quantity with another unit'),
     polar: { ...obj({
       zero: one(["right", "top"], "Where the angle is 0, right by default"), clockwise: f("bool", "Angles go round like a clock"), angles: one(["degrees", "radians", "none"], "Numbers around the rim"),
@@ -387,8 +389,8 @@ export const DOC: Fields = {
     names: list(text(), "Names under the axis for the first, the second, ... whole number, for bars, boxes and dots"),
     about: text(),
   })),
-  readouts: list({ ...obj({ expr: req(expr()), label: text(), tex: f("string"), unit: f("string"), digits: f("number", "Significant digits, 3 by default") }), or: f("string") }, "Values shown next to the scene: names or formulas"),
-  log: list({ ...obj({ expr: req(expr()), label: text(), tex: f("string"), unit: f("string"), digits: f("number", "Significant digits, 3 by default") }), or: f("string") }, "Columns of the table of saved runs: parameter names, \"t\", readouts or formulas. Left out: what the reader changed and the main readouts"),
+  readouts: list({ ...obj({ expr: req(expr()), label: text(), tex: f("string"), unit: f("string"), digits: DIGITS }), or: f("string") }, "Values shown next to the scene: names or formulas"),
+  log: list({ ...obj({ expr: req(expr()), label: text(), tex: f("string"), unit: f("string"), digits: DIGITS }), or: f("string") }, "Columns of the table of saved runs: parameter names, \"t\", readouts or formulas. Left out: what the reader changed and the main readouts"),
   legend: list({ ...ROW, or: f("string") }, "More rows for the legend, beside those that the nodes make themselves"),
   units: { ...map(list(f("string"), "Other units of the same kind"), 'Other units that a reader can have the values shown in, for each unit of the document: { "kPa": ["bar", "psi"], "deg": [] }. An empty list offers none. Left out, common units have choices of their own, such as km/h for m/s. The model, the checks and the trials keep the units of the document. `"ui": { "units": "none" }` leaves the panel out'), units: true },
   ui: obj({
@@ -418,7 +420,7 @@ export const DOC: Fields = {
       expr: expr("Value of this term, in the unit of the equation. Defaults to the term id if it is a name in the model"),
       label: text("Short name for readers and screen readers"),
       unit: f("string", "Unit of the term, checked against `expr`"),
-      digits: f("number", "Significant digits, 3 by default"),
+      digits: DIGITS,
       nodes: list(node([], "Scene nodes this term belongs to, when dependencies alone are not enough")),
       series: list(f("string", 'Plot curves this term belongs to: "Ec", "energy.Ec", or a single-curve plot id')),
     }), "Terms marked with \\term{id}{...} in `tex`"),

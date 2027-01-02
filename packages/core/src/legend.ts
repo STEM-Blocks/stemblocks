@@ -3,23 +3,24 @@
  * themselves, from arrows and machines that show a quantity with a unit. `legend` on a node adds or
  * changes its row, and `legend` of the document adds rows.
  */
+import { beside, family, first, kin, onlyFlat, sentence, symbols } from "./apart.ts";
 import { infoOf } from "./block.ts";
 import { parse, type Ast, type Env, type Fn, type Scope } from "./expr.ts";
 import { tryCompile, type Program } from "./model.ts";
 import { tidy } from "./tidy.ts";
 import type { SceneProgram } from "./scene.ts";
-import { isGap, type Gap } from "./shown.ts";
+import { figures, isGap, type Gap } from "./shown.ts";
 import { NODES } from "./spec.ts";
 import type { Text, Tone, Issue, LegendRow, SceneNode, StemDoc } from "./types.ts";
 import { dimName, infer, parseUnit, sameDim, UnitError, type Known } from "./units.ts";
 import type { CNode, Row } from "./vocab.ts";
 
-export type Sign = "arrow" | "line" | "dot" | "area";
+export type Sign = "arrow" | "line" | "dash" | "dot" | "area";
 export type CLegend = {
   /** The node it belongs to, if there is one */
   node?: string;
   sign: Sign; tone: Tone;
-  label: Text; tex?: string; unit?: string; gap?: Gap; digits: number;
+  label: Text; tex?: string; unit?: string; gap?: Gap; digits: number; /** Its formula, and the step of its slider when it is a setting */ src?: string; step?: number;
   f: Fn;
   /** Whether what it names is in the picture now */
   on: (e: Env, flat: boolean) => boolean;
@@ -27,16 +28,12 @@ export type CLegend = {
   needs?: ReadonlySet<number>;
   /** One row for many copies: `f` gives the largest, and writes here whether the others differ */
   most?: { now: boolean };
+  /** Only a name, such as that of a path. `f` gives no number */
+  bare?: true;
 };
 
 /** Rows that make themselves. More would be a table, and not a legend. */
 const FEW = 6;
-const first = (t: Text | undefined, max = 44): Text | undefined => {
-  if (t === undefined) return undefined;
-  const cut = (s: string) => /^[^.:!?\n]+/.exec(s)?.[0].trim() ?? "";
-  const out = typeof t === "string" ? cut(t) : Object.fromEntries(Object.entries(t).map(([l, s]) => [l, cut(s)]));
-  return Object.values(typeof out === "string" ? { out } : out).every((s) => s && s.length <= max) ? out : undefined;
-};
 /** A name starts a row here, and stands in the middle of nothing: "weight" is written "Weight". */
 const cap = (t: Text): Text => typeof t === "string" ? (/^[a-z]{2}/.test(t) ? t[0].toUpperCase() + t.slice(1) : t) : Object.fromEntries(Object.entries(t).map(([l, s]) => [l, cap(s) as string]));
 /** More copies than this are not looked at for one number. */
@@ -83,6 +80,8 @@ function largest(node: CNode, f: Fn, most: { now: boolean }): Fn {
 
 /** `$x_1$` alone is a symbol, other words are a name. */
 const symbol = (t: Text | undefined) => (typeof t === "string" ? /^\$([^$]+)\$$/.exec(t.trim())?.[1] : undefined);
+/** So is a letter with an index: "F_d" is no name for a row when the part says that it is the drag. */
+const letter = (t: Text | undefined) => (typeof t === "string" && /^[A-Za-z](_(\w+|\{\w+\}))?$/.test(t.trim()) ? t.trim() : undefined);
 const live = (t: Text) => Object.values(typeof t === "string" ? { t } : t).some((s) => /[{$[]/.test(s));
 
 export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgram, issues: Issue[]): CLegend[] {
@@ -128,24 +127,28 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
   };
   const own: CLegend[] = [];
   const auto: CLegend[] = [];
-  const row = (r: LegendRow, path: string, base: Omit<CLegend, "f" | "digits" | "label"> & { label?: Text }, node?: CNode) => {
+  /** The whole sentence behind a name that was cut out of it */
+  const whole = new Map<CLegend, Text>();
+  const row = (r: LegendRow, path: string, base: Omit<CLegend, "f" | "digits" | "step" | "src" | "label"> & { label?: Text }, node?: CNode) => {
     if (r.value === "none") return;
     const own_ = node ? node.scope : scope;
     const c = tryCompile(r.value, own_, `${path}.value`, issues);
     if (!c) return;
     const known = infoOf(doc, String(r.value).replace(/^\s*-|\s/g, ""));
     const label = r.label ?? known?.label ?? base.label ?? String(r.value);
-    own.push({ ...base, sign: r.sign ?? base.sign, tone: r.tone ?? base.tone, label: cap(label), tex: r.tex ?? known?.tex ?? base.tex, unit: r.unit ?? known?.unit ?? unit(String(r.value), node), gap: isGap(String(r.value), r.unit ?? known?.unit ?? unit(String(r.value), node), (n) => infoOf(doc, n)), digits: r.digits ?? known?.digits ?? 3, ...value(tidy(c, own_), node) });
+    own.push({ ...base, sign: r.sign ?? base.sign, tone: r.tone ?? base.tone, label: cap(label), tex: r.tex ?? known?.tex ?? base.tex, unit: r.unit ?? known?.unit ?? unit(String(r.value), node), gap: isGap(String(r.value), r.unit ?? known?.unit ?? unit(String(r.value), node), (n) => infoOf(doc, n)), src: String(r.value).replace(/^\s*-|\s/g, ""), ...figures(r.digits, known, c.ast, r.unit ?? known?.unit, (n) => infoOf(doc, n)), ...value(tidy(c, own_), node) });
   };
   for (const node of scene.nodes) {
     const raw = node.raw as SceneNode & { label?: Text; legend?: LegendRow | string | number; vec?: unknown[]; tone?: Tone; about?: Text };
     const kind = NODES[node.type];
     const sign: Sign = kind.sign ?? (node.type === "arrow" || node.type === "angle" ? "arrow" : ["line", "trail", "stream"].includes(node.type) ? "line" : ["sphere", "flow"].includes(node.type) ? "dot" : "area");
-    const tone: Tone = raw.tone ?? kind.tone ?? (node.type === "arrow" ? "force" : "accent");
+    const tone: Tone = raw.tone ?? kind.tone ?? (node.type === "arrow" ? (node.quiet ?? "force") : "accent");
     // The row of an own part belongs to the part as a whole
     const base = { node: node.id.replace(/\/@.*$/, ""), sign, tone, on: shows(node), needs: needs(node) };
-    const plain = raw.label !== undefined && !live(raw.label) ? raw.label : undefined;
-    const tex = symbol(raw.label);
+    const mark = letter(raw.label);
+    const short = mark !== undefined && first(raw.about) !== undefined;
+    const plain = raw.label !== undefined && !short && !live(raw.label) ? raw.label : undefined;
+    const tex = symbol(raw.label) ?? (short ? mark : undefined);
     if (raw.legend !== undefined) {
       row(typeof raw.legend === "object" ? raw.legend : { value: raw.legend }, `nodes.${node.id}.legend`, { ...base, tex, label: plain ?? first(raw.about) }, bound(node) ? node : undefined);
       continue;
@@ -160,25 +163,87 @@ export function compileLegend(doc: StemDoc, program: Program, scene: SceneProgra
       // Lengths of copies are often shares of a circle, which are no quantity
       if (said === undefined || !u || u === "1" || (u === "rad" && many(node))) return;
       const c = tryCompile(src.length > 1 ? `hypot(${src.join(", ")})` : signed ? src[0] : `abs(${src[0]})`, node.scope, "", []);
-      if (c) auto.push({ ...base, tone: own.tone ?? tone, label: cap(said), tex: tex ?? one?.tex, unit: u, digits: 3, ...value(tidy(c, node.scope), node) });
+      if (!c) return;
+      const r: CLegend = { ...base, tone: own.tone ?? tone, label: cap(said), tex: tex ?? one?.tex, unit: u, gap: isGap(src[0], u, (n) => infoOf(doc, n)), src: src.length === 1 ? src[0].replace(/^\s*-|\s/g, "") : src.join(), ...figures(undefined, one), ...value(tidy(c, node.scope), node) };
+      auto.push(r);
+      const long = (label ?? one?.label ?? or) === undefined ? first(raw.about, sentence) : undefined;
+      if (long) whole.set(r, cap(long));
     };
     if (node.type === "arrow" && Array.isArray(raw.vec)) {
       const src = raw.vec.map(String).filter((s) => !/^\s*-?0*\.?0*\s*$/.test(s));
-      if (src.some((s) => Number.isNaN(+s))) add({ src, label: plain });
+      if (src.some((s) => Number.isNaN(+s))) add({ src, label: plain, signed: src.length === 1 && /^[a-zA-Z_]\w*$/.test(src[0]) });
     } else node.vocab?.legend?.(node, plain).forEach(add);
   }
   const list = doc.legend ?? [];
   list.forEach((r, i) => row(typeof r === "object" ? r : { value: r }, `legend.${i}`, { sign: "area", tone: "ink", on: shows() }));
+  // Two things that were cut to the same name keep their sentences
+  const alike = new Map<string, number>();
+  for (const r of [...own, ...auto]) alike.set(JSON.stringify(r.label), (alike.get(JSON.stringify(r.label)) ?? 0) + 1);
+  for (const r of auto) if (alike.get(JSON.stringify(r.label))! > 1) r.label = whole.get(r) ?? r.label;
+  if (!doc.legend) auto.push(...ways([...own, ...auto]));
   const seen = new Set<string>();
   const once = [...own, ...auto].filter((r) => {
     const key = `${JSON.stringify(r.label)}|${r.tone}`;
     return !seen.has(key) && seen.add(key);
   });
-  return once.slice(0, Math.max(FEW, own.length));
+  return once.slice(0, Math.max(FEW, own.length)).map((r) => ({ ...r, label: symbols(r.tex ? beside(r.label, r.tex) : r.label) }));
+
+  /** Curves of one family and one look share a row: "Harmonic 1, 2, 3". */
+  function families(rows: readonly CLegend[]): CLegend[] {
+    const done = new Set<CLegend>();
+    return rows.flatMap((r) => {
+      if (done.has(r)) return [];
+      const all = kin(rows.filter((o) => !done.has(o) && o.sign === r.sign && o.tone === r.tone), r, (o) => o.label);
+      if (!all.length) return [r];
+      for (const o of all) done.add(o);
+      const needs = new Set(all.flatMap((o) => [...(o.needs ?? [])]));
+      return [{ ...r, label: family(all.map((o) => o.label))!, on: (e: Env, flat: boolean) => all.some((o) => o.on(e, flat)), needs: all.every((o) => o.needs) ? needs : undefined }];
+    });
+  }
+  /**
+   * Paths, curves and balls that say what they are and have no name in the scene. One alone needs no
+   * row; two or more have to be told apart. A ball on its own path is explained by the path.
+   */
+  function ways(rows: readonly CLegend[]): CLegend[] {
+    const told = new Set(rows.map((r) => r.node));
+    const out: CLegend[] = [];
+    const balls: CLegend[] = [];
+    const followed = new Set(scene.nodes.filter((n) => n.type === "trail" && typeof n.raw.at === "string").map((n) => n.raw.at as string));
+    for (const node of scene.nodes) {
+      const raw = node.raw as SceneNode & { label?: Text; tone?: Tone; about?: Text; dash?: unknown; opacity?: unknown };
+      const ball = node.type === "sphere" || node.type === "point";
+      if (!(node.type === "trail" || (node.type === "line" && raw.curve) || (ball && !followed.has(node.id)))) continue;
+      const tone = node.tone ? undefined : (raw.tone ?? node.quiet ?? (node.type === "trail" ? "velocity" : node.type === "line" ? "ink" : undefined));
+      const name = first(raw.about);
+      if (raw.label !== undefined || raw.legend !== undefined || node.p.color || node.vocab?.legend || node.id.includes("/") || many(node) || told.has(node.id) || !tone || !name || live(name)) continue;
+      (ball ? balls : out).push({ node: node.id, sign: ball ? "dot" : raw.dash ? "dash" : "line", tone, label: cap(name), digits: 3, f: () => NaN, bare: true, on: shows(node), needs: needs(node) });
+    }
+    // Words in the scene in the same colour name it already
+    const signs = scene.nodes.filter((n) => n.type === "label");
+    // A caption is only the name of a curve when both share a word: "Thin lines: harmonics" says nothing of a wave in the same grey
+    const parts = (t: unknown) => new Set((typeof t === "string" ? t : Object.values((t ?? {}) as Record<string, string>).join(" ")).toLowerCase().match(/\p{L}{3,}/gu) ?? []);
+    const named = (r: CLegend) => signs.some((n) => {
+      if (n.raw.tone !== r.tone) return false;
+      const words = parts(n.raw.text);
+      return words.size < 2 || [...parts(r.label)].some((w) => words.has(w));
+    });
+    const written = new Set(signs.map((n) => n.raw.tone));
+    const open = families(out.filter((r) => !named(r)));
+    if (!open.length) return [];
+    const tones = new Set([...rows, ...out].map((r) => r.tone));
+    // On a drawing of curves two dots or more are readings, and each says what it reads
+    const read = onlyFlat(doc) && balls.length > 1;
+    const all = [...open, ...balls.filter((r) => (read || !tones.has(r.tone)) && !written.has(r.tone))];
+    // A path without a row is still seen beside the others
+    const silent = scene.nodes.some((n) => n.type === "trail" && n.raw.legend === "none" && n.raw.label === undefined);
+    // Two names behind the same mark would tell nothing
+    const clear = all.filter((r) => !all.some((o) => o !== r && o.sign === r.sign && o.tone === r.tone && JSON.stringify(o.label) !== JSON.stringify(r.label)));
+    return new Set(clear.map((r) => JSON.stringify(r.label))).size > 1 || (clear.length && silent) ? clear : [];
+  }
 }
 
 /** The unit of a formula, written as the document writes it where it can. A node knows its own names too. */
-function unitsOf(doc: StemDoc, scope: Scope): (src: string, node?: CNode) => string | undefined {
+export function unitsOf(doc: StemDoc, scope: Scope): (src: string, node?: CNode) => string | undefined {
   const all = { ...doc.params, ...doc.states, ...doc.lists, ...doc.fields, ...doc.vars } as Record<string, unknown>;
   const memo = new Map<string, Known>();
   const written = Object.keys(all).flatMap((n) => infoOf(doc, n)?.unit ?? []);

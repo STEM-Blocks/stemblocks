@@ -86,13 +86,23 @@ test("live phases never jump when a parameter changes", () => {
 });
 
 test("problems in a model come with a path", () => {
-  const p = compileModel(doc({ params: { k: { value: 9, min: 0, max: 5 } }, states: { x: { init: "t", rate: "vv" } }, vars: { sin: 1 } }));
+  const p = compileModel(doc({ params: { k: { value: 9, min: 0, max: 5 } }, states: { x: { init: "t", rate: "vv" } }, vars: { pi: 1 } }));
   const at = Object.fromEntries(p.issues.map((i) => [i.path, i.message]));
   assert.match(at["params.k.value"], /outside/);
   assert.match(at["states.x.rate"], /Unknown name "vv"/);
   assert.match(at["states.x.init"], /cannot depend on t/);
-  assert.match(at["vars.sin"], /reserved/);
+  assert.match(at["vars.pi"], /reserved/);
   assert.match(at["time"], /need a time/);
+});
+
+test("px, py and sum are allowed unless a node uses px/py as a local coordinate", () => {
+  const s = sim({ vars: { px: "2", py: "3", sum: "sum(k, 1, 3, k) + px + py" } });
+  s.at(0);
+  assert.equal(s.get("px"), 2);
+  assert.equal(s.get("py"), 3);
+  assert.equal(s.get("sum"), 11);
+  const bad = compileModel(doc({ vars: { px: 1 }, nodes: { m: { type: "fieldmap", x: [-1, 1], y: [-1, 1], value: "px" } } }));
+  assert.ok(bad.issues.some((i) => i.path === "vars.px" && /reserved/.test(i.message)));
 });
 
 test("a function from a table", () => {

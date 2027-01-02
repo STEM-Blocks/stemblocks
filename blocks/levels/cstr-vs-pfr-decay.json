@@ -369,7 +369,7 @@
               "set": {
                 "n": 1
               },
-              "question": "One tank of {V:3} lets about {100*past(1):2|%} of the bits through, with $k\\tau$ = {Da:2}. We divide the same volume into three equal tanks in a row. How many get through now?",
+              "question": "One tank of {V:3} lets about {100*past(1):2|%} of the bits through, with $k\\tau$ = {Da}. We divide the same volume into three equal tanks in a row. How many get through now?",
               "options": [
                 {
                   "text": "Still {100*past(1):2|%}, because $k\\tau$ is the same",
@@ -423,7 +423,7 @@
                 }
               ]
             },
-            "say": "With {n:1} tanks the spread is {sig:2}. So this real tube cleans like five tanks and lets {100*outRow:2|%} through. An ideal tube would let only {100*outTube:2|%} through, so this one is {excess:2} times worse."
+            "say": "With {n:1} tanks the spread is {sig}. So this real tube cleans like five tanks and lets {100*outRow:2|%} through. An ideal tube would let only {100*outTube:2|%} through, so this one is {excess} times worse."
           },
           {
             "id": "own",
@@ -441,7 +441,7 @@
               "many",
               "excess"
             ],
-            "say": "The Damköhler number $Da = k\\tau$ compares the time inside with the lifetime of a bit. At {Da:2}, five tanks let through only {excess:3} times as much as the tube. Raise $k$ until $Da$ is 6, and the factor grows past 7. What counts is $Da^2/2N$: while it is far below 1, the tanks do as well as a tube. For other than first-order reactions the spread alone is not enough. Then it also matters when the water mixes."
+            "say": "The Damköhler number $Da = k\\tau$ compares the time inside with the lifetime of a bit. At {Da}, five tanks let through only {excess:3} times as much as the tube. Raise $k$ until $Da$ is 6, and the factor grows past 7. What counts is $Da^2/2N$: while it is far below 1, the tanks do as well as a tube. For other than first-order reactions the spread alone is not enough. Then it also matters when the water mixes."
           }
         ]
       },

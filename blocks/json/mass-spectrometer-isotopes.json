@@ -530,7 +530,7 @@
         0
       ],
       "side": "right",
-      "text": "Lithium-7: {gone7:2}",
+      "text": "Lithium-7: {gone7:0}",
       "tone": "field",
       "show": "beam > 0.5 && gone7 > 0 && hole < 0.5"
     },
@@ -693,7 +693,7 @@
           }
         ]
       },
-      "say": "Of {gone7 + gone6:2} ions, {gone6:1} landed closer to the slit where they came in. They are lithium-6, with one neutron less than lithium-7. In a chemical reaction the two behave almost alike. A machine like this one weighs them."
+      "say": "Of {gone7 + gone6:0} ions, {gone6:1} landed closer to the slit where they came in. They are lithium-6, with one neutron less than lithium-7. In a chemical reaction the two behave almost alike. A machine like this one weighs them."
     },
     {
       "id": "push",

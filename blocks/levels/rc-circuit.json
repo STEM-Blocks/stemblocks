@@ -468,7 +468,7 @@
               0
             ],
             "side": "bottom",
-            "text": "$v_C$ = {vC:2}"
+            "text": "$v_C$ = {vC}"
           },
           "currentName": {
             "at": [
@@ -488,7 +488,7 @@
             ],
             "side": "top",
             "tone": "accent",
-            "text": "$i_C$ = {Ic:2}",
+            "text": "$i_C$ = {Ic}",
             "about": "Current into the capacitor. Below zero it runs out"
           }
         },

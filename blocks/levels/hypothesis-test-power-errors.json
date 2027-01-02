@@ -523,7 +523,7 @@
                 }
               ]
             },
-            "say": "Today's mean lies $z$ = {z:3} standard errors above 500 mL, and $H_0$ is rejected only above {zc:4}. A right machine gives a day like this with the chance {pval:2}, the p-value. So the [black line](meanLine) stands left of the critical region. This does not prove that the machine is right. In the lower pile, {wrongB:0} of 100 days of a wrong machine look no worse."
+            "say": "Today's mean lies $z$ = {z:3} standard errors above 500 mL, and $H_0$ is rejected only above {zc}. A right machine gives a day like this with the chance {pval}, the p-value. So the [black line](meanLine) stands left of the critical region. This does not prove that the machine is right. In the lower pile, {wrongB:0} of 100 days of a wrong machine look no worse."
           },
           {
             "id": "sixteen",
@@ -564,7 +564,7 @@
                 }
               ]
             },
-            "say": "The critical mean has come down to {crit:4}, and today's line stands in the critical region. $z$ is {z:2}, and a right machine gives such a day only with the chance {pval:1}. The same finding weighs more when it rests on more bottles."
+            "say": "The critical mean has come down to {crit:4}, and today's line stands in the critical region. $z$ is {z}, and a right machine gives such a day only with the chance {pval}. The same finding weighs more when it rests on more bottles."
           },
           {
             "id": "size",
@@ -606,7 +606,7 @@
                 }
               ]
             },
-            "say": "The chance to find the overfill is called the power of the test. With {n:0} bottles it is {power:2}. The two piles are narrow enough for one limit to stand between them, at {crit:4}. With 4 bottles the power was only {pow(4):2}. A test that finds nothing with so few bottles says very little."
+            "say": "The chance to find the overfill is called the power of the test. With {n:0} bottles it is {power}. The two piles are narrow enough for one limit to stand between them, at {crit:4}. With 4 bottles the power was only {pow(4):2}. A test that finds nothing with so few bottles says very little."
           },
           {
             "id": "sides",
@@ -628,7 +628,7 @@
               "z",
               "zc"
             ],
-            "say": "Now too little counts as a fault too, so 5 % are shared by two ends. A mean of {xbar:4} has $z$ = {z:2}, which is below {zc:3}: not rejected. Switch to one side, and the same bottles are rejected. That is why the alternative is chosen before the weighing."
+            "say": "Now too little counts as a fault too, so 5 % are shared by two ends. A mean of {xbar:4} has $z$ = {z}, which is below {zc:3}: not rejected. Switch to one side, and the same bottles are rejected. That is why the alternative is chosen before the weighing."
           }
         ],
         "checks": [

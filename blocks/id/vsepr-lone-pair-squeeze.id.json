@@ -82,7 +82,7 @@
   "Equal domain weights recover the exact tetrahedral angle": "Bobot domain yang sama memulihkan sudut tetrahedral eksak",
   "Setting $q = 1$ makes $\\text{LP-LP} = \\text{LP-BP} = \\text{BP-BP}$. All four domains become equivalent, and every bond angle and lone-pair angle converges to $\\arccos(-1/3) = {angM:4}$.": "Mengatur $q = 1$ membuat $\\text{LP-LP} = \\text{LP-BP} = \\text{BP-BP}$. Keempat domain menjadi setara, sehingga semua sudut ikatan dan pasangan bebas bertemu di $\\arccos(-1/3) = {angM:4}$.",
   "Removing lone-pair repulsion changes the effective steric number": "Menghilangkan tolakan PEB mengubah bilangan sterik efektif",
-  "At $q = 0$, lone pairs exert no push: $\\text{NH}_3$ flattens to trigonal planar ({angA:4}) and $\\text{H}_2\\text{O}$ opens to linear ({angW:3}). Vary $q$ to see how lone-pair dominance sets the bond angles.": "Pada $q = 0$, pasangan elektron bebas tidak lagi menolak: $\\text{NH}_3$ menjadi planar trigonal ({angA:4}) dan $\\text{H}_2\\text{O}$ terbuka linear ({angW:3}). Ubah $q$ untuk melihat bagaimana dominasi pasangan bebas menentukan sudut ikatan.",
+  "At $q = 0$, lone pairs exert no push: $\\text{NH}_3$ flattens to trigonal planar ({angA:4}) and $\\text{H}_2\\text{O}$ opens to linear ({angW:4}). Vary $q$ to see how lone-pair dominance sets the bond angles.": "Pada $q = 0$, pasangan elektron bebas tidak lagi menolak: $\\text{NH}_3$ menjadi planar trigonal ({angA:4}) dan $\\text{H}_2\\text{O}$ terbuka linear ({angW:4}). Ubah $q$ untuk melihat bagaimana dominasi pasangan bebas menentukan sudut ikatan.",
   "Bond and lone-pair angles during relaxation": "Sudut ikatan dan pasangan bebas selama relaksasi",
   "CH₄ H-C-H": "CH₄ H-C-H",
   "NH₃ H-N-H": "NH₃ H-N-H",

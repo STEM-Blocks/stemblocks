@@ -4,12 +4,12 @@ import { check } from "../src/check.ts";
 import { layout } from "../src/chart.ts";
 import { compileBlock } from "../src/block.ts";
 import { samplePlot } from "../src/plot.ts";
-import { changeOf, decimals, isGap, MADE, madeOf, told, typed } from "../src/shown.ts";
+import { PAIRS, choicesOf, showIn, changeOf, decimals, isGap, MADE, madeOf, told, typed } from "../src/shown.ts";
 import { Stem } from "../src/stem.ts";
 import { inLocale, plain, unitText } from "../src/internal.ts";
 import { formatTrialParam } from "../src/trials.ts";
 import type { StemDoc } from "../src/types.ts";
-import { parseUnit, sameDim } from "../src/units.ts";
+import { convert, parseUnit, sameDim } from "../src/units.ts";
 
 const doc = (more: object = {}): StemDoc => ({
   stem: 1, id: "units", title: "Units", about: "A test of units.",
@@ -80,17 +80,17 @@ test("a reading has an offset and a difference has none", () => {
   two.showUnit("degC", "degF");
   assert.deepEqual(readouts(two), ["15.0 °C"]);
   const s = new Stem(doc());
-  assert.deepEqual(readouts(s), ["25.0 m/s", "20.0 °C", "15.0 K", "15.0 °C"]);
+  assert.deepEqual(readouts(s), ["25 m/s", "20 °C", "15.0 K", "15.0 °C"]);
   assert.ok(s.showUnit("degC", "degF"));
-  assert.deepEqual(readouts(s), ["25.0 m/s", "68.0 °F", "15.0 K", "27.0 °F"]);
+  assert.deepEqual(readouts(s), ["25 m/s", "68.0 °F", "15.0 K", "27.0 °F"]);
   assert.ok(s.showUnit("degC", "K"));
-  assert.deepEqual(readouts(s), ["25.0 m/s", "293 K", "15.0 K", "15.0 K"]);
+  assert.deepEqual(readouts(s), ["25 m/s", "293 K", "15.0 K", "15.0 K"]);
 });
 test("a choice reaches words, names in the scene and the values of a pin, and goes back", () => {
   const s = new Stem(doc());
   s.pin();
   const said = () => flat(plain(inLocale(s.block.say[0].words, "en"), s.env));
-  assert.equal(said(), "It runs at 25.0 m/s, 15.0 °C warmer.");
+  assert.equal(said(), "It runs at 25 m/s, 15.0 °C warmer.");
   assert.ok(s.showUnit("m/s", "km/h"));
   s.showUnit("degC", "degF");
   assert.equal(said(), "It runs at 90.0 km/h, 27.0 °F warmer.");
@@ -98,7 +98,7 @@ test("a choice reaches words, names in the scene and the values of a pin, and go
   s.showUnit("m/s", "m/s");
   s.showUnit("degC");
   assert.deepEqual(s.snap.units, {});
-  assert.equal(said(), "It runs at 25.0 m/s, 15.0 °C warmer.");
+  assert.equal(said(), "It runs at 25 m/s, 15.0 °C warmer.");
 });
 test("the model, trials, addresses and checks keep the units of the document", () => {
   const one = new Stem(doc());
@@ -122,19 +122,19 @@ test("the model, trials, addresses and checks keep the units of the document", (
 
 test("offers what fits, what the document says, and nothing else", () => {
   const s = new Stem(doc());
-  assert.deepEqual(s.units().map((r) => [r.unit, r.choices.length > 0]), [["m/s", true], ["degC", true], ["kPa", true]]);
+  assert.deepEqual(s.units().map((r) => [r.unit, r.choices.length > 0]), [["m/s", true], ["degC", true], ["kPa", true], ["K", true]]);
   assert.equal(s.showUnit("m/s", "knots"), false);
   assert.equal(s.showUnit("m/s", "kPa"), false);
   assert.deepEqual(s.snap.units, {});
   const own = new Stem(doc({ units: { "m/s": ["kn"], degC: [], kPa: ["MPa"] } }));
-  assert.deepEqual(own.units().map((r) => [r.unit, ...r.choices]), [["m/s", "kn"], ["kPa", "MPa"], ["degC"]]);
+  assert.deepEqual(own.units().map((r) => [r.unit, ...r.choices]), [["m/s", "kn"], ["kPa", "MPa"], ["K", "degF"], ["degC"]]);
   assert.equal(own.showUnit("m/s", "km/h"), false);
   assert.equal(own.showUnit("m/s", "kn"), true);
   // A choice that an edit takes away is gone
   const r = own.patch({ units: { "m/s": ["mph"], degC: null, kPa: null } } as never);
   assert.ok(r.ok, JSON.stringify(r.issues));
   assert.deepEqual(own.snap.units, {});
-  assert.equal(readouts(own)[0], "25.0 m/s");
+  assert.equal(readouts(own)[0], "25 m/s");
 });
 test("the checker finds wrong lists", () => {
   const says = (units: object) => { const b = compileBlock(doc({ units })); return b.issues.map((i) => `${i.level} ${i.path}`); };
@@ -185,4 +185,64 @@ test("a typed value comes back in the unit of the document, and an end is that e
     assert.equal(typed(+(x * c.k + c.b).toPrecision(12), T, s.env, [-10, 100]), x);
   }
   assert.deepEqual([1, 0.1, 0.25, 3.6, 0.36, 5].map(decimals), [0, 1, 2, 1, 2, 0]);
+});
+
+test("every offered pair displays convert in both directions", () => {
+  const e = new Float64Array();
+  for (const [si, us] of PAIRS) {
+    const model = us.startsWith("Btu") ? doc() : doc({ params: {}, vars: {} });
+    assert.ok(choicesOf(model, si).includes(us), si + " to " + us);
+    assert.ok(choicesOf(model, us).length, us);
+    for (const [from, to] of [[si, us], [us, si]]) {
+      showIn(e, { now: { [unitText(from)]: to } });
+      const c = changeOf({ unit: from }, e)!;
+      for (const v of [-10, 0, 123.45]) {
+        const expected = convert(v, from, to);
+        assert.ok(Math.abs(v * c.k + c.b - expected) < 1e-9 * Math.max(1, Math.abs(expected)), from + " to " + to);
+      }
+    }
+  }
+  // NIST SP 811, Appendix B.8, factors listed alphabetically (IT Btu, mechanical hp).
+  const published: [string, string, number][] = [
+    ["ft", "m", 0.3048], ["in", "mm", 25.4], ["mi", "km", 1.609344], ["lb", "kg", 0.45359237],
+    ["oz", "g", 28.34952], ["lbf", "N", 4.448222], ["psi", "kPa", 6.894757], ["gal", "L", 3.785412],
+    ["Btu", "J", 1055.056], ["hp", "W", 745.6999], ["ft*lbf", "J", 1.355818], ["mph", "m/s", 0.44704],
+  ];
+  for (const [from, to, factor] of published) assert.ok(Math.abs(convert(1, from, to) / factor - 1) < 5e-7, from);
+});
+
+test("one choice covers derived gaps, scene-only units and terms, and restores the original exactly", () => {
+  const s = new Stem(doc({
+    nodes: { a: { type: "label", text: "{x} {T/1:0} °C" } },
+    equations: { work: { tex: "\\term{force}{F}", terms: { force: { expr: "12", unit: "N" } } } },
+  }));
+  const before = [...s.env];
+  s.showSystem("us");
+  assert.deepEqual(s.snap.units, { "m/s": "ft/s", "°C": "degF", K: "degF", kPa: "psi", m: "ft", N: "lbf" });
+  assert.equal(readouts(s)[2], "27.0 °F");
+  const term = s.block.equations[0].terms[0];
+  assert.equal(flat(told(term.f!(s.env), term.digits, term, s.env)), "2.70 lbf");
+  assert.equal(flat(plain(inLocale(s.block.scene.nodes[0].label!, "en"), s.env)), "0 ft 68 °F");
+  s.showSystem("si");
+  assert.deepEqual(s.snap.units, {});
+  assert.deepEqual([...s.env], before);
+});
+
+test("US originals, equivalent compound notation, specialist and author choices", () => {
+  const s = new Stem(doc({ params: { ...doc().params, length: { value: 1, min: 0, max: 2, unit: "ft" } }, units: { kPa: ["bar"], "m/s": [] } }));
+  s.showSystem("si");
+  assert.deepEqual(s.snap.units, { ft: "m" });
+  s.showSystem("us");
+  assert.deepEqual(s.snap.units, { "°C": "degF", K: "degF" });
+  const own = new Stem(doc({ units: { "m/s": ["mph"] } }));
+  own.showSystem("us");
+  assert.equal(own.snap.units["m/s"], "mph");
+  assert.ok(own.patch({ title: "Same quantities" }).ok);
+  assert.equal(own.snap.units["m/s"], "mph");
+  assert.ok(choicesOf(doc(), "W/m²/K").includes("Btu/(h*ft^2*degF)"));
+  assert.ok(choicesOf(doc(), "W").includes("Btu/h"));
+  assert.ok(choicesOf(doc({ params: {}, vars: {} }), "W").includes("hp"));
+  for (const u of ["mmHg", "V*A", "m/rad", "ft/lbf", "J^2", "eV", "nm", "µm", "Å", "V", "A", "mol", "Hz", "rad", "deg", "s", "1"]) {
+    assert.ok(!choicesOf(doc(), u).some((v) => PAIRS.some(([, us]) => us === v)), u);
+  }
 });

@@ -9,7 +9,7 @@ import { askedOf, coveredIn, lineIn, markAt, shownTo, shutIn, windowOf, type Dra
 import { Canvas, ink, line, paragraph, typeset, type Ink, type P2, type Said } from "./canvas.ts";
 import { project } from "./camera.ts";
 import { framesOf } from "./frame.ts";
-import { bars, baseOf, edges, layout, sizeOf, spot, stretches, type Chart, type Stretch } from "./chart.ts";
+import { bars, baseOf, dotOf, edges, layout, pathOf, readAt, restOf, ringOf, sizeOf, spot, stretches, type Chart, type Stretch } from "./chart.ts";
 import { bandOf, isBand, marksOf, stemOf } from "./marking.ts";
 import { alike, wide } from "./pin.ts";
 import { PALE_CURVE, spread, strands } from "./ensemble.ts";
@@ -57,8 +57,8 @@ export function sceneView(s: Stem, o: Look): { picture: Canvas; words: Placed[] 
     const env = l.values ?? s.env;
     const w = typeset(l.text, { ...said(s), env }, { size: size * (l.size ?? 1), bold: true });
     const [x, y] = [at[0] * p.width, at[1] * p.height];
-    const left = l.side === "left" ? x - w.w - 9 * k : l.side === "right" ? x + 9 * k : x - w.w / 2;
-    const base = l.side === "top" ? y - 6 * k - w.down : l.side === "bottom" ? y + 7 * k + w.up : y + (w.up - w.down) / 2;
+    const left = l.side === "left" ? x - w.w - 9 * k : l.side === "right" ? x + 9 * k : l.side.endsWith("-left") ? x - w.w - 7 * k : l.side.endsWith("-right") ? x + 7 * k : x - w.w / 2;
+    const base = l.side === "top" ? y - 6 * k - w.down : l.side === "bottom" ? y + 7 * k + w.up : l.side.startsWith("top-") ? y - 5 * k - w.down : l.side.startsWith("bottom-") ? y + 6 * k + w.up : y + (w.up - w.down) / 2;
     const day = s.theme.dark && overLight(items, cam, l, p.width / k, p.height / k, w.w / k);
     picture.words(w, left, base, toned(s, l.tone, day ? dayOf(s.block.doc) : s.theme), { alpha, casing: ink(day ? PALE_EDGE : o.background), edge: 2 * k });
     if (alpha > 0.3) words.push({ node: l.node, s: w.marks.map((g) => g.ch).join(""), box: [left, base - w.up, left + w.w, base + w.down] });
@@ -116,7 +116,7 @@ export function plotView(s: Stem, plots: readonly CPlot[], w: number, k: number,
   });
   sim.at(s.t);
   const charts = layout(all, w, { doc: s.block.doc, locale, env: s.env, measure: (t, size, bold) => line(t, size, bold).w });
-  const parts = charts.map((c, i) => chartView(s, c, all[i], k, background));
+  const parts = charts.map((c, i) => chartView(s, c, all[i], w, k, background));
   const out = new Canvas(w * k, parts.reduce((h, p) => h + p.height, 0) + (parts.length - 1) * 6 * k, background);
   let y = 0;
   for (const p of parts) {
@@ -125,9 +125,9 @@ export function plotView(s: Stem, plots: readonly CPlot[], w: number, k: number,
   }
   return out;
 }
-function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean; was?: Chart["curves"]; runs: Omit<Chart["curves"], "now">[]; now: ReturnType<typeof markerOf> }, k: number, background: string): Canvas {
+function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean; was?: Chart["curves"]; runs: Omit<Chart["curves"], "now">[]; now: ReturnType<typeof markerOf> }, w: number, k: number, background: string): Canvas {
   const { theme, locale } = s;
-  const { plot, curves, w, h } = c;
+  const { plot, curves, h } = c;
   const dark = theme.dark;
   const [grey, hair, text] = [soft(dark), faint(dark), ink(theme.tones.ink)];
   const page = ink(background);
@@ -151,17 +151,18 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
     }
     names.push(titleWords(saidLine));
   }
-  const top = Math.max(Math.abs(curves.y[0]), Math.abs(curves.y[1]));
   const own = askedOf(s);
   const covered = coveredIn(s, plot, curves.ys);
   const keys = plot.y.map((y, i) => {
     const labelRaw = rawPick(y.label, locale);
     const labelPlain = plainMaths(labelRaw, symTex);
     const showLabel = y.label && (!y.tex || y.named) && !(plot.y.length === 1 && labelPlain === title);
-    const tex = y.tex || !y.label ? (y.tex ?? infoOf(s.block.doc, y.src)?.tex ?? `\\text{${y.src}}`) : "";
+    // A label that ends with its symbol needs no second one
+    const twice = !!showLabel && !!y.tex && labelRaw.trim().endsWith(`$${y.tex}$`);
+    const tex = twice ? "" : y.tex || !y.label ? (y.tex ?? infoOf(s.block.doc, y.src)?.tex ?? `\\text{${y.src}}`) : "";
     const parts = [...(showLabel ? [...mathSpans(labelRaw), { t: "text" as const, s: " " }] : []), ...(tex ? [{ t: "tex" as const, s: tex }, { t: "text" as const, s: " " }] : [])];
     const words = typeset(parts, said(s), { size: 14 * k });
-    return { y, words, gone: !!covered?.[i] && (own!.guess as { curve: number }).curve !== i, value: line(now && y.mark && !covered ? told(now.y[i], plot.whole && !y.unit && Number.isInteger(now.y[i]) ? 1 : 3, y, s.env, locale, top) : "", 14 * k, true) };
+    return { y, words, gone: !!covered?.[i] && (own!.guess as { curve: number }).curve !== i, value: line(now && y.mark && !covered ? told(now.y[i], y.digits, y, s.env, locale) : "", 14 * k, true) };
   });
   const seen = keys.filter((q) => !q.gone);
   const rows: { x: number; row: number }[] = [];
@@ -179,7 +180,7 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
     const [x, y] = [rows[i].x, (15 + rows[i].row * 21) * k];
     const [tone, m] = [ink(theme.tones[q.y.tone]), y - 5 * k];
     if (q.y.as === "bars" || q.y.as === "boxes" || q.y.band) cv.fill([[[x + 2 * k, m - 5 * k], [x + 12 * k, m - 5 * k], [x + 12 * k, m + 5 * k], [x + 2 * k, m + 5 * k]]], tone, q.y.band ? 0.35 : 0.75);
-    else if (q.y.as === "line") cv.stroke([[x, m], [x + 14 * k, m]], 2.5 * k, tone, 1, q.y.dash ? [4 * k, 3 * k] : undefined);
+    else if (q.y.as === "line") cv.stroke([[x, m], [x + 14 * k, m]], 2.5 * k, tone, 1, q.y.pattern ? [2 * k, 2.5 * k] : q.y.dash ? [4 * k, 3 * k] : undefined);
     else {
       if (q.y.as === "stems") cv.stroke([[x + 7 * k, m - 2 * k], [x + 7 * k, m + 6 * k]], 2 * k, tone);
       cv.circle(x + 7 * k, m - (q.y.as === "stems" ? 3 : 0) * k, 3.2 * k, tone);
@@ -242,7 +243,7 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
   // The other runs, thin and pale, as far as time has come
   plot.y.forEach((y, i) => {
     for (const q of strands(plot, curves, runs, i)) for (const run of stretches({ ...c, curves: { ...q, x: curves.x, y: curves.y, y2: curves.y2 } }, i)) {
-      const past = run.at.findIndex((n) => curves.run[n] > s.t + 1e-9 * curves.run.at(-1)!);
+      const past = run.at.findIndex((n) => q.run[Math.ceil(n)] > s.t + 1e-9 * q.run.at(-1)!);
       cv.stroke((past < 0 ? run.p : run.p.slice(0, past)).map((p) => at(...p)), 1.25 * k, ink(theme.tones[y.tone]), PALE_CURVE);
     }
   });
@@ -293,12 +294,13 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
     if (y.as !== "line") around();
     if (y.as !== "line") return ys.forEach((v, n) => {
       const { foot, tip: [x, z] } = stemOf(c, i, n);
-      if (!Number.isFinite(x + z) || (late(n) && shut)) return;
+      const rest = restOf(c, i, n);
+      if (!Number.isFinite(x + z) || (late(n) && shut) || rest === "gone") return;
       const a = late(n) ? 0.25 : 1;
-      if (y.as === "stems") cv.stroke([at(...foot), at(x, z)], size * k, tone, a);
-      if (Number.isFinite(spot(c, xs[n], v, i)[1])) cv.circle(...at(x, z), (y.as === "stems" ? size + 1.4 : size) * k, tone, a);
+      if (y.as === "stems" && !rest) cv.stroke([at(...foot), at(x, z)], size * k, tone, a);
+      if (Number.isFinite(spot(c, xs[n], v, i)[1])) cv.circle(...at(x, z), dotOf(y.as, size, !!rest) * k, rest ? grey : tone, rest ? a * 0.55 : a);
     });
-    const dash = y.dash ? ([5 * k, 5 * k] as const) : undefined;
+    const dash = y.pattern ? ([(y.pattern === "dots" ? 1.5 : 10) * k, 4 * k] as const) : y.dash ? ([5 * k, 5 * k] as const) : undefined;
     const goes = free || !!y.x;
     /** What has been until now. A curve that goes back and forth is cut where time is, any other at the place of the marker */
     const until = ({ p, at: when }: Stretch): P2[] => {
@@ -330,17 +332,22 @@ function chartView(s: Stem, c: Chart, { shut, was, runs, now }: { shut: boolean;
     // A point that lies ahead would tell where the run goes
     if (shut && now && !free && q.x > c.X(now.x) + 1) continue;
     const [x, y] = at(q.x, q.y);
-    cv.circle(x, y, 4 * k, page);
-    cv.circle(x, y, 2.8 * k, text);
+    if (q.on) cv.stroke(circle(x, y, q.on * k), 1.5 * k, text);
+    else {
+      cv.circle(x, y, 4 * k, page);
+      cv.circle(x, y, 2.8 * k, text);
+    }
     const n = line(q.s, 13 * k, true);
     const [tx, ty] = at(q.tx, q.ty);
-    cv.words(n, q.anchor === "end" ? tx - n.w : q.anchor === "middle" ? tx - n.w / 2 : tx, ty, text);
+    cv.words(n, q.anchor === "end" ? tx - n.w : q.anchor === "middle" ? tx - n.w / 2 : tx, ty, text, { casing: page, edge: 2 * k });
   }
   if (!covered && now && now.xs.some(Number.isFinite)) {
-    if (Number.isFinite(now.x) && !plot.y.some((y) => y.x)) cv.stroke(round ? [at(round.cx, round.cy), at(...round.at(now.x, curves.y[1]))] : [at(c.X(now.x), c.t), at(c.X(now.x), c.b)], k, text, 0.45);
-    now.y.forEach((v, i) => {
+    if (Number.isFinite(now.x) && !plot.y.some((y) => y.x) && !pathOf(plot)) cv.stroke(round ? [at(round.cx, round.cy), at(...round.at(now.x, curves.y[1]))] : [at(c.X(now.x), c.t), at(c.X(now.x), c.b)], k, text, 0.45);
+    readAt(plot, now).forEach((v, i) => {
       const [x, y] = at(...spot(c, now.xs[i], v, i));
       if (!Number.isFinite(x + y)) return;
+      const ring = ringOf(plot.y[i], env);
+      if (ring) return cv.stroke(circle(x, y, ring * k), 1.5 * k, text);
       cv.circle(x, y, (plot.y[i].x ? 7 : 5) * k, page);
       cv.circle(x, y, (plot.y[i].x ? 5.4 : 3.4) * k, ink(theme.tones[plot.y[i].tone]));
     });
@@ -368,8 +375,8 @@ function legendView(s: Stem, w: number, k: number, background: string): Canvas |
   const all = shows ? s.rows() : [];
   if (all.every((r) => r.away)) return null;
   const items = all.map((r) => ({
-    r, name: typeset([{ t: "text", s: `${pick(r.label, s.locale)} ` }, ...(r.tex ? [{ t: "tex", s: r.tex } as const] : [])], said(s), { size: 13.5 * k }),
-    value: line(r.told ? (r.most?.now ? "≤ " : "") + told(r.value, r.digits, r, s.env, s.locale) : "", 13.5 * k, true),
+    r, name: typeset([...mathSpans(rawPick(r.label, s.locale)), { t: "text", s: " " },...(r.tex ? [{ t: "tex", s: r.tex } as const] : [])], said(s), { size: 13.5 * k }),
+    value: line(r.told && !r.bare ? (r.most?.now ? "≤ " : "") + told(r.value, r.digits, r, s.env, s.locale) : "", 13.5 * k, true),
   }));
   const gap = 22 * k;
   const need = Math.max(...items.map((q) => 26 * k + q.name.w + 10 * k + q.value.w));
@@ -383,6 +390,7 @@ function legendView(s: Stem, w: number, k: number, background: string): Canvas |
     const m = y - 4.5 * k;
     if (q.r.sign === "dot") cv.circle(x + 8 * k, m, 4.5 * k, tone, a);
     else if (q.r.sign === "area") cv.fill([[[x + 3 * k, m - 5 * k], [x + 13 * k, m - 5 * k], [x + 13 * k, m + 5 * k], [x + 3 * k, m + 5 * k]]], tone, a);
+    else if (q.r.sign === "dash") for (const from of [0, 6.5, 13]) cv.stroke([[x + from * k, m], [x + (from + 4) * k, m]], 2.5 * k, tone, a);
     else cv.stroke([[x, m], [x + (q.r.sign === "arrow" ? 11 : 17) * k, m]], 2.5 * k, tone, a);
     if (q.r.sign === "arrow") cv.fill([[[x + 10 * k, m - 4.5 * k], [x + 18 * k, m], [x + 10 * k, m + 4.5 * k]]], tone, a);
     const text = q.r.seen ? ink(s.theme.tones.ink) : soft(s.theme.dark);

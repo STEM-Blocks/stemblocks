@@ -16,7 +16,7 @@ import type { Sim } from "./model.ts";
 import type { Item } from "./scene.ts";
 import type { Vocab } from "./vocab.ts";
 import { changeOf, unitNow } from "./shown.ts";
-import { fmt, unitText, type Part } from "./text.ts";
+import { mark, unitText, type Part } from "./text.ts";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Props = Record<string, any>;
@@ -63,15 +63,10 @@ export function levelsOf(lo: number, hi: number, n: number): { at: number[]; ste
 }
 /** A value of a scale, with as many decimals as its step needs. */
 export function said(v: number, step: number, top: number, locale: string): string {
-  if (Math.abs(v) < step * 1e-6) return "0";
-  let d = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
-  // A step of 0.25 or 12.5 needs one more
-  for (let k = 0; k < 2 && Math.abs(v * 10 ** d - Math.round(v * 10 ** d)) > 1e-3 * 10 ** d * step; k++) d++;
-  const t = Math.max(Math.abs(v), top);
-  return fmt(v, Math.max(1, d + 1 + Math.floor(Math.log10(t * 1.0000001))), locale, top);
+  return Math.abs(v) < step * 1e-6 ? "0" : mark(v, step, locale, top);
 }
 /** The same in the unit that the reader chose. The value itself stays a round one of the document. */
-function saidIn(v: number, step: number, top: number, unit: unknown, kit: { e: Env; locale: string }): string {
+export function saidIn(v: number, step: number, top: number, unit: unknown, kit: { e: Env; locale: string }): string {
   const c = changeOf({ unit: unit as string | undefined }, kit.e);
   return c ? said(+(v * c.k + c.b).toPrecision(9), step * c.k, Math.abs(top * c.k + c.b), kit.locale) : said(v, step, top, kit.locale);
 }

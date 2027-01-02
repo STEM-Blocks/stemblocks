@@ -1,5 +1,8 @@
 /** A document, compiled as a whole, with everything that is wrong with it. */
-import { nearest, Scope, type Fn } from "./expr.ts";
+import { each, first, sentence } from "./apart.ts";
+import { nearest, parse, Scope, type Fn } from "./expr.ts";
+import { shapeOf, shapes } from "./frame.ts";
+import { shapeBy } from "./layout.ts";
 import { compileEnsemble, type CEnsemble } from "./ensemble.ts";
 import { compileGuess } from "./guess.ts";
 import { compileLegend, type CLegend } from "./legend.ts";
@@ -11,7 +14,7 @@ import { compileModel, counts, Sim, tryCompile, type Program } from "./model.ts"
 import { compilePlots, type CPlot } from "./plot.ts";
 import { compileScene, type SceneProgram } from "./scene.ts";
 import { DOC, fields, validateNode } from "./spec.ts";
-import { checkUnits, isGap, type Gap } from "./shown.ts";
+import { checkUnits, figures, isGap, isWhole, stepOf, type Gap } from "./shown.ts";
 import { compileAsk, compileShow, type CAsk, type Shown } from "./story.ts";
 import { checkTex, richText, unitText, type Part } from "./text.ts";
 import { tidy } from "./tidy.ts";
@@ -19,7 +22,7 @@ import { compileLog, type CLogCol } from "./trials.ts";
 import type { Beat, Equation, Issue, Param, Readout, StemDoc, Text } from "./types.ts";
 
 export type Words = Record<string, Part[]>;
-export type CReadout = { id: string; f: Fn; src: string; label?: Text; tex?: string; unit?: string; gap?: Gap; digits: number };
+export type CReadout = { id: string; f: Fn; src: string; label?: Text; tex?: string; unit?: string; gap?: Gap; digits: number; step?: number };
 export type Block = {
   /** As the author wrote it */
   doc: StemDoc;
@@ -44,13 +47,54 @@ export type Block = {
   ensembles?: { doc?: CEnsemble; beats: (CEnsemble | undefined)[] };
   issues: Issue[];
 };
-export type Info = { name: string; kind: "param" | "var" | "state" | "list" | "field" | "time"; label?: Text; tex?: string; unit?: string; about?: Text; /** What only comes whole needs no decimals */ digits?: number };
+export type Info = { expr?: string | number; name: string; kind: "param" | "var" | "state" | "list" | "field" | "time"; label?: Text; tex?: string; unit?: string; about?: Text; /** Significant figures: 0 for what is counted. None for the usual three */ digits?: number; /** The step of its slider, which decides its decimals */ step?: number };
 
-/** Digits that show a counted number as it is. It says 20, not 20.0. */
-const wholeDigits = (p: Param): number | undefined => {
-  if (!(p.options ? (!p.unit || p.unit === "1") && p.options.every((o) => Number.isInteger(o.value)) : counts(p) && Number.isInteger(p.min ?? 0) && Number.isInteger(p.value))) return undefined;
-  return Math.max(Math.abs(p.max ?? 0), Math.abs(p.value)) >= 1e6 ? 9 : 1;
+/** A counted setting is written whole: 20, not 20.0. */
+const countsOf = (p: Param): boolean =>
+  p.options ? (!p.unit || p.unit === "1") && p.options.every((o) => Number.isInteger(o.value)) : counts(p) && Number.isInteger(p.min ?? 0) && Number.isInteger(p.value);
+
+type Own = { /** Figures that the author gave a name in a list beside the scene */ given: Map<string, number>; whole: Map<string, boolean> };
+const owns = new WeakMap<StemDoc, Own>();
+/** The figures of the names of a document. `digits` of a readout holds wherever that quantity stands. */
+function ownOf(doc: StemDoc): Own {
+  let o = owns.get(doc);
+  if (o) return o;
+  owns.set(doc, (o = { given: new Map(), whole: new Map() }));
+  const rows = [doc.readouts, doc.legend, doc.log].flatMap((l): unknown[] => (Array.isArray(l) ? l : []));
+  for (const r of rows) {
+    if (!r || typeof r !== "object") continue;
+    const { expr, value, digits } = r as { expr?: unknown; value?: unknown; digits?: number };
+    const src = String(expr ?? value).trim();
+    if (typeof digits === "number" && !o.given.has(src)) o.given.set(src, digits);
+  }
+  return o;
+}
+/** Whether a name is counted, whatever figures the author gives it. */
+const countedName = (doc: StemDoc, name: string): boolean => {
+  const p = doc.params?.[name];
+  const v = doc.vars?.[name];
+  return p ? countsOf(p) : v !== undefined && countedVar(doc, name, v);
 };
+/** Whether a formula is counted: it only ever gives whole numbers, because all that is in it is whole. */
+export function counted(doc: StemDoc, src: string): boolean {
+  try {
+    return isWhole(parse(src), (n) => countedName(doc, n));
+  } catch {
+    return false;
+  }
+}
+/** Whether a variable is counted: it has no unit, and all in its formula is whole. */
+function countedVar(doc: StemDoc, name: string, v: unknown): boolean {
+  const { whole } = ownOf(doc);
+  const was = whole.get(name);
+  if (was !== undefined) return was;
+  whole.set(name, false);
+  const q = typeof v === "object" && v ? (v as { expr?: unknown; unit?: string }) : { expr: v, unit: undefined };
+  if (q.unit && q.unit !== "1") return false;
+  const on = counted(doc, String(q.expr));
+  whole.set(name, on);
+  return on;
+}
 /** What the document says about a name, or about one value of a row, as in T[3]. */
 export function infoOf(doc: StemDoc, full: string): Info | undefined {
   const name = /^([A-Za-z_]\w*)\[[^\]]*\]$/.exec(full)?.[1] ?? full;
@@ -58,11 +102,12 @@ export function infoOf(doc: StemDoc, full: string): Info | undefined {
   if (name === "t") return { ...pick("time", doc.time), tex: doc.time?.tex ?? "t", unit: doc.time?.unit ?? "s", label: doc.time?.label ?? "Time" };
   const has = <T,>(m: Record<string, T> | undefined) => (m && Object.hasOwn(m, name) ? m[name] : undefined);
   const [p, s, l, f, v] = [has(doc.params), has(doc.states), has(doc.lists), has(doc.fields), has(doc.vars)];
-  if (p) return { ...pick("param", p), digits: wholeDigits(p) };
-  if (s) return pick("state", s);
-  if (l) return pick("list", l);
-  if (f) return pick("field", f);
-  if (v !== undefined) return pick("var", typeof v === "object" ? v : undefined);
+  const digits = ownOf(doc).given.get(full);
+  if (p) return { ...pick("param", p), digits: digits ?? (countsOf(p) ? 0 : undefined), step: digits === undefined ? stepOf(p) : undefined };
+  if (s) return { ...pick("state", s), digits };
+  if (l) return { ...pick("list", l), digits };
+  if (f) return { ...pick("field", f), digits };
+  if (v !== undefined) return { ...pick("var", typeof v === "object" ? v : undefined), ...(typeof v === "object" && { expr: v.expr }), digits: digits ?? (countedName(doc, name) ? 0 : undefined) };
   // A name inside an own part
   const q = innerOf(doc)?.get(name);
   return q && { ...pick("var", q), name: q.name };
@@ -91,6 +136,12 @@ export function validateDoc(doc: unknown): Issue[] {
   return out.length ? out : expand(d).issues.filter((i) => i.level === "error");
 }
 
+/** What stands beside a value that has neither a label nor a symbol: what the document says it is, or its formula. */
+const nameOf = (q: Readout, about: Info | undefined): Text | undefined => {
+  if (q.tex || about?.tex) return undefined;
+  if (about?.about === undefined) return String(q.expr);
+  return first(about.about) ?? each(about.about, sentence);
+};
 /** Compiles a document. Check `issues`: with an error in it, the block cannot run. */
 export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: StemDoc } {
   const shape = validateDoc(doc);
@@ -121,7 +172,7 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     const q: Readout = typeof r === "string" ? { expr: r } : r;
     const about = known(String(q.expr));
     const c = tryCompile(q.expr, new Scope(scope), `readouts.${i}`, issues);
-    return c ? [{ id: String(q.expr), f: tidy(c, scope), src: String(q.expr), label: q.label ?? about?.label, tex: q.tex ?? about?.tex, unit: q.unit ?? about?.unit, gap: isGap(String(q.expr), q.unit ?? about?.unit, known), digits: q.digits ?? about?.digits ?? 3 }] : [];
+    return c ? [{ id: String(q.expr), f: tidy(c, scope), src: String(q.expr), label: q.label ?? about?.label ?? nameOf(q, about), tex: q.tex ?? about?.tex, unit: q.unit ?? about?.unit, gap: isGap(String(q.expr), q.unit ?? about?.unit, known), ...figures(q.digits, about, c.ast, q.unit ?? about?.unit, known) }] : [];
   });
   const moving = new Set([program.t, ...program.states.map((s) => s.slot), ...program.vars.filter((v) => v.moves).map((v) => v.slot)]);
   const log = compileLog(doc, scope, known, issues, moving);
@@ -204,6 +255,7 @@ export function compileBlock(doc: StemDoc): Block | { issues: Issue[]; doc: Stem
     for (let k = issues.length - 1; k >= 0; k--) if (issues[k].path.startsWith(`nodes.${g.node}`) && bad.some((i) => i.message === issues[k].message)) issues.splice(k, 1);
     issues.push(...bad);
   }
+  if (shapes(doc) && !issues.some((i) => i.level === "error")) shapeBy(doc, () => shapeOf({ doc, program }));
   return { doc, flat, trace, given, program, scene, plots, readouts, log, say, about, equations, links, legend, keys, ensembles, issues: flat === doc ? issues : once(issues.map(trace)) };
 }
 export const compiled = (b: ReturnType<typeof compileBlock>): b is Block => "program" in b && !b.issues.some((i) => i.level === "error");

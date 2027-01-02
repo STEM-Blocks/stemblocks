@@ -160,7 +160,7 @@
                 }
               ]
             },
-            "say": "The weak [left ventricle](lv) pumps out only {SV:2} in one beat. Switch to the healthy muscle and compare."
+            "say": "The weak [left ventricle](lv) pumps out only {SV} in one beat. Switch to the healthy muscle and compare."
           }
         ]
       }
@@ -312,7 +312,7 @@
               "pressure",
               "pv"
             ],
-            "say": "Once $P_{LV} > P_{Ao}$, the [aortic valve](a1F) opens. Blood leaves, so the point on the PV loop moves left. When $P_{LV}$ falls below $P_{Ao}$ at {PC > 0*one ? PC : PAO:3|mmHg}, the valve shuts. What is left in the ventricle is the end-systolic volume, $\\text{ESV} = {ESV:2}$."
+            "say": "Once $P_{LV} > P_{Ao}$, the [aortic valve](a1F) opens. Blood leaves, so the point on the PV loop moves left. When $P_{LV}$ falls below $P_{Ao}$ at {PC > 0*one ? PC : PAO:3|mmHg}, the valve shuts. What is left in the ventricle is the end-systolic volume, $\\text{ESV} = {ESV}$."
           },
           {
             "id": "filling",
@@ -329,7 +329,7 @@
               "efEq",
               "mapEq"
             ],
-            "say": "With both valves shut again, the pressure falls straight down. Then filling through the mitral valve brings back $\\text{EDV} = {EDV:3}$. The width of the loop is the stroke volume, $\\text{SV} = {SV:2}$, which is the share $\\text{EF} =$ {EF:2|%} of the full ventricle. Times the heart rate it gives the cardiac output, $\\text{CO} = {CO:2|L/min}$. Pushed through the resistance of the body, this keeps up the mean pressure $\\text{MAP} = {MAP:3}$."
+            "say": "With both valves shut again, the pressure falls straight down. Then filling through the mitral valve brings back $\\text{EDV} = {EDV:3}$. The width of the loop is the stroke volume, $\\text{SV} = {SV}$, which is the share $\\text{EF} =$ {EF:2|%} of the full ventricle. Times the heart rate it gives the cardiac output, $\\text{CO} = {CO:2|L/min}$. Pushed through the resistance of the body, this keeps up the mean pressure $\\text{MAP} = {MAP:3}$."
           },
           {
             "id": "afterload",
@@ -376,7 +376,7 @@
                 }
               ]
             },
-            "say": "Compared with the dashed baseline loop, raising $R$ lifts aortic opening pressure to {PO:3}, increases $\\text{ESV}$ to {ESV:2}, and trims stroke volume to {SV:2}."
+            "say": "Compared with the dashed baseline loop, raising $R$ lifts aortic opening pressure to {PO:3}, increases $\\text{ESV}$ to {ESV}, and trims stroke volume to {SV}."
           },
           {
             "id": "contractility",
@@ -399,7 +399,7 @@
               "pv",
               "EF"
             ],
-            "say": "Raising $E_{\\max}$ steepens the end-systolic pressure-volume line. The [ventricle](lv) empties further to $\\text{ESV} = {ESV:2}$, raising $\\text{SV}$ to {SV:2} and $\\text{EF}$ to {EF:2|%}."
+            "say": "Raising $E_{\\max}$ steepens the end-systolic pressure-volume line. The [ventricle](lv) empties further to $\\text{ESV} = {ESV}$, raising $\\text{SV}$ to {SV} and $\\text{EF}$ to {EF:2|%}."
           }
         ]
       }

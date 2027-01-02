@@ -2,6 +2,7 @@
  * The scene: nodes with formulas in, things to draw out. A node is worked out again only when a
  * value it uses has changed, so a still machine around a moving flow costs nothing.
  */
+import { tellApart, toneArrows } from "./apart.ts";
 import { infoOf } from "./block.ts";
 import { compile, copyEnv, ExprError, LIMIT, spend, nearest, Scope, type Env, type Fn } from "./expr.ts";
 import { route } from "./routing.ts";
@@ -14,13 +15,15 @@ import { along, apply, clamp, compose, cross, det3, dot, ident, invert, len, mix
 import { tryCompile, type Program, type Sim } from "./model.ts";
 import { project, ray, type Camera } from "./camera.ts";
 import { Arranger } from "./arrange.ts";
+import { unitsOf } from "./legend.ts";
+import { fixedArrows, onBodies, wholeBalls, type Span } from "./onbody.ts";
 import { besideOf, dashpot, edgeOf, EDGED, Edges, flatDir, LINES, paperOf, TILES, zigzag } from "./drawn.ts";
 import { covers, goesBelow, placeAt, roundOf, within, type LoupeItem } from "./loupe.ts";
 import { endsWrong, planLayout } from "./layout.ts";
 import { innerOf } from "./parts.ts";
 import { alongOf, matrixOf, own, placeOf, portsOf } from "./place.ts";
 import { COMMON, isCommon, NODES } from "./spec.ts";
-import { showLike } from "./shown.ts";
+import { showLike, shownBy, type ShownUnits } from "./shown.ts";
 import { compileSide, compileTone } from "./side.ts";
 import { themeOf } from "./style.ts";
 import { richText, valuesOf, type Part } from "./text.ts";
@@ -32,11 +35,15 @@ export type { CNode } from "./vocab.ts";
 
 /** Of a node whose solid look fades into its drawing: which of the two it belongs to, how flat the scene is, and by how much its opacity was multiplied for that */
 export type Turn = { drawn: boolean; flat: number; by: number };
-export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: Cut; glass: boolean; turn?: Turn; /** Of a pinned setting: it is behind what is there now, and no hand takes it */ pale?: boolean };
+export type MeshItem = { t: "mesh"; node: string; geo: G.Geo; n: number; m: Float32Array; c: Float32Array; b: Float32Array; look: Surface; cut?: Cut; glass: boolean; turn?: Turn; /** Of a pinned setting: it is behind what is there now, and no hand takes it */ pale?: boolean; /** Part of an arrow: it is seen through what covers it */ arrow?: boolean; /** So much nearer to the eye it is drawn, or below 0 further away, at the same place in the picture */ fore?: number };
 export type LineItem = { t: "line"; node: string; p: Float32Array; col?: Float32Array; c: [number, number, number, number]; width: number; /** A number makes the dashes longer */ dash: boolean | number; /** Not one line but many pieces: each two points belong together */ pieces?: boolean; turn?: Turn; pale?: boolean; /** Drawn only where something is in front of it */ behind?: boolean; /** Drawn in front of solids (for reader measuring tools) */ over?: boolean };
 export type LabelItem = { t: "label"; size?: number; node: string; key: string; at: V3; text: Part[]; tone: Tone; side: string; alpha: number; values: Env | null;
   /** It belongs to a zoom lens: its place in there, or none when it is the name of the lens. `wordAt` tells where that is in the scene */ inside?: { of: LoupeItem; at?: V3 };
+  /** The side it has by itself, when neither the author nor an arrow says where it stands */ autoSide?: string;
   /** It may go to another side: the one it has by itself, and the arrow it belongs to */ free?: { side: string; from: V3; to: V3 };
+  /** It names an arrow, and the author chose the side. It only leaves that when it would lie on an arrow or on words */ shaft?: { from: V3; to: V3 };
+  /** Other places that name the same thing as well: along a curve, or on the other side of an axis */ spots?: V3[];
+  /** How far it stepped to a free place, in pixels. `at` has moved with it */ step?: readonly [number, number];
   /** It stands in this line, which is broken there: the pieces before and after it, and where the marks at the ends reach to, on the side where there is room */ split?: { from: V3; to: V3; middle: V3; aside: V3; first: Float32Array[]; second: Float32Array[] } };
 export type Item = MeshItem | LineItem | LabelItem | LoupeItem;
 
@@ -54,7 +61,10 @@ export function compileScene(p: Program): SceneProgram {
     const v = doc.vars?.[name];
     return name === "t" ? (doc.time?.unit ?? "s") : (doc.params?.[name]?.unit ?? doc.states?.[name]?.unit ?? doc.lists?.[name]?.unit ?? (typeof v === "object" ? v.unit : undefined));
   };
-  const aboutOf = (name: string) => ({ unit: unitOf(name), digits: infoOf(doc, name)?.digits });
+  const aboutOf = (name: string) => {
+    const q = infoOf(doc, name);
+    return { unit: unitOf(name), expr: q?.expr, digits: q?.digits, step: q?.step };
+  };
   const inner = innerOf(doc);
   const byId = new Map<string, CNode>();
   const room = { left: ROOM };
@@ -231,7 +241,7 @@ export function compileScene(p: Program): SceneProgram {
       return false;
     };
     const say = (words: Text | undefined, key: string) => words === undefined ? undefined : Object.fromEntries(Object.entries(typeof words === "string" ? { "": words } : words).map(([l, s]) => {
-      const ps = richText(s, own, (n) => (copyOf(n) ? { digits: 1 } : aboutOf(n)), `${path}.${key}`, issues);
+      const ps = richText(s, own, (n) => (copyOf(n) ? { digits: 0 } : aboutOf(n)), `${path}.${key}`, issues);
       for (const q of valuesOf(ps)) q.deps.forEach((d) => deps.add(d));
       return [l, ps];
     }));
@@ -312,6 +322,8 @@ export function compileScene(p: Program): SceneProgram {
   const inputs = new Set([p.t, ...p.params, ...p.vars, ...p.states].map((s) => (typeof s === "number" ? s : s.slot)));
   for (const s of laid.values()) inputs.add(s).add(s + 1);
   const nodes = [...byId.values()];
+  tellApart(doc, nodes);
+  toneArrows(nodes, unitsOf(doc, scope));
   for (const v of new Set(nodes.map((n) => n.vocab))) v?.link?.(nodes, { program: p, unitOf, uses });
   for (const n of nodes) {
     // A path shows other moments too. A setting can change those and leave this one as it is
@@ -436,6 +448,7 @@ function namesOf(solid: Item[], drawn: Item[], f: number): Item[] {
 export class SceneRunner {
   readonly s: SceneProgram;
   readonly sim: Sim;
+  private units?: ShownUnits;
   private readonly memo = new Map<string, { sig: string; vals: Float64Array; items: Item[] }>();
   private readonly postVocabs: Vocab[];
   private probe: Env | null = null;
@@ -447,17 +460,27 @@ export class SceneRunner {
   private readonly placed = {};
   /** What is in a zoom lens, and so not in the scene */
   private readonly inside: ReadonlySet<CNode>;
+  readonly arrows: ReadonlySet<string>;
+  /** Surfaces, each with its number */
+  private readonly sheets: ReadonlyMap<string, number>;
   /** `bare` leaves the places of the layout to the one who asks. */
   constructor(s: SceneProgram, sim: Sim, bare = false) {
     this.s = s;
     this.sim = sim;
     this.bare = bare;
     this.inside = new Set([...s.loupes.values()].flat());
+    this.sheets = new Map(s.nodes.filter((n) => n.type === "surface").map((n, i) => [n.id, i]));
+    this.arrows = new Set(s.nodes.filter((n) => n.type === "arrow").map((n) => n.id));
     this.postVocabs = [...new Set(s.nodes.map((n) => n.vocab).filter((v): v is Vocab => !!v?.post))];
   }
   /** Everything to draw, at the values that are in the environment now. */
   items(o: SceneOptions): Item[] {
     const e = this.sim.e;
+    const units = shownBy(e);
+    if (units !== this.units) {
+      this.units = units;
+      this.memo.clear();
+    }
     const theme = themeOf(this.sim.p.doc, o.theme);
     if (theme !== o.theme) o = { ...o, theme };
     e.work = 4 * LIMIT;
@@ -477,6 +500,13 @@ export class SceneRunner {
     };
     for (const node of this.s.nodes) if (!this.inside.has(node)) one(node, o, out);
     slide(out);
+    onBodies(out, this.arrows, this.only ? 0 : (o.flat ?? 0), flatDir(this.sim.p.doc.view), this.spans, this.steps);
+    // Two surfaces in one plane, such as an area on the ground: the later one lies on the other
+    if (this.sheets.size > 1) out.forEach((it, i) => {
+      const k = it.t === "mesh" && !it.fore ? this.sheets.get(it.node) : undefined;
+      if (k) out[i] = { ...(it as MeshItem), fore: k * 0.0015 * o.width };
+    });
+    if (!this.only) wholeBalls(out, o.flat ?? 0, flatDir(this.sim.p.doc.view));
     if (this.s.loupes.size && !this.only) this.lenses(e, o, one, out);
     if (!this.postVocabs.length) return out;
     let cur: Item[] = out;
@@ -539,7 +569,7 @@ export class SceneRunner {
     // Copies of one thing come one after the other
     let last: { geo: G.Geo; s: Surface; see: boolean; b: Drawn } | undefined;
     const matName = raw.material as MaterialName | undefined;
-    const staticTone = node.tone ? undefined : (raw.tone as Tone | undefined);
+    const staticTone = node.tone ? undefined : ((raw.tone as Tone | undefined) ?? node.quiet);
     const toneNow = (): Tone | undefined => (node.tone ? node.tone(e) : staticTone);
     const map = (raw.map as MapName | undefined) ?? "thermal";
     const vector = type === "arrow" || type === "angle";
@@ -675,15 +705,16 @@ export class SceneRunner {
       line(pts, alpha * 0.9, w + 3, false, tone, Float32Array.from(pts, () => (theme.dark ? 0.01 : 0.9)));
       line(pts, alpha, w, false, tone);
     };
-    const words = (m: M4, at: V3, alpha: number, side = "right", own = node.label, tone?: Tone, name = "", size?: number, shaft?: { from: V3; to: V3 }) => {
+    const words = (m: M4, at: V3, alpha: number, side = "right", own = node.label, tone?: Tone, name = "", size?: number, shaft?: { from: V3; to: V3 }, spots?: V3[]) => {
       if (!own || alpha < 0.02) return;
       const parts = own[""] ?? own[o.locale ?? "en"] ?? own.en ?? Object.values(own)[0];
       // Copies keep the values of their own loop
       const own_ = (node.scope.slots.size || node.parent) && valuesOf(parts).length ? showLike(copyEnv(e), e) : null;
       const said = name ? undefined : node.side ? node.side(e) : (raw.side as string | undefined);
-      out.push({ t: "label", size: big ? (size ?? 1) * big : size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? toneNow() ?? (vector ? "force" : "ink"), side: said ?? side, free: shaft && !said ? { side, from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, alpha: Math.min(1, alpha), values: own_ });
+      out.push({ t: "label", size: big ? (size ?? 1) * big : size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? toneNow() ?? (vector ? "force" : "ink"), side: said ?? side, autoSide: said || node.type === "label" ? undefined : side, free: shaft && !said ? { side, from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, shaft: shaft && said ? { from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, alpha: Math.min(1, p.opacity && alpha >= 0.15 ? Math.max(alpha, 0.85) : alpha), values: own_, spots: spots?.map((q) => apply(m, ...q)) });
     };
-    const curve = (c: Curve, dim: number, few = 24, many = 72): number[][] => {
+    /** With `fine` a curve gets more points between two that leave it by more than that. */
+    const curve = (c: Curve, dim: number, few = 24, many = 72, fine = 0): number[][] => {
       const r = c.over[0];
       const n = Math.max(1, Math.min(800, Math.round(r.n ? r.n(e) : sides(few, many))));
       const [a, b] = [r.from(e), r.to(e)];
@@ -695,8 +726,34 @@ export class SceneRunner {
         if (dim === 3) q.push(c.at[2] ? c.at[2](e) : 0);
         return q;
       });
+      if (!fine || n < 8) return (keep.at = copy), out;
+      // The second difference of three neighbours tells how far the curve leaves the straight line between two
+      const parts = new Uint8Array(n).fill(1);
+      let extra = 0;
+      for (let k = 1; k < n; k++) {
+        const off = Math.hypot(...out[k].map((v, i) => out[k - 1][i] - 2 * v + out[k + 1][i])) / 8;
+        if (off > fine && off < Infinity) for (const j of [k - 1, k]) {
+          const more = Math.max(parts[j], Math.min(6, Math.ceil(Math.sqrt(off / fine))));
+          extra += more - parts[j];
+          parts[j] = more;
+        }
+      }
+      if (!extra) return (keep.at = copy), out;
+      const share = Math.min(1, (2 * n) / extra);
+      // They change their places with the settings and with time, so nothing is kept for them
+      keep.at = -1;
+      const all: number[][] = [];
+      for (let k = 0; k <= n; k++) {
+        all.push(out[k]);
+        const m = k < n ? 1 + Math.floor((parts[k] - 1) * share) : 1;
+        for (let j = 1; j < m; j++) {
+          e[r.slot] = a + ((b - a) * (k + j / m)) / n;
+          all.push(c.at.slice(0, dim).map((f) => f(e)));
+          if (all[all.length - 1].length < dim) all[all.length - 1].push(0);
+        }
+      }
       keep.at = copy;
-      return out;
+      return all;
     };
     const home = () => {
       const key = `${node.id}#${copies}${coarse ? "c" : ""}`;
@@ -862,15 +919,20 @@ export class SceneRunner {
             for (let i = 0; i <= nu; i += Math.max(1, Math.round(nu / 12))) line(Array.from({ length: nv + 1 }, (_, j) => at(i, j)).flat(), a * 0.35, 1, false, "ink");
             for (let j = 0; j <= nv; j += Math.max(1, Math.round(nv / 12))) line(Array.from({ length: nu + 1 }, (_, i) => at(i, j)).flat(), a * 0.35, 1, false, "ink");
           }
-          return words(m, [pos[0], pos[1], pos[2]], a);
+          // A surface that has folded up to a line, such as the area between two arrows of one direction, has nothing to name
+          if (!node.label || !broad(pos, nu, nv)) return;
+          const mid = ((nv >> 1) * (nu + 1) + (nu >> 1)) * 3;
+          return words(m, [pos[mid], pos[mid + 1], pos[mid + 2]], a, "center");
         }
         case "arrow": {
           const d = v3(p.vec).map((x) => x * (p.len ? (p.len as Fn)(e) : 1)) as V3;
           const L = len(d);
-          const r = p.r ? (p.r as Fn)(e) : u * 0.55;
-          if (!(L > r * 0.6) || !Number.isFinite(L)) return;
+          const thick = p.r ? (p.r as Fn)(e) : u * 0.55;
+          if (!(L > thick * 0.6) || !Number.isFinite(L)) return;
           const tip = (raw.tip as string | undefined) ?? "cone";
           const large = (raw.tipSize as number | undefined) ?? 1;
+          // A short arrow is thin as well, or its shaft would be wider than its head
+          const r = !p.r && (tip === "cone" || tip === "both") ? Math.min(thick, L * (tip === "both" ? 0.105 : 0.157) * large) : thick;
           const h = tip === "none" ? 0 : tip === "bar" ? r * 1.4 * large : tip === "dot" ? Math.min(r * 5 * large, L * 0.6) : Math.min(r * 6.5 * large, L * (tip === "both" ? 0.4 : 0.6));
           const w = tip === "bar" ? r * 6 * large : tip === "dot" ? h : Math.min(r * 2.5 * large, h * 0.42) * 2;
           const tail: V3 = raw.head ? (d.map((x) => -x) as V3) : [0, 0, 0];
@@ -926,7 +988,8 @@ export class SceneRunner {
         }
         case "line": {
           const c = p.curve as Curve | undefined;
-          const pts = path3();
+          // A colour for each point needs even steps
+          const pts = c && !p.points && !p.color ? (curve(c, 3, 24, 72, (o.width / 720) * 0.3) as V3[]) : path3();
           const closed = !!raw.closed && pts.length >= 2;
           let col: Float32Array | undefined;
           if (p.color) {
@@ -943,8 +1006,11 @@ export class SceneRunner {
           }
           if (closed) pts.push(pts[0]);
           line(pts.flatMap((q) => apply(m, ...q)), a, (raw.width as number) ?? 1.5, dash, toneNow() ?? "ink", col);
+          if (node.label && !pts.some((q) => len(sub(q, pts[0])) > u * 0.01)) return;
           const mid = finiteMid(pts);
-          return mid ? words(m, mid, a) : undefined;
+          // A curve is named where there is room beside it
+          const spots = pts.length < 12 ? undefined : SPOTS.map((q) => pts[Math.round(q * (pts.length - 1))]).filter((q) => q.every(Number.isFinite));
+          return mid ? words(m, mid, a, "right", node.label, undefined, "", undefined, undefined, spots) : undefined;
         }
         case "angle": {
           const [s, f, r] = [(p.from as Fn)(e), (p.to as Fn)(e), (p.r as Fn)(e)];
@@ -1004,7 +1070,7 @@ export class SceneRunner {
             },
             line: (pts, alpha_, w, tone) => kit.stroke(pts, alpha_, w, tone),
             words: (at, side) => words(m, at, a, side),
-            say: (at, side, own, more) => words(m, at, more?.alpha ?? a, side, typeof own === "string" ? { "": [{ t: "text", s: own }] } : own, more?.tone, more?.key, more?.size),
+            say: (at, side, own, more) => words(m, at, more?.alpha ?? a, side, typeof own === "string" ? { "": [{ t: "text", s: own }] } : own, more?.tone, more?.key, more?.size, undefined, more?.spots),
             home,
             stay: (key) => {
               let h = this.homes.get(key);
@@ -1149,11 +1215,41 @@ export class SceneRunner {
     const cut = batches.length ? cutOf(node, e, o) : undefined;
     for (let i = 0; i < batches.length; i++) {
       const b = batches[i];
-      out.push({ t: "mesh", node: node.id, geo: b.geo, n: b.n, m: b.m, c: b.c, b: b.b, look: b.look, cut: cut?.(b.c), glass: b.glass });
+      out.push({ t: "mesh", node: node.id, geo: b.geo, n: b.n, m: b.m, c: b.c, b: b.b, look: b.look, cut: cut?.(b.c), glass: b.glass, arrow: type === "arrow" || undefined });
     }
     // Shapes that a vocabulary puts out without the kit become a drawing too
     if (flat && node.vocab) for (const i of out) if (i.t === "mesh" && i.look.glow < 1) i.look = paper(i.look);
     if (edges && !((type === "box" || type === "extrude") && copies > TILES)) out.push(...edges.items(node.id));
+    return out;
+  }
+
+  /** How far each arrow stepped out of the body that it starts in, in the last picture. */
+  readonly steps = new Map<string, V3>();
+  /** The copies of an arrow in the order they are drawn, or none when it has to keep its place. */
+  private readonly spans = (id: string): readonly Span[] => {
+    let fixed = still.get(this.s);
+    if (!fixed) still.set(this.s, (fixed = fixedArrows(this.s.nodes, this.sim)));
+    const node = this.s.byId.get(id)!;
+    const out: Span[] = [];
+    if (!fixed.has(id)) eachCopy(node, this.sim.e, 0, (m) => {
+      const { vec, len: scale } = node.p as { vec: Fn[]; len?: Fn };
+      const { e } = this.sim;
+      const k = (scale ? scale(e) : 1) * (node.raw.head ? -1 : 1);
+      out.push({ at: [m[12], m[13], m[14]], way: turn(m, ...(vec.map((f) => f(e) * k) as V3)) });
+    });
+    return out;
+  };
+
+  /** The arrows that are in the picture now, one of each: where they start and what they span. */
+  vectors(): { id: string; from: V3; d: V3 }[] {
+    const { e } = this.sim;
+    const out: { id: string; from: V3; d: V3 }[] = [];
+    for (const node of this.s.nodes) if (node.type === "arrow" && !this.inside.has(node) && !node.chain.some((c) => c.loops.length)) eachCopy(node, e, 0, (m, alpha) => {
+      const { vec, len: scale } = node.p as { vec: Fn[]; len?: Fn };
+      const d = turn(m, ...(vec.map((f) => f(e) * (scale ? scale(e) : 1)) as V3));
+      const at: V3 = [m[12], m[13], m[14]];
+      if (alpha > 0.3) out.push({ id: node.id, from: node.raw.head ? sub(at, d) : at, d });
+    });
     return out;
   }
 
@@ -1204,11 +1300,17 @@ export class SceneRunner {
     if (alpha < 0.004) return;
     const hasCol = !!(p.color && shade);
     const colorFn = p.color as Fn | undefined;
+    // A body that is gone from some moment on, such as one that has landed, leaves no path after it
+    let seen = typeof raw.at === "string" ? (this.s.byId.get(raw.at)?.p.show as Fn | undefined) : undefined;
     const at = (t: number, out: number[] | Float32Array, k: number, colOut?: Float32Array | number[], ck = 0) => {
       const probe: Env = (this.probe ??= new Float64Array(e.length));
       probe.set(e);
       probe.flat = e.flat;
       sim.fill(probe, t);
+      if (seen && !(seen(probe) > 0)) {
+        for (let i = 0; i < 3; i++) out[k + i] = NaN;
+        return;
+      }
       eachCopy(node, probe, o.explode ?? 0, (m) => {
         for (let i = 0; i < 3; i++) out[k + i] = m[12 + i];
         return false;
@@ -1221,11 +1323,20 @@ export class SceneRunner {
     const gap = sim.duration / n || 1;
     let way = this.ways.get(node.id);
     if (way?.sig !== sig) {
-      way = { sig, p: new Float32Array((n + 1) * 3).fill(NaN), c: hasCol ? new Float32Array((n + 1) * 3) : undefined };
+      // One that a setting hides from the start is another matter
+      const start = seen && (this.probe ??= new Float64Array(e.length));
+      if (start) {
+        start.set(e);
+        sim.fill(start, 0);
+      }
+      way = { sig, p: new Float32Array((n + 1) * 3), c: hasCol ? new Float32Array((n + 1) * 3) : undefined, had: new Uint8Array(n + 1), ends: !!start && seen!(start) > 0 };
       this.ways.set(node.id, way);
     }
+    if (!way.ends) seen = undefined;
     const ensure = (k: number) => {
-      if (Number.isNaN(way!.p[k * 3])) at(k * gap, way!.p, k * 3, way!.c, k * 3);
+      if (way!.had[k]) return;
+      way!.had[k] = 1;
+      at(k * gap, way!.p, k * 3, way!.c, k * 3);
     };
     // Past path: [from, now]
     const pts: number[] = [];
@@ -1313,7 +1424,7 @@ export class SceneRunner {
     return (this.spotted ??= [...(this.s.arranger?.slots.values() ?? [])].flatMap((k) => [k, k + 1]));
   }
   private spotted?: number[];
-  private readonly ways = new Map<string, { sig: string; p: Float32Array; c?: Float32Array }>();
+  private readonly ways = new Map<string, { sig: string; p: Float32Array; c?: Float32Array; had: Uint8Array; ends: boolean }>();
 }
 
 const AXES: Record<string, V3> = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
@@ -1327,6 +1438,8 @@ function arcOf([from, sweep]: [number, number], d: V3): [number, number] {
   return [from, sweep];
 }
 const near = (a: V3, b: V3) => len(sub(a, b)) < 1e-6;
+/** Where along a curve its name may stand when the middle is full, as shares of the way */
+const SPOTS = [0.44, 0.56, 0.38, 0.62, 0.32, 0.68, 0.26, 0.74, 0.2, 0.8, 0.14, 0.86, 0.08, 0.92];
 /** The finite point closest to the middle of a path, for placing its label when a curve has `none` gaps. */
 function finiteMid(pts: readonly V3[]): V3 | null {
   const n = pts.length;
@@ -1402,6 +1515,8 @@ function slide(items: readonly Item[]): void {
   }
 }
 
+/** Arrows of a scene that never step aside */
+const still = new WeakMap<SceneProgram, ReadonlySet<string>>();
 /** Runs through every copy of a node, with the loops and places of its groups. */
 function eachCopy(node: CNode, e: Env, explode: number, f: (m: M4, alpha: number) => void | false): void {
   const { chain } = node;
@@ -1443,6 +1558,18 @@ function eachCopy(node: CNode, e: Env, explode: number, f: (m: M4, alpha: number
 
 // ------------------------------------------------------------------ measuring and picking
 
+/** Whether a sheet of points has an area to speak of, for its size. */
+function broad(pos: Float32Array, nu: number, nv: number): boolean {
+  const at = (i: number, j: number): V3 => [0, 1, 2].map((q) => pos[(j * (nu + 1) + i) * 3 + q]) as V3;
+  let [area, far] = [0, 0];
+  const zero = at(0, 0);
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+    const p = at(i, j);
+    area += len(cross(sub(at(i + 1, j), p), sub(at(i, j + 1), p)));
+    far = Math.max(far, len(sub(at(i + 1, j + 1), zero)), len(sub(at(i, j + 1), zero)), len(sub(at(i + 1, j), zero)));
+  }
+  return area > far * far * 0.01;
+}
 /** The sphere around everything that is drawn. */
 export function boundsOf(items: readonly Item[]): { c: V3; r: number } {
   const lo = [Infinity, Infinity, Infinity];

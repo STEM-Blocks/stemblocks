@@ -74,6 +74,8 @@ export type View = {
   mode?: Mode;
   /** The views a reader can switch between */
   modes?: Mode[];
+  /** Which way the third coordinate of the scene goes: z up in place of towards the reader */
+  up?: "y" | "z";
   center?: [number, number, number];
   width?: number;
   aspect?: number;
@@ -92,11 +94,11 @@ export type View = {
 
 export type SceneNode = { type: string; in?: string; about?: Text; [prop: string]: unknown };
 
-export type Series = { expr: Expr; label?: Text; tex?: string; unit?: string; tone?: string; fill?: boolean; dash?: boolean; x?: Expr; inside?: boolean; mark?: boolean; as?: "line" | "stems" | "bars" | "dots" | "boxes"; width?: Expr;
+export type Series = { expr: Expr; label?: Text; tex?: string; unit?: string; digits?: number; tone?: string; fill?: boolean; dash?: boolean; x?: Expr; inside?: boolean; mark?: boolean; as?: "line" | "stems" | "bars" | "dots" | "boxes"; width?: Expr;
   /** The other end of a band, a bar, a stem or a residual line */
   to?: Expr; between?: [Expr, Expr]; err?: Expr | [Expr, Expr]; errX?: Expr | [Expr, Expr]; sample?: Record<string, Expr>; axis?: "left" | "right" };
 export type Plot = {
-  points?: Record<string, { x: Expr; y: Expr; label?: Text; side?: Expr }>;
+  points?: Record<string, { x: Expr; y: Expr; label?: Text; side?: Expr; show?: Expr }>;
   high?: number;
   log?: "x" | "y" | "both";
   /** The plot above this one, with which it shares its x axis */
