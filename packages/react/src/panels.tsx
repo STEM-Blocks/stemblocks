@@ -11,6 +11,7 @@ import { unsaid, wholeRows } from "./named.ts";
 import { SketchPad } from "./sketch.tsx";
 import { StemEquations, usePlotLinks } from "./links.tsx";
 import { TrialCurves, TrialDots } from "./trials.tsx";
+import { minPlotHigh, plotShare } from "./fill.ts";
 import { useLetter, useShare } from "./fit.tsx";
 import { orWait, said, useBlock, useLive, useSnap } from "./root.tsx";
 import { zoomOf } from "./seat.tsx";
@@ -286,7 +287,12 @@ export function StemPlots({ only, large, ...props }: { only?: readonly string[];
   const all = useMemo(() => {
     const plots = stem.block.plots.filter((p) => wanted === undefined || wanted.split(",").includes(p.id));
     const high = plots.length === 1 ? 260 : 196;
-    return stacks(plots.map((p) => large && p.high < high && p.raw.high === undefined ? { ...p, high } : p));
+    const grouped = stacks(plots.map((p) => large && p.high < high && p.raw.high === undefined ? { ...p, high } : p));
+    const compact = only === undefined && grouped.length >= 3;
+    return grouped.map((pile) => pile.map((p, i) => {
+      const floor = minPlotHigh(i, compact);
+      return !compact && !p.polar && p.raw.high === undefined && p.high < floor ? { ...p, high: floor } : p;
+    }));
   }, [stem, stem.block, version, wanted, large]);
   if (!all.length) return null;
   return <div data-slot="stem-plots" {...props}>{all.map((plots) => <PlotStack key={`${plots.map((p) => p.id).join()}${version}`} plots={plots} compact={only === undefined && all.length >= 3} />)}</div>;
@@ -300,7 +306,7 @@ const still = (): Moving => ({ cursor: null, mark: null, rule: null, past: null,
 
 function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boolean }) {
   const { stem } = useBlock();
-  const share = useShare();
+  const share = plotShare(plots, useShare(), compact);
   // The hand on the slider comes first, the curves follow when there is time
   const params = useDeferredValue(useSnap(stem, (s) => s.params));
   const units = useSnap(stem, (s) => s.units);
@@ -309,14 +315,14 @@ function PlotStack({ plots, compact }: { plots: readonly CPlot[]; compact: boole
   // The chart that the reader draws in, while time is in the part to draw
   const drawn = useSnap(stem, () => {
     const q = askedOf(stem);
-    return q?.guess.kind === "sketch" && plots.includes(q.guess.plot) ? q : null;
+    return q?.guess.kind === "sketch" && plots.some((p) => p.id === q.guess.plot.id) ? q : null;
   });
   const sketching = !!drawn;
   // Larger letters come from a smaller drawing that is shown larger. Hands draw in pixels, so a chart for them keeps its size
   const large = useLetter();
   const byHand = useSnap(stem, () => {
     const q = askedOf(stem);
-    return q?.guess.kind === "sketch" && plots.includes(q.guess.plot);
+    return q?.guess.kind === "sketch" && plots.some((p) => p.id === q.guess.plot.id);
   });
   const zoom = byHand ? 1 : large;
   const end = drawn ? windowOf(stem, plots) : undefined;
@@ -971,7 +977,7 @@ function PlotView({ c, pale, runs, dots, timeCurves, shut, at, zoom }: { c: Char
           );
         })}
       </div>
-      {asked?.guess.kind === "sketch" && asked.guess.plot === plot ? <SketchPad c={c} asked={asked} curve={asked.guess.curve}>{picture}</SketchPad> : picture}
+      {asked?.guess.kind === "sketch" && asked.guess.plot.id === plot.id ? <SketchPad c={c} asked={asked} curve={asked.guess.curve}>{picture}</SketchPad> : picture}
       <div data-slot="stem-plot-foot">
         {c.xName && <span data-slot="stem-plot-x"><Maths text={c.xNameRaw ?? c.xName} /></span>}
       </div>
