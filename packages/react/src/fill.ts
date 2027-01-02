@@ -167,5 +167,8 @@ export const dockOf = (controls: number, legend: number, pinned: boolean): numbe
 /** About the height of a text in a column of this width, before it is there. Formulas and values are shorter than what is written for them */
 export const textHeight = (text: string, width: number): number =>
   Math.ceil(text.replace(/\$[^$]*\$/g, "xxxxxxxx").replace(/\{[^}]*\}/g, "xxxxx").length / Math.max(20, width / 7.4)) * 24;
-/** Height of a table of values with this many rows, and whether it can be open beside these charts without taking their room */
-export const tableFits = (free: number, rows: number, charts: number): boolean => free >= charts * (SLIM.chart + 30) + 40 + 40 * rows;
+/** Height of a compact table of values with this many rows, and whether it can stay open beside these charts without taking their room */
+export const tableFits = (free: number, rows: number, charts: number): boolean => free >= charts * (SLIM.chart + 30) + 36 + 30 * rows;
+
+/** Whether the table of values starts open on the main explore view: open unless the author or page explicitly folded it. */
+export const readoutsOpen = (open: boolean | undefined): boolean => open ?? true;

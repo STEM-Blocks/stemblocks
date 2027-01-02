@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dockOf, fillOf, placesFor, placesIn, roomFor, rowOnly, tableFits, textHeight, type Parts } from "../src/fill.ts";
+import { dockOf, fillOf, placesFor, placesIn, readoutsOpen, roomFor, rowOnly, tableFits, textHeight, type Parts } from "../src/fill.ts";
 
 test("a block alone on a page gets the height of the window", () => {
   assert.equal(roomFor({ window: 900, top: 16, after: 16, width: 1200 }), 868);
@@ -72,9 +72,15 @@ test("what is left over goes below the scene where a step has few controls, and 
 });
 test("the table of values is open where the charts beside it keep their height", () => {
   assert.ok(tableFits(560, 5, 1));
+  assert.ok(tableFits(450, 5, 1), "compact rows fit in tighter columns");
   assert.ok(tableFits(300, 5, 0));
   assert.ok(!tableFits(560, 10, 1));
   assert.ok(!tableFits(560, 5, 2));
+});
+test("the values panel opens by default on the main explore view unless explicitly folded", () => {
+  assert.equal(readoutsOpen(undefined), true);
+  assert.equal(readoutsOpen(true), true);
+  assert.equal(readoutsOpen(false), false);
 });
 test("the height of a text follows its length, and a formula counts as what is seen of it", () => {
   assert.ok(textHeight("word ".repeat(60), 350) > textHeight("word ".repeat(20), 350));

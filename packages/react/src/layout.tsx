@@ -3,7 +3,7 @@ import type { Beat, Stem, Text, Ui, UiBox, UiPart, UiPlace } from "@sulur/stembl
 import { aspectOf, hasPlayback, rawPick, roomFinder, stacks, uiOf, UI } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { asideOf, dockOf, GAP, placesIn, rowOnly, tableFits, textHeight, TIGHT, UNDER, WIDE } from "./fill.ts";
+import { asideOf, dockOf, GAP, placesIn, readoutsOpen, rowOnly, tableFits, textHeight, TIGHT, UNDER, WIDE } from "./fill.ts";
 import { Desk, Larger, useFill } from "./fit.tsx";
 import { StemFold } from "./fold.tsx";
 import { Icon } from "./icons.tsx";
@@ -128,7 +128,12 @@ export function StemDock({ parts, only, page, runs = parts.includes("trials"), .
         const { free: _, ...box } = uiOf(doc, p, page);
         return <StemPanel key={p} part={p} only={only?.[p]} {...box} place="box" />;
       })}
-      {all.includes("controls") && <><StemReset />{runs && filled(stem, "trials") ? <StemSave /> : <StemPin />}</>}
+      {all.includes("controls") && (
+        <div data-slot="stem-dock-actions">
+          <StemReset />
+          {runs && filled(stem, "trials") ? <StemSave /> : <StemPin />}
+        </div>
+      )}
       <StemPinned />
     </div>
   );
@@ -169,7 +174,7 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
   const put = (p: UiPart): ReactNode => {
     if (folds(p)) {
       const { free: _, ...box } = at[p];
-      return <StemPanel key={p} part={p} only={only[p]} runs={runs} {...box} {...(p === "plots" && places && { only: idsOf(places.side) })} {...(p === "readouts" && fill && !now && at.readouts.free && box.open === undefined && { open: table })} {...(p === "readouts" && wall && !now && at.readouts.free && box.open === undefined && { open: false })} />;
+      return <StemPanel key={p} part={p} only={only[p]} runs={runs} {...box} {...(p === "plots" && places && { only: idsOf(places.side) })} {...(p === "readouts" && !now && { open: readoutsOpen(box.open) })} />;
     }
     const part = {
       title: <Title id={title} data-slot="stem-title"><Named text={doc.title} /></Title>,
@@ -244,7 +249,6 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
     places.side = [...places.under.splice(0), ...places.side];
   }
   const idsOf = (which: readonly number[]) => which.flatMap((i) => piles[i].map((p) => p.id));
-  const table = !!fill && !places?.low.length && tableFits(column, stem.block.readouts.length, fill.across && wideRow ? 0 : places?.side.reduce((n, i) => n + units[i], 0) ?? 0);
   /** In a step the values are named, but a chart comes first */
   const shut = !!places && !!now && places.side.length > 0 && !fill!.across && (places.low.length > 0 || !tableFits(column, now.readouts.length, places.side.reduce((n, i) => n + units[i], 0)));
   const wider = fill ? fill.across : across;
