@@ -3,7 +3,7 @@ import type { Beat, Stem, Text, Ui, UiBox, UiPart, UiPlace } from "@sulur/stembl
 import { aspectOf, hasPlayback, rawPick, roomFinder, stacks, uiOf, UI } from "@sulur/stemblocks/internal";
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { asideOf, dockOf, GAP, placesIn, readoutsOpen, rowOnly, tableFits, textHeight, TIGHT, UNDER, WIDE } from "./fill.ts";
+import { asideOf, dockOf, GAP, placesIn, readoutsHeight, readoutsOpen, rowOnly, sideRoomFor, tableFits, textHeight, TIGHT, UNDER, WIDE } from "./fill.ts";
 import { Desk, Larger, useFill } from "./fit.tsx";
 import { StemFold } from "./fold.tsx";
 import { Icon } from "./icons.tsx";
@@ -219,9 +219,11 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
   const units = piles.map((pile) => pile.length);
   const placed = at.plots.free && beside.includes("plots");
   const aboutIn = (width: number) => textHeight(rawPick(doc.about, stem.locale), width) + 90;
+  const valuesOpen = !now && beside.includes("readouts") && filled(stem, "readouts") && readoutsOpen(at.readouts.open);
+  const valuesH = valuesOpen ? readoutsHeight(stem.block.readouts.length) : FOLD;
   const fill = useFill(body, {
     on: room && seat.at === "page" && !scene?.height && !scene?.share && beside.length > 0,
-    aspect: shape ?? (now ? stem.storyAspect : aspectOf(doc, false)), dock: now ? told.dock : undefined, strap: now ? told.strap : undefined, words: now ? 320 : 350, column: (now ? told.column : aboutIn(350)) + FOLD, charts: !at.plots.free ? NONE : now ? told.charts : placed ? units : NONE,
+    aspect: shape ?? (now ? stem.storyAspect : aspectOf(doc, false)), dock: now ? told.dock : undefined, strap: now ? told.strap : undefined, words: now ? told.words : 350, column: (now ? told.column : aboutIn(350)) + (now ? FOLD : valuesH), charts: !at.plots.free ? NONE : now ? told.charts : placed ? units : NONE,
     of: `${doc.id} ${stem.snap.version} ${!!now}`,
   });
   const aside = !!fill?.aside;
@@ -235,13 +237,16 @@ export function Layout({ ui, hide, heading, hint, style, ...props }: LayoutProps
   /** Below a wide scene, at rest: the controls, the words and the charts stand in three columns */
   const trio = !!fill?.across && !now && shows && fill.width >= 1100;
   const about = fill ? aboutIn(fill.across ? 350 : fill.all - fill.width - GAP) : 0;
-  const column = !fill ? 0 : fill.across ? fill.spare - UNDER - about : fill.room - (aside ? asideOf(bar) : 0) - (now ? told.of(beat!, fill.all - fill.width - GAP) + 70 * now.equations.length : about) - FOLD;
+  const columnAbove = !fill ? 0 : fill.across ? fill.spare - UNDER - about : fill.room - (aside ? asideOf(bar) : 0) - (now ? told.of(beat!, fill.all - fill.width - GAP) + 70 * now.equations.length : about) - FOLD;
+  const column = !fill ? 0 : fill.across ? fill.spare - UNDER - about - (valuesOpen && !trio ? valuesH : 0) : fill.room - (aside ? asideOf(bar) : 0) - (now ? told.of(beat!, fill.all - fill.width - GAP) + 70 * now.equations.length : about) - (now ? FOLD : valuesH);
+  const firstNeed = (units[0] ?? 1) * TIGHT;
   const wideRow = !fill ? undefined
-    // Long words leave the column no room for a chart. Then it goes below the scene, if this step has few controls
-    : !fill.across && (fill.under || column < TIGHT) ? { width: fill.width, height: fill.spare - strap - UNDER }
+    // Long words or open values leave the column no room for a chart. Then it goes below the scene, if this step has few controls
+    : !fill.across && (fill.under || column < firstNeed) ? { width: fill.width, height: fill.spare - strap - UNDER }
     : fill.across && (now || trio) ? { width: fill.width * (now ? 0.54 : 0.4), height: fill.spare - UNDER - (now ? strap : 0) } : undefined;
+  const sideRoom = sideRoomFor(column, valuesOpen, columnAbove);
   // In steps with fewer controls charts that are left over may have room below the scene
-  const places = !shows ? undefined : fill.across ? rowOnly(units, wideRow, column) : placesIn(units, wideRow, column, fill.under ? undefined : { width: fill.width, height: fill.spare - strap - UNDER });
+  const places = !shows ? undefined : fill.across ? rowOnly(units, wideRow, sideRoom) : placesIn(units, wideRow, sideRoom, fill.under ? undefined : { width: fill.width, height: fill.spare - strap - UNDER });
   const under = !fill?.across && !!places?.under.length;
   // Below a wide scene the row of charts is beside the words, and there is no other column
   if (places && fill!.across) {
@@ -318,7 +323,7 @@ const legendOf = (stem: Stem) => stem.block.legend.length;
 const FOLD = 40;
 const NONE: readonly number[] = [];
 /** What the story needs in any of its steps, so that the scene and the charts keep their place from the first one on. */
-function storyNeeds(stem: Stem): { /** The highest strip of controls, and the highest one that stands with charts */ dock: number; strap: number; /** The charts of the step that has most */ charts: readonly number[]; /** Height of the words and equations in the fullest step with charts */ column: number; of: (beat: string, width: number) => number } {
+function storyNeeds(stem: Stem): { /** The highest strip of controls, and the highest one that stands with charts */ dock: number; strap: number; /** The charts of the step that has most */ charts: readonly number[]; /** Height of the words and equations in the fullest step with charts */ column: number; /** Height of the words in the fullest step below a wide scene */ words: number; of: (beat: string, width: number) => number } {
   const { say, plots, learn } = stem.block;
   // The steps, the title and the words, and what a question brings with its answer
   const last = say.at(-1)?.beat;
@@ -330,10 +335,10 @@ function storyNeeds(stem: Stem): { /** The highest strip of controls, and the hi
     return 60 + short + text(title) + text(words)
     + (ask ? 30 + text(ask.question) + (ask.options ?? []).reduce((n, o) => n + text(o.text, 30) + 26, 0) + Math.max(0, ...[...(ask.options ?? []).map((o) => text(o.reply)), ...(ask.replies ?? []).map((o) => text(o.text))]) : 0);
   };
-  const steps = say.map(({ beat, show }) => ({ dock: dockOf(show.params.length, legendOf(stem), !!beat.pin), charts: stacks(plots.filter((p) => show.plots.includes(p.id))).map((pile) => pile.length), column: needs(beat) + 70 * show.equations.length }));
+  const steps = say.map(({ beat, show }) => ({ dock: dockOf(show.params.length, legendOf(stem), !!beat.pin), charts: stacks(plots.filter((p) => show.plots.includes(p.id))).map((pile) => pile.length), column: needs(beat) + 70 * show.equations.length, words: needs(beat, 500) + 70 * show.equations.length }));
   const drawn = steps.filter((s) => s.charts.length);
   const most = (list: readonly { dock: number }[]) => Math.max(0, ...list.map((s) => s.dock));
-  return { dock: most(steps), strap: most(drawn), charts: drawn.reduce((a, s) => (s.charts.length > a.length ? s.charts : a), NONE), column: Math.max(200, ...(drawn.length ? drawn : steps).map((s) => s.column)), of: (id, width) => needs(say.find((x) => x.beat.id === id)!.beat, width) };
+  return { dock: most(steps), strap: most(drawn), charts: drawn.reduce((a, s) => (s.charts.length > a.length ? s.charts : a), NONE), column: Math.max(200, ...(drawn.length ? drawn : steps).map((s) => s.column)), words: Math.min(460, Math.max(320, ...steps.map((s) => s.words))), of: (id, width) => needs(say.find((x) => x.beat.id === id)!.beat, width) };
 }
 /** Names the charts that stand below the window, and leads there. */
 function Further({ names }: { names: readonly string[] }) {

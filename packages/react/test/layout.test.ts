@@ -5,6 +5,7 @@ import { readoutsOpen, tableFits } from "../src/fill.ts";
 
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 const layout = readFileSync(new URL("../src/layout.tsx", import.meta.url), "utf8");
+const panels = readFileSync(new URL("../src/panels.tsx", import.meta.url), "utf8");
 
 test("Values panel opens by default on the main explore view unless explicitly folded", () => {
   assert.equal(readoutsOpen(undefined), true);
@@ -49,4 +50,23 @@ test("readouts are compact, auto-fit two columns for 4+ items, and never clip at
   assert.match(css, /\[data-slot="stem-readouts"\]\s*>\s*div\s*\{[^}]*padding:\s*0\.25rem\s+0;/);
   assert.match(css, /\[data-slot="stem-side"\]\s*\{[^}]*overflow:\s*visible;\s*padding-bottom:\s*0\.25rem;/);
   assert.match(css, /\[data-slot="stem-box"\]:not\(\[data-place="box"\],\s*\[data-place="over"\]\)\s*\[data-slot="stem-fold-inner"\]\s*\{[^}]*padding-bottom:\s*0\.25rem;/);
+});
+
+test("intro text at rest never clips during initial layout and tight story steps compact cleanly", () => {
+  assert.match(css, /\[data-slot="stem-body"\]:not\(\[data-story\]\)\s*\[data-slot="stem-story-stage"\]\s*\{[^}]*height:\s*auto\s*!important;[^}]*overflow:\s*visible;[^}]*transition:\s*none;/);
+  assert.match(css, /\[data-slot="stem-panel"\]\s*\{[^}]*padding-bottom:\s*0\.25rem;/);
+  assert.match(css, /\[data-slot="stem-desk"\]\[data-tight\]\s*\[data-slot="stem-story"\]\s*\{[^}]*gap:\s*0\.5rem;/);
+  assert.match(css, /\[data-slot="stem-desk"\]\[data-tight\]\s*\[data-slot="stem-option"\]\s*\{[^}]*min-height:\s*2\.25rem;/);
+  assert.match(css, /@media\s*\(pointer:\s*coarse\)\s*\{[\s\S]*\[data-slot="stem-option"\],\s*\[data-slot="stem-desk"\]\[data-tight\]\s*\[data-slot="stem-option"\]\s*\{[^}]*min-height:\s*3rem;/);
+});
+
+test("layout accounts for open Values and story words height, and PlotStack clamps chart share safely", () => {
+  assert.match(layout, /const valuesOpen\s*=/);
+  assert.match(layout, /readoutsHeight\(stem\.block\.readouts\.length\)/);
+  assert.match(layout, /sideRoomFor\(column,\s*valuesOpen,\s*columnAbove\)/);
+  assert.match(layout, /words:\s*now\s*\?\s*told\.words\s*:\s*350/);
+  assert.match(panels, /const share = plotShare\(plots,\s*useShare\(\),\s*compact\);/);
+  assert.match(panels, /minPlotHigh\(i,\s*compact\)/);
+  assert.match(panels, /plots\.some\(\(p\)\s*=>\s*p\.id === q\.guess\.plot\.id\)/);
+  assert.match(panels, /asked\.guess\.plot\.id === plot\.id/);
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dockOf, fillOf, placesFor, placesIn, readoutsOpen, roomFor, rowOnly, tableFits, textHeight, type Parts } from "../src/fill.ts";
+import { asideOf, dockOf, fillOf, GAP, MIN_PLOT_HIGH, MIN_SUBPLOT_HIGH, minPlotHigh, placesFor, placesIn, plotShare, readoutsHeight, readoutsOpen, roomFor, rowOnly, sideRoomFor, tableFits, textHeight, TIGHT, UNDER, type Parts } from "../src/fill.ts";
 
 test("a block alone on a page gets the height of the window", () => {
   assert.equal(roomFor({ window: 900, top: 16, after: 16, width: 1200 }), 868);
@@ -86,4 +86,85 @@ test("the height of a text follows its length, and a formula counts as what is s
   assert.ok(textHeight("word ".repeat(60), 350) > textHeight("word ".repeat(20), 350));
   assert.equal(textHeight("{a very long formula that nobody sees}", 350), textHeight("12 mm", 350));
   assert.ok(dockOf(3, 2, false) > dockOf(1, 2, false));
+});
+test("stacked charts and single charts never squash below their readable minimum height", () => {
+  assert.ok(MIN_PLOT_HIGH >= 172, "primary plot SVG height keeps >= 140 px plot field");
+  assert.ok(MIN_SUBPLOT_HIGH >= 162, "secondary stacked subplot keeps >= 130 px plot field");
+  assert.equal(minPlotHigh(0), MIN_PLOT_HIGH);
+  assert.equal(minPlotHigh(1), MIN_SUBPLOT_HIGH);
+  assert.equal(minPlotHigh(0, true), 112);
+
+  // Stacked pair (e.g. cooling temps + rates) clamped even under aggressive Desk shrink (share = 0.28)
+  const stacked = [
+    { high: MIN_PLOT_HIGH, raw: {} },
+    { high: MIN_SUBPLOT_HIGH, raw: {} },
+  ];
+  assert.equal(plotShare(stacked, 0.28), 1);
+  assert.equal(plotShare(stacked, 0.66), 1);
+  assert.equal(plotShare(stacked, 1.35), 1.35, "growing into free room is preserved");
+  assert.equal(plotShare(stacked, undefined), undefined);
+
+  // Large story plot (260 px) can shrink gently down to MIN_PLOT_HIGH, never to 65 px
+  const largeSingle = [{ high: 260, raw: {} }];
+  const clamped = plotShare(largeSingle, 0.28)!;
+  assert.ok(Math.round(260 * clamped) >= MIN_PLOT_HIGH, String(Math.round(260 * clamped)));
+  assert.equal(plotShare(largeSingle, 0.8), 0.8, "gentle shrink above floor stays proportional");
+
+  // Explicit small author height is respected without being squashed further
+  const authorSmall = [{ high: 110, raw: { high: 110 } }];
+  assert.equal(plotShare(authorSmall, 0.28), 1);
+
+  // Explicit larger author height (e.g. 190 px) shrinks at most to MIN_PLOT_HIGH
+  const authorTall = [{ high: 190, raw: { high: 190 } }];
+  assert.ok(Math.round(190 * plotShare(authorTall, 0.28)!) >= MIN_PLOT_HIGH);
+
+  // Polar charts keep their round minimum (190 px)
+  const polar = [{ high: 260, polar: { zero: 0, turn: 1, angles: "degrees" }, raw: {} }];
+  assert.ok(Math.round(260 * plotShare(polar, 0.28)!) >= 190);
+});
+test("open Values height is accounted for without pushing the primary chart below the fold", () => {
+  assert.equal(readoutsHeight(0), 0);
+  assert.equal(readoutsHeight(5), 186);
+  assert.equal(readoutsHeight(6), 216);
+  assert.equal(readoutsHeight(6, true), 126);
+
+  // Open Values sits below Plots, so even when room after Values is tight the primary chart stays in side
+  assert.equal(sideRoomFor(416, true, 562), 416);
+  assert.equal(sideRoomFor(40, true, 300), 130);
+  assert.equal(sideRoomFor(40, false, 300), 40);
+  assert.equal(sideRoomFor(40, true, 80), 80);
+
+  // 35-cooling-d shape (units=[2], 5 readouts, 6 controls + 2 legend, 1280x900 and 1366x768)
+  for (const [vw, vh] of [[1280, 900], [1366, 768]]) {
+    const width = Math.min(vw - 48, 1280);
+    const room = roomFor({ window: vh, top: 24, after: 24, width }) - 88;
+    const dock = dockOf(6, 2, false);
+    const valuesH = readoutsHeight(5);
+    const aboutCol = textHeight("Two cups of coffee cool in a room by Newton's law of cooling. Cup A gets cold milk at the start; Cup B waits until minute w. Play, and compare their temperatures and heat-loss rates.", 350) + 90;
+    const f = fillOf({ width, room, aspect: 1.6, player: 68, dock, words: 350, column: aboutCol + valuesH, stacked: false, charts: [2] });
+    const colW = width - f.width - GAP;
+    const aboutActual = textHeight("Two cups of coffee cool in a room by Newton's law of cooling. Cup A gets cold milk at the start; Cup B waits until minute w. Play, and compare their temperatures and heat-loss rates.", colW) + 90;
+    const colRaw = room - (f.aside ? asideOf(dock) : 0) - aboutActual - valuesH;
+    const colAbove = room - (f.aside ? asideOf(dock) : 0) - aboutActual - 40;
+    const sideRoom = sideRoomFor(colRaw, true, colAbove);
+    const strap = f.aside ? 0 : dock;
+    const wideRow = !f.across && (f.under || colRaw < 2 * TIGHT) ? { width: f.width, height: f.spare - strap - UNDER } : undefined;
+    const places = placesIn([2], wideRow, sideRoom, f.under ? undefined : { width: f.width, height: f.spare - strap - UNDER });
+    assert.equal(f.across, false);
+    assert.equal(f.aside, false);
+    assert.deepEqual(places.side, [0], `cooling stacked plot stays visible in side at ${vw}x${vh}`);
+    assert.deepEqual(places.low, [], `cooling stacked plot is not kicked to further at ${vw}x${vh}`);
+  }
+
+  // 31-compound-d shape (units=[2], 8 readouts, 4 controls): accounting for open Values keeps controls below scene instead of crowding the side column
+  const compoundRoom = roomFor({ window: 900, top: 24, after: 24, width: 1232 }) - 88;
+  const compoundFill = fillOf({ width: 1232, room: compoundRoom, aspect: 1.4, player: 68, dock: dockOf(4, 0, false), words: 350, column: 186 + readoutsHeight(8), stacked: false, charts: [2] });
+  assert.equal(compoundFill.aside, false, "open Values prevents cramming controls + stacked plots + 8 readouts into one narrow column");
+
+  // 36-catenary-d story shape (across wide scene at 1280x900): reserving realistic story words height frees room for answered prediction beat
+  const catRoom = roomFor({ window: 900, top: 24, after: 24, width: 1232 }) - 88;
+  const catStory = fillOf({ width: 1232, room: catRoom, aspect: 3.53, player: 0, dock: 109, strap: 109, words: 460, column: 316, stacked: true, charts: [1] });
+  assert.equal(catStory.across, true);
+  assert.equal(catStory.height, 280, "wide story scene yields extra empty height to the answered prediction step");
+  assert.ok(catStory.spare >= 480, `spare ${catStory.spare} leaves room for the answered prediction step`);
 });

@@ -167,8 +167,36 @@ export const dockOf = (controls: number, legend: number, pinned: boolean): numbe
 /** About the height of a text in a column of this width, before it is there. Formulas and values are shorter than what is written for them */
 export const textHeight = (text: string, width: number): number =>
   Math.ceil(text.replace(/\$[^$]*\$/g, "xxxxxxxx").replace(/\{[^}]*\}/g, "xxxxx").length / Math.max(20, width / 7.4)) * 24;
+/** Height of a compact table of values with this many rows. */
+export const readoutsHeight = (rows: number, twoCol = false): number => (rows > 0 ? 36 + 30 * (twoCol && rows >= 4 ? Math.ceil(rows / 2) : rows) : 0);
 /** Height of a compact table of values with this many rows, and whether it can stay open beside these charts without taking their room */
 export const tableFits = (free: number, rows: number, charts: number): boolean => free >= charts * (SLIM.chart + 30) + 36 + 30 * rows;
 
 /** Whether the table of values starts open on the main explore view: open unless the author or page explicitly folded it. */
 export const readoutsOpen = (open: boolean | undefined): boolean => open ?? true;
+
+/** Room in the side column for placing charts when open Values stand below them: open Values never push the primary chart below the fold. */
+export const sideRoomFor = (room: number, valuesOpen: boolean, roomAboveValues: number): number =>
+  (valuesOpen ? Math.max(room, Math.min(NONE, roomAboveValues)) : room);
+
+/** Minimum chart height so curves and labels stay readable: primary charts keep >= 144 px plot area, stacked subplots >= 130 px. */
+export const MIN_PLOT_HIGH = 176;
+export const MIN_SUBPLOT_HIGH = 162;
+export const minPlotHigh = (index: number, compact = false): number => (compact ? 112 : index === 0 ? MIN_PLOT_HIGH : MIN_SUBPLOT_HIGH);
+
+/** Clamps a downward chart share so no chart or stacked subplot is squashed below its readable minimum height. */
+export function plotShare(
+  plots: readonly { high: number; polar?: unknown; raw: { high?: number } }[],
+  share: number | undefined,
+  compact = false,
+): number | undefined {
+  if (share === undefined || share >= 1 || !plots.length) return share;
+  let floorShare = share;
+  for (let i = 0; i < plots.length; i++) {
+    const p = plots[i];
+    const own = compact && p.raw.high === undefined && !p.polar ? 112 : p.high;
+    const floor = p.polar ? Math.min(own, 190) : Math.min(own, minPlotHigh(i, compact));
+    if (own > 0) floorShare = Math.max(floorShare, floor / own);
+  }
+  return Math.min(1, floorShare);
+}
