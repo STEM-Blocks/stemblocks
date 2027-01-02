@@ -1,7 +1,7 @@
 /** What stands inside the scene can be told apart and read: tones, rows, numbers on a graph, the ground, the shape of the picture. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { beside, defaultMode, family, isFlatGraph, modesOf, onlyFlat, symbols } from "../src/apart.ts";
+import { beside, defaultMode, family, isFlatGraph, modesOf, onlyFlat, symbols, realTex } from "../src/apart.ts";
 import { compileBlock, type Block } from "../src/block.ts";
 import { cameraOf, project } from "../src/camera.ts";
 import { arrange } from "../src/dodge.ts";
@@ -169,4 +169,11 @@ test("a name that starts with its symbol does not say it twice", () => {
   assert.equal(beside("M, size of the torque", "M"), "Size of the torque");
   assert.equal(beside("$k_1$: stiffness of the left spring", "k_1"), "Stiffness of the left spring");
   assert.equal(beside("Mass, in all", "m"), "Mass, in all");
+});
+
+test("a label that starts with its symbol and goes on has no second one beside it", () => {
+  for (const [label, tex] of [["y₁ (spring 1)", "y_1"], ["$y_1$ (spring 1)", "y_1"], ["y1 (spring 1)", "y_{1}"], ["h = H/2", "h"], ["$h = H/2$", "h"], ["U (inlet)", "U"], ["x(t)", "x"], ["RMS error", "\\mathrm{RMS}"]]) assert.equal(realTex("q", tex, label), undefined, label);
+  assert.equal(realTex("U", "U", { en: "U (inlet)", id: "U (masuk)" }), undefined);
+  // Another name, another symbol, an article, or a label that is only the symbol
+  for (const [label, tex] of [["Height h", "h"], ["Half gap", "h"], ["h = H/2", "H"], ["y₂ (spring 2)", "y_1"], ["A constant", "A"], ["U", "U"], ["Speed (inlet)", "U"], ["M, size of the torque", "M"]]) assert.equal(realTex("q", tex, label), tex, label);
 });

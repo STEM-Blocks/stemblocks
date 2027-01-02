@@ -5,7 +5,9 @@
  */
 import { MATERIALS, TONES } from "./form.ts";
 import { BUILTINS, CONSTANTS, nearest } from "./expr.ts";
+import { isCommand } from "./text.ts";
 import type { StemDoc } from "./types.ts";
+import { cleanWords } from "./wording.ts";
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -138,8 +140,11 @@ function replies(doc: Obj, notes: string[]): void {
 
 // ------------------------------------------------------------------ maths without dollars
 
-const PROSE = new Set(["about", "say", "question", "text", "reply", "idea", "because", "label", "watch"]);
-const KEPT = /\$[^$]*\$|\[[^\]]*\]\([^)]*\)|`[^`]*`/g;
+const PROSE = new Set(["about", "say", "question", "text", "reply", "idea", "because", "label", "watch", "title"]);
+const KEPT = /(?<!\\)\$(?:[^$\\]|\\[^])*\$|\[[^\]]*\]\([^)]*\)|`[^`]*`/g;
+/** A command that needs no braces, such as \\theta and \\det */
+const COMMAND = /\\([A-Za-z]+)/g;
+const commanded = (s: string) => [...s.matchAll(COMMAND)].some((m) => isCommand(m[1]));
 const NAME = "alpha|beta|gamma|delta|epsilon|theta|lambda|mu|pi|rho|sigma|tau|phi|omega|sin|cos|tan|exp|ln|log|sqrt";
 const GROUP = String.raw`\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}`;
 /** A piece of a formula: a command, a group, a number, one letter, a sign */
@@ -149,15 +154,19 @@ const RUN = new RegExp(String.raw`${PIECE}(?:\s*${PIECE})*`, "g");
 const TEX = new RegExp(String.raw`\^(${GROUP})|\\[A-Za-z]+\s*(?:\[[^\]]*\])?\{`);
 /** "2(-1)^{n+1}/(pi n)" and "\frac{1}{2} m v^2" as maths. An exponent that is a value of the model stays a live value. */
 export function dollared(s: string, known: (name: string) => boolean): string {
-  if (!/\^\{|\\[A-Za-z]+\s*[[{]/.test(s)) return s;
+  if (!/\^\{|\\[A-Za-z]+\s*[[{]/.test(s) && !commanded(s)) return s;
   const wrap = (part: string) => part.replace(RUN, (run: string) => {
     const t = TEX.exec(run);
-    if (!t) return run;
-    const names = t[1]?.match(/[A-Za-z_]\w*/g) ?? [];
-    if (t[1] && names.length && names.every(known)) return run;
+    if (!t && !commanded(run)) return run;
+    const names = t?.[1]?.match(/[A-Za-z_]\w*/g) ?? [];
+    if (t?.[1] && names.length && names.every(known)) return run;
     // An article before the formula and the signs around it are words
-    const from = /^(?:[aAI]\s+(?![-+*/=^_<>≤≥≈])|[-−=)|]\s+)*/.exec(run)![0].length;
-    const to = /\s*[-−(|=]?$/.exec(run)!.index;
+    let from = /^(?:[aAI]\s+(?![-+*/=^_<>≤≥≈])|[-−=)|]\s+)*/.exec(run)![0].length;
+    let to = /(?:\s+[aAI])?\s*[-−(|=]?$/.exec(run)!.index;
+    const count = (c: string) => run.slice(from, to).split(c).length;
+    // A bracket around words and maths is no part of the maths
+    if (run[from] === "(" && count("(") > count(")")) from++;
+    if (run[to - 1] === ")" && count(")") > count("(")) to--;
     const body = run.slice(from, to);
     const open = (c: string) => body.split(c).length;
     if (!body || open("(") !== open(")") || open("{") !== open("}")) return run;
@@ -172,17 +181,7 @@ export function dollared(s: string, known: (name: string) => boolean): string {
 }
 function maths(doc: Obj, notes: string[]): void {
   const names = declared(doc).add("t");
-  let did = false;
-  const walk = (v: unknown, key = ""): unknown => {
-    if (typeof v === "string") {
-      const out = PROSE.has(key) ? dollared(v, (n) => names.has(n)) : v;
-      did ||= out !== v;
-      return out;
-    }
-    return Array.isArray(v) ? v.map((x) => walk(x, key)) : isObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x, k)])) : v;
-  };
-  for (const k of ["about", "story", "learn", "nodes", "cases"]) if (doc[k] !== undefined) doc[k] = walk(doc[k], k === "about" ? k : "");
-  if (did) notes.push("formulas in the words are written as maths");
+  if (cleanWords(doc, (s, key) => (PROSE.has(key) ? dollared(s, (n) => names.has(n)) : s))) notes.push("formulas in the words are written as maths");
 }
 
 /** The document as its author means it. The one that is given stays as it is. */

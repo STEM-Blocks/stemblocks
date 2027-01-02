@@ -9,11 +9,17 @@ import type { Program } from "./model.ts";
 import type { Part } from "./text.ts";
 import type { Beat } from "./types.ts";
 
+/** A change that is going on: "drops to" is an end when the value has come to rest, and the value of now as long as it has not */
+const CHANGES = ["(?:climb|rise|drop|fall|cool|warm|shrink|sink)s? (?:only )?(?:down |up )?to", "heats? up to", "drops? from [^.]*? to", "falls? from [^.]*? to"];
+const before = (all: readonly string[]) => new RegExp(`\\b(?:${all.join("|")}) (?:only |about |just )?$`, "i");
 /** Words that name an end, right before the number */
-const ENDS = new RegExp(`\\b(?:${[
+const ENDS = before([
   "(?:comes? to )?rests? (?:only )?at", "(?:settle|stop|land|end|finish|crack|let go)(?:e?s)? (?:up )?(?:only )?(?:at|with|near|after)",
-  "(?:climb|rise|drop|fall|cool|warm|shrink|sink)s? (?:only )?(?:down |up )?to", "heats? up to", "only (?:reaches|gets to)", "drops? from [^.]*? to", "falls? from [^.]*? to", "went (?:down|up) to",
-].join("|")}) (?:only |about |just )?$`, "i");
+  ...CHANGES, "only (?:reaches|gets to)", "went (?:down|up) to",
+]);
+const CHANGE = before(CHANGES);
+/** Right behind the number: what goes on meanwhile, so the change does too. "drops to {E} while the path spirals inward" */
+const MEANWHILE = /^,? (?:while|whilst|as|sementara|sambil|selagi|seiring)\b(?! soon\b)/i;
 /** Something has happened: "the layers met at 40 mm". Before that it is wrong */
 const DONE = /\b(?:has|have|had) (?:now )?(?:all )?(?:met|landed|stopped|settled|come to rest|swept|gone (?:all the way|once) (?:round|around))\b|\b(?:met|landed|stopped|came down|came to rest) (?:at|after)\b/i;
 /** The same of a value that still grows: "it comes down after {range}". A fixed one is a forecast, and may stand there */
@@ -24,17 +30,21 @@ const NOW = /\b(?:now|so far|by then|at this moment|already)\b/i;
 /** The end of a sentence. A point inside a number is none. */
 const parts = (s: string) => s.split(/(?<=[.!?])\s+/);
 
-/** Live numbers that stand as an end, with the sentence they are in. */
-export function endsIn(words: readonly Part[]): Extract<Part, { t: "value" }>[] {
+type Value = Extract<Part, { t: "value" }>;
+/** Live numbers that stand as an end. `going` are those of a change that may still go on. */
+function ends(words: readonly Part[]): { p: Value; going: boolean }[] {
   // One string with a mark for each value, so that a sentence can be cut out of it
   const text = words.map((p, i) => (p.t === "value" ? `\ue000${i}\ue001` : p.t === "tex" ? "x" : p.s)).join("");
   return parts(text).flatMap((s) => (NOW.test(s) ? [] : [...s.matchAll(/\ue000(\d+)\ue001/g)].flatMap((m) => {
     const p = words[+m[1]];
     // A number before it is part of the sentence: "falls from 3 to"
-    const before = s.slice(0, m.index).replace(/\ue000\d+\ue001/g, "0");
-    return p.t === "value" && ENDS.test(before) ? [p] : [];
+    const said = s.slice(0, m.index).replace(/\ue000\d+\ue001/g, "0");
+    const going = CHANGE.test(said);
+    return p.t === "value" && ENDS.test(said) && !(going && MEANWHILE.test(s.slice(m.index + m[0].length))) ? [{ p, going }] : [];
   })));
 }
+/** Live numbers that stand as an end. */
+export const endsIn = (words: readonly Part[]): Value[] => ends(words).map((x) => x.p);
 
 type Tally = { slot: number; init: (e: Env) => number; rate: (e: Env) => number };
 /** A rate that is 0 outside of one part of the run: "vy > 0 ? vx : 0" counts the way forward until the top */
@@ -95,7 +105,14 @@ export function tooSoon(b: Block, beat: Beat | undefined, sentence: readonly Par
   }
   const said = sentence.map((p) => ("s" in p ? p.s : "0")).join("");
   if (!now && later && (DONE.test(said) || (DOWN.test(said) && valuesIn(sentence).some((v) => moving(b).has(v.src)))) && !happened(b, valuesIn(sentence), e, (end ??= later(to)))) return true;
-  return endsIn(sentence).some((v) => names(v.src).some((n) => moving(b).has(n)));
+  // A value that is still on its way when the step ends has no end in it: what stands there is right at every moment
+  const going = (v: Value) => {
+    if (!later) return false;
+    const [a, z] = [later(from), (end ??= later(to))].map((x) => v.f(x));
+    const last = v.f(later(to - (to - from) * 0.05));
+    return Math.abs(z - last) > 0.01 * Math.max(Math.abs(z - a), Math.abs(z));
+  };
+  return ends(sentence).some((x) => names(x.p.src).some((n) => moving(b).has(n)) && !(x.going && going(x.p)));
 }
 
 const moved = new WeakMap<Program, ReadonlySet<string>>();

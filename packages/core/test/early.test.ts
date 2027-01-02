@@ -123,3 +123,26 @@ test("where a ball comes down is told when it is down", () => {
     assert.deepEqual(all.map((x) => s.tooSoon(x)), want, `at ${t} s`);
   }
 });
+
+test("a change that goes on is told while it goes on, and one that has an end waits for it", () => {
+  const { events: _, cases: __, states: ___, ...rest } = ball;
+  const say = ["It drops to {E} while the path winds inward.", "It falls to {E}.", "It falls to {Q}.", "It settles at {E}.", "It drops to {Q}, as the air pulls."];
+  const swing = { ...rest, params: { E0: { value: 5, hidden: true, unit: "J" } }, vars: { E: { expr: "E0*exp(-t/10)", unit: "J" }, Q: { expr: "max(E0 - t, 1)", unit: "J" } }, time: { duration: 10 }, nodes: { ball: { type: "sphere", at: ["E/(1 J)", 0, 0], r: 0.2 } },
+    story: [{ id: "lose", title: "It loses energy", at: 0, until: 10, say: say.join(" ") }] };
+  const s = new Stem(swing as unknown as StemDoc, { calm: true });
+  const values = inLocale(s.block.say[0].words, "en").filter((p) => p.t === "value");
+  const all = say.map((x, i) => {
+    const [before, after] = x.split(/\{\w\}/);
+    return [{ t: "text" as const, s: before }, values[i], { t: "text" as const, s: after }];
+  });
+  s.goto("lose");
+  // E still changes when the step ends, and Q has come to rest at 1 J
+  for (const t of [0, 3, 9]) {
+    s.seek(t);
+    s.sim.at(s.t);
+    assert.deepEqual(all.map((x) => s.tooSoon(x)), [false, false, true, true, false], `at ${t} s`);
+  }
+  s.seek(10);
+  s.sim.at(s.t);
+  assert.ok(all.every((x) => !s.tooSoon(x)));
+});
