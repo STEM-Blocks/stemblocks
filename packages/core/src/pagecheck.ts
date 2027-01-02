@@ -356,12 +356,14 @@ function magnitudeLabels(b: Block, out: Issue[]): void {
   }
   if (!pending.length) return;
 
+  const numSet = (s: Record<string, unknown>): Record<string, number> =>
+    Object.fromEntries(Object.entries(s).filter(([, v]) => typeof v === "number")) as Record<string, number>;
   const defaults = Object.fromEntries(Object.entries(doc.params ?? {}).map(([k, p]) => [k, p.value]));
   const sets: Record<string, number>[] = [{}];
-  for (const c of doc.cases ?? []) sets.push(c.set);
+  for (const c of doc.cases ?? []) sets.push(numSet(c.set));
   for (const st of doc.story ?? []) {
-    if (st.set) sets.push(st.set);
-    if (st.pin?.set) sets.push(st.pin.set);
+    if (st.set) sets.push(numSet(st.set));
+    if (st.pin?.set) sets.push(numSet(st.pin.set));
   }
   const free = Object.entries(doc.params ?? {}).filter(([, p]) => !p.hidden);
   for (const [name, p] of free) {

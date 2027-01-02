@@ -196,7 +196,7 @@ function curveLand(sim: Sim, e: Env, yFn: Fn, vars: Program["vars"], level: numb
  */
 export function speedStop(program: Program, f: Fn, deps: ReadonlySet<number>, unit?: string): ((sim: Sim) => number) | undefined {
   const ground = groundOf.get(program);
-  if (!ground || !program.land?.length || !isSpeed(unit)) return undefined;
+  if (!ground || !program.land?.length || !unit || !isSpeed(unit)) return undefined;
   const parsed = parseUnit(unit);
   if (!parsed) return undefined;
   const unitFactor = parsed.f;
