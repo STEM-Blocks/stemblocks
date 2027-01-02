@@ -19,11 +19,16 @@ export function asked(said: string, params: Obj, now: Obj): Record<string, numbe
   const controls = Object.entries(params).filter((e): e is [string, Obj] => isObj(e[1]) && !e[1].hidden);
   const plain = said.replace(/\\[a-zA-Z]+/g, (m) => m.slice(1)).replace(/\$|\{[^}]*\}/g, " ").replace(/\]\([^)]*\)|\[/g, " ").replace(/\b(zero|two|three|four|five|six|eight|ten)\b/gi, (w) => DIGITS[w.toLowerCase()]);
   for (const sentence of plain.split(/(?<=[.!?;])\s+/)) {
-    // "a1 = 30 mm and a2 = 0" says it of each
+    // "a1 = 30 mm and a2 = 0" says it of each, while "az - p = 90" or "2*p = 10" is a relation, not setting p
     for (const [k, p] of controls) {
-      const m = new RegExp(`(?<![\\w'’])${escaped(k)}\\s*=\\s*(-?\\d+(?:\\.\\d+)?)(?![\\d.]*\\d)`).exec(sentence);
-      const v = m ? Number(m[1]) : NaN;
-      if (Number.isFinite(v) && (typeof p.min !== "number" || v >= p.min) && (typeof p.max !== "number" || v <= p.max)) out[k] ??= v;
+      for (const m of sentence.matchAll(new RegExp(`(?<![\\w'’])${escaped(k)}\\s*=\\s*(-?\\d+(?:\\.\\d+)?)(?![\\d.]*\\d)`, "g"))) {
+        if (/(?:[-+−–*/×÷^]|[\d)])\s*$/.test(sentence.slice(0, m.index))) continue;
+        const v = Number(m[1]);
+        if (Number.isFinite(v) && (typeof p.min !== "number" || v >= p.min) && (typeof p.max !== "number" || v <= p.max)) {
+          out[k] ??= v;
+          break;
+        }
+      }
     }
     // The control with the most of its words in the sentence, when it is only one
     const heard = wordsOf(sentence);
@@ -37,8 +42,8 @@ export function asked(said: string, params: Obj, now: Obj): Record<string, numbe
     if (best && !(scored[1]?.score === best.score)) {
       const { k, p } = best;
       const was = Number(now[k] ?? p.value);
-      const at = [...sentence.matchAll(new RegExp([escaped(k), ...best.hits.map((w) => `${escaped(w)}s?`)].map((w) => `(?<![\\w])${w}(?![\\w])`).join("|"), "gi"))].map((m) => m.index + m[0].length);
-      const near = (i: number, far: number) => at.some((a) => Math.abs(i - a) <= far);
+      const at = [...sentence.matchAll(new RegExp([escaped(k), ...best.hits.map((w) => `${escaped(w)}s?`)].map((w) => `(?<![\\w])${w}(?![\\w])`).join("|"), "gi"))].map((m) => ({ start: m.index, end: m.index + m[0].length }));
+      const near = (i: number, far: number) => at.some((a) => Math.abs(i - a.end) <= far);
       const times = /\b(doubled?|halved?|tripled?|(\d+) times)\b/i.exec(sentence);
       let v: number | undefined;
       // "2 times longer" is what comes out, not what is set
@@ -46,8 +51,12 @@ export function asked(said: string, params: Obj, now: Obj): Record<string, numbe
       else {
         for (const m of sentence.matchAll(/(?:\b(?:to|is|at|of|with|are|from)|=)\s*(-?\d+(?:\.\d+)?)(?![\w.]*\d|\s*(?:times|%))/gi)) {
           const from = m[0].startsWith("from");
+          const eq = m[0].startsWith("=");
           const counted = best.hits.some((w) => new RegExp(`^\\s*${escaped(w)}s?\\b`, "i").test(sentence.slice(m.index + m[0].length)));
-          if (v === undefined && !from && (counted || at.some((a) => m.index >= a - 1 && m.index - a <= 14))) v = Number(m[1]);
+          const direct = eq
+            ? at.some((a) => a.end <= m.index && /^\s*$/.test(sentence.slice(a.end, m.index)) && !/(?:[-+−–*/×÷^]|[\d)])\s*$/.test(sentence.slice(0, a.start)))
+            : at.some((a) => m.index >= a.end - 1 && m.index - a.end <= 14);
+          if (v === undefined && !from && (counted || direct)) v = Number(m[1]);
         }
       }
       if (v !== undefined && Number.isFinite(v) && (typeof p.min !== "number" || v >= p.min) && (typeof p.max !== "number" || v <= p.max)) out[k] ??= +v.toPrecision(12);

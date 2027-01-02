@@ -25,6 +25,11 @@ const formOf = (i: Item): string =>
   : i.t === "mesh" ? `${i.n}:${[...i.m.subarray(0, i.n * 16), ...i.c.subarray(0, i.n * 4)].map((v) => v.toPrecision(4)).join()}:${i.geo.c.length < 400 ? i.geo.c.reduce((a, v, k) => a + v * (1 + (k % 7)), 0).toPrecision(5) : ""}`
   : "";
 
+const meshVisible = (i: Extract<Item, { t: "mesh" }>): boolean => {
+  for (let k = 0; k < i.n; k++) if (i.c[k * 4 + 3] > 0.02) return true;
+  return false;
+};
+
 export class Timing {
   private readonly block?: Extract<ReturnType<typeof compileBlock>, { program: unknown }>;
   private readonly tracks = new Map<string, Track | undefined>();
@@ -37,6 +42,20 @@ export class Timing {
     try {
       const b = compileBlock(doc);
       if (compiled(b)) this.block = b;
+      else {
+        // Slips in checks, equations, plots, story or unrelated label nodes do not affect how the scene moves in time
+        const { checks: _, story: _s, learn: _l, cases: _c, equations: _e, readouts: _r, plots: _p, ...core } = doc as unknown as Record<string, unknown>;
+        const base = { ...core, stem: 1, id: doc.id || "t", title: doc.title || "t", about: doc.about || "" } as unknown as StemDoc;
+        let slim = compileBlock(base);
+        if (!compiled(slim) && base.nodes) {
+          const bad = new Set(slim.issues.filter((i) => i.level === "error").map((i) => /^nodes\.([^.]+)/.exec(i.path)?.[1]).filter((x): x is string => !!x));
+          if (bad.size && bad.size < Object.keys(base.nodes).length) {
+            const nodes = Object.fromEntries(Object.entries(base.nodes).filter(([k]) => !bad.has(k)));
+            slim = compileBlock({ ...base, nodes });
+          }
+        }
+        if (compiled(slim)) this.block = slim;
+      }
     } catch {
       // Without an answer the lesson keeps the times that its author gave
     }
@@ -82,7 +101,7 @@ export class Timing {
         for (const n of names) out.values.get(n.name)!.push(e[n.slot]);
         for (const i of run.items({ theme: light, coarse: true, width: 10 })) {
           // A part that is faded out is not there yet
-          if (i.t === "label" ? !(i.alpha > 0.02) : i.t === "line" && !(i.c[3] > 0.02)) continue;
+          if (i.t === "label" ? !(i.alpha > 0.02) : i.t === "line" ? !(i.c[3] > 0.02) : i.t === "mesh" && !meshVisible(i)) continue;
           const own = scene.byId.get(i.node);
           for (const id of new Set([i.node, ...(own?.chain ?? []).map((n) => n.id)])) {
             const seen = out.looks.get(id) ?? out.looks.set(id, []).get(id)!;
@@ -107,6 +126,20 @@ export class Timing {
       return seen ? [span(track.times, (k) => seen[k] ?? "")] : [];
     }).filter((s) => s !== undefined);
     return all.length ? { from: Math.min(...all.map((s) => s.from)), to: Math.max(...all.map((s) => s.to)) } : undefined;
+  }
+  /** Earliest moment at which any of these parts is visible. 0 when at least one is there from the start, undefined when none appear. */
+  appears(ids: readonly string[], set: Settings): number | undefined {
+    const track = this.track(set);
+    if (!track || !ids.length) return undefined;
+    let first = Infinity;
+    for (const id of ids) {
+      const seen = track.looks.get(id);
+      if (!seen) continue;
+      const k = seen.findIndex((s) => !!s);
+      if (k === 0) return 0;
+      if (k > 0) first = Math.min(first, roundest(track.times[k - 1], track.times[k]));
+    }
+    return Number.isFinite(first) ? first : undefined;
   }
   /** The same for named values. */
   values(names: readonly string[], set: Settings): Span | undefined {

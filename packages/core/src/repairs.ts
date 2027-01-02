@@ -11,10 +11,12 @@ import { unshownControls } from "./lesson.ts";
 import { dark, hex, light } from "./look.ts";
 import { Sim, varOf } from "./model.ts";
 import { applyPatch, type Patch } from "./patch.ts";
+import { Stem } from "./stem.ts";
 import { apartFrom } from "./style.ts";
 import { pick } from "./text.ts";
 import { parseUnit, sameDim } from "./units.ts";
 import type { Beat, SceneNode, StemDoc, Text, Tone } from "./types.ts";
+import { withheldReadouts } from "./withhold.ts";
 
 export type Repairs = { /** For `applyPatch`. Empty when there is nothing to do */ patch: Patch; /** What it does, one short line each */ did: string[]; /** What only the author can mend, one short line each */ hints: string[] };
 type Tree = Record<string, unknown>;
@@ -325,11 +327,81 @@ function counters(doc: StemDoc, out: Repairs): void {
   }
 }
 
+/** Rephrase "pale" references for side-by-side (`beside`) comparisons where both cases are drawn in full colour. */
+export function unpaleText(s: string): string {
+  if (!/\bpale\b/i.test(s)) return s;
+  let out = s
+    .replace(/\s*\((?:the\s+)?(?:pale(?:\s+(?:copy|case|one|view|scene))?|strong(?:\s+(?:copy|case|one))?)\)/gi, "")
+    .replace(/\b(the|a)\s+pale\s+(?:copy|case|one)\b/gi, (_, art: string) => `${art} other case`)
+    .replace(/\b(the|a)\s+pale\s+([A-Za-z]+)/gi, (_, art: string, noun: string) => `${art} other ${noun}`)
+    .replace(/\b(the)\s+strong\s+(one|copy|case|[A-Za-z]+)/gi, (_, art: string, noun: string) => `${art} current ${noun}`)
+    .replace(/\bpale\b/g, "other")
+    .replace(/\bPale\b/g, "Other")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([,.;:!?])/g, "$1")
+    .trim();
+  return out;
+}
+
+/** In a comparison beat that renders side-by-side, never call the pinned case "pale". */
+function unpaleBeside(doc: StemDoc, out: Repairs): void {
+  const candidates = (doc.story ?? []).filter((b) => b.pin && typeof b.say === "string" && /\bpale\b/i.test(b.say));
+  if (!candidates.length) return;
+  let stem: Stem | undefined;
+  for (const b of candidates) {
+    let separated = b.pin!.beside === true;
+    if (!separated && b.pin!.beside === undefined && b.pin!.scene === undefined) {
+      try {
+        stem ??= new Stem(doc, { calm: true });
+        stem.goto(b.id);
+        const items = stem.items(true);
+        const cam = stem.camera();
+        stem.comparison(items, cam);
+        separated = !!stem.pinned?.separated;
+      } catch {
+        separated = false;
+      }
+    }
+    if (!separated) continue;
+    const next = unpaleText(b.say as string);
+    if (next !== b.say) {
+      put(out.patch as Tree, ["story", b.id, "say"], next);
+      out.did.push(`story.${b.id}: side-by-side comparison no longer calls the other case "pale"`);
+    }
+  }
+}
+
+/** Constant readouts that are first introduced in a later timed step wait until that step instead of leaking early. */
+function heldReadouts(doc: StemDoc, out: Repairs): void {
+  const story = doc.story ?? [];
+  if (!doc.time || !doc.readouts?.length || story.length < 2) return;
+  const b = compileBlock(doc);
+  if (!compiled(b)) return;
+  const early = new Set(withheldReadouts(doc, 0, b.program));
+  if (!early.size) return;
+  const base = ((out.patch as Tree).readouts as unknown[] | undefined) ?? doc.readouts;
+  const mentions = (beat: Beat, name: string) =>
+    !!beat.show?.includes(name) || new RegExp(`\\{${name}(?:[:|][^}]*)?\\}`).test(`${pick(beat.title)} ${pick(beat.say)}`);
+  const gated: string[] = [];
+  const next = base.map((r) => {
+    const name = typeof r === "string" ? r : typeof r === "object" && r && (r as { show?: unknown }).show === undefined ? String((r as { expr: unknown }).expr) : "";
+    if (!early.has(name)) return r;
+    const first = story.find((beat, idx) => idx > 0 && mentions(beat, name));
+    const at = first?.at ?? 0;
+    if (!(at > 0)) return r;
+    gated.push(name);
+    return { ...(typeof r === "string" ? { expr: r } : (r as Tree)), show: `t >= ${at}` };
+  });
+  if (!gated.length) return;
+  (out.patch as Tree).readouts = next;
+  out.did.push(`readouts (${[...new Set(gated)].join(", ")}): hidden until their step so earlier steps do not leak the answer`);
+}
+
 // ------------------------------------------------------------------ what only the author knows
 
 const CAUSE = /\b(?:because|so|therefore|since|thus|hence|as a result|that is why|which (?:makes|gives|lets|means)|(?:cause|lead|force|pull|make|keep)s?|push(?:es)?|then)\b/i;
 const count = (s: string) => s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
-const TERMS = /\b(?:azimuth|cross product|eigen(?:value|vector|problem|mode)s?|heave|root mean square|partial sums?|centripetal force|lowest terms|common denominator|kinematic viscosity|drag coefficient|adiabatic|isentropic|determinant)\b|\\?\bdet(?=\s*\()/gi;
+const TERMS = /\b(?:azimuth|cross product|eigen(?:value|vector|problem|mode)s?|heave|root mean square|rms error|harmonics?|boundary layers?|partial sums?|centripetal force|lowest terms|common denominator|kinematic viscosity|drag coefficient|adiabatic|isentropic|determinant)\b|\\?\bdet(?=\s*\()/gi;
 function open(doc: StemDoc, story: readonly Beat[], out: Repairs): void {
   const bare = story.flatMap((b) => (b.ask?.options ?? []).flatMap((o) => {
     const reply = pick(o.reply);
@@ -358,11 +430,13 @@ export function repairs(doc: StemDoc): Repairs {
   unveil(doc, out);
   nameless(doc, out);
   counted(doc, out);
+  heldReadouts(doc, out);
   heads(doc, out);
   lengths(doc, out);
   shades(doc, out);
   tries(doc, out);
   counters(doc, out);
+  unpaleBeside(doc, out);
   open(doc, doc.story ?? [], out);
   // No repair may break what it repairs
   if (out.did.length && !compiled(compileBlock(applyPatch(doc, out.patch)))) return { patch: {}, did: [], hints: out.hints };

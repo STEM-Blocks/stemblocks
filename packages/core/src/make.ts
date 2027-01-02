@@ -7,10 +7,10 @@ import { onlyFlat } from "./apart.ts";
 import { asked } from "./asked.ts";
 import { check, checkForm, type Report } from "./check.ts";
 import { nearest } from "./expr.ts";
-import { meant } from "./meant.ts";
+import { meant as meantDoc } from "./meant.ts";
 import { applyPatch, type Patch } from "./patch.ts";
 import { moreErrors, suggestFixes } from "./repair.ts";
-import { repairs } from "./repairs.ts";
+import { repairs, unpaleText } from "./repairs.ts";
 import { NODES } from "./spec.ts";
 import { unitText } from "./text.ts";
 import { Timing } from "./timing.ts";
@@ -23,7 +23,7 @@ const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !
 const list = (v: unknown): unknown[] => (v === undefined || v === null ? [] : Array.isArray(v) ? v : isObj(v) && !("say" in v || "idea" in v || "text" in v) ? Object.values(v) : [v]);
 const text = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 /** A symbol without its dollars. A Greek letter that is written as a word becomes the letter. */
-const maths = (s: string) => s.replace(/^\$+|\$+$/g, "").replace(/^(?:alpha|beta|gamma|delta|epsilon|zeta|eta|theta|kappa|lambda|mu|nu|xi|pi|rho|sigma|tau|phi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Sigma|Phi|Psi|Omega)(?![a-zA-Z])/, "\\$&").replace(/^([A-Z])([a-z]{1,3})$/, "$1_{$2}");
+const maths = (s: string) => s.replace(/^["']+|["']+$/g, "").replace(/^\$+|\$+$/g, "").replace(/\\\\(?=[A-Za-z])/g, "\\").replace(/^(?:alpha|beta|gamma|delta|epsilon|zeta|eta|theta|kappa|lambda|mu|nu|xi|pi|rho|sigma|tau|phi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Sigma|Phi|Psi|Omega)(?![a-zA-Z])/, "\\$&").replace(/^([A-Z])([a-z]{1,3})$/, "$1_{$2}");
 /** With a full stop, so that the next sentence can follow */
 const sentence = (s: string) => (s && !/[.!?:]$/.test(s) ? `${s}.` : s);
 const slug = (s: string) => s.normalize("NFD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48).replace(/-+$/, "");
@@ -37,14 +37,36 @@ const PARTS = ["params", "vars", "fns", "states", "lists", "fields", "events", "
 /** Settings, with or without the word `set` around them. */
 const setOf = (v: unknown): Obj | undefined => (isObj(v) ? (isObj(v.set) ? v.set : v) : undefined);
 
+/** Whether `$`, `(` and `[` are balanced, so a split does not cut inside maths or a link. */
+const balanced = (s: string): boolean => {
+  if (((s.match(/\$/g) ?? []).length % 2) !== 0) return false;
+  let paren = 0, bracket = 0;
+  for (const ch of s) {
+    if (ch === "(") paren++;
+    else if (ch === ")") paren--;
+    else if (ch === "[") bracket++;
+    else if (ch === "]") bracket--;
+    if (paren < 0 || bracket < 0) return false;
+  }
+  return paren === 0 && bracket === 0;
+};
 /** The title of a beat from its idea: the idea itself, or its first part when it is long. */
 const short = (s: string): string => {
   const whole = s.replace(/[.!\s]+$/, "");
   if (whole.length <= 64) return whole;
-  // Never cut inside a clause: a long title is better than half of one
+  // Never cut inside a clause, a paired phrase ("between r and F", "both x and y"), or a formula
   for (const end of [/[,;:]| because | so that | and then | so /, / and | when | while /]) {
-    const first = whole.split(end)[0].trim();
-    if (first.length >= 12 && first.length <= 72) return first;
+    const m = end.exec(whole);
+    if (!m) continue;
+    const first = whole.slice(0, m.index).trim();
+    const rest = whole.slice(m.index + m[0].length).trim();
+    if (first.length < 12 || first.length > 72 || !balanced(first)) continue;
+    if (m[0] === " and ") {
+      if (/\b(?:between|both|either|neither|from)\s+(?:\S+\s+){0,3}\S+$/i.test(first)) continue;
+      if (/\b(?:of|to|with|for|in|on|at|by|into|onto|the|a|an|[A-Za-z])$/i.test(first)) continue;
+      if (rest.split(/\s+/).length <= 3) continue;
+    }
+    return first;
   }
   return whole;
 };
@@ -56,7 +78,7 @@ const both = (say: string, because: string): string => {
 
 /** The opening plays by itself, so its words do not ask for it: "Press play and watch the ball." is "Watch the ball." */
 export const unpressed = (s: string): string => s
-  .replace(/(^|[.!?]\s+)press play(?:\s+(?:and|to)\s+|[:,]\s*(?:and\s+)?)(\S)/gi, (_, a: string, c: string) => a + c.toUpperCase())
+  .replace(/(^|[.!?]\s+)(?:press play|release it)(?:\s+(?:and|to)\s+|[:,]\s*(?:and\s+)?)(\S)/gi, (_, a: string, c: string) => a + c.toUpperCase())
   .replace(/(?:,?\s*(?:and|then|and then))\s+press play(?=[.!])/gi, "")
   .replace(/(^|[.!?]\s+)press play[.!]\s*/gi, "$1").trim();
 /** The document that an author means. `notes` tells what was changed on the way. */
@@ -244,7 +266,7 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
   const now = (n: number, own?: Obj) => ({ ...base, ...own, ...(count ? { [count]: n } : {}) });
   const timed = doc.time !== undefined;
   const { story: _, learn: __, lesson: ___, ...bare } = doc;
-  const timing = new Timing({ ...bare, params } as unknown as StemDoc);
+  const timing = new Timing(meantDoc({ ...bare, params } as unknown as StemDoc).doc);
   const span = (x: Obj) => (timed ? { ...(typeof x.at === "number" ? { at: x.at } : { at: 0 }), ...(typeof x.until === "number" ? { until: x.until } : {}) } : {});
   const show = (x: Obj, also: string[] = []) => ({ show: [...new Set([...list(x.show).filter((s): s is string => typeof s === "string"), ...also])] });
   const ids = new Set(["look", "why", "compare", "rule", "answer"]);
@@ -313,7 +335,7 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
   const numbered = cases.filter((c) => /\b(?:\d+|alone|only)\b/i.test(text(c.label)) && setOf(c));
   const noun = numbered.length > 1 ? words(text(numbered[0].label)).find((w) => w !== "alone" && w !== "only" && numbered.every((c) => words(text(c.label)).includes(w))) : undefined;
   const single = noun ? ideas.findIndex((x, i) => i + 1 !== asks && x.set === undefined && new RegExp(`\\b(?:one|each|every|single) ${noun}|${noun} alone\\b`, "i").test(wordsIn(x))) : -1;
-  const sets = ideas.map((x, i) => now(i + 1, i === single ? setOf(numbered[0]) : { ...ownSet(x), ...(i + 1 === asks ? to : {}) }));
+  const sets = ideas.map((x, i) => now(i + 1, i === single ? setOf(numbered[0]) : { ...(i + 1 === asks && from && !apart ? from : {}), ...ownSet(x), ...(i + 1 === asks ? to : {}) }));
   const spans = timed ? moments(ideas, sets, look, now(0, setIn(look.set)), nodes, timing, count) : ideas.map(() => ({}));
 
   // "{V} in all with {n} discs" cannot mean a value that does not know n, when the one that does stands beside it
@@ -338,7 +360,8 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
     const open = from ?? (timed || hide.length ? about : undefined);
     return { ...question(p, now(asks - 1, open), because), ...(hide.length ? { hide } : {}) };
   };
-  const story: Obj[] = [{ id: "look", title: text(look.title) || "First look", ...span(look), set: now(0, setIn(look.set)), ...show(look), say: sentence(text(look.say)) }];
+  const lookSpan = timed && typeof look.at === "number" && look.at > 0 && /\b(?:watch\b[^.!?]{0,40}\b(?:launch|leave the ground|start|begin)|from rest|at the start|from the origin)\b/i.test(text(look.say)) ? span({ ...look, at: 0 }) : span(look);
+  const story: Obj[] = [{ id: "look", title: text(look.title) || "First look", ...lookSpan, set: now(0, setIn(look.set)), ...show(look), say: sentence(text(look.say)) }];
   /** Two cases, and the rule, are read from what has come out. So the run stands at its end and not at its start */
   const finished = (x: Obj, set: Obj) => {
     const end = typeof x.until === "number" ? x.until : typeof x.at === "number" ? x.at : timed ? timing.lasts({ ...base, ...set }) : undefined;
@@ -414,15 +437,16 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
     const shared = Object.keys(live).some((k) => other[k] !== undefined && other[k] !== live[k]);
     const rest = shared ? { ...base, ...live } : base;
     const pale = Object.fromEntries(keys.filter((k) => other[k] !== undefined || rest[k] !== undefined).map((k) => [k, other[k] ?? rest[k]]));
+    const compareSay = both(text(compare.say) || idea, text(compare.because));
     story.push({
       id: "compare", title: text(compare.title) || short(idea || "Two cases together"), ...played(compare, live, pale), set: now(ideas.length, live),
       pin: { set: pale, label: caseName(params, Object.fromEntries(Object.entries(pale).filter(([k, v]) => v !== (live[k] ?? base[k])))) || "The other case", ...(typeof compare.beside === "boolean" ? { beside: compare.beside } : {}) },
-      ...show(compare, charts(compare)), say: both(text(compare.say) || idea, text(compare.because)),
+      ...show(compare, charts(compare)), say: compare.beside === true ? unpaleText(compareSay) : compareSay,
     });
     if (idea && text(compare.because) && learn.length < 5) learn.push({ idea: sentence(idea), because: sentence(text(compare.because)), beat: "compare", ...(compare.holds !== undefined ? { holds: compare.holds } : {}) });
   }
   if (rule) {
-    const tex = text(rule.tex).replace(/^\$+|\$+$/g, "");
+    const tex = text(rule.tex).replace(/^\$+|\$+$/g, "").replace(/\\\\(?=[A-Za-z,;:.! ])/g, "\\");
     const symbols = isObj(rule.symbols) ? Object.entries(rule.symbols).map(([k, v]) => `$${maths(k)}$ is ${text(v).replace(/[.\s]+$/, "")}`) : [];
     const means = symbols.length ? `Here ${symbols.length > 1 ? `${symbols.slice(0, -1).join(", ")} and ${symbols.at(-1)}` : symbols[0]}.` : sentence(text(rule.symbols));
     const controls = Object.entries(params).filter(([, p]) => isObj(p) && !p.hidden).map(([k]) => k);
@@ -470,8 +494,8 @@ function told(l: Obj, params: Obj, doc: Obj): Obj {
     const first = /^[A-Za-z_]\w*$/.test(name) && !names(look) ? ideas.findIndex(names) : -1;
     if (first < 0 || !timing.constant(name, sets[first])) return r;
     const x = ideas[first];
-    const from = timing.parts(partsOf(x, nodes), sets[first])?.from ?? (typeof x.at === "number" ? x.at : 0);
-    return from > 0 ? { ...(isObj(r) ? r : { expr: name }), show: `t >= ${Math.max(from, (spans[first] as { at?: number }).at ?? 0)}` } : r;
+    const from = Math.max(timing.parts(partsOf(x, nodes), sets[first])?.from ?? 0, (spans[first] as { at?: number }).at ?? 0);
+    return from > 0 ? { ...(isObj(r) ? r : { expr: name }), show: `t >= ${from}` } : r;
   });
   return { ...(learn.length ? { learn } : {}), story };
 }
@@ -500,10 +524,12 @@ function moments(ideas: readonly Obj[], sets: readonly Obj[], look: Obj, first: 
       continue;
     }
     const near = (whole ?? until) * 0.01;
-    const there = own && own.from > near && own.from < until - near ? own.from : 0;
+    const appears = timing.appears(partsOf(x, nodes), set);
+    const floor = appears !== undefined && appears > near && appears < until - near ? appears : 0;
+    const there = Math.max(floor, own && own.from > near && own.from < until - near ? own.from : 0);
     const before = i ? { end: out[i - 1].until, same: alike(sets[i - 1], set) } : { end: typeof look.until === "number" ? look.until : undefined, same: alike(first, set) };
     let at = there;
-    if (typeof x.at === "number") at = Math.min(x.at, typeof x.until === "number" ? until : x.at);
+    if (typeof x.at === "number") at = Math.min(Math.max(x.at, floor), typeof x.until === "number" ? until : Math.max(x.at, floor));
     else if (before.same && before.end !== undefined) {
       // After everything has come to rest there is nothing more to play
       const over = !!own && own.to < before.end - near;
@@ -778,7 +804,7 @@ const whole = (doc: StemDoc): Report => {
 const chosen = (patch: unknown): Set<string> => new Set(isObj(patch) && isObj(patch.nodes) ? Object.entries(patch.nodes).flatMap(([id, n]) => (isObj(n) ? ["len", "tone"].filter((k) => n[k] !== undefined && n[k] !== null).map((k) => `nodes.${id}.${k}`) : [])) : []);
 export function mend(given: StemDoc, ms = 12_000, patch?: unknown): { doc: StemDoc; notes: string[]; hints: string[]; report: Report } {
   const end = Date.now() + ms;
-  const first = meant(given);
+  const first = meantDoc(given);
   let doc = first.doc;
   let report = whole(doc);
   const notes: string[] = [...first.notes];
