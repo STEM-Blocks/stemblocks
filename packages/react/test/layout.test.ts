@@ -67,6 +67,7 @@ test("layout accounts for open Values and story words height, and PlotStack clam
   assert.match(layout, /words:\s*now\s*\?\s*told\.words\s*:\s*350/);
   assert.match(panels, /const share = plotShare\(plots,\s*useShare\(\),\s*compact\);/);
   assert.match(panels, /minPlotHigh\(i,\s*compact\)/);
-  assert.match(panels, /plots\.some\(\(p\)\s*=>\s*p\.id === q\.guess\.plot\.id\)/);
+  assert.match(panels, /q\?\.guess\.kind === "sketch" \? q\.guess\.plot\.id : null/);
+  assert.match(panels, /plots\.some\(\(p\)\s*=>\s*p\.id === id\)/);
   assert.match(panels, /asked\.guess\.plot\.id === plot\.id/);
 });
