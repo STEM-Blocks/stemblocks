@@ -4,7 +4,11 @@ import type { Issue } from "../src/types.ts";
 export { check } from "../src/check.ts";
 
 const merge = (a: Record<string, any>, b: Record<string, any>): Record<string, any> => {
-  for (const k in b) a[k] = a[k] && typeof a[k] === "object" ? merge(a[k], b[k]) : b[k];
+  for (const k of Object.keys(b)) {
+    if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
+    const next = Object.hasOwn(a, k) && a[k] && typeof a[k] === "object" ? merge(a[k], b[k]) : b[k];
+    Object.defineProperty(a, k, { value: next, writable: true, enumerable: true, configurable: true });
+  }
   return a;
 };
 export function suggested({ hint = "", path }: Issue): Patch | undefined {
