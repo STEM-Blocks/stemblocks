@@ -303,5 +303,56 @@ test("the opening plays by itself, so its words do not ask to press play", () =>
   assert.equal(unpressed("Two springs hold the beam. Press play and watch both springs."), "Two springs hold the beam. Watch both springs.");
   assert.equal(unpressed("A flat region. Press play: it turns once."), "A flat region. It turns once.");
   assert.equal(unpressed("Drag the scene to turn it, and press play."), "Drag the scene to turn it.");
+  assert.equal(unpressed("The beam rests on two springs. Release it and watch both ends."), "The beam rests on two springs. Watch both ends.");
   assert.equal(unpressed("A ball is thrown."), "A ball is thrown.");
+});
+
+test("asked does not misread equations like az - p = 90 as setting p = 90", () => {
+  const params = {
+    F: { label: "Force magnitude", value: 100, min: 10, max: 200 },
+    R: { label: "Wrench length", value: 0.3, min: 0.1, max: 0.5 },
+    az: { label: "Force azimuth", value: 110, min: -180, max: 180 },
+    el: { label: "Force elevation", value: 25, min: -90, max: 90 },
+    p: { label: "Wrench direction", value: 20, min: -180, max: 180 },
+  };
+  assert.deepEqual(asked("The wrench stays horizontal while the force is tilted upward by 25°, keeping az − p = 90°. What happens to the torque magnitude M?", params, {}), {});
+  assert.deepEqual(asked("Keeping az - p = 90 and 2*p = 40, what changes?", params, {}), {});
+  assert.deepEqual(asked("Set p = 45 and el = -10.", params, {}), { p: 45, el: -10 });
+});
+
+test("titles never truncate mid-phrase on between X and Y or short noun pairs", () => {
+  const e = example();
+  e.lesson.ideas[0].idea = "The size of the torque equals the area of the parallelogram between r and F.";
+  e.lesson.ideas[1].idea = "Each harmonic adds finer detail to approximate the flat regions and steep jumps.";
+  const { doc } = written(e);
+  assert.equal(doc.story![1].title, "The size of the torque equals the area of the parallelogram between r and F");
+  assert.equal(doc.story![2].title, "Each harmonic adds finer detail to approximate the flat regions and steep jumps");
+});
+
+test("focused parts that appear late advance the step start even if an unrelated check has a slip", () => {
+  const e = film();
+  // Add an unrelated slip in checks (like r2/19-revolution-d) so Timing must tolerate it
+  e.checks = [{ about: "bad", test: "1 == 1" }];
+  e.lesson.ideas = [
+    { idea: "The bar stands first.", because: "Nothing moves yet.", parts: ["bar"], until: 4 },
+    { idea: "The pieces appear later.", because: "A blade cuts them.", parts: ["bits"], set: { n: 20 }, at: 0, until: 8 },
+  ];
+  const { doc } = written(e);
+  assert.equal(doc.story![2].at, 4);
+  assert.equal(doc.story![2].until, 8);
+});
+
+test("side-by-side compare beats never call the pinned case pale, and rule symbols clean escaped quotes", () => {
+  const e = example();
+  e.lesson.compare.beside = true;
+  e.lesson.compare.say = "Look at the pale bar next to the strong one. The pale flow is slower (pale copy).";
+  e.lesson.rule.tex = "(\\\\mathbf{K} - \\\\lambda \\\\mathbf{M}) v = 0";
+  e.lesson.rule.symbols = { '"\\\\lambda"': "the squared angular frequency" };
+  const { doc } = written(e);
+  const c = beat(doc, "compare");
+  assert.doesNotMatch(c.say as string, /\bpale\b/i);
+  assert.match(c.say as string, /other bar next to the current one/);
+  const r = beat(doc, "rule");
+  assert.match(r.say as string, /\$\\lambda\$ is the squared angular frequency/);
+  assert.doesNotMatch(r.say as string, /\\\\lambda|"\\lambda/);
 });

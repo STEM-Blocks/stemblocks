@@ -64,7 +64,7 @@ export function spoils(doc: StemDoc, at: number, scene: SceneProgram, program: P
     more = false;
     for (const v of program.vars) if (!from.has(v.slot) && [...v.deps].some((d) => from.has(d))) more = !!from.add(v.slot);
   }
-  return scene.nodes.some((n) => {
+  const inScene = scene.nodes.some((n) => {
     const words = pick((n.type === "label" ? n.raw.text : n.raw.label) as string | undefined);
     return [...words.matchAll(/\{([A-Za-z_]\w*)[^}]*\}/g)].some(([, name]) => {
       const v = program.vars.find((x) => x.name === name);
@@ -72,4 +72,43 @@ export function spoils(doc: StemDoc, at: number, scene: SceneProgram, program: P
       return !!v && !v.moves && from.has(v.slot) && wordsOf(clean(`${pick(own)} ${words.replace(/\{[^}]*\}/g, " ")}`)).some((w) => said.has(w));
     });
   });
+  if (inScene) return true;
+  // A visible readout in the Values panel that already computes the asked-for constant result spoils it too
+  const shown = doc.story?.[at]?.show;
+  return (doc.readouts ?? []).some((r) => {
+    const expr = typeof r === "string" ? r : String(r.expr);
+    if (typeof r === "object" && r.show !== undefined) return false;
+    if (shown && !shown.includes(expr)) return false;
+    const v = program.vars.find((x) => x.name === expr);
+    if (!v || v.moves || !from.has(v.slot)) return false;
+    const label = typeof r === "object" && r.label !== undefined ? pick(r.label) : pick((doc.vars?.[expr] as { label?: string } | undefined)?.label);
+    return wordsOf(clean(label)).some((w) => said.has(w));
+  });
+}
+
+/**
+ * Constant computed readouts that are not yet introduced at beat `at` (and only appear in later beats),
+ * so showing them in the Values panel during an earlier setup or question step would leak the answer.
+ * Legitimate input parameters and time-varying readouts are never withheld.
+ */
+export function withheldReadouts(doc: StemDoc, at: number, program: Program): string[] {
+  const story = doc.story ?? [];
+  if (at < 0 || at >= story.length) return [];
+  const mentions = (b: Beat, name: string): boolean => {
+    if (b.show?.includes(name)) return true;
+    const re = new RegExp(`\\{${name}(?:[:|][^}]*)?\\}`);
+    return re.test(pick(b.say)) || re.test(pick(b.title)) || re.test(pick(b.ask?.question));
+  };
+  const out: string[] = [];
+  for (const r of doc.readouts ?? []) {
+    if (typeof r === "object" && r.show !== undefined) continue;
+    const name = typeof r === "string" ? r : String(r.expr);
+    if (!/^[A-Za-z_]\w*$/.test(name)) continue;
+    const v = program.vars.find((x) => x.name === name);
+    // Only withhold constant computed vars, never user inputs (params) or live time-varying quantities
+    if (!v || v.moves) continue;
+    if (story.slice(0, at + 1).some((b) => mentions(b, name))) continue;
+    if (story.slice(at + 1).some((b) => mentions(b, name))) out.push(name);
+  }
+  return out;
 }

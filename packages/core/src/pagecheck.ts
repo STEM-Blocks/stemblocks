@@ -115,26 +115,178 @@ function valueFor(doc: StemDoc, name: string, kind: (typeof KINDS)[number]): str
 
 /** Words of three letters or more. What is left of "$x_q$" or "N" is a letter. */
 const worded = (s: string) => /\p{L}{3}/u.test(s.replace(/\$[^$]*\$|\\[A-Za-z]+/g, ""));
+/** Raw code abbreviations that should not appear as plain words in control titles. */
+const RAW_ABBREV = /\b(?:fn|az|el|func|param|idx|cfg|opt|var)\b/;
+/** Bare code words for choice/enum options instead of formulas or plain descriptions. */
+const CODE_CHOICE = /^(?:root|bump|quad|poly|lin|exp|fn|opt|val)$/i;
+const FUNC_PARAM = /\b(?:fn|func(?:tion)?|curve|formula|profile)\b|f\s*\(/i;
+
 /**
  * A control that only has a letter, though the document knows more: it says in `about` what the letter is, or it
  * has a unit. A pure number without a word, as the a in y = a x, is its letter and nothing else.
+ * Also warns on raw code abbreviations in control labels and bare code-word choice options.
  */
 function controls(doc: StemDoc, out: Issue[]): void {
   for (const [name, p] of Object.entries(doc.params ?? {})) {
     const label = pick(p.label ?? name);
-    if (p.hidden || worded(label)) continue;
-    const told = p.about === undefined ? undefined : first(p.about);
-    if (p.about === undefined && (!p.unit || p.unit === "1")) continue;
-    const tex = p.tex ?? label.replace(/\$/g, "").trim();
-    const words = told === undefined ? undefined : short(pick(told));
-    out.push({
-      level: "warning", path: `params.${name}.label`, message: `The control is only called "${label}", so a reader does not know what it sets`,
-      hint: `Name it in words and keep the letter as its symbol: "label": ${JSON.stringify(words && worded(words) ? words : "what it is")}, "tex": ${JSON.stringify(tex)}`,
-    });
+    if (p.hidden) continue;
+    const plain = label.replace(/\$[^$]*\$/g, " ");
+    const abbr = RAW_ABBREV.exec(plain);
+    if (abbr) {
+      out.push({
+        level: "warning", path: `params.${name}.label`,
+        message: `The control label "${label}" uses a raw code abbreviation ("${abbr[0]}") instead of plain words or a formula`,
+        hint: `Replace "${abbr[0]}" with plain words (for example "Curve $f(x)$", "Azimuth", or "Elevation")`,
+      });
+    } else if (!worded(label)) {
+      const told = p.about === undefined ? undefined : first(p.about);
+      if (p.about !== undefined || (p.unit && p.unit !== "1") || p.options?.length) {
+        const tex = p.tex ?? label.replace(/\$/g, "").trim();
+        const words = told === undefined ? undefined : short(pick(told));
+        out.push({
+          level: "warning", path: `params.${name}.label`, message: `The control is only called "${label}", so a reader does not know what it sets`,
+          hint: `Name it in words and keep the letter as its symbol: "label": ${JSON.stringify(words && worded(words) ? words : "what it is")}, "tex": ${JSON.stringify(tex)}`,
+        });
+      }
+    }
+    if (p.options?.length) {
+      const labels = p.options.map((o) => pick(o.label).trim());
+      const bareFunc = FUNC_PARAM.test(`${name} ${plain}`) && labels.every((l) => /^[a-z]+$/.test(l));
+      const codeLike = labels.some((l) => CODE_CHOICE.test(l) || /[a-z][A-Z]/.test(l) || /_/.test(l) || /^[a-z]+\d+$/i.test(l));
+      if (bareFunc || codeLike) {
+        out.push({
+          level: "warning", path: `params.${name}.options`,
+          message: `The choices (${labels.join(", ")}) look like bare code words instead of formulas or plain descriptions`,
+          hint: 'Give each choice a formula or clear plain label (for example "√x", "x/2", "1 + sin(x)/2")',
+        });
+      }
+    }
   }
 }
 /** The first words of a sentence, where a name of a control ends. */
 const short = (s: string) => (s.length <= 24 ? s : s.replace(/^(.{6,}?) (in|of|at|on|for|from|with|to|that|which|when|di|pada|dari|untuk|yang) .*$/i, "$1"));
+
+/** Multi-curve charts and multi-curve axes scenes where a curve has no label or legend entry. */
+function unlabelledCurves(b: Block, out: Issue[]): void {
+  for (const c of b.plots) {
+    if (c.y.length < 2) continue;
+    c.y.forEach((y, k) => {
+      if (!y.label) {
+        out.push({
+          level: "warning", path: `plots.${c.id}.y.${k}`,
+          message: `This curve ("${y.src}") has no label in a chart with ${c.y.length} curves, so the reader cannot tell it apart in the key`,
+          hint: 'Add a plain "label" naming what this curve shows',
+        });
+      }
+    });
+  }
+  const byAxes = new Map<string, [string, Record<string, unknown>][]>();
+  for (const [id, n] of Object.entries(b.doc.nodes ?? {})) {
+    const raw = n as Record<string, unknown>;
+    if (n.type === "line" && raw.curve !== undefined && typeof raw.on === "string") {
+      const list = byAxes.get(raw.on) ?? [];
+      list.push([id, raw]);
+      byAxes.set(raw.on, list);
+    }
+  }
+  for (const [axesId, curves] of byAxes) {
+    if (curves.length < 2) continue;
+    for (const [id, raw] of curves) {
+      if (raw.label || raw.legend !== undefined || b.legend.some((r) => r.node === id)) continue;
+      out.push({
+        level: "warning", path: `nodes.${id}`,
+        message: `This curve on "${axesId}" has no label or legend entry, so the reader cannot tell what it shows`,
+        hint: 'Add a short "label" or "legend" entry naming this curve',
+      });
+    }
+  }
+}
+
+const RAW_LATEX_OUTSIDE = /\\(?:alpha|beta|gamma|delta|epsilon|zeta|eta|theta|kappa|lambda|mu|nu|xi|pi|rho|sigma|tau|phi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Sigma|Phi|Psi|Omega|det|sin|cos|tan|sqrt|frac|sum|int|cdot|times|pm|approx|le|ge|ne|to|infty)\b/;
+const RAW_LATEX_INSIDE = /\\\\(?:alpha|beta|gamma|delta|epsilon|zeta|eta|theta|kappa|lambda|mu|nu|xi|pi|rho|sigma|tau|phi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Sigma|Phi|Psi|Omega|det|sin|cos|tan|sqrt|frac|sum|int|mathbf|mathrm|text|quad|qquad|cdot|times)\b|"\\+[A-Za-z]+"/;
+const INTERNAL_NAME = /^(?:[a-z]+[A-Z][A-Za-z0-9]*|[a-z]{3,}\d+|[a-z]{2,}_[a-z0-9_]+)$/;
+
+/** Visible text with raw backticks, unescaped/double-escaped LaTeX, or raw internal model names. */
+function rawText(doc: StemDoc, out: Issue[]): void {
+  const names = new Map<string, string>();
+  const addName = (k: string, q?: unknown) => {
+    if (!INTERNAL_NAME.test(k)) return;
+    const lbl = q && typeof q === "object" && "label" in q ? pick((q as { label?: unknown }).label as string | undefined) : "";
+    names.set(k, lbl);
+  };
+  for (const [k, v] of Object.entries(doc.vars ?? {})) addName(k, v);
+  for (const [k, v] of Object.entries(doc.states ?? {})) addName(k, v);
+  for (const [k, v] of Object.entries(doc.params ?? {})) addName(k, v);
+  for (const k of Object.keys(doc.fns ?? {})) addName(k);
+
+  const texts: [string, string][] = [];
+  const add = (path: string, v: unknown) => {
+    const s = pick(v as string | undefined);
+    if (s) texts.push([path, s]);
+  };
+  add("title", doc.title);
+  add("about", doc.about);
+  for (const [k, n] of Object.entries(doc.nodes ?? {})) {
+    add(`nodes.${k}.label`, n.label);
+    add(`nodes.${k}.text`, n.text);
+  }
+  for (const [k, p] of Object.entries(doc.plots ?? {})) {
+    add(`plots.${k}.title`, p.title);
+    add(`plots.${k}.xLabel`, p.xLabel);
+    add(`plots.${k}.yLabel`, p.yLabel);
+    p.y.forEach((y, i) => { if (typeof y === "object") add(`plots.${k}.y.${i}.label`, y.label); });
+  }
+  (doc.readouts ?? []).forEach((r, i) => { if (typeof r === "object") add(`readouts.${i}.label`, r.label); });
+  for (const [k, p] of Object.entries(doc.params ?? {})) if (!p.hidden) add(`params.${k}.label`, p.label);
+  (doc.story ?? []).forEach((b, i) => {
+    add(`story.${i}.title`, b.title);
+    add(`story.${i}.say`, b.say);
+    if (b.ask) {
+      add(`story.${i}.ask.question`, b.ask.question);
+      (b.ask.options ?? []).forEach((o, j) => {
+        add(`story.${i}.ask.options.${j}.text`, o.text);
+        add(`story.${i}.ask.options.${j}.reply`, o.reply);
+      });
+    }
+  });
+  (doc.learn ?? []).forEach((l, i) => {
+    add(`learn.${i}.idea`, l.idea);
+    add(`learn.${i}.because`, l.because);
+  });
+
+  for (const [path, s] of texts) {
+    const tick = /`[^`]+`/.exec(s);
+    if (tick) {
+      out.push({
+        level: "warning", path,
+        message: `Visible text contains raw backticks (${tick[0]}), which render literally`,
+        hint: "Use $...$ for maths or plain words without backticks",
+      });
+    }
+    const noMath = s.replace(/\$[^$]*\$/g, " ").replace(/\{[^}]*\}/g, " ");
+    const badOutside = RAW_LATEX_OUTSIDE.exec(noMath);
+    const badInside = [...s.matchAll(/\$([^$]*)\$/g)].map((m) => RAW_LATEX_INSIDE.exec(m[1])).find(Boolean);
+    if (badOutside || badInside) {
+      const token = (badOutside ?? badInside)![0];
+      out.push({
+        level: "warning", path,
+        message: `Visible text contains raw or double-escaped LaTeX (${token})`,
+        hint: badOutside ? `Wrap "${token}" inside $...$` : "Remove the extra backslash or quotes inside $...$",
+      });
+    }
+    const bare = noMath.replace(/\]\([^)]*\)/g, "]");
+    for (const [name, lbl] of names) {
+      if (new RegExp(`(?<![A-Za-z0-9_])${name}(?![A-Za-z0-9_])`).test(bare)) {
+        out.push({
+          level: "warning", path,
+          message: `Visible text exposes the internal name "${name}"`,
+          hint: lbl ? `Write plain words (such as "${lbl}") or a math symbol instead of "${name}"` : `Use plain words or a math symbol instead of "${name}"`,
+        });
+        break;
+      }
+    }
+  }
+}
 
 /** Stems or bars that return 0 instead of `none` when excluded print "0" in the key beside nonzero bars. */
 function zeroStems(doc: StemDoc, out: Issue[]): void {
@@ -158,6 +310,8 @@ export function pageIssues(b: Block): Issue[] {
   const out: Issue[] = [];
   rows(b, out);
   controls(b.doc, out);
+  unlabelledCurves(b, out);
+  rawText(b.doc, out);
   zeroStems(b.doc, out);
   return out;
 }
