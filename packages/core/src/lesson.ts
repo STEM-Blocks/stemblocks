@@ -157,17 +157,17 @@ function paleGaps(doc: StemDoc, story: readonly Beat[], out: string[]): void {
     const sents = say.split(/(?<=[.!?])\s+/).filter((s) => /\bpale\b/i.test(s));
     let hit = false;
     for (const s of sents) {
-      const mWith = /^with\s+(.+)$/i.exec(label);
-      const mNo = /^(?:no|without)\s+(.+)$/i.exec(label);
+      const mWith = /^with\s+/i.exec(label);
+      const mNo = /^(?:no|without)\s+/i.exec(label);
       if (mWith) {
-        const noun = mWith[1].trim().replace(/^(?:the|a|an)\s+/i, "");
+        const noun = label.slice(mWith[0].length).trim().replace(/^(?:the|a|an)\s+/i, "");
         if (noun.length >= 3 && new RegExp(`\\b(?:no|without)\\s+(?:the\\s+|a\\s+|an\\s+)?${escRe(noun)}\\b`, "i").test(s)) {
           out.push(`Beat "${b.id}" (${i + 1}) says the pale case has no ${noun}, but \`pin\` is labelled "${label}". Describe the \`pin\` setting as pale and the \`set\` setting as the bright/active one`);
           hit = true;
           break;
         }
       } else if (mNo) {
-        const noun = mNo[1].trim().replace(/^(?:the|a|an)\s+/i, "");
+        const noun = label.slice(mNo[0].length).trim().replace(/^(?:the|a|an)\s+/i, "");
         if (noun.length >= 3 && new RegExp(`\\bwith\\s+(?:the\\s+|a\\s+|an\\s+)?${escRe(noun)}\\b`, "i").test(s) && !/\b(?:no|without)\b/i.test(s)) {
           out.push(`Beat "${b.id}" (${i + 1}) says the pale case is with ${noun}, but \`pin\` is labelled "${label}". Describe the \`pin\` setting as pale and the \`set\` setting as the bright/active one`);
           hit = true;
@@ -275,7 +275,30 @@ const OUTCOME = new Set([
 ]);
 const stemWord = (w: string) => w.replace(/(?:ing|ed|es|er|est|ly|s)$/, "");
 const OUTCOME_STEMS = new Set([...OUTCOME].flatMap((w) => [w, stemWord(w)]));
-const plainWords = (s: string) => [...new Set(s.toLowerCase().replace(/\$[^$]*\$|\{[^}]*\}/g, " ").split(/[^a-z]+/).filter((w) => w.length >= 3))];
+/** Replace `$...$`, `{...}`, and optionally `](...)` spans in a single linear pass. */
+function stripSpans(s: string, rep: string, links = false): string {
+  let out = "", noDollar = false, noBrace = false, noParen = false;
+  for (let i = 0; i < s.length; ) {
+    const ch = s[i];
+    if (ch === "$" && !noDollar) {
+      const end = s.indexOf("$", i + 1);
+      if (end >= 0) { out += rep; i = end + 1; continue; }
+      noDollar = true;
+    } else if (ch === "{" && !noBrace) {
+      const end = s.indexOf("}", i + 1);
+      if (end >= 0) { out += rep; i = end + 1; continue; }
+      noBrace = true;
+    } else if (links && ch === "]" && s[i + 1] === "(" && !noParen) {
+      const end = s.indexOf(")", i + 2);
+      if (end >= 0) { out += rep; i = end + 1; continue; }
+      noParen = true;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+const plainWords = (s: string) => [...new Set(stripSpans(s.toLowerCase(), " ").split(/[^a-z]+/).filter((w) => w.length >= 3))];
 
 function aboutSpoilerGaps(doc: StemDoc, story: readonly Beat[], out: string[]): void {
   const about = pickEn(doc.about);
@@ -367,14 +390,14 @@ function topics(s: string): Set<string> {
   const name = (x: string) => void out.add(x).add(x.replace("_", ""));
   for (const sp of mathSpans(s)) if (sp.t === "tex") texSyms(sp.s).forEach(name);
   for (const m of s.matchAll(/(?:\{|\]\(|\\sym\{)([A-Za-z_][\w-]*)/g)) name(m[1]);
-  const words = s.replace(/\$[^$]*\$|\{[^}]*\}|\]\([^)]*\)/g, " ").toLowerCase().split(/[^\p{L}\p{N}]+/u);
+  const words = stripSpans(s, " ", true).toLowerCase().split(/[^\p{L}\p{N}]+/u);
   for (const w of words) {
     if (/^\d+$/.test(w)) out.add(w);
     else if (w.length >= 4 && !LITTLE.has(w)) out.add(stemWord(w).slice(0, 4));
   }
   return out;
 }
-const wordCount = (s: string) => s.replace(/\$[^$]*\$|\{[^}]*\}/g, " x ").split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+const wordCount = (s: string) => stripSpans(s, " x ").split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 
 /** All that a beat says and points at: its words, and what the document says about each name that it shows, sets or has in its focus. */
 function seenIn(doc: StemDoc, b: Beat): Set<string> {

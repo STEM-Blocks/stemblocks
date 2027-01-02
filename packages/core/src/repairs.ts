@@ -20,10 +20,14 @@ import { withheldReadouts } from "./withhold.ts";
 
 export type Repairs = { /** For `applyPatch`. Empty when there is nothing to do */ patch: Patch; /** What it does, one short line each */ did: string[]; /** What only the author can mend, one short line each */ hints: string[] };
 type Tree = Record<string, unknown>;
+const BAD_KEY = new Set(["__proto__", "constructor", "prototype"]);
 const put = (to: Tree, path: readonly string[], v: unknown): void => {
   const [k, ...rest] = path;
-  if (rest.length) put((to[k] ??= {}) as Tree, rest, v);
-  else to[k] = v;
+  if (!k || BAD_KEY.has(k)) return;
+  if (rest.length) {
+    const next = Object.hasOwn(to, k) && typeof to[k] === "object" && to[k] !== null ? (to[k] as Tree) : (to[k] = {});
+    put(next, rest, v);
+  } else to[k] = v;
 };
 
 // ------------------------------------------------------------------ pale before it comes
@@ -331,14 +335,14 @@ function counters(doc: StemDoc, out: Repairs): void {
 export function unpaleText(s: string): string {
   if (!/\bpale\b/i.test(s)) return s;
   let out = s
-    .replace(/\s*\((?:the\s+)?(?:pale(?:\s+(?:copy|case|one|view|scene))?|strong(?:\s+(?:copy|case|one))?)\)/gi, "")
+    .replace(/\((?:the\s+)?(?:pale(?:\s+(?:copy|case|one|view|scene))?|strong(?:\s+(?:copy|case|one))?)\)/gi, " ")
     .replace(/\b(the|a)\s+pale\s+(?:copy|case|one)\b/gi, (_, art: string) => `${art} other case`)
     .replace(/\b(the|a)\s+pale\s+([A-Za-z]+)/gi, (_, art: string, noun: string) => `${art} other ${noun}`)
     .replace(/\b(the)\s+strong\s+(one|copy|case|[A-Za-z]+)/gi, (_, art: string, noun: string) => `${art} current ${noun}`)
     .replace(/\bpale\b/g, "other")
     .replace(/\bPale\b/g, "Other")
     .replace(/\s{2,}/g, " ")
-    .replace(/\s+([,.;:!?])/g, "$1")
+    .replace(/ ([,.;:!?])/g, "$1")
     .trim();
   return out;
 }

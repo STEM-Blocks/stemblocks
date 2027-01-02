@@ -474,7 +474,7 @@ export function compile(src: string | number | Ast, scope: Scope): Compiled {
       case "num": {
         const v = n.v;
         // A name of the document wins over a unit, and then an operator is missing
-        const name = n.unit?.replace(/\^.*$/, "");
+        const name = n.unit?.split("^", 1)[0];
         if (name !== undefined && s.has(name)) throw new ExprError(`Missing operator after ${v}`, n.pos ?? 0, `"${name}" is a name here. Write ${v}*${name}, or give ${v} ${n.unit} a name in params`);
         return () => v;
       }

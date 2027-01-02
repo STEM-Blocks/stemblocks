@@ -757,7 +757,7 @@ function repair(doc: StemDoc, { path, message, hint = "" }: Issue): string | und
   // A colour that came out otherwise
   if (typeof p.value === "string" && (m = /^The text speaks of "([^"]+)", and nothing in the scene has that colour/.exec(message))) {
     const now = /^Write "([^"]+)"/.exec(hint)?.[1];
-    const word = new RegExp(`(?<![\\w-])${m[1].replace("[", "\\[")}(?![\\w-])`);
+    const word = new RegExp(`(?<![\\w-])${m[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`);
     if (now === undefined || !word.test(p.value)) return undefined;
     (p.in as Obj)[p.key] = p.value.replace(word, now);
     return `${at}: "${m[1]}" is now "${now}", because nothing there has that colour`;
