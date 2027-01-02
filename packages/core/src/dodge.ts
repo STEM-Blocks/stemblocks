@@ -183,9 +183,10 @@ const cover = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[
  */
 function open(
   l: LabelItem, s: NonNullable<LabelItem["split"]>, at: (p: ArrayLike<number>) => [number, number, number],
-  half: number, up: number, w: number, h: number,
+  half: number, up: number, cell: readonly [number, number, number, number],
   hit: (x0: number, y0: number, x1: number, y1: number, node: string) => number,
 ): void {
+  const [cL, cT, cR, cB] = cell;
   const [a, b, c] = [at(s.from), at(s.to), at(s.aside)];
   const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
   const long = Math.hypot(dx, dy);
@@ -214,6 +215,8 @@ function open(
     const at3 = [0, 1, 2].map((i) => mix(s.from[i], s.to[i], t) + (q.at3[i] - s.middle[i])) as V3;
     return { side: q.side, at3, bx };
   };
+  const edgePen = (x0: number, y0: number, x1: number, y1: number): number =>
+    8 * (Math.max(0, cL + 4 - x0) + Math.max(0, x1 - (cR - 4)) + Math.max(0, cT + 4 - y0) + Math.max(0, y1 - (cB - 4)));
 
   let beside = reach > 0.4;
   let cutT = 0.5;
@@ -221,14 +224,29 @@ function open(
   let chosenAt: V3 = s.middle;
 
   if (beside) {
-    const out = flat ? (baseAy > 0 ? c[1] + 5 + up * 2 > h : c[1] - 5 - up * 2 < 0) : baseAx < 0 ? c[0] - 8 - half * 2 < 0 : c[0] + 8 + half * 2 > w;
-    const q = asideShift(out);
-    chosenSide = q.side;
-    chosenAt = q.at3;
+    const out = flat ? (baseAy > 0 ? c[1] + 5 + up * 2 > cB : c[1] - 5 - up * 2 < cT) : baseAx < 0 ? c[0] - 8 - half * 2 < cL : c[0] + 8 + half * 2 > cR;
+    const init = putAside(0.5, out);
+    chosenSide = init.side;
+    chosenAt = init.at3;
+    let bestScore = hit(init.bx[0], init.bx[1], init.bx[2], init.bx[3], l.node) + edgePen(init.bx[0], init.bx[1], init.bx[2], init.bx[3]);
+    if (bestScore > 0) {
+      for (const flip of [out, !out]) {
+        for (const t of [0.5, 0.25, 0.75, 0.1, 0.9, 0, 1, -0.25, 1.25]) {
+          const cand = putAside(t, flip);
+          const [x0, y0, x1, y1] = cand.bx;
+          const sc = hit(x0, y0, x1, y1, l.node) + edgePen(x0, y0, x1, y1) + Math.abs(t - 0.5) * 4 + (flip !== out ? 1 : 0);
+          if (sc < bestScore - 1e-3) {
+            bestScore = sc;
+            chosenSide = cand.side;
+            chosenAt = cand.at3;
+          }
+        }
+      }
+    }
   } else {
     const midX = a[0] + dx * 0.5;
     const midY = a[1] + dy * 0.5;
-    const midHit = hit(midX - half, midY - up, midX + half, midY + up, l.node);
+    const midHit = hit(midX - half, midY - up, midX + half, midY + up, l.node) + edgePen(midX - half, midY - up, midX + half, midY + up);
     if (midHit > 0) {
       let bestScore = midHit;
       // Try sliding along the dimension line while keeping the gap cleanly inside the ends
@@ -238,7 +256,7 @@ function open(
         if (t - reach < 0.03 || t + reach > 0.97) continue;
         const cx = a[0] + dx * t;
         const cy = a[1] + dy * t;
-        if (cx - half < 4 || cx + half > w - 4 || cy - up < 4 || cy + up > h - 4) continue;
+        if (cx - half < cL + 4 || cx + half > cR - 4 || cy - up < cT + 4 || cy + up > cB - 4) continue;
         const sc = hit(cx - half, cy - up, cx + half, cy + up, l.node) + Math.abs(t - 0.5) * 4;
         if (sc < bestScore - 1e-3) {
           bestScore = sc;
@@ -251,10 +269,10 @@ function open(
       // Also try placing beside the line (unbroken) if on-line positions are still hit
       if (bestScore > 2) {
         for (const flip of [false, true]) {
-          for (const t of [0.5, 0.25, 0.75, 0.1, 0.9, 0, 1]) {
+          for (const t of [0.5, 0.25, 0.75, 0.1, 0.9, 0, 1, -0.25, 1.25]) {
             const cand = putAside(t, flip);
             const [x0, y0, x1, y1] = cand.bx;
-            if (x0 < 4 || x1 > w - 4 || y0 < 4 || y1 > h - 4) continue;
+            if (x0 < cL + 4 || x1 > cR - 4 || y0 < cT + 4 || y1 > cB - 4) continue;
             const sc = hit(x0, y0, x1, y1, l.node) + 3 + Math.abs(t - 0.5) * 4 + (flip ? 1 : 0);
             if (sc < bestScore - 1e-3) {
               bestScore = sc;
@@ -642,10 +660,23 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     }
   }
 
-  // Place dimension labels now that shafts, solids and lines are known, so they dodge arrows and plates
+  const cellW = two && cam.across ? w / 2 : w;
+  const cellH = two && cam.across === false ? h / 2 : h;
+  const isEmpty = (l: LabelItem): boolean => !l.text.length || !plain(l.text, l.values ?? env, o.locale).trim();
+
+  // Place dimension labels now that shafts, solids and lines are known, so they dodge arrows, plates and each other
+  const dimBoxes: Box[] = [];
+  for (const l of items) if (l.t === "label" && l.alpha >= 0.2 && l.key.startsWith("case:") && !isEmpty(l)) {
+    const q = at(l.at);
+    if (q[2] > 0) dimBoxes.push(boxOf(l.side, q[0], q[1], wide(l), tall(l), [0, 0, 0, 0]));
+  }
   const dimHit = (x0: number, y0: number, x1: number, y1: number, node: string): number => {
     let p = 0;
     const bx: Box = [x0, y0, x1, y1];
+    for (const q of dimBoxes) {
+      const ov = coverPad(bx, q[0], q[1], q[2], q[3], 3);
+      if (ov > 0) p += ov * 25 + (cover(bx, q) > 0 ? 400 : 0);
+    }
     for (let i = 0; i < nm; i++) {
       if (meshSegNodes[i] === node) continue;
       const j = i * 4;
@@ -665,7 +696,21 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
     }
     return p;
   };
-  for (const l of items) if (l.t === "label" && l.split) open(l, l.split, at, wide(l) / 2 + 5, tall(l) * 0.5 + 1, w, h, dimHit);
+  const splits = items
+    .filter((i): i is LabelItem => i.t === "label" && !!i.split && i.alpha >= 0.2 && !isEmpty(i))
+    .map((l) => {
+      const a = at(l.split!.from), b = at(l.split!.to);
+      return { l, long: Math.hypot(b[0] - a[0], b[1] - a[1]) };
+    })
+    .sort((a, b) => b.long - a.long);
+  for (const { l } of splits) {
+    const second = l.key.startsWith("pin:");
+    const cL = second ? w - cellW : 0;
+    const cT = second ? h - cellH : 0;
+    open(l, l.split!, at, wide(l) / 2 + 5, tall(l) * 0.5 + 1, [cL, cT, cL + cellW, cT + cellH], dimHit);
+    const q = at(l.at);
+    if (q[2] > 0) dimBoxes.push(boxOf(l.side, q[0], q[1], wide(l), tall(l), [0, 0, 0, 0]));
+  }
 
   // Partition labels into: fixed (inside/split/own-solid-centered), fixed-side names, free arrow names, and axis tick numbers
   const taken: Box[] = [];
@@ -718,10 +763,13 @@ export function arrange(items: readonly Item[], cam: Camera, o: Room): void {
   const thin = new Set<string>();
   for (const i of items) if (i.t === "line") thin.add(i.node);
   for (const i of items) if (i.t === "mesh") thin.delete(i.node);
-  const cellW = two && cam.across ? w / 2 : w;
-  const cellH = two && cam.across === false ? h / 2 : h;
   for (const l of items) {
     if (l.t !== "label" || l.alpha < 0.2) continue;
+    if (isEmpty(l)) {
+      l.alpha = 0;
+      l.lead = undefined;
+      continue;
+    }
     see(l.at[0], l.at[1], l.at[2]);
     if (!(deep > 0)) continue;
     const [x, y, d] = [px, py, deep];
