@@ -86,7 +86,9 @@ test("an own tone has a colour for each page, in every painter", () => {
   assert.equal(themeOf(doc, light), themeOf(doc, light));
   const s = new Stem(doc, { calm: true });
   s.theme = dark;
-  assert.match(toSvg(s.items(true), s.camera(), { env: s.env, width: 300, theme: s.theme }), /fill="#c79bff"[^>]*>(<[^>]*>)*Hot gas/);
+  const svg = toSvg(s.items(true), s.camera(), { env: s.env, width: 300, theme: s.theme });
+  const at = svg.indexOf("Hot gas");
+  assert.ok(at > 0 && svg.slice(Math.max(0, at - 400), at).includes('fill="#c79bff"'));
   assert.equal(toneCss(doc, "plasma"), "var(--stem-day, #7a2fd0) var(--stem-night, #c79bff)");
   assert.equal(toneCss(doc, "cold"), undefined);
 });

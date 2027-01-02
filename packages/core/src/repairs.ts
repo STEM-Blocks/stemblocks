@@ -20,14 +20,19 @@ import { withheldReadouts } from "./withhold.ts";
 
 export type Repairs = { /** For `applyPatch`. Empty when there is nothing to do */ patch: Patch; /** What it does, one short line each */ did: string[]; /** What only the author can mend, one short line each */ hints: string[] };
 type Tree = Record<string, unknown>;
-const BAD_KEY = new Set(["__proto__", "constructor", "prototype"]);
 const put = (to: Tree, path: readonly string[], v: unknown): void => {
   const [k, ...rest] = path;
-  if (!k || BAD_KEY.has(k)) return;
+  if (!k || k === "__proto__" || k === "constructor" || k === "prototype") return;
   if (rest.length) {
-    const next = Object.hasOwn(to, k) && typeof to[k] === "object" && to[k] !== null ? (to[k] as Tree) : (to[k] = {});
+    let next = Object.hasOwn(to, k) && typeof to[k] === "object" && to[k] !== null ? (to[k] as Tree) : undefined;
+    if (!next) {
+      next = {};
+      Object.defineProperty(to, k, { value: next, writable: true, enumerable: true, configurable: true });
+    }
     put(next, rest, v);
-  } else to[k] = v;
+  } else {
+    Object.defineProperty(to, k, { value: v, writable: true, enumerable: true, configurable: true });
+  }
 };
 
 // ------------------------------------------------------------------ pale before it comes

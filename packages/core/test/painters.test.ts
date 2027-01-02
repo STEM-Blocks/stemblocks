@@ -23,7 +23,7 @@ const paint = (items: readonly Item[], cam = front) => {
   };
 };
 /** The fills of an SVG in the order they are drawn, which is what decides who is in front. */
-const drawn = (svg: string) => [...svg.matchAll(/<(path|circle)[^>]*>/g)].map((m) => m[0]);
+const drawn = (svg: string) => [...svg.matchAll(/<(path|circle)[^<>]*>/g)].map((m) => m[0]);
 const reddish = (c: number[]) => c[0] > c[2] + 60;
 const bluish = (c: number[]) => c[2] > c[0] + 60;
 
@@ -177,7 +177,7 @@ test("preview: a beat draws only the plots that it shows", () => {
 
 test("the picture of the server knows the own tones of a document", () => {
   const s = new Stem({ stem: 1, id: "own", title: "Own", about: "Own", tones: { brick: "#a03020" }, nodes: { l: { type: "label", at: [0, 0, 0], text: "Wall", tone: "brick" } } } as never);
-  assert.match(still(s), /fill="#a03020"[^>]*>Wall/);
+  assert.ok(still(s).split("<text").some((t) => t.includes('fill="#a03020"') && t.includes(">Wall")));
 });
 
 test("pixels: a 3d floor shadow grounds solids on the workbench", () => {
