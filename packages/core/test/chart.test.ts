@@ -409,3 +409,66 @@ test("the name of a point never stands closer to another point than to its own",
   const mid = (q: typeof a) => q.tx + (q.anchor === "start" ? 25 : q.anchor === "end" ? -25 : 0);
   assert.ok(Math.abs(mid(a) - a.x) < Math.abs(mid(a) - b.x), `${mid(a)}, ${a.x}, ${b.x}`);
 });
+
+test("the field left for an equal path determines how many localised ticks fit", () => {
+  const { s, sheets } = make({ a: { x: "0.55*cos(2*t)", equal: true, y: [{ expr: "sin(2*t)", label: "Path" }] } });
+  const measure = (str: string) => str.length * 8;
+  for (const locale of ["en", "id"]) for (const w of [220, 320, 480]) for (const share of [0.6, 0.9, 1]) {
+    const [c] = layout(sheets, w, { doc: s.block.doc, locale, share, measure });
+    assert.ok(c.xt.length >= 2, c.xt.map((q) => q.s).join());
+    let last = -Infinity;
+    for (const q of c.xt) {
+      const width = measure(q.s);
+      const left = q.at - width * (q.end ? 1 : 0.5);
+      assert.ok(left >= last + 5, `${w}, ${share}, ${locale}: ${c.xt.map((q) => q.s)}`);
+      last = left + width;
+    }
+    if (c.slim) assert.ok(w - c.w >= measure("Path") + 76);
+  }
+});
+
+test("a shared automatic axis leaves a whole marker at either edge, and an explicit range still cuts a curve", () => {
+  const { s, sheets } = make({
+    auto: { y: ["1 + cos(2*t)", { expr: "1 - cos(2*t)", axis: "right" }] },
+    fixed: { y: ["1 + cos(2*t)"], range: [0.01, 1.99] },
+  });
+  const [sheet] = sheets;
+  const range: [number, number] = [0.01, 1.99];
+  const [a, b] = layout([{ ...sheet, curves: { ...sheet.curves, y: range, y2: range } }, sheets[1]], 300, { doc: s.block.doc, locale: "en", share: 0.6 });
+  for (const [i, Y] of [a.Y, a.y2!.Y].entries()) {
+    assert.equal(stretches(a, i).length, 1);
+    assert.ok(Y(2) >= a.t + 4 && Y(0) <= a.b - 4);
+  }
+  assert.deepEqual(b.curves.y, range);
+  assert.ok(stretches(b, 0).length > 1);
+});
+
+test("a point follows its named line where two curves meet, while a value in empty space is a caption", () => {
+  const { charts: [c] } = make({
+    p: { over: { z: [0, 2] }, y: [{ expr: "z", label: "uc" }, { expr: "2-z", label: "uq" }],
+      points: {
+        now: { x: 1, y: "uc", label: "{uc}" },
+        cross: { x: 1, y: 1 },
+        single: { x: 0.5, y: 1.5 },
+        caption: { x: 1, y: 1.5, label: "Frequency {f}" },
+        free: { x: 1, y: 0.2, label: "Measured" },
+      } },
+  }, { vars: { uc: "1", f: { expr: "2", unit: "Hz" } } });
+  const point = (id: string) => c.points.find((p) => p.id === id)!;
+  assert.equal(point("now").series, 0);
+  assert.equal(point("cross").series, undefined);
+  assert.equal(point("single").series, 1);
+  assert.equal(point("caption").annotation, true);
+  assert.ok(!point("free").annotation && !point("single").annotation);
+});
+
+test("the dot waits for the value in the key while its curve remains available", () => {
+  const { s, sheets: [{ plot, curves }] } = make({ a: { y: [{ expr: "2*t", show: "t >= 2" }, "t"] } });
+  assert.equal(curves.ys[0].at(-1), 8);
+  const marker = (t: number) => {
+    s.sim.at(t);
+    return markerOf(plot, s.sim, copyEnv(s.env))!;
+  };
+  assert.deepEqual(marker(1), { x: 1, xs: [NaN, 1], y: [NaN, 1] });
+  assert.deepEqual(marker(2), { x: 2, xs: [2, 2], y: [4, 2] });
+});

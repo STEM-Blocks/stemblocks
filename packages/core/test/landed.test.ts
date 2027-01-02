@@ -136,3 +136,72 @@ test("a clock that stands still does not let a ball fall through its ground", ()
   s.sim.at(s.t);
   assert.ok(s.block.program.land?.length);
 });
+
+test("an analytical speed belongs to its own flight, also after changing the launch speed", () => {
+  const doc = flight().block.doc;
+  const s = new Stem({
+    ...doc,
+    nodes: { ...doc.nodes, second: { type: "sphere", at: ["x", "y", 0], r: 0.1 } },
+    vars: {
+      ...doc.vars, x: "3*t", y: "1.2*v*t - 5*t^2",
+      free: { expr: "sqrt(3^2 + (1.2*v - 10*t)^2)", unit: "m/s" },
+      other: { expr: "sqrt(3^2 + (1.3*v - 10*t)^2)", unit: "m/s" },
+      clock: { expr: "t", unit: "s" },
+    },
+    plots: { speed: { y: ["speed", "free"], over: { t: [0, 3, 11] } } },
+    readouts: ["free"],
+  }, { calm: true });
+  const [plot] = s.block.plots;
+  for (const v of [10, 5, 11]) {
+    s.set({ v });
+    s.seek(3);
+    s.sim.at(3);
+    const speed = Math.hypot(3, 1.2 * v);
+    assert.ok(Math.abs(s.block.readouts[0].f(s.env) - speed) < 1e-8);
+    assert.ok(s.value("free") > speed, "the model keeps the author's formula");
+    assert.equal(s.sim.get("clock"), 3);
+    assert.equal(s.sim.get("other"), s.value("other"));
+    const curves = samplePlot(plot, s.sim, copyEnv(s.env));
+    const marker = markerOf(plot, s.sim, copyEnv(s.env))!;
+    for (const [i, t] of [v / 5, 1.2 * v / 5].entries()) {
+      const end = curves.ys[i].findLastIndex(Number.isFinite);
+      assert.ok(Math.abs(curves.run[end] - t) < 1e-8);
+      assert.equal(marker.xs[i], curves.run[end]);
+      assert.equal(marker.y[i], curves.ys[i][end]);
+    }
+    assert.equal(marker.x, marker.xs[1]);
+    s.sim.at(v / 5 + 0.01);
+    const before = markerOf(plot, s.sim, copyEnv(s.env))!;
+    assert.ok(before.xs[1] > before.xs[0]);
+    assert.equal(before.y[1], s.sim.get("free"));
+  }
+});
+
+test("a landed force disappears from words, readout, legend and marker without changing the next solution", () => {
+  const doc = flight().block.doc;
+  const s = new Stem({
+    ...doc, about: "Drag {drag}.",
+    vars: { ...doc.vars, drag: { expr: "0.1*u", unit: "N", label: "Drag" } },
+    states: { ...doc.states, u: { init: "4", rate: "-drag" } },
+    nodes: { ...doc.nodes, pull: { type: "arrow", at: ["px", "py", 0], vec: ["-drag", 0, 0], label: "Drag" } },
+    readouts: ["drag"], plots: { force: { y: ["drag"] } },
+  }, { calm: true });
+  const [plot] = s.block.plots;
+  const marker = () => markerOf(plot, s.sim, copyEnv(s.env))!;
+  for (const v of [10, 6]) {
+    s.set({ v });
+    s.seek(3);
+    s.sim.at(3);
+    assert.equal(s.about, "Drag –.");
+    assert.ok(Number.isNaN(s.block.readouts[0].f(s.env)));
+    assert.ok(Number.isNaN(s.rows().find((q) => q.label === "Drag")!.value));
+    assert.ok(Number.isNaN(marker().y[0]) && Number.isNaN(marker().xs[0]));
+    assert.equal(plot.y[0].show!(s.env), 0);
+    assert.ok(Math.abs(s.value("drag") - 0.4 * Math.exp(-0.3)) < 1e-6);
+    s.seek(0.5);
+    s.sim.at(0.5);
+    assert.ok(marker().y[0] > 0.3);
+    assert.equal(marker().y[0], s.block.readouts[0].f(s.env));
+    assert.equal(plot.y[0].show!(s.env), 1);
+  }
+});

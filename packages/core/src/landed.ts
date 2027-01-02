@@ -6,10 +6,11 @@
  * body is down.
  */
 import { Scope, type Ast, type Fn } from "./expr.ts";
-import { Sim, tryCompile, type Landing, type Program } from "./model.ts";
+import { Sim, tryCompile, varOf, type Landing, type Program } from "./model.ts";
 import { alikeOf, TURNED } from "./parts.ts";
 import { pick } from "./text.ts";
 import type { SceneNode, StemDoc, Text } from "./types.ts";
+import { parseUnit, sameDim } from "./units.ts";
 
 const NAME = /^(the |level )?(ground|floor|turf|grass|lawn|field|tanah|lantai|rumput)\b/i;
 /** Kinds that fall, and paths of what falls */
@@ -105,6 +106,47 @@ function namedLevels(doc: StemDoc, same: Same): number[] {
   });
 }
 
+const dimensionOf = (unit: string) => {
+  const { d } = parseUnit(unit)!;
+  return (src?: string) => {
+    const u = src && parseUnit(src);
+    return !!u && sameDim(d, u.d);
+  };
+};
+const isSpeed = dimensionOf("m/s");
+export const isForce = dimensionOf("N");
+
+/**
+ * A speed written out in terms of time need not read either coordinate. Match it to the
+ * derivative of the path at several moments in flight. Time alone is shared by every
+ * body and by the clock, so a match to more than one path is left alone.
+ */
+function speedsOf(sim: Sim, paths: { at: unknown[]; h: string }[], first: Map<string, number>, candidates: number[]): Map<number, string | undefined> {
+  const found = new Map<number, string | undefined>();
+  if (!candidates.length) return found;
+  for (const { at, h } of paths) {
+    const coords = at.map((src) => tryCompile(src, new Scope(sim.p.scope), "", [])?.f);
+    if (coords.some((f) => !f)) continue;
+    const T = sim.duration * first.get(h)! / STEPS;
+    const dt = T * 1e-5;
+    const position = (t: number) => {
+      sim.at(t);
+      return coords.map((f) => f!(sim.e));
+    };
+    let possible = candidates;
+    for (const fraction of [0.17, 0.43, 0.79]) {
+      const t = fraction * T;
+      const a = position(t - dt), b = position(t + dt);
+      const speed = Math.hypot(...b.map((v, i) => (v - a[i]) / (2 * dt)));
+      sim.at(t);
+      possible = possible.filter((slot) => Number.isFinite(speed) && Math.abs(sim.e[slot] - speed) <= 1e-6 * speed);
+      if (!possible.length) break;
+    }
+    for (const slot of possible) found.set(slot, found.has(slot) && found.get(slot) !== h ? undefined : h);
+  }
+  return found;
+}
+
 /** The document in which a body lies where it has landed, or the same one when nothing goes through its ground. */
 export function landed(doc: StemDoc, program: Program): StemDoc {
   if (!doc.time || program.fields.length || [...program.runs.values()].some((r) => r.slow) || program.states.some((s) => s.live && Number(doc.states?.[s.name]?.rate) !== 0)) return doc;
@@ -168,6 +210,16 @@ export function landed(doc: StemDoc, program: Program): StemDoc {
   const written = new Set(program.events.flatMap((v) => v.set.map((s) => s.slot)));
   const scale = Math.max(...rows.flat().filter(Number.isFinite).map((y) => y - level));
   const first = new Map(through.map((h) => [h, rows.findIndex((r) => r[[...heights.keys()].indexOf(h)] < level)]));
+  const analytical = (deps: number[]) => {
+    const all = closure(deps);
+    return all.has(program.t) && !states.some((s) => all.has(s.slot));
+  };
+  const unitOf = (name: string) => varOf(doc.vars?.[name] ?? 0).unit;
+  const candidates = vars.filter((v) => v.moves && isSpeed(unitOf(v.name)) && analytical([v.slot]));
+  const speeds = speedsOf(sim, placed.flatMap(({ at, up, n }) => {
+    const h = String(at[up]);
+    return n.type !== "trail" && first.has(h) && analytical(at.flatMap(depsOf)) ? [{ at, h }] : [];
+  }), first, candidates.map((v) => v.slot));
   let k = 0;
   const fresh = (word: string): string => {
     let name: string;
@@ -198,6 +250,7 @@ export function landed(doc: StemDoc, program: Program): StemDoc {
       if (!written.has(s.slot) && from.length && !own.has(program.t) && from.every((d) => family.has(d))) family.add(s.slot);
     }
     const held = new Set(direct.filter((d) => made.has(d) && closure([d]).has(program.t)));
+    for (const [slot, height] of speeds) if (height === h) held.add(slot);
     const rest = new Set([...family, ...held]);
     // Something else that shares its motion and does not lie on the ground, such as the plane it fell from, flies on
     const shares = [...rest].some((d) => taken.has(d)) || placed.some(({ n, at, up }) => n.type !== "trail" && at[up] !== h && !through.includes(at[up] as string) && at.some((v) => [...closure(depsOf(v))].some((d) => rest.has(d)))
@@ -223,6 +276,13 @@ export function landed(doc: StemDoc, program: Program): StemDoc {
     all.push({ height: heights.get(h)!.f, level, states: shares ? [] : [...family], held: still, own, mark: mark.slot, hides: Object.values(doc.nodes).some((n) => typeof n.show === "string" && n.show.includes(h)) });
   }
   program.land = all;
+  // Only the page drops the force with its arrow. The solver keeps its original
+  // formulas, including when a setting changes after the landing.
+  program.vars = vars.map((v): Program["vars"][number] => {
+    const body = all.find((l) => l.own.has(v.slot));
+    if (!body || !isForce(unitOf(v.name))) return v;
+    return { ...v, f: (e) => e[body.mark] ? NaN : v.f(e) };
+  });
   const nodes = Object.fromEntries(Object.entries(doc.nodes).map(([id, n]) => {
     const up = upOf(n);
     const raw = (n as unknown as Raw).at;

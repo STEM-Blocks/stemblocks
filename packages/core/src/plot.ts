@@ -4,6 +4,7 @@ import { copyEnv, nearest, Scope, symbols, type Ast, type Env, type Fn } from ".
 import { figures, isGap, type Gap, type Quantity } from "./shown.ts";
 import { compileSide, type Side } from "./side.ts";
 import { unitsOf } from "./legend.ts";
+import { isForce } from "./landed.ts";
 import { counts, Sim, tryCompile, type Program } from "./model.ts";
 import { light, type RGB, type Tone } from "./look.ts";
 import { fiveOf } from "./marking.ts";
@@ -139,6 +140,7 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
     return doc.params?.[name] ?? doc.states?.[name] ?? doc.lists?.[name] ?? (typeof v === "object" ? v : undefined);
   };
   let units: ReturnType<typeof unitsOf> | undefined;
+  const moving = new Set([p.t, ...p.states.map((s) => s.slot), ...p.vars.filter((v) => v.moves).map((v) => v.slot)]);
   const plots = Object.entries(doc.plots ?? {}).map(([id, raw]): CPlot => {
     const path = `plots.${id}`;
     const names = Object.keys(raw.over ?? {});
@@ -218,7 +220,10 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
       const yCompiled = tryCompile(q.expr, inner, `${path}.y.${i}${typeof s === "string" ? "" : ".expr"}`, issues);
       yCompiled?.deps.forEach((d) => deps.add(d));
       const sDeps = [...(yCompiled?.deps ?? [])].filter((d) => d !== slot && d !== sample?.slot);
-      const show = q.show === undefined ? undefined : tryCompile(q.show, p.scope, `${path}.y.${i}.show`, issues)?.f;
+      const visible = q.show === undefined ? undefined : tryCompile(q.show, p.scope, `${path}.y.${i}.show`, issues)?.f;
+      const force = p.land && kind === "time" && isForce(unitAt(i) ?? raw.yUnit) ? sDeps.filter((d) => moving.has(d)) : [];
+      const body = force.length && p.land?.find((l) => force.every((d) => l.own.has(d)));
+      const show = body ? (e: Env) => (e[body.mark] ? 0 : visible?.(e) ?? 1) : visible;
       const label = q.label ?? known?.label;
       const tex = realTex(src, q.tex ?? known?.tex, label);
       return { band, right: q.axis === "right", sample, to: q.to === undefined ? undefined : c(q.to, `y.${i}.to`), between: q.between && [c(q.between[0], `y.${i}.between.0`), c(q.between[1], `y.${i}.between.1`)], err: pair(q.err, "err"), errX: pair(q.errX, "errX"),
@@ -266,7 +271,6 @@ export function compilePlots(p: Program, about: Known = () => undefined): { plot
       out.probe = out.points[0].x;
     }
     // A curve over time already holds every moment, so time itself does not change it
-    const moving = new Set([p.t, ...p.states.map((s) => s.slot), ...p.vars.filter((v) => v.moves).map((v) => v.slot)]);
     const inputs = new Set(p.params.map((s) => s.slot));
     out.solve = kind === "param" && (p.states.some((s) => s.live) || p.drives.has(slot)) && [...deps].some((d) => moving.has(d));
     const read = new Set(deps);
@@ -422,6 +426,7 @@ export function samplePlot(c: CPlot, sim: Sim, given: Env, n = N): Omit<Curves, 
   // Where a point that goes along will come, so that the axis has room for it from the start
   const goes = c.kind === "time" ? c.points.filter((q) => q.moves) : [];
   const far = goes.map((): [number, number] => [Infinity, -Infinity]);
+  const stops = c.kind === "time" && p.land && sim.rest ? c.y.map((s) => sim.stops(s.deps)) : undefined;
   const pass = (n: number, at: (i: number) => number, of: (s: CSeries) => boolean, had?: { from: (i: number) => number; run: Float64Array; xs: Float64Array }) => {
     const run = new Float64Array(n + 1);
     // What the even samples have worked out already is taken over
@@ -439,7 +444,6 @@ export function samplePlot(c: CPlot, sim: Sim, given: Env, n = N): Omit<Curves, 
       if (s.errX) m.errX = two();
       if (s.sample) m.box = [];
     });
-    const stops = c.kind === "time" ? c.y.map((s) => sim.stops(s.deps)) : undefined;
     for (let i = 0; i <= n; i++) {
       const v = (run[i] = at(i));
       const j = had ? had.from(i) : -1;
@@ -503,6 +507,16 @@ export function samplePlot(c: CPlot, sim: Sim, given: Env, n = N): Omit<Curves, 
    * of the equations costs too much for that.
    */
   const bent = (m: number, at: (i: number) => number, of: (s: CSeries) => boolean) => {
+    // Include each impact in the shared timeline. Otherwise the line stops one
+    // sample short of its marker, particularly on a short flight beside a long one.
+    if (stops) {
+      const ends = stops.filter((t, i) => of(c.y[i]) && t > at(0) && t < at(m));
+      if (ends.length) {
+        const times = [...new Set([...Array.from({ length: m + 1 }, (_, i) => at(i)), ...ends])].sort((a, b) => a - b);
+        m = times.length - 1;
+        at = (i) => times[i];
+      }
+    }
     const even = pass(m, at, of);
     if (n !== N || said || other) return;
     const parts = partsOf(c, even.xs, xss, ys, of);
@@ -701,9 +715,15 @@ function sweep(sim: Sim): Sim {
   for (const { name, slot } of sim.p.params) s.set(name, sim.e[slot]);
   return s;
 }
-const place = (c: CPlot, q: Env) => {
+const place = (c: CPlot, q: Env, live: Env) => {
   const x = c.xRead(q);
-  return { x, xs: c.y.map((s) => (s.x ? s.x(q) : x)), y: c.y.map((s) => (s.mark && !(s.between && !(q[c.slot] >= s.between[0](q) && q[c.slot] <= s.between[1](q))) ? s.read(q) : NaN)) };
+  const xs = c.y.map((s) => (s.x ? s.x(q) : x));
+  const y = c.y.map((s, i) => {
+    if (s.show && !(s.show(live) > 0)) return (xs[i] = NaN);
+    if (!s.mark || (s.between && !(q[c.slot] >= s.between[0](q) && q[c.slot] <= s.between[1](q)))) return NaN;
+    return s.read(q);
+  });
+  return { x, xs, y };
 };
 /** The marker: the state of the model right now, on its own curve. */
 export function markerOf(c: CPlot, sim: Sim, given: Env, paused = false): Curves["now"] {
@@ -713,7 +733,7 @@ export function markerOf(c: CPlot, sim: Sim, given: Env, paused = false): Curves
     const other = sweep(sim);
     other.set(c.name, c.now(e));
     const q = other.at(e[p.t]);
-    return place(c, q);
+    return place(c, q, e);
   }
   sim.ready();
   const scratch = roomFor(given, e);
@@ -724,16 +744,19 @@ export function markerOf(c: CPlot, sim: Sim, given: Env, paused = false): Curves
     if (c.kind === "time") sim.fill(scratch, scratch[c.slot], c.along);
     else if (c.kind === "param") for (const w of c.along) scratch[w.slot] = w.f(scratch);
   }
-  const out = place(c, scratch);
+  const out = place(c, scratch, e);
   // The marker of a body that has landed rests where its curve ends
   if (c.kind === "time" && p.land) {
     const now = scratch[c.slot];
+    let last = -Infinity;
     c.y.forEach((s, i) => {
       const end = sim.stops(s.deps);
-      if (!(now > end)) return;
-      const q = place(c, sim.fill(scratch, end, c.along));
+      last = Math.max(last, end);
+      if (!(now > end) || !Number.isFinite(out.xs[i])) return;
+      const q = place(c, sim.fill(scratch, end, c.along), e);
       [out.xs[i], out.y[i]] = [q.xs[i], q.y[i]];
     });
+    if (c.raw.x === undefined && now > last && Number.isFinite(last)) out.x = last;
   }
   return out;
 }
