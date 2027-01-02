@@ -205,3 +205,91 @@ test("a landed force disappears from words, readout, legend and marker without c
     assert.equal(plot.y[0].show!(s.env), 1);
   }
 });
+
+test("inline and var-defined ballistic speeds stop at ground impact even without a moving body node", () => {
+  const makeDoc = (withCurve: boolean, y0 = 0) => ({
+    stem: 1, id: "proj", title: "Projectile", about: "A ball thrown through air.",
+    time: { duration: 6 },
+    params: {
+      v0: { value: 35, min: 10, max: 50, unit: "m/s" },
+      angle: { value: 40, min: 10, max: 80, unit: "deg" },
+      g: { value: 9.81, hidden: true, unit: "m/s^2" },
+    },
+    vars: {
+      theta: "angle * pi / 180",
+      vx0: { expr: "v0 * cos(theta)", unit: "m/s" },
+      vy0: { expr: "v0 * sin(theta)", unit: "m/s" },
+      tVac: { expr: "2 * vy0 / g", unit: "s" },
+      speed: { expr: "hypot(vx, vy)", unit: "m/s" },
+      vVac: { expr: "sqrt(vx0^2 + (vy0 - g*t)^2)", unit: "m/s" },
+    },
+    states: {
+      px: { init: 0, rate: "vx", unit: "m" },
+      py: { init: y0, rate: "vy", unit: "m" },
+      vx: { init: "vx0", rate: "-0.01*speed*vx", unit: "m/s" },
+      vy: { init: "vy0", rate: "-g - 0.01*speed*vy", unit: "m/s" },
+    },
+    nodes: {
+      ground: { type: "box", at: [60, -0.4, 0], size: [200, 0.8, 4] },
+      ball: { type: "sphere", at: ["px", "py", 0], r: 1.2 },
+      ...(withCurve ? { vacPath: { type: "line", curve: { at: ["vx0*s", `${y0} + vy0*s - 0.5*g*s^2`, 0], over: { s: [0, "tVac", 60] } } } } : {}),
+    },
+    plots: {
+      speedPlot: {
+        yUnit: "m/s",
+        y: [
+          { expr: "speed", label: "In air" },
+          { expr: "hypot(vx0, vy0 - g*t)", label: "Inline vacuum" },
+          { expr: "vVac", label: "Var vacuum" },
+          { expr: "v0 + 2*t", label: "Accelerating" },
+          { expr: "v0 * exp(-0.5*t)", label: "Decaying" },
+        ],
+      },
+    },
+  });
+
+  // With parabolic line curve AND without any vacuum curve node at all
+  for (const withCurve of [true, false]) {
+    const s = new Stem(makeDoc(withCurve) as never, { calm: true });
+    const [plot] = s.block.plots;
+    for (const v0 of [35, 10]) {
+      s.set({ v0 });
+      s.seek(6);
+      s.sim.at(6);
+      const vy0 = v0 * Math.sin((40 * Math.PI) / 180);
+      const tVac = (2 * vy0) / 9.81;
+      const curves = samplePlot(plot, s.sim, copyEnv(s.env));
+      const marker = markerOf(plot, s.sim, copyEnv(s.env))!;
+      for (const idx of [1, 2]) {
+        const endIdx = curves.ys[idx].findLastIndex(Number.isFinite);
+        assert.ok(Math.abs(curves.run[endIdx] - tVac) < 1e-4, `withCurve=${withCurve} v0=${v0} idx=${idx}: ${curves.run[endIdx]} vs ${tVac}`);
+        assert.ok(Math.abs(curves.ys[idx][endIdx] - v0) < 1e-3, `landing speed: ${curves.ys[idx][endIdx]} vs ${v0}`);
+        assert.ok(Math.abs(marker.xs[idx] - tVac) < 1e-4, `marker x: ${marker.xs[idx]} vs ${tVac}`);
+        assert.ok(Math.abs(marker.y[idx] - v0) < 1e-3, `marker y: ${marker.y[idx]} vs ${v0}`);
+      }
+      // Non-ballistic analytical curves are not falsely stopped
+      assert.equal(marker.xs[3], 6);
+      assert.equal(marker.xs[4], 6);
+    }
+    // When vacuum flight exceeds duration (v0 = 50 -> tVac ~ 6.55s > 6s), curve runs to duration
+    s.set({ v0: 50 });
+    s.seek(6);
+    s.sim.at(6);
+    const curves50 = samplePlot(plot, s.sim, copyEnv(s.env));
+    const marker50 = markerOf(plot, s.sim, copyEnv(s.env))!;
+    assert.ok(Math.abs(curves50.x[1] - 6) < 1e-6);
+    assert.equal(marker50.xs[1], 6);
+  }
+
+  // Cliff launch (y0 = 20 m): t_land = (vy0 + sqrt(vy0^2 + 2*g*y0)) / g
+  const cliff = new Stem(makeDoc(false, 20) as never, { calm: true });
+  const [cliffPlot] = cliff.block.plots;
+  cliff.seek(6);
+  cliff.sim.at(6);
+  const vy0 = 35 * Math.sin((40 * Math.PI) / 180);
+  const tCliff = (vy0 + Math.sqrt(vy0 * vy0 + 2 * 9.81 * 20)) / 9.81;
+  const vCliff = Math.hypot(35 * Math.cos((40 * Math.PI) / 180), vy0 - 9.81 * tCliff);
+  const mCliff = markerOf(cliffPlot, cliff.sim, copyEnv(cliff.env))!;
+  assert.ok(Math.abs(mCliff.xs[1] - tCliff) < 1e-4, `${mCliff.xs[1]} vs ${tCliff}`);
+  assert.ok(Math.abs(mCliff.y[1] - vCliff) < 1e-3, `${mCliff.y[1]} vs ${vCliff}`);
+});

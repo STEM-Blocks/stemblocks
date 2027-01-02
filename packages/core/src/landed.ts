@@ -5,7 +5,7 @@
  * answers to an assistant and whoever asks for a later moment get what the formulas say. `hold.ts` ends play when the last
  * body is down.
  */
-import { Scope, type Ast, type Fn } from "./expr.ts";
+import { copyEnv, Scope, type Ast, type Env, type Fn } from "./expr.ts";
 import { Sim, tryCompile, varOf, type Landing, type Program } from "./model.ts";
 import { alikeOf, TURNED } from "./parts.ts";
 import { pick } from "./text.ts";
@@ -113,8 +113,179 @@ const dimensionOf = (unit: string) => {
     return !!u && sameDim(d, u.d);
   };
 };
-const isSpeed = dimensionOf("m/s");
+export const isSpeed = dimensionOf("m/s");
 export const isForce = dimensionOf("N");
+
+type PathInfo = { coords: Fn[]; up: number; vars: Program["vars"] };
+const groundOf = new WeakMap<Program, { level: number; paths: PathInfo[] }>();
+
+function evalAt(program: Program, e: Env, vars: Program["vars"], f: Fn, t: number): number {
+  e[program.t] = t;
+  for (const v of vars) e[v.slot] = v.f(e);
+  return f(e);
+}
+
+/** When a parametric or analytical trajectory height `yFn(t)` first crosses `level` going down. */
+function curveLand(sim: Sim, e: Env, yFn: Fn, vars: Program["vars"], level: number): number {
+  const { p } = sim;
+  const T = sim.written || 1;
+  const yAt = (t: number) => evalAt(p, e, vars, yFn, t);
+  const y0 = yAt(0);
+  if (!Number.isFinite(y0)) return Infinity;
+  let top = y0;
+  let lo = 0;
+  let hi = NaN;
+  for (let k = 1; k <= STEPS; k++) {
+    const t = (T * k) / STEPS;
+    const y = yAt(t);
+    if (!Number.isFinite(y)) return Infinity;
+    if (y > top) top = y;
+    if (y < level) {
+      hi = t;
+      break;
+    }
+    lo = t;
+  }
+  if (Number.isNaN(hi)) {
+    const yEnd = yAt(T);
+    const yPrev = yAt(T * 0.9);
+    if (yEnd < yPrev || yEnd < top) {
+      let span = T;
+      for (let k = 0; k < 5; k++) {
+        lo = span;
+        span *= 2;
+        const y = yAt(span);
+        if (!Number.isFinite(y)) return Infinity;
+        if (y > top) top = y;
+        if (y < level) {
+          hi = span;
+          break;
+        }
+      }
+    }
+  }
+  if (Number.isNaN(hi)) return Infinity;
+  if (lo === 0 && y0 <= level + 1e-9) {
+    let probe = hi;
+    for (let k = 0; k < 20; k++) {
+      probe *= 0.5;
+      const y = yAt(probe);
+      if (y > level) {
+        lo = probe;
+        if (y > top) top = y;
+        break;
+      }
+    }
+    if (lo === 0) return Infinity;
+  }
+  const reach = top - level;
+  if (!(reach > 1e-9) || y0 < level - 0.02 * reach) return Infinity;
+  for (let k = 0; k < 40; k++) {
+    const mid = (lo + hi) * 0.5;
+    if (yAt(mid) < level) hi = mid;
+    else lo = mid;
+  }
+  return lo;
+}
+
+/**
+ * When a scene has a ground and a landed body, an analytical speed series of `t` (inline or var-defined,
+ * such as `hypot(vx0, vy0 - g*t)`) that has no moving body node of its own still belongs to a ballistic
+ * flight that hits the ground. Match it to a parabolic scene curve or detect constant-gravity ballistic
+ * speed `v(t)^2 = A*t^2 + B*t + C`, and return a cached landing time function of the current parameters.
+ */
+export function speedStop(program: Program, f: Fn, deps: ReadonlySet<number>, unit?: string): ((sim: Sim) => number) | undefined {
+  const ground = groundOf.get(program);
+  if (!ground || !program.land?.length || !isSpeed(unit)) return undefined;
+  const parsed = parseUnit(unit);
+  if (!parsed) return undefined;
+  const unitFactor = parsed.f;
+  const states = new Set(program.states.map((s) => s.slot));
+  const movingVars = new Map(program.vars.filter((v) => v.moves).map((v) => [v.slot, v]));
+  const all = new Set<number>();
+  const walk = (from: Iterable<number>) => {
+    for (const d of from) if (!all.has(d)) {
+      all.add(d);
+      const v = movingVars.get(d);
+      if (v) walk(v.deps);
+    }
+  };
+  walk(deps);
+  if (!all.has(program.t) || [...all].some((d) => states.has(d))) return undefined;
+  const needVars = program.vars.filter((v) => v.moves && all.has(v.slot));
+  const sim = new Sim(program, 2);
+  void sim.written;
+  const e = copyEnv(sim.e);
+  const cache = (compute: (s: Sim, buf: Env) => number): ((s: Sim) => number) => {
+    let lastKey = "";
+    let lastAt = Infinity;
+    return (s) => {
+      void s.written;
+      const key = program.params.map((p) => s.e[p.slot]).join();
+      if (key === lastKey) return lastAt;
+      lastKey = key;
+      lastAt = compute(s, copyEnv(s.e));
+      return lastAt;
+    };
+  };
+  // 1. Match to a scene trajectory (parabolic line curve or analytical falling body)
+  const matched: PathInfo[] = [];
+  for (const path of ground.paths) {
+    const tLand = curveLand(sim, e, path.coords[path.up], path.vars, ground.level);
+    if (!Number.isFinite(tLand) || !(tLand > 0)) continue;
+    const Tcheck = Math.min(tLand, sim.written || tLand);
+    const dt = Tcheck * 1e-5;
+    if (!(dt > 0)) continue;
+    let ok = true;
+    for (const frac of [0.17, 0.43, 0.79]) {
+      const t = frac * Tcheck;
+      const a = path.coords.map((fn) => evalAt(program, e, path.vars, fn, t - dt));
+      const b = path.coords.map((fn) => evalAt(program, e, path.vars, fn, t + dt));
+      const spd = Math.hypot(...b.map((v, i) => (v - a[i]) / (2 * dt)));
+      const got = evalAt(program, e, needVars, f, t) * unitFactor;
+      if (!Number.isFinite(spd + got) || Math.abs(got - spd) > 1e-5 * Math.max(1, spd)) {
+        ok = false;
+        break;
+      }
+    }
+    if (ok) matched.push(path);
+  }
+  if (matched.length === 1) {
+    const path = matched[0];
+    return cache((s, buf) => curveLand(s, buf, path.coords[path.up], path.vars, ground.level));
+  }
+  // 2. General constant-gravity ballistic speed: v(t)^2 = vh^2 + (vy0 - g*t)^2 = A*t^2 + B*t + C
+  const ballistic = (s: Sim, buf: Env): number => {
+    const T = s.written || 1;
+    const h = Math.max(0.05, T / 5);
+    const v0 = evalAt(program, buf, needVars, f, 0);
+    const v1 = evalAt(program, buf, needVars, f, h);
+    const v2 = evalAt(program, buf, needVars, f, 2 * h);
+    if (!Number.isFinite(v0 + v1 + v2) || v0 < -1e-9 || v1 < -1e-9 || v2 < -1e-9) return Infinity;
+    const [q0, q1, q2] = [v0 * v0, v1 * v1, v2 * v2];
+    const C = q0;
+    const A = (q2 - 2 * q1 + q0) / (2 * h * h);
+    const B = (q1 - q0 - A * h * h) / h;
+    if (!(A > 1e-6) || !(B < -1e-6 * Math.sqrt(A * Math.max(C, 1e-12)))) return Infinity;
+    if (C - (B * B) / (4 * A) < -1e-5 * Math.max(1, C)) return Infinity;
+    const tApex = -B / (2 * A);
+    const checks = [0.37 * T, 0.71 * T, 0.93 * T, ...(tApex > 0 && tApex <= 2 * T ? [tApex] : [])];
+    for (const t of checks) {
+      const vt = evalAt(program, buf, needVars, f, t);
+      if (!Number.isFinite(vt) || vt < -1e-9 || Math.abs(vt * vt - (A * t * t + B * t + C)) > 1e-5 * Math.max(1, vt * vt, C)) return Infinity;
+    }
+    const g = Math.sqrt(A) * unitFactor;
+    const vy0 = (-B / (2 * Math.sqrt(A))) * unitFactor;
+    const buf0 = copyEnv(s.e);
+    s.fill(buf0, 0, program.vars, true);
+    const h0s = program.land!.map((l) => l.height(buf0) - l.level);
+    const h0 = h0s.every((v) => Number.isFinite(v) && v >= -1e-4) && Math.max(...h0s) - Math.min(...h0s) <= 1e-4 * Math.max(1, Math.max(...h0s))
+      ? Math.max(0, h0s[0])
+      : 0;
+    return (vy0 + Math.sqrt(vy0 * vy0 + 2 * g * h0)) / g;
+  };
+  return Number.isFinite(ballistic(sim, e)) ? cache(ballistic) : undefined;
+}
 
 /**
  * A speed written out in terms of time need not read either coordinate. Match it to the
@@ -276,6 +447,39 @@ export function landed(doc: StemDoc, program: Program): StemDoc {
     all.push({ height: heights.get(h)!.f, level, states: shares ? [] : [...family], held: still, own, mark: mark.slot, hides: Object.values(doc.nodes).some((n) => typeof n.show === "string" && n.show.includes(h)) });
   }
   program.land = all;
+  // Keep analytical trajectory paths (falling bodies and parabolic line curves) for plot speed series
+  const paths: PathInfo[] = [];
+  const pathVarsOf = (deps: Iterable<number>): Program["vars"] => {
+    const seen = closure(deps);
+    return vars.filter((v) => v.moves && seen.has(v.slot));
+  };
+  for (const { at, up, n } of placed) {
+    const h = String(at[up]);
+    if (n.type === "trail" || !first.has(h) || !analytical(at.flatMap(depsOf))) continue;
+    const compiled = at.map((src) => tryCompile(src, new Scope(scope, true), "", []));
+    if (compiled.every(Boolean)) paths.push({ coords: compiled.map((c) => c!.f), up, vars: pathVarsOf(compiled.flatMap((c) => [...c!.deps])) });
+  }
+  for (const n of Object.values(doc.nodes)) {
+    if (n.type !== "line") continue;
+    const up = upOf(n);
+    const curve = (n as unknown as Raw).curve as { at?: unknown; over?: Record<string, unknown[]> } | undefined;
+    if (!up || !curve || !Array.isArray(curve.at) || curve.at.length < 2 || !curve.over) continue;
+    const entries = Object.entries(curve.over);
+    if (entries.length !== 1 || !Array.isArray(entries[0][1]) || entries[0][1].length < 2) continue;
+    const [paramName, span] = entries[0];
+    const startC = tryCompile(span[0], new Scope(scope, true), "", []);
+    if (!startC) continue;
+    sim.at(0);
+    if (Math.abs(startC.f(sim.e)) > 1e-9) continue;
+    const sub = new Scope(scope, true);
+    sub.slots.set(paramName, program.t);
+    const compiled = curve.at.map((src) => tryCompile(src, sub, "", []));
+    if (!compiled.every(Boolean)) continue;
+    const cDeps = compiled.flatMap((c) => [...c!.deps]);
+    if (!analytical([...compiled[up]!.deps]) || !analytical(cDeps)) continue;
+    paths.push({ coords: compiled.map((c) => c!.f), up, vars: pathVarsOf(cDeps) });
+  }
+  groundOf.set(program, { level, paths });
   // Only the page drops the force with its arrow. The solver keeps its original
   // formulas, including when a setting changes after the landing.
   program.vars = vars.map((v): Program["vars"][number] => {

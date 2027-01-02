@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { check } from "../src/check.ts";
 import { shutIn } from "../src/guess.ts";
-import { bars, edges, layout, open, pointsNow, seen, stretches, type Sheet } from "../src/chart.ts";
+import { about, bars, BOLD, edges, layout, open, pointsNow, seen, stretches, type Chart, type PointName, type Sheet } from "../src/chart.ts";
 import { copyEnv } from "../src/expr.ts";
 import { through } from "../src/math.ts";
 import { markerOf, samplePlot, stacks, ticks, ticksAcross } from "../src/plot.ts";
@@ -471,4 +471,83 @@ test("the dot waits for the value in the key while its curve remains available",
   };
   assert.deepEqual(marker(1), { x: 1, xs: [NaN, 1], y: [NaN, 1] });
   assert.deepEqual(marker(2), { x: 2, xs: [2, 2], y: [4, 2] });
+});
+
+function assertPointLabelsApart(c: Chart, pts: readonly PointName[], ctx: string) {
+  const field = [c.l + 2, 1, c.y2 ? c.r : c.w - 1, c.b - 1] as const;
+  const boxes = pts.filter((p) => p.s).map((p) => {
+    const w = about(p.s, BOLD, true);
+    const x0 = p.anchor === "end" ? p.tx - w : p.anchor === "start" ? p.tx : p.tx - w / 2;
+    const box = [x0, p.ty - BOLD * 0.8, x0 + w, p.ty + BOLD * 0.25] as const;
+    assert.ok(box[0] >= field[0] - 1 && box[2] <= field[2] + 1 && box[1] >= field[1] - 1 && box[3] <= field[3] + 1, `${ctx}: "${p.s}" out of bounds [${box.map((v) => v.toFixed(1))}] vs [${field}]`);
+    return { p, box };
+  });
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const [a, b] = [boxes[i].box, boxes[j].box];
+      const hGap = Math.max(a[0] - b[2], b[0] - a[2]);
+      const vGap = Math.max(a[1] - b[3], b[1] - a[3]);
+      assert.ok(hGap >= 6 || vGap >= 4, `${ctx}: "${boxes[i].p.s}" and "${boxes[j].p.s}" too close (hGap=${hGap.toFixed(1)}, vGap=${vGap.toFixed(1)})`);
+    }
+  }
+}
+
+test("moving and static point labels stay clear of each other across the whole run", () => {
+  // Moving vs static via pointsNow (non-lively time plot) and moving vs moving crossing
+  const { s, charts: [c] } = make({
+    a: {
+      over: { t: [0, 4, 80] },
+      y: ["1 + 0.5*min(t/3, 1)"],
+      points: {
+        now: { x: "t", y: "1 + 0.5*min(t/3, 1)", label: "uc = 30 mm/s" },
+        end: { x: 3, y: 1.5, label: "Le = 52 mm" },
+        other: { x: "4 - t", y: "1 + 0.5*min((4 - t)/3, 1)", label: "ref = 25 mm/s" },
+      },
+    },
+  }, {}, 320);
+  const sides = new Map();
+  for (let ti = 0; ti <= 40; ti++) {
+    const t = ti * 0.1;
+    const e = s.sim.at(t);
+    const pts = pointsNow(c, e, { doc: s.block.doc, locale: "en", env: e }, sides);
+    assertPointLabelsApart(c, pts, `pointsNow t=${t.toFixed(1)}`);
+  }
+});
+
+test("close or coincident chart point labels stay strictly inside bounds with clearance", () => {
+  // Coincident peak points, small-value bottom-left corner points, and explicit same-side points
+  for (const w of [260, 360]) {
+    const { charts: [peak, corner, forced] } = make({
+      peak: {
+        over: { ang: [0, 180, 90] },
+        now: "90",
+        y: ["30 * sin(ang * pi / 180)"],
+        points: {
+          current: { x: 90, y: 30, label: "M = 30 N·m" },
+          zPart: { x: 90, y: 30, label: "|Mz| = 30 N·m" },
+        },
+      },
+      corner: {
+        over: { ang: [0, 180, 90] },
+        now: "5",
+        y: ["30 * sin(ang * pi / 180)"],
+        points: {
+          current: { x: 5, y: 2.6, label: "M = 3 N·m" },
+          zPart: { x: 5, y: 0, label: "|Mz| = 0 N·m" },
+        },
+      },
+      forced: {
+        over: { u: [0, 10] },
+        y: ["u"],
+        points: {
+          a: { x: 10, y: 10, label: "Alpha = 10", side: "top" },
+          b: { x: 9.8, y: 9.8, label: "Beta = 9.8", side: "top" },
+          c: { x: 9.5, y: 9.5, label: "Gamma = 9.5" },
+        },
+      },
+    }, {}, w);
+    assertPointLabelsApart(peak, peak.points, `peak w=${w}`);
+    assertPointLabelsApart(corner, corner.points, `corner w=${w}`);
+    assertPointLabelsApart(forced, forced.points, `forced w=${w}`);
+  }
 });

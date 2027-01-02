@@ -498,6 +498,11 @@ export function readAt(plot: CPlot, m: { xs: readonly number[]; y: readonly numb
 
 /** As far as a word has to go up to leave the line through its point, in pixels */
 const LIFT = 11;
+/** Minimum horizontal and vertical clearance between any two chart point labels, in pixels */
+const LABEL_PAD_X = 9;
+const LABEL_PAD_Y = 5;
+const BOX_H = BOLD * 1.05;
+const STACK_Y = Math.ceil(BOX_H) + LABEL_PAD_Y;
 const SIDES: Side[] = ["top", "right", "left", "bottom"];
 /** Where the words start, and the box they fill. Along the diagonal they sit a little closer. */
 function stand(x: number, y: number, side: Side, w: number, dx = 0, dy = 0, off = 0): { tx: number; ty: number; anchor: PointName["anchor"]; box: Box } {
@@ -506,13 +511,14 @@ function stand(x: number, y: number, side: Side, w: number, dx = 0, dy = 0, off 
   return { tx, ty, anchor, box: [left, ty - BOLD * 0.8, left + w, ty + BOLD * 0.25] };
 }
 const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+const labelHit = (a: Box, b: Box) => overlap([a[0] - LABEL_PAD_X, a[1] - LABEL_PAD_Y, a[2] + LABEL_PAD_X, a[3] + LABEL_PAD_Y], b);
 const nameOf = (x: Name, locale: string, env: Env) => plain(x[locale] ?? x[locale.split("-")[0]] ?? x.en ?? Object.values(x)[0] ?? [], env, locale);
 /** The points of a chart where they are now. Those that go along with the run have left the place they were laid out at. */
 export function pointsNow(c: Chart, e: Env, o: ChartLook, sides?: Map<string, Side>): PointName[] {
   const { plot, curves } = c;
   if (!plot.points.some((q) => q.moves)) return c.points;
   const points = curves.points.map((q, i) => (plot.points[i].moves ? { ...q, x: plot.points[i].x(e), y: plot.points[i].y(e) } : q));
-  return place({ ...c, curves: { ...curves, points } }, o, sides);
+  return place({ ...c, curves: { ...curves, points } }, { ...o, env: e }, sides);
 }
 /** The curves of a chart as short lines. Laid out again it has another scale upwards, and so another key */
 const drawnLines = new WeakMap<Chart["Y"], { lines: [P2, P2][]; dots: Box[]; ends: number[] }>();
@@ -605,13 +611,18 @@ function place(c: Chart, { locale, measure = about, env = NOTHING }: ChartLook, 
   const done: (PointName & { box: Box })[] = [];
   /** How far a point stands off a word */
   const away = (b: Box, x: number, y: number) => Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - y, 0, y - b[3]));
+  const hitsLabel = (b: Box) => done.some((d) => d.s && labelHit(b, d.box) > 0);
   const cost = (at: ReturnType<typeof keep>, x: number, y: number, rule: boolean) => {
     let n = at.moved * 0.4;
     // A name that stands closer to another point would be read as the name of that one
     const own = away(at.box, x, y);
     if (pts.some((p) => Math.hypot(p.x - x, p.y - y) > 4 && away(at.box, p.x, p.y) < own + 3)) n += 40;
     const box: Box = [at.box[0] - 2, at.box[1] - 1, at.box[2] + 2, at.box[3] + 1];
-    for (const d of done) if (d.s) n += overlap(box, d.box) * 1.5;
+    // Never let two point labels touch or merge: enforce clearance strongly
+    for (const d of done) if (d.s) {
+      const hit = labelHit(at.box, d.box);
+      if (hit > 0) n += 1000 + hit * 10;
+    }
     for (const p of pts) n += overlap(box, p.x === x && p.y === y ? [x - 3.5, y - 3.5, x + 3.5, y + 3.5] : [p.x - 5, p.y - 5, p.x + 5, p.y + 5]) * (p.x === x && p.y === y ? 1 : 0.6);
     if (rule) n += through(box, [x, c.t], [x, c.b]);
     else if (Number.isFinite(nowPx)) n += through(box, [nowPx, c.t], [nowPx, c.b]) * 0.85;
@@ -623,6 +634,11 @@ function place(c: Chart, { locale, measure = about, env = NOTHING }: ChartLook, 
     for (const d of dots) n += overlap(box, d) * 0.6;
     return n;
   };
+  const sideFor = (b: Box, x: number, y: number): Side => {
+    const dx = (b[0] + b[2]) / 2 - x;
+    const dy = (b[1] + b[3]) / 2 - y;
+    return Math.abs(dy) >= Math.abs(dx) ? (dy <= 0 ? "top" : "bottom") : (dx <= 0 ? "left" : "right");
+  };
   // Those with a side of their own come first, so that the others keep off them
   for (const p of [...pts.filter((p) => p.q.side), ...pts.filter((p) => !p.q.side)]) {
     const ring = on[pts.indexOf(p)];
@@ -633,31 +649,60 @@ function place(c: Chart, { locale, measure = about, env = NOTHING }: ChartLook, 
       const own = p.q.side;
       const was = own ? undefined : sides?.get(p.q.id);
       const goes = plot.points.some((q) => q.id === p.q.id && q.moves);
+      const rule = ruled(p.q.id);
       let low = Infinity;
+      const crowded = done.some((d) => d.s && Math.abs(d.y - p.y) < BOLD * 3);
       for (const [i, one] of SIDES.entries()) {
         if (own && one !== own) continue;
         const upright = one === "top" || one === "bottom";
         // A little along its side: beside the point, or above and below the line that the point stands on. The side that the author gave stays. One that moves would jump
-        for (const by of own && goes ? [0] : upright ? [0, p.w / 2 + 4, -p.w / 2 - 4] : goes ? [0] : [0, -LIFT, LIFT]) {
-          // Two points at one place: one name stands above the other
-          for (const row of upright && done.some((d) => d.s && Math.abs(d.y - p.y) < BOLD * 2) ? [0, BOLD + 2] : [0]) {
+        const bys = own && goes ? [0] : upright ? [0, p.w / 2 + 4, -p.w / 2 - 4] : goes && !crowded ? [0] : crowded ? [0, -LIFT, LIFT, -STACK_Y, STACK_Y] : [0, -LIFT, LIFT];
+        for (const by of bys) {
+          // Two points near each other: one name stacks cleanly above/below the other with clearance
+          for (const row of upright && crowded ? [0, STACK_Y] : [0]) {
             const at = keep(stand(p.x, p.y, one, p.w, upright ? by : 0, upright ? 0 : by, off + row));
-            const n = cost(at, p.x, p.y, ruled(p.q.id)) + (own ? 0 : i * 1.5) + (by ? (own ? 12 : 5) : 0) + row - (was === one ? 8 : 0);
+            const n = cost(at, p.x, p.y, rule) + (own ? 0 : i * 1.5) + (by ? (own ? 12 : 5) : 0) + row - (was === one ? 8 : 0);
             if (n < low - 1e-6) [low, best, side] = [n, at, one];
           }
         }
       }
-      // When every tight spot still crosses a curve, axis or cursor line, step a little further into open space
-      if (!own && low > 4) {
+      // When every tight spot still crosses a curve, axis, cursor line or another label, step further into open space
+      const stepOut = (allowAllSides: boolean) => {
         for (const [i, one] of SIDES.entries()) {
+          if (!allowAllSides && own && one !== own) continue;
           const upright = one === "top" || one === "bottom";
-          for (const more of [10, 18, 26]) {
-            const shifts = upright ? [0, p.w / 2 + 4, -p.w / 2 - 4, p.w + 8, -p.w - 8] : [0, -LIFT, LIFT, -LIFT * 2, LIFT * 2];
+          for (const more of [10, 18, 26, 36, 48, 60]) {
+            const shifts = upright
+              ? [0, p.w / 2 + 4, -p.w / 2 - 4, p.w + 8, -p.w - 8]
+              : [0, -LIFT, LIFT, -STACK_Y, STACK_Y, -STACK_Y * 2, STACK_Y * 2];
             for (const by of shifts) {
               const at = keep(stand(p.x, p.y, one, p.w, upright ? by : 0, upright ? 0 : by, off + more));
-              const n = cost(at, p.x, p.y, ruled(p.q.id)) + i * 1.5 + more * 0.25 + Math.abs(by) * 0.05 - (was === one ? 6 : 0);
+              const n = cost(at, p.x, p.y, rule) + (own && one === own ? 0 : i * 1.5 + (own ? 20 : 0)) + more * 0.25 + Math.abs(by) * 0.05 - (was === one ? 6 : 0);
               if (n < low - 1e-6) [low, best, side] = [n, at, one];
             }
+          }
+        }
+      };
+      if ((!own && low > 4) || hitsLabel(best.box)) stepOut(!own);
+      if (own && hitsLabel(best.box)) stepOut(true);
+      // Last resort when points cluster in a corner: directly dodge around placed label boxes inside chart bounds
+      if (hitsLabel(best.box)) {
+        const tryBox = (x0: number, y0: number) => {
+          const cx0 = Math.max(field[0], Math.min(field[2] - p.w, x0));
+          const cy0 = Math.max(field[1], Math.min(field[3] - BOX_H, y0));
+          const b: Box = [cx0, cy0, cx0 + p.w, cy0 + BOX_H];
+          if (b[0] < field[0] - 0.5 || b[2] > field[2] + 0.5 || b[1] < field[1] - 0.5 || b[3] > field[3] + 0.5) return;
+          const at = { tx: cx0 + p.w / 2, ty: cy0 + BOLD * 0.8, anchor: "middle" as const, box: b, moved: away(b, p.x, p.y) };
+          const n = cost(at, p.x, p.y, rule) + 12;
+          if (n < low - 1e-6) [low, best, side] = [n, at, sideFor(b, p.x, p.y)];
+        };
+        for (const d of done) {
+          if (!d.s) continue;
+          const xs = [p.x - p.w / 2, d.box[0], d.box[2] - p.w, d.box[0] - LABEL_PAD_X - p.w, d.box[2] + LABEL_PAD_X];
+          const ys = [d.box[3] + LABEL_PAD_Y, d.box[1] - LABEL_PAD_Y - BOX_H, d.box[3] + LABEL_PAD_Y + STACK_Y, d.box[1] - LABEL_PAD_Y - BOX_H - STACK_Y];
+          for (const y0 of ys) for (const x0 of xs) tryBox(x0, y0);
+          for (const x0 of [d.box[0] - LABEL_PAD_X - p.w, d.box[2] + LABEL_PAD_X]) {
+            for (const y0 of [p.y - BOX_H / 2, d.box[1], p.y - BOX_H - 6, p.y + 6]) tryBox(x0, y0);
           }
         }
       }
