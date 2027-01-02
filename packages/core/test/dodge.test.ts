@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { project } from "../src/camera.ts";
-import { arrange } from "../src/dodge.ts";
+import { arrange, boxOf } from "../src/dodge.ts";
+import { labelExtent } from "../src/text.ts";
 import type { Item, LabelItem, MeshItem } from "../src/scene.ts";
 import { Stem } from "../src/stem.ts";
 import type { StemDoc } from "../src/types.ts";
@@ -364,4 +365,52 @@ test("a wide label cannot sit on top of a short label without stepping aside or 
     const oy = Math.min(boxes[0][3], boxes[1][3]) - Math.max(boxes[0][1], boxes[1][1]);
     assert.ok(ox <= 0 || oy <= 0, `wide label overlapped short label by ${ox.toFixed(1)}x${oy.toFixed(1)}`);
   }
+});
+
+test("parallel vertical dimension labels dodge each other and never overlap", () => {
+  const { s, items, at } = scene({
+    dimApp: { type: "dimension", from: [0, 0, 0.05], to: [0, -1.29, 0.05], offset: [-0.62, 0, 0], label: "$d_{\\text{app}}$ = 1.3 m" },
+    dimReal: { type: "dimension", from: [0, 0, 0.05], to: [0, -2.0, 0.05], offset: [-1.55, 0, 0], label: "$d$ = 2.0 m" },
+    fish: { type: "box", at: [0, -2.0, 0.05], size: [0.6, 0.25, 0.1] },
+  }, 720, { view: { mode: "2d", modes: ["2d"], center: [1, -0.5, 0], width: 12 } });
+  const dims = items.filter((i): i is LabelItem => i.t === "label" && !!i.split && i.alpha > 0.2);
+  assert.equal(dims.length, 2);
+  const boxes = dims.map((l) => {
+    const [x, y] = at(l.at);
+    const ext = labelExtent(l.text, l.values ?? s.env);
+    return boxOf(l.side, x, y, Math.max(14, ext.chars * 8.4 + 2) * (l.size ?? 1), 8.4 * 2.2 * ext.rows * (l.size ?? 1), [0, 0, 0, 0]);
+  });
+  const ox = Math.min(boxes[0][2], boxes[1][2]) - Math.max(boxes[0][0], boxes[1][0]);
+  const oy = Math.min(boxes[0][3], boxes[1][3]) - Math.max(boxes[0][1], boxes[1][1]);
+  assert.ok(ox <= 0 || oy <= 0, `dimension labels overlapped: ${JSON.stringify(boxes[0])} vs ${JSON.stringify(boxes[1])}`);
+});
+
+test("celestial light sources cast no shadow and authored shadow meshes suppress fake 3d floor shadows", () => {
+  // Light source sphere alone: sun is marked so it casts no blob shadow, while a normal solid still casts shadows
+  const orbit = new Stem({
+    stem: 1, id: "orbit", title: "Sun and planet", about: "A planet beside the Sun.",
+    view: { mode: "3d" },
+    nodes: {
+      sun: { type: "sphere", at: [0, 3, 0], r: 0.4, label: "Sun" },
+      planet: { type: "sphere", at: [2, 0.5, 0], r: 0.3, label: "Planet" },
+      floor: { type: "box", at: [0, -0.1, 0], size: [8, 0.2, 8] },
+    },
+  } as unknown as StemDoc, { calm: true });
+  const orbitMeshes = orbit.items(true).filter((i): i is MeshItem => i.t === "mesh");
+  assert.equal(orbitMeshes.find((m) => m.node === "sun")?.mark, true, "sun sphere must not cast a shadow");
+  assert.ok(!orbitMeshes.find((m) => m.node === "planet")?.mark, "normal solid body still casts shadows");
+
+  // Scene with an authored physics shadow cylinder: all meshes suppress automatic renderer shadows
+  const sundial = new Stem({
+    stem: 1, id: "sundial", title: "Sundial", about: "A stick casts a shadow on flat ground.",
+    view: { mode: "3d", up: "z" },
+    nodes: {
+      ground: { type: "box", at: [0, 0, -0.04], size: [8, 8, 0.08] },
+      stick: { type: "cylinder", from: [0, 0, 0], to: [0, 0, 1], r: 0.05 },
+      shadow: { type: "cylinder", from: [0, 0, 0.02], to: [0, 1.2, 0.02], r: 0.04, tone: "ink" },
+      sun: { type: "sphere", at: [0, -3, 3], r: 0.3, label: "Sun" },
+    },
+  } as unknown as StemDoc, { calm: true });
+  const casters = sundial.items(true).filter((i): i is MeshItem => i.t === "mesh" && !i.mark && !i.arrow && !i.glass);
+  assert.equal(casters.length, 0, "authored shadow scene must suppress automatic renderer shadow casters");
 });

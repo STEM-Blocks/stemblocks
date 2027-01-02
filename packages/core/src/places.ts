@@ -313,6 +313,7 @@ export function* choosePlaces(moments: readonly { crowd: Crowd; weight: number }
   const names = new Map<string, Seen[]>();
   moments.forEach(({ crowd, weight }, k) => {
     for (const n of crowd.names) {
+      if (!(n.wide > 0 && n.high > 0)) continue;
       const all = names.get(n.key);
       if (all) all.push({ n, c: crowd, k, weight });
       else names.set(n.key, [{ n, c: crowd, k, weight }]);

@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { placeAt } from "../src/loupe.ts";
 import { project, ray } from "../src/camera.ts";
+import { boxOf } from "../src/dodge.ts";
 import { draw } from "../src/render.ts";
 import { pick, type LabelItem, type MeshItem } from "../src/scene.ts";
 import { Stem } from "../src/stem.ts";
 import { still } from "../src/still.ts";
+import { labelExtent } from "../src/text.ts";
 import type { StemDoc } from "../src/types.ts";
 
 const doc = (pin: object, n = 6) => ({
@@ -177,4 +179,37 @@ test("Pin notifies listeners when settle determines side-by-side mode, and scope
   assert.equal(s.pinned!.separated, true);
   // At t=5 the late box at y=-4 is hidden, so the compare layout should stay large rather than shrinking for t>8
   assert.ok(cam.offset![2] > 0.7, `expected scale > 0.7 without late step, got ${cam.offset![2]}`);
+});
+
+test("parallel dimension labels stay separated in both panels of a comparison beat", () => {
+  const d = {
+    stem: 1, id: "refract", title: "Apparent depth", about: "Light bends at a surface.",
+    view: { mode: "2d" },
+    params: { th: { label: "Angle", value: 45, min: 10, max: 60, unit: "deg" } },
+    vars: { dApp: { expr: "2 * cos(th * pi / 180)", unit: "m" } },
+    nodes: {
+      surface: { type: "line", points: [[-6, 0, 0], [8, 0, 0]], width: 2 },
+      dimApp: { type: "dimension", from: [0, 0, 0.05], to: [0, "-dApp", 0.05], offset: [-0.62, 0, 0], label: "$d_{\\text{app}}$ = {dApp:2}" },
+      dimReal: { type: "dimension", from: [0, 0, 0.05], to: [0, -2, 0.05], offset: [-1.55, 0, 0], label: "$d$ = 2.00 m" },
+      fish: { type: "box", at: [0, -2, 0], size: [0.5, 0.25, 0.1] },
+    },
+    story: [{ id: "both", title: "Compare", say: "Two angles.", set: { th: 45 }, pin: { set: { th: 12 }, beside: true } }],
+  } as unknown as StemDoc;
+  const { s, items, other, cam } = shown(d, "2d");
+  const [w, h] = [720, 480];
+  const all = [...items, ...other];
+  s.arrange(all, cam, w, h);
+  const dims = all.filter((i): i is LabelItem => i.t === "label" && !!i.split && i.alpha > 0.2);
+  assert.equal(dims.length, 4);
+  const boxes = dims.map((l) => {
+    const q = project(cam, ...l.at);
+    const ext = labelExtent(l.text, l.values ?? s.env);
+    return { key: l.key, b: boxOf(l.side, q[0] * w, q[1] * h, Math.max(14, ext.chars * 8.4 + 2) * (l.size ?? 1), 8.4 * 2.2 * ext.rows * (l.size ?? 1), [0, 0, 0, 0]) };
+  });
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const [A, B] = [boxes[i].b, boxes[j].b];
+    const ox = Math.min(A[2], B[2]) - Math.max(A[0], B[0]);
+    const oy = Math.min(A[3], B[3]) - Math.max(A[1], B[1]);
+    assert.ok(ox <= 0 || oy <= 0, `${boxes[i].key} overlaps ${boxes[j].key}: ${ox.toFixed(1)}x${oy.toFixed(1)}`);
+  }
 });

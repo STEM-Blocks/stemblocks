@@ -227,3 +227,23 @@ test("side-by-side comparison labels stay separated within their own half-cell",
     }
   }
 });
+
+test("empty or whitespace labels emit no LabelItem and never produce stray leader lines", () => {
+  const s = make({
+    ...crowd,
+    p: { type: "box", at: [0, 0, 0], size: [0.5, 0.8, 0.2], label: "" },
+    q: { type: "box", at: [0.4, 0, 0], size: [0.5, 0.8, 0.2], label: "   " },
+    dim: { type: "dimension", from: [-1, -1, 0], to: [1, -1, 0], label: "" },
+    txt: { type: "label", at: [0, 1, 0], text: "  " },
+  });
+  const items = s.items(true);
+  assert.equal(items.filter((i) => i.t === "label").length, 0, "empty labels must not emit LabelItems");
+  // Defensively: even if an empty LabelItem is passed directly to arrange/places, it gets hidden with no leader line
+  const cam = s.camera();
+  const h = W / cam.aspect;
+  const fake: LabelItem = { t: "label", node: "p", key: "p#1", at: [0, 0, 0], text: [], tone: "ink", side: "right", autoSide: "right", alpha: 1, values: null };
+  const withFake = [...items, fake];
+  arrange(withFake, cam, { env: s.env, w: W, h, places: s.places({ w: W, h, letter: 8.4 }, true) });
+  assert.equal(fake.alpha, 0);
+  assert.equal(fake.lead, undefined);
+});

@@ -121,3 +121,39 @@ test("a step without a control has no empty room for it, and one with it keeps i
   s.set({ L: 2.6 });
   assert.ok(Math.abs(scale(s) / k - 1) < 1e-9);
 });
+
+test("an extreme slider value that stretches the scene far past the opening does not shrink or shift the opening frame", () => {
+  const doppler = {
+    stem: 1, id: "doppler", title: "Moving source", about: "A source drives along a road.",
+    view: { mode: "2d", modes: ["2d"] },
+    params: { vs: { label: "Speed", value: 40, min: 5, max: 120, unit: "m/s" } },
+    states: { xs: { init: -120, rate: "vs", unit: "m" } },
+    time: { duration: 10 },
+    nodes: {
+      road: { type: "box", at: [0, 0, -0.2], size: [420, 14, 0.2] },
+      car: { type: "box", at: ["xs", 0, 0], size: [22, 10, 4] },
+    },
+  } as unknown as StemDoc;
+  const s = new Stem(doppler, { calm: true });
+  const def = framesOf(s.block)["2d"];
+  const home = homeOf(s.block)["2d"];
+  assert.ok(home.width <= def.width * 1.05, `opening home widened too much: ${home.width} vs ${def.width}`);
+  assert.ok(Math.abs(home.center[0] - def.center[0]) < def.width * 0.05, `opening center shifted: ${home.center[0]} vs ${def.center[0]}`);
+  // Dragging vs to 120 adapts the camera to fit the full run
+  s.set({ vs: 120 });
+  const wide = s.settled();
+  assert.ok(wide.width > def.width * 1.5, `expected camera to expand at vs=120, got ${wide.width}`);
+});
+
+test("steady chart y-axis expands whenever a curve exceeds the home range instead of clipping", () => {
+  const s = new Stem(rod({}, 4), { calm: true });
+  const [p] = s.block.plots;
+  // Home is capped at ROOM * opening (1.5 * 2 = 3); values just above 3 (within old 2% slack) and well above 3 must never clip
+  for (const L of [3.02, 3.05, 3.5, 4]) {
+    s.set({ L });
+    const raw = samplePlot(p, s.sim, new Float64Array(s.env.length));
+    const shown = shownTo(s, p, raw, undefined);
+    assert.ok(shown.y[1] >= raw.y[1] - 1e-9, `L=${L}: y-axis clipped (${shown.y[1]} < ${raw.y[1]})`);
+    assert.ok(shown.y[0] <= raw.y[0] + 1e-9, `L=${L}: y-axis clipped low (${shown.y[0]} > ${raw.y[0]})`);
+  }
+});

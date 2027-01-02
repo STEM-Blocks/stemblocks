@@ -97,9 +97,9 @@ function held(own: Range, home: Range | undefined, log: boolean, least: number):
   // A zero line keeps its place, and the rest comes closer to it. Without one the middle of the curves does
   const mid = a <= 0 && b >= 0 && !log ? 0 : Math.min(b, Math.max(a, (lo + hi) / 2));
   const k = small < 1 ? small ** (1 - SEEN) : 1;
-  const slack = 0.02 * (b - a) * k;
+  const eps = 1e-9 * (b - a) * k;
   const [c, d] = [mid - (mid - a) * k, mid + (b - mid) * k];
-  return [lo < c - slack || k < 1 && lo < c ? from(lo) : k < 1 ? from(c) : home[0], hi > d + slack || k < 1 && hi > d ? from(hi) : k < 1 ? from(d) : home[1]];
+  return [lo < c - eps ? from(lo) : k < 1 ? from(c) : home[0], hi > d + eps ? from(hi) : k < 1 ? from(d) : home[1]];
 }
 /** The axes of a chart as they are shown. A range that the document wrote stays. */
 export function steadied(b: Block, p: CPlot, c: Sampled, across = true, hands?: readonly string[]): Sampled {

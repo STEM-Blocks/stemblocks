@@ -207,7 +207,7 @@ function* steps<K extends Mode | Face>(b: Block, apart: boolean, params: Readonl
  */
 const ROOM = { page: 1.35, phone: 1.25 } as const;
 /** An end that needs this many times the opening picture gets a scale of its own, whatever room the home has */
-const FAR = 3;
+const FAR = 1.65;
 /** A scene that takes up less than this share of the home comes closer, but never so far that it looks as large as a larger one */
 const SMALLEST = 0.45;
 /** How much of the difference in size is still seen then: 1 is all, and 0 none */
@@ -295,6 +295,12 @@ function joint(first: Frame, all: readonly Frame[], cam: Camera, room: number): 
     if (!alike(first, f) || f.width > FAR * first.width) continue;
     const half = halves(f, aspect);
     const d = sub(f.center, first.center);
+    const fLo0 = Math.min(-own[0], dot(d, axes[0]) - half[0]);
+    const fHi0 = Math.max(own[0], dot(d, axes[0]) + half[0]);
+    const fLo1 = Math.min(-own[1], dot(d, axes[1]) - half[1]);
+    const fHi1 = Math.max(own[1], dot(d, axes[1]) + half[1]);
+    const fNeed = Math.max(fHi0 - fLo0, (fHi1 - fLo1) * aspect) / 0.95;
+    if (fNeed > FAR * first.width) continue;
     axes.forEach((a, i) => {
       lo[i] = Math.min(lo[i], dot(d, a) - half[i]);
       hi[i] = Math.max(hi[i], dot(d, a) + half[i]);

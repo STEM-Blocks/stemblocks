@@ -27,7 +27,7 @@ import { COMMON, isCommon, NODES } from "./spec.ts";
 import { showLike, shownBy, type ShownUnits } from "./shown.ts";
 import { compileSide, compileTone } from "./side.ts";
 import { themeOf } from "./style.ts";
-import { richText, valuesOf, type Part } from "./text.ts";
+import { plain as plainText, rawPick, richText, valuesOf, type Part } from "./text.ts";
 import type { Expr, Issue, SceneNode, Text } from "./types.ts";
 import type { CNode, Draw, End, Maker, Props, Vocab } from "./vocab.ts";
 import { VOCABS, vocabOf } from "./vocabularies.ts";
@@ -54,6 +54,12 @@ type Curve = { over: Range[]; at: Fn[] };
 export type SceneProgram = { nodes: CNode[]; byId: Map<string, CNode>; issues: Issue[]; explodes: boolean; /** Groups that are zoom lenses, with what is in them */ loupes: Map<CNode, CNode[]>; /** The flat view shows something else than the others */ twofold: boolean; /** Slots of the parameters */ settings: number[]; /** Finds the places that nobody typed */ arranger?: Arranger };
 
 const MAX_COPIES = 12000;
+const LIGHT_SOURCE = /(?:^|[^a-zA-Z]|(?<=[a-z])(?=[A-Z]))(?:sun|star|lamp|bulb|light|flame)(?:$|[^a-zA-Z]|(?=[A-Z0-9]))/i;
+const AUTHORED_SHADOW = /(?:^|[^a-zA-Z]|(?<=[a-z])(?=[A-Z]))shadow(?:$|[^a-zA-Z]|(?=[A-Z0-9]))/i;
+const SHADOW_SHAPES = new Set(["cylinder", "box", "extrude", "surface", "lathe", "tube", "plate"]);
+const hasWords = (parts: readonly Part[] | undefined, e: Env, locale?: string): boolean => !!parts?.length && plainText(parts, e, locale).trim().length > 0;
+const isLightSource = (node: CNode, finish?: Surface): boolean =>
+  !!(finish && finish.glow >= 0.8) || (node.type === "sphere" && (LIGHT_SOURCE.test(node.id) || LIGHT_SOURCE.test(rawPick(node.raw.label as Text | undefined))));
 
 export function compileScene(p: Program): SceneProgram {
   const { doc, scope } = p;
@@ -479,6 +485,8 @@ export class SceneRunner {
   readonly arrows: ReadonlySet<string>;
   /** Surfaces, each with its number */
   private readonly sheets: ReadonlyMap<string, number>;
+  /** Scene explicitly draws its own physics shadow mesh, so fixed renderer shadows are suppressed */
+  private readonly hasAuthoredShadow: boolean;
   /** `bare` leaves the places of the layout to the one who asks. */
   constructor(s: SceneProgram, sim: Sim, bare = false) {
     this.s = s;
@@ -489,6 +497,7 @@ export class SceneRunner {
     this.inside = new Set([...s.loupes.values()].flat());
     this.sheets = new Map(s.nodes.filter((n) => n.type === "surface").map((n, i) => [n.id, i]));
     this.arrows = new Set(s.nodes.filter((n) => n.type === "arrow").map((n) => n.id));
+    this.hasAuthoredShadow = s.nodes.some((n) => SHADOW_SHAPES.has(n.type) && AUTHORED_SHADOW.test(n.id));
     this.postVocabs = [...new Set(s.nodes.map((n) => n.vocab).filter((v): v is Vocab => !!v?.post))];
   }
   /** Everything to draw, at the values that are in the environment now. */
@@ -570,7 +579,7 @@ export class SceneRunner {
       out.push(lens);
       for (const i of items) if (i.t === "label") out.push({ ...i, free: undefined, split: undefined, inside: { of: lens, at: i.at } });
       const text = n.label && (n.label[""] ?? n.label[o.locale ?? "en"] ?? n.label.en ?? Object.values(n.label)[0]);
-      if (text) out.push({ t: "label", node: n.id, key: `${n.id}#lens`, at, text, tone: "ink", side: !low && on[1] < at[1] ? "top" : "bottom", alpha, values: null, inside: { of: lens } });
+      if (hasWords(text, e, o.locale)) out.push({ t: "label", node: n.id, key: `${n.id}#lens`, at, text, tone: "ink", side: !low && on[1] < at[1] ? "top" : "bottom", alpha, values: null, inside: { of: lens } });
     }
   }
 
@@ -736,8 +745,10 @@ export class SceneRunner {
       if (node.pick && !name) own = selected ? node.pick.label ?? own : undefined;
       if (!own || alpha < 0.02) return;
       const parts = own[""] ?? own[o.locale ?? "en"] ?? own.en ?? Object.values(own)[0];
+      if (!parts?.length) return;
       // Copies keep the values of their own loop
       const own_ = (node.scope.slots.size || node.parent) && valuesOf(parts).length ? showLike(copyEnv(e), e) : null;
+      if (!plainText(parts, own_ ?? e, o.locale).trim()) return;
       const said = name ? undefined : node.side ? node.side(e) : (raw.side as string | undefined);
       out.push({ t: "label", size: big ? (size ?? 1) * big : size, node: node.id, key: `${node.id}#${copies}${name}`, at: apply(m, ...at), text: parts, tone: tone ?? toneNow() ?? (vector ? "force" : "ink"), side: said ?? side, autoSide: said ? undefined : side, free: shaft && !said ? { side, from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, shaft: shaft && said ? { from: apply(m, ...shaft.from), to: apply(m, ...shaft.to) } : undefined, alpha: Math.min(1, p.opacity && alpha >= 0.15 ? Math.max(alpha, 0.85) : alpha), values: own_, spots: spots?.map((q) => apply(m, ...q)) });
     };
@@ -1120,7 +1131,8 @@ export class SceneRunner {
           for (const q of [x, y]) measure([...apply(m, q[0] - tick[0], q[1] - tick[1], q[2] - tick[2]), ...apply(m, q[0] + tick[0], q[1] + tick[1], q[2] + tick[2])], a, 1.25, tone);
           const mid = x.map((v, i) => (v + y[i]) / 2) as V3;
           const [from, to, half] = [x, y, mid].map((q) => apply(m, ...q));
-          const said = !!node.label && a >= 0.02;
+          const dimText = node.label && (node.label[""] ?? node.label[o.locale ?? "en"] ?? node.label.en ?? Object.values(node.label)[0]);
+          const said = a >= 0.02 && hasWords(dimText, e, o.locale);
           const before = out.length;
           measure([...from, ...(said ? half : to)], a, 1.25, tone);
           const between = out.length;
@@ -1293,7 +1305,7 @@ export class SceneRunner {
         one(m, node.only ? alpha * (node.only === "2d" ? (o.flat ?? 0) : 1 - (o.flat ?? 0)) : alpha);
       });
     }
-    const isMark = type === "arrow" || type === "angle" || type === "dimension" || !!node.vocab?.types[type]?.mark;
+    const isMark = type === "arrow" || type === "angle" || type === "dimension" || !!node.vocab?.types[type]?.mark || isLightSource(node, finish) || this.hasAuthoredShadow;
     const cut = batches.length ? cutOf(node, e, o) : undefined;
     for (let i = 0; i < batches.length; i++) {
       const b = batches[i];
